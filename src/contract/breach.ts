@@ -927,6 +927,8 @@ export interface AnimalTickInput {
   readonly from?: Vec2
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
+  /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
+  readonly inLight?: () => boolean
   /**
    * 05 rule 3: a man's scene is playing (SAVE.sceneSeconds from his hit): nothing lands on you (a leap is spent
    * beside you, the headline does not strike). Absent: false.

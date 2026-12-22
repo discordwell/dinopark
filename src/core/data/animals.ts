@@ -238,6 +238,11 @@ export const BIG_ONE_NIGHT = {
   /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */
   passingSightMetres: 14,
   /**
+   * Hunting, it sees you as every hunter does (HUNTER_SIGHT), but the light is the picture's: within this of a lamp that
+   * burns (its pool on the ground), not anywhere in a walk's cell, so black grass beside a dark path hides you.
+   */
+  lampMetres: 12,
+  /**
    * It sees you: it stops, turns to you and roars for `seconds` before it runs (today's runs at once, and walking toward it
    * you had 2.3 s from its first sight of you to its bite). Out of its sight `losesSeconds` meanwhile, or `runsOnSeconds`
    * once it runs, it has lost you: behind something, or farther off than a hunter sees in the light you stand in

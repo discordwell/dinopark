@@ -102,6 +102,20 @@ export function burningAt(level: BreachLevel, relaysOn: readonly boolean[], at: 
   return level.stations.some((s) => s.cell === cell && !s.dark && (s.poweredBy === undefined || relaysOn[s.poweredBy] === true))
 }
 
+const standingLamps = new WeakMap<BreachLevel, ReturnType<typeof walkAndLamps>>()
+
+/**
+ * R220: whether `at` stands in the light the picture shows, within `metres` of a lamp that burns. `burningAt` and today's `lit`
+ * count the whole 24 m cell such a lamp stands in, or ever could: a player crouched on black grass was "in the light".
+ */
+export function inLampLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], at: Vec2, metres: number): boolean {
+  let all = standingLamps.get(level)
+  if (all === undefined) standingLamps.set(level, (all = walkAndLamps(level, park)))
+  const near = (l: Vec2): boolean => exact.hypot2(l.x - at.x, l.z - at.z) <= metres
+  if (all.stationLamps.some(near)) return true
+  return all.lamps.some((l) => near(l.at) && (level.way?.lamps?.includes(l.cell) === true || level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(l.cell))))
+}
+
 /** The walk points (in site metres) that see no burning lamp in what the view draws (`on` lamps at `at`): the check over parks. */
 export function darkWalkPoints(level: BreachLevel, park: ParkState, burning: readonly Vec2[]): readonly Vec2[] {
   return walkAndLamps(level, park).points.filter((p) => !burning.some((l) => seesLamp(level, p, l)))

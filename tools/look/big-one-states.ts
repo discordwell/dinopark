@@ -1,15 +1,17 @@
-// Usage: node tools/look/big-one-states.ts [--parks compact,sprawling,exposed] [--seed <n>] [--who firstTimer]
+// Usage: node tools/look/big-one-states.ts [--parks compact,sprawling,exposed] [--seed <n>] [--who firstTimer] [--calm]
 // The night's big one on the real screen (rulings R219 to R221): saved states for tools/proof/hand.ts in step mode to open
 // with `op=goto&u=?state=look-states/<name>.json` on a built dist/ served by `vite preview`. A scripted player plays the
 // map's night on each park and the state is kept at each moment the big one's rules make: control just back (`door`), a
 // second before each sensor is done (`sensor-1`...), as it begins to cross the way ahead (`crosses`), as it comes down the
 // way after the last sensor (`comes`), and as it charges (`charge`). What comes after is played in the page.
+// `--calm`: and each again as `big-<park>-<moment>-calm`, every pack dead, so the big one is played alone.
 // Writes dist/look-states/big-<park>-<moment>.json and prints each with where you and it stand.
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import type { BreachProfile } from '../../src/core/data/bot.ts'
+import { IGNORING } from '../../src/core/breach/animals/step.ts'
 import { socketsDone } from '../../src/core/breach/power.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_MIND, nextBreachStep } from '../../src/core/scripted/breachBot.ts'
@@ -56,6 +58,11 @@ for (const park of parks) {
     const { hurt: _hurt, ...b } = state.breach
     const shown: BreachAct = { ...state, breach: { ...b, player: { ...b.player, pitch: 0 } } }
     await writeFile(join(served, `big-${park}-${name}.json`), JSON.stringify(shown))
+    if (args.includes('--calm')) {
+      const actors = shown.breach.actors.map((a) => (a.pack === null ? a : { ...a, mode: 'dead' as const }))
+      const attention = shown.breach.attention.map((x, i) => (actors[i]?.mode === 'dead' ? IGNORING : x))
+      await writeFile(join(served, `big-${park}-${name}-calm.json`), JSON.stringify({ ...shown, breach: { ...shown.breach, actors, attention } }))
+    }
     const { player, headline: h, tick } = state.breach
     console.log(`big-${park}-${name}: night ${(tick / TICK_HZ).toFixed(1)}, you (${player.at.x.toFixed(1)}, ${player.at.z.toFixed(1)}) yaw ${player.yaw.toFixed(2)}, it (${h.at.x.toFixed(1)}, ${h.at.z.toFixed(1)}) ${distance(h.at, player.at).toFixed(0)} m off, ${h.phase} ${h.hunt?.leg ?? ''}`)
   }

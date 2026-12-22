@@ -1297,7 +1297,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
  */
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
-  const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, t.input.lit)
+  const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
   const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneWalks(h, t.input.tick as number)) return h
@@ -1305,6 +1305,9 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const next = hunt.leg === 'crosses' || hunt.leg === 'leaves' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }
+
+/** R220: whether you stand in the light, as the picture shows it where the input says so. */
+const inLight = (t: Tick): boolean => t.input.inLight?.() ?? t.input.lit
 
 /** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */
 function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
@@ -1338,7 +1341,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   if (p.inside !== null) return lostYou(t, h, 'station')
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
-  const far = h.hunt !== undefined && distance(h.at, p.at) > (t.input.lit || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
+  const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
   const seen = !far && sees(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)

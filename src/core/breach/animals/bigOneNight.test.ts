@@ -19,6 +19,7 @@ import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { withWay } from '../mapNight.ts'
 import { doorRelaysOf, wayOut } from '../power.ts'
+import { inLampLight, walkAndLamps } from '../wayLamps.ts'
 import { bigOneStirs, stepBigOne } from './bigOneNight.ts'
 import { indexInPack } from './spawn.ts'
 import { stepAnimals } from './step.ts'
@@ -93,6 +94,25 @@ describe('R219: it is about, and answers each sensor', () => {
 })
 
 describe('R220: after the last sensor it hunts the walk to the gate', () => {
+  // Seen on the real screen, compact, 2026-12-22: crouched on black grass 36 m off it, the player was "in the light", for
+  // a lamp stood somewhere in that 24 m cell.
+  it('finds you by the light the picture shows: 18 m in the dark, 36 in a lamp’s pool; a lamp’s far corner of a cell is dark', () => {
+    const act = night('compact', 'map')
+    const b = crossing(act, doorRelaysOf(act.level).length)
+    const you = { x: 300, z: 240 }
+    const phase = (gap: number, inLight: boolean): string => {
+      const player = { ...b.player, at: you, inside: null, underground: null, stance: 'walk' as const }
+      const input: AnimalTickInput = { tick: tickOf(10), player, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: hunting({ x: you.x, z: you.z + gap }, { leg: 'comes' }), walkedCells: 0, doorGrace: false, lit: true, inLight: () => inLight }
+      return stepAnimals({ ...act.level, geometry: { ...act.level.geometry, colliders: [] } }, input).headline.phase
+    }
+    expect([phase(30, true), phase(30, false), phase(17, false)]).toEqual(['striking', 'called', 'striking'])
+    const { lamps } = walkAndLamps(act.level, act.park)
+    const burning = lamps.find((l) => act.level.way!.lamps!.includes(l.cell))!.at
+    const none = act.level.relays.map(() => false)
+    expect(inLampLight(act.level, act.park, none, { x: burning.x + 5, z: burning.z }, N.lampMetres)).toBe(true)
+    expect(inLampLight(act.level, act.park, none, { x: burning.x, z: burning.z + N.lampMetres + 1 }, N.lampMetres)).toBe(lamps.some((l) => act.level.way!.lamps!.includes(l.cell) && distance(l.at, { x: burning.x, z: burning.z + N.lampMetres + 1 }) <= N.lampMetres))
+  })
+
   /** The night's big one stepped alone for `seconds`, the player standing at `you` out of its sight (in a refuge): where it stood, and each errand. */
   function hunts(name: ReferenceParkName, from: Vec2, seconds: number): { legs: string[]; stood: Vec2[]; nearest: number } {
     const act = night(name, 'map')

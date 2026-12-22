@@ -26,11 +26,12 @@ import { roomHolds, stepRoom } from '../breach/room.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
+import { inLampLight } from '../breach/wayLamps.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
-import { FODDER, TRUCE } from '../data/animals.ts'
+import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../ids.ts'
 import { lineOfSight, raycast } from '../geom/ray.ts'
@@ -187,6 +188,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     unarmed: !b.armed,
     doorGrace: doorGrace || waking,
     lit,
+    ...(huntsTheNight(level) ? { inLight: () => inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
