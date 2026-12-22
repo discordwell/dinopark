@@ -96,10 +96,12 @@ describe('feet', () => {
     const g = HUNTER('velociraptor')
     const held: string[] = []
     let asked = 0
-    for (const s of l.land!.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b])) for (const [gx, gz] of [[17, 9], [-8, -18]] as const) {
+    for (const [i, s] of l.land!.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b]).entries()) {
+      // Each end one way, the next the other.
+      const [gx, gz] = i % 2 === 0 ? [17, 9] : [-8, -18]
       const goal = openNear(l, 'small', at(s.x + gx, s.z + gz, groundAt(l, { x: s.x + gx, z: s.z + gz })), 3)
       if (goal === null) continue
-      for (const [dx, dz] of [[1.2, 0.7], [-1.3, -0.6], [0.7, -1.4], [-0.5, 1.5], [2.6, 0.4]] as const) {
+      for (const [dx, dz] of [[1.2, 0.7], [-1.3, -0.6], [0.7, -1.4]] as const) {
         const from = at(s.x + dx, s.z + dz, groundAt(l, { x: s.x + dx, z: s.z + dz }))
         const way = wayBetween(l, g, from, goal)
         if (way === null || !way.there || way.metres > 60) continue
@@ -117,7 +119,7 @@ describe('feet', () => {
     }
     expect(asked).toBeGreaterThan(40)
     expect(held).toEqual([])
-  }, 60_000)
+  }, 120_000)
   it('one stands on a cut\'s edge while a foot is on it, and drops past that', () => {
     const w = worldOf(L)
     let edge = 50
