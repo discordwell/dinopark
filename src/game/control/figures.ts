@@ -92,11 +92,12 @@ function bake(renderer: WebGLRenderer, wants: readonly Want[]): void {
   renderer.shadowMap.enabled = false
   for (let from = 0; from < wants.length; from += ACROSS * ACROSS) {
     const batch = wants.slice(from, from + ACROSS * ACROSS)
+    // The target's own scissor is read as it is set: all of it cleared, or a sheet keeps the one before.
+    target.scissorTest = false
+    target.viewport.set(0, 0, side, side)
     renderer.setRenderTarget(target)
     renderer.setClearColor(0x000000, 0)
     renderer.autoClear = false
-    target.scissorTest = false
-    target.viewport.set(0, 0, side, side)
     renderer.clear()
     const feet: number[] = [], spans: number[] = []
     batch.forEach((w, i) => {
