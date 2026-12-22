@@ -4,11 +4,18 @@
  * tool can turn one for a run. The night without the switch reads none of it.
  */
 export const PROWLERS = {
-  /** R231: which pairs walk a round and which eat or sleep: of every `of`, counted from the door outward, these eat and these sleep. */
-  habits: { of: 6, eats: [2], sleeps: [5] },
+  /** R231: which pairs walk a round and which eat or sleep: of every `of`, counted along the night's ways, these eat and these sleep. */
+  habits: { of: 7, eats: [3], sleeps: [5] },
   round: {
-    /** A round's places lie within this of its pair's home, each leg this long, in a straight line, and `most` places at most. */
-    reachMetres: 66,
+    /**
+     * Where the pairs prowl: along the ways the night walks (from the checkpoint to each ringed place and between them) a pair
+     * every so many metres, the first this far from the start, each by the pair that lives nearest, no farther than `postMetres`.
+     */
+    everyMetres: 115,
+    firstMetres: 70,
+    postMetres: 190,
+    /** A round's places lie within this of its pair's post or home, each leg this long, in a straight line, and `most` places at most. */
+    reachMetres: 46,
     legMetres: [14, 46],
     places: 4,
     /** No place nearer than this to another pair's, nor to the door and the checkpoint, nor to a station's door. */

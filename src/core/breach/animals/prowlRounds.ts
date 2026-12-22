@@ -162,7 +162,7 @@ const share = (n: number): number => (Math.imul(n + 1, 0x9e3779b1) >>> 0) / 4294
 function chosen(spots: readonly Spot[], home: Vec2): readonly (readonly Spot[])[] {
   const [least, most] = PROWLERS.round.legMetres as [number, number]
   // The rarer kinds first, so a bend of the walk does not stand in for the sensor or the pen beside it.
-  const rank: readonly Why[] = ['sensor', 'pen', 'water', 'thing', 'bend', 'fence', 'home']
+  const rank: readonly Why[] = ['sensor', 'pen', 'water', 'thing', 'bend', 'fence', 'way', 'home']
   const near: Spot[] = []
   for (const s of [...spots].sort((a, b) => rank.indexOf(a.why) - rank.indexOf(b.why) || distance(a.at, home) - distance(b.at, home))) {
     if (near.filter((x) => x.why === s.why).length < 8 && !near.some((x) => distance(x.at, s.at) < 8)) near.push(s)
@@ -232,6 +232,67 @@ function laid(level: BreachLevel, pack: LevelPack, home: Vec2, places: readonly 
   }
 }
 
+/**
+ * The ways this night walks: from where it begins to each place the map rings, and on between them (the airfield, the town's
+ * gate, the sensors), over the walking grid. A round is laid where it matters to whoever has to get by.
+ */
+function nightWays(level: BreachLevel): readonly (readonly Vec2[])[] {
+  const way = level.way
+  if (way === undefined) return []
+  const nav = levelNav(level)
+  const from = way.checkpoint.back?.at ?? way.checkpoint.desk
+  const sensors = doorRelaysOf(level).flatMap((id) => level.relays.filter((r) => r.id === id).map((r) => r.box))
+  const rung = [way.airfield.radio, way.town.at]
+  const legs: (readonly [Vec2, Vec2])[] = [[from, rung[0]!], [from, rung[1]!], [rung[0]!, rung[1]!]]
+  // Each sensor from the nearest other places: how a player who has found one goes on to the next.
+  for (const s of sensors) for (const to of [...sensors, ...rung].filter((p) => p !== s).sort((x, y) => distance(x, s) - distance(y, s)).slice(0, 2)) legs.push([s, to])
+  return legs.flatMap(([a, b]) => {
+    const found = findPath(nav, a, b)
+    return found === null ? [] : [found]
+  })
+}
+
+/** A spot every `metres` down the ways themselves: open ground a round may turn at where there is nothing to stop at. */
+function along(ways: readonly (readonly Vec2[])[], metres: number): Spot[] {
+  const out: Spot[] = []
+  for (const way of ways) {
+    let left = metres
+    for (let i = 1; i < way.length; i++) {
+      const [a, b] = [way[i - 1]!, way[i]!]
+      const d = distance(a, b)
+      let at = left
+      for (; at <= d; at += metres) out.push({ at: add(a, scale(sub(b, a), at / d)), why: 'way' })
+      left = at - d
+    }
+  }
+  return out
+}
+
+/** Where on the night's ways a pair ought to be: a spot every so many metres of each, none near the start or one another. */
+function posts(level: BreachLevel, ways: readonly (readonly Vec2[])[], quiet: readonly Vec2[]): readonly Vec2[] {
+  const P = PROWLERS.round
+  const out: Vec2[] = []
+  const take = (p: Vec2): void => {
+    if (quiet.every((q) => distance(p, q) >= P.firstMetres) && out.every((o) => distance(p, o) >= P.everyMetres * 0.72)) out.push(p)
+  }
+  // The sensors first: each is a place someone has to stand.
+  for (const id of doorRelaysOf(level)) for (const r of level.relays) if (r.id === id) take(r.box)
+  for (const way of ways) {
+    let walked = 0
+    let next = P.firstMetres
+    for (let i = 1; i < way.length; i++) {
+      const [a, b] = [way[i - 1]!, way[i]!]
+      const d = distance(a, b)
+      while (d > 0 && walked + d >= next) {
+        take(add(a, scale(sub(b, a), (next - walked) / d)))
+        next += 12
+      }
+      walked += d
+    }
+  }
+  return out
+}
+
 /** R231: every prowling pair's round, or where it eats or sleeps. A room's held pair (lane/room) and the truce's pair keep their own rules. */
 export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>): { readonly prowl: ProwlLevel; readonly packs: readonly LevelPack[] } {
   const P = PROWLERS.round
@@ -241,27 +302,37 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   const stations = level.stations.map((s) => cellCentreWorld(s.cell, m))
   const homeOf = (p: LevelPack): Vec2 => p.at ?? cellCentreWorld(p.cell, m)
   const pairs = level.packs.filter((p) => huntsBySight(p.species) && holderOf(level, p.id) === undefined && p.truce !== true)
-    .sort((a, b) => distance(homeOf(a), door) - distance(homeOf(b), door) || a.id - b.id)
   const byDoor = (p: Vec2): boolean => quiet.some((q) => distance(p, q) < P.doorMetres - 8)
-  const open = spotsOf(level, park).flatMap((s): Spot[] => {
+  const ways = nightWays(level)
+  const open = [...spotsOf(level, park), ...along(ways, 14)].flatMap((s): Spot[] => {
     const at = openNear(level, s.at, 3, door)
     return at === null || quiet.some((q) => distance(at, q) < P.doorMetres) || stations.some((q) => distance(at, q) < P.stationMetres) ? [] : [{ ...s, at }]
   })
+  // Each post on the night's ways is held by the pair that lives nearest it; the others stay where they live.
+  const free = new Set(pairs)
+  const held: { readonly pack: LevelPack; readonly home: Vec2; readonly on: boolean }[] = []
+  for (const post of posts(level, ways, quiet)) {
+    const pack = [...free].filter((p) => distance(homeOf(p), post) <= P.postMetres).sort((a, b) => distance(homeOf(a), post) - distance(homeOf(b), post) || a.id - b.id)[0]
+    if (pack === undefined) continue
+    free.delete(pack)
+    held.push({ pack, home: post, on: true })
+  }
+  for (const pack of [...free].sort((a, b) => a.id - b.id)) held.push({ pack, home: homeOf(pack), on: false })
   const taken: Vec2[] = []
   const rounds: ProwlRound[] = []
   const moved = new Map<PackId, LevelPack>()
-  pairs.forEach((pack, n) => {
-    const home = homeOf(pack)
-    const still = (habit: Habit): void => void rounds.push({ pack: pack.id, habit, home, ring: [], metres: 0, places: [] })
-    const turn = n % PROWLERS.habits.of
-    // One that lived by the door eats a little farther off, out of sight of where the night begins.
-    if (quiet.some((q) => distance(home, q) < P.doorMetres)) {
-      const at = [...open].filter((s) => taken.every((t) => distance(t, s.at) >= P.apartMetres)).sort((a, b) => distance(a.at, home) - distance(b.at, home))[0]?.at ?? home
-      moved.set(pack.id, { ...pack, at })
+  held.forEach(({ pack, home, on }, n) => {
+    /** Eating or asleep near `home`, a few metres off the way, out of sight of where the night begins. */
+    const still = (habit: Habit): void => {
+      const near = quiet.some((q) => distance(home, q) < P.doorMetres)
+      const spots = on || near ? open.filter((s) => (near || distance(s.at, home) >= 5) && taken.every((t) => distance(t, s.at) >= P.apartMetres)) : []
+      const at = [...spots].sort((a, b) => distance(a.at, home) - distance(b.at, home))[0]?.at ?? home
+      if (distance(at, homeOf(pack)) > 0.01) moved.set(pack.id, { ...pack, at })
       taken.push(at)
-      return void rounds.push({ pack: pack.id, habit: 'feeds', home: at, ring: [], metres: 0, places: [] })
+      rounds.push({ pack: pack.id, habit, home: at, ring: [], metres: 0, places: [] })
     }
-    if (PROWLERS.habits.eats.includes(turn)) return still('feeds')
+    const turn = n % PROWLERS.habits.of
+    if (PROWLERS.habits.eats.includes(turn) || quiet.some((q) => distance(home, q) < P.doorMetres)) return still('feeds')
     if (PROWLERS.habits.sleeps.includes(turn)) return still('sleeps')
     const spots = [...open, { at: openNear(level, home, 3, door) ?? home, why: 'home' as const }].filter((s) => distance(s.at, home) <= P.reachMetres && taken.every((t) => distance(t, s.at) >= P.apartMetres))
     for (const places of chosen(spots, home)) {

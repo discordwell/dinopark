@@ -17,7 +17,7 @@ export interface ProwlPlace {
   readonly seconds: number
   /** Metres along the round from its first point. */
   readonly along: number
-  readonly why: 'thing' | 'pen' | 'fence' | 'water' | 'bend' | 'sensor' | 'home'
+  readonly why: 'thing' | 'pen' | 'fence' | 'water' | 'bend' | 'way' | 'sensor' | 'home'
 }
 
 export interface ProwlRound {
