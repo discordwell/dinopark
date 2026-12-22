@@ -46,6 +46,8 @@ export function taught(b: Pick<BreachState, 'relaysOn' | 'racksTaken' | 'racksLe
 export function keycapsOf(act: BreachAct): Keycap[] {
   const { breach: b, level } = act
   const m = level.cellWorldMetres
+  // R222: out through the town's gate no key does anything.
+  if (b.leaving !== undefined) return []
   switch (b.phase) {
     case 'bunker':
       return openingKeycaps(act)

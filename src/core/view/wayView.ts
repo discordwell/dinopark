@@ -7,6 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
+import { leavesGive, leavesOpen, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
 import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -128,9 +129,10 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
       const name = signName(s.place)
       return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, faces: signFaceYaws(way, s), readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }), ...(s.beside === true ? { beside: true as const } : {}) }]
     }),
+    ...(b.leaving === undefined ? {} : { leaving: { seconds: leavingFor(b, b.leaving), open: leavesOpen(leavingFor(b, b.leaving)), give: leavesGive(b, b.leaving, leavingFor(b, b.leaving)) } }),
     ...lockdown,
     ...answer,
-    prompt,
+    prompt: prompt && b.leaving === undefined,
     lowered: up,
     gun: night.gun,
     ...(night.holstered === undefined ? {} : { holstered: night.holstered }),

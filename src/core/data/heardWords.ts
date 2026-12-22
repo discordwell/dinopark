@@ -51,6 +51,10 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'job.horn': 'a horn blast',
   'door.open': 'a heavy door opening',
   'door.barred': 'a door rattling shut',
+  'gate.roll': 'heavy steel rolling on a rail',
+  'gate.slam': 'two steel leaves slamming together',
+  'gate.hit': 'something huge hitting the steel',
+  'gate.claws': 'bodies and claws against the steel',
   'station.save': 'a door hissing and a beep',
   'station.dead': 'a dead click',
   // People.

@@ -139,6 +139,8 @@ export type SoundName =
   | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
+  // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
+  | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
 
 export interface SoundCue {
   readonly sound: SoundName

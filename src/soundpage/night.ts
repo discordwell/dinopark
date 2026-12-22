@@ -121,6 +121,11 @@ const cueRows: readonly Row[] = [
   { id: 'door.open@0.5', sound: 'door.open', cue: ahead('door.open', 0.5), tells: 'A door opens', event: 'saved (with station.save)', reach: 'at the station', deserves: 4 },
   { id: 'station.save', sound: 'station.save', cue: ahead('station.save', 1), tells: 'Safe here; you will wake here', event: 'saved', reach: 'at the station', deserves: 4 },
   { id: 'door.barred', sound: 'door.barred', cue: mine('door.barred'), tells: 'Locked. Not yet', event: 'doorBarred', reach: 'at your hand', deserves: 4 },
+  // R222: the town's gate shutting behind you, 6.5 m off, and what was after you against it.
+  { id: 'gate.roll', sound: 'gate.roll', cue: ahead('gate.roll', 1, 6), tells: 'The gate is closing behind you', event: 'gateCloses (the map\'s night)', reach: 'behind you, out through the town\'s gate', deserves: 3 },
+  { id: 'gate.slam', sound: 'gate.slam', cue: ahead('gate.slam', 1, 6), tells: 'It is shut. You are out', event: 'gateCloses, as its leaves meet', reach: 'behind you, out through the town\'s gate', deserves: 2 },
+  { id: 'gate.hit', sound: 'gate.hit', cue: ahead('gate.hit', 1, 6), tells: 'Something huge was right behind you, and cannot get through', event: 'gateStruck, heavy', reach: 'behind the shut gate', deserves: 1 },
+  { id: 'gate.claws', sound: 'gate.claws', cue: ahead('gate.claws', 1, 6), tells: 'They were right behind you, and cannot get through', event: 'gateStruck', reach: 'behind the shut gate', deserves: 2 },
   { id: 'door.open', sound: 'door.open', cue: mine('door.open'), tells: 'The way out is open', event: 'doorOpen', reach: 'at your hand', deserves: 3 },
   // Your hands and body
   { id: 'rifle.shot', sound: 'rifle.shot', cue: mine('rifle.shot'), tells: 'You fired. Everything heard', event: 'shot', reach: SHOT_REACH, deserves: 1 },

@@ -8,7 +8,7 @@ import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from '
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
-import type { Gun, MapNight, Way, WayEvent } from './way.ts'
+import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomNight } from './room.ts'
 
 /** One tick of first-person input, in the breach. */
@@ -481,6 +481,8 @@ export interface BreachState extends BreachSnapshot {
    * then the night ends. Absent: not boarding.
    */
   readonly boarding?: Tick
+  /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
+  readonly leaving?: GateLeave
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */

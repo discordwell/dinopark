@@ -5,7 +5,7 @@ import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
 import { right } from '../geom/vec2.ts'
-import { BUMP, DAY_VOICES, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
+import { BUMP, DAY_VOICES, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -277,6 +277,16 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // The last job pulled: the town's gate starts to open, far off, where it is.
     case 'gateOpens':
       return [cue('door.open', ground(event.at))]
+    // R222 (GATE_LEAVE): out through it. Its leaves roll shut from where they stand and meet; then what was after you is at them,
+    // and gives voice on the far side of the steel. Passing it makes no sound of its own: your steps go on.
+    case 'gatePassed':
+      return []
+    case 'gateCloses':
+      return [cue('gate.roll', ground(event.at)), { ...cue('gate.slam', ground(event.at)), after: event.inSeconds }]
+    case 'gateStruck':
+      return event.heavy
+        ? [cue('gate.hit', ground(event.at)), { ...cue('animal.roar', ground(event.at), TOWN_GATE_SOUND.voice.heavy), after: TOWN_GATE_SOUND.voice.after }]
+        : [cue('gate.claws', ground(event.at)), { ...cue('animal.call', ground(event.at), TOWN_GATE_SOUND.voice.pack), after: TOWN_GATE_SOUND.voice.after }]
     case 'rifleTaken':
       return [{ ...cue('rack.take'), count: event.rounds }]
     case 'drawn':
