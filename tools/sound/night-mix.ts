@@ -11,7 +11,7 @@
 //     and your own breath.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { BreachAct, GameEvent } from '../../src/contract/game.ts'
+import type { GameEvent } from '../../src/contract/game.ts'
 import type { ScreenView, SoundCue } from '../../src/contract/view.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { secondsOf, SPEECH_SOUND } from '../../src/core/data/speech.ts'
@@ -32,10 +32,10 @@ const listenerOf = (view: ScreenView): Listener | null => (view.screen === 'firs
 
 interface Frame { readonly t: number; readonly scene: SoundScene; readonly listener: Listener | null; readonly cues: readonly SoundCue[]; readonly events: readonly GameEvent[] }
 function framesOf(place: string, seed: number): Frame[] {
-  const start = nightAtTheDoor(place, undefined, { way: 'map', face: 'one' }).act
+  const start = nightAtTheDoor(place, seed, { way: 'map', face: 'one' }).act
   const opening = createOpeningSounds()
   const frames: Frame[] = []
-  playNight({ ...start, seed: seed as BreachAct['seed'] }, 'firstTimer', ({ tick, after, events }) => {
+  playNight(start, 'firstTimer', ({ tick, after, events }) => {
     if (after.act !== 'breach') return
     const view = viewOf(after, IDLE_UI, events)
     frames.push({ t: tick / TICK_HZ, scene: sceneOf(after, view), listener: listenerOf(view), cues: [...(view.screen !== 'card' ? view.view.sounds : []), ...opening(view)], events })

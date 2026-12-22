@@ -3,12 +3,13 @@
  * through whatever each comes out of: your own mouth close and dry, a guard's radio at your belt, the airfield's set where it
  * stands, a guard in the open where he runs. The recordings are fetched when a night that speaks begins and never on any other page.
  */
-import { LINES, SPEECH_SOUND as V, waitsFor, type Speaker } from '../../core/data/speech.ts'
+import { LINES, secondsOf, SPEECH_SOUND as V, waitsFor, type Speaker } from '../../core/data/speech.ts'
 import { filter, gain, noise, shaper, type Strike } from './synth.ts'
 
 /** Where a recording is fetched from, beside the page. */
 const recording = async (line: string): Promise<ArrayBuffer> => {
-  const answer = await fetch(`${import.meta.env.BASE_URL}voice/${line}.mp3`)
+  // (Off the page, in a tool that runs the engine alone, there is no address to begin from.)
+  const answer = await fetch(`${(import.meta.env as ImportMetaEnv | undefined)?.BASE_URL ?? '/'}voice/${line}.mp3`)
   if (!answer.ok) throw new Error(`voice/${line}.mp3: ${answer.status}`)
   return answer.arrayBuffer()
 }
@@ -40,6 +41,7 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
   let clock: number | null = null
   let quietSince = -Infinity
   let was = false
+  let spokenUntil = -Infinity
   const begin = (w: Waiting): boolean => {
     const { line, dry } = w
     const s: Strike = { ...w.s, t: w.at }
@@ -119,6 +121,7 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
           l.source.stop(now + V.yields.breaksSeconds * 2)
           busy.delete('you')
           last.delete(l.line)
+          spokenUntil = now
           out.push({ line: l.line, at: now, broken: true })
           if (V.again[l.line] !== undefined) queue = [{ ...l.from, at: now, waited: l.from.waited }, ...queue]
         }
@@ -139,7 +142,15 @@ export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Prom
         if (w.waited > waitsFor(w.line)) return false
         if (w.at > until || (held && !shouts(w))) return true
         w.at = Math.max(w.at, now)
-        if (begin(w)) out.push({ line: w.line, at: w.at })
+        // Lines that have waited do not all begin at once: each when the one before it is out.
+        if (w.waited > 0 && spokenUntil + V.yields.betweenSeconds > w.at) {
+          w.at = spokenUntil + V.yields.betweenSeconds
+          if (w.at > until) return true
+        }
+        if (begin(w)) {
+          out.push({ line: w.line, at: w.at })
+          if (!shouts(w)) spokenUntil = Math.max(spokenUntil, w.at + secondsOf(w.line))
+        }
         return false
       })
       return out

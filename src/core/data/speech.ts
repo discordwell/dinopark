@@ -103,7 +103,7 @@ export const SPEECH_SOUND = {
    * and, where it matters (`again`), said from the start once it is over. A radio is not yours to stop: it goes down to `to` of itself until it is.
    * A man shouting as he runs in is part of what is happening and waits for nobody.
    */
-  yields: { withinMetres: 14, afterSeconds: 1.4, breaksSeconds: 0.09, to: 0.06 },
+  yields: { withinMetres: 14, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
   waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0 },
   again: { 'you.lockdown': 120, 'you.last': 120, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
 } as const

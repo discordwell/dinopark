@@ -233,6 +233,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     return g
   }
   const [mine, theirs, spokenInto] = [cuesOf('body'), cuesOf('animals'), cuesOf('voices')]
+  /** And their echo with them. */
+  const echoOf = (part: Part): AudioNode => (only === undefined || only === part ? reverb : gain(ctx, 0))
   // A pack hissing round you: every hiss through one compressor, so one near hiss is the loudest
   // thing in its moment and six at once are a pack, not a wall.
   const P = MIX.pack
@@ -549,7 +551,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           room?.update(scene.kind === 'room' ? scene : { kind: 'room', animals: [] }, now, until)
           // Sound nine: the opening's raptor in your frame, its second before it may catch you (R139).
-          coming ??= createComing(ctx, theirs, reverb, rng)
+          coming ??= createComing(ctx, theirs, echoOf('animals'), rng)
           started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           break
         case 'night': {
@@ -607,18 +609,18 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
             called = new Set(nearest.keys())
           }
-          holding ??= createHold(ctx, mine, reverb, rng)
+          holding ??= createHold(ctx, mine, echoOf('body'), rng)
           started.push(...holding.update(scene.hold, scene.jobs ?? 0, listener, now, until))
-          feeding ??= createFeeding(ctx, theirs, reverb, rng)
+          feeding ??= createFeeding(ctx, theirs, echoOf('animals'), rng)
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           // Sound seven (05 rule 3): your breath while hurt, and a stunned animal where it lies.
           hurting ??= createHurt(ctx, mine, rng)
           started.push(...hurting.update(scene.hurt, now, until, winded?.heard() === true))
-          stun ??= createStun(ctx, theirs, reverb, rng)
+          stun ??= createStun(ctx, theirs, echoOf('animals'), rng)
           started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
           started.push(...hearBelow(scene, now))
           // Sound nine (R139, R154): each striker's second in your frame, rising to the strike.
-          coming ??= createComing(ctx, theirs, reverb, rng)
+          coming ??= createComing(ctx, theirs, echoOf('animals'), rng)
           {
             // Sound fifteen (GROWL): and each animal growling, its growl rising over its lead, one voice with its coming.
             const live = new Set(scene.animals.map((a) => a.key))
@@ -698,7 +700,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
-          wayOut ??= createWayOut(ctx, cues, reverb, rng)
+          wayOut ??= createWayOut(ctx, cuesOf('world'), echoOf('world'), rng)
           started.push(...wayOut.update(!scene.solo || scene.solo === 'feeding' ? scene.wayOut : undefined, listener, now))
           // Sound thirteen (HELI_BOARD): boarding: your boots on its step and its door run shut, at you (the rotor spools in wayOut.ts).
           const boarding = scene.wayOut?.boarding

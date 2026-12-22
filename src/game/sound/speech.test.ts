@@ -1,0 +1,73 @@
+/**
+ * R265: nobody talks over an animal. Through the game's own engine with no sound made (nullAudio.ts), each recording stood in for by its
+ * length: a line waits while a hunter awake to you is near or growling, one being said is broken off, and what matters is said when it is over.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { installNullAudio, NullContext } from '../../../tools/sound/nullAudio.ts'
+import type { SoundCue } from '../../contract/view.ts'
+import { secondsOf, SPEECH_SOUND } from '../../core/data/speech.ts'
+import { createEngine } from './engine.ts'
+import type { HeardAnimal, SoundScene } from './scene.ts'
+
+installNullAudio()
+beforeEach(() => vi.stubGlobal('fetch', async (url: string) => ({ ok: true, arrayBuffer: async () => url })))
+afterEach(() => vi.unstubAllGlobals())
+
+const ear = { x: 0, y: 1.7, z: 0, yaw: 0 }
+const raptor = (z: number): HeardAnimal => ({ at: { x: 0, z }, kind: 'velociraptor', hunts: true, key: 'actor:3', voice: 0.4, stirred: 'found' })
+const night = (animals: HeardAnimal[]): SoundScene => ({ kind: 'night', speaks: true, player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: 40, visitorCenter: null })
+const say = (line: string, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line })
+
+/** What is said and broken off over `seconds` of a night whose animals `there` gives, `cues` started at their times. */
+async function heard(seconds: number, there: (t: number) => HeardAnimal[], cues: readonly (readonly [number, SoundCue])[]): Promise<{ key: string; at: number }[]> {
+  const ctx = new NullContext()
+  Object.assign(ctx, { decodeAudioData: async (data: unknown) => ({ duration: secondsOf(/voice\/(.+)\.mp3/.exec(String(data))![1]!) }) })
+  const engine = createEngine(ctx as unknown as BaseAudioContext, ctx.destination as unknown as AudioNode, 5)
+  await engine.voices()
+  const out: { key: string; at: number }[] = []
+  let next = 0
+  for (let i = 0; i <= seconds * 30; i++) {
+    const t = i / 30
+    ctx.currentTime = t
+    const scene = night(there(t))
+    for (const h of engine.update(scene, ear, t)) if (h.key.startsWith('voice.say')) out.push({ key: h.key, at: h.at ?? t })
+    while (next < cues.length && cues[next]![0] <= t) engine.cue(cues[next++]![1], scene, ear, t)
+  }
+  return out
+}
+
+describe('the voices of the night, and the animals (R265)', () => {
+  it('says a line at once with nothing near, or with a hunter that has not noticed you', async () => {
+    const said = await heard(3, () => [{ ...raptor(-8), stirred: undefined } as HeardAnimal], [[1, say('you.one')]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:you.one'])
+    expect(said[0]!.at).toBeLessThan(1.1)
+  })
+
+  it('holds a line while a hunter awake to you is near, and says it once it has been gone a moment', async () => {
+    const said = await heard(12, (t) => (t < 5 ? [raptor(-8)] : []), [[1, say('you.one')]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:you.one'])
+    expect(said[0]!.at).toBeGreaterThanOrEqual(5 + SPEECH_SOUND.yields.afterSeconds - 0.1)
+  })
+
+  it('lets what does not matter go unsaid when they stay', async () => {
+    expect(await heard(20, () => [raptor(-8)], [[1, say('you.one')]])).toEqual([])
+  })
+
+  it('breaks off what you are saying as one comes, and says over what you have to know', async () => {
+    const said = await heard(14, (t) => (t > 2 && t < 6 ? [raptor(-9)] : []), [[1, say('you.lockdown')]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:you.lockdown', 'voice.say:you.lockdown:stop', 'voice.say:you.lockdown'])
+    expect(said[1]!.at).toBeLessThan(2.1)
+    expect(said[2]!.at).toBeGreaterThan(6)
+  })
+
+  it('keeps the men of the roll call apart, however long the first has waited', async () => {
+    const said = await heard(16, (t) => (t < 4 ? [raptor(-6)] : []), [[0.5, say('here.0')], [2.2, say('here.1')]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:here.0', 'voice.say:here.1'])
+    expect(said[1]!.at - said[0]!.at).toBeGreaterThan(1.5)
+  })
+
+  it('has a man shout as he runs in, whatever is near', async () => {
+    const said = await heard(3, () => [raptor(-6)], [[1, say('shout.2', { x: 4, y: 1, z: -4 })]])
+    expect(said.map((s) => s.key)).toEqual(['voice.say:shout.2'])
+  })
+})
