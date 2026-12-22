@@ -13,6 +13,7 @@ import { HEART, areaSpec } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { Crate } from '../../core/areas/state.ts'
 import { doorOf } from '../../core/frontback/park.ts'
 import { fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { fbExhibits } from '../builder/fbScene.ts'
@@ -39,7 +40,7 @@ export interface Held {
 export interface AreaStage {
   readonly root: Group
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[] }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Where a pen's animal stands now. */
@@ -107,7 +108,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   return {
     root,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates }) {
       time += seconds
       reading = a
       const { site, ride } = a.area
@@ -130,7 +131,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const day = dayOf(still, fbExhibits(site), fbMeadow(site), posed)
       field = day.field
       stock.setGround(day.field)
-      const pieceSet = areaPieces(a.area, full)
+      const pieceSet = areaPieces(a.area, full, crates)
       const waysKey = far ? day.key : ''
       const standing = `${day.key}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }

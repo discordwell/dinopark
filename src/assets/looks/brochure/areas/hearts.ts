@@ -5,12 +5,12 @@ import { lookStock } from '../press.ts'
 import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, red, sea, type V } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { palm } from '../island/land.ts'
-import { flag, plane, resort, roof, shade, strip } from '../island/arrival.ts'
+import { crate, flag, plane, resort, roof, shade, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
-export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'rider'
+export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate'
 
 /** A post and rail fence from a to b, a post every `gap` metres. */
 export function rail(m: Cut, a: readonly [number, number], b: readonly [number, number], color: string = paper, gap = 8, high = 3) {
@@ -129,7 +129,7 @@ function arch(m: Cut, wide: number, color: string) {
   m.shadowShape((p) => { p.box(ink, 0, 11, 0, wide * 2 + 4, 3.4, 2); for (const s of [-1, 1]) p.box(ink, s * wide, 6, 0, 2.2, 12, 2.2) })
 }
 
-export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly sea?: boolean }
+export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string }
 
 export function areaPiece(name: AreaPiece, v: AreaVariant = {}): AssetInstance {
   const m = new Cut(lookStock('builder'))
@@ -152,7 +152,7 @@ export function areaPiece(name: AreaPiece, v: AreaVariant = {}): AssetInstance {
     case 'jeep': taxi(m); break
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
-    case 'rider': break
+    case 'crate': return crate(m, v.name)
   }
   return instance(m.finish())
 }

@@ -289,7 +289,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${moneyDelta(t.netM)} a month</span>`)
     return out
   }
-  const ghost = (e: readonly EntityView[], ok: boolean): EntityView[] => e.map((x) => ({ ...x, key: `held:${x.key}`, tint: ok ? 'ghostOk' : 'ghostBad', clip: x.clip === 'idle' ? null : x.clip }))
+  const ghost = (e: readonly EntityView[], ok: boolean): EntityView[] => e.map((x) => ({
+    ...x, key: `held:${x.key}`, tint: ok ? 'ghostOk' : 'ghostBad', clip: x.clip === 'idle' ? null : x.clip,
+    // Its animal at the size the pens' stand at this height of the view.
+    ...(x.asset.startsWith('animal.') ? { scale: Math.max(1, Math.min(3, view.half / 45)), facing: 0.5 } : {}),
+  }))
 
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number): { x: number; z: number; y: number }[] | null => {
     if (!cells.length) return null
@@ -357,6 +361,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const act = actOf(tool, corner)!
     const t = tryAct(isle, act)
     const after = t.ok ? areaOf(t.isle, active)! : null
+    washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
       ? ghost(penEntities({ id: 998, corner, species: p.part.pen, turn, fence: 'wire' }), t.ok)
       : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool.kind === 'building' ? tool.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), t.ok) : []
@@ -555,7 +560,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (threeShown !== (now.three?.root ?? null)) { threeShown?.removeFromParent(); threeShown = now.three?.root ?? null; if (threeShown) three.add(threeShown) }
     marks.show(view.half > WHOLE_FROM ? [] : now.washes)
     const r = readIsle(isle)
-    scene.frame({ seconds, areas: r.areas, forSale: forSale(), active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, day: isle.day })
+    scene.frame({ seconds, areas: r.areas, forSale: forSale(), active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, crates: isle.crates })
     // Lines wait for one another.
     if (line$ && clock >= line$.until) line$ = null
     if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, until: clock + w.seconds }; sound('advisor.say', 0.8) }
@@ -566,7 +571,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
       isle, reading: r, active, whole: view.half > WHOLE_FROM, tab, tool, inspect, speed, wishes, line: line$, cashShown,
-      tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, lines: now.lines, bad: now.bad } : null,
+      tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: now.lines, bad: now.bad } : null,
       hoverArea: g && view.half > WHOLE_FROM ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
       toScreen: scene.toScreen,

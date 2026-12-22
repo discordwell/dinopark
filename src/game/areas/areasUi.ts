@@ -46,7 +46,7 @@ export interface UiModel {
   readonly wishes: readonly Wish[]
   readonly line: { readonly who: HeartId | null; readonly text: string } | null
   /** The hand's words at the pointer. */
-  readonly tip: { readonly x: number; readonly y: number; readonly lines: readonly string[]; readonly bad: boolean } | null
+  readonly tip: { readonly x: number; readonly y: number; /** Pixels to the right of the pointer it stands, clear of what is held. */ readonly off: number; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
   readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly age: number }[]
   readonly toScreen: (x: number, z: number, y?: number) => { x: number; y: number }
@@ -110,7 +110,6 @@ const CSS = `
 .ar .crates .tile .ic{width:26px;height:26px}
 .ar .crates .tile span{overflow:hidden;text-overflow:ellipsis}
 .ar .sub{font-size:12px;font-weight:800;color:#136372;margin:3px 2px 0}
-.ar .turn{display:flex;align-items:center;gap:7px}
 .ar kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;margin-left:auto}
 .ar .say{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:9px;align-items:flex-end;pointer-events:auto;max-width:min(660px,calc(100% - 420px));cursor:pointer}
 .ar .say .face{width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden}
@@ -231,7 +230,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'move'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="turn" data-a="turn">${TURN} Turn it <kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
 
   const rideRows = (a: AreaReading): string => {
@@ -425,7 +424,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
         const w = tip.offsetWidth, h = tip.offsetHeight
-        tip.style.left = `${Math.min(innerWidth - w - 6, m.tip.x + 18)}px`
+        tip.style.left = `${Math.min(innerWidth - w - 6, m.tip.x + m.tip.off)}px`
         tip.style.top = `${Math.min(innerHeight - h - 6, m.tip.y + 14)}px`
       }
     },

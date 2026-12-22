@@ -16,6 +16,7 @@ import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { Crate } from '../../core/areas/state.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { createAreaStage, type AreaStage, type Held } from './areaStage.ts'
@@ -57,7 +58,7 @@ export interface AreasScene {
     readonly held: Held | null
     /** Guests on the island now: the planes and the jeeps on the roads follow them. */
     readonly guests: number
-    readonly day: number
+    readonly crates: readonly Crate[]
   }): void
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
   whole(aspect: number): IslandView
@@ -119,22 +120,24 @@ export function createAreasScene(stage: Stage): AreasScene {
   }
 
   // ---------------------------------------------------------------- the island, once for what is ours and for sale
-  let made: { key: string; dispose(): void } | null = null
+  let made: { key: string; shade: ReturnType<typeof shadowPass>; dispose(): void } | null = null
   const layIsland = (drawn: ReadonlySet<AreaId>): void => {
     const key = [...drawn].sort().join()
     if (made?.key === key) return
     made?.dispose()
     const plan = planOf(drawn)
     const ground = islandGround(plan), growth = islandGrowth(plan)
+    island.add(ground.root, growth.root)
+    // The look's shadow is laid in the world's metres, not its parent's: it is laid again when the island moves under the area in view.
     const shade = shadowPass([growth.root])
-    island.add(ground.root, growth.root, shade.mesh)
+    root.add(shade.mesh)
     const edges = AREAS.filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
-    made = { key, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
+    made = { key, shade, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
   }
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
-  const pictures = new Map<HeartId, { of: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
+  const pictures = new Map<HeartId, { of: unknown; crates: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
@@ -142,11 +145,11 @@ export function createAreasScene(stage: Stage): AreasScene {
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */
-  const photograph = (a: AreaReading, full: boolean): void => {
+  const photograph = (a: AreaReading, full: boolean, crates: readonly Crate[]): void => {
     const id = a.area.id, s = stageFor(id), spec = areaSpec(id)
     const lens = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE_M.w, z: SITE_M.d } }, 1.72, PICTURE_ROOM)
     const wide = lens.right - lens.left, high = lens.top - lens.bottom
-    s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false })
+    s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false, crates })
     let p = pictures.get(id)
     if (!p) {
       const target = new WebGLRenderTarget(PICTURE_WIDTH, Math.round(PICTURE_WIDTH / 1.72), { depthBuffer: true, stencilBuffer: true, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
@@ -156,7 +159,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       // Over the island's ground and its woods; of two pictures, the nearer over the farther.
       mesh.renderOrder = 6 + (spec.x + spec.z) / 10000
       island.add(mesh)
-      p = { of: null, full, mesh, target }
+      p = { of: null, crates: null, full, mesh, target }
       pictures.set(id, p)
     }
     const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
@@ -171,6 +174,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     root.add(s.root)
     s.root.visible = was.visible
     p.of = a.area
+    p.crates = crates
     p.full = full
   }
 
@@ -240,7 +244,7 @@ export function createAreasScene(stage: Stage): AreasScene {
   return {
     look(v) { view = v; place() },
     over3d,
-    frame({ seconds, areas, forSale, active, full, skip, held, guests }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, guests, crates }) {
       const shown = [...areas, ...forSale]
       layIsland(new Set<AreaId>(shown.map((a) => a.area.id)))
       stock.setLights({ time: clock })
@@ -250,19 +254,22 @@ export function createAreasScene(stage: Stage): AreasScene {
       for (const a of shown) {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
-        if (p && p.of === a.area && p.full === full) continue
-        photograph(a, full)
+        if (p && p.of === a.area && p.full === full && (a.area.id !== 'landing' || p.crates === crates)) continue
+        photograph(a, full, crates)
         break
       }
       for (const [id, p] of pictures) p.mesh.visible = id !== active && shown.some((a) => a.area.id === id)
       for (const [id, s] of stages) s.root.visible = id === active
-      island.position.set(-base.x, 0, -base.z)
+      if (island.position.x !== -base.x || island.position.z !== -base.z) {
+        island.position.set(-base.x, 0, -base.z)
+        made!.shade.update()
+      }
       const now = shown.find((a) => a.area.id === active)!
       const st = stageFor(active)
       st.root.visible = true
       fly(seconds, guests)
       drive(areas)
-      st.draw(now, seconds, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing') })
+      st.draw(now, seconds, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates })
       place()
       stage.render()
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }

@@ -12,7 +12,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { beside } from '../../core/areas/range.ts'
 import { rideGates } from '../../core/areas/ride.ts'
 import { groundOf } from '../../core/areas/site.ts'
-import type { Area } from '../../core/areas/state.ts'
+import type { Area, Crate } from '../../core/areas/state.ts'
 import { W, cellOf, xOf, yOf, type FbGround, type Turn } from '../../core/frontback/park.ts'
 import { buildingEntities, fbEntities } from '../builder/fbScene.ts'
 
@@ -36,7 +36,7 @@ const entity = (key: string, asset: EntityView['asset'], x: number, z: number, e
 })
 
 /** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols). */
-export function areaPieces(area: Area, full: boolean): PlacedPiece[] {
+export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] = []): PlacedPiece[] {
   const h = HEART[area.id]
   const out: PlacedPiece[] = h.pieces.map((p) => ({
     key: `piece:${p.key}`, name: p.what, variant: p.what === 'hotel' ? { full } : {},
@@ -44,6 +44,8 @@ export function areaPieces(area: Area, full: boolean): PlacedPiece[] {
   }))
   if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
+  // The zoo's animals wait by the plane, each crate with its name on it.
+  if (area.id === 'landing') crates.slice(0, 11).forEach((c, i) => out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name }, x: 2.72 * M, z: (4.1 + i * 1.12) * M, turn: Math.PI / 2, scale: 0.92 }))
   const gates = rideGates(area.id)
   if (gates) for (const [c, home] of [[gates.out, false], [gates.home, true]] as const) out.push({ key: `ride:${home}`, name: 'rideGate', variant: { home }, x: mid(c).x, z: yOf(c) * M + 2, turn: 0, scale: 1 })
   if (h.jeepGate) {
