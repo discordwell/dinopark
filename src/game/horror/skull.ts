@@ -1,5 +1,5 @@
-import { Cut, loft, type Press, type V } from '../../../assets/looks/brochure/ink.ts'
-import { cornea, enamel, hide, hollow, iris } from './hide.ts'
+import { Cut, loft, type Press, type V } from '../../assets/looks/brochure/ink.ts'
+import { cornea, enamel, hide, hollow, iris } from './wetSkin.ts'
 
 const marrow = '#bea77b',
   seam = '#29181b',
@@ -81,7 +81,8 @@ function orbit(m: Cut, s: number, bull: boolean) {
           [0.041, 0, 0.026, 0.019],
           [0.044, 0, 0.017, 0.015],
         ],
-        '#e3a348',
+        // A hunter's eye is dull until your light is in it.
+        bull ? '#c98d3c' : '#8a7238',
         10,
       )
       m.surface = hollow
@@ -100,7 +101,7 @@ function orbit(m: Cut, s: number, bull: boolean) {
           [0.045, 0.006, 0.01, 0.009, -0.012 * s],
           [0.05, 0.006, 0.008, 0.006, -0.012 * s],
         ],
-        '#fff4c6',
+        bull ? '#d8c89a' : '#a99c6c',
       )
     },
     bull ? 0.86 : 1,

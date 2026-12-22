@@ -11,7 +11,7 @@
  * Everything is a function of what it is given and the frame's clock.
  */
 import * as T from 'three'
-import type { EntityView } from '../../../contract/view.ts'
+import type { EntityView } from '../../contract/view.ts'
 import { BONE, BONES, type Body } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -63,6 +63,8 @@ export interface Held {
   heading: number
   /** 1 while it is up on something (index.ts stands it there). */
   perch: number
+  /** How far its mouth is open. */
+  gape: number
   readonly pos: T.Vector3
   yaw: number
   readonly velocity: T.Vector3
@@ -83,7 +85,7 @@ export interface Held {
   drop: number
   roll: number
   /** The last round that met it: when, and which side of it. */
-  hit: { at: number; side: number; far: number } | null
+  hit: { at: number; side: number } | null
   readonly seed: number
   /** The clip it was in last frame and when it came to it. */
   clip: string | null
@@ -100,7 +102,7 @@ export const seedOf = (key: string): number => {
 const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), to: new T.Vector3(), fromYaw: 0, toYaw: 0, t: 1, seconds: 0.3, swinging: false, lift: 0 })
 
 export const heldFor = (key: string): Held => ({
-  last: -1, heading: NaN, perch: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
+  last: -1, heading: NaN, perch: 0, gape: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
   aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, drop: 0, roll: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
 })
 
@@ -111,6 +113,7 @@ const inverse = new T.Matrix4()
 const euler = new T.Euler()
 const ONE = new T.Vector3(1, 1, 1)
 const X = new T.Vector3(1, 0, 0)
+const UP = new T.Vector3(0, 1, 0)
 
 const holdOf = (e: EntityView, looks: boolean): keyof typeof HOLDS => {
   switch (e.clip) {
@@ -152,8 +155,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   held.yaw = yaw
   const speed = held.velocity.length() / scale
 
-  // The kill at the door is staged joint to joint: both are held as the day's rigs hold them.
-  const follows = (e.clip !== null && FOLLOWED.test(e.clip)) || e.key === 'opening:large' || e.key === 'opening:small'
+  const follows = (e.clip !== null && FOLLOWED.test(e.clip))
   held.follow = fresh ? Number(follows) : clamp(held.follow + (follows ? dt : -dt) / 0.16)
   const f = smooth(held.follow)
 
@@ -290,6 +292,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     const down = name === 'feed' ? 0.95 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
     aim.setFromEuler(euler.set(down, yaw + clamp(turned, -2.4, 2.4), 0, 'YXZ'))
   }
+  // It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you.
+  const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((e.clipTime - 0.12) / 0.3) : 0
+  const other = Math.sin(now / 3.1 + held.seed * 40) > 0 ? 1 : -1
+  if (gazeYou && !follows && eyed > 0) aim.multiply(q[2]!.setFromAxisAngle(UP, eyed * other))
   // It cocks its head, seldom, and holds it so.
   const c = (now / 7.3 + held.seed * 5) % 1
   held.cock += (((c > 0.62 && name !== 'spring' && name !== 'run' ? (held.seed > 0.5 ? 0.3 : -0.3) : 0) * (name === 'look' || name === 'warn' ? 1 : 0.4)) - held.cock) * go(16, dt)
@@ -390,7 +396,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   set(BONE.neck1, root1, turnTo(BONE.neck1, BONE.neck2, root1, root2, chestTurn, q[5]!))
   set(BONE.neck2, root2, turnTo(BONE.neck2, BONE.head, root2, head, q[5]!, q[6]!))
   set(BONE.head, head, skull)
-  set(BONE.jaw, head, q[7]!.copy(skull).multiply(q[2]!.setFromAxisAngle(X, clamp(gape, 0, 1.1))))
+  held.gape = clamp(gape, 0, 1.1)
 
   // The tail: a stiff length that comes round after the body, each part later than the one before it.
   const slack = [7, 4.2, 2.6]

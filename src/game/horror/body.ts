@@ -1,6 +1,6 @@
 /**
  * The night's bodies: a two-legged animal cut low and long, one skin over nine bones from the nape to the tail's end, with
- * its legs, folded arms, skull and jaw as parts of their own. Lengths are metres in the animal's own frame at scale 1, its
+ * its legs and folded arms as parts of their own and its skull set on it (skull.ts). Lengths are metres in the animal's own frame at scale 1, its
  * hips over the origin, its front +Z, as the day's rigs stand (their boxes: src/contract/asset-names.ts).
  *
  * Nothing here is a pose; pose.ts places the bones each frame.
@@ -26,16 +26,13 @@ export interface Build {
   readonly spine: readonly Ring[]
   /** Which ring each spine bone sits at (SPINE's order; may fall between two). */
   readonly at: readonly number[]
-  /** From the skull's hinge: the upper skull and the jaw, nape to snout. */
-  readonly skull: readonly Ring[]
-  readonly jaw: readonly Ring[]
+  /** Where the skull hinges on the nape; how the cut skull (skull.ts) is stretched and set on it; its eyes from that hinge. */
   readonly hinge: readonly [y: number, z: number]
-  /** The teeth a side has above and below, and how long; the eyes' place on the skull. */
-  readonly teeth: { readonly count: number; readonly length: number; readonly from: number; readonly to: number } | null
+  readonly skull: { readonly scale: readonly [number, number, number]; readonly at: readonly [number, number, number] }
   readonly eye: readonly [x: number, y: number, z: number, r: number]
   /** The shoulder and the two lengths of the arm; none for one whose arms are lost in its breast. */
   readonly arm: { readonly at: readonly [x: number, y: number, z: number]; readonly upper: number; readonly fore: number; readonly thick: number; readonly claw: number } | null
-  readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone; readonly face: Tone }
+  readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone }
   /** What the kind is known by in a light, drawn over the body. */
   readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build) => void }
 }
@@ -52,10 +49,8 @@ export class Cutter {
   tone: Tone = [0.1, 0.1, 0.1]
   wet = 1
   marked = 0
-  /** Where the part being cut hangs in the skin's own space: the skull and the jaw are cut from their hinge. */
-  origin: readonly [number, number, number] = [0, 0, 0]
   vertex(p: readonly [number, number, number], bones: readonly (readonly [number, number])[], tone: Tone = this.tone, marked = this.marked): number {
-    this.position.push(p[0] + this.origin[0], p[1] + this.origin[1], p[2] + this.origin[2])
+    this.position.push(...p)
     this.normal.push(0, 1, 0)
     this.flesh.push(...tone, this.wet)
     this.mark.push(marked)
@@ -170,59 +165,6 @@ export function cutBody(build: Build): Body {
     })
   })
   c.tube(rows.length, SECTION.length, (i, j) => rows[i]![j]!)
-
-  // The skull and the jaw, in the head's own frame at the hinge.
-  const head = (rings: readonly Ring[], bone: number, tones: readonly [Tone, Tone, Tone], flatBelow: boolean) => {
-    const ids = rings.map(([z, y, w, h]) =>
-      SECTION.map(([sx, sy], j) => {
-        // A flat palate above, a flat floor to the jaw: a shut mouth is a line.
-        const under = flatBelow ? sy < -0.5 : sy > 0.5
-        const v = under ? (flatBelow ? -0.62 : 0.62) : sy
-        const x = under ? sx * (j === 0 || j === 4 ? 1 : 1.15) : sx
-        return c.vertex([w * x, y + h * v, z], [[bone, 1]], under ? [0.05, 0.022, 0.022] : j === 0 || j === 1 || j === 7 ? tones[0] : j === 2 || j === 6 ? tones[1] : tones[2])
-      }))
-    c.tube(ids.length, SECTION.length, (i, j) => ids[i]![j]!)
-  }
-  c.origin = [0, build.hinge[0], build.hinge[1]]
-  head(build.skull, BONE.head, [coat.flank, coat.face, coat.face], true)
-  head(build.jaw, BONE.jaw, [coat.face, coat.face, coat.belly], false)
-  if (build.teeth) {
-    const { count, length, from, to } = build.teeth
-    const bone: Tone = [0.33, 0.29, 0.2]
-    c.wet = 0.8
-    for (const [rings, name, sign] of [[build.skull, BONE.head, -1], [build.jaw, BONE.jaw, 1]] as const)
-      for (const s of [-1, 1])
-        for (let i = 0; i < count; i++) {
-          const z = mix(from, to, i / (count - 1))
-          let k = rings.findIndex((r) => r[0] >= z)
-          if (k < 1) k = rings.length - 1
-          const [a, b] = [rings[k - 1]!, rings[k]!]
-          const t = Math.min(1, Math.max(0, (z - a[0]) / (b[0] - a[0])))
-          const x = s * mix(a[2], b[2], t) * 0.8
-          const y = mix(a[1], b[1], t) + sign * mix(a[3], b[3], t) * 0.6
-          const l = length * (0.62 + 0.38 * Math.sin(i * 2.4 + (sign > 0 ? 1 : 0)))
-          c.blade([[name, 1]], [x, y, z], [x * 0.95, y + sign * l, z - l * 0.3], [0, 0, length * 0.24], bone)
-          c.blade([[name, 1]], [x, y, z], [x * 0.95, y + sign * l, z - l * 0.3], [length * 0.2, 0, 0], bone)
-        }
-    c.wet = 1
-  }
-  // The eye itself is a wet black bead under a ridge of brow; what it gives back of a light is drawn apart (eyes.ts).
-  const [ex, ey, ez, er] = build.eye
-  for (const s of [-1, 1]) {
-    c.wet = 1.6
-    const ids = [[0, 1], [0.87, -0.5], [-0.87, -0.5]].map(([a, b]) => c.vertex([s * ex * 0.98, ey + er * b!, ez + er * a!], [[BONE.head, 1]], [0.01, 0.01, 0.01]))
-    const tip = c.vertex([s * (ex + er * 0.5), ey, ez], [[BONE.head, 1]], [0.02, 0.02, 0.02])
-    for (let i = 0; i < 3; i++) {
-      const [a, b] = [ids[i]!, ids[(i + 1) % 3]!]
-      if (s > 0) c.tri(a, tip, b)
-      else c.tri(a, b, tip)
-      c.tri(a, b, tip)
-    }
-    c.wet = 1
-    c.blade([[BONE.head, 1]], [s * ex * 0.9, ey + er * 1.35, ez + er * 1.7], [s * ex * 1.02, ey + er * 1.7, ez - er * 2.6], [s * er * 0.7, 0, 0], coat.back)
-  }
-
-  c.origin = [0, 0, 0]
 
   // The legs: a slab of thigh, a shin that runs to nothing at the ankle, a long foot held off the ground, three toes.
   const { thigh, shin, meta, toes, thick } = build.leg

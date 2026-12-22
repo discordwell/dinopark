@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { random } from '../../../assets/looks/brochure/ink.ts'
-import { lookStock } from '../../../assets/looks/brochure/press.ts'
+import { random } from '../../assets/looks/brochure/ink.ts'
+import { lookStock } from '../../assets/looks/brochure/press.ts'
 
 // Sparse, long near streaks interleave with much shorter rain over the walk.
 // Both ends wrap together in world space. The game clock also stops the wind.

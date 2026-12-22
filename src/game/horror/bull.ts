@@ -1,10 +1,10 @@
 import * as T from 'three'
-import type { AssetInstance } from '../../../contract/assets.ts'
-import { CHOMP } from '../../../core/data/opening.ts'
-import type { EntityView } from '../../../contract/view.ts'
-import { Cut, loft, type Press } from '../../../assets/looks/brochure/ink.ts'
-import { ease } from '../../../assets/looks/brochure/motion.ts'
-import { hide } from './hide.ts'
+import type { AssetInstance } from '../../contract/assets.ts'
+import { CHOMP } from '../../core/data/opening.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { Cut, loft, type Press } from '../../assets/looks/brochure/ink.ts'
+import { ease } from '../../assets/looks/brochure/motion.ts'
+import { hide } from './wetSkin.ts'
 import { jaws } from './skull.ts'
 
 // Keep the skull socket used by stageBite. The massive neck runs forward

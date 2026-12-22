@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { lookStock } from '../../../assets/looks/brochure/press.ts'
-import { tile } from '../../../assets/looks/brochure/ink.ts'
-import { lightGLSL } from '../../../assets/looks/brochure/illumination.ts'
+import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { tile } from '../../assets/looks/brochure/ink.ts'
+import { lightGLSL } from '../../assets/looks/brochure/illumination.ts'
 
 // A lamp's last two triangles are the advertisement. Hang the same print
 // by its original top edge. Most of the time all you see is its dark back.

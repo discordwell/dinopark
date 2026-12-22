@@ -1,8 +1,8 @@
 import { bunting } from './bunting.ts'
 import { squall } from './rain.ts'
 import * as T from 'three'
-import type { HorrorLook, HorrorStage } from '../look.ts'
-import { lookStock } from '../../../assets/looks/brochure/press.ts'
+import type { HorrorLook, HorrorStage } from './look.ts'
+import { lookStock } from '../../assets/looks/brochure/press.ts'
 
 interface Shadows {
   clear(): void

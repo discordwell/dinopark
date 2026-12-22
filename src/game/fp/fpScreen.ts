@@ -46,7 +46,7 @@ import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
-import { horrorHand } from '../horror/switch.ts'
+import { horrorLook } from '../horror/switch.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
@@ -83,7 +83,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
   // R242: `&look=horror` on the map's night, a direction of the look over everything drawn (src/game/horror).
-  const makeHorror = breach ? horrorHand() : null
+  const makeHorror = breach ? horrorLook() : null
   const horrorSize = new T.Vector2(1, 1)
   const horror = makeHorror ? makeHorror({ scene, camera, root, viewport: horrorSize, scenery, still: stillViews }) : null
   const printer = breach ? createNightPrint(renderer, horror?.grade) : null
