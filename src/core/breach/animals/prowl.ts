@@ -520,10 +520,12 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
   const slot = slotOf(round, mind.along, i)
   const off = distance(a.at, slot)
   if (off > 0.4) {
-    const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 && off > 4 ? a.prowl.way : off > 4 ? wayTo(level, a, slot) : [slot]
+    // Near its place it walks straight to it, unless something it was held by stands between (`down`): then round that first.
+    const had = a.prowl?.way ?? []
+    const kept = had.length > (off > 4 ? 0 : 1) ? had : off > 4 ? wayTo(level, a, slot) : [slot]
     // It keeps its place on the round, a little quicker while it is behind it.
     const on = down(level, a, kept.length === 0 ? [slot] : kept, paceOf(round) * (off > 1 ? 1.35 : 1.1), P.turn.easy, tick)
-    return inMode(on.a, doing(a, 'walks', tick, off > 4 ? { way: on.way } : {}))
+    return inMode(on.a, doing(a, 'walks', tick, off > 4 || on.way.length > 1 ? { way: on.way } : {}))
   }
   const place = mind.stands === undefined ? undefined : round.places[mind.stands.place]
   if (place === undefined) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, slotOf(round, mind.along + 1.5, i)), P.turn.easy) }, doing(a, 'walks', tick))
