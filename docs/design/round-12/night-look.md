@@ -55,7 +55,7 @@ and `&hand=b`.
 | Two raptors at 20 m | the first's fog, the second's bodies | You count two shapes and are not sure of either |
 | One at 5 m | the second's body and pose, the first's skull | Its head is lower than its back and one eye is on you |
 | An animal hit | the second's body | It goes down on its side of the shot and is running again |
-| One walking off past your cover | the second | The way it puts its feet down |
+| One seen by its back, going past your cover | the second | The way it puts its feet down, its tail carried level behind it |
 | The empty zone | the first | The amber on the wet paving, and the banners that are only cloth |
 
 ## What it is made of
@@ -77,7 +77,9 @@ it is whole. New clips and behaviours of an animal need nothing here; the body f
 
 **How a hunter is held** (`HOLDS` in `pose.ts`): at ease its back is level and its head at its shoulders. As it takes an
 interest it goes down, not up, and stops breathing. It studies you with one eye and changes the eye. Both come round to you
-only as it springs, which is when the mouth opens. A player's painted animal keeps its paint as its mark, dimmed.
+only as it springs, which is when the mouth opens; until its last instant on the ground it is shut. A raptor is drawn a sixth
+larger than by day (`grow` in `species.ts`): held this low, one of the day's size looked up at you. The rules know it by its
+day size. A player's painted animal keeps its paint as its mark, dimmed.
 
 **Sound.** The pack does not chatter or chuckle; near you it breathes, farther off it says nothing. What lives in the grass
 stops sooner and is slower to start again. The bed under everything goes almost out while a hunter is awake to you. The rain
@@ -88,7 +90,8 @@ park's chime under water. The growl before an attack is as loud and as long as i
 
 The steps of three whole playtests (`docs/play/night-step-51` on compact, `-52` on sprawling, `-53` on exposed) were played
 again under the look, about 1,600 pictures. The rules have changed a little since, so the nights part from the first ones,
-and one was hurt where it had not been; none stopped. What they showed was mended here: the hurt frame's bright red, the
+and one was hurt where it had not been; none stopped. (The raptor's heavier legs, its size and its shut mouth came after
+them, and were judged in the staged frames and one short play.) What they showed was mended here: the hurt frame's bright red, the
 red streak from the muzzle, a rescuer lit like a bonfire, two eyes drawn on a head turned from you, a frill like a collar.
 
 ## What it costs
@@ -103,7 +106,7 @@ Counted by `tools/look/horror-moments.ts --looks today,kept --cost`, the same fr
 | Two at 20 m | 86 | 83 | 24,900 | 26,264 |
 | One at 5 m | 54 | 54 | 19,188 | 19,925 |
 | Hit | 80 | 81 | 22,767 | 23,592 |
-| Past your cover | 54 | 54 | 19,188 | 19,925 |
+| Past your cover | 54 | 53 | 19,188 | 19,469 |
 | Empty | 70 | 75 | 19,713 | 20,031 |
 
 No light, fog or environment is added to the scene, so no material is made again as you play. An animal out in the fog is
