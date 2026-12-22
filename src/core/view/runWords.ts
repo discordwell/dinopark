@@ -13,6 +13,9 @@ import type { Doing, WhyKind } from './runView.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
+/** A name as typed, written as names are: the signs print capitals, and "daisybel is home" read as a slip (hand play, 2026-12-22). */
+export const asName = (typed: string): string => { const s = typed.trim(); return s === s.toLowerCase() || s === s.toUpperCase() ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s }
+
 /** "Rook", "Rook and Tansy", "Rook, Tansy and 3 more". */
 export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
@@ -249,7 +252,7 @@ export const RUN_STRIP = {
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number) => string>> = {
   met: () => 'More post in the morning.',
   late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
-  bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}. Less money next time.`,
+  bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}.`,
   missed: () => `They want their $${BRIDGE.loanM}M back.`,
 }
 

@@ -36,7 +36,7 @@ const CSS = `
 .run-ask .date b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff5d5;font-size:8px;letter-spacing:.06em}
 .run-ask .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
 .run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
-.run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034;font-size:17px;top:10px}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:17px;top:10px}
+.run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034;font-size:17px;top:10px}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:12px;top:3px;right:69px;padding:0 5px;border-width:2px;letter-spacing:.03em}
 @keyframes run-stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 .run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
 .run-why{display:flex;justify-content:center;margin-top:3px}
@@ -320,7 +320,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
       set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}`)
-      const o = v.offer
+      // The post is read first: the island's own news lay under a card about buses.
+      const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
         const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two"><button data-do="no">${esc(o.no)}</button><button class="yes" data-do="yes" ${o.affordable ? '' : 'disabled'}>${esc(o.yes)}</button></div><div class="left"><i></i></div>`

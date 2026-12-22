@@ -8,6 +8,7 @@
  * plain address (plainAddress.test.ts).
  */
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { calendar, lobbyIcon, movePicture } from '../../assets/looks/brochure/ui/move.ts'
 import { MOVE_CLOCK } from '../../core/data/theMove.ts'
@@ -122,6 +123,9 @@ const CSS = `
 .mv .earned.lost{color:#ed4034}
 @keyframes mv-earned{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 /* Round twenty-three: the last card's sum, a row at a time, the rule and its answer last. */
+.mv .who{display:flex;flex-wrap:wrap;gap:5px 6px;margin:2px 0 6px}
+.mv .who span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px 2px 5px;border:2px solid #123849;border-radius:6px;background:#ffe2ad;font:700 13px system-ui,sans-serif;text-transform:uppercase}
+.mv .who svg{width:26px;height:21px;flex:none}
 .mv .sum{border-collapse:collapse;font-size:16px;line-height:1.25}
 .mv .sum td{padding:3px 0;vertical-align:baseline}
 .mv .sum td:first-child{font:800 19px Arial,sans-serif;text-align:right;white-space:nowrap;padding-right:12px;font-variant-numeric:tabular-nums}
@@ -238,6 +242,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const shown = p.over
       ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
           ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endMoved(p.over.animals, p.over.month))}</p>
+          <div class="who">${state.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>
           <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.priceM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.leftM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
