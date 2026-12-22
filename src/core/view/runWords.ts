@@ -247,7 +247,7 @@ export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: stri
 /** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
 export const SALE_SAYS = (animal: string): string => `DinoTopia has a ${animal} left. Half price, this month only, and it would go with us.`
 /** The same when none of them has room on our land. */
-export const SALE_FULL = 'DinoTopia has more to sell at half price, but we have no room for them.'
+export const SALE_FULL = 'DinoTopia is selling its animals at half price, but we have no room for one.'
 /** The advisor after the owner's "no dice; they're confirmed", which two players who had paid $10M could not read. */
 export const NO_DICE_MEANS = 'The lobbyists lost, so the zoo still has to close.'
 /** The town told goodbye, once the island is named: the button, and what it does. */
