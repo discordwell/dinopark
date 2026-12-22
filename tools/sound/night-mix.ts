@@ -100,8 +100,9 @@ if (process.argv[2] === 'nights') {
         sum.heard[k] += is[k]
       }
       const waits = heard.map((h) => ({ line: h.line, late: h.from - (asked.findLast((x) => x.line === h.line && x.from <= h.from + 0.01)?.from ?? h.from) })).filter((w) => w.late > 0.5)
+      const beside = heard.filter((h) => over([h], frames, growls).near > 0).map((h) => `${h.line} ${over([h], frames, growls).near.toFixed(1)} s`)
       const never = asked.filter((x) => !heard.some((h) => h.line === x.line && h.from >= x.from - 0.01))
-      console.log(`${place} ${seed}: ${(frames.length / TICK_HZ / 60).toFixed(1)} min, ${growls.length} growls near; asked ${asked.length} lines (${was.all.toFixed(0)} s, ${was.growl.toFixed(1)} under a growl, ${was.near.toFixed(1)} with a hunter awake near); heard ${heard.length} (${is.growl.toFixed(1)}, ${is.near.toFixed(1)}), ${broken} broken off; late: ${waits.map((w) => `${w.line} ${w.late.toFixed(0)} s`).join(', ') || 'none'}; never: ${never.map((n) => n.line).join(', ') || 'none'}`)
+      console.log(`${place} ${seed}: ${(frames.length / TICK_HZ / 60).toFixed(1)} min, ${growls.length} growls near; asked ${asked.length} lines (${was.all.toFixed(0)} s, ${was.growl.toFixed(1)} under a growl, ${was.near.toFixed(1)} with a hunter awake near); heard ${heard.length} (${is.growl.toFixed(1)}, ${is.near.toFixed(1)}), ${broken} broken off; with a hunter near: ${beside.join(', ') || 'none'}; late: ${waits.map((w) => `${w.line} ${w.late.toFixed(0)} s`).join(', ') || 'none'}; never: ${never.map((n) => n.line).join(', ') || 'none'}`)
     }
   console.log(`all: asked ${sum.asked.all.toFixed(0)} s, ${sum.asked.growl.toFixed(1)} under a growl, ${sum.asked.near.toFixed(1)} with a hunter awake near; heard ${sum.heard.all.toFixed(0)} s, ${sum.heard.growl.toFixed(1)} and ${sum.heard.near.toFixed(1)}`)
 } else {

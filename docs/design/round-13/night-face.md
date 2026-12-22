@@ -43,8 +43,16 @@ What was solved twice, and what was kept:
   dark (reflective tape, the bank's rail, white panels, the wrecks), give back about a third of that here.
 - **The map** is paper in the rain: the night's cold light on it, a little more where the eyes are, a lamp's when one stands within eleven
   metres, dark where the wet has gone in at its edges and folds, drops that catch the sky. Held close it is lighter, for the eyes have only
-  it. Its lines stay black on it: measured on the frames of a night with no
-  lamp near, a name stands 6 to 1 against its paper at arm's length and 8 to 1 held close (4.5 to 1 is what small print is asked for).
+  it. Its lines stay black on it. Contrast, measured on the frames of a night with no lamp near (4.5 to 1 is what small print is asked for):
+
+  | | At arm's length | Held close |
+  |---|---|---|
+  | A name | 5.6 to 6.2 | 7 to 8.3; 4.7 in the darkest crop taken |
+  | White on the navy labels | 4.5 | |
+  | The kind of animal, under its name | 4.0 | |
+  | The guard's own ink | 3.4 | |
+
+  So at arm's length the smallest print and his ink are under the mark, and are for holding close.
 - **The guard post** (R271): the gun lies on the counter open, its six beside it. The hands bring it up, put a round in each chamber, shut
   it, raise the sights to the eye and let them down. It adds 3.8 seconds to the scene. Nothing is written.
 - **Hurt.** The owner: "Red rim should look like blood when you're hurt. It should be like Call of Duty, sort of little blood, like bloodshot
@@ -101,30 +109,35 @@ unsaid.
 
 | Moment | The whole | Voices | Animals | Your own body | The bed |
 |---|---|---|---|---|---|
-| The roll call, a man speaking | -15 to -19 | -15 to -19 | -25 | -32 | -31 |
-| A hunter comes round you, 6 s before its growl | -16 to -26 | none | -17 to -27 | -35 | from -32 down to -50 |
+| The roll call, men speaking in turn | -15 to -23 | -15 to -26 | -25 to -27 | -21 to -33 | -31 |
+| A hunter comes round you, 6 s before its growl | -14 to -26 | none | -14 to -27 | -34 to -37 | from -32 down to -50 |
 | Its growl | -12 to -15 | none | -12 to -15 | -35 | -56, then -64 |
-| The bite | -11 | none | -12 | -14 | -57 |
-| Your line, 2.2 s after it | -22 to -25 | -22 to -25 | -45 | -27 | -34 to -32 |
-| A man runs in for you: his growling raptor, then his shout | -11, then -12 | -14 | -11 | -23 | -44 |
-| The radio at the airfield | -19 to -21 | the same | none near | -30 to -70 | -30 |
-| A lever home, and "That's one." | -15 to -19 | -16 | -25, a pack far off | -20 | -30 |
+| The bite | -11 | none | -12 to -15 | -14 | -57 to -44 |
+| Your line, 2.2 s after it | -22 | -23 to -25 | -45 to -48 | -27 | -34 to -32 |
+| A man runs in for you: the growl | -12 to -15 | none | -12 to -15 | -28 to -35 | -51, then -65 |
+| then his shout | -12 | -14 to -19 | -18 to -38 | under -50 | -53 to -56 |
+| The radio at the airfield | -19 to -26 | -19 to -28 | -42 to -58 | under -54 | -30 |
+| A lever pulled | -16 to -25 | none | far off or none | -16 to -27 | -30 to -32 |
+| "That's one." | -15 | -16 | -26 to -32, a pack far off | under -59 | -30 |
 
-For six seconds before a growl there is the animal and nothing else: the whole of what is heard is as loud as the animal alone. The growl is the
-loudest thing of its half minute but the bite, 45 dB over the bed.
+From three seconds in to the growl, six seconds, there is the animal and nothing else: the whole is as loud as the animal alone. In these sixteen seconds
+only the bite is louder than the growl, which stands 45 dB over the bed.
 
 ## Seen in play
 
 **By hand**, step by step on the real screen, from the pictures and the list of sounds alone: sprawling from the guard post to its first lever
-(3 minutes 20 seconds of the night, 255 steps), and compact's first minute and a half to the airfield. Six raptors with six shots, two of them met behind a
+(3 minutes 20 seconds of the night, 255 steps), and compact's first minute and a half to the airfield. Six shots at raptors, two of the animals met behind a
 lit kiosk with the park's grinning mascot on its front: heard on the left, not seen, and "No. No, no" broken off in the player's mouth as they came.
 The cylinder looked into, two rounds loaded by count. The board that says Gallimimus, with Biscuit's name over it and three gouges through the park's.
 
-**Two older plays again.** The steps of the no-screen branch's two whole nights (compact 509, exposed 321) were played again on this build and every few pictures looked
-over. The fights come out the same; both ran out of steps in the field, for the ground's own numbers have moved since.
+**Two older plays again.** The inputs of two nights played by hand on the no-screen branch, all 508 of compact's and the first 319 of exposed's 765,
+were given to this build and their pictures laid beside the old ones. Compact's stand at the same places at step 400 and end in a field, where the old one ended at the gate;
+exposed's are the same at step 180 and elsewhere by 240. Why they part was not looked into.
 
 **Whole nights to the card.** `tools/look/night-reel.ts` gives the built page a scripted player's every input from the door to the ending and photographs it every
-three seconds: REELS_HERE
+three seconds; the pictures were then looked over on contact sheets. Compact, 13.1 minutes, 277 pictures; sprawling, 26.4 minutes, 549 pictures. Both end with the player
+out, on the page and in the rules on the same tick. The player there is a program that reads the rules, so these nights show what the screen shows
+and not what a person would make of it. **No person or agent has yet played this build from the door to its end by eye.**
 
 What the pictures showed and was mended: the bank's rail glowed orange where no lamp was; a white toy on the ground shone at fifteen metres; the
 helicopters were pale blue models; bare earth under the player's own light went amber; the shot was a star out of a comic; the map on the guard
