@@ -44,7 +44,8 @@ end of a tail going out of it. The animals are low and level, their heads stay s
 under them, and their feet stay where they fall. Colour is spent on one lamp and on one mark a kind is known by. A round
 shoves the body and leaves a dark wet place on it.
 
-Both stand whole at commit 962b2cc29 (`&look=horror&hand=a` and `&hand=b`).
+Both stand whole on the branch `home/night-look-dirs` (commit 962b2cc29 and the camera's places after it): `&look=horror&hand=a`
+and `&hand=b`.
 
 | Moment | Kept | Why |
 |---|---|---|
@@ -85,7 +86,25 @@ park's chime under water. The growl before an attack is as loud and as long as i
 
 ## What it costs
 
-COST_TABLE
+Counted by `tools/look/horror-moments.ts --looks today,kept --cost`, the same frame each way:
+
+| Moment | Draws today | Draws kept | Triangles today | Triangles kept |
+|---|---|---|---|---|
+| Control room | 83 | 66 | 31,007 | 27,150 |
+| Door | 58 | 59 | 29,315 | 34,300 |
+| Kill | 86 | 85 | 29,605 | 32,013 |
+| Two at 20 m | 86 | 83 | 24,900 | 26,264 |
+| One at 5 m | 54 | 54 | 19,188 | 19,925 |
+| Hit | 80 | 81 | 22,767 | 23,592 |
+| Past your cover | 54 | 54 | 19,188 | 19,925 |
+| Empty | 70 | 75 | 19,713 | 20,031 |
+
+No light, fog or environment is added to the scene, so no material is made again as you play. An animal out in the fog is
+neither posed nor drawn. On the rented machine, which draws in software and had other work, the kept frame took less time than
+today's in seven of the eight and half as long again in the doorway. Nobody has yet read frames a second off a real graphics card.
+
+**Sound**, the same half minute rendered offline (`tools/sound/hush-scene.ts`): with a hunter awake near you the bed falls by
+19 dB in place of 7, and the growl comes at the same -13.5 LUFS.
 
 ## Not settled
 

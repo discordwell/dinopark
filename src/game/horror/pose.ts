@@ -409,7 +409,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   for (let i = 0; i < 4; i++) {
     const late = i === 0 ? 0 : clamp(wrap(held.lag[i - 1]! - yaw), -0.9, 0.9)
     const swing = Math.sin(now * (speed > 0.5 ? (TAU * speed) / Math.max(stride, 0.1) / 1 : 0.8) + held.seed * 11 - i * 0.7) * sway * (0.4 + i * 0.5)
-    const turn = q[8]!.setFromEuler(euler.set(-H.tail + pitch * 0.25 - 0.03 * i + 0.02 * i * i * 0.5, late + swing + 0.5 * shove * hitSide * (i * 0.4), 0, 'YXZ'))
+    const turn = q[8]!.setFromEuler(euler.set(H.tail + 0.05 - 0.02 * i, late + swing + 0.5 * shove * hitSide * (i * 0.4), 0, 'YXZ'))
     if (f > 0) turn.slerp(q[9]!.copy(back).multiply(q[2]!.setFromEuler(euler.set(-0.05 * i, 0.12 * i * (held.seed - 0.5), 0))), f)
     set(chain[i]!, from, turn)
     if (i < 3) from = from.add(span(chain[i]!, chain[i + 1]!, v[12]!).applyQuaternion(turn))
