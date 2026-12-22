@@ -1,4 +1,4 @@
-// Usage: node tools/look/land.ts <out dir> [--at seconds] [--time n] name:x,z,yaw,pitch[,height] ...
+// Usage: node tools/look/land.ts <out dir> [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height] ...
 // Frames of the land world (src/contract/land.ts) from any place on it: the eye stands `height` metres (1.65) over the
 // ground at x, z and looks along `yaw` degrees (0 north, 90 west, 180 south, 270 east), `pitch` degrees up. The night runs
 // `--at` seconds first, its player standing where it begins. `--time n` draws each frame n times and says what one costs.
@@ -15,6 +15,7 @@ const flag = (name: string): string | null => {
 }
 const at = Number(flag('--at') ?? 1)
 const timed = Number(flag('--time') ?? 0)
+const hud = args.includes('--hud') && args.splice(args.indexOf('--hud'), 1).length > 0
 const address = flag('--address') ?? 'park=compact&attack=door&way=map&room=1&world=land'
 const [out, ...eyes] = args as [string, ...string[]]
 const land = landNight().level.land!
@@ -24,6 +25,11 @@ await driveBuild(3600, async (page, url) => {
   await page.goto(url(`index.html?headless=1&${address}`))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await page.evaluate((s) => window.__dino!.step(s), at)
+  // The place alone: no words over it and nothing in the hands (`--hud` keeps both).
+  if (!hud) {
+    await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important }' })
+    await page.evaluate(() => ((window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld = true))
+  }
   for (const e of eyes) {
     const [name, rest] = e.split(':') as [string, string]
     const [x, z, yaw, pitch, height = 1.65] = rest.split(',').map(Number) as [number, number, number, number, number?]
