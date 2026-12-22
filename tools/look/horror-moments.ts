@@ -131,12 +131,12 @@ function moments(): Moment[] {
     { name: 'door', state: shut, run: 0.3 },
     { name: 'kill', state: outside, run: 3.75 },
     { name: 'rain', state: staged(field, lamp, [
-      { kind: 'velociraptor', metres: 20, bearing: -7, facing: 'you', mode: 'feeding', state: 'warning' },
-      { kind: 'velociraptor', metres: 19, bearing: 6, facing: 'you', mode: 'feeding', state: 'warning' },
+      { kind: 'velociraptor', metres: 20, bearing: 9, facing: 'you', mode: 'feeding', state: 'warning' },
+      { kind: 'velociraptor', metres: 19, bearing: 15, facing: 'you', mode: 'feeding', state: 'warning' },
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3, bearing: -38, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.4 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.5, bearing: 28, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
   ]
 }
