@@ -151,7 +151,13 @@ alone; the ground she sees lay gold as soon as Juniper was in the hand, and the 
 pair went south of the eastern house, the dilophosaurs into the far west where they see neither the yard nor each other's
 neighbours, with a station between that is also a wall. Three pairs by the end of the second month; Nettle, red with a green
 back, out in the third. By month 6 five young ran in the yard and brought 32 guests, and the yard was full in month 10. Nettle
-went by road to the landing, Marrow to the stables to be ridden, Puddle to a buyer for $10M, and the letters were met on time.
+went by road to the landing, Marrow to the stables to be ridden, Puddle to a buyer for $10M.
+
+The same clicks played again on a later build fell a little differently, and that island was played on from month 10 to month 20.
+Its best moment was nobody's plan: the nurse wanted two kinds called to from the fence, neither gallimimus could be moved to see
+the yard without losing its mate or its peace, and Sorrel, raised there and grown that month, was stood by the yard for $3.4M
+to call to the ones that came after. By month 16 the four wishes were done, two of the young carried riders at the stables,
+and the open range was bought in month 18.
 
 **Second sitting: seed 2, from month 20 of a scripted island.** It opened on a puzzle nobody had set: "Rusty can see Puddle", and
 Puddle's nest had stood empty for six months. Moving Rusty behind the keepers' yard for $3M started it. Two months later the young
@@ -159,8 +165,7 @@ of that pair hid from Gravel, who had a line of sight to one corner of the yard 
 violet-backed gallimimus sent to the stables. It ended with $80M and no square of five for a tyrannosaur: a hatchery whose paths and
 lanes were let wander has to be pulled about before it can be made dearer.
 
-Together that is twenty months of the island's clock and not the thirty asked for; the first ten were played on three builds
-earlier than the last, and the scripted players had the other hours.
+Together that is thirty months of the island's clock, a month being a minute at the first speed; most of it was run at the third.
 
 Unclear or dull, and mended:
 
@@ -171,6 +176,8 @@ Unclear or dull, and mended:
 - What the place is to the nests stood under the guests and the money in the hand's words. It comes first.
 - A line said the pair in the hand "would see it" when they would only go hungry.
 - Coats were named by their tins (moss, rust). They are said by the colour one sees.
+- The wheel did nothing over a sign that stands on the ground, such as the yard's own.
+- Nothing said what the gold and the red ground are. The nurse says it once, the first time each is seen.
 - The page stopped where a pen's front was the very square the guests arrive on, in any area (`herds.test.ts`). It was there before.
 
 ## 8. What it costs, and where it meets the others
