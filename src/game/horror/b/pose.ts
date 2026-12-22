@@ -59,6 +59,10 @@ interface Foot { at: T.Vector3; yaw: number; from: T.Vector3; to: T.Vector3; fro
 
 export interface Held {
   last: number
+  /** The way its body lies, which is the way it goes; its head may be on you all the while. */
+  heading: number
+  /** 1 while it is up on something (index.ts stands it there). */
+  perch: number
   readonly pos: T.Vector3
   yaw: number
   readonly velocity: T.Vector3
@@ -96,7 +100,7 @@ export const seedOf = (key: string): number => {
 const foot = (): Foot => ({ at: new T.Vector3(), yaw: 0, from: new T.Vector3(), to: new T.Vector3(), fromYaw: 0, toYaw: 0, t: 1, seconds: 0.3, swinging: false, lift: 0 })
 
 export const heldFor = (key: string): Held => ({
-  last: -1, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
+  last: -1, heading: NaN, perch: 0, pos: new T.Vector3(), yaw: 0, velocity: new T.Vector3(), turn: 0, hold: { ...HOLDS.ease }, feet: [foot(), foot()], head: new T.Vector3(), headFrom: new T.Vector3(), headT: 1,
   aim: new T.Quaternion(), aimFrom: new T.Quaternion(), aimTo: new T.Quaternion(), aimT: 1, cock: 0, lag: [0, 0, 0], follow: 0, drop: 0, roll: 0, hit: null, seed: seedOf(key), clip: null, since: 0,
 })
 

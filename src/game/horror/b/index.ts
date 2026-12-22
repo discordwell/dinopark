@@ -26,6 +26,9 @@ const BUILDS: Readonly<Record<string, Build>> = {
 /** Past the fog nothing of a body is drawn (the light's own `far`). */
 const SEEN = AIR.outside.fog.far + 3
 
+/** Where the raptor waits on the control room's desk: over the desk's middle, metres up, and back from it. */
+const PERCH = { height: 0.92, back: -0.25 } as const
+
 interface Drawn {
   readonly body: Body
   readonly mesh: T.SkinnedMesh
@@ -34,7 +37,7 @@ interface Drawn {
   readonly material: T.ShaderMaterial
 }
 
-export const makeB: MakeHorror = ({ camera, root, viewport }) => {
+export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
   const world = new T.Group()
   world.name = 'horror'
   root.add(world)
@@ -60,6 +63,9 @@ export const makeB: MakeHorror = ({ camera, root, viewport }) => {
   const ahead = new T.Vector3()
   const p = new T.Vector3()
   const inverse = new T.Matrix4()
+  /** Where the body is drawn: the day's place for it, turned the way it goes. */
+  const frame = new T.Object3D()
+  const desk = still.find((e) => e.asset === 'bunker.console')
   const im = new T.Matrix4()
 
   const bodyOf = (instance: AssetInstance, asset: string): Drawn => {
@@ -170,14 +176,15 @@ export const makeB: MakeHorror = ({ camera, root, viewport }) => {
       r.visible = true
       const puppet = puppetOf(instance, e.asset, build)
       r.visible = false
+      stand(e, r, h)
       if (struck.has(e.key) && !met.has(e.key)) {
         met.add(e.key)
         wound(e, instance, d)
       }
       const looks = looking.has(e.key) || e.key === 'opening:raptor'
-      pose(d.body, d.bones, h, e, puppet, r, camera.position, looks, now)
-      d.mesh.matrix.copy(r.matrixWorld)
-      d.mesh.matrixWorld.copy(r.matrixWorld)
+      pose(d.body, d.bones, h, e, puppet, frame, camera.position, looks, now)
+      d.mesh.matrix.copy(frame.matrixWorld)
+      d.mesh.matrixWorld.copy(frame.matrixWorld)
       const metres = r.position.distanceTo(camera.position)
       d.mesh.visible = metres < SEEN + 2 * build.hip
       const marks = wounds.get(e.key)
@@ -197,7 +204,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport }) => {
           blood.drip(new T.Vector3(m.x, build.hip * 0.7, m.z).applyMatrix4(r.matrixWorld), r.position.y, seedOf(`${e.key}${Math.round(r.position.x * 7)}`), now)
         }
       }
-      if (e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, r, metres)
+      if (e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, frame, metres)
     },
     struck: () => true,
     gazes: () => [],
@@ -224,6 +231,41 @@ export const makeB: MakeHorror = ({ camera, root, viewport }) => {
       for (const b of cut.values()) b.geometry.dispose()
       for (const w of worn.values()) w.material.dispose()
     },
+  }
+
+  /**
+   * Its place and the way its body lies. What walks across your front goes the way it goes, its head turned on you; it does
+   * not slide sideways facing you. The raptor held off in the control room waits up on the desk, against the screens.
+   */
+  function stand(e: EntityView, r: T.Object3D, h: Held): void {
+    const dt = h.last < 0 ? 0 : Math.max(0, now - h.last)
+    const speed = Math.hypot(h.velocity.x, h.velocity.z) / (r.scale.y || 1)
+    let want = r.rotation.y
+    if (speed > 0.9 && h.follow === 0 && e.clip !== 'leap' && e.clip !== 'attack') {
+      const way = Math.atan2(h.velocity.x, h.velocity.z)
+      const off = Math.atan2(Math.sin(way - want), Math.cos(way - want))
+      // One that backs off from you keeps its front to you.
+      if (Math.abs(off) < 2.2) want += off * Math.min(1, (speed - 0.9) / 0.8)
+    }
+    if (Number.isNaN(h.heading) || h.last < 0 || dt > 0.6) h.heading = want
+    else {
+      const off = Math.atan2(Math.sin(want - h.heading), Math.cos(want - h.heading))
+      h.heading += off * (1 - Math.exp(-dt * (h.follow > 0 ? 24 : 7)))
+    }
+    frame.position.copy(r.position)
+    frame.rotation.set(r.rotation.x, h.heading, r.rotation.z, 'YXZ')
+    frame.scale.copy(r.scale)
+    if (e.key === 'opening:raptor' && desk) {
+      const waits = view?.opening?.beat === 'dome' && e.clip !== 'run'
+      h.perch = Math.min(1, Math.max(0, h.perch + (waits ? (h.last < 0 ? 1 : dt / 0.2) : -dt / 0.28)))
+      const k = h.perch * h.perch * (3 - 2 * h.perch)
+      const up = p.set(desk.at.x, desk.at.y + PERCH.height, desk.at.z)
+      up.x += Math.sin(desk.facing) * PERCH.back
+      up.z += Math.cos(desk.facing) * PERCH.back
+      if (e.clip === 'leap') up.y = Math.max(up.y, r.position.y)
+      frame.position.lerp(up, k)
+    }
+    frame.updateMatrixWorld(true)
   }
 
   /** Its eyes, if they are on you and your light is on them. */

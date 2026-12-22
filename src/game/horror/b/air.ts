@@ -11,9 +11,9 @@ export const AIR = {
     ambient: 0.007,
     lambert: 0.013,
     /** The light you carry: a narrow pool that reaches a room's length. */
-    eye: { power: 0.6, spread: 10, from: 1.5, by: 17 },
+    eye: { power: 0.92, spread: 10, from: 2, by: 17 },
     /** A shape at 15 m, nothing at 25. */
-    fog: { near: 5, far: 25, bank: 0.12, sharpness: 3.1, at: 0.03, colour: [0.008, 0.011, 0.011] as [number, number, number] },
+    fog: { near: 5, far: 25, bank: 0.17, sharpness: 3.1, at: 0.03, colour: [0.008, 0.011, 0.011] as [number, number, number] },
     glow: { strength: 0.085, by: 34 },
     wet: { exponent: 40, strength: 0.75, within: 22 },
     mist: { strength: 0.05 },
@@ -55,6 +55,9 @@ export function airAt({ interior, seconds, flash }: HorrorFrame): { readonly lig
     light,
     lamps(lights, eye) {
       const gap = (l: Light) => Math.hypot(l[0] - eye.x, l[2] - eye.z)
+      if (interior) return lights.map((l): Light => inside(l, eye, seconds))
+      // The banners' own torches are out: a banner is wet cloth till your light finds it.
+      lights = lights.filter((l) => !(l[5] === 'torch' && l[4] === undefined))
       const white = lights.filter((l) => l[3] > 0)
       let one: Light | null = null
       for (const l of white) if (l[3] > 2 && (!one || gap(l) < gap(one))) one = l
@@ -69,6 +72,17 @@ export function airAt({ interior, seconds, flash }: HorrorFrame): { readonly lig
   }
 }
 
+/**
+ * The control room is lit by its own screens; the tunnel by the lamp at its far end, so what comes down it comes out of a
+ * light, black, and is in the dark by the time it is near.
+ */
+function inside(l: Light, eye: { x: number; z: number }, seconds: number): Light {
+  const [x, y, z, power, kind] = l
+  if (power <= 0) return l
+  const gap = Math.hypot(x - eye.x, z - eye.z)
+  return [x, y, z, power * (gap > 14 ? 1.5 : gap > 9 ? 0.16 * sag(seconds * 3, 0.4) : 0.05), kind, gap > 14 ? 'sodium' : l[5]] as Light
+}
+
 export const grade: NonNullable<HorrorLook['grade']> = {
   uniforms: {},
   glsl: `
@@ -79,6 +93,8 @@ export const grade: NonNullable<HorrorLook['grade']> = {
       vec3 cold=mix(vec3(l),c,.38)*vec3(.88,1.02,1.06);
       vec3 lampy=mix(vec3(l),c,.72)*vec3(1.05,.96,.80);
       c=mix(cold,lampy,warm);
+      // What stands lit beyond the fog is a long way off.
+      c*=1.-.45*smoothstep(28.,33.,metres);
       return c*(1.-.35*smoothstep(.35,1.,length(spot)));
     }`,
 }

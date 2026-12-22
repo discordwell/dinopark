@@ -34,8 +34,8 @@ export function createEyes(viewport: T.Vector2): { readonly object: T.Object3D; 
         vec4 centre=viewMatrix*vec4(position,1.);
         vec4 off=viewMatrix*vec4(half_,0.);
         vec4 at=centre+off;
-        // Toward you a hand's width, so its own brow does not put it out.
-        at.xyz*=1.-min(.09,.2*-1./min(-.5,at.z)*.09);
+        // Toward you by a hand's width, so its own brow does not put it out.
+        at.xyz*=1.-.14/max(.6,-at.z);
         gl_Position=projectionMatrix*at;
         vec4 c=projectionMatrix*centre;
         vec2 px=viewport*.5*(gl_Position.xy/gl_Position.w-c.xy/c.w);
