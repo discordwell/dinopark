@@ -58,7 +58,8 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   const months = Number(params.get('months') ?? 0), cut = params.get('cut') as HeartId | null
   const built = months > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, months).isle : undefined
   if (cut !== null) {
-    let now = built ?? landIsle(seed, landingZoo(seed))
+    // With no seed and no months it is the island last played in this browser: the night on what you built.
+    let now = built ?? (params.get('seed') === null ? kept()?.isle : undefined) ?? landIsle(seed, landingZoo(seed))
     if (HEARTS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
     const night = cutArea(now, cut)
     if (night) {

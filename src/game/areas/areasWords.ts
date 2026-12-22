@@ -30,7 +30,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   manySaddles: 'Fifty riders a month want saddles. The long necks carry whole families.',
   grandLoop: 'One great loop with seven things to see. They will come for that alone.',
   station: 'With hunters loose, people look for a station before they look at the view. Safety five of ten, please.',
-  greatRange: 'A hundred and ten squares, and a drive that takes the morning.',
+  greatRange: 'A hundred and fifty squares, and a drive that takes the morning.',
   loop: 'My riders have nowhere to ride. Draw them a long loop, out by the red arch and home by the blue.',
   saddles: 'Three animals my grooms can walk to. Anything that eats plants will take a saddle.',
   loopWater: 'Take the loop past water. They all want the photograph.',
