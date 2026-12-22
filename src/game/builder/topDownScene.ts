@@ -10,6 +10,7 @@ import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, M
 import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
@@ -122,6 +123,13 @@ export interface DayGround {
   on(views: readonly EntityView[]): readonly EntityView[]
   /** What it lays that is an asset of its own: its trees, lamps, the walk's pieces. */
   readonly pieces: readonly EntityView[]
+}
+
+/** The land of the park being built (dayLand.ts). */
+export interface DayLand {
+  /** The ground to draw now: the last one laid. Called each frame with the park as it stands. */
+  of(park: FbPark): DayGround | null
+  dispose(): void
 }
 
 export interface TopDownScene {

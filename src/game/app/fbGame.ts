@@ -14,7 +14,7 @@ import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDa
 import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
-import type { DayLand } from '../builder/dayLand.ts'
+import type { DayLand } from '../builder/topDownScene.ts'
 import { mountFbScreen, type FbPhase, type PenSign, type WatchRoom } from '../builder/fbScreen.ts'
 import { ESC_PUTS_DOWN } from '../../core/view/fbWords.ts'
 import { createBuilderSound } from '../sound/builderSound.ts'
@@ -52,6 +52,8 @@ export interface FbHooks {
   waiting(): number | null
   /** Moves the clock on, for a headless check. */
   step(seconds: number): void
+  /** Glides the view to a ground point (tools/look/day-land.ts). */
+  look(x: number, z: number, step: number): void
   /** One click as the rules take it (a scripted player's), recorded like the player's own. */
   act(action: Action): boolean
   /**
@@ -400,6 +402,7 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     signs: () => screen.signs(),
     waiting: () => (flow.beat.kind === 'day' && flow.beat.waiting ? flow.beat.waiting.pen : null),
     step: advance,
+    look: (x, z, step) => screen.look(x, z, step),
     hand: () => lastHand,
     act: doAct,
   }
