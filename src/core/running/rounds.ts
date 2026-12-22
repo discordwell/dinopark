@@ -15,7 +15,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
-import { offM, offerComes } from './offers.ts'
+import { offerComes } from './offers.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
@@ -37,11 +37,18 @@ const record = (run: Run, met: boolean, counted: number): RoundRecord => ({
   day: run.park.day + 1, guests: counted,
 })
 
-/** The first letter, or the one a stamp was waiting for: the next party's, or the year the zoo has to close. */
+/** What the party of the round pays, all of it or the share a bridge or a miss left (RUN_ROUNDS). */
+const paysM = (park: Pick<FbPark, 'round' | 'grantShare'>): number => RUN_ROUNDS[park.round]!.grantM * park.grantShare
+
+/** The first letter, or the one a stamp was waiting for: what the last party owes, and the next party's or the year the zoo has to close. */
 function letterComes(run: Run): void {
   run.letterAt = null
   if (run.tick <= RUN_LETTERS.postTicks) return void tell(run, { kind: 'letter', round: 0, grantM: RUN_ROUNDS[0]!.grantM })
-  const round = run.park.round + 1
+  const paid = paysM(run.park), round = run.park.round + 1
+  if (paid > 0) {
+    tell(run, { kind: 'party', round: run.park.round, m: paid })
+    setPark(run, settled(run, { cashM: cashOf(run) + paid }))
+  }
   if (run.endsAt !== null && round >= run.endsAt) {
     run.stage = 'closing'
     run.move = moveStart(run.park)
@@ -49,13 +56,14 @@ function letterComes(run: Run): void {
   }
   const spec = RUN_ROUNDS[round]
   if (!spec) return
-  const grantM = spec.grantM * run.park.grantShare
   const opening = settled(run, { round, deadline: run.park.day + spec.days, bridged: false, late: false, grantShare: 1 })
-  const opened: FbPark = { ...opening, cashM: opening.cashM + grantM, ...projectOf(opening) }
-  setPark(run, round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened)
+  const opened: FbPark = { ...opening, ...projectOf(opening) }
+  const laid = round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened
+  if (laid.cashM < opened.cashM) tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: opened.cashM - laid.cashM })
+  setPark(run, laid)
   run.openedOn = run.park.day + 1
   if (round === DAY.firstSirenRound) run.firstEscapeOn = run.openedOn + RUN_ESCAPE.firstDay - 1
-  tell(run, { kind: 'letter', round, grantM })
+  tell(run, { kind: 'letter', round, grantM: spec.grantM })
 }
 
 function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: number, demand: number): void {
@@ -76,7 +84,7 @@ function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: nu
     if (next.attack === null) next = { ...next, attack: attackOn(next, 'bell', run.park.day + 1) }
   }
   setPark(run, next)
-  tell(run, { kind: 'stamp', stamp: kind, round, counted, demand, byDay: next.deadline })
+  tell(run, { kind: 'stamp', stamp: kind, round, counted, demand, byDay: next.deadline, paysM: paysM(next) })
   if (nightAhead(run.park)) cutNow(run)
 }
 
@@ -165,10 +173,11 @@ export function datesTick(run: Run): void {
 
 /** One click as the rules take it, at this tick, with the clock's money. */
 export function actNow(run: Run, action: Action): Outcome {
-  const out = act(settled(run, action.type === 'pen' ? { cashM: cashOf(run) + offM(run, action.species) } : {}), action)
+  const before = run.park.sale
+  const out = act(settled(run), action)
   if (!out.ok) return out
   setPark(run, out.park)
-  if (action.type === 'pen' && offM(run, action.species) > 0) run.offer = null
+  if (before && !out.park.sale && run.offer?.kind === 'sale') run.offer = null
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

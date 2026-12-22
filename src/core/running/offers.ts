@@ -1,14 +1,16 @@
 /**
- * What the closing year asks each month (R269): one offer, taken or let go before the month is out. DinoTopia sells an
- * animal at half its price; somebody would buy one of the zoo's for more than it cost; a film crew wants one's platform
- * for the month, and guests come for the star after; buses bring the city, and a crowd makes the animals restless; and once the
- * island is named the town can be told goodbye, when the player says. Each touches the park the player built.
+ * What the closing year asks each month (R269): one offer, taken or let go before the month is out. Somebody would buy one
+ * of the zoo's animals for more than it cost; a film crew wants one's platform for the month, and guests come for the star
+ * after; buses bring the city, and a crowd makes the animals restless; and once the island is named the town can be told
+ * goodbye, when the player says. Each touches the park the player built. Beside them stands DinoTopia's sale, another
+ * animal at half its price every month (R283): the animals go with the player, so there is one more to want until he leaves.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_SPECIES, MOVE } from '../data/frontBack.ts'
 import { RUN_OFFERS } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { act } from '../frontback/actions.ts'
+import { fitsAnywhere } from '../frontback/players.ts'
 import { attentionOrder } from '../frontback/attention.ts'
 import { DAY_TICKS, daysAt } from './clock.ts'
 import { setPark, settled } from './rounds.ts'
@@ -16,24 +18,28 @@ import { sightsOf } from './sights.ts'
 import { tell, type Offer, type Run } from './state.ts'
 
 /** The order they come in, a month each; the goodbye comes with the island's name and waits. */
-const ORDER = ['sale', 'buyer', 'film', 'buses', 'sale', 'buyer', 'film', 'buses'] as const
+const ORDER = ['buyer', 'film', 'buses', 'buyer', 'film', 'buses', 'buyer', 'film', 'buses'] as const
 
-/** This month's offer, or null when none of what is left has an animal to be about. */
+/** DinoTopia's animal this month: one there is room for, first what the zoo has not got, the dear before the cheap, and none again while another is left. Null when nothing fits. */
+export function saleOf(run: Run, month: number): Offer | null {
+  const { park } = run
+  const had = run.offered.filter((o) => o.kind === 'sale').map((o) => o.species)
+  const have = new Set(park.pens.map((p) => p.species))
+  const times = (s: SpeciesId): number => had.filter((x) => x === s).length
+  const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== had.at(-1) && fitsAnywhere(park, s, false))
+    .sort((a, b) => times(a) - times(b) || Number(have.has(a)) - Number(have.has(b)) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
+  return species ? { kind: 'sale', month, until: (daysAt(run.tick) + 1) * DAY_TICKS, pen: null, species, m: -FB_SPECIES[species].priceM * RUN_OFFERS.saleShare } : null
+}
+
+/** What this month asks, DinoTopia's sale aside, or null when none of what is left has an animal to be about. */
 export function offerOf(run: Run, month: number): Offer | null {
   const rng = createRng(run.seed).fork(`offer:${month}`)
   const { park } = run
   const had = (kind: Offer['kind']): readonly Offer[] => run.offered.filter((o) => o.kind === kind)
-  for (const kind of ORDER.slice(run.offered.length)) {
+  for (const kind of ORDER.slice(run.offered.length - had('sale').length)) {
     const asked = new Set(had(kind).map((o) => o.pen))
     const until = (daysAt(run.tick) + 1) * DAY_TICKS
     switch (kind) {
-      case 'sale': {
-        // What the zoo has not got, dear first; the same one never twice.
-        const have = new Set(park.pens.map((p) => p.species)), before = new Set(had('sale').map((o) => o.species))
-        const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && !before.has(s)).sort((a, b) => Number(have.has(a)) - Number(have.has(b)) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
-        if (species) return { kind, month, until, pen: null, species, m: -FB_SPECIES[species].priceM * RUN_OFFERS.saleShare }
-        break
-      }
       case 'buyer': {
         // The one the player has done most with (attention.ts): the one it is hardest to let go.
         const pen = attentionOrder(park).map((a) => park.pens.find((p) => p.id === a.pen)!).find((p) => !asked.has(p.id))
@@ -52,18 +58,23 @@ export function offerOf(run: Run, month: number): Offer | null {
   return null
 }
 
-/** The month's offer comes with its dawn; the goodbye, once the island is named, stands beside it until it is said. */
+/**
+ * The month's offer comes with its dawn; the goodbye, once the island is named, stands beside it until it is said. The
+ * first sale is the month's offer itself. Its price is the park's own from then on (park.ts animalPriceM), so the list,
+ * the hand and the bill say one number; it stands until the animal is in a pen or the month is out.
+ */
 export function offerComes(run: Run, month: number): void {
-  run.offer = offerOf(run, month)
+  const sale = saleOf(run, month), first = sale !== null && !run.offered.some((o) => o.kind === 'sale')
+  if (sale || run.park.sale) setPark(run, settled(run, { sale: sale ? { species: sale.species!, priceM: -sale.m } : undefined }))
+  if (sale) run.offered.push(sale)
+  if (sale && !first) tell(run, { kind: 'sale', species: sale.species! })
+  run.offer = first ? sale : offerOf(run, month)
   if (!run.offer) return
-  run.offered.push(run.offer)
+  if (!first) run.offered.push(run.offer)
   tell(run, { kind: 'offer', offer: run.offer })
 }
 
-/** $M off an animal's price this month: DinoTopia's goes for its own (`actNow` adds it to the cash before the click is paid). */
-export const offM = (run: Run, species: SpeciesId): number => (run.offer?.kind === 'sale' && run.offer.species === species ? FB_SPECIES[species].priceM + run.offer.m : 0)
-
-/** The player takes the month's offer, or lets it go. A sale is taken by placing the animal. */
+/** The player takes the month's offer, or lets it go. A sale is taken by placing the animal, whose price stands all month. */
 export function answerOffer(run: Run, take: boolean): boolean {
   const { offer } = run
   if (!offer) return false

@@ -145,8 +145,13 @@ export interface Offer {
 
 /** What happened, for the screen and the sound; kept for a while and never read by a rule. */
 export type RunEvent =
+  /** `grantM`: what the party pays with the next post once its ask is met. */
   | { readonly kind: 'letter'; readonly round: number; readonly grantM: number }
-  | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number }
+  /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
+  | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
+  /** Money that comes or goes with the post, by nobody's click: what a party pays, and the lanes the lab lays to pens that stood before there were any. */
+  | { readonly kind: 'party'; readonly round: number; readonly m: number }
+  | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }
   | { readonly kind: 'night'; readonly day: number }
   | { readonly kind: 'morning'; readonly day: number }
   | { readonly kind: 'pay'; readonly cell: number; readonly m: number }
@@ -156,6 +161,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** DinoTopia's animal of the month, after the first. */
+  | { readonly kind: 'sale'; readonly species: SpeciesId }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }
@@ -197,7 +204,7 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
-  /** The closing year's month: its offer while it stands, and every one there has been. */
+  /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
   /** Guests come for a star of the films from a tick on: the share more its pen draws. */

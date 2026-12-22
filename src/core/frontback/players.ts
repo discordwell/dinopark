@@ -13,7 +13,7 @@ import { ACT, ADVISOR, BUILDING_SIDE, FB_FENCE, FB_PLAYERS, FB_SPECIES, ICE_AGE,
 import { act, cachedField, lifted, type Action, type PlaceableBuilding } from './actions.ts'
 import { mendedReading, preview, reading, spotOf, type Preview, type SceneProgress } from './hand.ts'
 import {
-  H, KIND, N, TURNS, W, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
+  H, KIND, N, TURNS, W, animalPriceM, buildingsOf, cellOf, cheb, doorOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, maxXOf, penEnds, plotOnOffer, ringOf, sideOf, squareCells, xOf, yOf,
   type FbPark, type FbPen, type Turn,
 } from './park.ts'
 import { STAR_ROUND, breachesOf, keeperSteps, mendPriceM, mendTurns, readPark, sceneCount, largePens, uncoveredPath, weaponsHeld, weaponsNeeded, worksMask } from './rules.ts'
@@ -361,7 +361,7 @@ export function landPlan(park: FbPark): { plot: number; buy: Action; place: Acti
   if (!bought.ok) return null
   const after = bought.park
   const edge = maxXOf(park)
-  const opts = penOptions(after, unlockedSpecies(after).filter((s) => FB_SPECIES[s].priceM <= after.cashM), (s) => letterFence(after, s), Infinity)
+  const opts = penOptions(after, unlockedSpecies(after).filter((s) => animalPriceM(after, s) <= after.cashM), (s) => letterFence(after, s), Infinity)
     .filter((a) => a.type === 'pen' && xOf(a.corner) + sideOf(a.species) - 1 > edge)
   const top = best(after, opts, (g, p) => g / Math.max(p, 1e-9), 0, 16)
   if (!top || top.gain <= 0) return null
@@ -400,7 +400,7 @@ function sceneClick(park: FbPark): { advice: Omit<Advice, 'project'>; rate: numb
     const want = SCENE_SPECIES - short + 1
     let top: { a: Action; species: SpeciesId; scene: SceneProgress; rate: number } | null = null
     for (const species of unlockedSpecies(park)) {
-      if (FB_SPECIES[species].priceM > park.cashM) continue
+      if (animalPriceM(park, species) > park.cashM) continue
       const adds = (a: Action, t: Tag): boolean => {
         if (a.type !== 'pen') return false
         const spot = spotOf(species, a.corner, a.turn)
@@ -594,7 +594,7 @@ export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf:
     const side = sideOf(s)
     if (!bySide.has(side)) bySide.set(side, spotsFor(park, side, true, -1, keep))
     const fence = fenceOf(s)
-    const base = FB_SPECIES[s].priceM + FB_FENCE[fence].priceM
+    const base = animalPriceM(park, s) + FB_FENCE[fence].priceM
     for (const spot of bySide.get(side)!) {
       const stars = starsFor(park, s, spot)
       let g = estGuests(park, s, stars, fence)
@@ -920,7 +920,7 @@ export function replan(park: FbPark): { sale: Action; place: Action } | null {
     const sold = act(park, sale)
     if (!sold.ok) continue
     const after = sold.park
-    const affordable = unlockedSpecies(after).filter((sp) => FB_SPECIES[sp].priceM <= after.cashM)
+    const affordable = unlockedSpecies(after).filter((sp) => animalPriceM(after, sp) <= after.cashM)
     for (const a of penOptions(after, affordable, (sp) => letterFence(after, sp), 30)) {
       const p = preview(after, a)
       if (p.ok && p.priceM <= after.cashM && reading(p.after).guests > r.guests) return { sale, place: a }
@@ -1029,7 +1029,7 @@ export function sensibleClick(park: FbPark): Action | null {
   }
   // R136 (2): a broken pen mended now draws again today.
   for (const id of park.broken) { const a: Action = { type: 'mend', id }; if (gains(a)) return a }
-  const affordable = unlockedSpecies(park).filter((s) => FB_SPECIES[s].priceM <= park.cashM)
+  const affordable = unlockedSpecies(park).filter((s) => animalPriceM(park, s) <= park.cashM)
   for (const a of penOptions(park, affordable, () => 'wire', 40, false, false)) if (gains(a)) return a
   for (const p of r.pens) if (p.stars < 3 && p.lack !== null) for (const a of moveOptions(park, p.pen, 12, p.stars + 1, false)) if (gains(a)) return a
   for (const p of r.pens.filter((x) => x.lack === 'bowl').slice(0, 3)) { const y = feedPen(park, p.pen.id, 'optimiser'); if (y && gains(y)) return y }

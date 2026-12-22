@@ -571,7 +571,7 @@ describe('the themed tower on a pen’s card (R148)', () => {
   })
   it('says nothing of towers before their round', () => {
     const early = parkAtRound(9, 'follower', TOWER.round - 1)
-    for (const p of early.pens) expect(towerCard(early, p.id)).toEqual({ sees: null, offer: null })
+    for (const p of early.pens) expect(towerCard(early, p.id)).toMatchObject({ sees: null, offer: null })
   })
 })
 

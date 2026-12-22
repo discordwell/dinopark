@@ -40,7 +40,9 @@ export interface PaletteTile {
   readonly priceM: number
   /** The cash covers the part's own price (its path and lane come on top, shown in the hand). */
   readonly affordable: boolean
-  /** The advisor's need points at this tile. */
+  /** Its own price while it goes for less (park.ts Sale), or null. */
+  readonly fullM: number | null
+  /** The advisor's need points at this tile, or it goes for less than its price. */
   readonly hinted: boolean
 }
 
@@ -181,14 +183,18 @@ export function shownPalette(park: FbPark, need: Need, click: Action | null = nu
   const wanted = need.kind === 'bowl' ? (click?.type === 'move' ? null : 'yard') : need.kind === 'section' ? SECTION_PART[need.section] : null
   return palette(park)
     .filter((e) => e.ready && (e.part.type === 'pen' ? e.part.fence === fenceShown(park, e.part.species) : SHOWN_BUILDINGS.includes(e.part.kind)))
-    .map((e) => ({
-      id: e.id,
-      part: e.part,
-      name: e.part.type === 'pen' ? animalName(e.part.species) : PART_NAME[e.part.kind],
-      priceM: e.priceM,
-      affordable: e.priceM <= park.cashM + 1e-9,
-      hinted: e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : e.part.kind === wanted,
-    }))
+    .map((e) => {
+      const fullM = e.part.type === 'pen' && park.sale?.species === e.part.species ? FB_SPECIES[e.part.species].priceM : null
+      return {
+        id: e.id,
+        part: e.part,
+        name: e.part.type === 'pen' ? animalName(e.part.species) : PART_NAME[e.part.kind],
+        priceM: e.priceM,
+        affordable: e.priceM <= park.cashM + 1e-9,
+        fullM,
+        hinted: fullM !== null || (e.part.type === 'pen' ? e.part.species === named && need.kind === 'animal' : e.part.kind === wanted),
+      }
+    })
 }
 
 /**
@@ -554,6 +560,8 @@ export const openFirst = (park: FbPark, at: { readonly day: number; readonly sta
 export interface TowerCard {
   /** What its tower sees (TOWER_SEES); null for a plain platform. */
   readonly sees: string | null
+  /** The pen whose tower counts two of the same animals, so that each draws less; null when none does. */
+  readonly sharedWith: string | null
   /** The upgrade the rules would take now (a tower, or its second tier), with its price; null when none would. */
   readonly offer: { readonly label: string; readonly priceM: number; readonly affordable: boolean } | null
 }
@@ -576,12 +584,13 @@ export function saleSign(park: FbPark): SaleSign | null {
 /** The tower row of pen `id`'s card, read from the core's towers and its preview of the upgrade (act 'tower'). */
 export function towerCard(park: FbPark, id: number): TowerCard {
   const pen = penById(park, id)
-  if (!pen || park.round < TOWER.round) return { sees: null, offer: null }
+  if (!pen || park.round < TOWER.round) return { sees: null, sharedWith: null, offer: null }
   const towers = reading(park).towers
   const t = towers.find((x) => x.pen === id)
   const name = (penId: number) => penById(park, penId)?.name ?? ''
   const other = t?.shared ? towers.find((x) => x !== t && x.tag !== null && x.animals.filter((a) => t.animals.includes(a)).length >= TOWER.sharedAnimals) : undefined
-  const sees = t ? TOWER_SEES({ tag: t.tag, animals: t.animals.map(name), sharedWith: other ? name(other.pen) : null }) : null
+  const sharedWith = other ? name(other.pen) : null
+  const sees = t ? TOWER_SEES({ tag: t.tag, animals: t.animals.map(name), sharedWith }) : null
   const tier = pen.tower === 5 ? null : pen.tower === 3 ? 1 : 0
   // Taken by the rules but for the money: offered, and shut until it can be paid.
   const out = tier === null ? null : act(park, { type: 'tower', id })
@@ -590,7 +599,7 @@ export function towerCard(park: FbPark, id: number): TowerCard {
   // Round twenty: a plain platform no tower would take yet says how near it is (stranger R read the investors' note,
   // clicked platforms and found nothing on their cards).
   const short = !t && !offer ? towerShort(park, pen) : null
-  return { sees: sees ?? (short ? TOWER_SHORT(short.have, short.tag) : null), offer }
+  return { sees: sees ?? (short ? TOWER_SHORT(short.have, short.tag) : null), sharedWith, offer }
 }
 
 /** The order a platform's nearest mark is chosen in on a tie: the marks a guest names first. */
