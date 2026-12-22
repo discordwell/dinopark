@@ -10,7 +10,7 @@ import { cutArea } from '../areas/night.ts'
 import { playIsle } from '../areas/play.ts'
 import { newArea } from '../areas/site.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
-import { HEART, HEARTS, type HeartId } from '../data/areas.ts'
+import { HEART, type HeartId } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { KEEPER_GATE } from '../data/room.ts'
 import { distance, lerp } from '../geom/vec2.ts'
@@ -19,18 +19,21 @@ import { goalsOf, reachOf, unreached } from '../testing/landReach.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { inArea, planOf } from '../../level/built.ts'
-import { landingZoo } from '../../game/island/islandStart.ts'
+import { MOVE_CLOCK } from '../data/theMove.ts'
+import { zooSourceLive } from '../island/zoo.ts'
 import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
 import { gateAt, hatchAt } from './rooms.ts'
 import { inTheLight, onTheBeat } from './wayLamps.ts'
 
+/** The hearts whose nights are written; the others' pieces stand as blocks (src/core/data/houses/hearts/index.ts). */
+const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari']
 let isle: Isle
 const door: Partial<Record<HeartId, BreachAct>> = {}
 const night: Partial<Record<HeartId, BreachAct>> = {}
 beforeAll(() => {
-  isle = playIsle(2, landingZoo(2), 'sensible', 30).isle
+  isle = playIsle(2, zooSourceLive('follower', 2)(MOVE_CLOCK.nothingGreatMonth + MOVE_CLOCK.leaseAfter, false), 'sensible', 30).isle
   for (const h of HEARTS) {
     if (!areaOf(isle, h)) isle = { ...isle, areas: [...isle.areas, newArea(2, h, 0)] }
     door[h] = atTheDoor(cutArea(isle, h)!.act)
