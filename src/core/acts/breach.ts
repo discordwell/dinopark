@@ -69,7 +69,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // Round nineteen, step 5 (HELI_BOARD): boarding the helicopter, likewise.
   if (waking || b.boarding !== undefined) input = IDLE_INPUT
   // lane/way (08 section 2.2): under the map's night, with the map up you walk and cannot run.
-  input = handsInput(b, heldMapInput(b, input))
+  // lane/no-screen (R238): the gun or its cylinder asked for puts the paper down, and nobody runs with either.
+  input = heldMapInput(b, handsInput(b, input))
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   const before = b.player

@@ -17,6 +17,8 @@ export const HANDS_SOUND = {
     crackSeconds: 0.022, crackHz: 2400, bodyHz: 120, toHz: 38, bodySeconds: 0.42, body: 1.1, boomHz: 300,
     echoes: [[0.19, 0.42, 2400], [0.44, 0.31, 1500], [0.86, 0.2, 900], [1.5, 0.1, 600]] as readonly (readonly [number, number, number])[],
     rollSeconds: 3.4, rollHz: 130, roll: 0.5,
+    /** What rings in your ears after it, two tones a hair apart. */
+    ears: { hz: [3480, 3520], seconds: 2.8, gain: 0.012 },
   },
   click: { level: 0.5, snapHz: 1150, snapQ: 3, snap: 1.5, seconds: 0.03, frameHz: 380, frame: 0.8, ringHz: 2100, ring: 0.18, ringSeconds: 0.16 },
   cock: { level: 0.42, at: [0, 0.085], hz: [1500, 1050], gain: [0.7, 1.2], seconds: 0.026, q: 5 },

@@ -117,9 +117,15 @@ export interface HandsTick {
   fire(player: PlayerState, sure: boolean): void
 }
 
-/** Whether you may run now: not with the gun at the eye, nor with the cylinder open. */
-export const handsInput = (b: Pick<BreachState, 'hands'>, input: FirstPersonInput): FirstPersonInput =>
-  b.hands !== undefined && input.sprint && (input.aim === true || input.open === true || b.hands.open > 0) ? { ...input, sprint: false } : input
+/** The tick's input as your hands allow it: no run with the gun at the eye or the cylinder open, and no paper up while either is asked for. */
+export function handsInput(b: Pick<BreachState, 'hands'>, input: FirstPersonInput): FirstPersonInput {
+  if (b.hands === undefined) return input
+  const wanted = input.aim === true || input.open === true
+  // The gun or its cylinder asked for with the paper up: the paper goes down for it.
+  const { map: up, ...rest } = input
+  const freed: FirstPersonInput = wanted && up === true ? rest : input
+  return freed.sprint && (wanted || b.hands.open > 0) ? { ...freed, sprint: false } : freed
+}
 
 /** `h` with the revolver's live chambers made `rounds` in number (a rack, a swap or a test set them elsewhere). */
 function counted(h: HandsState, rounds: number): HandsState {

@@ -44,6 +44,11 @@ function shot(s: Strike): void {
     strike(e.gain, s.t + at, g, 0.02, 0.34)
     noise(s, s.t + at, 0.4).connect(filter(s.ctx, 'lowpass', hz)).connect(e).connect(s.out)
   }
+  for (const hz of v.ears.hz) {
+    const e = envelope(s.ctx)
+    swell(e.gain, s.t + 0.05, v.ears.gain, 0.2, v.ears.seconds, v.ears.seconds * 0.7)
+    osc(s, 'sine', hz, s.t + 0.05, v.ears.seconds).connect(e).connect(s.out)
+  }
   const re = envelope(s.ctx)
   swell(re.gain, s.t + 0.08, v.roll, 0.25, v.rollSeconds, v.rollSeconds * 0.8)
   noise(s, s.t + 0.08, v.rollSeconds).connect(filter(s.ctx, 'lowpass', v.rollHz)).connect(gain(s.ctx, 3)).connect(re).connect(s.out)

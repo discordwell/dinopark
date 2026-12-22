@@ -43,7 +43,7 @@ import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
 import { createHud, type Hud } from './hud.ts'
 import { createBareHud } from './bareHud.ts'
-import { createOwnHandsLayer, type OwnHandsLayer } from './ownHands.ts'
+import { createLean, createOwnHandsLayer, type OwnHandsLayer } from './ownHands.ts'
 import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
@@ -268,6 +268,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // the first frame says (FirstPersonView.hands).
   let hud: Hud | null = null
   let own: OwnHandsLayer | null = null
+  const lean = createLean()
   // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
   const death = createDeathBeat()
   const checkpoint = createCheckpoint()
@@ -315,7 +316,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       // A look tool (tools/look/frames.ts) may stand the eye elsewhere to judge the dressing; play never sets it.
       // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
-      eyeOn(eye, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
+      // lane/no-screen (R237): your weight goes down with a lever's bar, and your eye with it; nothing else moves it, and no round is fired then.
+      const bent = lean(view.hands ?? null, frameSeconds)
+      eyeOn(bent === 0 ? eye : { ...eye, at: { ...eye.at, y: eye.at.y - bent } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
       // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs.
       if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {

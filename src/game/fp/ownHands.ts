@@ -33,6 +33,21 @@ export function createReach(): (want: WorldReach | null, seconds: number) => { r
   }
 }
 
+/** How far the eye goes down with your weight on a lever's bar (all the way home), and to pick something off the ground, metres. [guess] */
+const LEAN = { lever: 0.46, ground: 0.34, groundSeconds: 0.28, ease: 0.1 } as const
+
+/** How far your eye is bent down this frame, metres: with the bar you are leaning on, or to what you pick up; up again in a moment. */
+export function createLean(): (hands: OwnHandsView | null, seconds: number) => number {
+  let down = 0
+  return (hands, seconds) => {
+    const r = hands?.reach ?? null
+    const picking = hands?.took != null && hands.took.seconds < LEAN.groundSeconds
+    const to = r !== null && r.grip === 'lever' && r.done !== null ? 0.05 + LEAN.lever * r.done : picking ? LEAN.ground : 0
+    down += (to - down) * (1 - Math.exp(-seconds / LEAN.ease))
+    return down < 1e-3 ? 0 : down
+  }
+}
+
 export interface OwnHandsLayer {
   /** The rig's root, under the eye. */
   readonly root: T.Object3D

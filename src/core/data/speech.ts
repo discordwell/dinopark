@@ -80,3 +80,22 @@ export function lineHeard(id: string): string | null {
   const who = line.by === 'you' ? SPEAKERS.you : line.by === 'rescue' ? SPEAKERS.rescue : id.startsWith('shout.') ? SPEAKERS.shout : SPEAKERS.guard
   return `${who}: "${line.text}"`
 }
+
+/**
+ * How each mouth is heard (src/game/sound/speech.ts), every number [guess] and set by measure, for no agent hears:
+ * - `you`: close and dry, under your breath: no room on it, a little of the chest, nothing sharp.
+ * - `radio`: a handset at your belt: the band a small speaker has, pushed until it breaks up a little (`drive`), a hiss that is there only
+ *   while the man holds his key (`hiss`), the key's click as it opens and the squelch's tail as he lets it go (`tail`).
+ * - `rescue`: the airfield's set, the same way but larger, from where it stands, with what he is sitting in under him (`rotor`, a beat a second).
+ * - `shout`: a man in the open, from where he runs: no chest, all edge.
+ */
+export const SPEECH_SOUND = {
+  you: { level: 0.62, lowHz: 90, highHz: 6200, chestHz: 190, chestDb: 4 },
+  radio: { level: 0.5, lowHz: 480, highHz: 2700, drive: 4, hiss: 0.045, hissHz: 1900, click: 0.5, tail: 0.13 },
+  rescue: { level: 0.95, lowHz: 380, highHz: 3000, drive: 6, hiss: 0.11, hissHz: 1500, click: 0.6, tail: 0.2, rotorHz: 10.5, rotor: 0.55 },
+  shout: { level: 1.35, lowHz: 260, highHz: 5200, drive: 2.2 },
+  /** The same line is not said again within this long, nor one mouth's two lines at once: the later waits for nobody and is not said. */
+  againSeconds: 20,
+  /** An animal's growl or its coming takes the air from what you or a radio are saying: down by this share, for so long. */
+  yields: { to: 0.35, seconds: 1.6 },
+} as const
