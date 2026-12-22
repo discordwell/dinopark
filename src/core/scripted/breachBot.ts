@@ -677,11 +677,6 @@ export function nextBreachStep(
     }
     const radio = level.way?.airfield.radio
     if (radio !== undefined && goal?.why === 'look' && next.way?.radioed !== true && distance(b.player.at, radio) <= ARM.metres.radio) return out({ ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, radio)) })
-    if (job !== undefined && goal !== null && relayInReach(level, b)?.id !== job.id) {
-      // Before it with the bar still out of reach, it goes up to it.
-      if (distance(b.player.at, goal.at) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, job.box)) })
-      if (straightTo(level, b, goal.at)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, goal.at)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, goal.at)) })
-    }
   }
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
@@ -829,6 +824,13 @@ export function nextBreachStep(
   // the skilled player 131 times). A first-timer learns this by dying.
   const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
   if (guard) return out(shoot(act, guard, skill, p))
+  // lane/no-screen (R237): the last steps to the lever it has come for, and its face to it (after it has thought of rounds: before that it went
+  // up to the lever and off for rounds, turn about, all night).
+  if (job !== undefined && !threat && relayInReach(level, b)?.id !== job.id) {
+    // Before it with the bar still out of reach, it goes up to it.
+    if (distance(b.player.at, goal.at) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, job.box)) })
+    if (straightTo(level, b, goal.at)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, goal.at)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, goal.at)) })
+  }
   if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, job?.box ?? goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
