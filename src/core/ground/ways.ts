@@ -613,6 +613,10 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
     seen[m] = 1
     queue.push(m)
   }
+  const step = (n: number, k: number): void => {
+    const m = stepTo(net, g, n, k)
+    if (m !== -1) add(m)
+  }
   const through = new Map<number, number>()
   for (const [a, b] of doors) {
     const [x, y] = [nodeNear(net, g.fit, a, 2), nodeNear(net, g.fit, b, 2)]
@@ -621,8 +625,15 @@ export function reached(level: BreachLevel, g: Gait, from: Spot, doors: readonly
     through.set(y, x)
   }
   for (let head = 0; head < queue.length; head++) {
-    around(net, g, queue[head]!, add)
-    const m = through.get(queue[head]!)
+    // Straight steps are enough: a corner is only crossed where both ways round it are open.
+    const n = queue[head]!
+    const k = net.cell[n]!
+    const i = k % net.cols
+    if (i > 0) step(n, k - 1)
+    if (i < net.cols - 1) step(n, k + 1)
+    if (k >= net.cols) step(n, k - net.cols)
+    if (k < net.cols * (net.rows - 1)) step(n, k + net.cols)
+    const m = through.get(n)
     if (m !== undefined) add(m)
   }
   return seen
