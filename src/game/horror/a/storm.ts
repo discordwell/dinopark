@@ -22,50 +22,77 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const indoors = { value: false }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
-  const shadows = { value: Array.from({length:8},()=>new T.Vector4()) }
+  const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
   const widths = { value: new Float32Array(8) }
   const count = { value: 0 }
   return {
-    clear() { count.value=0 },
-    shade(root,width,length) {
-      if(count.value>=8) return
-      const { x, z }=root.position
-      const angle=root.rotation.y
-      shadows.value[count.value]!.set(x,z,Math.sin(angle)/length,Math.cos(angle)/length)
-      widths.value[count.value++]=1/width
+    clear() {
+      count.value = 0
     },
-    lamps: lights => lights,
+    shade(root, width, length) {
+      if (count.value >= 8) return
+      const { x, z } = root.position
+      const angle = root.rotation.y
+      shadows.value[count.value]!.set(x, z, Math.sin(angle) / length, Math.cos(angle) / length)
+      widths.value[count.value++] = 1 / width
+    },
+    // Fixtures are sorted by distance. Beyond the fog and the edge of
+    // the largest pool there is no spill to integrate, even on the path.
+    lamps(lights, { interior }) {
+      const { x, y, z } = stage.camera.position
+      const reach = interior ? 33 : 41
+      let n = lights.length
+      while (n > 0) {
+        const [lx, ly, lz] = lights[n - 1]!
+        if ((lx - x) ** 2 + (ly - y) ** 2 + (lz - z) ** 2 <= reach * reach) break
+        n--
+      }
+      return n === lights.length ? lights : lights.slice(0, n)
+    },
     light: (base, { interior, flash }) => ({
       ...base,
-      fog: { near: 8, far: 26, bank: .32, at: .025, sharpness: 2.55, colour: [.003,.006,.009] },
-      ambient: .013, lambert: .029,
-      mist: { height: .53, sharpness: 1.35, strength: .14, from: 5, by: 16 },
-      lamp: { cap: interior ? .74 : 1.4, wrap: interior ? .025 : -.11, reach: interior ? 6.4 : 9.3, spread: interior ? .22 : .12 },
-      glow: { strength: interior ? .014 : .074, from: 6, by: 23 },
-      wet: { strength: .56, exponent: 76 },
-      eye: { power: (interior ? .19 : .61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
+      fog: { near: 8, far: 26, bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
+      ambient: 0.013,
+      lambert: 0.029,
+      mist: { height: 0.53, sharpness: 1.35, strength: 0.14, from: 5, by: 16 },
+      lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
+      glow: { strength: interior ? 0.014 : 0.074, from: 6, by: 23 },
+      wet: { strength: 0.56, exponent: 76 },
+      eye: { power: (interior ? 0.19 : 0.61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
     }),
     frame({ interior, view }) {
       cloth.hang()
       drops.visible = view.rain && !interior
-      passage.value = view.opening?.beat==='door' || view.opening?.beat==='tunnel'
+      passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
       indoors.value = interior || passage.value
       stage.camera.updateWorldMatrix(true, false)
       origin.value.setFromMatrixPosition(stage.camera.matrixWorld)
       basis.value.setFromMatrix4(stage.camera.matrixWorld)
-      span.value=2*stage.camera.projectionMatrixInverse.elements[5]
+      span.value = 2 * stage.camera.projectionMatrixInverse.elements[5]
       for (let i = 0; i < u.lampCount.value; i++) {
         const c = u.tint.value[i]!
-        const pool=u.falloff.value[i]!
-        if (passage.value && c.x===1 && c.z===1) {
-          c.set(.61,.81,.88,c.w*.54)
-          pool.y*=.9
-        } else if (c.x === 1 && c.z === 1 && !interior) c.set(1, .64, .32, c.w)
+        const pool = u.falloff.value[i]!
+        if (passage.value && c.x === 1 && c.z === 1) {
+          c.set(0.61, 0.81, 0.88, c.w * 0.54)
+          pool.y *= 0.9
+        } else if (c.x === 1 && c.z === 1 && !interior) c.set(1, 0.64, 0.32, c.w)
       }
     },
     grade: {
-      uniforms: { indoors, passage, count, shadows, widths, basis, origin, span,
-        textureWear: { value: lookStock('breach').maps.patina }, lamps: u.lamps, lampCount: u.lampCount, tint: u.tint },
+      uniforms: {
+        indoors,
+        passage,
+        count,
+        shadows,
+        widths,
+        basis,
+        origin,
+        span,
+        textureWear: { value: lookStock('breach').maps.patina },
+        lamps: u.lamps,
+        lampCount: u.lampCount,
+        tint: u.tint,
+      },
       glsl: `
       uniform bool indoors, passage;
       uniform mat3 basis;
@@ -130,7 +157,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       }`,
     },
     dispose() {
-      Object.assign(u.dp.value,initialLight)
+      Object.assign(u.dp.value, initialLight)
       cloth.dispose()
       drops.removeFromParent()
       drops.geometry.dispose()

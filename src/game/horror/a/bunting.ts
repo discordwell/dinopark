@@ -8,9 +8,9 @@ import { lightGLSL } from '../../../assets/looks/brochure/illumination.ts'
 export function bunting(root: T.Object3D) {
   const stock = lookStock('breach')
   const material = new T.ShaderMaterial({
-    side:T.DoubleSide,
-    uniforms:{...stock.lightUniforms, sheet:stock.stock.uniforms.sheet!},
-    vertexShader:`
+    side: T.DoubleSide,
+    uniforms: { ...stock.lightUniforms, sheet: stock.stock.uniforms.sheet! },
+    vertexShader: `
       uniform float time;
       attribute vec2 uv2;
       varying vec3 world;
@@ -31,7 +31,7 @@ export function bunting(root: T.Object3D) {
         pleat=.63+.29*fold;
         gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
       }`,
-    fragmentShader:`
+    fragmentShader: `
       ${lightGLSL}
       uniform sampler2D sheet;
       varying vec3 world;
@@ -49,43 +49,48 @@ export function bunting(root: T.Object3D) {
         vec2 spot;
         illuminate(world,n,ray/d,d,0.,1,0.,l,bounce,shine,glow,spot);
         float edge=1.-smoothstep(.19,.72,length(spot));
-        float stain=gl_FrontFacing?.46+.46*edge:.19;
+        float stain=gl_FrontFacing?.48+.46*edge:.24;
         vec3 dye=mix(vec3(luma(tex.rgb)),tex.rgb,.54);
-        vec3 c=dye*(.081+l+.47*bounce)*stain*pleat;
+        vec3 c=dye*(.093+l+.51*bounce)*stain*pleat;
+        float grazes=1.-abs(dot(n,ray/d));
+        c+=vec3(.065,.105,.135)*grazes*grazes*pleat;
+        c+=vec3(.124,.047,.021)*pleat*pleat*min(1.,length(bounce));
         float f=fogAmount(d);
         gl_FragColor=vec4(screen(mix(c+glow,horizon(ray/d,time),f*f)),1.);
       }`,
   })
   const seen = new WeakSet<T.Object3D>()
-  function drape(obj: T.Object3D){
-    if(obj.name!=='prop.lamp' || !(obj instanceof T.Mesh) || seen.has(obj)) return
+  function drape(obj: T.Object3D) {
+    if (obj.name !== 'prop.lamp' || !(obj instanceof T.Mesh) || seen.has(obj)) return
     seen.add(obj)
-    const g=obj.geometry as T.BufferGeometry
-    const ink=g.getAttribute('paint')
-    const a=ink.count-6
-    if(ink.getW(a)!==tile.ad)return
-    const pos=g.getAttribute('position'), map=g.getAttribute('uv')
-    const cloth=new T.PlaneGeometry(pos.getX(a+2)-pos.getX(a),pos.getY(a+2)-pos.getY(a),11,5)
-    cloth.translate(.5*(pos.getX(a)+pos.getX(a+2)),.5*(pos.getY(a)+pos.getY(a+2)),pos.getZ(a))
-    const uv=cloth.getAttribute('uv').clone()
-    for(let i=0;i<uv.count;i++) uv.setXY(i,
-      T.MathUtils.lerp(map.getX(a),map.getX(a+2),uv.getX(i)),
-      T.MathUtils.lerp(map.getY(a),map.getY(a+2),uv.getY(i)))
-    cloth.setAttribute('uv2',uv)
-    g.setDrawRange(0,a)
-    obj.add(new T.Mesh(cloth,material))
+    const g = obj.geometry as T.BufferGeometry
+    const ink = g.getAttribute('paint')
+    const a = ink.count - 6
+    if (ink.getW(a) !== tile.ad) return
+    const pos = g.getAttribute('position'),
+      map = g.getAttribute('uv')
+    const cloth = new T.PlaneGeometry(pos.getX(a + 2) - pos.getX(a), pos.getY(a + 2) - pos.getY(a), 11, 5)
+    cloth.translate(0.5 * (pos.getX(a) + pos.getX(a + 2)), 0.5 * (pos.getY(a) + pos.getY(a + 2)), pos.getZ(a))
+    const uv = cloth.getAttribute('uv').clone()
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(i, T.MathUtils.lerp(map.getX(a), map.getX(a + 2), uv.getX(i)), T.MathUtils.lerp(map.getY(a), map.getY(a + 2), uv.getY(i)))
+    cloth.setAttribute('uv2', uv)
+    g.setDrawRange(0, a)
+    obj.add(new T.Mesh(cloth, material))
   }
-  let first=true
+  let first = true
   return {
-    hang(){
-      if(first) {
+    hang() {
+      if (first) {
         root.traverse(drape)
-        first=false
+        first = false
       } else {
         // Lamps in the moving layer include the kill's post and new relays.
         for (const item of root.children[1]?.children ?? []) drape(item)
       }
     },
-    dispose(){ material.dispose() },
+    dispose() {
+      material.dispose()
+    },
   }
 }

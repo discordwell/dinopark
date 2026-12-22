@@ -5,20 +5,22 @@ import { lookStock } from '../../../assets/looks/brochure/press.ts'
 // Sparse, long near streaks interleave with much shorter rain over the walk.
 // Both ends wrap together in world space. The game clock also stops the wind.
 export function squall() {
-  const next=random(74531)
-  const points: number[]=[], tips: number[]=[]
-  for(let i=0;i<5600;i++){
-    const p=[next()*44,next()*11,next()*44]
-    points.push(...p,...p)
-    tips.push(0,.077+.201*next())
+  const next = random(74531)
+  const points: number[] = [],
+    tips: number[] = []
+  for (let i = 0; i < 5600; i++) {
+    const p = [next() * 44, next() * 11, next() * 44]
+    points.push(...p, ...p)
+    tips.push(0, 0.077 + 0.201 * next())
   }
   const geo = new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
-  geo.setAttribute('tip',new T.Float32BufferAttribute(tips,1))
+  geo.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geo.setAttribute('tip', new T.Float32BufferAttribute(tips, 1))
   const mat = new T.ShaderMaterial({
-    transparent:true, depthWrite:false,
-    uniforms:lookStock('breach').lightUniforms,
-    vertexShader:`
+    transparent: true,
+    depthWrite: false,
+    uniforms: lookStock('breach').lightUniforms,
+    vertexShader: `
       uniform vec4 lamps[16], tint[16];
       uniform int lampCount;
       uniform float time;
@@ -45,9 +47,9 @@ export function squall() {
         colour=vec4(light,a*(1.-2.67*tip));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
-    fragmentShader:'varying vec4 colour; void main(){gl_FragColor=colour;}',
+    fragmentShader: 'varying vec4 colour; void main(){gl_FragColor=colour;}',
   })
-  const drops = new T.LineSegments(geo,mat)
-  drops.frustumCulled=false
+  const drops = new T.LineSegments(geo, mat)
+  drops.frustumCulled = false
   return drops
 }

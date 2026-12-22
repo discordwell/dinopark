@@ -5,11 +5,16 @@ import { coatInk } from '../../../assets/looks/brochure/coats.ts'
 
 // The last components of paint from Cut. Leave the original kit's numbers to
 // the legs, herd and prey, whose foot and fall solvers still own their meshes.
-export const hide = 90, hollow = 91, enamel = 92, iris = 93, cornea = 94, wound = 95
+export const hide = 90,
+  hollow = 91,
+  enamel = 92,
+  iris = 93,
+  cornea = 94,
+  wound = 95
 
 export function wetSkin() {
   const shop = lookStock('breach')
-  const swatches = Object.values(coatInk).map(c => new T.Color(c).convertLinearToSRGB())
+  const swatches = Object.values(coatInk).map((c) => new T.Color(c).convertLinearToSRGB())
   return new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: { ...shop.lightUniforms, scales: { value: shop.maps.scales }, swatches: { value: swatches } },
@@ -34,7 +39,7 @@ export function wetSkin() {
         }
         int tin = int(uv.x+.5);
         if(tin>=152) tin-=52;
-        if(tin>=100 && tin<106 && (ink.w==90. || ink.w<8.))
+        if(tin>=100 && tin<106 && (ink.w==90. || ink.w<8. || ink.w==26. || ink.w==27.))
           ink.rgb=mix(ink.rgb,swatches[tin-100]*length(ink.rgb)*.8,.58);
         gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
       }`,
@@ -70,7 +75,7 @@ export function wetSkin() {
         vec3 c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
         vec3 wet=skylight*(.295*side*side*(.24+sky)+.083*sky*sky);
         wet+=vec3(.75,.91,1.)*pow(facing,39.)*.23*torch;
-        for(int i=0;i<lightCount(world.y);i++) {
+        for(int i=0;i<min(5,lightCount(world.y));i++) {
           vec3 delta=lamps[i].xyz-world;
           float rr=dot(delta,delta);
           float q=1.-rr*falloff[i].x;
@@ -103,6 +108,8 @@ export function wetSkin() {
         }
         float f=smoothstep(13.,25.,r);
         vec3 air=horizon(eye,time)+dp.fog.colour;
+        // Beyond the beam the water film loses its fine reflections first.
+        c*=1.-.45*smoothstep(10.,19.,r)*(1.-colour);
         vec3 outInk=(c+glow)*vignette(spot);
         outInk=mix(outInk,air,f*f*f);
         gl_FragColor=vec4(screen(outInk,.45),1.);
