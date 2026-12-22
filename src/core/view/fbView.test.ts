@@ -11,7 +11,7 @@ import { flowRunDay, flowStart } from './fbFlow.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind, penClickedThrough } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind, penClickedThrough, shortOfCash } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -681,5 +681,18 @@ describe("a turned pen's gate, round its fence", () => {
     const across = gateRound(c, 4, cell(11, 9), cell(11, 14))
     expect(across).toHaveLength(4)
     expect(across.at(-1)).toEqual({ x: 11.5, y: 14 })
+  })
+})
+
+describe('a part whose path the cash does not cover', () => {
+  // whole-4 (2026-12-22), with $6.2M left: "No room for a gallimimus on our land. Half the map is empty grass."
+  it('is short of money, not of land', () => {
+    const held = { kind: 'part', part: { type: 'pen', species: 'gallimimus', fence: 'wire' } } as const
+    const bare = newFbPark(7)
+    const poor = { ...bare, cashM: FB_SPECIES.gallimimus.priceM }
+    expect(heldPaid(poor, held)).toBe(true)
+    expect(TURNS.every((t) => fitCorners(poor, held, t).length === 0)).toBe(true)
+    expect(shortOfCash(poor, held)).toBe(true)
+    expect(shortOfCash(bare, held)).toBe(false)
   })
 })

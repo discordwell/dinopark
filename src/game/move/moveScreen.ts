@@ -37,6 +37,8 @@ export interface MoveStart {
   readonly seed: number
   /** The player's park as Series B's verdict left it, the next round's letter not read (the zoo, the move, the island). */
   readonly zoo?: FbPark
+  /** The running zoo's year (src/game/running, R247), already moved: the last card stands at once, over `zoo`. */
+  readonly at?: MoveState
   readonly headless?: boolean
   /** Hears the island's screen once the move's last click has opened it. */
   readonly onIsland?: (island: IslandHooks) => void
@@ -183,12 +185,12 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   // The zoo being left, behind the cards and between them: the park as it stood at Series B's end, its days running.
   // Round twenty-two's m-said-first: the lease's bubble stood over Hazel's sign. The zoo is framed beside the chat's column.
   const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true, watchRoom: () => ({ left: FB_VIEW.moveChatRoomPixels, top: topKept() }) })
-  let state = moveStart(zooLeft(zoo))
+  let state = start.at ?? moveStart(zooLeft(zoo))
   let island: IslandHooks | null = null
   // Sound nine (asks/builder.md 10:10Z): the move heard, fed every frame so the zoo's bed under it keeps going.
   const sound = createMoveSound(start.headless ?? false)
   /** His lines in his order: the cards to read, the chat said (moveView's MoveFront). */
-  let front: MoveFront = frontOf(state.said)
+  let front: MoveFront = frontOf(start.at ? [] : state.said)
   let ticket: string | null = null
   let ticketFor = 0
   /** Seconds into the month; the clock stands while a card is up. */

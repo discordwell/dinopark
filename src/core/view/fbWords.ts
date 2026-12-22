@@ -225,6 +225,8 @@ export const GRANT_LINE = (from: string, grantM: number): string => `${from} sen
 export const SPENT = (m: number): string => `−$${m.toFixed(1)}M`
 /** Round twenty-three, stranger Y (042): the held part is more than the cash, said as money, not as land. */
 export const FITS_CASH = (partName: string, priceM: number, cashM: number): string => `A ${partName.toLowerCase()} costs $${priceM.toFixed(1)}M, and we have $${cashM.toFixed(1)}M.`
+/** The part is within the cash and the way to it is not (whole-4, 2026-12-22). */
+export const FITS_WAY_CASH = (partName: string, cashM: number): string => `A ${partName.toLowerCase()} and the path to it cost more than our $${cashM.toFixed(1)}M.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
 export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
 

@@ -115,7 +115,7 @@ function billOf(steps: number, rounds: Rounds, species: SpeciesId): number {
 }
 
 /** The answers a pen's breakout can be given, cheapest first. */
-function answersFor(park: FbPark, pen: FbPen): Answer[] {
+export function answersFor(park: FbPark, pen: FbPen): Answer[] {
   const answers: Answer[] = []
   for (const b of teamsFor(park, FB_SPECIES[pen.species].large)) {
     const s = teamSteps(park, [doorOf(b)], pen)

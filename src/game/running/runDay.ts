@@ -1,0 +1,169 @@
+/**
+ * The running day on the page (`?day=run`, R245): the zoo from its first morning on one clock (runGame.ts), the year it
+ * has to close on the same clock, then the move's last card and the island (src/game/move, src/game/island) with the
+ * night over it. `&park=<name>` opens a test park in its round on the clock instead, with the six rounds' own cut, the
+ * night on it and its morning after, back on the clock. main.ts loads this only behind the switch: nothing of it is on
+ * the plain address (plainAddress.test.ts).
+ *
+ * Saved apart from every other run (KEY): the log, replayed on a reload, and the island it left for beside it.
+ */
+import type { Seed } from '../../contract/ids.ts'
+import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
+import type { Island } from '../../core/island/state.ts'
+import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
+import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
+import type { Run } from '../../core/running/state.ts'
+import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/running/step.ts'
+import { WHERE_RUN } from '../../core/view/runWords.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
+import type { DeskOpen } from '../app/fbGame.ts'
+import { createApp, type App } from '../app/hooks.ts'
+import { byDesk } from './escape.ts'
+import { startRunGame, type RunGame, type RunHooks } from './runGame.ts'
+
+const KEY = 'dinopark.running'
+const ISLAND = 'dinopark.running.island'
+
+export interface RunDayStart {
+  readonly seed: number
+  readonly headless: boolean
+  readonly save: boolean
+  readonly tellNoSave: () => void
+  /** A test park's name (`&park=`), or null for the zoo. */
+  readonly park: string | null
+  /** The response screen's prototype (`&desk=1`), to take the escapes. */
+  readonly desk?: DeskOpen
+}
+
+declare global {
+  interface Window {
+    __run?: RunHooks
+  }
+}
+
+const readKey = (key: string): string | null => {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+/** The log saved in this browser, when it was made under these rules. */
+function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other' | null {
+  const text = readKey(KEY)
+  if (text === null) return null
+  try {
+    const file = JSON.parse(text) as { rules?: unknown; savedAt?: unknown; log?: RunLog }
+    if (file.rules !== RUN_RULES_STAMP || typeof file.savedAt !== 'number' || !Array.isArray(file.log?.entries)) return 'other'
+    return { log: file.log, savedAt: file.savedAt }
+  } catch {
+    return 'other'
+  }
+}
+
+export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
+  const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
+  // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
+  const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
+  let works = start.save && named === null
+  const write = (key: string, text: string | null): void => {
+    if (!works) return
+    try {
+      if (text === null) window.localStorage.removeItem(key)
+      else window.localStorage.setItem(key, text)
+    } catch {
+      works = false
+      start.tellNoSave()
+    }
+  }
+
+  let game: RunGame | null = null
+  const play = (from: RunStart, log?: RunLog): void => {
+    game = startRunGame(stage, {
+      start: from,
+      log,
+      headless: start.headless,
+      escape: start.desk ? byDesk(start.desk) : undefined,
+      onLog: (l) => { if (l.entries.length) write(KEY, JSON.stringify({ rules: RUN_RULES_STAMP, savedAt: Date.now(), log: l })) },
+      onCut: (run) => toNight(from, run),
+      onMoved: (run) => void toIsland(run),
+    })
+    window.__run = game.hooks
+  }
+  const leave = (): void => {
+    game?.dispose()
+    game = null
+    window.__run = undefined
+  }
+
+  /** The big one, from this clock: the night on the park as it stands, and the morning after on the clock again. */
+  const toNight = (from: RunStart, run: Run): void => {
+    if (!start.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+    const log = game!.hooks.log()
+    const { park } = run
+    leave()
+    const app: App = createApp(stage, {
+      headless: start.headless,
+      start: nightOf(park, run.seed as Seed).act,
+      saving: undefined,
+      cutByClick: !start.headless,
+      morning: {
+        ended(level, card) {
+          const report = nightReportOf(park, level, card)
+          after = { ...log, entries: [...log.entries, { tick: log.tick, kind: 'night', report }] }
+          return []
+        },
+        go() {
+          app.dispose()
+          window.__dino = undefined
+          if (after) play(from, after)
+        },
+      },
+    })
+    let after: RunLog | null = null
+    window.__dino = app.hooks
+    app.hooks.step(0)
+    app.hooks.ready = true
+  }
+
+  /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island. */
+  const keep = (island: Island): void => write(ISLAND, encodeIsland(island, Date.now()))
+  const islandNight = (island: Island): void => void import('../app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, start.headless))
+  const toIsland = async (run: Run): Promise<void> => {
+    const { openMove } = await import('../move/moveScreen.ts')
+    leave()
+    openMove(document.body, stage, {
+      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless, onSave: keep,
+      onIsland: (island) => {
+        window.__island = island
+        keep(island.state())
+      },
+      onCut: islandNight,
+    })
+  }
+
+  const found = works ? savedLog() : null
+  if (found === 'other') {
+    write(KEY, null)
+    write(ISLAND, null)
+    await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
+  } else if (found) {
+    const run = replay(found.log)
+    const text = readKey(ISLAND)
+    const held = run.stage === 'moved' && text !== null ? decodeIsland(text) : null
+    const where = held?.ok ? WHERE_RUN.island : WHERE_RUN.zoo(run.park.day + 1, run.park.pens.length)
+    if (await firstBuilderScreen(where, held?.ok ? held.savedAt : found.savedAt, Date.now(), () => { write(KEY, null); write(ISLAND, null) })) {
+      if (held?.ok) {
+        const { openIsland } = await import('../island/islandScreen.ts')
+        const { island } = held
+        window.__island = openIsland(stage, { seed: island.seed, zoo: { cashM: island.cashM, crates: island.crates, ...island.lease }, island, onSave: keep, onCut: islandNight }, start.headless)
+        return
+      }
+      return play({ seed: found.log.seed, endsAt: found.log.endsAt }, found.log)
+    }
+  }
+  write(ISLAND, null)
+  play(rules)
+}

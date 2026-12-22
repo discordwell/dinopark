@@ -1,0 +1,117 @@
+/**
+ * The zoo's evening, night and dawn over the plan (R245): the picture is washed by the hour, gold, then rose, then blue,
+ * and warm light stands on the ground round the lamps, the gate and every building while it is dark. One quad over the
+ * whole frame and one batch of discs, both drawn last; by day neither is drawn. It is a town's evening and nothing more.
+ */
+import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Scene } from 'three'
+
+/** The wash at an hour: what the day's colours are multiplied by. */
+const WASH: readonly (readonly [number, string])[] = [
+  [0, '#4a63a8'], [4.5, '#4a63a8'], [6, '#c79bb0'], [7, '#ffe6c4'], [8.5, '#ffffff'],
+  [17, '#ffffff'], [18.5, '#ffe9c0'], [19.7, '#ffc59a'], [20.6, '#b98bb8'], [21.6, '#5a70b4'], [24, '#4a63a8'],
+]
+/** How much the lamps show at an hour. */
+const LAMPS: readonly (readonly [number, number])[] = [[0, 1], [5, 1], [6.6, 0], [19, 0], [20.4, 0.75], [21.5, 1], [24, 1]]
+
+const between = (t: number, a: number, b: number): number => (b === a ? 0 : (t - a) / (b - a))
+const from = new Color(), to = new Color()
+function washAt(hour: number, out: Color): Color {
+  for (let i = 1; i < WASH.length; i++) {
+    const [a, ca] = WASH[i - 1]!, [b, cb] = WASH[i]!
+    if (hour <= b) return out.copy(from.set(ca)).lerp(to.set(cb), between(hour, a, b))
+  }
+  return out.set(WASH[0]![1])
+}
+export function lampsAt(hour: number): number {
+  for (let i = 1; i < LAMPS.length; i++) {
+    const [a, la] = LAMPS[i - 1]!, [b, lb] = LAMPS[i]!
+    if (hour <= b) return la + (lb - la) * between(hour, a, b)
+  }
+  return 1
+}
+
+export interface Light {
+  readonly x: number
+  readonly z: number
+  /** Metres of ground it lights. */
+  readonly r: number
+}
+
+export interface Dusk {
+  /** The hour on the zoo's clock, 0 to 24, and what gives light on the ground. */
+  frame(hour: number, lights: readonly Light[]): void
+  dispose(): void
+}
+
+export function createDusk(scene: Scene): Dusk {
+  const wash = new Color('#ffffff')
+  const quad = new Mesh(
+    new PlaneGeometry(2, 2),
+    new ShaderMaterial({
+      uniforms: { wash: { value: wash } },
+      vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+      // The day's inks are written to the canvas as they are seen, so the wash is too.
+      fragmentShader: 'uniform vec3 wash;void main(){gl_FragColor=vec4(pow(wash,vec3(1./2.2)),1.);}',
+      blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    }),
+  )
+  quad.frustumCulled = false
+  quad.renderOrder = 9000
+  quad.visible = false
+  scene.add(quad)
+
+  const glow = document.createElement('canvas')
+  glow.width = glow.height = 64
+  const g = glow.getContext('2d')
+  if (g) {
+    const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+    fade.addColorStop(0, 'rgba(255,176,84,1)')
+    fade.addColorStop(0.35, 'rgba(255,150,60,.42)')
+    fade.addColorStop(1, 'rgba(255,130,40,0)')
+    g.fillStyle = fade
+    g.fillRect(0, 0, 64, 64)
+  }
+  const texture = new CanvasTexture(glow)
+  // Painted in screen colours: read as linear, its orange came out white.
+  texture.colorSpace = SRGBColorSpace
+  const material = new MeshBasicMaterial({ map: texture, blending: AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })
+  const disc = new CircleGeometry(1, 20).rotateX(-Math.PI / 2)
+  let pools: InstancedMesh | null = null
+  let laid = ''
+  const m = new Matrix4()
+  const lay = (lights: readonly Light[]): void => {
+    const key = lights.map((l) => `${l.x.toFixed(0)},${l.z.toFixed(0)},${l.r}`).join('|')
+    if (key === laid) return
+    laid = key
+    pools?.removeFromParent()
+    pools?.dispose()
+    pools = null
+    if (!lights.length) return
+    pools = new InstancedMesh(disc, material, lights.length)
+    lights.forEach((l, i) => pools!.setMatrixAt(i, m.makeScale(l.r, 1, l.r).setPosition(l.x, 0.6, l.z)))
+    pools.renderOrder = 9001
+    pools.frustumCulled = false
+    scene.add(pools)
+  }
+
+  return {
+    frame(hour, lights) {
+      washAt(hour, wash)
+      quad.visible = wash.r < 0.995 || wash.g < 0.995 || wash.b < 0.995
+      const lit = lampsAt(hour)
+      if (lit > 0) lay(lights)
+      material.opacity = lit * 0.7
+      if (pools) pools.visible = lit > 0
+    },
+    dispose() {
+      quad.removeFromParent()
+      quad.geometry.dispose()
+      ;(quad.material as ShaderMaterial).dispose()
+      pools?.removeFromParent()
+      pools?.dispose()
+      disc.dispose()
+      material.dispose()
+      texture.dispose()
+    },
+  }
+}
