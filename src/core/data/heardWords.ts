@@ -107,6 +107,13 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'night.siren': 'a siren',
   'radio.chatter': 'radio chatter',
   'radio.rollCall': 'voices on a radio',
+  'radio.rollCall:0': 'a channel left open on your radio: a hiss, and nobody',
+  // R265: what is around you going out as something comes, and coming back.
+  'bed.duck': 'the night round you going quiet',
+  'bed.duck:stop': 'the rain and the night coming back',
+  'map.up': 'paper unfolding',
+  'map.down': 'paper folding',
+  'map.pencil': 'a pen on paper',
   'way.out': 'a helicopter rotor',
   helicopter: 'a helicopter rotor',
   'vehicle.helicopter': 'a helicopter rotor',
@@ -120,9 +127,9 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
  * a held sound's `:stop` is its end.
  */
 export function heardWords(key: string): string | null {
-  const [name, as] = key.split(':') as [string, string | undefined]
+  const [name, as, end] = key.split(':') as [string, string | undefined, string | undefined]
   // lane/no-screen (R239): a spoken line, who says it and the words, as anyone hears them.
-  if (name === 'voice.say' && as !== undefined) return lineHeard(as)
+  if (name === 'voice.say' && as !== undefined) return end === 'stop' ? `${lineHeard(as) ?? 'a voice'}, broken off` : lineHeard(as)
   const words = HEARD_WORDS[key] ?? HEARD_WORDS[name] ?? null
   return words !== null && as === 'stop' ? `${words}, stopping` : words
 }

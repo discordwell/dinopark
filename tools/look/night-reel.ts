@@ -27,7 +27,8 @@ const opt = (name: string, or: string): string => (args.includes(name) ? args[ar
 const out = resolve(args[0] ?? '.audit/reel')
 const every = Math.round(Number(opt('--every', '2')) * TICK_HZ)
 await mkdir(out, { recursive: true })
-const found = referencePark(opt('--park', 'compact') as ReferenceParkName)
+const park = opt('--park', 'compact') as ReferenceParkName
+const found = referencePark(park)
 const act = nightOf(found.park, found.seed as Seed).act
 const start: BreachAct = withFace(withWay(args.includes('--cut') ? act : atTheDoor(act), 'map'), found.park)
 
@@ -55,8 +56,8 @@ await driveBuild(7200, async (page, url) => {
   })
   const served = join(root, 'dist', 'look-states')
   await mkdir(served, { recursive: true })
-  await writeFile(join(served, 'reel.json'), JSON.stringify(start satisfies GameState))
-  await page.goto(url('index.html?headless=1&seed=1&state=look-states/reel.json'))
+  await writeFile(join(served, `reel-${park}.json`), JSON.stringify(start satisfies GameState))
+  await page.goto(url(`index.html?headless=1&seed=1&state=look-states/reel-${park}.json`))
   await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
   await page.waitForFunction(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined, undefined, { timeout: 0 })
   let parted: number | null = null
