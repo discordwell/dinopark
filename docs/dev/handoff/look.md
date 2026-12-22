@@ -294,7 +294,7 @@ Not done: from right under a feeding deck a sensor's word is hidden by its floor
 The far ground has no test but the frames.
 ## The keepers' way down and their room (2026-12-22, branch `home/room-art`)
 
-Seen at `?park=compact&attack=door&way=map&room=1`, and in every zone of `&rooms=1` (home/rooms is merged in). The grey
+Seen in every zone of `?park=compact&attack=door&way=map&night=one`. The grey
 stand-ins are gone. Every piece was looked at on the built page from fixed places by `tools/look/room-frames.ts`
 (`--only words`, `--zone 1` for a zone of the night of rooms, `--signalled 0,2`, `--states` for step mode, `--art a=b` to
 stand one asset in another's place), and the way in and out was walked by hand in step mode.
@@ -317,7 +317,7 @@ stand one asset in another's place), and the way in and out was walked by hand i
   *Being worked*: the crank goes round under your hand (three and a half turns), your room's bolt draws apart, and letter by letter
   the red goes and the words light; let go, it runs back. *Done*: no red; ALL CLEAR lit whole, the wall white; your bolt is gone,
   and with the last one drawn the little gate has swung open on the road and the town's lit windows.
-- **The ladder.** Under `&room=1` the eye climbs and comes down it (`ladderEye`, `ROOM_ART.climb`): E from below takes it to the
+- **The ladder.** In the prototype the eye climbed and came down it (`ladderEye`, `ROOM_ART.climb`; gone with it): E from below took it to the
   lid's window, which shows grass and rain or the head of what stands there, `watched`'s animal by kind. `&rooms=1` has its own way under the lid.
 - **The hand** goes round with the wheel and the crank (`fp.hands`' `turn`, `ROOM_ART.grip`); on the ladder both hands are its own and the gun is out of the frame.
 - **The doors** (`roomDoors.ts`) stand open for you and swing to behind you, by where you stand alone; `roomDoor` is their event.

@@ -407,13 +407,19 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   // ---- the rest by rule
   const ways = nightWays(level)
   const start: Spot = { ...door, y: groundAt(level, door) }
-  const from = { small: reached(level, { fit: 'small', bounds: true }, start), big: reached(level, { fit: 'big', bounds: true }, start) }
+  // What each size gets to from there, the big one's only where there is a big one: a flood of the whole site.
+  const floods = new Map<'small' | 'big', Uint8Array>()
+  const from = (fit: 'small' | 'big'): Uint8Array => {
+    let flood = floods.get(fit)
+    if (flood === undefined) floods.set(fit, (flood = reached(level, { fit, bounds: true }, start)))
+    return flood
+  }
   const all = [...placesOf(level, park), ...alongWays(level, ways, 14)]
   const openTo = (fit: 'small' | 'big'): Place[] => all.flatMap((s): Place[] => {
-    const at = openNear(level, fit, s.at, 3, from[fit])
+    const at = openNear(level, fit, s.at, 3, from(fit))
     return at === null || quiet.some((q) => distance(at, q) < P.doorMetres) || stations.some((q) => distance(at, q) < P.stationMetres) ? [] : [{ ...s, at }]
   })
-  const opens = { small: openTo('small'), big: openTo('big') }
+  const opens = new Map<'small' | 'big', Place[]>()
   // Each post on the night's ways is held by the pair that lives nearest it; the others stay where they live.
   const held: { readonly pack: LevelPack; readonly home: Spot; readonly on: boolean }[] = []
   for (const post of posts(level, ways, quiet)) {
@@ -425,18 +431,19 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   for (const pack of [...free].sort((a, b) => a.id - b.id)) held.push({ pack, home: homeOf(pack), on: false })
   held.forEach(({ pack, home, on }, n) => {
     const fit = fitOf(pack.species) as 'small' | 'big'
-    const open = opens[fit]
+    const open = opens.get(fit) ?? openTo(fit)
+    opens.set(fit, open)
     /** Eating or asleep near `home`, a few metres off the way, out of sight of where the night begins. */
     const still = (habit: Habit): void => {
       const near = quiet.some((q) => distance(home, q) < P.doorMetres)
-      const off = openNear(level, fit, home, 2, from[fit]) === null || inArea(level, home)
+      const off = openNear(level, fit, home, 2, from(fit)) === null || inArea(level, home)
       const spots = on || near || off ? open.filter((s) => (near || off || distance(s.at, home) >= 5) && taken.every((t) => distance(t, s.at) >= P.apartMetres)) : []
       settle(pack, habit, [...spots].sort((a, b) => distance(a.at, home) - distance(b.at, home))[0]?.at ?? home)
     }
     const turn = n % PROWLERS.habits.of
     if (PROWLERS.habits.eats.includes(turn) || quiet.some((q) => distance(home, q) < P.doorMetres)) return still('feeds')
     if (PROWLERS.habits.sleeps.includes(turn)) return still('sleeps')
-    const spots = [...open, { at: openNear(level, fit, home, 3, from[fit]) ?? home, why: 'home' as const }].filter((s) => distance(s.at, home) <= P.reachMetres && taken.every((t) => distance(t, s.at) >= P.apartMetres))
+    const spots = [...open, { at: openNear(level, fit, home, 3, from(fit)) ?? home, why: 'home' as const }].filter((s) => distance(s.at, home) <= P.reachMetres && taken.every((t) => distance(t, s.at) >= P.apartMetres))
     for (const places of chosen(spots, home)) {
       const round = laid(level, pack, home, places, byDoor)
       if (round === null) continue

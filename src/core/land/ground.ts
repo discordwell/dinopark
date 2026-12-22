@@ -396,7 +396,7 @@ export interface Side {
   readonly boarded: boolean
 }
 
-/** The sides of a crossing as they stand: whole for a culvert; a footbridge's open where another meets it, and on a long one boarded a stretch on one hand and then on the other. */
+/** The sides of a crossing as they stand: whole for a culvert; a footbridge's open on the banks and where another meets it, and on a long one boarded a stretch on one hand and then on the other. */
 export function sidesOf(land: Pick<LandLevel, 'crossings'>, c: LandCrossing): readonly Side[] {
   if (c.kind === 'pipe') return [{ s: -1, from: 0, to: 1, boarded: false }, { s: 1, from: 0, to: 1, boarded: false }]
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
@@ -412,6 +412,8 @@ export function sidesOf(land: Pick<LandLevel, 'crossings'>, c: LandCrossing): re
       const p = at((i + 0.5) / n)
       if (meets.some((o) => onCrossing({ ...o, half: o.half - 0.1 }, p.x, p.z) !== null)) return 0
       const along = ((i + 0.5) / n) * l
+      // Its ends lie on the banks, and are stepped on and off from any side.
+      if (along < B.open || along > l - B.open) return 0
       return l > B.from && (along + (s > 0 ? B.every / 2 : 0)) % B.every < B.long ? 2 : 1
     }
     for (let i = 0; i < n; i++) {

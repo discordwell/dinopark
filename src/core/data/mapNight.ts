@@ -523,7 +523,7 @@ export const OVERHEAD = {
 
 /**
  * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
- * night, the second. No park has an aviary yet, so every night built now is a storm night.
+ * night, the second. The island of areas has an aviary once the cliffs are ours (R275); every other night is a storm night.
  */
 export const RADIO = {
   // The owner, 2026-12-19 22:45Z (docs/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.
@@ -547,7 +547,7 @@ export const LOCKDOWN = {
   // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (ruling D). Replace with his when he gives them.
   draftLine: 'The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those.',
   /**
-   * home/rooms, 2026-12-22 (R236): under `&rooms=1` what holds the gate is each zone's all-clear, so the draft names that and the
+   * home/rooms, 2026-12-22 (R236): on the one night what holds the gate is each zone's all-clear, so the draft names that and the
    * way to it. DRAFT likewise, the builder's; the owner's words behind it: "to open the town gate you need to manually make
    * all them signal all-clear" and "you pretty much have to go through a pen".
    */

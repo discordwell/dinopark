@@ -14,9 +14,10 @@ import type { Collider } from '../geom/shapes.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { yawOf } from '../breach/animals/prowlRounds.ts'
 import { builtColliders } from '../../level/built.ts'
 import { animalSeesYou, clear, eyeOf, lineReach, seenShare, topOfYou, yourEye } from './sight.ts'
-import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, walksStraight, wayBetween } from './ways.ts'
+import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, stepToward, walksStraight, wayBetween } from './ways.ts'
 import { feetOf, floorAt, groundAt, settled, worldOf } from './world.ts'
 
 const at = (x: number, z: number, y = 0): Spot => ({ x, z, y })
@@ -89,6 +90,36 @@ describe('feet', () => {
     expect(asked).toBeGreaterThan(60)
     expect(stuck).toEqual([])
   }, 60_000)
+  // Four hunters stood for half an hour at a bridge's rail over a yard they meant to leap into (exposed, seed 4): the net knew a bridge's rails on its planks and not where they run on over the bank.
+  it('nor is a hunter held at a bridge or a cut\'s lip', () => {
+    const { level: l } = oneNight('exposed')
+    const g = HUNTER('velociraptor')
+    const held: string[] = []
+    let asked = 0
+    for (const [i, s] of l.land!.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b]).entries()) {
+      // Each end one way, the next the other.
+      const [gx, gz] = i % 2 === 0 ? [17, 9] : [-8, -18]
+      const goal = openNear(l, 'small', at(s.x + gx, s.z + gz, groundAt(l, { x: s.x + gx, z: s.z + gz })), 3)
+      if (goal === null) continue
+      for (const [dx, dz] of [[1.2, 0.7], [-1.3, -0.6], [0.7, -1.4]] as const) {
+        const from = at(s.x + dx, s.z + dz, groundAt(l, { x: s.x + dx, z: s.z + dz }))
+        const way = wayBetween(l, g, from, goal)
+        if (way === null || !way.there || way.metres > 60) continue
+        asked++
+        let p: Spot = from
+        let facing = 0
+        for (let t = 0; t < way.metres / 4 + 3 && distance(p, goal) > 1; t += TICK_SECONDS) {
+          const on = stepToward(l, g, p, goal, 4 * TICK_SECONDS, TICK_SECONDS, facing)
+          if (on === null) continue
+          facing = yawOf(p, on.aim)
+          p = at(on.at.x, on.at.z, on.feet)
+        }
+        if (distance(p, goal) > 1) held.push(`${from.x.toFixed(1)},${from.z.toFixed(1)} for ${goal.x},${goal.z} at ${p.x.toFixed(1)},${p.z.toFixed(1)},${p.y.toFixed(2)}`)
+      }
+    }
+    expect(asked).toBeGreaterThan(40)
+    expect(held).toEqual([])
+  }, 120_000)
   it('one stands on a cut\'s edge while a foot is on it, and drops past that', () => {
     const w = worldOf(L)
     let edge = 50

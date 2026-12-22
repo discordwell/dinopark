@@ -388,7 +388,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
     case 'prowl':
-      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
+      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * (hearing?.machine === undefined ? 1 : PROWL_VOICES.throughEarth))]
     case 'footstep':
       return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
@@ -605,8 +605,7 @@ export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
   }
   if (b.kind === 'day' && b.waiting && a.kind === 'day' && !a.waiting) {
     const answer = a.answers.get(b.waiting.pen)
-    // A siren answered on the response screen (`?desk=1`) was heard there.
-    if (!(answer && 'kind' in answer)) cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
+    cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
   }
   // Sound fourteen (stranger Y, whole-y: "ui.cash plays at a day's end with no money change I could follow"): the till
   // only when the day's end brought money in; money gone out (a stun's cost over the takings) is the coin counted off.

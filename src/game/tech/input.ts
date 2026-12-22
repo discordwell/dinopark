@@ -22,7 +22,7 @@ export interface TickInput extends FirstPersonInput {
   readonly mapPressed?: true
   /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
   readonly mapInjected?: true
-  /** R233: C was tapped and not held, and nothing has stood you up since: under `&prowl=1` you stay down (breachInput). Absent: not. */
+  /** R233: C was tapped and not held, and nothing has stood you up since: under `&night=one` you stay down (breachInput). Absent: not. */
   readonly staysDown?: true
 }
 
@@ -226,8 +226,9 @@ export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapIn
  */
 export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   const given = firstPersonOf(tick)
-  // R233: a tap of C keeps you down.
-  const fp = b.prowl !== undefined && tick.staysDown === true ? { ...given, crouch: true } : given
+  // R233: a tap of C keeps you down. On a ladder or under a lid C is only its key: there it means down again (rooms.ts).
+  const climbs = b.rooms?.move !== undefined || b.rooms?.peek !== undefined
+  const fp = b.prowl !== undefined && tick.staysDown === true && !climbs ? { ...given, crouch: true } : given
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
   // R206 (ruling M, 2026-12-21): out of the door the map is down, so the first press raises it.

@@ -6,7 +6,7 @@
 //           | landing | stables | safari (an area of the island of areas as a scripted player has it in month 30: ?areas=1&seed=2&months=30&cut=)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
 //     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);
-//     --rooms with --way=map: &rooms=1, every zone's keeper room
+//     --night=one with --way=map: &night=one, the land, the keepers' rooms and the hunters' rounds
 //   curl 'localhost:47890/?op=look'                     what you see, hear and read on the screen, as text
 //   curl 'localhost:47890/?op=act&do=walk&dir=12&ms=2000'
 //   curl 'localhost:47890/?op=map'                       the held map's face (raise it first: do=raise)

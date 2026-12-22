@@ -71,8 +71,8 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
 }
 
-/** What of the day's scenery gives way to the land: the lawn, the river, the walks and all that is laid along them, the pens' plain floors; the land draws each itself or lays it again. */
-const DAY_LAID_AGAIN = /^(ground$|walk:|left:|sapling:|meadow:\d|pen:\d+:exhibit|station:\d+:pad)/
+/** What of the day's scenery gives way to the land: the lawn, the river, the walks and the keepers' lanes and all that is laid along them, the pens' plain floors; the land draws each itself or lays it again. */
+const DAY_LAID_AGAIN = /^(ground$|walk:|lane:|barrier:|rail:|left:|sapling:|meadow:\d|pen:\d+:(exhibit|ground)|ground:\d+:tile|station:\d+:pad)/
 /** What lies past the site's edge, and buildings on their own level ground. */
 const DAY_AS_IT_WAS = /^(arrival:|suburb|verge:|building:)/
 
@@ -165,7 +165,7 @@ function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
   let foot = fenceFoot(g, at(0.5 / n), across)
   for (let i = 1; i <= n; i++) {
     const next = i === n ? NaN : fenceFoot(g, at((i + 0.5) / n), across)
-    if (Math.abs(next - foot) < 0.05) continue
+    if (Math.abs(next - foot) < 0.2) continue
     out.push({ ...c, a: at(from / n), b: at(i / n), foot })
     from = i
     foot = next

@@ -1,5 +1,8 @@
 # The land world: one zone whose ground has height
 
+**Superseded, 2026-12-22.** This zone was laid by hand. The rule that came of it lays any park, this one too, and the hand-laid
+zone, its address and its tools are gone: `docs/design/round-13/land-by-rule.md`. Kept for what it found and measured.
+
 Written 2026-12-22 by the builder of `home/world-land`, one of the three worlds of 10 section 3 (R229). Open it at
 `/?park=compact&attack=door&way=map&room=1&world=land`. The owner, that day: "the world feels flat. Like it's a big plain
 with a few structures and shit on top. my concept was that you're going to be doing a lot of sneaking around, avoiding being

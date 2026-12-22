@@ -218,6 +218,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     const [trunk, toStables, toSafari] = ROADS as [Line, Line, Line]
     const from = trunk.slice(0, trunk.findIndex(([x]) => x >= 790) + 1)
     trips.stables = { line: [...from, ...toStables], length: 0 }
+    trips.aviary = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 590) + 1), [600, 505], [600, 444]], length: 0 }
     trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
     for (const t of Object.values(trips)) t.length = lengthOf(t.line)
   }

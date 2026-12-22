@@ -10,16 +10,10 @@ import type { FbPark } from '../../core/frontback/park.ts'
 import { dayOnLand, dayPieces } from '../../core/view/landView.ts'
 import { createLand } from '../scene/land.ts'
 import type { DayLandAnswer, DayLandAsk } from './dayLand.worker.ts'
-import type { DayGround } from './topDownScene.ts'
+import type { DayGround, DayLand } from './topDownScene.ts'
 
 /** Seconds a park has to stand unchanged before its ground is laid again. */
 const SETTLED = 0.6
-
-export interface DayLand {
-  /** The ground to draw now: the last one laid. Called each frame with the park as it stands. */
-  of(park: FbPark): DayGround | null
-  dispose(): void
-}
 
 /** What of a park shapes its land: where things stand, not the money or the day. */
 const shapeOf = (p: FbPark): string => `${p.pens.map((x) => `${x.id}:${x.corner}:${x.species}`).join(',')}|${p.kind.join('')}`
@@ -50,6 +44,8 @@ export function createDayLand(seed: number): DayLand {
     if (data.turn !== turn) return
     ground?.dispose()
     ground = data.land === null ? null : groundOf(data.land)
+    // How many have been laid, for the look tools (tools/look/day-land.ts); play never reads it.
+    ;(window as unknown as { __dayLand?: number }).__dayLand = turn
   }
   return {
     of(park) {

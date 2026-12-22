@@ -52,7 +52,7 @@ export function keycapsOf(act: BreachAct): Keycap[] {
     case 'bunker':
       return openingKeycaps(act)
     case 'crossing': {
-      // lane/room: E at the hatch's wheel and at the room's lever (roomView.ts roomKeycaps); none without &room=1.
+      // E at a keepers' gate, a hatch's wheel and the room's all-clear (roomView.ts roomKeycaps); none but on the one night.
       const room = roomKeycaps(level, b)
       if (room !== null) return room
       const target = b.holding?.target

@@ -90,21 +90,22 @@ export function settled(w: World, p: Vec2, feet: number, dt: number): number {
 // ---------------------------------------------------------------- in the way
 
 export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
-const isSide = (c: Collider): boolean => c.id.startsWith('deck:') || c.id.startsWith('pipe:')
+/** A culvert's own walls: they lie in the earth, and are met by who is in it. */
+export const isBore = (c: Collider): boolean => c.id.startsWith('pipe:')
 
 /** Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. */
 export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
   c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
 
 /**
- * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge its own rails and no edge of the cut it
- * crosses; in a culvert its own walls and nothing that stands on the earth over it; off them, no side of theirs. `bounds`: it takes a cut's edge in a bound (a hunter).
+ * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses; in a
+ * culvert its own walls and nothing that stands on the earth over it; out of it, none of its walls. `bounds`: it takes a cut's edge in a bound (a hunter).
  */
 export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false): Blocks {
   const on = w.land === null ? null : crossingAt(w.land, p, feet)
   const own = on === null ? null : `${on.crossing.kind}:${on.crossing.id}:`
   return (c) => {
-    if (isSide(c)) return own !== null && c.id.startsWith(own)
+    if (isBore(c)) return own !== null && c.id.startsWith(own)
     if (on !== null && !on.over) return false
     if (isEdge(c) && (bounds || own !== null)) return false
     if (c.lets === 'person' && !bounds) return false

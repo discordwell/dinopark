@@ -1,15 +1,19 @@
 /** The zoo's clock (R245): one tick of everything, and the run's log, from which the same zoo is made again. */
-import { RUN_EDITION, RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
+import { RUN_EDITION, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
 import * as RUNNING from '../data/running.ts'
 import type { Action } from '../frontback/actions.ts'
+import type { EscapeResult } from '../control/result.ts'
+import type { Case } from '../control/state.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { N, newFbPark, type FbPark } from '../frontback/park.ts'
 import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
 import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
-import { actNow, checkMet, datesTick, endEscape, escapesTick, moveAway, morningNow, payLobby } from './rounds.ts'
-import { emptyDay, type Result, type Run } from './state.ts'
+import { breakOut, endEscape } from './escapes.ts'
+import { answerOffer, sayGoodbye } from './offers.ts'
+import { actNow, checkMet, datesTick, moveAway, morningNow, payLobby } from './rounds.ts'
+import { emptyDay, type Run } from './state.ts'
 
 export interface RunStart {
   readonly seed: number
@@ -27,12 +31,12 @@ export function startRun(start: RunStart): Run {
     seed: start.seed, endsAt: start.endsAt, tick,
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
-    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, escapes: 0, lastEscapeDay: -1,
-    firstEscapeOn: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [], told: 0,
+    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, met: [], lastOut: -1, lastOver: tick,
+    firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [], told: 0,
   }
 }
-/** Whether the clock moves: not while an animal is out, nor once the night is ahead or the zoo is left. */
-export const runs = (run: Run): boolean => run.escape === null && !run.cut && run.stage !== 'moved'
+/** Whether the clock moves: not while an animal is out (but for the moment people run from it), nor once the night is ahead or the zoo is left. */
+export const runs = (run: Run): boolean => (run.escape === null || run.tick < run.escape.tick + RUN_ESCAPE.beforeTicks) && !run.cut && run.stage !== 'moved'
 
 export function tickRun(run: Run): void {
   if (!runs(run)) return
@@ -45,7 +49,6 @@ export function tickRun(run: Run): void {
   walkTick(run)
   keepersTick(run)
   checkMet(run)
-  if (!run.cut) escapesTick(run)
 }
 
 // ---------------------------------------------------------------- the log
@@ -53,8 +56,14 @@ export function tickRun(run: Run): void {
 /** What the player did, at the tick it was done. Pausing and the speeds are not rules and are not kept. */
 export type Entry = { readonly tick: number } & (
   | { readonly kind: 'act'; readonly action: Action }
-  | { readonly kind: 'result'; readonly result: Result }
+  /** An animal got out (escapes.ts dueEscape: when it does is asked in the player's own seconds, so it is kept here). */
+  | { readonly kind: 'out'; readonly case: Case }
+  /** What it came to on the control screen: never the orders, so a rule of that screen changed later never changes a day already played (R250). */
+  | { readonly kind: 'result'; readonly result: EscapeResult }
   | { readonly kind: 'lobby' }
+  /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
+  | { readonly kind: 'offer'; readonly take: boolean }
+  | { readonly kind: 'goodbye' }
   | { readonly kind: 'move' }
   | { readonly kind: 'night'; readonly report: NightReport }
 )
@@ -71,8 +80,11 @@ export interface RunLog {
 export function enter(run: Run, e: Entry): boolean {
   switch (e.kind) {
     case 'act': return actNow(run, e.action).ok
+    case 'out': return breakOut(run, e.case)
     case 'result': return endEscape(run, e.result)
     case 'lobby': return payLobby(run)
+    case 'offer': return answerOffer(run, e.take)
+    case 'goodbye': return sayGoodbye(run)
     case 'move': return moveAway(run)
     case 'night': return morningNow(run, e.report)
   }

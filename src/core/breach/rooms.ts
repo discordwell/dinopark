@@ -1,9 +1,8 @@
 /**
  * Unit `breach-core`, home/rooms, 2026-12-22 (R234 to R236; docs/design/round-11/rooms.md): what the hands do in the night of rooms
- * (`&rooms=1`), one tick at a time: through a pen's keeper's gate, at the hatch and its wheel, on the ladder, under the lid, and at
+ * (`&night=one`), one tick at a time: through a pen's keeper's gate, at the hatch and its wheel, on the ladder, under the lid, and at
  * the all-clear; what of it is heard; what waits at a hatch because it saw you go down it; and where a lost night begins
- * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts. The prototype's one room
- * (`&room=1`) is room.ts, untouched by this.
+ * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
@@ -143,7 +142,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still
-      if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick } }
+      if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick, ...(asked.crouch ? { low: true as const } : {}) } }
       if (move.kind === 'back') lid(x, 'shut')
       if (move.kind === 'up') {
         lid(x, 'shut')
@@ -164,6 +163,11 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     if (pressed) {
       n = down
       start('up', x, outAt(x.h))
+    } else if (n.peek.low === true && asked.moveZ >= 0) {
+      if (!asked.crouch) {
+        const { low: _let, ...peek } = n.peek
+        n = { ...n, peek }
+      }
     } else if (asked.crouch || asked.moveZ < 0) {
       n = down
       start('back', x, x.h.at)
