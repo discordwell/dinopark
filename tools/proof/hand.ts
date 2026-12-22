@@ -55,8 +55,8 @@
 //                                                         with pauses left out (the card's count)
 //   curl 'localhost:47811/?op=text'                      the words on screen
 //   curl 'localhost:47811/?op=fps'                       frames the page drew in the last two seconds, per second
-//   curl 'localhost:47811/?op=pause'                     pauses the night as letting the pointer go does (a headless
-//                                                         browser holds no pointer, so Escape does nothing there);
+//   curl 'localhost:47811/?op=pause'                     pauses the night as letting the pointer go does (the page
+//                                                         holds the pointer, not the browser: pagePointer.ts);
 //                                                         a click on the view goes on. For reading a picture without
 //                                                         the game running (op=clock's night time stands still).
 //   curl 'localhost:47811/?op=until&re=HOLD%20E&ms=20000' waits, keys held as they are, until words on
@@ -86,6 +86,7 @@ import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
 import type {} from '../../src/contract/hooks.ts'
 import { playedScript } from '../pack-played.ts'
 import { installStepClock } from './stepClock.ts'
+import { keepPointerInPage } from './pagePointer.ts'
 import { heardWords } from '../../src/core/data/heardWords.ts'
 import { type Heard, heardLine } from '../../src/game/sound/ears.ts'
 
@@ -120,6 +121,8 @@ const channel = process.env.HAND_CHANNEL || undefined
 const browser = await chromium.launch({ channel, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 page.setDefaultTimeout(600_000)
+// Before anything that wraps these calls: a real lock would move the pointer of whoever is at this Mac.
+await page.addInitScript(keepPointerInPage)
 // First, so every frame loop on the page, the played rows' among them, runs on the tool's frames. 2026-12-20, the tool's
 // choice: one frame a tick, the game's own step, so each frame is one tick and one picture.
 if (stepMode) await page.addInitScript(installStepClock, TICK_MS)

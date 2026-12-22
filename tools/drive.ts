@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { extname, join, resolve, sep } from 'node:path'
 import { chromium, type Page } from 'playwright'
 import { build } from 'vite'
+import { keepPointerInPage } from './proof/pagePointer.ts'
 
 export const root = resolve(import.meta.dirname, '..')
 const dist = join(root, 'dist')
@@ -47,6 +48,8 @@ export async function driveBuild(
     const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
     // A software-rendered frame on a busy machine can take long; only the outer timeout is in real time.
     page.setDefaultTimeout(300_000)
+    // Before anything that wraps these calls: a real lock would move the pointer of whoever is at this Mac.
+    await page.addInitScript(keepPointerInPage)
     let failed: (error: Error) => void = () => {}
     const pageFailure = new Promise<never>((_, reject) => (failed = reject))
     page.on('pageerror', (error) => failed(new Error(`page error: ${error.message}`)))

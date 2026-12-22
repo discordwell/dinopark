@@ -12,6 +12,7 @@ import { build } from 'vite'
 import { createServer } from 'node:http'
 import { extname, sep } from 'node:path'
 import { root } from '../drive.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 
 const args = process.argv.slice(2)
 const flag = (name: string, or: string): string => {
@@ -54,6 +55,8 @@ const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || und
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   page.setDefaultTimeout(300_000)
+  // Before anything that wraps these calls: a real lock would move the pointer of whoever is at this Mac.
+  await page.addInitScript(keepPointerInPage)
   page.on('pageerror', (error) => console.error(`page error: ${error.message}`))
   const served = join(dist, 'look-states')
   await mkdir(served, { recursive: true })
