@@ -579,7 +579,7 @@ function printShop(night: boolean) {
           // Galvanised faces hold a sky reflection across the fog bank.
           // The ordinary radial cut still takes the last three metres.
           if(kind==${tile.armour}) {
-            light+=.48*dull+.14*n.y+.06*abs(n.z);
+            light+=(.48+.14*n.y+.06*abs(n.z))*(dull<1.?.24:1.);
             fog*=.24+.76*smoothstep(dp.fog.far-3.,dp.fog.far,distanceToEye);
           }
           if(kind==11) light+=.81*dull;
@@ -602,8 +602,8 @@ function printShop(night: boolean) {
           // Weathered local colour in the pools. Even the park's scarlet
           // roofs print as iron oxide. Reserve pure red for a working light.
           if(colour>0. && !animal) {
-            vec3 pigment=mix(vec3(luma(base)),base,.74)*vec3(.89,.98,.84);
-            pigment=mix(pigment,vec3(.68,.196,.116),scarlet*.83);
+            vec3 pigment=mix(vec3(luma(base)),base,dull<1.?.56:.74)*vec3(.89,.98,.84);
+            pigment=mix(pigment,dull<1.?vec3(.40,.15,.105):vec3(.68,.196,.116),scarlet*.83);
             if(timber && dull<1.) pigment=mix(vec3(luma(pigment)),pigment,.35)*vec3(.86,.98,1.02);
             float value=stock/max(.015,luma(base));
             paint=mix(paint,pigment*value*min(1.23,light),colour);

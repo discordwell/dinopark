@@ -114,7 +114,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         float r = length(ray)*metres;
         float edge = smoothstep(.27,1.04,length(spot));
         float y = dot(lit, vec3(.28,.60,.12));
-        float amber = smoothstep(.02,.19,lit.r-lit.b);
+        // Bare earth in the light you carry is brown, and is not a lamp: it stays cold.
+        float amber = smoothstep(.075,.21,lit.r-lit.b);
         vec3 cold = vec3(.61,.92,1.09);
         vec3 sodium = vec3(1.39,1.,.62);
         vec3 c = mix(y*mix(cold,sodium,amber),lit,.36);
