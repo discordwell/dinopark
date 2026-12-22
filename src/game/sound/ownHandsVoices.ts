@@ -104,12 +104,12 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
   },
   // The rifle's magazine drawn and seated: the latch and the box, as its reload's pieces sound (VOICES.reload), one catch each.
   'magazine.out': (given) => {
-    const s = into(given, 0.5)
+    const s = into(given, 1.3)
     knock(s, 1900, 0.025, 1, 6)
     knock(later(s, 0.12), 900, 0.07, 0.7, 1.6)
   },
   'magazine.in': (given) => {
-    const s = into(given, 0.55)
+    const s = into(given, 1.3)
     knock(s, 850, 0.06, 0.7, 1.6)
     knock(later(s, 0.09), 1500, 0.03, 1.3, 4)
   },

@@ -91,9 +91,9 @@ export function lineHeard(id: string): string | null {
  */
 export const SPEECH_SOUND = {
   you: { level: 0.62, lowHz: 90, highHz: 6200, chestHz: 190, chestDb: 4 },
-  radio: { level: 0.5, lowHz: 480, highHz: 2700, drive: 4, hiss: 0.045, hissHz: 1900, click: 0.5, tail: 0.13 },
-  rescue: { level: 0.95, lowHz: 380, highHz: 3000, drive: 6, hiss: 0.11, hissHz: 1500, click: 0.6, tail: 0.2, rotorHz: 10.5, rotor: 0.55 },
-  shout: { level: 1.35, lowHz: 260, highHz: 5200, drive: 2.2 },
+  radio: { level: 0.3, lowHz: 480, highHz: 2700, drive: 4, hiss: 0.045, hissHz: 1900, click: 0.5, tail: 0.13 },
+  rescue: { level: 0.6, lowHz: 380, highHz: 3000, drive: 6, hiss: 0.11, hissHz: 1500, click: 0.6, tail: 0.2, rotorHz: 10.5, rotor: 0.55 },
+  shout: { level: 1.1, lowHz: 260, highHz: 5200, drive: 2.2 },
   /** The same line is not said again within this long, nor one mouth's two lines at once: the later waits for nobody and is not said. */
   againSeconds: 20,
   /** An animal's growl or its coming takes the air from what you or a radio are saying: down by this share, for so long. */

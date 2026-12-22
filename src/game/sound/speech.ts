@@ -14,8 +14,8 @@ const recording = async (line: string): Promise<ArrayBuffer> => {
 }
 
 export interface Speech {
-  /** Fetches every recording, once. */
-  prepare(): void
+  /** Fetches every recording, once; settles when all that can be had are here. */
+  prepare(): Promise<void>
   /** Says `line` into `out` (its place, or `dry` at your own ear) from `s.t` on; false when it is not here, or its mouth is busy, or it was just said. */
   say(line: string, s: Strike, dry: AudioNode): boolean
   /** An animal's warning takes the air (SPEECH_SOUND.yields). */
@@ -27,19 +27,16 @@ export const mouthOf = (line: string, by: Speaker): 'you' | 'radio' | 'rescue' |
 
 export function createSpeech(ctx: BaseAudioContext, load: (line: string) => Promise<ArrayBuffer> = recording): Speech {
   const said = new Map<string, AudioBuffer>()
-  let asked = false
+  let asked: Promise<void> | null = null
   const busy = new Map<Speaker, number>()
   const last = new Map<string, number>()
   /** The gains of what is being said now, for `yieldTo`. */
   let live: { readonly level: GainNode; readonly value: number; readonly until: number }[] = []
   return {
     prepare() {
-      if (asked) return
-      asked = true
-      for (const line of Object.keys(LINES)) {
-        // A line that cannot be had is not said; the night goes on.
-        load(line).then((data) => ctx.decodeAudioData(data)).then((buffer) => said.set(line, buffer)).catch(() => {})
-      }
+      // A line that cannot be had is not said; the night goes on.
+      asked ??= Promise.all(Object.keys(LINES).map((line) => load(line).then((data) => ctx.decodeAudioData(data)).then((buffer) => void said.set(line, buffer)).catch(() => {}))).then(() => {})
+      return asked
     },
     say(line, s, dry) {
       const buffer = said.get(line)

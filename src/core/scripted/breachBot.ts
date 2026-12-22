@@ -670,7 +670,7 @@ export function nextBreachStep(
     const u = errand === null ? null : usableOf(level, b)
     if (errand !== null) {
       if (u?.kind === 'rounds' || u?.kind === 'rack') return out(pressAt(b, turn(b.player.yaw, yawTo(b.player.at, u.at))))
-      if (distance(b.player.at, errand.stand) <= 0.5) return out({ ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.at)) })
+      if (distance(b.player.at, errand.stand) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.at)) })
       // The last steps straight to it, as a person takes them; the nav's cells are as wide as they are.
       if (straightTo(level, b, errand.stand)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, errand.stand)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.stand)) })
       return out(walkTo(level, b, { at: errand.stand, why: 'look', cell: cellOfWorld(errand.stand, level.cellWorldMetres) ?? here ?? level.door }, false, p))
@@ -678,7 +678,8 @@ export function nextBreachStep(
     const radio = level.way?.airfield.radio
     if (radio !== undefined && goal?.why === 'look' && next.way?.radioed !== true && distance(b.player.at, radio) <= ARM.metres.radio) return out({ ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, radio)) })
     if (job !== undefined && goal !== null && relayInReach(level, b)?.id !== job.id) {
-      if (distance(b.player.at, goal.at) <= 0.5) return out({ ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, job.box)) })
+      // Before it with the bar still out of reach, it goes up to it.
+      if (distance(b.player.at, goal.at) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, job.box)) })
       if (straightTo(level, b, goal.at)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, goal.at)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, goal.at)) })
     }
   }

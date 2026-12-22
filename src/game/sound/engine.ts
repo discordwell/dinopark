@@ -128,6 +128,8 @@ export interface Engine {
   /** Starts a cue at `now`; returns how it was heard (null when it was dropped as a repeat). */
   cue(cue: SoundCue, scene: SoundScene, listener: Listener | null, now: number): Heard | null
   setMuted(muted: boolean, now: number): void
+  /** lane/no-screen (R239): fetches the spoken lines now and settles when they are here, for a render that cannot wait for them as it goes. */
+  voices(): Promise<void>
   /** Sound fifteen (EARS_OUT): speakers or headphones, for every sound placed from now. */
   setEars(mode: EarsMode): void
   /** Everything down and the engine's nodes let go. */
@@ -532,7 +534,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           break
         case 'night':
-          if (scene.speaks) speech.prepare()
+          if (scene.speaks) void speech.prepare()
           surface = scene.surface
           if (mode !== 'night') {
             cutDay(now)
@@ -821,6 +823,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       return count !== undefined ? { ...heard, as: String(count) } : heard
     },
+    voices: () => speech.prepare(),
     setMuted(muted, now) {
       mute.gain.setTargetAtTime(muted ? 0 : 1, now, MIX.declick)
     },
