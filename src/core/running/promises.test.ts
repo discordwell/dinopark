@@ -9,7 +9,8 @@ import { preview } from '../frontback/hand.ts'
 import { penOptions } from '../frontback/players.ts'
 import { shownPalette } from '../view/fbView.ts'
 import { handSays, threatView } from '../view/runView.ts'
-import { DAY_TICKS } from './clock.ts'
+import { BACK_HOME } from '../view/runWords.ts'
+import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
 import { settled } from './rounds.ts'
 import { enter, runs, tickRun } from './step.ts'
@@ -82,6 +83,21 @@ describe('an animal at half its price', () => {
     expect(tile.priceM).toBeCloseTo(-run.offer!.m, 6)
     expect(tile.affordable).toBe(true)
   }, 60_000)
+})
+
+// play-run-3, step 107: "The path said 157 guests this way today, and the top said 90."
+it('counts nobody twice on a path, on the way there and on the way back', () => {
+  const { run } = playRunning(3, 'follower', { days: 3 })
+  while (ofDay(run.tick) < tickAt(19)) tickRun(run)
+  expect(run.today.guests).toBeGreaterThan(100)
+  expect(Math.max(...run.passed)).toBeLessThanOrEqual(run.today.guests)
+}, 60_000)
+
+// play-run-2: "That cost $0.1M" after a card that said $150K.
+it('says what an escape cost as the control screen counted it', () => {
+  const home = { pen: 1, billM: 0.15, rounds: 'stun', team: 1, hurt: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, sentHome: 0, animals: [{ pen: 1, name: 'Moss', fate: 'home', hurt: false }] } as const
+  expect(BACK_HOME(home, () => '')).toContain('$150K')
+  expect(BACK_HOME({ ...home, billM: 2.9 }, () => '')).toContain('$2.9M')
 })
 
 describe('the small escapes', () => {
