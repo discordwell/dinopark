@@ -114,6 +114,10 @@ const takeFile = join(dir, 'take.jsonl')
 const takes = (): Beat[] => (existsSync(takeFile) ? readFileSync(takeFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
 
 if (mode === 'tape') {
+  // Nobody sees a tape: nothing is drawn, so a machine without a GPU runs it fast.
+  await page.addInitScript(() => {
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) (WebGL2RenderingContext.prototype as any)[name] = () => {}
+  })
   await load()
   const began = performance.now()
   let told = 0
