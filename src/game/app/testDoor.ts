@@ -19,6 +19,9 @@
  *   ...&way=map&room=1        prototype 1 (lane/room, 2026-12-20; R188 (2), docs/design/09 section 14 step 7): one zone's
  *                             room behind the map's night, its ring the night's one objective; BreachLevel.room; without
  *                             &way=map it does nothing
+ *   ...&way=map&rooms=1       every zone's keeper room (home/rooms, 2026-12-22; R234 to R236, docs/design/round-11/rooms.md): the
+ *                             town's gate waits for each zone's all-clear, signalled by hand under its pens; BreachLevel.rooms;
+ *                             without &way=map it does nothing, and with it &room=1 does nothing
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -113,8 +116,8 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
   // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
   // lane/room, 2026-12-20 (R188 (2)): prototype 1's room, laid on the map's night only, never on the plain address.
-  const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' ? withRoom(act) : act)
-  const fought = (act: BreachAct): BreachAct => roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined))
+  const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' && params.get('rooms') !== '1' ? withRoom(act) : act)
+  const fought = (act: BreachAct): BreachAct => roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined, { rooms: params.get('rooms') === '1' }))
   const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)

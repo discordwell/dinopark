@@ -100,10 +100,11 @@ const wicket = standIn('standin.room.wicket', (root) => {
 })
 
 /** A grey lattice mast with a white lamp at its top. */
-const mast = standIn('standin.room.mast', (root) => {
+const mast = standIn('standin.room.mast', (root, variant) => {
   box(root, grey(0.4), [0.5, 27, 0.5], [0, 13.5, 0])
   for (let y = 4; y < 27; y += 4) box(root, grey(0.4), [2.2, 0.15, 0.15], [0, y, 0])
-  box(root, light(0xfff2d0), [1.2, 1, 1.2], [0, 27.5, 0])
+  // home/rooms: variant 1, its lamp dark (the zone's all-clear not signalled), and the siren's horns under it.
+  box(root, variant === 1 ? grey(0.25) : light(0xfff2d0), [1.2, 1, 1.2], [0, 27.5, 0])
 })
 
 // ---------------------------------------------------------------- below ground
@@ -131,6 +132,14 @@ const tunnel = standIn('standin.room.tunnel', (root) => {
 
 const cap = standIn('standin.room.cap', (root) => {
   box(root, grey(0.5), [3.2, 3, 0.3], [0, 1.5, 0])
+})
+
+/** A tunnel's right-angle turn: walls across the way in (+X) and on the side it does not leave by. */
+const corner = standIn('standin.room.corner', (root, variant) => {
+  flat(root, grey(0.45), 3.2, 3.2, [0, 0, 0])
+  flat(root, grey(0.55), 3.2, 3.2, [0, 3, 0])
+  box(root, grey(0.52), [0.1, 3, 3.3], [1.6, 1.5, 0])
+  box(root, grey(0.52), [3.3, 3, 0.1], [0, 1.5, variant === 1 ? 1.6 : -1.6])
 })
 
 const ladder = standIn('standin.room.ladder', (root) => {
@@ -167,4 +176,4 @@ const glass = standIn('standin.room.glass', (root, variant) => {
   }
 })
 
-export const assets: AssetDef[] = [hatch, wicket, mast, floor, wall, tunnel, cap, ladder, panel, glass]
+export const assets: AssetDef[] = [hatch, wicket, mast, floor, wall, tunnel, corner, cap, ladder, panel, glass]

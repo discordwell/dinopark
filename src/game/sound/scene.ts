@@ -258,14 +258,19 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
-  const big = SPECIES[(level.bigOne?.species ?? level.headline.species) as keyof typeof SPECIES].breach.speedWorld * (hl.damaged === true ? SAVE.damagedPace : 1)
+  // R221: in the big one's own voice: on a park whose headline is a pack hunter it is another animal.
+  const bigKind = level.bigOne?.species ?? level.headline.species
+  const big = SPECIES[bigKind as keyof typeof SPECIES].breach.speedWorld * (hl.damaged === true ? SAVE.damagedPace : 1)
   const hlComing = hl.phase === 'striking' ? framedNow(hl.framed, b.tick, Math.max(0, distance(hl.at, b.player.at) - REACH.largeMetres) / big) : undefined
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
+  // R220: hunting the walk to the gate it is awake to you: near, and standing or looking round, it is heard breathing where it
+  // is (PROWL), so one in a refuge knows it is outside and hears it go. And whatever its kind, it hunts.
+  const after = hl.phase === 'called' && ['cuts', 'stands', 'comes', 'looks'].includes(hl.hunt?.leg ?? '')
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, ...(after ? { hunts: true, stirred: 'roused' as const } : {}), ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
   // Sound eleven: the big one hurt, going home: its limp is heard (gait.ts), and it hunts no one as it goes.
-  else if (hl.damaged === true) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, limping: true })
+  else if (hl.damaged === true) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, hunts: false, limping: true })
   // Sound fourteen (gameplay's bigOneLeaves): whole and going home, not yet at its pen's middle, it is heard walking there.
   else if (level.bigOne && hl.until === undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) > HOMEWARD.homeMetres) {
-    animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, homeward: true })
+    animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, hunts: false, homeward: true })
   }
   // Sound fifteen: the pair heard where the view stages them (both at the bite's mark), so the lunge and the bite are
   // voiced as theirs; at the rules' places they stood 7 to 8 m off and the cry fell to the default animal's voice.
@@ -284,7 +289,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    if (!eatingNow(a.mode, b.attention[id])) return
+    // home/rooms (R235): a pen's animal asleep, on its round or lying at a hatch is in the mode of one at its food, and is not.
+    if (!eatingNow(a.mode, b.attention[id]) || (a.penned !== undefined && a.penned !== 'eats')) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)
@@ -303,6 +309,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
+    // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
+    ...(b.rooms !== undefined && view?.screen === 'firstPerson' && view.view.room?.below === true ? { below: { inRoom: view.view.room.inRoom, hatches: view.view.room.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),

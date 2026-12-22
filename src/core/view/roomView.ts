@@ -1,15 +1,18 @@
 /**
  * lane/room, 2026-12-20: prototype 1's zone room in the first-person frame (src/contract/room.ts). Branch home/room-art,
- * 2026-12-22: its real look, laid by roomPieces.ts and named there (ART). Absent `BreachLevel.room` every function here
- * gives nothing, so a night without `&room=1` draws as it did.
+ * 2026-12-22: its real look, laid by roomPieces.ts and named there (ART). Absent `BreachLevel.room` and `rooms` every function
+ * here gives nothing, so a night without `&room=1` or `&rooms=1` draws as it did.
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomHatch, RoomView } from '../../contract/room.ts'
-import type { EntityView, Keycap, Vec3 } from '../../contract/view.ts'
+import type { EntityView, Keycap, LampView, Vec3 } from '../../contract/view.ts'
+import type { PenId } from '../../contract/ids.ts'
 import { atLever, hatchInReach, watched } from '../breach/room.ts'
-import { inTheRoom, panelBox } from '../breach/roomPlace.ts'
-import { KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { gateAt, hatchAt, machineAt, moveShare } from '../breach/rooms.ts'
+import { hatchOfPen, inTheRoom, panelBox } from '../breach/roomPlace.ts'
+import { PLAYER } from '../data/breach.ts'
+import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
@@ -17,27 +20,99 @@ import { entity, v3 } from './parkPlan.ts'
 import { ART, FLOOR_Y, facingAlong, plateOf, roomPieces } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
 
-/** Whether you are below ground under the zone's room (in a tunnel or the room). */
-export const belowRoom = (level: BreachLevel, b: Pick<BreachState, 'player'>): boolean => level.room !== undefined && b.player.underground !== null
+/**
+ * Whether you are below ground under a zone's room (in a tunnel or the room, on its ladder). home/rooms: not once your eye is out from
+ * under the lid, whichever way you are going.
+ */
+export const belowRoom = (level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): boolean =>
+  b.player.underground !== null && (level.rooms === undefined ? level.room !== undefined : eyeDrop(level, b) < UNDER_LID)
 
-/** The eye's drop under the ground while below (the camera stands on the tunnel's floor), 0 above. */
-export const eyeDrop = (level: BreachLevel, b: Pick<BreachState, 'player'>): number => (belowRoom(level, b) ? FLOOR_Y : 0)
+/** home/rooms: the drop that puts the eye at the lid's gap (HATCH_PEEK), and the one past which the pen's ground is over it. */
+const AT_LID = HATCH_PEEK.eyeMetres - PLAYER.eyeHeight
+const UNDER_LID = AT_LID - 0.7
 
-/** A pen of the zone: its fence stands whole and its gate shut, whatever today's night did to it (withRoom's colliders). */
-export const zonePen = (level: BreachLevel, pen: number): boolean => level.room?.hatches.some((h) => h.pen === pen) ?? false
+/** The eye's drop under the ground while below (the camera stands on the tunnel's floor), 0 above. home/rooms: and on the way between, on a ladder. */
+export function eyeDrop(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): number {
+  if (level.rooms === undefined) return level.room !== undefined && b.player.underground !== null ? FLOOR_Y : 0
+  const move = b.rooms?.move
+  if (move !== undefined && move.kind !== 'gate') {
+    const [from, to] = move.kind === 'down' ? [0, FLOOR_Y] : move.kind === 'peek' ? [FLOOR_Y, AT_LID] : move.kind === 'back' ? [AT_LID, FLOOR_Y] : [AT_LID, 0]
+    const t = moveShare(move, b.tick)
+    return from + (to - from) * (move.kind === 'up' ? t : t * t * (3 - 2 * t))
+  }
+  return b.rooms?.peek !== undefined ? AT_LID : b.player.underground !== null ? FLOOR_Y : 0
+}
+
+/** A pen of the zone: its fence stands whole and its gate shut, whatever today's night did to it (withRoom's colliders, layZones'). */
+export const zonePen = (level: BreachLevel, pen: number): boolean =>
+  level.rooms === undefined ? (level.room?.hatches.some((h) => h.pen === pen) ?? false) : hatchOfPen(level, pen as PenId)?.at.fence === 'whole'
+
+// ---------------------------------------------------------------- one zone at a time (home/rooms)
+
+const oneMemo = new WeakMap<BreachLevel, readonly BreachLevel[]>()
+/** The level with one of its zones as the prototype's one room, which every piece below is drawn for: a zone's number in, that zone's level out. */
+function asOne(level: BreachLevel, zone: number): BreachLevel {
+  let all = oneMemo.get(level)
+  if (all === undefined) {
+    const { rooms, ...rest } = level
+    oneMemo.set(level, (all = (rooms ?? []).map((room) => ({ ...rest, room }))))
+  }
+  return all[zone]!
+}
+/** The state as that zone's level has it: its wheels, its hatches, and its all-clear as the prototype's lever. */
+function nightOfOne(b: BreachState, zone: number): BreachState {
+  const z = b.rooms!.zones[zone]!
+  return { ...b, room: { ...z, lever: (z.lever * ROOM.leverSeconds) / ALL_CLEAR.seconds } }
+}
+/** A zone's pieces under names of its own. */
+const named = (zone: number, pieces: readonly EntityView[]): EntityView[] => pieces.map((e) => ({ ...e, key: `zone${zone}:${e.key}` }))
+const insideMemo = new WeakMap<BreachLevel, EntityView[]>()
+
+/**
+ * home/rooms: what of the zones is drawn this tick: above, the hatches, keeper's gates and masts near enough to be seen (ROOM_LOOK.seenMetres);
+ * below, the zone you are under, whole. A mast's lamp burns once its all-clear is signalled.
+ */
+function zonesEntities(level: BreachLevel, b: BreachState): EntityView[] {
+  const under = hatchOfPen(level, b.player.underground)
+  const below = belowRoom(level, b)
+  // Under the lid the block and the lid are round your own head.
+  const lid = b.rooms!.peek ?? (b.rooms!.move?.kind === 'gate' ? undefined : b.rooms!.move)
+  return level.rooms!.flatMap((room, z) => {
+    if (below && under?.zone !== z) return []
+    const one = asOne(level, z)
+    const out: EntityView[] = []
+    if (below) {
+      let inside = insideMemo.get(one)
+      if (inside === undefined) insideMemo.set(one, (inside = named(z, roomScenery(one).filter((e) => e.key !== 'room:mast'))))
+      out.push(...inside)
+    }
+    const moving = roomEntities(one, nightOfOne(b, z)).filter((e) => {
+      const m = /^room:(hatch|wicket|glass|panel)(?::(\d+))?$/.exec(e.key)
+      if (m === null) return true
+      if (m[1] === 'panel') return below
+      const h = room.hatches[Number(m[2])]!
+      if (m[1] === 'wicket' && h.fence === 'broken') return false
+      if (m[1] === 'hatch' && lid !== undefined && lid.zone === z && lid.hatch === Number(m[2]) && !below) return false
+      return below ? m[1] !== 'wicket' : distance(m[1] === 'wicket' ? h.gate.at : h.at, b.player.at) <= ROOM_LOOK.seenMetres
+    })
+    out.push(...named(z, moving))
+    if (!below && distance(room.mast.at, b.player.at) <= ROOM_LOOK.seenMetres) out.push(entity(`zone${z}:mast`, ART.mast, at3(room.mast.at, 0), { variant: b.rooms!.zones[z]!.thrownAt === undefined ? 1 : 0 }))
+    return out
+  })
+}
 
 /**
  * The drawn fences of the zone's pens stop either side of each keeper's gate (ROOM_LOOK.wicketSpanMetres, the gate's own
  * piece of fence drawn with it). `entities` are a pen's fence pieces as firstPersonView's penEntities lays them.
  */
 export function keeperGaps(level: BreachLevel, entities: readonly EntityView[]): EntityView[] {
-  const room = level.room
-  if (room === undefined) return [...entities]
+  const gates = level.rooms === undefined ? level.room?.hatches : level.rooms.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole'))
+  if (gates === undefined) return [...entities]
   const half = ROOM_LOOK.wicketSpanMetres / 2
   return entities.flatMap((e) => {
     const m = /^pen:(\d+):fence:/.exec(e.key)
     if (m === null || e.length === null) return [e]
-    const h = room.hatches.find((x) => x.pen === Number(m[1]))
+    const h = gates.find((x) => x.pen === Number(m[1]))
     if (h === undefined) return [e]
     const alongX = Math.abs(exact.sin(e.facing)) < 0.5
     const [along, across, gAlong, gAcross] = alongX ? [e.at.x, e.at.z, h.gate.at.x, h.gate.at.z] : [e.at.z, e.at.x, h.gate.at.z, h.gate.at.x]
@@ -78,6 +153,7 @@ const ease = (t: number): number => {
 
 /** What moves: the hatches (their wheel, their lid, their window from below), the keeper's gates, the all-clear. */
 export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
+  if (level.rooms !== undefined && b.rooms !== undefined) return zonesEntities(level, b)
   const room = level.room
   const night = b.room
   if (room === undefined || night === undefined) return []
@@ -99,7 +175,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const panelAt = { x: (panel.min.x + panel.max.x) / 2, z: (panel.min.z + panel.max.z) / 2 }
   const share = Math.min(1, night.lever / ROOM.leverSeconds)
   const clip = night.thrownAt !== undefined ? { clip: 'dead' as const, clipTime: (b.tick - night.thrownAt) / TICK_HZ } : share > 0 ? { clip: 'hold' as const, clipTime: share } : { clip: 'on' as const, clipTime: 0 }
-  out.push(entity('room:clear', ART.clear, at3(panelAt, FLOOR_Y), { facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip }))
+  out.push(entity('room:panel', ART.clear, at3(panelAt, FLOOR_Y), { facing: facingAlong({ x: -toWall.x, z: -toWall.z }), ...clip }))
   return out
 }
 
@@ -112,7 +188,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
 export function ladderEye(level: BreachLevel, b: BreachState, standing: { readonly at: Vec3; readonly yaw: number; readonly pitch: number }): { readonly at: Vec3; readonly yaw: number; readonly pitch: number } | null {
   const room = level.room
   const night = b.room
-  if (room === undefined || night === undefined) return null
+  if (level.rooms !== undefined || room === undefined || night === undefined) return null
   const C = ROOM_ART.climb
   const i = room.hatches.reduce((best, h, k) => (distance(h.at, b.player.at) < distance(room.hatches[best]!.at, b.player.at) ? k : best), 0)
   const h = room.hatches[i]!
@@ -144,8 +220,25 @@ export function ladderEye(level: BreachLevel, b: BreachState, standing: { readon
 const mix = (a: Vec3, b: Vec3, k: number): Vec3 => v3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k)
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
+/** home/rooms: signalled, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
+export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
+  if (level.rooms === undefined || belowRoom(level, b)) return []
+  return level.rooms.flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? [] : [{ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true }]))
+}
+
 /** The frame's `room`: below or not, in the room, each hatch's turn, hand's width and glass, the lever. */
 export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undefined {
+  if (level.rooms !== undefined && b.rooms !== undefined) {
+    // The zone you are under, or the one whose hatch is nearest: its pieces, as the prototype's.
+    const zone = hatchOfPen(level, b.player.underground)?.zone ?? level.rooms.reduce((best, r, z) => (distance(r.mast.at, b.player.at) < distance(level.rooms![best]!.mast.at, b.player.at) ? z : best), 0)
+    const one = roomViewOf(asOne(level, zone), nightOfOne(b, zone))
+    if (one === undefined) return undefined
+    const below = belowRoom(level, b)
+    const move = b.rooms.move
+    const share = move === undefined ? 0 : moveShare(move, b.tick)
+    const lid = b.rooms.peek !== undefined ? 1 : move?.kind === 'peek' && !below ? 1 : move?.kind === 'back' && !below ? 1 : move?.kind === 'up' ? 1 - share : 0
+    return { ...one, below, inRoom: below && inTheRoom(level.rooms[zone]!, b.player.at), at: level.rooms[zone]!.hatches.map((h) => ({ x: h.at.x, z: h.at.z })), ...(lid > 0 ? { lid } : {}) }
+  }
   const room = level.room
   const night = b.room
   if (room === undefined || night === undefined) return undefined
@@ -158,18 +251,22 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
   }
 }
 
+/** How high the all-clear's E stands on its face from `metres` off: on the crank's rim, and up toward the eye as you come against it, so it stays in the frame (the step-mode walk, 2026-12-20, frame 271). */
+const machineKey = (metres: number): number => Math.max(ROOM_LOOK.leverKeyMetres, PLAYER.eyeHeight - 0.34 * metres)
+
 /**
  * The room's keycaps (09 section 14 step 7: "The E key cap shows once at the wheel and once at the lever"): E held at a
  * hatch's wheel until the first wheel has been turned all the way, and E held at the lever until it is thrown. Null where
  * the room has none to show (the night's own keycaps then stand).
  */
 export function roomKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
+  if (level.rooms !== undefined) return b.rooms === undefined ? null : zonesKeycaps(level, b)
   const room = level.room
   const night = b.room
   if (room === undefined || night === undefined) return null
   if (atLever(room, b.player) && night.thrownAt === undefined) {
     const face = add(room.lever.at, scale(forward(room.lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
-    return [{ keys: ['E'], at: v3(face.x, FLOOR_Y + ROOM_LOOK.leverKeyMetres, face.z), hold: true }]
+    return [{ keys: ['E'], at: v3(face.x, FLOOR_Y + machineKey(distance(face, b.player.at)), face.z), hold: true }]
   }
   const i = b.player.underground === null ? hatchInReach(room, b.player) : -1
   if (i >= 0 && night.wheels.every((w) => w < ROOM.wheelSeconds)) {
@@ -181,6 +278,13 @@ export function roomKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null
 
 /** The bar under the crosshair while a wheel or the lever is held part way (the night's own holds show theirs). */
 export function roomHoldShare(level: BreachLevel, b: BreachState): number | null {
+  if (level.rooms !== undefined && b.rooms !== undefined) {
+    const z = machineAt(level, b)
+    if (z !== null) return b.rooms.zones[z]!.lever > 0 ? Math.min(1, b.rooms.zones[z]!.lever / ALL_CLEAR.seconds) : null
+    const x = b.player.underground === null && b.useHeld ? hatchAt(level, b.player) : null
+    const w = x === null ? ROOM.wheelSeconds : b.rooms.zones[x.zone]!.wheels[x.hatch]!
+    return w < ROOM.wheelSeconds ? w / ROOM.wheelSeconds : null
+  }
   const room = level.room
   const night = b.room
   if (room === undefined || night === undefined || !b.useHeld) return null
@@ -188,4 +292,30 @@ export function roomHoldShare(level: BreachLevel, b: BreachState): number | null
   const i = b.player.underground === null ? hatchInReach(room, b.player) : -1
   const w = i >= 0 ? (night.wheels[i] ?? 0) : ROOM.wheelSeconds
   return w < ROOM.wheelSeconds ? w / ROOM.wheelSeconds : null
+}
+
+/**
+ * home/rooms: E, the first time each thing is there to be done and never once it has been: at a keeper's gate, held at a hatch's wheel,
+ * at the foot of a ladder and under its lid, and held at the all-clear until one has been signalled.
+ */
+function zonesKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
+  const rooms = b.rooms!
+  const all = rooms.zones
+  if (rooms.move !== undefined) return []
+  if (rooms.peek !== undefined) return []
+  const z = machineAt(level, b)
+  if (z !== null) {
+    if (all.some((x) => x.thrownAt !== undefined)) return []
+    const lever = level.rooms![z]!.lever
+    const face = add(lever.at, scale(forward(lever.facing), ROOM.leverOffWallMetres - ROOM.panel.deepMetres))
+    return [{ keys: ['E'], at: v3(face.x, FLOOR_Y + machineKey(distance(face, b.player.at)), face.z), hold: true }]
+  }
+  const x = hatchAt(level, b.player)
+  if (x !== null && b.player.underground !== null) {
+    return rooms.outs === undefined ? [{ keys: ['E'], at: v3(x.h.at.x, FLOOR_Y + PLAYER.eyeHeight + 0.25, x.h.at.z) }] : []
+  }
+  if (x !== null) return all.every((n) => n.wheels.every((w) => w < ROOM.wheelSeconds)) ? [{ keys: ['E'], at: v3(x.h.at.x, ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }] : null
+  const g = gateAt(level, b.player)
+  if (g !== null && all.every((n) => n.gates.every((t) => t === null))) return [{ keys: ['E'], at: v3(g.h.gate.at.x, ROOM_LOOK.gateKeyMetres, g.h.gate.at.z) }]
+  return null
 }

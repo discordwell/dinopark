@@ -4,7 +4,7 @@
  * darted animal's stumble and slurred call, its feet overhead) are in voices.ts, beside the calls and feet they bend.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { DESK_SOUND as D, ROOM_SOUND as R } from '../../core/data/sound.ts'
+import { CLEAR_SOUND as C, DESK_SOUND as D, ROOM_SOUND as R } from '../../core/data/sound.ts'
 import { envelope, filter, gain, noise, osc, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => {
@@ -191,6 +191,67 @@ const dartReload = (s: Strike): void => {
   c.connect(filter(s.ctx, 'highpass', v.chargeHz)).connect(ce).connect(s.out)
 }
 
+// ---------------------------------------------------------------- the all-clear, and a pen's sleeper (home/rooms)
+
+/** The siren's note for `seconds`, `share` of the way to its steady one: a rotor's two rows of ports chopping air. Its gain is the caller's. */
+function sirenNote(s: Strike, share: number, seconds: number, into_: AudioNode, toShare = share): void {
+  const v = C.siren
+  const hz = (k: number): number => v.hz[0] + (v.hz[1] - v.hz[0]) * k
+  const soft = filter(s.ctx, 'lowpass', v.lowpassHz * (0.45 + 0.55 * share))
+  soft.connect(into_)
+  ;[1, v.ports].forEach((k, i) => {
+    const o = osc(s, 'sawtooth', hz(share) * k, s.t, seconds)
+    o.frequency.setValueAtTime(hz(share) * k, s.t)
+    o.frequency.linearRampToValueAtTime(hz(toShare) * k, s.t + seconds)
+    o.connect(gain(s.ctx, i === 0 ? 0.6 : 0.45)).connect(soft)
+  })
+  noise(s, s.t, seconds).connect(filter(s.ctx, 'bandpass', hz(share) * 3, 2)).connect(gain(s.ctx, v.rough)).connect(soft)
+}
+
+/** One grain of the siren as it is wound (`near` carries the share, the engine's): each fades into the next. */
+const clearSiren = (s: Strike): void => {
+  const v = C.siren
+  const share = Math.max(0, Math.min(1, s.near ?? 0))
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.from + (1 - v.from) * share, v.grainSeconds * 0.5, v.grainSeconds, v.grainSeconds * 0.5)
+  e.connect(s.out)
+  sirenNote(s, share, v.grainSeconds, e)
+}
+
+/** Signalled: the steady note, then the rotor running down. */
+const clearSteady = (s: Strike): void => {
+  const v = C.steady
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, 0.1, v.holdSeconds, 0.05)
+  e.connect(s.out)
+  sirenNote(s, 1, v.holdSeconds, e)
+  const down = later(s, v.holdSeconds - 0.05)
+  const d = envelope(s.ctx)
+  swell(d.gain, down.t, 0.95, 0.05, v.fallSeconds, v.fallSeconds * 0.9)
+  d.connect(s.out)
+  sirenNote(down, 1, v.fallSeconds, d, 0)
+}
+
+/** A breath through a big throat, let out over `seconds`. */
+function breathOut(s: Strike, v: { readonly breathHz: readonly [number, number]; readonly breath: number; readonly throatHz: number; readonly throat: number }, seconds: number, inShare: number): void {
+  const n = noise(s, s.t, seconds)
+  const band = filter(s.ctx, 'bandpass', v.breathHz[0], 1.1)
+  band.frequency.setValueAtTime(v.breathHz[0], s.t)
+  band.frequency.linearRampToValueAtTime(v.breathHz[1], s.t + seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.breath, seconds * inShare, seconds, seconds * (1 - inShare) * 0.8)
+  n.connect(band).connect(gain(s.ctx, 3)).connect(e).connect(s.out)
+  const o = osc(s, 'sawtooth', v.throatHz, s.t, seconds)
+  const oe = envelope(s.ctx)
+  swell(oe.gain, s.t, v.throat, seconds * inShare, seconds, seconds * 0.4)
+  o.connect(filter(s.ctx, 'lowpass', v.throatHz * 4)).connect(tremolo(s, 21, 0.8, seconds)).connect(oe).connect(s.out)
+}
+const sleeping = (s: Strike): void => breathOut(s, C.sleep, C.sleep.seconds, 0.45)
+const sigh = (s: Strike): void => {
+  breathOut(s, C.sigh, C.sigh.seconds, 0.15)
+  burst(later(s, C.sigh.shiftAt), C.sigh.shiftHz, 1.5, 0.35, C.sigh.shift, 0.05)
+}
+
 // ---------------------------------------------------------------- the second screen
 
 /** The chair's move one way: a castor's roll and a creak. Nothing of a body. */
@@ -262,7 +323,7 @@ function gatesOf(s: Strike, shut: boolean): void {
   } else burst(end, v.stopHz, 3, 0.2, v.stop, 0.01)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'>
+export type ProtoCue = Extract<SoundName, 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -276,6 +337,10 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'alarm.dies': (s) => alarmDies(into(s, R.alarmDies.level)),
   'dart.pop': (s) => dartPop(into(s, R.dart.level)),
   'dart.reload': (s) => dartReload(into(s, R.dart.reloadLevel)),
+  'clear.siren': (s) => clearSiren(into(s, C.siren.level)),
+  'clear.steady': (s) => clearSteady(into(s, C.steady.level)),
+  'animal.sleep': (s) => sleeping(into(s, C.sleep.level)),
+  'animal.sigh': (s) => sigh(into(s, C.sigh.level)),
   'chair.roll': (s) => chairRoll(into(s, D.chair.level)),
   'truck.arrive': (s) => truck(into(s, D.truck.level)),
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),

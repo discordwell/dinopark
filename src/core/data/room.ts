@@ -33,6 +33,9 @@ export const ROOM = {
    * onto a low concrete block, each with a keeper's gate and a round steel hatch", 09 section 2). Undo: any under half a pen.
    */
   hatchInsetMetres: 7,
+  /** home/rooms: the block the hatch stands on stops a walk this far round its middle; the mast's foot likewise. [guess] Undo: 0. (`&room=1` has neither.) */
+  hatchBodyMetres: 0.9,
+  mastBodyMetres: 0.6,
   /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
   reachMetres: PLAYER.useRangeMetres,
   /** [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). */
@@ -45,7 +48,7 @@ export const ROOM = {
   /** [09] rule 8: "The sensor: a lever held 3 s." Undo: any. */
   leverSeconds: 3,
   /** [guess] Where you come up: this far from the hatch, into the pen. Undo: any clear of the hatch. */
-  upStepMetres: 1.5,
+  upStepMetres: 2.1,
   /**
    * [guess] Where you stand to throw the lever: this far before the wall its panel stands against. The hand's walk
    * (2026-12-20): at 1.5 m the panel filled the frame. Branch home/room-art, 2026-12-22: 2.2 to 2.8, so the crank, the
@@ -116,9 +119,110 @@ export const ROOM_LOOK = {
    * grey void round the eye's light.
    */
   lampMetres: 3.6,
+  /** home/rooms: a hatch, a keeper's gate or a mast is drawn this near you (the night's fog is black by about 30 m); the gate's E this high; a mast's lamp this high (prop.mast). */
+  seenMetres: 64,
+  gateKeyMetres: 1.25,
+  mastLampMetres: 27.5,
   lampsAcross: 3,
   lampsDown: 2,
   tunnelEveryMetres: 7,
   most: 12,
   lampColour: 0xf4f8ff,
 } as const
+
+// ---------------------------------------------------------------- every zone's room (home/rooms, 2026-12-22: `&rooms=1`, R234 to R236)
+
+/**
+ * R234: how a park's pens make zones (src/core/breach/zones.ts). A zone for every `pensPerZone` pens, no fewer than `least`
+ * and no more than `most`, and never one of fewer than `leastPens` pens (a room with one way in has no other way out): so
+ * a park of six pens or more has three to five zones; four or five pens make two, two or three make one. Each room takes
+ * ROOM's footprint, tunnels and hatch as the prototype has them: home/room-art reads the one table. [mine] all.
+ */
+export const ZONES = {
+  pensPerZone: 3,
+  least: 3,
+  most: 5,
+  leastPens: 2,
+  mostPens: 5,
+  /** The pencil's loop runs this far outside the zone's pens, its corners cut this long. */
+  loopOutMetres: 9,
+  loopCornerMetres: 22,
+  /** Points tried along a fence for its keeper's gate, this far apart; its outside is ground the night's door can be walked to from. */
+  gateStepMetres: 3,
+} as const
+
+/**
+ * R235: what spends the night in each pen (zones.ts `holdsOf`). Every zone has at least two ways in that differ in kind, and at
+ * most one pen that is open to anyone (`out` or `kept`); `openShare` of a night's zones may have one, so no zone is known to be
+ * free before it is looked at. [mine]
+ */
+export const PEN_WAYS = {
+  openShare: 0.5,
+  /** A pair of hunters on its round: metres a second, how far inside the fence, and the stop at each corner to listen. */
+  pair: { pace: 5, insetMetres: 10, stopSeconds: 2.5 },
+  /** A large animal on its round, well inside its fence. */
+  large: { pace: 3, insetMetres: 22, stopSeconds: 4 },
+  /** A sleeper lies this far from the hatch, a feeder's kill this far, on the side away from the keeper's gate. */
+  liesMetres: 7,
+  feedsMetres: 10,
+  /** Asleep, two lie this far apart. */
+  apartMetres: 2.4,
+} as const
+
+/**
+ * R235: what the animals of a pen see and hear of you inside it (src/core/breach/animals/holders.ts). Outside its fence they mind
+ * nobody. A pair walking its round sees as every hunter does (HUNTER_SIGHT); one feeding sees `feedingSightShare` of
+ * that; a large animal sees `largeMetres`, half crouched. Each thing you do carries `metres` and stirs a sleeping or
+ * feeding animal by `share` (a second, or at once for a gate and a lid) at no distance, falling to nothing at `metres`;
+ * left in quiet it settles by `settlesPerSecond`. At `stirsAt` it sighs and shifts, which is the warning; at 1 it is up. One
+ * awake on its round comes to look at a gate or a wheel it hears. A wheel turned crouched turns `quietWheel` as fast and
+ * carries less. A shot, and the siren, wake every animal of the zone's pens. [mine] all; undo: any.
+ */
+export const KEEPER_EARS = {
+  feedingSightShare: 0.65,
+  largeMetres: 18,
+  walk: { metres: 9, share: 0.35 },
+  run: { metres: 28, share: 1.2 },
+  crouch: { metres: 2.5, share: 0.2 },
+  gate: { metres: 18, share: 0.6 },
+  wheel: { metres: 16, share: 0.5 },
+  wheelQuiet: { metres: 8, share: 0.16 },
+  lid: { metres: 10, share: 0.12 },
+  quietWheel: 0.5,
+  settlesPerSecond: 0.04,
+  stirsAt: 0.45,
+  stirsAgainSeconds: 3,
+  /** A round into a large animal of a pen stuns it (GUARD_SCENE's stun and rise), and it then keeps to the far corner for this long. */
+  stunnedKeepsAwaySeconds: 40,
+} as const
+
+/**
+ * R236: the all-clear. A siren wound by hand: E held at the machine turns its crank, its note climbs, and wound for
+ * `seconds` it holds the steady note by itself for `holdsSeconds`, which is what an all-clear is; let go before that it runs
+ * down `fallsShare` as fast as it climbed. It is heard over the room from `heardFromSeconds` of winding on: every
+ * `callSeconds` it calls the nearest pair within `earshotMetres` of the mast to the mast (as a horn calls, RELAY_SEARCH), and
+ * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. The town's gate
+ * answers `answerSeconds` after the steady note begins. [mine] all.
+ */
+export const ALL_CLEAR = {
+  seconds: 10,
+  fallsShare: 0.5,
+  heardFromSeconds: 1.5,
+  callSeconds: 3.5,
+  earshotMetres: 96,
+  holdsSeconds: 6,
+  hatchSeconds: 22,
+  answerSeconds: 3,
+} as const
+
+/** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
+export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6 } as const
+
+/** The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once). */
+export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } as const
+
+/** Looking out from under the lid: the eye's height over the pen's ground. [mine] */
+export const HATCH_PEEK = { eyeMetres: 0.5 } as const
+
+/** R234: what the paper calls a zone's ring, and the plate on its keeper's gates: the thing itself. [mine] */
+export const ZONE_NAME = 'Keeper room'

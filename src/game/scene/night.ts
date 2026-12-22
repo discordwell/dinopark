@@ -268,7 +268,9 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 }
 
 // R214: and the town's gate, whose lamps light its way once it stands open.
-const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'zone.clear', 'keeper.clear'])
+const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'zone.clear', 'keeper.clear',
+  // The keepers' lamps, drawn with the zone you are under (home/rooms) or standing with the scenery (&room=1).
+  'zone.lamp', 'keeper.lamp', 'zone.shaft', 'keeper.shaft', 'zone.floor', 'keeper.hall', 'zone.bay', 'keeper.bay'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

@@ -15,6 +15,7 @@ import { SITE, TICK_SECONDS } from '../data/scale.ts'
 import { SPECIES } from '../data/species.ts'
 import { add, distance, dot, forward, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
+import { tunnelsOf } from './zones.ts'
 import { gateInside, type Door } from '../../level/geometry.ts'
 import { mend } from './hits.ts'
 import { withBodies } from './bodies.ts'
@@ -26,7 +27,7 @@ import * as exact from '../geom/exactMath.ts'
 export const roomOn = (level: Pick<BreachLevel, 'room'>): level is BreachLevel & { readonly room: RoomLevel } => level.room !== undefined
 
 /** The yaw that looks from `from` toward `to` (PlayerState.yaw: 0 faces north, -z; positive turns left). */
-const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
+export const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
 
 const ticks = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
 
@@ -106,6 +107,9 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
     moved.set(pack.id, { ...pack, cell: p.cells[0]!, behaviour: 'feeding', at: ring[0]! })
     return { ...base, holder: { pack: pack.id, ring, roundSeconds: large ? HOLDER.roundSeconds.large : HOLDER.roundSeconds.pack } }
   })
+  // Branch home/room-art: each tunnel leaves the room square to a wall, clear of its corners, and turns once at most (home/rooms' tunnelsOf).
+  const ways = tunnelsOf(roomBox, hatches.map((h) => h.at))
+  const joined = hatches.map((h, i): RoomHatch => ({ ...h, ...ways[i]! }))
   // Any other pack that fed inside a pen of the zone goes out of it, to the nearest open cell outside every pen: the pens
   // are fenced now, and only the holder is inside one.
   const zoneCells = new Set(zonePens.flatMap((p) => p.cells))
@@ -119,7 +123,7 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
     const { at: _at, ...rest } = pack
     moved.set(pack.id, { ...rest, cell: to })
   }
-  const room: RoomLevel = { zone: zone.q, room: { at, half: ROOM.half }, mast: { at, cell: mastCell }, lever: leverOf(at, hatches.map((h) => h.mouth)), hatches }
+  const room: RoomLevel = { zone: zone.q, room: { at, half: ROOM.half }, mast: { at, cell: mastCell }, lever: leverOf(at, joined.map((h) => h.mouth)), hatches: joined }
   return { room, packs: level.packs.map((p) => moved.get(p.id) ?? p) }
 }
 
@@ -128,7 +132,7 @@ export function roomLevelOf(act: Pick<BreachAct, 'park' | 'level'>): { readonly 
  * tunnel's mouth (the hand's walk, 2026-12-20: against the north wall it stood in the mouth of pen 2's tunnel); you stand
  * ROOM.leverOffWallMetres before it, facing it. Ties go north, south, west, east.
  */
-function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
+export function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
   const { x: hx, z: hz } = ROOM.half
   const off = ROOM.leverOffWallMetres
   const walls = [
@@ -143,7 +147,7 @@ function leverOf(at: Vec2, mouths: readonly Vec2[]): RoomLevel['lever'] {
 }
 
 /** The middle of a pen's big gate on its fence line, and the fence's outward direction there. */
-function mainGate(door: Door, m: number): { readonly at: Vec2; readonly out: Vec2 } {
+export function mainGate(door: Door, m: number): { readonly at: Vec2; readonly out: Vec2 } {
   const a = cellCentreWorld(door.inside, m)
   const b = cellCentreWorld(door.outside, m)
   return { at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, out: { x: Math.sign(b.x - a.x), z: Math.sign(b.z - a.z) } }
@@ -187,7 +191,7 @@ function keeperGate(sq: Bounds, hatch: Vec2, big: { readonly at: Vec2; readonly 
  * "Fences and gates stand in every state". Whatever the level stood at the pen's fence before (an open gate's piers and
  * leaves) goes.
  */
-function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: RoomLevel): Collider[] {
+export function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: Pick<RoomLevel, 'hatches'>): Collider[] {
   const { park, level } = act
   const m = level.cellWorldMetres
   const T = 0.3
@@ -362,7 +366,8 @@ export function stepRoom(level: BreachLevel, before: Pick<BreachState, 'player' 
     } else if (pressed || tick - hatch.since >= ticks(ROOM.ajarSeconds)) {
       set('shut')
       if (below) {
-        const into = add(h.at, scale(forward(wrapYaw(h.facing + Math.PI)), ROOM.upStepMetres))
+        // Branch home/room-art: out on the side the lid faces, its keeper's gate, clear of the block (the hinge posts stand behind it).
+        const into = add(h.at, scale(sub(h.gate.at, h.at), ROOM.upStepMetres / distance(h.at, h.gate.at)))
         player = { ...player, at: into, underground: null, inside: null }
         events.push({ kind: 'hatchUp', hatch: i, at: h.at })
       } else {

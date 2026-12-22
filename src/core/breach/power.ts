@@ -87,7 +87,8 @@ export function relayOnInReach(level: BreachLevel, b: Pick<BreachState, 'player'
 /** Look's ask of 14:27Z: reach is from the drawn box's faces (relayBoxGap), the same from every side. */
 function boxInReach(level: BreachLevel, player: Pick<BreachState['player'], 'at'>, which: (r: LevelRelay) => boolean): LevelRelay | null {
   const gap = (r: LevelRelay): number => relayBoxGap(r, player.at)
-  return [...level.relays].filter((r) => which(r) && gap(r) <= PLAYER.relayReachMetres + 1e-9).sort((x, y) => gap(x) - gap(y) || x.id - y.id)[0] ?? null
+  // home/rooms (R234): a zone's all-clear is worked in its keeper room (rooms.ts machineAt), never from the ground.
+  return [...level.relays].filter((r) => r.zone === undefined && which(r) && gap(r) <= PLAYER.relayReachMetres + 1e-9).sort((x, y) => gap(x) - gap(y) || x.id - y.id)[0] ?? null
 }
 
 /**

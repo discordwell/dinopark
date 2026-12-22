@@ -31,6 +31,8 @@ import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
 import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
+import { bigOneNear } from './animals/bigOneNight.ts'
+import { atTheRoomAgain } from './rooms.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
@@ -151,8 +153,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
 }
 
 /** Round nineteen (YOU_HURT.mendQuietFromMinded): an animal minds you, coming at you or awake to you; or the big one calls or strikes. */
-export function mindedNow(b: Pick<BreachState, 'actors' | 'attention' | 'headline'>): boolean {
-  if (b.headline.phase === 'called' || b.headline.phase === 'striking') return true
+export function mindedNow(b: Pick<BreachState, 'actors' | 'attention' | 'headline' | 'player'>): boolean {
+  if (bigOneNear(b)) return true
   return b.actors.some((a) => a.mode !== 'dead' && (MINDING.includes(a.mode) || (b.attention[a.id] !== undefined && b.attention[a.id]!.state !== 'ignoring')))
 }
 
@@ -374,6 +376,9 @@ export function nightLost(died: BreachState, level: BreachLevel): BreachState {
  * it, but counting no loss: what a night left in the browser comes back as (src/core/save.ts).
  */
 export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState {
+  // home/rooms (R236; 09 rule 8): with a keeper room reached, the night begins again there.
+  const room = atTheRoomAgain(b, level)
+  if (room !== null) return room
   const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick)
   // R135 (2): the night begun again keeps nobody's trail (a save, which begins it again, neither).
   // 05 rule 3: at the door again you are well.

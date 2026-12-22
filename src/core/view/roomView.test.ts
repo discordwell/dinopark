@@ -4,7 +4,6 @@
  * rain gone there, and the E key cap once at the wheel and once at the lever.
  */
 import { describe, expect, it } from 'vitest'
-import { assetSpec } from '../../contract/asset-names.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -15,6 +14,9 @@ import { NIGHT_PRINT } from '../data/look.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance } from '../geom/vec2.ts'
+import { tunnelLegs } from '../breach/roomPlace.ts'
+import { ART, PLATES } from './roomPieces.ts'
+import { penPlateVariant } from '../../assets/looks/brochure/wildlife.ts'
 import { fromCheckpoint, hold, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -28,33 +30,38 @@ const roomed = fromCheckpoint(withRoom(withWay(door(), 'map')))
 const room = roomed.act.level.room!
 const out = room.hatches.findIndex((h) => h.hold === 'out')
 
-const standIns = (keys: readonly { readonly asset: string }[]) => keys.filter((e) => e.asset.startsWith('standin.room.'))
+const pieces = (keys: readonly { readonly asset: string; readonly key: string }[]) => keys.filter((e) => e.key.startsWith('room:'))
 const placed = (p: Played, at: { x: number; z: number }, below: boolean): Played => ({
   ...p,
   act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...p.act.breach.player, at, inside: null, underground: below ? room.hatches[out]!.pen : null } } },
 })
 
+it('a pen\'s plate is the one the kit prints on its gate', () => {
+  expect(PLATES.map((s, i) => penPlateVariant(s) - 200 === i)).toEqual(PLATES.map(() => true))
+})
+
 describe('the room in the frame', () => {
   it('without &room=1 nothing of it is drawn', () => {
-    expect(standIns(breachScenery(mapped.level, mapped.park).entities)).toEqual([])
+    expect(pieces(breachScenery(mapped.level, mapped.park).entities)).toEqual([])
     const view = breachView(mapped, [])
-    expect(standIns(view.entities)).toEqual([])
+    expect(pieces(view.entities)).toEqual([])
     expect(view.room).toBeUndefined()
   })
 
-  it('with it: the mast, the room, a tunnel, cap and ladder a hatch; the fences of its pens stop either side of each keeper\'s gate', () => {
+  it('with it: the mast, the room, a tunnel to the foot of each hatch; the fences of its pens stop either side of each keeper\'s gate', () => {
     const scenery = breachScenery(roomed.act.level, roomed.act.park).entities
     const count = (asset: string) => scenery.filter((e) => e.asset === asset).length
-    expect([count('standin.room.mast'), count('standin.room.floor'), count('standin.room.tunnel'), count('standin.room.cap'), count('standin.room.ladder')]).toEqual([1, 1, 3, 6, 3]) // a cap at each tunnel's end and a lintel over each mouth
-    expect(count('standin.room.wall')).toBeGreaterThanOrEqual(4)
-    // The hand's walk, 2026-12-20 (frame 079): over each mouth a lintel closes the room's wall from the tunnel's ceiling up
-    // past the room's, so nothing above ground shows through the gap.
-    for (const [i, h] of room.hatches.entries()) {
-      const lintel = scenery.find((e) => e.key === `room:lintel:${i}`)
-      expect(lintel).toBeDefined()
-      expect(distance({ x: lintel!.at.x, z: lintel!.at.z }, h.mouth)).toBeLessThan(1e-9)
-      expect(lintel!.at.y).toBeCloseTo(-ROOM.floorDepthMetres + ROOM_LOOK.tunnelHeightMetres, 9)
-      expect(lintel!.at.y + assetSpec('standin.room.cap').size[1]).toBeGreaterThanOrEqual(-ROOM.floorDepthMetres + assetSpec('standin.room.floor').size[1])
+    expect([count(ART.mast), count(ART.floor), count(ART.shaft)]).toEqual([1, 1, 3])
+    // Wherever you can stand in a tunnel a piece of it stands round you, so nothing above ground shows (the hand's walk, 2026-12-20, frame 079).
+    const round = scenery.filter((e) => ([ART.tunnel, ART.corner, ART.shaft] as string[]).includes(e.asset))
+    for (const h of room.hatches) for (const [a, b] of tunnelLegs(h)) for (let t = 0; t <= 1; t += 0.01) {
+      const p = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }
+      expect(round.some((e) => {
+        const [dx, dz] = [p.x - e.at.x, p.z - e.at.z]
+        const [x, z] = [dx * Math.cos(e.facing) - dz * Math.sin(e.facing), dx * Math.sin(e.facing) + dz * Math.cos(e.facing)]
+        if (e.asset === ART.shaft) return Math.abs(x) <= 1.5 && z >= -1.5 && z <= 2.5 + 1e-6
+        return Math.abs(x) <= (e.length ?? 3.2) / 2 + 1e-6 && Math.abs(z) <= 1.6 + 1e-6
+      }), `pen ${h.pen} at ${t}`).toBe(true)
     }
     for (const h of room.hatches) {
       const fences = scenery.filter((e) => e.key.startsWith(`pen:${h.pen}:fence:`) && e.length !== null)
@@ -71,19 +78,22 @@ describe('the room in the frame', () => {
     expect(scenery.filter((e) => e.asset === 'gate.pen' && room.hatches.some((h) => e.key === `pen:${h.pen}:gate`)).map((e) => e.clip)).toEqual(['closed', 'closed', 'closed'])
   })
 
-  it('above ground the hatches and keeper\'s gates stand in the frame, the out pen\'s bent; below, the eye on the tunnel\'s floor, no rain, each hatch\'s glass', () => {
+  it('above ground the hatches and keeper\'s gates stand in the frame, the out pen\'s bent; below, the eye on the tunnel\'s floor, no rain, each hatch\'s window', () => {
     const above = breachView(roomed.act, [])
     expect(above.room?.below).toBe(false)
     expect(above.rain).toBe(true)
-    expect(above.entities.filter((e) => e.asset === 'standin.room.wicket').map((e) => e.clip)).toEqual(room.hatches.map((h) => (h.hold === 'out' ? 'bent' : 'closed')))
-    expect(above.entities.filter((e) => e.asset === 'standin.room.hatch').length).toBe(3)
+    expect(above.entities.filter((e) => e.asset === ART.wicket).map((e) => e.clip)).toEqual(room.hatches.map((h) => (h.hold === 'out' ? 'bent' : 'closed')))
+    expect(above.entities.filter((e) => e.asset === ART.hatch).length).toBe(3)
     const p = placed(roomed, room.hatches[out]!.at, true)
     const below = breachView(p.act, [])
     expect(below.room?.below).toBe(true)
     expect(below.camera.at.y).toBeCloseTo(PLAYER.eyeHeight - ROOM.floorDepthMetres, 6)
     expect(below.rain).toBe(false)
-    expect(below.entities.filter((e) => e.asset === 'standin.room.glass').length).toBe(3)
-    expect(below.lamps.some((l) => l.key.startsWith('lamp:room:'))).toBe(true)
+    // The windows show grass and rain with nothing at them, and the animal that stands there when one does (09 rule 7).
+    expect(below.entities.filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual([1, 1, 1])
+    const raptor = roomed.act.breach.actors.find((a) => a.kind === 'velociraptor')!
+    const watch = { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'rest' as const, at: room.hatches[out]!.at } : a)) } }
+    expect(breachView(watch, []).entities.filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.hatches.map((_, i) => (i === out ? 2 : 1)))
   })
 
   it('the E key cap shows at a hatch\'s wheel until a wheel is turned all the way, and at the lever until it is thrown', () => {
@@ -108,6 +118,20 @@ describe('the room in the frame', () => {
     p = hold(p, ROOM.leverSeconds + 0.1, { use: true })
     expect(p.act.breach.room!.thrownAt).toBeDefined()
     expect(keycapsOf(p.act)).toEqual([])
-    expect(breachView(p.act, []).entities.find((e) => e.asset === 'standin.room.panel')?.clip).toBe('dead')
+    expect(breachView(p.act, []).entities.find((e) => e.asset === ART.clear)?.clip).toBe('dead')
+  })
+
+  it('from below, E takes the eye up the ladder to the lid\'s window, and walking off takes it down again', () => {
+    const h = room.hatches[out]!
+    const foot = placed(roomed, h.at, true)
+    const eyeOf = (p: Played) => breachView(p.act, []).camera
+    const standing = eyeOf(foot).at.y
+    let p = hold(foot, 0.1, { use: true })
+    p = hold(p, 1)
+    expect(eyeOf(p).at.y).toBeGreaterThan(standing + 4)
+    // Looking up at the glass.
+    expect(eyeOf(p).pitch).toBeGreaterThan(0.6)
+    const off = placed(p, { x: h.at.x + (h.mouth.x - h.at.x) * 0.1, z: h.at.z + (h.mouth.z - h.at.z) * 0.1 }, true)
+    expect(eyeOf({ ...off, act: { ...off.act, breach: { ...off.act.breach, room: p.act.breach.room! } } }).at.y).toBeCloseTo(standing, 6)
   })
 })

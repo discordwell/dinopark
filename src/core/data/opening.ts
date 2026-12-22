@@ -13,6 +13,8 @@
  * (src/core/breach/opening.test.ts plays all three). At the door you step out through the doorway
  * and shut it on what follows, so the raptor has you only if it reaches the doorway first.
  */
+import type { PackSpecies, SpeciesId } from '../../contract/park.ts'
+
 export const OPENING_PLAN = {
   tunnel: { lengthMetres: 24, widthMetres: 2.4 },
   /** The dome's centre is on the axis at v = tunnel length + radius. */
@@ -43,6 +45,12 @@ export const BITE = {
   lengthMetres: { compy: 1, velociraptor: 2, dilophosaurus: 6, gallimimus: 6, stegosaurus: 9, triceratops: 9, tyrannosaurus: 12, diplodocus: 26 },
   prey: ['gallimimus', 'compy'],
 } as const
+
+/** R82: what the large animal of the opening's bite takes: the first prey smaller than it. */
+export function biteOf(breaker: SpeciesId): SpeciesId | PackSpecies {
+  const length = BITE.lengthMetres[breaker]
+  return BITE.prey.find((p) => BITE.lengthMetres[p] < length) ?? 'compy'
+}
 
 export const OPENING = {
   /** R41 beat 2: "like a second later" the claw comes through the dome. */
