@@ -179,6 +179,8 @@ export const ASSETS = [
   { name: 'opening.claw', size: [1.8, 2.4, 6], pivot: 'base', clips: ['attack'], what: "The claw that tears through the dome and takes a member: the talons' grip at the origin, the arm behind along -Z; attack at time 0 to 1 opens the talons, closes them at half, holds." },
   { name: 'opening.map', size: [0.42, 0.06, 0.3], pivot: 'base', clips: [], what: 'The folded park map for the opening set. Omit on automatic issue at the door (R151).' },
 
+  // Round eleven, the houses (src/contract/houses.ts): one house, its plan (src/core/data/houses/plans.ts) the variant.
+  { name: 'built.house', size: [122, 10, 124], pivot: 'base', clips: [], what: 'A house drawn from its plan: walls, floors, stairs, decks and what stands in them, as the rules make them solid.' },
   { name: 'vehicle.helicopter-wreck', size: [14, 5.6, 14], pivot: 'base', clips: [], what: 'Destroyed rescue helicopter on its marked pad. 0 rolled, 1 nose down. Night only.' },
   // Breach helicopter nose +Z, open starboard side -X. The three heli clips loop in place for four seconds.
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff', 'heliFar', 'heliNear', 'heliWait'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },

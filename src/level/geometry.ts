@@ -10,7 +10,8 @@ import type { BlockerKind } from '../contract/breach.ts'
 import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
-import { GROUND } from '../core/data/breach.ts'
+import { GROUND, PLAYER } from '../core/data/breach.ts'
+import { LEVELS } from '../core/data/levels/tuning.ts'
 import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { SITE } from '../core/data/scale.ts'
@@ -510,10 +511,18 @@ const navMemo = new WeakMap<BreachLevel, NavGrid>()
 export function levelColliders(level: BreachLevel): ColliderSet {
   let set = colliderMemo.get(level)
   if (!set) {
-    set = createColliderSet(level.geometry.colliders)
+    // Round eleven: of the built world (src/contract/levels.ts), what a walker on the ground meets; its heights are worldOf's (built.ts).
+    set = createColliderSet(level.levels === undefined ? level.geometry.colliders : level.geometry.colliders.flatMap(atGround))
     colliderMemo.set(level, set)
   }
   return set
+}
+
+/** A collider as one on the ground meets it: none that is stepped over or stands overhead; one lower than your eyes is seen over. */
+const atGround = (c: Collider): readonly Collider[] => {
+  if (c.band === undefined) return [c]
+  if (c.band.to <= LEVELS.stepMetres || c.band.from >= LEVELS.standing) return []
+  return [c.blocksSight && c.band.to < PLAYER.eyeHeight ? { ...c, blocksSight: false } : c]
 }
 
 export function levelNav(level: BreachLevel): NavGrid {
@@ -624,6 +633,9 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^body:trunk:/, kind: 'trunk', reads: 'solid' },
   { id: /^stationBody:/, kind: 'station', reads: 'solid' },
   { id: /^signBoard:/, kind: 'signpost', reads: 'solid' },
+  // Round eleven: the built world's houses and what stands in them (built.ts builtColliders).
+  { id: /^built:[^:]+:rail:/, kind: 'platform', reads: 'line' },
+  { id: /^built:/, kind: 'building', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

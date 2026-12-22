@@ -64,7 +64,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const member = b.withYou[0]
   if (member === undefined) {
     // R129 (2): hurt, with nobody with you: it lands on you; the caller begins the night again.
-    const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
+    const hit: Hit = { ...(b.player.feet ? { feet: b.player.feet } : {}), tick: b.tick, cause: landing.cause, takenBy: 'player', died: true, by: landing.by }
     return { state: { ...b, hits: [...b.hits, hit] }, events: [{ kind: 'hit', hit, by: landing.by, at: landing.at, you: { at: b.player.at, yaw: b.player.yaw } }] }
   }
   // Hurt, with a man: his scene, and you are well again.
@@ -84,7 +84,7 @@ export function resolveHits(state: BreachState, level: BreachLevel, hits: Animal
   const played = scene?.kind === 'pack' ? { clip: scene.clip, mirror: scene.mirror, hunter: scene.hunter } : undefined
   const laid = played === undefined ? null : saveDownAt({ kind: 'pack', fits: true, ...played }, b.player.at, b.player.yaw)
   const lay = laid === null ? fell : { at: laid.man.at, yaw: laid.man.facing }
-  const hit: Hit = { tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell: lay, downAt: tickOf(b.tick + ticks(downInSeconds)), ...(played === undefined ? {} : { scene: played }) }
+  const hit: Hit = { ...(b.player.feet ? { feet: b.player.feet } : {}), tick: b.tick, cause: landing.cause, takenBy: member, died: true, by: landing.by, fell: lay, downAt: tickOf(b.tick + ticks(downInSeconds)), ...(played === undefined ? {} : { scene: played }) }
   const save: BreachEvent = {
     kind: 'guardSaves',
     member,
