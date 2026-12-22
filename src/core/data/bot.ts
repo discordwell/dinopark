@@ -36,6 +36,8 @@ export const BOT = {
   avoidCost: 20,
   /** Outnumbered, it makes for a station within this many cells before fighting. */
   refugeCells: 3,
+  /** On ground with heights: how long it knows where a place is after a bank has come between. */
+  knowsSeconds: 40,
   /** Round sixteen: in a station, it stays in while the big one searching for it stands this near (breachBot.ts). */
   bigOneWaitMetres: 40,
   /** World metres beyond a charge's reach it steps off the charge's line. */

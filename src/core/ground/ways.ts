@@ -294,7 +294,8 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const [a, b] = [net.pen[net.cell[n]!]!, net.pen[m]!]
   // A zoo's wall holds what is in it, and what is kept in it keeps others out.
   if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1)) return -1
-  const near = nodeIn(net, m, net.y[n]!, bit)
+  const found = nodeIn(net, m, net.y[n]!, bit)
+  const near = found !== -1 && g.fit === 'person' && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
   if (near !== -1 || (!g.bounds && g.drops !== true)) return near
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1
@@ -322,22 +323,33 @@ function around(net: Net, g: Gait, n: number, visit: (m: number, cost: number) =
   }
 }
 
-/** Whether a body walks straight from one place to another: open nodes under it all the way, each a step from the last. */
+/**
+ * Whether a body walks straight from one place to another: open nodes under it all the way, each a step from the last. Every
+ * cell the line crosses is asked, however little of it: what is straight from here is straight from every place on the line, so
+ * nothing that walks by it turns back halfway.
+ */
 export function walksStraight(net: Net, g: Gait, from: Spot, to: Spot): boolean {
-  const gap = distance(from, to)
-  const n = Math.max(1, Math.ceil(gap / (S / 2)))
-  let node = -1
-  let last = -1
-  for (let i = 0; i <= n; i++) {
-    const k = cellAt(net, { x: from.x + ((to.x - from.x) * i) / n, z: from.z + ((to.z - from.z) * i) / n })
-    if (k < 0) return false
-    if (k === last) continue
-    last = k
-    node = node === -1 ? nodeIn(net, k, from.y, BIT[g.fit]) : stepTo(net, g, node, k)
-    if (node === -1) return false
+  const [x0, z0, dx, dz] = [(from.x - net.origin.x) / S, (from.z - net.origin.z) / S, (to.x - from.x) / S, (to.z - from.z) / S]
+  let [i, j] = [Math.floor(x0), Math.floor(z0)]
+  const [il, jl] = [Math.floor(x0 + dx), Math.floor(z0 + dz)]
+  if (Math.min(i, j, il, jl) < 0 || Math.max(i, il) >= net.cols || Math.max(j, jl) >= net.rows) return false
+  let node = nodeIn(net, j * net.cols + i, from.y, BIT[g.fit])
+  const [si, sj] = [dx > 0 ? 1 : -1, dz > 0 ? 1 : -1]
+  // How far along the line, 0 to 1, it next goes into another column, and another row; and what a whole cell is of it.
+  let tx = dx === 0 ? Infinity : ((dx > 0 ? i + 1 : i) - x0) / dx
+  let tz = dz === 0 ? Infinity : ((dz > 0 ? j + 1 : j) - z0) / dz
+  while (node !== -1 && (i !== il || j !== jl)) {
+    if ((tx <= tz && i !== il) || j === jl) {
+      i += si
+      tx += Math.abs(1 / dx)
+    } else {
+      j += sj
+      tz += Math.abs(1 / dz)
+    }
+    node = stepTo(net, g, node, j * net.cols + i)
   }
   // There, and not on the floor over it or under it.
-  return Math.abs(net.y[node]! - to.y) <= NEAR_FLOOR
+  return node !== -1 && Math.abs(net.y[node]! - to.y) <= NEAR_FLOOR
 }
 
 // ---------------------------------------------------------------- the way between two places
@@ -736,8 +748,8 @@ export function onwardTo(level: BreachLevel, from: Spot, to: Spot, ahead = 16): 
     })
     if (best === n) break
     n = best
-    if (far !== -1 && !walksStraight(net, g, from, nodeCentre(net, n))) break
-    far = n
+    // The farthest it walks straight to, whatever lies off its line before that: stopped at the first that was not, it turned back and forth across one spot.
+    if (far === -1 || walksStraight(net, g, from, nodeCentre(net, n))) far = n
   }
   const aim = far === -1 ? to : far === goal && walksStraight(net, g, from, to) ? to : nodeCentre(net, far)
   return { metres: (f.cost[start]! / 10) * S, aim }

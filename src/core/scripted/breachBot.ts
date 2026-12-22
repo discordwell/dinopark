@@ -160,6 +160,8 @@ export interface BotMind {
   /** home/rooms: in the night of rooms, the zone it is about, and how it goes in where a zone has that way (`waysIn`; absent, whichever costs it least). */
   readonly rooms?: RoomsMind
   readonly waysIn?: WayIn
+  /** On ground with heights, the place it goes to that it last had in view, and when. */
+  readonly saw?: { readonly cell: SiteCell; readonly at: number }
 }
 
 export const FRESH_MIND: BotMind = { pauseUntil: -1, threatSince: -1, relaysOn: 0, inside: null, downAt: null, emptySince: -1, fought: false, gawked: [], hissed: false, eye: FRESH_EYE, firedAt: -1 }
@@ -583,7 +585,7 @@ export function nextBreachStep(
   // Round eight: the screen-only player takes its goal from what the screen shows (screenEye.ts).
   const screen = SCREEN_PROFILES.includes(profile) && b.opening === null && b.phase === 'crossing'
   const seen = screen ? look(act, mind.eye) : null
-  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }) }
+  const nextMind: BotMind = { pauseUntil, threatSince, relaysOn, inside: b.player.inside, downAt, emptySince, fought: threat && mind.fought, gawked, hissed, eye: seen?.eye ?? mind.eye, firedAt: mind.firedAt, ...(looked === undefined ? {} : { seen: looked }), ...(mind.way === undefined ? {} : { way: mind.way }), ...(mind.rooms === undefined ? {} : { rooms: mind.rooms }), ...(mind.waysIn === undefined ? {} : { waysIn: mind.waysIn }), ...(mind.saw === undefined ? {} : { saw: mind.saw }) }
   // Round twenty-two: the rack it turned aside for, kept till it is in or the rack is spent.
   const rackFor = mind.rackFor !== undefined && b.player.inside !== mind.rackFor && rackAt(level, b, mind.rackFor) > 0 ? mind.rackFor : undefined
   let next: BotMind = rackFor === undefined ? nextMind : { ...nextMind, rackFor }
@@ -652,7 +654,10 @@ export function nextBreachStep(
   // lane/way: an animal at it, it moves by what it sees, as it faces and fights: by its belief it turned between the two
   // frames every tick (exposed 1 and 3, the first-timer: dry, a raptor crouched 5 m off was never a second in its frame,
   // and it spun on the spot for 38 minutes).
-  const knowsWhere = b.mapNight === undefined || goal === null || urgent || sees(level, b, goal, profile) || (rooms?.goal !== undefined && distance(b.player.at, goal.at) <= PEN_SEEN_METRES)
+  const inView = goal !== null && (sees(level, b, goal, profile) || (rooms?.goal !== undefined && distance(b.player.at, goal.at) <= PEN_SEEN_METRES))
+  if (inView && level.heights !== undefined) next = { ...next, saw: { cell: goal.cell, at: tick } }
+  // A place it has seen it still knows when a bank comes between (exposed 1: it turned between two ways round a pen for the whole night).
+  const knowsWhere = b.mapNight === undefined || goal === null || urgent || inView || (next.saw !== undefined && next.saw.cell === goal.cell && tick - next.saw.at < BOT.knowsSeconds * TICK_HZ)
   // On ground with heights it sees the banks and walls about it and walks among them as they are: what it has wrong is where on
   // the paper it stands, so it makes for a place as far off the goal as that, till the goal is in sight.
   const nb = knowsWhere || level.heights !== undefined ? b : believed(b, next.way)

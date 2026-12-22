@@ -13,10 +13,11 @@ import { TICK_SECONDS } from '../data/scale.ts'
 import type { Collider } from '../geom/shapes.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
+import { oneNight } from '../testing/oneNight.ts'
 import { builtColliders } from '../../level/built.ts'
 import { animalSeesYou, clear, eyeOf, lineReach, seenShare, topOfYou, yourEye } from './sight.ts'
 import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, walksStraight, wayBetween } from './ways.ts'
-import { feetOf, floorAt, groundAt, worldOf } from './world.ts'
+import { feetOf, floorAt, groundAt, settled, worldOf } from './world.ts'
 
 const at = (x: number, z: number, y = 0): Spot => ({ x, z, y })
 const box = (x0: number, z0: number, x1: number, z1: number) => ({ min: { x: x0, z: z0 }, max: { x: x1, z: z1 } })
@@ -61,6 +62,39 @@ describe('feet', () => {
     const up = walk(L, walk(L, in_, { x: 52, z: 77 }, 12), { x: 52, z: 96 }, 14)
     expect(up.feet!).toBeGreaterThan(-0.3)
     expect(up.at.z).toBeGreaterThan(92)
+  })
+  // Found as scripted players crossed the land (2026-12-22): they stood for the rest of the night at a lip beside a ramp's head,
+  // the net saying over and the body not, and in a notch between a bridge's end and its bank, sinking and thrown back by turns.
+  it('from beside every ramp and bridge of a park the body goes where the net says', () => {
+    const { level: l } = oneNight('compact')
+    const land = l.land!
+    const goal = { ...l.rooms![0]!.mast.at, y: groundAt(l, l.rooms![0]!.mast.at) }
+    const reach = reached(l, { ...PERSON, ways: true }, goal)
+    const stuck: string[] = []
+    let asked = 0
+    for (const s of [...land.ramps.map((r) => ({ x: r.head[0], z: r.head[1] })), ...land.crossings.flatMap((c) => [c.a, c.b])]) {
+      for (const [dx, dz] of [[2.9, 0.9], [-2.9, -0.6], [0.7, 3.3], [3.6, -2.2], [-3.6, 2.4], [-0.7, -3.1]] as const) {
+        const from = at(s.x + dx, s.z + dz, groundAt(l, { x: s.x + dx, z: s.z + dz }))
+        const metres = isReached(l, reach, from, 0.5) ? onwardTo(l, from, goal)!.metres : 0
+        if (metres < 14) continue
+        asked++
+        let p = you(from)
+        for (let t = 0; t < 10; t += TICK_SECONDS) {
+          const { aim } = onwardTo(l, { ...p.at, y: p.feet! }, goal)!
+          p = movePlayer(l, p, { ...IDLE_INPUT, moveZ: 1, yawDelta: Math.atan2(-(aim.x - p.at.x), -(aim.z - p.at.z)) - p.yaw }, TICK_SECONDS).player
+        }
+        if (metres - onwardTo(l, { ...p.at, y: p.feet! }, goal)!.metres < 12) stuck.push(`${from.x.toFixed(1)},${from.z.toFixed(1)} at ${p.at.x.toFixed(1)},${p.at.z.toFixed(1)},${p.feet!.toFixed(2)}`)
+      }
+    }
+    expect(asked).toBeGreaterThan(60)
+    expect(stuck).toEqual([])
+  }, 60_000)
+  it('one stands on a cut\'s edge while a foot is on it, and drops past that', () => {
+    const w = worldOf(L)
+    let edge = 50
+    while (groundAt(L, { x: 50, z: edge }) > -0.4) edge += 0.02
+    expect(settled(w, { x: 50, z: edge + 0.1 }, 0, TICK_SECONDS), String(edge)).toBeCloseTo(0, 1)
+    expect(settled(w, { x: 50, z: edge + 0.5 }, 0, TICK_SECONDS)).toBeLessThan(-0.2)
   })
   it('one goes over a footbridge and another under it, at the same place', () => {
     expect(floorAt(worldOf(L), { x: 75, z: 68 }, 0)).toBeCloseTo(0, 6)

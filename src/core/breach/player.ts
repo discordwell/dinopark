@@ -11,7 +11,7 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
-import { feetOf, fitsAt, floorAt, settled, stopsAt, worldOf } from '../ground/world.ts'
+import { feetOf, fitsAt, floorAt, settled, stopsAt, underFoot, worldOf } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow } from './roomPlace.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
@@ -124,7 +124,7 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const was = feetOf(level, player)
   const at = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand)))
   const feet = settled(world, at, was, dt)
-  const falling = feet > floorAt(world, at, feet) + HEIGHTS.step
+  const falling = feet > underFoot(world, at, feet) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
 }
 
