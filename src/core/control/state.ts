@@ -23,6 +23,8 @@ export interface Case {
   readonly pens: readonly number[]
   readonly rain: boolean
   readonly seed: number
+  /** On the island: no station stands here, and the nearest men are this many seconds off by the road; 0 or absent where they stand. */
+  readonly road?: number
 }
 
 /** Where a unit is sent: an animal by its number, or a place on the ground. */

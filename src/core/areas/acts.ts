@@ -3,18 +3,17 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, CLOCK, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
+import { AREAS, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
-import type { ZooAtTheMove } from '../island/state.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { dropGround, freeName, fromDraft, groundOf, layPath, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
-import { areaOf, withArea, type Area, type Isle, type Range, type Resort } from './state.ts'
+import { areaOf, withArea, type Area, type Isle, type Range, type Resort, type ZooLeft } from './state.ts'
 
 export type AreaAct =
   | { readonly do: 'buy'; readonly area: AreaId }
@@ -62,15 +61,18 @@ export type AreaOutcome =
 
 const no = (refusal: AreaRefusal): AreaOutcome => ({ ok: false, refusal })
 
+/** What is left of the zoo's money once the landing is paid. */
+export const landedM = (cashM: number): number => Math.max(MOVE_IN.leastM, cashM - MOVE_IN.landingM)
+
 /** The landing: the island as the player finds it, its price paid, the zoo's animals in crates by the plane. */
-export function landIsle(seed: number, zoo: Pick<ZooAtTheMove, 'cashM' | 'crates'>): Isle {
+export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return {
-    seed, day: 0, cashM: Math.max(MOVE_IN.leastM, zoo.cashM - MOVE_IN.landingM), loanM: 0, guests: 0, planes: 0,
+    seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0,
     areas: [newArea(seed, 'landing', 0)],
-    crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, ...(c.coat ? { coat: c.coat } : {}) })),
+    crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, zoo: true, ...(c.coat ? { coat: c.coat } : {}), ...(c.care ? { care: c.care } : {}) })),
     nextCrate: zoo.crates.length + 1,
-    letter: { open: 0, by: LETTERS[0]!.months * CLOCK.days, late: false, decided: [] },
-    wishes: { landing: 0 }, months: [], sofar: { takesM: 0, costsM: 0 },
+    letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
+    wishes: { landing: 0 }, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null,
   }
 }
 
@@ -106,7 +108,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     if (areaOf(isle, a.area)) return no({ code: 'same' })
     if (spec.priceM === null || !(a.area in HEART)) return no({ code: 'not-for-sale' })
     const id = a.area as HeartId
-    let area = newArea(isle.seed, id, Math.floor(isle.day / CLOCK.days))
+    let area = newArea(isle.seed, id, isle.day)
     // The animals that come with it are named as no other on the island is.
     const worn = namesWorn(isle)
     area = { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => { const name = freeName(worn, isle.seed + i * 7 + 11); worn.add(name); return { ...p, name } }) } }
@@ -133,7 +135,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence: 'wire' })
       if (!out.ok) return no(out.refusal)
       const id = area.site.nextId
-      const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}) } : p)) } }
+      const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.zoo ? { zoo: true as const } : {}) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
       // Its animal is ours already: only the pen's ways and the crate's opening are paid for.
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM + MOVE_IN.crateM
       return pay({ ...withArea(isle, next), crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
@@ -143,7 +145,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!pen) return no({ code: 'unknown', id: a.pen })
       const out = onSite(area, { type: 'sell', id: pen.id })
       if (!out.ok) return no(out.refusal)
-      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) }
+      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'resort': return resort(area, a, resortPriceM(isle), done)
@@ -272,7 +274,7 @@ export type Tried =
       readonly laid: Laid
       readonly before: IsleReading
       readonly after: IsleReading
-      /** Guests a month who would want to come, more or fewer; who would come; rooms; and the month's money. */
+      /** Guests a day who would want to come, more or fewer; who would come; rooms; and the day's money. */
       readonly wanted: number
       readonly guests: number
       readonly rooms: number

@@ -1,0 +1,80 @@
+/**
+ * When the big one comes (R274). The rules know it days ahead and say it nowhere: once the player has built three areas and
+ * keeps animals that hunt, its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
+ * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
+ */
+import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
+import { WILD } from '../data/control.ts'
+import type { NightReport } from '../frontback/morning.ts'
+import { buildingsOf } from '../frontback/park.ts'
+import { createRng } from '../rng.ts'
+import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
+import { ratingOf } from './reading.ts'
+import { tell, type IsleRun } from './run.ts'
+import { areaOf, withArea, type Area, type Isle } from './state.ts'
+
+/** Things of the player's own in an area. */
+export const builtIn = (a: Area): number =>
+  a.site.pens.length + a.resorts.filter((r) => !r.given).length + a.ranges.filter((r) => r.prey || r.pack).length + (a.ride ? 1 : 0) + a.site.buildings.filter((b) => b.kind === 'yard' || b.kind === 'station').length
+
+/** The animals on the island that hunt: penned, and loose on the ranges. */
+export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
+  n + a.site.pens.filter((p) => { const { nature } = WILD[p.species]; return nature === 'hunter' || nature === 'tyrant' }).length + a.ranges.reduce((m, r) => m + (r.pack?.n ?? 0), 0), 0)
+
+/** The island is what it was going to be: the night has a park to be on, and somebody to meet there. */
+export const ripe = (isle: Isle): boolean =>
+  isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built).length >= BIG_ONE.areas && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+
+/** Days from the dawn it is ripe: two, and more for the island's middling safety. */
+export function waits(isle: Isle): number {
+  const s = isle.areas.map(ratingOf).sort((a, b) => a - b)
+  return BIG_ONE.wait + Math.min(BIG_ONE.most, Math.round(s[s.length >> 1]! / BIG_ONE.safety))
+}
+
+/** Each dawn: its day is settled on the first the island is ripe. */
+export const bigSettled = (isle: Isle): Isle => (isle.big || !ripe(isle) ? isle : { ...isle, big: { on: isle.day + 1 + waits(isle), came: null } })
+
+/** The area where the player's chair is: the command center's. */
+export const chairIn = (isle: Isle): HeartId => HEARTS.find((h) => { const a = areaOf(isle, h); return !!a && buildingsOf(a.site, 'control').length > 0 })!
+
+/** The seconds of play that must have gone by since a small escape. */
+const CALM = 60
+/** Whether it comes at this tick: on its day or the first calm evening after it, at an hour of its own. */
+export function bigNow(r: IsleRun, quiet: number): boolean {
+  const { big, day, seed } = r.isle
+  if (!big || big.came !== null || r.escape || r.cut || quiet < CALM || day + 1 < big.on) return false
+  const [from, to] = BIG_ONE.hour
+  return ofDay(r.tick) === tickAt(from + createRng(seed).fork('the big one').next() * (to - from))
+}
+
+export function bigComes(r: IsleRun): boolean {
+  if (r.cut || r.escape || !r.isle.big) return false
+  r.isle = { ...r.isle, big: { ...r.isle.big, came: r.isle.day + 1 } }
+  r.cut = true
+  tell(r, { kind: 'big' })
+  return true
+}
+
+/**
+ * The morning after: the next dawn on the same island. The pens the night broke stand open until the keepers mend them, the
+ * dead are named where they fell, most guests have gone home, and the letter waits.
+ */
+export function morningAfterBig(r: IsleRun, report: NightReport): boolean {
+  if (!r.cut) return false
+  const area = areaOf(r.isle, chairIn(r.isle))!, { site } = area
+  const homes = new Set(site.pens.map((p) => p.id))
+  const broken = [...new Set([...site.broken, ...report.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
+  const room = buildingsOf(site, 'control')[0]!.id
+  const fallen = [...site.fallen, ...report.fallen.map((f) => ({ name: f.name, building: site.buildings.some((b) => b.id === f.building) ? f.building : room, ...(f.cut ? { cut: true as const } : {}) }))]
+  const leader = site.pens.find((p) => p.id === report.broken[0]) ?? site.pens[0]
+  r.isle = {
+    ...withArea(r.isle, { ...area, site: { ...site, broken, fallen } }),
+    guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
+    talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '' },
+    lastOver: (r.isle.day + 1) * DAY_TICKS,
+  }
+  r.cut = false
+  // The night the player had was this day's.
+  r.tick = (r.isle.day + 1) * DAY_TICKS - 1
+  return true
+}

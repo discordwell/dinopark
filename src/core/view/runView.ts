@@ -16,7 +16,7 @@ import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { likelies, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
-import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
+import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -187,7 +187,7 @@ export function guestSays(run: Run, p: Party): Says {
   const name = (pen: number): string => nameOf(park, pen)
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
-    const s = sightsOf(park).find((x) => x.pen === p.pen)
+    const s = sightsIn(run).find((x) => x.pen === p.pen)
     const kind = penById(park, p.pen)?.species
     if (s?.lack === 'bowl') return { icon: 'bowl', text: GUEST_SAYS.hungry(name(p.pen)) }
     if (s?.lack === 'eye') return { icon: 'eye', text: GUEST_SAYS.works }
@@ -216,7 +216,7 @@ export interface PenSaysView {
 /** What a pen's card says of its day: who looked, and the one thing that keeps more away. */
 export function penSays(run: Run, pen: number): PenSaysView | null {
   const { park, today } = run
-  const s = sightsOf(park).find((x) => x.pen === pen)
+  const s = sightsIn(run).find((x) => x.pen === pen)
   const now = today.pens.get(pen)
   const was = run.past.at(-1)?.pens.get(pen)
   const count = PEN_SAYS.looked(now?.looked ?? 0, was?.looked ?? null)
@@ -243,7 +243,7 @@ export function pathSays(run: Run, cell: number): Says | null {
   const gate = gateOf(park)
   const home = stepsTo(park, gate)
   if (home[cell]! < 0) return null
-  const leads = sightsOf(park).filter((s) => home[cell]! + stepsTo(park, s.front)[cell]! === home[s.front])
+  const leads = sightsIn(run).filter((s) => home[cell]! + stepsTo(park, s.front)[cell]! === home[s.front])
   const far = leads.map((s) => ({ s, n: run.today.pens.get(s.pen)?.gaveUp.far ?? 0 })).sort((a, b) => b.n - a.n)[0]
   if (far && far.n > 0) return { icon: 'far', text: PATH_SAYS.far(far.n, nameOf(park, far.s.pen)) }
   return { icon: 'walk', text: PATH_SAYS.passed(run.passed[cell]!, namesOf(leads.map((s) => nameOf(park, s.pen)))) }

@@ -1,0 +1,218 @@
+/**
+ * The island on the zoo's clock (R272): one tick of everything, and what a save is. The clock, its hours, its night and its
+ * speeds are the zoo's (src/core/running/clock.ts, data/running.ts); each area's guests and keepers walk by the zoo's own
+ * rules on that area's site (walks.ts). The money is one: it comes in as guests leave their beds and reach what they came
+ * for, and goes out as the keepers set out and at nightfall.
+ *
+ * An IsleRun is changed in place, tick by tick, by this file, escapes.ts and bigOne.ts alone. It is a function of the
+ * island at its last dawn and of what was done since, each with its tick, so a save is those two: nobody is on their feet
+ * at dawn, and an hour of play is one short text.
+ */
+import { ISLE_DAY } from '../data/areas.ts'
+import { RUN_ESCAPE } from '../data/running.ts'
+import type { Case } from '../control/state.ts'
+import type { EscapeResult } from '../control/result.ts'
+import type { NightReport } from '../frontback/morning.ts'
+import { mendTurns } from '../frontback/rules.ts'
+import { reading as readSite } from '../frontback/hand.ts'
+import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
+import { walkTick } from '../running/guests.ts'
+import { keepersTick } from '../running/keepers.ts'
+import { emptyDay, type Run } from '../running/state.ts'
+import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
+import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
+import { guns, heldFor, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
+import { escapeOver, isOut, talkOf } from './escapes.ts'
+import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
+import { withArea, type Area, type Happened, type Isle } from './state.ts'
+import { areaRun, offersOf, setOut } from './walks.ts'
+import type { HeartId } from '../data/areas.ts'
+
+export interface IsleRun {
+  /** The island as it stands; its money is up to the tick. */
+  isle: Isle
+  /** Ticks since the first dawn. */
+  tick: number
+  /** Each area's guests and keepers, on their feet. */
+  readonly walks: Map<HeartId, { readonly run: Run; of: Area }>
+  /** $M come in and gone out since dawn, what was bought aside. */
+  inM: number
+  outM: number
+  /** An animal is out: where, and since when. The clock goes on a moment, then stands until its result comes. */
+  escape: { readonly area: HeartId; readonly case: Case; readonly tick: number } | null
+  /** The big one has come: the night is ahead and the clock is over. */
+  cut: boolean
+  /** The island as it was when this day began: a save's first half. */
+  began: Isle
+  readonly events: (Happened & { readonly tick: number })[]
+  told: number
+}
+
+/** An island at a dawn, set going. */
+export function startIsle(isle: Isle): IsleRun {
+  const r: IsleRun = { isle, tick: isle.day * DAY_TICKS, walks: new Map(), inM: 0, outM: 0, escape: null, cut: false, began: isle, events: [], told: 0 }
+  walked(r)
+  return r
+}
+
+const KEPT = 200
+export function tell(r: IsleRun, h: Happened): void {
+  r.events.push({ ...h, tick: r.tick })
+  r.told++
+  if (r.events.length > KEPT * 2) r.events.splice(0, r.events.length - KEPT)
+}
+const take = (r: IsleRun, p: Passed): void => { r.isle = p.isle; for (const h of p.happened) tell(r, h) }
+
+/** Money in or out as the day runs. */
+export function moves(r: IsleRun, m: number): void {
+  if (m > 0) r.inM += m
+  else r.outM -= m
+  r.isle = { ...r.isle, cashM: r.isle.cashM + m }
+}
+
+/** Every area's walkers given what it offers now; one bought since has its own. */
+function walked(r: IsleRun): void {
+  for (const a of readIsle(r.isle).areas) {
+    const w = r.walks.get(a.area.id)
+    if (w?.of === a.area) continue
+    const run = w?.run ?? areaRun(r.isle, a.area, r.tick)
+    run.park = a.area.site
+    run.offers = offersOf(a)
+    if (w) w.of = a.area
+    else r.walks.set(a.area.id, { run, of: a.area })
+  }
+}
+export const walkOf = (r: IsleRun, area: HeartId): Run | undefined => r.walks.get(area)?.run
+
+/** Guests on the island now who are there for this area. */
+export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number => (read.guests > 0 ? (isle.guests * a.guests) / read.guests : 0)
+/** Those who would come, less or more by what people say. */
+export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(readIsle(r.isle).guests * talkOf(r.isle, r.tick))
+
+/** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come. */
+export const isleRuns = (r: IsleRun): boolean => !r.cut && (r.escape === null || r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
+
+export function tickIsle(r: IsleRun): void {
+  if (!isleRuns(r)) return
+  r.tick++
+  const t = ofDay(r.tick)
+  if (t === 0) dawn(r)
+  if (PLANES.has(t)) plane(r)
+  if (t === GUNS) {
+    const p = guns(r.isle)
+    take(r, p)
+    moves(r, p.paidM)
+  }
+  if (t === OPEN_TICKS) dusk(r)
+  walked(r)
+  const read = readIsle(r.isle)
+  let m = 0
+  for (const a of read.areas) {
+    const { run } = r.walks.get(a.area.id)!
+    run.tick = r.tick
+    for (const [pen, until] of run.shut) if (r.tick >= until) run.shut.delete(pen)
+    setOut(run, hereFor(r.isle, read, a), read.roomM)
+    walkTick(run)
+    keepersTick(run)
+    if (run.flowM !== 0) { m += run.flowM; run.flowM = 0 }
+  }
+  if (m !== 0) moves(r, m)
+}
+const PLANES: ReadonlySet<number> = new Set(ISLE_DAY.planes.map(tickAt))
+const GUNS = tickAt(ISLE_DAY.guns)
+
+/** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */
+function plane(r: IsleRun): void {
+  const gap = comingTo(r) - r.isle.guests
+  const n = Math.abs(gap) <= 2 ? gap : Math.round(gap * ISLE_DAY.lands)
+  r.isle = { ...r.isle, guests: r.isle.guests + n }
+  tell(r, { kind: 'plane', n })
+  take(r, lettersMet(r.isle))
+}
+
+/** Nightfall: the lease and the bank are paid, the letter's date is judged, the night's beds go on the calendar. */
+function dusk(r: IsleRun): void {
+  moves(r, -heldFor(r.isle, r.inM))
+  tell(r, { kind: 'dusk', day: r.isle.day + 1 })
+  take(r, letterDue(r.isle))
+  r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: r.isle.guests, inM: r.inM, outM: r.outM }].slice(-12) }
+}
+
+/** Dawn: a day more; the herds as the night left them, a broken pen mended, and the big one's day settled once there is cause. */
+function dawn(r: IsleRun): void {
+  r.isle = { ...r.isle, day: r.isle.day + 1, shut: r.isle.shut.filter((s) => s.until > r.tick) }
+  r.inM = r.outM = 0
+  tell(r, { kind: 'dawn', day: r.isle.day + 1 })
+  take(r, night(r.isle))
+  for (const a of r.isle.areas) {
+    if (!a.site.broken.length) continue
+    const up = mendTurns(a.site, readSite(a.site)).filter((m) => m.days === 1).map((m) => m.pen)
+    if (!up.length) continue
+    r.isle = withArea(r.isle, { ...a, site: { ...a.site, broken: a.site.broken.filter((id) => !up.includes(id)) } })
+    for (const pen of up) tell(r, { kind: 'mended', area: a.id, pen })
+  }
+  r.isle = bigSettled(r.isle)
+  // A herd's night can have done what a heart's people asked for.
+  take(r, wishesMet(r.isle))
+  for (const { run } of r.walks.values()) {
+    run.past.push(run.today)
+    run.today = emptyDay(r.isle.day + 1)
+    run.passed.fill(0)
+    run.parties = []
+    run.keepers = []
+    run.nextParty = r.isle.day * 1000
+  }
+  r.began = r.isle
+}
+
+// ---------------------------------------------------------------- what is done to it
+
+/** What a player does, or what comes over him, at its tick. */
+export type IsleEntry = { readonly tick: number } & (
+  | { readonly kind: 'act'; readonly act: AreaAct }
+  /** An animal got out (escapes.ts: when is asked in the player's own seconds, so it is kept here), and what became of it. */
+  | { readonly kind: 'out'; readonly area: HeartId; readonly case: Case }
+  | { readonly kind: 'result'; readonly result: EscapeResult }
+  /** The big one has come (bigOne.ts), and the night is over. */
+  | { readonly kind: 'big' }
+  | { readonly kind: 'morning'; readonly report: NightReport }
+)
+
+/** One click, with what follows from it at once: a wish it fulfils, a letter it meets. */
+export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
+  const out = areaAct(r.isle, act)
+  if (!out.ok) return out
+  r.isle = out.isle
+  take(r, wishesMet(r.isle))
+  walked(r)
+  return out
+}
+
+/** Takes one entry at the run's tick; false when the rules refuse it. */
+export function enterIsle(r: IsleRun, e: IsleEntry): boolean {
+  switch (e.kind) {
+    case 'act': return actOn(r, e.act).ok
+    case 'out': return isOut(r, e.area, e.case)
+    case 'result': return escapeOver(r, e.result)
+    case 'big': return bigComes(r)
+    case 'morning': return morningAfterBig(r, e.report)
+  }
+}
+
+/** What is kept of an island in play: the island at its last dawn, what was done since, and the tick it stood at. */
+export interface IsleLog {
+  readonly began: Isle
+  readonly entries: readonly IsleEntry[]
+  readonly tick: number
+}
+
+/** The island a log leaves. */
+export function replayIsle(log: IsleLog): IsleRun {
+  const r = startIsle(log.began)
+  for (const e of log.entries) {
+    while (r.tick < e.tick && isleRuns(r)) tickIsle(r)
+    enterIsle(r, e)
+  }
+  while (r.tick < log.tick && isleRuns(r)) tickIsle(r)
+  return r
+}

@@ -3,6 +3,7 @@ import { doorOf, isPath, penEnds, xOf, yOf, H, W, type FbPark } from '../frontba
 import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import type { Lack } from '../frontback/rules.ts'
+import type { Run } from './state.ts'
 import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 import { GATE_FROM, OPEN_TICKS } from './clock.ts'
 
@@ -20,6 +21,9 @@ export interface Sight {
   /** Its platform's tower (R148), and the parties it holds. */
   readonly tower: 3 | 5 | null
   readonly room: number
+  /** On the island: $M a guest pays for what it came for; and that who takes it is away with it (a jeep, a saddle) and not at a rail. */
+  readonly feeM?: number
+  readonly aboard?: true
 }
 
 const kept = new WeakMap<FbPark, readonly Sight[]>()
@@ -36,6 +40,9 @@ export function sightsOf(park: FbPark): readonly Sight[] {
   }
   return out
 }
+
+/** What a run's guests come for: the park's pens, or what the island's area offers. */
+export const sightsIn = (run: Pick<Run, 'park' | 'offers'>): readonly Sight[] => run.offers?.sights ?? sightsOf(run.park)
 
 export const gateOf = (park: FbPark): number => doorOf(park.buildings.find((b) => b.kind === 'visitorCenter')!)
 

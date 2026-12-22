@@ -8,7 +8,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { penById, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { gateOf, nextCell, sightsOf, stepsTo } from '../../core/running/sights.ts'
+import { nextCell, sightsIn, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -83,7 +83,7 @@ export function createPeople(): People {
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
     }
-    const s = sightsOf(park).find((x) => x.pen === p.pen)
+    const s = sightsIn(run).find((x) => x.pen === p.pen)
     const front = cellCentre(s ? s.front : p.at)
     const to = towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
@@ -103,7 +103,7 @@ export function createPeople(): People {
     }
     // The line: back along the way they came, two by two.
     let cell = s ? s.front : p.at
-    const home = stepsTo(park, gateOf(park))
+    const home = stepsTo(park, p.home)
     let metres = 12 + Math.floor(p.slot / 2) * 3
     while (metres > M * 0.5) {
       const next = nextCell(home, cell, 0)

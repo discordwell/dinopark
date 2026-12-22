@@ -5,14 +5,17 @@
  * by its screen. Behind `?areas=1`; the island of squares (island.ts) is untouched.
  *
  * A number is a [guess] unless it says otherwise: [07] kept from docs/design/07-island.md, [zoo] the zoo's own
- * (frontBack.ts), [tuned] set from tools/areas/table.ts (docs/design/round-12/areas.md prints the runs).
+ * (frontBack.ts), [tuned] set from tools/areas/table.ts (docs/design/round-13/isle-days.md prints the runs).
+ *
+ * Every rate is a day's, on the zoo's clock (R272): what was a month on the island is a day, a minute of the player's has
+ * become the zoo's 108 seconds, and the money moves as guests set out and arrive.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 1
+export const AREAS_EDITION = 2
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
 export type HeartId = 'landing' | 'stables' | 'safari'
@@ -162,28 +165,28 @@ export const LOUD = {
   penDraw: 0.6,
 } as const
 
-/** A resort: a square of cells with a door, on the path (07 rule 7: 40 beds, $12M, $0.6M a month). */
+/** A resort: a square of cells with a door, on the path (07 rule 7: 40 beds, $12M). */
 export const RESORT = {
   side: 3,
   beds: 40,
   priceM: 12,
-  upkeepM: 0.6,
+  upkeepM: 1.1,
   /** A resort whose front looks on something within this many cells: water, a range with animals, or a pen seen. */
   viewCells: 3,
-  /** What a room pays a guest a month, and more for each different thing it looks on, up to `viewsMost`. */
-  roomM: 0.15,
-  viewM: 0.018,
+  /** What a guest pays for the night, as he sets out in the morning, and more for each different thing it looks on, up to `viewsMost`. */
+  roomM: 0.27,
+  viewM: 0.032,
   viewsMost: 3,
 } as const
 
 /** The hotel that comes with the landing: smaller rooms beside the strip. */
 export const HOTEL = { beds: 40 } as const
 
-/** Planes: seats a month, and the second plane. [07] */
+/** Planes: seats, for all who are on the island, and the larger ones. [07] */
 export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }] } as const
 
-/** Pens: guests a month at the zoo's guests a day over `per`; what a guest pays to look, $M. */
-export const PEN = { per: 20, feeM: 0.035, upkeepM: { small: 0.1, large: 0.2, rex: 0.7 } } as const
+/** Pens: guests a day, the zoo's over `per` (they come by plane now, and pay for it); what a guest pays to look, $M. */
+export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.18, large: 0.36, rex: 1.25 } } as const
 
 /**
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
@@ -205,16 +208,16 @@ export const RANGE = {
   cover: 0.25,
   /** With water in it or along its fence it feeds this many times as much. */
   water: 1.3,
-  upkeepM: 0.3,
+  upkeepM: 0.5,
   /** Guests a head draws over the fence, by jeep and hunting; heads of one kind counted at most `countMost`. [07: draw a head] */
   countMost: 14,
   look: 0.35,
   drive: 0.8,
   /** A jeep drive wants room: under `roomCells` the drive draws its share of them. */
   roomCells: 80,
-  driveFeeM: 0.12,
-  lookFeeM: 0.025,
-  /** Hunters a month in a range set to hunting, for each head above the keep they may shoot, at most `huntersMost`. */
+  driveFeeM: 0.21,
+  lookFeeM: 0.045,
+  /** Hunters a day in a range set to hunting, for each head above the keep they may shoot, at most `huntersMost`. */
   huntersMost: 8,
   /** What a kill pays, of 07's price for the head (a raptor $4M). */
   killShare: 0.35,
@@ -240,16 +243,16 @@ export const RIDE = {
   full: 40,
   /** What it passes counts once, within this many cells of it. */
   sightCells: 2,
-  /** Riders a month who want it: `base` for a loop, and `sight` more for each different sight, at most `sightsMost`. */
+  /** Riders a day who want it: `base` for a loop, and `sight` more for each different sight, at most `sightsMost`. */
   base: 6,
   sight: 5,
   sightsMost: 8,
   /** A place where a path or a lane crosses it takes this share of its riders. */
   crossing: 0.12,
-  feeM: 0.045,
-  sightFeeM: 0.011,
-  upkeepM: 0.2,
-  /** Which animals carry riders, and how many a month one carries, within `reach` lane steps of the keepers' yard. */
+  feeM: 0.08,
+  sightFeeM: 0.02,
+  upkeepM: 0.35,
+  /** Which animals carry riders, and how many a day one carries, within `reach` lane steps of the keepers' yard. */
   saddles: { gallimimus: 8, stegosaurus: 10, triceratops: 14, diplodocus: 26 } as Readonly<Partial<Record<SpeciesId, number>>>,
   reach: 12,
 } as const
@@ -276,42 +279,52 @@ export const RATING = {
 
 /** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
 export const HOLD = {
-  /** The lease: so much a month, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
-  leaseM: 1, clearM: 12, leaseShare: 0.3,
-  areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4,
+  /** The lease: so much a day, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
+  leaseM: 1.8, clearM: 22, leaseShare: 0.3,
+  areaM: 0.9, strips: 1.1, station: 0.7, yard: 0.7, armoury: 0.7,
+  /** The vet, for each animal no keeper feeds. [zoo: RUN_KEEPERS.vetM] */
+  vetM: 0.7,
 } as const
 
 /**
- * The bank: it lends in steps, more once each letter is met, for a share a month of what is owed. So a player who sees a
+ * The bank: it lends in steps, more once each letter is met, for a share a day of what is owed. So a player who sees a
  * place builds it now and pays for the hurry, in place of watching the money come in.
  */
-export const LOAN = { stepM: 10, mostM: [20, 40, 60, 80, 100] as const, monthShare: 0.02 } as const
+export const LOAN = { stepM: 10, mostM: [20, 40, 60, 80, 100] as const, dayShare: 0.035 } as const
 
 /** What the landing takes from the zoo's money, and the crate's opening. [07: $35M] */
 export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const
 
-/** Breakouts: the zoo's chance a day, this many times over a month. [zoo] */
-export const BREAKOUT = { months: 1.2 } as const
-
-/** The clock (R254): days in a month, seconds of the wall clock a day takes at speed 1, and the speeds. */
-export const CLOCK = {
-  days: 30,
-  daySeconds: 2,
-  speeds: [1, 2, 4] as const,
-  /** Guests on the island move this share of the way each day to the guests who would come now. */
-  fill: 0.09,
+/**
+ * The island's day (R272). The clock is the zoo's (data/running.ts RUN_CLOCK: its hours, its three speeds, its night of ten
+ * seconds); here is what comes along it on the island. Hours of the zoo's clock.
+ */
+export const ISLE_DAY = {
+  /** The planes land at these, and each brings the guests on the island this share of the way to those who would come now. */
+  planes: [8.5, 12.5, 16.5],
+  lands: 0.6,
+  /** Guests leave their beds between these; those a later plane brought, till `last`. */
+  outFrom: 7.4,
+  outTo: 11.5,
+  last: 16.8,
+  /** The hunters go out. */
+  guns: 15,
+  /** A guest would like to see this many things in a day: drawn from these. The zoo's guests stay an hour or two, these the day. */
+  wants: [2, 3, 3, 4, 4, 5],
+  /** Parties a jeep yard or a riding yard takes out at once. */
+  aboard: 40,
 } as const
 
-/** The letters: guests in beds a month, within `months` of the day it is opened. [07 rule 9, dates from the last letter] */
+/** The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] */
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
-export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly months: number; readonly paysM: number }[] = [
-  { id: 'council', ask: 40, months: 5, paysM: 14 },
-  { id: 'tourism', ask: 100, months: 12, paysM: 18 },
-  { id: 'investors', ask: 180, months: 16, paysM: 22 },
-  { id: 'airline', ask: 270, months: 20, paysM: 30 },
+export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
+  { id: 'council', ask: 40, days: 3, paysM: 14 },
+  { id: 'tourism', ask: 100, days: 7, paysM: 18 },
+  { id: 'investors', ask: 180, days: 9, paysM: 22 },
+  { id: 'airline', ask: 270, days: 11, paysM: 30 },
 ]
-/** A letter's date missed: more months once, and less money when it is met. [zoo] */
-export const LATE = { months: 3, share: 0.6 } as const
+/** A letter's date missed: more days once, and less money when it is met. [zoo] */
+export const LATE = { days: 2, share: 0.6 } as const
 
 /** What the people who run each heart ask for, one thing at a time, each a thing to place (wishes.ts). $M when it is done. */
 export type WishId =
@@ -347,3 +360,36 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
   ],
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150 } as const
+
+/**
+ * Small escapes on the island (R273): when one comes and from where. How it goes is the control screen's
+ * (data/control.ts); how long none can come after one is the zoo's (RUN_ESCAPE.restSeconds).
+ */
+export const ISLE_ESCAPE = {
+  /** Seconds of play on the island before the first. */
+  firstSeconds: 210,
+  /** The pens' chances of a day over the whole island that make the THREAT needle full. The zoo's is 0.25, on one site. */
+  fullThreat: 0.4,
+  /** Seconds the nearest team drives for each road between its station and an area that has none, before it is at the halt. */
+  roadSeconds: 24,
+} as const
+
+/**
+ * The big one (R274). It comes once the island is what it was going to be: so many areas built, animals that hunt among
+ * them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
+ * safety (the old cut's form, 07 rule 17: three parts of the Ice Age and one more for each 2.5 of the median rating).
+ */
+export const BIG_ONE = {
+  areas: 3,
+  /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
+  built: 4,
+  hunters: 2,
+  wait: 2,
+  safety: 2.5,
+  most: 4,
+  /** The hour it comes at, drawn between these: the guests are on their way to bed. */
+  hour: [18.3, 19.4],
+} as const
+
+/** The morning after it: guests who are still there, the letter's days given back, and what people say, for so many days. */
+export const MORNING = { guests: 0.25, days: 3, talk: -0.35, talkDays: 3 } as const

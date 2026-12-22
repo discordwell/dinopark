@@ -1,0 +1,101 @@
+/**
+ * The island's guests on their feet (R272): each area runs as the zoo ran (src/core/running): its guests set out in the
+ * morning from the nearest beds, or from the road, walk the paths to what they came for, stand at its rail or go off in a
+ * jeep or a saddle, pay for it there, look at what else is near while their legs last, and are in bed by dark. What an
+ * area offers them is worked out here from its reading; how they walk is the zoo's own code (running/guests.ts).
+ */
+import { HEART, ISLE_DAY, type PieceKind } from '../data/areas.ts'
+import { RUN_CLOCK, RUN_GUESTS } from '../data/running.ts'
+import { H, N, W, doorOf, isPath, penEnds } from '../frontback/park.ts'
+import { stepsFrom } from '../frontback/ways.ts'
+import { createRng } from '../rng.ts'
+import { ofDay } from '../running/clock.ts'
+import { enters } from '../running/guests.ts'
+import type { Sight } from '../running/sights.ts'
+import { emptyDay, pay, type Offers, type Run } from '../running/state.ts'
+import type { AreaReading } from './reading.ts'
+import { resortDoor } from './site.ts'
+import type { Area, Isle } from './state.ts'
+
+/** The id the riding loop goes by among what guests come for: above any the player's things take, below a heart's pieces. */
+export const LOOP_ID = 8000
+
+/** Where guests set out from: the halt on the road, and the door of each resort a path reaches. */
+export const homesOf = (area: Area): number[] => [
+  doorOf(area.site.buildings.find((b) => b.kind === 'visitorCenter')!),
+  ...area.resorts.map(resortDoor).filter((d) => d >= 0 && isPath(area.site.kind[d]!)),
+]
+/** For every cell of path, the steps to the nearest of them and which door that is; -1 off the path. */
+export function setsOut(area: Area): { readonly steps: Int16Array; readonly door: Int16Array } {
+  const steps = new Int16Array(N).fill(-1), door = new Int16Array(N).fill(-1)
+  for (const d of homesOf(area)) {
+    const s = stepsFrom(area.site, [d], isPath)
+    for (let c = 0; c < N; c++) if (s[c]! >= 0 && (steps[c]! < 0 || s[c]! < steps[c]!)) { steps[c] = s[c]!; door[c] = d }
+  }
+  return { steps, door }
+}
+
+/** The path cell guests board at beside a yard of the heart's (the jeeps', the riders'): the nearest to the way in; -1 with none. */
+export function boardAt(area: Area, what: PieceKind, steps: Int16Array): number {
+  let best = -1
+  for (const p of HEART[area.id].pieces) {
+    if (p.what !== what) continue
+    for (let y = Math.max(0, p.y - 1); y <= Math.min(H - 1, p.y + p.d); y++) for (let x = Math.max(0, p.x - 1); x <= Math.min(W - 1, p.x + p.w); x++) {
+      const c = y * W + x
+      if (isPath(area.site.kind[c]!) && steps[c]! >= 0 && (best < 0 || steps[c]! < steps[best]!)) best = c
+    }
+  }
+  return best
+}
+
+/** What an area offers its guests, as the zoo's walkers read it. */
+export function offersOf(a: AreaReading): Offers {
+  const { site } = a.area
+  const sights: Sight[] = a.site.pens.flatMap((p): Sight[] => {
+    const row = a.pens.find((q) => q.pen === p.pen.id)!
+    return p.seen && p.stars > 0 ? [{ pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: row.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], feeM: row.feeM }] : []
+  })
+  for (const r of a.ranges) {
+    if (r.wanted <= 0 || r.front < 0) continue
+    sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_DAY.aboard : RUN_GUESTS.room.plain, feeM: r.feeM, ...(r.jeeps ? { aboard: true as const } : {}) })
+  }
+  if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.ride.feeM, aboard: true })
+  return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes, costsM: a.costsM }
+}
+
+/** An area's own run: nobody about yet, its site as it stands. */
+export function areaRun(isle: Isle, area: Area, tick: number): Run {
+  return {
+    seed: createRng(isle.seed).fork(`walks:${area.id}`).int(2147483647), endsAt: null, tick, offers: null, park: area.site, flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: isle.day * 1000, owed: 0,
+    draw: new Map(), shut: new Map(isle.shut.filter((s) => s.area === area.id).map((s) => [s.pen, s.until])), keepers: [], nextKeeper: 0, today: emptyDay(isle.day + 1), past: [], passed: new Uint16Array(N),
+    escape: null, met: [], lastOut: -1, lastOver: tick, firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: null, openedOn: 1, cut: false, events: [], told: 0,
+  }
+}
+
+const hour = (tick: number): number => RUN_CLOCK.dawn + ofDay(tick) / RUN_CLOCK.hourTicks
+
+/** The share of those on the island who have left their beds by this hour. */
+export const outBy = (h: number): number => Math.min(1, Math.max(0, (h - ISLE_DAY.outFrom) / (ISLE_DAY.outTo - ISLE_DAY.outFrom)))
+
+/**
+ * The morning's guests set out, a party at a time: of the `here` who sleep on the island for this area, the share the hour
+ * gives. Each pays its room as it leaves the door it slept behind.
+ */
+export function setOut(run: Run, here: number, roomM: number): void {
+  const h = hour(run.tick)
+  if (h < ISLE_DAY.outFrom || h > ISLE_DAY.last || !run.offers?.sights.length) return
+  const due = here * outBy(h) - run.today.guests
+  if (due < 1) return
+  const rng = createRng(run.seed).fork(`party:${run.nextParty}`)
+  const sizes = RUN_GUESTS.party
+  let size: number = sizes[rng.int(sizes.length)]!
+  // The last of the morning are however many are left.
+  if (size > due) { if (outBy(h) < 1) return; size = Math.floor(due) }
+  const { sights } = run.offers
+  let left = rng.next() * sights.reduce((n, s) => n + s.guests, 0)
+  const came = sights.find((s) => (left -= s.guests) < 0) ?? sights.at(-1)!
+  const [least, most] = RUN_GUESTS.legs
+  const p = enters(run, { id: run.nextParty++, size, home: run.offers.homes[came.front]!, came: came.pen, wants: ISLE_DAY.wants[rng.int(ISLE_DAY.wants.length)]!, legs: least + rng.int(most - least + 1) })
+  p.spentM += size * roomM
+  pay(run, size * roomM, p.home)
+}

@@ -6,9 +6,12 @@
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import type { CaseKind } from '../control/state.ts'
 import type { AreaId, HeartId, LetterId, WishId } from '../data/areas.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
-import type { FbPark, Turn } from '../frontback/park.ts'
+import type { Attention, FbPark, Turn } from '../frontback/park.ts'
+import type { Talk } from '../running/state.ts'
+import type { EscapeResult } from '../control/result.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
 export interface Resort {
@@ -40,7 +43,7 @@ export interface Area {
   readonly ranges: readonly Range[]
   /** The riding loop's cells in order, from the stables' out gate to its home gate; null: none drawn. */
   readonly ride: readonly number[] | null
-  /** The month it was bought in (0: from the landing). */
+  /** The day it was bought on (0: from the landing). */
   readonly since: number
 }
 
@@ -50,41 +53,73 @@ export interface Crate {
   readonly species: SpeciesId
   readonly name: string
   readonly coat?: string
+  /** It came over from the zoo, and what the player had done with it there. */
+  readonly zoo?: true
+  readonly care?: Attention
 }
 
-export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'met' | 'late' | 'missed' }
+export interface LetterOutcome { readonly id: LetterId; readonly day: number; readonly how: 'met' | 'late' | 'missed' }
+
+/** A day gone by: who slept here that night, and the day's money. */
+export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
+
+/** What the zoo hands over at the landing: its money, its animals, and the kinds of escape met there. */
+export interface ZooLeft {
+  readonly cashM: number
+  readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
+  readonly met?: readonly CaseKind[]
+}
 
 export interface Isle {
   readonly seed: number
-  /** Days since the landing. */
+  /** Days gone by since the landing. */
   readonly day: number
   readonly cashM: number
   /** Owed to the bank (LOAN). */
   readonly loanM: number
-  /** Guests in beds now: it moves each day toward the guests who would come (CLOCK.fill). */
+  /** Guests on the island now: each plane moves it toward the guests who would come (ISLE_DAY.lands). */
   readonly guests: number
   readonly planes: number
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number
+  /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
-  /** The money of the last whole months, the newest last, for the account ($M net, by month). */
-  readonly months: readonly { readonly month: number; readonly takesM: number; readonly costsM: number }[]
-  /** Money that has moved since the month began. */
-  readonly sofar: { readonly takesM: number; readonly costsM: number }
+  /** The days gone by, the newest last, for the calendar. */
+  readonly nights: readonly Night[]
+  /** Pens shut until a tick of the island's clock, after an escape led home. */
+  readonly shut: readonly { readonly area: HeartId; readonly pen: number; readonly until: number }[]
+  /** What people say of the last escape, or of the night. */
+  readonly talk: Talk | null
+  /** The kinds of escape met, the zoo's before the island's, and how many were the island's; the last one's pen and the tick it was over. */
+  readonly met: readonly CaseKind[]
+  readonly outs: number
+  readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
+  readonly lastOver: number
+  /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
+  readonly big: { readonly on: number; readonly came: number | null } | null
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */
 export type Happened =
-  | { readonly kind: 'month'; readonly month: number; readonly netM: number }
+  /** A day begins; night falls. */
+  | { readonly kind: 'dawn'; readonly day: number }
+  | { readonly kind: 'dusk'; readonly day: number }
+  /** A plane is down, and so many more or fewer guests are on the island for it. */
+  | { readonly kind: 'plane'; readonly n: number }
+  /** A broken pen stands again. */
+  | { readonly kind: 'mended'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'born'; readonly area: HeartId; readonly range: number; readonly n: number }
   | { readonly kind: 'starved'; readonly area: HeartId; readonly range: number; readonly n: number; readonly of: HunterKind }
   | { readonly kind: 'shot'; readonly area: HeartId; readonly range: number; readonly n: number; readonly paidM: number }
   | { readonly kind: 'moved'; readonly area: HeartId; readonly range: number; readonly to: number; readonly n: number }
   | { readonly kind: 'sold'; readonly area: HeartId; readonly range: number; readonly n: number; readonly paidM: number }
-  | { readonly kind: 'out'; readonly area: HeartId; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly steps: number; readonly billM: number }
+  /** An animal is out (the clock goes on a moment, then stands), and it is over; the big one has come. */
+  | { readonly kind: 'out'; readonly area: HeartId; readonly pens: readonly number[] }
+  | { readonly kind: 'back'; readonly area: HeartId; readonly result: EscapeResult }
+  | { readonly kind: 'big' }
   | { readonly kind: 'letter'; readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
