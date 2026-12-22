@@ -120,7 +120,8 @@ it('keeps the two front panes independent at eye height after a handoff', () => 
     const a = specimen('station.security', v)
     const parts = a.parts('staffed')
     expect(parts).toHaveLength(1)
-    expect(triangles(parts)).toBeLessThanOrEqual(855)
+    // R226: 22 more for the shields on its two ends.
+    expect(triangles(parts)).toBeLessThanOrEqual(877)
     const through = (x: number) => {
       const ray = new Raycaster(new Vector3(x,2,17.19), new Vector3(0,0,-1))
       return ray.intersectObjects(parts,false)[0]!.point.z
@@ -140,8 +141,8 @@ it('draws four lit returns and one paved pool even on the last visit, then resto
     expect(room.frustumCulled).toBe(false)
     const near = { ...room.geometry.drawRange }
     const paint = room.geometry.getAttribute('paint')
-    // R226: a station whose rack is empty (100) has no lit pool on the paving.
-    const pool = variant === 100 ? 0 : 6
+    // R226: a station whose rack is empty (100, and 148 with an armoury's shelf) has no lit pool on the paving.
+    const pool = variant === 100 || variant === 148 ? 0 : 6
     expect(paint.count - near.count).toBe(24 + pool)
     for (let i = near.count; i < paint.count; i++)
       expect(paint.getW(i)).toBe(i < near.count + pool ? tile.apron : tile.frontage)

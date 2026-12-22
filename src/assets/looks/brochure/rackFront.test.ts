@@ -20,7 +20,7 @@ import { tile } from './index.ts'
 
 /**
  * The lit room of a station drawn with `rounds` on its rack: near, whether its counter's glass warms, whether any frosted
- * pane is lit (1), whether its name is, and the sides (front 1, back -1) whose amber eaves and whose shield are lit; far, the
+ * pane is lit (1), whether its name is, and how many of its four sides have lit amber eaves and a lit shield; far, the
  * pools on the paving and its four faces' painting columns.
  */
 function litStation(rounds: number) {
@@ -43,7 +43,7 @@ function litStation(rounds: number) {
     const kind = Math.floor(paint.getW(i))
     if (kind === tile.rackGlass) warmGlass = true
     if (kind === tile.cap) name = true
-    if (kind === tile.counterSign && paint.getX(i) === 1) (paint.getY(i) > 0.8 ? shields : eaves).add(Math.sign(at.getZ(i)))
+    if (kind === tile.counterSign && paint.getX(i) === 1) (paint.getY(i) > 0.8 ? shields : eaves).add(Math.abs(at.getX(i)) > 3.4 ? Math.sign(at.getX(i)) : 2 * Math.sign(at.getZ(i)))
     // A frosted pane's light behind it (press.ts: tile.security printed left of the sheet).
     if (kind === tile.security && uv.getX(i) < 0) lit++
   }
@@ -56,6 +56,6 @@ function litStation(rounds: number) {
 }
 
 it("draws a station with an empty rack dark near and far on every side but for its shields' crosses, and one with rounds lit", () => {
-  expect(litStation(0)).toEqual({ warmGlass: false, name: false, litPanes: 0, eaves: 0, shields: 2, pools: 0, columns: [SHUT, SHUT + 1, SHUT + 1, SHUT + 1] })
-  for (const rounds of [1, 3, 4, 16]) expect(litStation(rounds)).toEqual({ warmGlass: true, name: true, litPanes: 1, eaves: 2, shields: 2, pools: 1, columns: [0, 1, 1, 1] })
+  expect(litStation(0)).toEqual({ warmGlass: false, name: false, litPanes: 0, eaves: 0, shields: 4, pools: 0, columns: [SHUT, SHUT + 1, SHUT + 1, SHUT + 1] })
+  for (const rounds of [1, 3, 4, 16]) expect(litStation(rounds)).toEqual({ warmGlass: true, name: true, litPanes: 1, eaves: 4, shields: 4, pools: 1, columns: [0, 1, 1, 1] })
 })
