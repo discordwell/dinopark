@@ -208,8 +208,9 @@ describe('the big one', () => {
     }
     const range = areaOf(isle!, 'landing')!.ranges.at(-1)!.id
     for (const kind of ['gallimimus', 'velociraptor'] as const) { const out = tryAct(isle!, { do: 'lot', area: 'landing', range, kind }); if (out.ok) isle = out.isle }
-    const r = startIsle(isle!), pack = areaOf(r.isle, 'landing')!.ranges.at(-1)!.pack!.n, pens = areaOf(r.isle, 'landing')!.site.pens.length
-    enterIsle(r, { tick: r.tick, kind: 'big' })
+    const r = startIsle({ ...isle!, big: { on: isle!.day, came: null } })
+    const pack = areaOf(r.isle, 'landing')!.ranges.at(-1)!.pack!.n, pens = areaOf(r.isle, 'landing')!.site.pens.length
+    expect(enterIsle(r, { tick: r.tick, kind: 'big' })).toBe(true)
     enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: [], fallen: [], dead: [{ home: range, count: 2 }, { home: areaOf(r.isle, 'landing')!.site.pens[0]!.id, count: 3 }] } })
     expect(areaOf(r.isle, 'landing')!.ranges.at(-1)!.pack!.n).toBe(pack - 2)
     expect(areaOf(r.isle, 'landing')!.site.pens.length).toBe(pens)
