@@ -166,7 +166,7 @@ describe('a small escape on the island', () => {
   })
 
   it('has people in it wherever the two that are out stand (between them lay a pocket of rock nobody can walk from, and the page stopped)', () => {
-    const r = landed(), area = areaOf(r.isle, 'landing')!, pens = area.site.pens.slice(0, 2).map((p) => p.id)
+    const r = landed([[8, 9, 'north'], [14, 15, 'north'], [22, 9, 'north']]), area = areaOf(r.isle, 'landing')!, pens = [area.site.pens[0]!.id, area.site.pens[2]!.id]
     const c = { kind: 'two' as const, pens, rain: false, seed: 1, road: 0 }
     const outs = startEscape(fieldOf(area), c).beasts.map((b) => b.out)
     // The middle of the two gates, shut in by rock on every side.
