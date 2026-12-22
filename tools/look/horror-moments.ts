@@ -138,7 +138,7 @@ function moments(): Moment[] {
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.2, bearing: 10, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
+    { name: 'past', state: staged(field, { ...cover, yaw: cover.yaw - 0.5 }, [{ kind: 'velociraptor', metres: 3.6, bearing: 27, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
     ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover)),
   ]
