@@ -747,7 +747,7 @@ export const ISLAND_WORDS_JUDGED: readonly string[] = `
  * and its key line ("Press M to bring up the map."), word for word; the margin's "about here" and "facing about so"; his
  * two radio lines; who says a said line ("Radio:", "You:"); the names the paper prints and the places carry
  * ("Airfield", "Town gate", and from the lockdown "Sensor", R202: the character's own word); the coordinating session's DRAFT of the character's lockdown line (R197, not his words); the
- * morning's card ("You got out through the town's gate."); R233's one line under `&prowl=1` ("Press C to crouch."). tools/words.test.ts reads it with WORDS_JUDGED.
+ * morning's card ("You got out through the town's gate."). tools/words.test.ts reads it with WORDS_JUDGED.
  */
 export const MAP_NIGHT_WORDS_JUDGED: readonly string[] = `
   built this remember how find around don't ever look map bit bearings press about facing
@@ -756,7 +756,6 @@ export const MAP_NIGHT_WORDS_JUDGED: readonly string[] = `
   road locked insisted sensors zone
   sensor
   got through
-  crouch
 `.split(/\s+/).filter((w) => w.length > 0)
 
 /**

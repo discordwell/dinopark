@@ -613,8 +613,6 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2 }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
-  /** R233 (PROWL_LESSON): the tick you were first told of crouching, or first crouched untold; and whether you have been down since. */
-  readonly crouchTold?: { readonly at: Tick; readonly done: boolean }
 }
 
 /**

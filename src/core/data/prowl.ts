@@ -97,12 +97,6 @@ export const PROWLERS = {
 }
 
 /**
- * R233: crouching is told once, when it first matters: a prowling animal stands in your view within `metres` and you have
- * never been down. The line stays `seconds`, or until you crouch. Undo: `line` null.
- */
-export const PROWL_LESSON = { line: 'Press C to crouch.' as string | null, metres: 34, seconds: 9 }
-
-/**
  * R232: how each thing a prowling pair does is drawn: the clip, and the seconds after which a standing one begins its clip
  * again (its head comes up once in `listen`). How far off its body still reads is NIGHT_BODY's and FAR_SHAPES' (look.ts).
  */

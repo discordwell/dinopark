@@ -522,8 +522,6 @@ export interface FirstPersonView {
    * 'comes'. It is drawn as the rules have it, its body and head where they face, never turned to you by the view.
    */
   readonly prowls?: { readonly [key: string]: Does | 'comes' }
-  /** R233 (PROWL_LESSON): the one line about crouching, while it shows, low in the middle as the first hurt's. Absent: not showing. */
-  readonly crouchLine?: string
   /**
    * Look round nineteen (05 rule 3; the owner, 2026-12-19: "yes you can take a hit yourself."): you are hurt, and the
    * next hit that lands brings a man's scene or ends the night; `seconds` since the hit that hurt you. The HUD rims the
