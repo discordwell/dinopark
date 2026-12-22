@@ -39,7 +39,8 @@ const riverHouse: Plan = {
     dress('shards', 6.4, 1.2), dress('shards', 1.2, 9.2), dress('shards', 20.8, 27), dress('shards', 15.6, 38.8), dress('shards', 11, 21.4),
     dress('leaves', 6.6, 12), dress('leaves', 15.4, 6), dress('leaves', 11, 16.4), dress('drip', 9, 27.6), dress('drip', 14.6, 33), dress('cables', 11, 22, 0, 4.6), dress('paper', 17, 3),
   ],
-  lamps: [tube(11, 2.2, 3.2), tube(11, 28, 3.6), tube(3, 22, 3.2, false), tube(19.6, 38, 3.2, false), bulb(11, 41, 3.1), bulb(0.5, 1.2, 3.1, false)],
+  // One lamp over the way in, outside: from the post the house is a shape on the sky, and this is its door.
+  lamps: [bulb(11, -0.7, 2.75), tube(11, 2.2, 3.2), tube(11, 28, 3.6), tube(3, 22, 3.2, false), tube(19.6, 38, 3.2, false), bulb(11, 41, 3.1), bulb(0.5, 1.2, 3.1, false)],
 }
 
 /** The food court: a kitchen, a hall open on three sides, and the terrace over both. */
