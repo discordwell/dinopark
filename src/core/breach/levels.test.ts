@@ -16,6 +16,7 @@ import { builtNav, fitsAt, wayBetween, worldOf } from '../../level/built.ts'
 import { eyesMeet, lapSeconds, roundOf, roundSpot } from './rounds.ts'
 import { withLevels } from './levels.ts'
 import { withWay } from './mapNight.ts'
+import { breachScenery } from '../view/firstPersonView.ts'
 
 let laid: BreachAct
 beforeAll(() => {
@@ -54,6 +55,13 @@ function walkTo(act: BreachAct, x: number, z: number, feet = 0, crouch = false):
   }
   return { act: now, ended: false }
 }
+
+describe('what is drawn', () => {
+  it('every house that stops you stands in the picture', () => {
+    const drawn = breachScenery(laid.level, laid.park, laid.risk).entities.filter((e) => e.asset === 'built.house').map((e) => e.key)
+    expect(drawn.sort()).toEqual(laid.level.levels!.houses.map((h) => `built:${h.key}`).sort())
+  })
+})
 
 describe('floors', () => {
   it('a person climbs the guests\' stairs to the terrace, crosses the overwalk and comes down by its far stair', () => {
