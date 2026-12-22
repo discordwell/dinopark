@@ -48,7 +48,6 @@ import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
-import type { HeldPaper } from '../paper/held.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
@@ -216,7 +215,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // home/paper-map (R240): the printed map in the hands, where the level has one (`&paper=2`): loaded only then, and until it
   // is printed the night holds today's.
-  let paper: HeldPaper | null = null
+  let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false
   if (scenery.paper) {
     const survey = scenery.paper
