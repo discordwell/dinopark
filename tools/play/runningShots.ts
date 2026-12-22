@@ -56,7 +56,8 @@ await driveBuild(3000, async (page, url) => {
   }
   const to = (tick: number): Promise<number> => page.evaluate((t) => { window.__run!.skip(t - window.__run!.run().tick); return window.__run!.run().tick }, tick)
   let i = 0
-  for (const m of marks) {
+  const goes = game.entries.find((e) => e.kind === 'move')?.tick ?? Infinity
+  for (const m of marks.filter((m) => m.tick < goes)) {
     while (i < game.entries.length && game.entries[i]!.tick <= m.tick) {
       const e = game.entries[i++]!
       await to(e.tick)
