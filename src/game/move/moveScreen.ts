@@ -218,7 +218,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
       ${bar}
       <div class="side"><div class="cashbox"><div class="cash">${money(p.cashM)}</div>${earned ? `<span class="earned${earned.m < 0 ? ' lost' : ''}" style="--for:${FB_VIEW.moveEarnedSeconds}s;animation-delay:-${(FB_VIEW.moveEarnedSeconds - earned.left).toFixed(2)}s">${esc(T.monthEarned(earned.m))}</span>` : ''}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
-        ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(p.cashM).priceM, landingOf(p.cashM).leftM))}</div>` : ''}
+        ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(p.cashM).councilM, landingOf(p.cashM).startM))}</div>` : ''}
         ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}<span class="monthfill" style="animation-duration:${MOVE_CLOCK.secondsAMonth}s;animation-delay:-${inMonth.toFixed(2)}s"></span></button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
     // The beat before a card that follows a chat line: the lease is stamped while it lasts, and a plane's shadow crosses.
     const beat = front.beatS > 0 ? front.beatS : 0
@@ -233,7 +233,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
           ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endMoved(p.over.animals, p.over.month))}</p>
           <div class="who">${state.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>
-          <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.priceM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.leftM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
+          <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.councilM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.startM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
     const penCard = penSaid ? `<div class="pensaid" data-pen="${penSaid.pen}">${esc(penSaid.text)}</div>` : ''

@@ -44,8 +44,8 @@ export const MOVE_WORDS = {
   lobby: 'Lobbyists',
   lobbyPaid: 'Lobbyists paid',
   move: 'Move to the island',
-  // Round twenty-three (stranger Z): the landing's price was first seen after the click; it stands under the button.
-  moveDoes: (priceM: number, leftM: number): string => `The landing costs $${priceM.toFixed(1)}M, leaving $${leftM.toFixed(1)}M.`,
+  // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.
+  moveDoes: (councilM: number, startM: number): string => `The island council adds $${councilM.toFixed(1)}M: $${startM.toFixed(1)}M to start with.`,
   assistant: 'Your assistant',
   monthsLeft: (n: number): string => `${n} ${n === 1 ? 'month' : 'months'} left`,
   endForced: 'The clock ran out, and the park moved.',
@@ -54,14 +54,14 @@ export const MOVE_WORDS = {
   endMoved: (animals: number, month: number): string => `Moved in month ${month + 1} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
   /**
    * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
-   * 960 px): what the zoo carried, the landing taken off it, and what the island starts with. The builder's words.
+   * 960 px): what the zoo carried, what the island council adds, and what the island starts with. The builder's words.
    */
   sum: {
     carried: (cashM: number): string => `$${cashM.toFixed(1)}M`,
     carriedIs: 'carried from the zoo',
-    landing: (priceM: number): string => `− $${priceM.toFixed(1)}M`,
-    landingIs: 'the landing: the first land, the airstrip, the control room and a resort',
-    left: (leftM: number): string => `= $${leftM.toFixed(1)}M`,
+    landing: (councilM: number): string => `+ $${councilM.toFixed(1)}M`,
+    landingIs: 'from the island council, with its first letter',
+    left: (startM: number): string => `= $${startM.toFixed(1)}M`,
     leftIs: 'to start the island with',
   },
   toIsland: 'To the island',

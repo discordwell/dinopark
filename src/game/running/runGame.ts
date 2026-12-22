@@ -617,7 +617,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: threatView(run, quiet)?.needle ?? null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : speed,
-      closing, offer: closing ? offerView(run) : null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(cashOf(run)).priceM, landingOf(cashOf(run)).leftM) : null, stampedNow: stamped,
+      closing, offer: closing ? offerView(run) : null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : null, stampedNow: stamped,
     }, seconds)
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)

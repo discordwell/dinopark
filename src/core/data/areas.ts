@@ -293,8 +293,12 @@ export const HOLD = {
  */
 export const LOAN = { stepM: 10, mostM: [20, 40, 60, 80, 100] as const, dayShare: 0.035 } as const
 
-/** What the landing takes from the zoo's money, and the crate's opening. [07: $35M] */
-export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const
+/**
+ * What the island council sends with its letter, as every party's letter brought money in the zoo, and the crate's opening.
+ * The runway, the hotel and the command center are the council's own and stand there. The running zoo's builders come over
+ * with $2M to $20M and nine to sixteen animals (tools/areas/zoos.ts); a landing at $35M left most of them nothing.
+ */
+export const MOVE_IN = { councilM: 24, crateM: 1 } as const
 
 /**
  * The island's day (R272). The clock is the zoo's (data/running.ts RUN_CLOCK: its hours, its three speeds, its night of ten

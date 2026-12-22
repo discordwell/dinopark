@@ -63,10 +63,10 @@ export type AreaOutcome =
 
 const no = (refusal: AreaRefusal): AreaOutcome => ({ ok: false, refusal })
 
-/** What is left of the zoo's money once the landing is paid. */
-export const landedM = (cashM: number): number => Math.max(MOVE_IN.leastM, cashM - MOVE_IN.landingM)
+/** The money the island starts with: the zoo's, and what the council's letter brings. */
+export const landedM = (cashM: number): number => Math.max(0, cashM) + MOVE_IN.councilM
 
-/** The landing: the island as the player finds it, its price paid, the zoo's animals in crates by the plane. */
+/** The landing: the island as the player finds it, the zoo's animals in crates by the plane. */
 export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,

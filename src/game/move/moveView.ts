@@ -145,11 +145,10 @@ function monthEarned(s: MoveState): number | null {
 }
 
 /**
- * What the landing takes from the zoo's money (the runway, the hotel, the command center), and what is left, the cash the
- * island opens with (round twenty-two: the last card said $101.8M and the island opened at $66.8M with nothing said). A
- * poor zoo is let off what it has not (core/areas/acts.ts landedM).
+ * What the island council adds to the zoo's money, and the cash the island opens with (round twenty-two: the last card said
+ * $101.8M and the island opened at $66.8M with nothing said).
  */
-export function landingOf(cashM: number): { readonly priceM: number; readonly leftM: number } {
-  const leftM = landedM(cashM)
-  return { priceM: cashM - leftM, leftM }
+export function landingOf(cashM: number): { readonly councilM: number; readonly startM: number } {
+  const startM = landedM(cashM)
+  return { councilM: startM - cashM, startM }
 }

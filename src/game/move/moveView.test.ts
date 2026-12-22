@@ -85,8 +85,8 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(movePanel(s).over).toMatchObject({ forced: false, month })
     // Stranger Z: the card said "Moved in month 5" under a calendar whose lit leaf was 6 (the calendar counts from 1).
     expect(MOVE_WORDS.endMoved(7, month)).toContain(`month ${month + 1} `)
-    // Stranger Z: the landing's price stands under the move's button, in the last card's own numbers.
-    expect(MOVE_WORDS.moveDoes(35, 66.8)).toBe('The landing costs $35.0M, leaving $66.8M.')
+    // Stranger Z: what the click does to the money stands under the move's button, in the last card's own numbers.
+    expect(MOVE_WORDS.moveDoes(24, 66.8)).toBe('The island council adds $24.0M: $66.8M to start with.')
     // R168: the resorts line begins as he began it (stranger Z read the lower-case start as a bug).
     expect(MOVE_LINES.resorts.text.startsWith('See... now that you have')).toBe(true)
   })
@@ -214,16 +214,16 @@ describe('the move on the test page (R148 step 4, R150)', () => {
   })
 
   // Round twenty-two: the last card said "Moved in month 7 with $101.8M" and the island opened at $66.8M, nothing said.
-  it('says on the last card what the landing costs and what is left, the cash the island opens with', () => {
+  it('says on the last card what the island council adds, and the cash the island opens with', () => {
     for (const seed of [1, 4, 7]) {
       let s = moveStart(zooLeft(parkAtRound(seed, 'follower', MOVE_ROUND)))
       while (!s.moved) s = step(s, { type: 'month' }).state
-      const { priceM, leftM } = landingOf(s.moved.cashM)
-      expect(priceM).toBeGreaterThan(0)
-      expect(leftM).toBeCloseTo(landIsle(seed, carried(s.park, s.moved.cashM)).cashM, 9)
-      expect(s.moved.cashM - priceM).toBeCloseTo(leftM, 9)
-      expect(MOVE_WORDS.sum.landing(priceM)).toBe(`− $${priceM.toFixed(1)}M`)
-      expect(MOVE_WORDS.sum.left(leftM)).toBe(`= $${leftM.toFixed(1)}M`)
+      const { councilM, startM } = landingOf(s.moved.cashM)
+      expect(councilM).toBeGreaterThan(0)
+      expect(startM).toBeCloseTo(landIsle(seed, carried(s.park, s.moved.cashM)).cashM, 9)
+      expect(s.moved.cashM + councilM).toBeCloseTo(startM, 9)
+      expect(MOVE_WORDS.sum.landing(councilM)).toBe(`+ $${councilM.toFixed(1)}M`)
+      expect(MOVE_WORDS.sum.left(startM)).toBe(`= $${startM.toFixed(1)}M`)
     }
   })
 })

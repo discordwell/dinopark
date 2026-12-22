@@ -8,7 +8,7 @@ import { Group, type Object3D } from 'three'
 import { handPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HEART, HEARTS, ISLE_DAY, LETTERS, MOVE_IN, RIDE, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { HEART, HEARTS, ISLE_DAY, LETTERS, RIDE, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -1041,4 +1041,3 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
   }
 }
-export { MOVE_IN }
