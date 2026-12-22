@@ -33,7 +33,10 @@ export const AIR = {
   rest: 0.3,
 } as const
 
-export const EYESHINE = { metres: 34, spread: 60, least: 0.1, ink: new T.Color(0.62, 0.74, 0.44), big: new T.Color(0.78, 0.52, 0.26) } as const
+/** `&lit=1` lights everything evenly, to look a body over (tools/look/horror-moments.ts `--lit`); play never sets it. */
+const LIT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('lit') === '1'
+
+export const EYESHINE = { metres: 34, spread: 24, least: 0.12, ink: new T.Color(0.66, 0.7, 0.4), big: new T.Color(0.78, 0.52, 0.26) } as const
 
 /** A lamp on a failing line: whole, and every so often a sag and a catch. */
 const sag = (now: number, seed: number): number => {
@@ -58,7 +61,10 @@ export function warmTheOne(): void {
 }
 
 export function airAt({ interior, seconds, flash, view }: HorrorFrame): { readonly light: LightControls; lamps(lights: readonly Light[], eye: { x: number; y: number; z: number }): readonly Light[] } {
-  const A = interior ? AIR.inside : AIR.outside
+  // From the claw to the door shut, all of it is the one failing place, the doorway too.
+  const beat = view.opening?.beat
+  const inside_ = interior || beat === 'door'
+  const A = inside_ ? AIR.inside : AIR.outside
   const light: LightControls = {
     ...A,
     interior: false,
@@ -66,11 +72,12 @@ export function airAt({ interior, seconds, flash, view }: HorrorFrame): { readon
     eye: { ...A.eye, power: A.eye.power + 2 * flash, spread: A.eye.spread + (1.6 - A.eye.spread) * flash, by: A.eye.by + 34 * flash },
     fog: { ...A.fog, near: A.fog.near + 12 * flash },
   }
+  if (LIT) Object.assign(light, { ambient: 0.75, lambert: 0.5, fog: { near: 90, far: 100 } })
   return {
     light,
     lamps(lights, eye) {
       const gap = (l: Light) => Math.hypot(l[0] - eye.x, l[2] - eye.z)
-      if (interior) return lights.flatMap((l): Light[] => inside(l, eye, seconds))
+      if (inside_) return lights.flatMap((l): Light[] => inside(l, eye, seconds))
       // The banners' own torches are out: a banner is wet cloth till your light finds it.
       lights = lights.filter((l) => !(l[5] === 'torch' && l[4] === undefined))
       const white = lights.filter((l) => l[3] > 0)
@@ -101,8 +108,8 @@ function inside(l: Light, eye: { x: number; z: number }, seconds: number): Light
   const [x, y, z, power, kind] = l
   if (power <= 0) return [l]
   const gap = Math.hypot(x - eye.x, z - eye.z)
-  if (gap > 11) return [[x, y, z, power * 1.2, kind], [x, y, z, power, kind, 'sodium']] as Light[]
-  return [[x, y, z, power * (gap > 8 ? 0.16 * sag(seconds * 3, 0.4) : 0.05), kind, l[5]] as Light]
+  if (gap > 10) return [[x, y, z, power * 1.2, kind], [x, y, z, power, kind, 'sodium']] as Light[]
+  return [[x, y, z, power * (gap > 6 ? 0.3 * sag(seconds * 3, 0.4) : 0.05), kind, l[5]] as Light]
 }
 
 export const grade: NonNullable<HorrorLook['grade']> = {

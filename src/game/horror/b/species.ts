@@ -66,7 +66,7 @@ export const RAPTOR: Build = {
   teeth: { count: 8, length: 0.03, from: 0.12, to: 0.385 },
   eye: [0.058, 0.03, 0.085, 0.013],
   arm: { at: [0.105, -0.16, 0.6], upper: 0.19, fore: 0.19, thick: 0.045, claw: 0.075 },
-  coat: { back: [0.13, 0.118, 0.105], flank: [0.26, 0.225, 0.185], belly: [0.36, 0.32, 0.26], face: [0.42, 0.375, 0.31] },
+  coat: { back: [0.195, 0.177, 0.158], flank: [0.416, 0.360, 0.296], belly: [0.522, 0.464, 0.377], face: [0.630, 0.562, 0.465] },
   mark: {
     ink: 0x7a1d12,
     cut(c) {
@@ -140,7 +140,7 @@ export const FRILL: Build = {
   teeth: { count: 9, length: 0.052, from: 0.18, to: 0.62 },
   eye: [0.09, 0.05, 0.135, 0.019],
   arm: { at: [0.15, -0.24, 0.98], upper: 0.3, fore: 0.27, thick: 0.062, claw: 0.1 },
-  coat: { back: [0.11, 0.12, 0.11], flank: [0.2, 0.21, 0.18], belly: [0.33, 0.31, 0.25], face: [0.34, 0.33, 0.27] },
+  coat: { back: [0.165, 0.180, 0.165], flank: [0.320, 0.336, 0.288], belly: [0.478, 0.450, 0.362], face: [0.510, 0.495, 0.405] },
   mark: {
     // Two thin blades along the skull, and the frill: folded, hanging like wet cloth against the neck.
     ink: 0x6d2a14,
@@ -211,7 +211,7 @@ export const GILTJAW: Build = {
   teeth: { count: 10, length: 0.21, from: 0.34, to: 1.5 },
   eye: [0.36, 0.32, 0.5, 0.05],
   arm: { at: [0.5, -0.72, 2.2], upper: 0.42, fore: 0.36, thick: 0.12, claw: 0.14 },
-  coat: { back: [0.13, 0.105, 0.09], flank: [0.24, 0.195, 0.155], belly: [0.33, 0.28, 0.225], face: [0.3, 0.25, 0.2] },
+  coat: { back: [0.195, 0.158, 0.135], flank: [0.384, 0.312, 0.248], belly: [0.478, 0.406, 0.326], face: [0.450, 0.375, 0.300] },
   mark: {
     // The torn fins down its nape, flat with rain.
     ink: 0x6a2415,
@@ -262,6 +262,6 @@ export const PREY: Build = {
   teeth: null,
   eye: [0.055, 0.025, 0.06, 0.016],
   arm: { at: [0.13, -0.16, 0.84], upper: 0.26, fore: 0.28, thick: 0.035, claw: 0.05 },
-  coat: { back: [0.2, 0.16, 0.115], flank: [0.32, 0.27, 0.2], belly: [0.5, 0.45, 0.36], face: [0.42, 0.37, 0.29] },
+  coat: { back: [0.300, 0.240, 0.173], flank: [0.512, 0.432, 0.320], belly: [0.725, 0.652, 0.522], face: [0.630, 0.555, 0.435] },
   mark: { ink: 0x5a4a30, cut() {} },
 }

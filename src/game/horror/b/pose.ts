@@ -177,7 +177,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const going = clamp((speed - 0.12) / 0.5)
   const running = smooth((speed / Math.sqrt(k) - 3) / 3)
   const stride = k * (0.75 + 0.4 * (speed / Math.sqrt(k)))
-  const air = 0.36 + 0.28 * running
+  // A leg reaches so far and no farther: the faster it goes, the longer both feet are off the ground.
+  const air = Math.max(0.36 + 0.28 * running, 1 - (0.94 * k) / stride)
   const across = v[1]!.copy(held.velocity).setY(0)
   if (across.lengthSq() > 1e-6) across.normalize()
   for (const [i, side] of [[0, 1], [1, -1]] as const) {
@@ -214,16 +215,16 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       const other = held.feet[1 - i]!
       const reach = going > 0.05 ? Math.max(0.12 * k, stride * (1 - air) * 0.5) : 0.17 * k
       const twisted = Math.abs(wrap(yaw - ft.yaw)) > 0.55
-      if ((off > reach || twisted) && (!other.swinging || other.t > 1 - 0.8 * running)) {
+      if ((off > reach || twisted) && (!other.swinging || other.t >= Math.min(1, 0.5 / air))) {
         ft.swinging = true
         ft.t = 0
         ft.from.copy(ft.at)
         ft.to.copy(rest)
         ft.fromYaw = ft.yaw
         ft.toYaw = yaw
-        ft.seconds = going > 0.05 ? clamp((air * stride) / Math.max(speed, 0.6), 0.13, 0.5) : 0.34
+        ft.seconds = going > 0.05 ? clamp((air * stride) / Math.max(speed, 0.6), 0.12, 0.5) : 0.34
       }
-      if (off > stride * 1.4 + 0.5 * k) ft.at.copy(rest)
+      if (off > 1.5 * k) ft.at.copy(rest)
     }
   }
   held.drop *= Math.exp(-dt * 9)

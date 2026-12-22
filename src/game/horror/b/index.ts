@@ -14,6 +14,7 @@ import { createEyes, type EyePair } from './eyes.ts'
 import { hide, type HideUniforms } from './hide.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { createRain } from './rain.ts'
+import { createShade } from './shade.ts'
 import { FRILL, GILTJAW, PREY, RAPTOR } from './species.ts'
 import { AIR, EYESHINE, airAt, grade, warmTheOne } from './air.ts'
 
@@ -45,7 +46,8 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
   const rain = createRain()
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
-  world.add(eyes.object, rain.object, blood.object)
+  const shade = createShade()
+  world.add(eyes.object, rain.object, blood.object, shade.object)
 
   const cut = new Map<string, Body>()
   const drawn = new WeakMap<AssetInstance, Drawn>()
@@ -163,6 +165,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
       struck = new Set(v.struck ?? [])
       for (const key of met) if (!struck.has(key)) met.delete(key)
       pairs = []
+      shade.clear()
       for (const d of all) d.mesh.visible = false
       camera.getWorldDirection(ahead)
     },
@@ -187,6 +190,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
       d.mesh.matrixWorld.copy(frame.matrixWorld)
       const metres = r.position.distanceTo(camera.position)
       d.mesh.visible = metres < SEEN + 2 * build.hip
+      if (d.mesh.visible) shade.under(frame.position, h.heading, build.hip * r.scale.y)
       const marks = wounds.get(e.key)
       for (let i = 0; i < 3; i++) {
         const w = d.own.wounds.value[i]!
@@ -224,6 +228,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
       eyes.dispose()
       rain.dispose()
       blood.dispose()
+      shade.dispose()
       stainHide.material.dispose()
       for (const d of all) {
         d.material.dispose()
@@ -287,7 +292,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
     const spread = Math.exp(-(1 - beam) * EYESHINE.spread)
     const light = EYESHINE.least + (1 - EYESHINE.least) * spread
     const far = 1 - 0.72 * Math.min(1, Math.max(0, (metres - 8) / (EYESHINE.metres - 8)))
-    pairs.push({ left, right, light: light * far * Math.min(1, (facing - 0.35) / 0.3), ink: build === GILTJAW ? EYESHINE.big : EYESHINE.ink, size: build.eye[3] * 2.2 })
+    pairs.push({ left, right, light: light * far * Math.min(1, (facing - 0.35) / 0.3), ink: build === GILTJAW ? EYESHINE.big : EYESHINE.ink, size: build.eye[3] * 1.6 })
   }
   return look
 }
