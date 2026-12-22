@@ -80,8 +80,9 @@ Measured, `tools/areas/table.ts 1-10 60`, medians over ten seeds with the least 
 | Letters met of 4 | 2 | 3 |
 
 It buys the cliffs in month 11 (median) and the open range in month 45, so the range now fills the end of the hour. The
-two other players change little: the hasty one buys the cliffs in month 31, or on one seed never, and the zookeeper in month 52, or on three seeds never. At $48M
-and more the cliffs came after month 45 and changed nothing in the middle.
+two other players change little: the hasty one buys the cliffs in month 31, or on one seed never, and the zookeeper in
+month 52, or on three seeds never. At $46M and more (measured before the last tuning) the sensible player came to the
+cliffs after month 45, and nothing in the middle of his hour changed.
 
 ### Played by hand
 
@@ -107,9 +108,6 @@ hatch one understands and nests to land on, its bird has a white band that shows
 its deck has the bird on its awning. The session's basalt columns were bolder and its deck more open; its gorge was a grey
 trough beside the other's. Kept from the session: the net, whose strands the design model had drawn so thin that at the
 usual height there was a rope and no net.
-
-**What it costs** (measured, `tools/areas/shots.ts`, software renderer): the cliffs in view with ten or more pteranodons,
-see the table in section 7.
 
 ## 6. The cliffs at night
 
