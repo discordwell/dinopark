@@ -19,6 +19,32 @@ function count(root: Object3D) {
   return [faces, calls, worldLights(root).length] as const
 }
 
+it('builds the keeper way and all-clear within their art budgets', () => {
+  for (const [name, variant, maxFaces, maxCalls] of [
+    ['zone.tunnel', 200, 500, 1],
+    ['zone.tunnel', 201, 500, 1],
+    ['zone.tunnel', 202, 500, 1],
+    ['zone.tunnel', 203, 500, 1],
+    ['zone.lamp', 0, 120, 1],
+    ['zone.shaft', 0, 900, 1],
+    ['zone.clear', 0, 2200, 6],
+  ] as const) {
+    const a = make(name, variant)
+    const cost = count(a.root)
+    expect(cost[0]).toBeLessThanOrEqual(maxFaces)
+    expect(cost[1]).toBeLessThanOrEqual(maxCalls)
+    if (name === 'zone.clear') {
+      a.setPose('on', 0)
+      expect(worldLights(a.root).length).toBe(1)
+      a.setPose('hold', 0.5)
+      expect(worldLights(a.root).length).toBe(1)
+      a.setPose('dead', 0)
+      expect(worldLights(a.root).length).toBe(0)
+    }
+    a.dispose()
+  }
+})
+
 it('keeps the crossing and the exterior within separate budgets', () => {
   const scene = [
     ['zone.floor', 1],
@@ -43,6 +69,7 @@ it('keeps the crossing and the exterior within separate budgets', () => {
     const a = make(name, name === 'fp.hands' ? 8 : 0)
     if (name === 'gate.wicket') a.setPose('bent', 0)
     const cost = count(a.root)
+    if (name === 'zone.hatch') expect(cost[0]).toBeLessThanOrEqual(1600)
     if (name === 'gate.wicket') {
       a.setPose('closed', 0)
       expect(count(a.root)).toEqual(cost)
@@ -60,13 +87,13 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   if (process.env.LOOK_COSTS) console.log('crossing, pen and held', totals)
   for (let v = 1; v <= 4; v++) {
     const port = make('zone.hatch', v)
-    expect(count(port.root)).toEqual([[1779, 1781, 1788, 1760][v - 1], 3, 1])
+    expect(count(port.root)).toEqual([[1585, 1587, 1594, 1566][v - 1], 3, 1])
     if (process.env.LOOK_COSTS) console.log('glass', v, count(port.root))
     port.dispose()
   }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2299, 6, 1],
+    [2109, 6, 1],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>
