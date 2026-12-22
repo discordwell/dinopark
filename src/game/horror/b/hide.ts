@@ -19,6 +19,8 @@ export interface HideUniforms {
   readonly markInk: { value: T.Color }
   /** 1 as it stands; a body gone past the fog fades out with it. */
   readonly seen: { value: number }
+  /** 1 on an animal the player painted by day: its mark's ink is that paint. */
+  readonly dyed: { value: number }
 }
 
 /** `painted`: a day mesh worn at night (`paint`, rgb and tile), in place of a body with `flesh`. */
@@ -27,6 +29,7 @@ export function hide(markInk: number, painted = false): { material: T.ShaderMate
     wounds: { value: [new T.Vector4(0, 0, 0, 0), new T.Vector4(0, 0, 0, 0), new T.Vector4(0, 0, 0, 0)] },
     markInk: { value: new T.Color().setHex(markInk, T.LinearSRGBColorSpace) },
     seen: { value: 1 },
+    dyed: { value: 0 },
   }
   const material = new T.ShaderMaterial({
     side: painted ? T.DoubleSide : T.FrontSide,
@@ -42,6 +45,7 @@ export function hide(markInk: number, painted = false): { material: T.ShaderMate
       attribute float mark;
       #endif
       uniform vec2 viewport;
+      uniform float dyed;
       varying vec4 vFlesh;
       varying float vMark;
       varying vec3 vWorld, vNorm, vBind;
@@ -50,8 +54,9 @@ export function hide(markInk: number, painted = false): { material: T.ShaderMate
         #ifdef PAINTED
           // The day's coat, taken down to what a wet hide keeps of it at night.
           float grey=dot(paint.rgb,vec3(.3,.55,.15));
-          vFlesh=vec4(mix(vec3(grey),paint.rgb,.34)*vec3(.40,.37,.33)+.012,1.);
-          vMark=0.;
+          vFlesh=vec4(mix(vec3(grey),paint.rgb,.34)*vec3(.50,.46,.40)+.015,1.);
+          // One painted by hand keeps its colour where the pattern was light.
+          vMark=dyed*smoothstep(.25,.7,grey)*.75;
         #else
           vFlesh=flesh; vMark=mark;
         #endif

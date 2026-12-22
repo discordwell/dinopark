@@ -3,7 +3,7 @@
  * every frame; light falls in one place at a time and shows a wet back, a held head, the end of a tail going out of it.
  */
 import * as T from 'three'
-import { animalGaze, type Light } from '../../../assets/looks/brochure/index.ts'
+import { animalGaze, coatInk, type Coat, type Light } from '../../../assets/looks/brochure/index.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../../contract/view.ts'
 import { EYES } from '../../../core/data/look.ts'
@@ -27,8 +27,8 @@ const BUILDS: Readonly<Record<string, Build>> = {
 /** Past the fog nothing of a body is drawn (the light's own `far`). */
 const SEEN = AIR.outside.fog.far + 3
 
-/** Where the raptor waits on the control room's desk: over the desk's middle, metres up, and back from it. */
-const PERCH = { height: 0.92, back: 0.2 } as const
+/** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
+const PERCH = { height: 0.92, near: 0.1, along: -0.35, turn: 1.15 } as const
 
 interface Drawn {
   readonly body: Body
@@ -53,7 +53,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
   const drawn = new WeakMap<AssetInstance, Drawn>()
   const all: Drawn[] = []
   const held = new Map<string, Held>()
-  const worn = new Map<T.Side | string, { material: T.ShaderMaterial; own: HideUniforms }>()
+  const worn = new Map<string, { material: T.ShaderMaterial; own: HideUniforms }>()
   const wounds = new Map<string, T.Vector4[]>()
   let pairs: EyePair[] = []
   let view: FirstPersonView | null = null
@@ -126,9 +126,20 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
     return { hip: asset === 'animal.apex' ? local(trunk, 0, 3.26, 0) : local(trunk, 0, 0, 0), trunk: turn(trunk), eyes: mid, skull: turn(skull), gape: jaw?.rotation.x ?? 0, feet: [feet[0]!, feet[1]!] }
   }
 
-  const wearNight = (instance: AssetInstance): void => {
-    let w = worn.get('day')
-    if (!w) worn.set('day', (w = hide(0, true)))
+  /** The coat the player gave it by day, as a lamp shows it at night; none, its kind's own mark. */
+  const dye = (key: string): number | null => {
+    const name = view?.coats?.[key]
+    return name !== undefined && Object.hasOwn(coatInk, name) ? parseInt(coatInk[name as Coat].slice(1), 16) : null
+  }
+  const wearNight = (e: EntityView, instance: AssetInstance): void => {
+    const ink = dye(e.key)
+    const name = String(ink)
+    let w = worn.get(name)
+    if (!w) {
+      worn.set(name, (w = hide(ink ?? 0, true)))
+      w.own.markInk.value.multiplyScalar(0.6)
+      w.own.dyed.value = ink === null ? 0 : 1
+    }
     instance.root.traverse((o) => {
       const mesh = o as T.Mesh
       if (mesh.isMesh && mesh.geometry.getAttribute('paint')) mesh.material = w!.material
@@ -172,7 +183,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
     animal(e, instance) {
       const r = instance.root
       const build = BUILDS[e.asset]
-      if (!build) return void wearNight(instance)
+      if (!build) return void wearNight(e, instance)
       const d = bodyOf(instance, e.asset)
       let h = held.get(e.key)
       if (!h) held.set(e.key, (h = heldFor(e.key)))
@@ -188,6 +199,9 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
       pose(d.body, d.bones, h, e, puppet, frame, camera.position, looks, now)
       d.mesh.matrix.copy(frame.matrixWorld)
       d.mesh.matrixWorld.copy(frame.matrixWorld)
+      const ink = dye(e.key)
+      if (ink === null) d.own.markInk.value.setHex(build.mark.ink, T.LinearSRGBColorSpace)
+      else d.own.markInk.value.setHex(ink, T.LinearSRGBColorSpace).multiplyScalar(0.62)
       const metres = r.position.distanceTo(camera.position)
       d.mesh.visible = metres < SEEN + 2 * build.hip
       if (d.mesh.visible) shade.under(frame.position, h.heading, build.hip * r.scale.y)
@@ -265,9 +279,10 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
       const waits = view?.opening?.beat === 'dome' && e.clip !== 'run'
       h.perch = Math.min(1, Math.max(0, h.perch + (waits ? (h.last < 0 ? 1 : dt / 0.2) : -dt / 0.28)))
       const k = h.perch * h.perch * (3 - 2 * h.perch)
-      const up = p.set(desk.at.x, desk.at.y + PERCH.height, desk.at.z)
-      up.x += Math.sin(desk.facing) * PERCH.back
-      up.z += Math.cos(desk.facing) * PERCH.back
+      const [s, c] = [Math.sin(desk.facing), Math.cos(desk.facing)]
+      const up = p.set(desk.at.x + s * PERCH.near + c * PERCH.along, desk.at.y + PERCH.height, desk.at.z + c * PERCH.near - s * PERCH.along)
+      // It lies along the desk, its side to you; only its head has turned.
+      frame.rotation.y = h.heading + Math.atan2(Math.sin(desk.facing + PERCH.turn - h.heading), Math.cos(desk.facing + PERCH.turn - h.heading)) * k
       if (e.clip === 'leap') up.y = Math.max(up.y, r.position.y)
       frame.position.lerp(up, k)
     }

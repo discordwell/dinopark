@@ -48,8 +48,8 @@ const HOLDS = {
   ease: { h: 0.93, pitch: 0.02, up: -0.12, ahead: 0.06, lean: 0, gape: 0, still: 0, arm: 0, tail: 0.02 },
   walk: { h: 0.88, pitch: 0.05, up: -0.2, ahead: 0.1, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.03 },
   look: { h: 0.96, pitch: -0.05, up: 0.02, ahead: 0, lean: 0, gape: 0, still: 0.6, arm: 0, tail: 0.0 },
-  warn: { h: 0.76, pitch: 0.1, up: -0.3, ahead: -0.04, lean: -0.03, gape: 0.07, still: 1, arm: 0, tail: 0.1 },
-  coil: { h: 0.62, pitch: 0.13, up: -0.26, ahead: -0.08, lean: -0.15, gape: 0.1, still: 1, arm: 0.12, tail: 0.16 },
+  warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0.07, still: 1, arm: 0, tail: 0.1 },
+  coil: { h: 0.64, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0.1, still: 1, arm: 0.12, tail: 0.16 },
   run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.14, still: 0, arm: 0.1, tail: -0.02 },
   spring: { h: 0.9, pitch: -0.24, up: 0.02, ahead: 0.14, lean: 0.1, gape: 0.85, still: 0, arm: 1, tail: -0.2 },
   feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
@@ -152,7 +152,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   held.yaw = yaw
   const speed = held.velocity.length() / scale
 
-  const follows = e.clip !== null && FOLLOWED.test(e.clip)
+  // The kill at the door is staged joint to joint: both are held as the day's rigs hold them.
+  const follows = (e.clip !== null && FOLLOWED.test(e.clip)) || e.key === 'opening:large' || e.key === 'opening:small'
   held.follow = fresh ? Number(follows) : clamp(held.follow + (follows ? dt : -dt) / 0.16)
   const f = smooth(held.follow)
 

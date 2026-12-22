@@ -125,7 +125,7 @@ function moments(): Moment[] {
   const other = flag('--lamp')?.split(',').map(Number)
   const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
   /** Walking off ahead of you, to a place well past the frame. */
-  const off = { x: cover.x + forward(cover.yaw).x * 60, z: cover.z + forward(cover.yaw).z * 60 }
+  const off = { x: cover.x + forward(cover.yaw - 0.45).x * 60, z: cover.z + forward(cover.yaw - 0.45).z * 60 }
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
     { name: 'door', state: shut, run: 0.3 },
@@ -136,7 +136,7 @@ function moments(): Moment[] {
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.2, bearing: -14, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.5 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3, bearing: -38, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.4 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
   ]
 }
