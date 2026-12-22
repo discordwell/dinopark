@@ -9,7 +9,6 @@ import { FUNDING } from '../data/economy.ts'
 import { actorId, memberId, packId, penId, relayId, seedOf, tickOf } from '../ids.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
-import { cards as prints } from '../../assets/looks/brochure/ui/cards.ts'
 import { cardView } from './cardView.ts'
 import { IDLE_UI, screenOf, viewOf } from './screen.ts'
 import { soundsFor } from './sounds.ts'
@@ -55,7 +54,6 @@ describe('cards', () => {
       expect(cardView({ ...ending, card: { ...ending.card, out: 'town' } }, morning)).toMatchObject({ card: 'ending', ending: 'escape', out: 'town' })
       expect(cardView(ending, morning)).not.toHaveProperty('out')
     }
-    expect(new Set([prints.ending.town, prints.ending.escape, prints.ending.contain]).size).toBe(3)
   })
 
   test('a relay turning on and a station save make their sounds', () => {

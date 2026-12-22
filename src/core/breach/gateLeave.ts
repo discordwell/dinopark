@@ -69,7 +69,8 @@ const turned = (from: number, to: number, k: number): number => wrapAngle(from +
 export function leavingPose(way: Pick<WayLevel, 'town'>, l: GateLeave, t: number, struck = false): { readonly at: Vec2; readonly yaw: number; readonly pitch: number } {
   const { walk, look } = GATE_LEAVE
   const start = gateFrame(way, l.from.at)
-  const k = 1 - (1 - share(t, 0, walk.seconds)) ** walk.ease
+  const gone = share(t, 0, walk.seconds)
+  const k = gone + walk.ease * gone * (1 - gone)
   const { hit } = GATE_LEAVE
   const started = struck ? hit.recoil * smooth(share(t, hit.at, hit.at + 0.2)) : 0
   const at = fromGateFrame(way, start.across * (1 - k), start.out + (-walk.out - start.out) * k - started)
@@ -85,7 +86,10 @@ export function leavingPose(way: Pick<WayLevel, 'town'>, l: GateLeave, t: number
 }
 
 /** The leaves `t` seconds after you passed: 1 in the piers, 0 together; they start slowly and meet at speed, by their own weight. */
-export const leavesOpen = (t: number): number => 1 - share(t, GATE_LEAVE.leaves.from, GATE_LEAVE.leaves.to) ** 2
+export function leavesOpen(t: number): number {
+  const come = share(t, GATE_LEAVE.leaves.from, GATE_LEAVE.leaves.to)
+  return 1 - come * come
+}
 
 /** How far the shut leaves are pushed toward the town, metres: in at the blow, back over GATE_LEAVE.hit.seconds with one swing past. */
 export function leavesGive(b: Pick<BreachState, 'actors'>, l: GateLeave, t: number): number {
