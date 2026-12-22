@@ -65,3 +65,51 @@ what the money after month 20 had no use for.
 The head nurse. Four wishes, one at a time: two of a kind that see each other ($6M); two kinds of young at once, each with a
 grown one of its own in sight of the yard ($7M); hunters and plant-eaters both laying ($9M), which cannot be done without using
 a wall; three raised here standing in other areas ($8M).
+
+## 5. How it looks, and whose drawing it is
+
+Two sets were drawn and stood side by side in the game: the session's (thatched barrel roofs in straw, a round glasshouse, a
+silo like a speckled egg on legs, and young made of the grown animals with their heads enlarged) and the design model's (violet
+vaults open along their length over a row of nests, a square glasshouse whose tables of eggs are seen from any height, a silo out
+of which a chick the size of a house is hatching, and seven hatchlings drawn as themselves). The design model's was kept whole.
+From the whole island the violet arms round the yard are known at 40 pixels, where the thatch read as one more brown barn; the
+eggs under the lamps are seen without zooming in; and the hatchlings are babies, where the session's were small adults.
+
+What moves: a keeper walks the young round the track and lets them go to the bowls, the pond and the ball; a parent goes to the
+fence nearest the yard and calls, and its young run to the rail toward it; eggs rock on their tables as they come due; guests
+stand along the rail; a jeep takes a crate with a name on it down the road.
+
+## 6. This area at night, for whoever raises it
+
+For the builder who makes hearts into places one sneaks through (R255). The pieces go to the night as `ParkState.stands` with
+their floors, heights and what is inside (section 1; `HEART.hatchery` in `src/core/data/areas.ts`). What follows is a start and
+not an order.
+
+**Known by its shape.** The chick. By day it is the jolliest thing on the island and everybody has met it. At night it is a
+head as big as a house over the roofs, with one round eye that catches the torch from anywhere, looking down into the yard.
+Nothing need be added to it.
+
+**The day's question is the night's.** The player spent the day working out what can be seen from where: he put his triceratops
+behind a house so that no raptor could look at her, and a station to hide the yard. Those are the lines he now crosses. From the
+rooms between the houses nothing sees him; at the yard, where the three houses meet, everything does. He built it and knows it.
+
+**Something in the nursery is still being fed.** The silo's chute runs by itself: every few minutes a rattle, then feed into the
+bowls. It is loud, it comes from one place, and what is loose goes to look. A player who has heard it twice times his crossing by it.
+And the bowls are empty when he gets there.
+
+**The ways through, each of its kind.**
+- *A long house:* down the aisle from nest to nest, crouched, each nest as wide as a room and as high as his chest. The roof is
+  open. The lamps are on their own current and still warm, so there is light and he is in it. Broken shell on the boards is loud.
+- *Under the boards:* the warm crawl below the nests, end to end, for someone who does not want to be seen and will not see.
+- *The rim of the roof:* a gutter one man wide along the opening, above everything, and seen from the silo's ladder.
+- *The hall:* six tables under lamps behind glass from the knee up. The quick way, and a shop window. One egg is rocking.
+- *The hut in the yard:* one crawls in through the round door. It is not empty. What is in it is small, has the name he gave
+  it and the two colours he mixed, and does not growl. Something outside comes when it calls.
+
+**Who walks here.** Only the park's own. A parent out of its broken pen makes a round a player can learn in one watch: her pen,
+the end of the house where her egg was, the hall, the rail of the yard, home. Hunters pair by day in plain view of each other, so
+the two that hunt here know where the other is.
+
+**The keepers' room** is under the hall, by a hatch behind the wall of drawers and by one in each pen that pairs. Nothing breaks in.
+
+**The one thing nobody forgets** should be the hut.
