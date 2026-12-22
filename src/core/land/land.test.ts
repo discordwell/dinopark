@@ -128,6 +128,11 @@ it('a keepers’ gate with a hut before it still has a way to the yard', () => {
   const { level } = withOneNight(builtWayPark(21)!.today, null)
   expect(unreached(level, reachOf(level))).toEqual([])
 })
+// Built park 4: a slab put in reach of a footbridge stood in the keepers' road under it and shut the road between two pens' gates.
+it('nothing put by a footbridge shuts the road under it', () => {
+  const { level } = withOneNight(builtWayPark(4)!.today, null)
+  expect(unreached(level, reachOf(level))).toEqual([])
+})
 // A big gate near its pen's hatch had no earth behind it and opened over a sheer drop, a drain or a feed chute in its place.
 it('a pen’s big gate opens on earth that goes down into it, and on nothing else', () => {
   for (const { act } of nights) {

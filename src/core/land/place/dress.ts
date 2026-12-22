@@ -390,6 +390,9 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
     out.push(s)
     for (const q of spineOf(s)) shelf.put(q, s.radius + 0.4)
   }
+  // The mouth of a keepers' road into its yard, and the bore of one before its gate, stay open.
+  const MOUTH = 4
+  for (const w of land.ways) if (w.id.startsWith('road:')) for (const end of [w.at[0]!, w.at.at(-1)!]) shelf.put({ x: end[0], z: end[1] }, MOUTH)
   // ---- beside the ways
   for (const w of land.ways) {
     if (w.kind === 'steps' || w.id.startsWith('ditch:') || w.id.startsWith('ramp:') || (w.kind === 'road' && w.half < LAND.lane.half)) continue
@@ -493,6 +496,8 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
           const reach = s.radius + (s.half ?? 0) + off
           const at = { x: p.x - u.z * reach * side, z: p.z + u.x * reach * side }
           const k = node(at)
+          // A keepers' road has its own, against its walls: another would shut it.
+          if (whose[k]! >= 0 && near[k]! < s.radius + (s.half ?? 0) && land.ways[whose[k]!]!.id.startsWith('road:')) continue
           if (spineOf({ at, ...s }).some((q) => kept.meets(q, s.radius)) || !free({ at, ...s }, near[k]! < s.radius ? whose[k]! : -1, true)) continue
           place({ id: `${kind}:by:${Math.round(p.x)}:${Math.round(p.z)}`, at, ...s })
           put = true
