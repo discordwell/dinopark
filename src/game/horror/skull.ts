@@ -1,5 +1,5 @@
 import { Cut, loft, type Press, type V } from '../../assets/looks/brochure/ink.ts'
-import { cornea, enamel, hide, hollow, iris } from './wetSkin.ts'
+import { cornea, enamel, gum, hide, hollow, iris } from './wetSkin.ts'
 
 const marrow = '#bea77b',
   seam = '#29181b',
@@ -187,7 +187,8 @@ export function jaws(press: Press, bull = false, frill = false) {
     true,
     bull,
   )
-  m.surface = j.surface = hollow
+  // Open at you, a mouth is flesh going back into the dark, not a black box.
+  m.surface = j.surface = bull ? hollow : gum
   loft(
     m,
     [
@@ -196,7 +197,7 @@ export function jaws(press: Press, bull = false, frill = false) {
       [0.494, -0.099, 0.11, 0.031],
       [0.582, -0.083, 0.064, 0.024],
     ],
-    seam,
+    bull ? seam : (back) => (back <= 1 ? '#3a1715' : back === 2 ? '#6b302a' : '#7d3d33'),
   )
   loft(
     j,
@@ -206,7 +207,7 @@ export function jaws(press: Press, bull = false, frill = false) {
       [0.488, -0.113, 0.069, 0.024],
       [0.529, -0.122, 0.01, 0.005],
     ],
-    '#62292a',
+    bull ? '#62292a' : (back) => (back <= 1 ? '#4a1d1b' : '#8a453c'),
   )
   for (const s of [-1, 1]) {
     orbit(m, s, bull)

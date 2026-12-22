@@ -10,7 +10,9 @@ export const hide = 90,
   enamel = 92,
   iris = 93,
   cornea = 94,
-  wound = 95
+  wound = 95,
+  /** The inside of a mouth: lit as a hide is, so a light finds red in it. */
+  gum = 96
 
 /**
  * How a wet hide takes a light, for the kit's own cuts (below) and the skinned bodies (hide.ts) alike: `wetHide` gives its
