@@ -100,6 +100,7 @@ export const WORLD_PROPS: Readonly<Record<PropKind, PropSpec>> = {
   bales: { half: [2, 1.2], byDay: 'a keepers’ yard: the pens’ straw, stacked' },
   sail: { half: null, byDay: 'the shade sail a viewing place comes with' },
   ribs: { half: null, byDay: 'the arch that marks where a garden begins' },
+  meat: { half: [2.8, 0.45], byDay: 'the feed rail of a keepers’ yard that serves a hunter’s pen' },
   trace: { half: null, byDay: 'nothing: the night left it (blood, prints)' },
   bulb: { half: null, byDay: 'a stall’s or a shed’s own light' },
   sign: { half: [1, 0.25], height: 0, byDay: 'the plate a viewing place comes with' },
@@ -443,7 +444,9 @@ line('board', [[96.6, 352], [105, 352]], 1)
 prop('shed', 108, 363, E, 1)
 prop('cart', 121.4, 360.6, 0.9)
 prop('bales', 121.6, 373.4, 0.2)
-prop('pallets', 125.4, 373.8, 0, 1)
+prop('meat', 130.4, 375, N)
+prop('trace', 130.6, 373.4, 1.2, 1)
+lamp(135, 373.4, W)
 line('board', [[139, 384.6], [139, 375]], 2)
 prop('skip', 136, 362.6, 1.2)
 prop('counter', 147, 355, 0.2)

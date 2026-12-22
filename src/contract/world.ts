@@ -61,6 +61,7 @@ export type PropKind =
   | 'wallLamp'
   | 'counter'
   | 'trace'
+  | 'meat'
   | 'log'
 
 export interface WorldRun {

@@ -200,6 +200,30 @@ const bales = define('world.bales', (press) => {
   return instance(m.finish(false))
 })
 
+/** The hunters' feed: split carcasses on hooks, a hand off the ground. */
+const meat = define('world.meat', (press) => {
+  const m = new Cut(press)
+  m.surface = tile.enamel
+  const r = random(211)
+  for (const s of sides) { m.box('#3a4442', s * 2.75, 1.38, 0, 0.14, 2.76, 0.14); m.beam('#3a4442', [s * 2.75, 0.06, -0.5], [s * 2.75, 0.06, 0.5], 0.1); m.beam('#3a4442', [s * 2.75, 1.9, 0], [s * 2.15, 2.68, 0], 0.08) }
+  m.surface = tile.wicket
+  m.box('#2a3331', 0, 2.72, 0, 5.6, 0.12, 0.12)
+  m.surface = tile.enamel
+  const flesh = ['#5a1f1b', '#6e2a22', '#481815'] as const
+  const fat = ['#a08468', '#8d735b'] as const
+  for (let k = 0; k < 5; k++) {
+    if (k === 3) { m.beam('#8f9d97', [0.95, 2.68, 0], [1.0, 2.2, 0.04], 0.04); continue }
+    m.at([-1.95 + k * 0.97, 0, (r() - 0.5) * 0.1], (r() - 0.5) * 0.9, () => {
+      m.beam('#8f9d97', [0, 2.7, 0], [0, 2.42, 0], 0.04)
+      // A haunch, the open ribs, a shoulder: narrow, wide, narrow.
+      const rows = [[2.44, 0.09, 0.08], [2.1, 0.24, 0.17], [1.7, 0.2, 0.14], [1.3, 0.3, 0.17], [0.85, 0.29, 0.15], [0.5, 0.17, 0.12], [0.36, 0.07, 0.06]] as const
+      m.lathe((i, j) => (i > 2 && i < 5 ? fat[j % 2]! : flesh[(i + j) % 3]!), rows.map(([y, x, z]) => [y, x, z] as [number, number, number]), 8)
+      for (let i = 0; i < 5; i++) m.box('#b39a7c', 0, 0.78 + i * 0.13, 0.165, 0.4 - Math.abs(i - 2) * 0.05, 0.035, 0.03)
+    })
+  }
+  return instance(m.finish(false))
+})
+
 const cart = define('world.cart', (press) => {
   const m = new Cut(press)
   m.surface = tile.enamel
@@ -491,4 +515,4 @@ const counter = define('world.barrow', (press, variant) => {
   return instance(m.finish(false))
 })
 
-export const built = [bulb, ribs, sail, bales, board, glass, slip, bridge, deck, skip, pallets, cart, tank, stall, shed, control, egg, staffGate, chute, yardLamp, wallLamp, counter]
+export const built = [bulb, ribs, sail, bales, meat, board, glass, slip, bridge, deck, skip, pallets, cart, tank, stall, shed, control, egg, staffGate, chute, yardLamp, wallLamp, counter]
