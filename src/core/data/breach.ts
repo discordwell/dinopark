@@ -525,11 +525,12 @@ export const QUIET_SENDS = {
   /** A pack hunter this near is heard (an animal eating is heard to 48 m: FEED.metres, src/core/data/sound.ts). */
   nearMetres: 48,
   /**
-   * How far short of you each pair searches, the first the quiet sends, then the next, the last for every one after: the
-   * first past a hunter's sight of you in the dark (HUNTER_SIGHT.darkMetres, 18 m), where it does not see you unless you go
-   * to it; each after nearer. The longer the night stays quiet for you, the nearer they come.
+   * How far short of you each pair searches, the first the quiet sends, then the next, the last for every one after: each
+   * nearer than the last, and none inside a hunter's sight of you in the dark (HUNTER_SIGHT.darkMetres, 18 m), so it finds
+   * you when one of you goes to the other. With 18 and 12 m at the end a lost player lost three men in one night of 30 and
+   * died in one, and the first-timer took 58 blows in 30 nights for 51 (docs/design/round-9/quiet.md).
    */
-  shortMetres: [30, 24, 18, 12] as readonly number[],
+  shortMetres: [30, 26, 22, 20] as readonly number[],
   /** As a horn's search (RELAY_SEARCH.seconds), with its walk there `RELAY_SEARCH.travelSlack` times the straight line. */
   searchSeconds: 20,
   /** With no sleeping pair that can walk to you, it looks again this many seconds later. */
