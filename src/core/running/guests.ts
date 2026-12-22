@@ -10,7 +10,7 @@ import { reading } from '../frontback/hand.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
-import { gateOf, nextCell, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
+import { gateOf, nextCell, reachShare, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -68,25 +68,32 @@ export function arrivals(run: Run): void {
 function comeIn(run: Run, size: number): void {
   const id = run.nextParty++
   run.owed -= size
-  // They come for what they can see and be home from by dark: in the afternoon the far pens are left for tomorrow.
-  const every = sightsOf(run.park)
-  const home = stepsTo(run.park, gateOf(run.park))
-  const early = every.filter((s) => byDark(run, 2 * home[s.front]!))
-  const sights = early.length ? early : every.filter((s) => every.every((o) => home[s.front]! <= home[o.front]!))
-  const rng = createRng(run.seed).fork(`party:${id}`)
-  let left = rng.next() * sights.reduce((n, s) => n + (run.draw.get(s.pen)?.now ?? 0), 0)
-  let came = sights[0]
-  for (const s of sights) {
-    came = s
-    left -= run.draw.get(s.pen)?.now ?? 0
-    if (left < 0) break
-  }
-  if (!came) return
+  const sights = sightsOf(run.park)
+  if (!sights.length) return
   const gate = gateOf(run.park)
+  const home = stepsTo(run.park, gate)
+  const rng = createRng(run.seed).fork(`party:${id}`)
+  /** One of `of`, by what each draws now. */
+  const pick = (of: readonly Sight[]): Sight => {
+    let left = rng.next() * of.reduce((n, s) => n + (run.draw.get(s.pen)?.now ?? 0), 0)
+    for (const s of of) if ((left -= run.draw.get(s.pen)?.now ?? 0) < 0) return s
+    return of[of.length - 1]!
+  }
   const [least, most] = RUN_GUESTS.legs
+  let came = pick(sights)
+  const legs = least + rng.int(most - least + 1)
+  const wants = RUN_GUESTS.wants[rng.int(RUN_GUESTS.wants.length)]!
+  const steps = home[came.front]!
+  // Late in the day they come for what they can be home from by dark; a pen beyond their legs, or beyond any day, is
+  // one they came for all the same, and miss.
+  const beyond = legs < 2 * steps || reachShare(steps) === 0
+  if (!beyond && !byDark(run, 2 * steps)) {
+    const early = sights.filter((s) => byDark(run, 2 * home[s.front]!))
+    if (early.length) came = pick(early)
+  }
   const p: Party = {
     id, size, at: gate, to: gate, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: came.pen, came: came.pen, answered: false, seen: [],
-    wants: RUN_GUESTS.wants[rng.int(RUN_GUESTS.wants.length)]!, legs: least + rng.int(most - least + 1), spentM: 0, thought: null, thoughtAt: 0,
+    wants, legs, spentM: 0, thought: null, thoughtAt: 0,
   }
   run.parties.push(p)
   const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
@@ -95,6 +102,8 @@ function comeIn(run: Run, size: number): void {
   if (reading(run.park).breaches.length === 0) run.today.counted += size
   p.spentM += size * RUN_MONEY.gateM
   pay(run, size * RUN_MONEY.gateM, gate)
+  // With no light left to try it they turn from it at the gate, to what is nearer.
+  if (beyond && !byDark(run, legs)) giveUp(run, p, 'far')
 }
 
 /** Parties standing at a pen's platform, or waiting for it. */
@@ -130,8 +139,8 @@ function giveUp(run: Run, p: Party, why: GaveUp): void {
     answer(run, p, false)
     tell(run, { kind: 'gaveUp', pen, why })
   }
-  // One pen missed is not the day lost, unless their legs are gone.
-  const next = why === 'far' ? null : nextSight(run, p, pen)
+  // One pen missed is not the day lost, while their legs last.
+  const next = nextSight(run, p, pen)
   if (next) {
     p.doing = 'walk'
     p.pen = next.pen

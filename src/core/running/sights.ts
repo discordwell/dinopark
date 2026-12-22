@@ -4,6 +4,7 @@ import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import type { Lack } from '../frontback/rules.ts'
 import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
+import { GATE_FROM, OPEN_TICKS } from './clock.ts'
 
 export interface Sight {
   /** The pen's id, or the mammoths'. */
@@ -48,9 +49,10 @@ export function stepsTo(park: FbPark, cell: number): Int16Array {
   return f
 }
 
-/** The share of parties whose legs last to a platform `steps` from the gate and home again. */
+/** The share of parties whose legs last to a platform `steps` from the gate and home again; none where no day is long enough. */
 export function reachShare(steps: number): number {
   const [least, most] = RUN_GUESTS.legs
+  if (GATE_FROM + 2 * steps * RUN_GUESTS.ticksACell > OPEN_TICKS) return 0
   return Math.min(1, Math.max(0, (most - 2 * steps + 1) / (most - least + 1)))
 }
 
