@@ -63,7 +63,8 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
   const locker = level.stations
     .filter((s) => !shunned.includes(`rack:${s.cell}`) && rackAt(level, b, s.cell) > 0 && room >= Math.min(rackAt(level, b, s.cell), 4))
     .map((s): { cell: SiteCell; p: Vec2 } => ({ cell: s.cell, p: rackPoint(level, s.cell) }))
-    .filter((s) => distance(s.p, you) <= HANDS_BOT.lockerMetres)
+    // Standing on a station's ground it has come for them, however wide the ground is.
+    .filter((s) => b.player.inside === s.cell || distance(s.p, you) <= HANDS_BOT.lockerMetres)
     .sort((x, y) => distance(x.p, you) - distance(y.p, you))[0]
   return locker === undefined ? null : { key: `rack:${locker.cell}`, stand: { x: locker.p.x, z: locker.p.z + deep / 2 + 0.8 }, at: { x: locker.p.x, z: locker.p.z + deep / 2 } }
 }

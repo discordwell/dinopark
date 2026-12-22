@@ -6,7 +6,7 @@ import { Cut, loft, PI, tile, type Press, type V } from '../ink.ts'
  * park's own bolt rifle (assets/fp.rifle.ts), cut again at the hand's scale with its rear ring and front bead on one line, and its magazine free:
  * a slot down its side shows the brass in it.
  */
-export const RIFLE = { sightLine: 0.158, muzzle: [0, 0.061, -0.7] as V, well: [0, -0.042, -0.156] as V, high: 0.128 } as const
+export const RIFLE = { sightLine: 0.122, muzzle: [0, 0.061, -0.7] as V, well: [0, -0.042, -0.156] as V, high: 0.128 } as const
 
 const steel = '#26323a', dark = '#121a20', black = '#070b0e', edge = '#6d838c', cold = '#43555e'
 const wood = '#6e4029', worn = '#a06a43', grain = '#4f2c1d', brass = '#c9953f'
@@ -39,12 +39,12 @@ export function createRifle(press: Press): RifleParts {
   for (let i = 1; i < bow.length; i++) m.beam(steel, bow[i - 1]!, bow[i]!, 0.009, 0.004)
   m.beam(edge, [0, 0.006, -0.07], [0, -0.017, -0.068], 0.007, 0.004)
   // The rear ring: eight flat pieces round an open middle; the front bead on its post.
-  m.box(dark, 0, 0.108, -0.02, 0.017, 0.036, 0.014)
+  m.box(dark, 0, 0.098, -0.02, 0.017, 0.016, 0.014)
   for (let i = 0; i < 8; i++) {
     const p = (k: number, r: number): V => [Math.sin((PI * k) / 4) * r, RIFLE.sightLine + Math.cos((PI * k) / 4) * r, -0.02]
     m.quad(i === 7 || i === 0 ? edge : dark, p(i, 0.0175), p(i, 0.0118), p(i + 1, 0.0118), p(i + 1, 0.0175))
   }
-  m.box(dark, 0, 0.1, -0.665, 0.0085, 0.066, 0.012)
+  m.box(dark, 0, 0.083, -0.665, 0.0085, 0.032, 0.012)
   m.box(black, 0, RIFLE.sightLine - 0.013, -0.665, 0.0062, 0.026, 0.008)
   m.surface = tile.lens
   m.box('#e2452c', 0, RIFLE.sightLine - 0.0045, -0.66, 0.0095, 0.009, 0.004)

@@ -26,7 +26,7 @@ import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, 
 import { passGate, stepLeave } from '../breach/gateLeave.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
-import { handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose } from '../breach/ownHands.ts'
+import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose } from '../breach/ownHands.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -408,7 +408,8 @@ function takeRack(level: BreachLevel, b: BreachState, station: SiteCell, events:
   const next: BreachState = { ...takeFlares(filled.state, station, events), armed: true, racksTaken: left === 0 ? [...b.racksTaken, station] : b.racksTaken, racksLeft }
   events.push({ kind: 'refilled', rounds: filled.rounds, taken })
   if (firstRifle && next.mapNight?.gun === 'rifle') events.push({ kind: 'rifleTaken', rounds: next.rounds })
-  return next
+  // lane/no-screen (R238): it comes up into the hands as any change of guns does.
+  return next.hands !== undefined && next.mapNight !== undefined && next.mapNight.gun !== b.mapNight?.gun ? { ...next, hands: comingUp(next.hands, next.mapNight.gun) } : next
 }
 
 /** The nearest point of a cell to `at`: where you stand at its door. */

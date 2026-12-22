@@ -3,15 +3,19 @@ import { Cut, define, instance, PI, random, tile } from '../kit.ts'
 // A guard's belt pouch burst on the ground and the .44 rounds out of it, one to six (the variant), or 7: a small carton on
 // its side with a few spilled. The rounds are drawn half as large again as they are, so that they can be counted from where
 // a person stands over them; the brass is the only bright thing about them.
-const brass = '#d9a441', rim = '#f3cf7a', lead = '#6c6f70', hide = '#2a1c17', edge = '#5a3b2b', card = '#8d8168', inside = '#3a342a'
-const scale = 1.5
+const brass = '#a97a30', rim = '#d8b05c', lead = '#4a4d4e', hide = '#2a1c17', edge = '#5a3b2b', card = '#cfc3a4', inside = '#3a342a'
+const scale = 1.9
 
 function round(m: Cut, x: number, z: number, turn: number) {
+  // The brass keeps a little of whatever light there is, so that it is found in the dark by looking, as brass is.
+  const was = m.surface
+  m.surface = tile.lens
   m.at([x, 0.0095 * scale, z], turn, () => {
     m.at([0, 0, 0], 0, () => {
       m.lathe((_, j) => [rim, brass, brass, lead, lead][j]!, [[-0.021, 0.0068, 0.0068], [-0.0185, 0.0068, 0.0068], [-0.018, 0.0058, 0.0058], [0.008, 0.0057, 0.0057], [0.0165, 0.0042, 0.0042], [0.02, 0.002, 0.002]], 6)
     }, scale, PI / 2)
   })
+  m.surface = was
 }
 
 export default define('prop.rounds', (press, variant) => {

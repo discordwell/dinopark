@@ -31,9 +31,9 @@ export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgres
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
- * metres out from its middle, `half` to each side, `y` off the ground at rest and `travel` lower when it is home.
+ * metres out from its middle, `half` to each side, its top edge, where a hand lies on it, `y` off the ground at rest and `travel` lower when it is home.
  */
-export const LEVER_BAR = { z: 0.443, half: 0.5, y: 1.52, travel: 0.78 } as const
+export const LEVER_BAR = { z: 0.443, half: 0.5, y: 1.63, travel: 0.78 } as const
 
 /** How far a job's bar is down, 0 to 1. */
 export const pulledShare = (b: Pick<BreachState, 'relayProgress' | 'relaysOn'>, relay: LevelRelay): number =>

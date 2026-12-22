@@ -455,9 +455,9 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
     case 'lever':
       // Over the bar from above, the fingers down its far side; leaning on it, the wrist high.
       // While it only waits, the palm is held up and out to it, so that it is seen to be a hand.
-      along = working ? v(dir.x * 0.3 + 0.16, -0.12, -1) : v(dir.x * 0.4 + 0.2, 0.75, -0.8)
-      palm = working ? v(0.05, -1, -0.12) : v(0.1, -0.75, -0.75)
-      wrist = at.clone().add(working ? v(-0.02, 0.045, 0.1) : v(-0.035, -0.05, 0.13))
+      along = working ? v(dir.x * 0.3 + 0.14, 0.16, -1) : v(dir.x * 0.4 + 0.2, 0.75, -0.8)
+      palm = working ? v(0.05, -1, -0.16) : v(0.1, -0.75, -0.75)
+      wrist = at.clone().add(working ? v(-0.02, 0.018, 0.085) : v(-0.035, -0.09, 0.13))
       pose = working ? HAND.hook : HAND.open
       break
     case 'wheel': {

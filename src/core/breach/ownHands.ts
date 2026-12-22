@@ -127,6 +127,9 @@ export function handsInput(b: Pick<BreachState, 'hands'>, input: FirstPersonInpu
   return freed.sprint && (wanted || b.hands.open > 0) ? { ...freed, sprint: false } : freed
 }
 
+/** The hands with a gun just put in them (at a rack): the second half of a change of guns, the new one coming up. */
+export const comingUp = (h: HandsState, to: Gun): HandsState => ({ ...h, raised: 0, steady: 0, hammer: 0, swap: { ticks: ticks(SWAP.seconds / 2), to } })
+
 /** `h` with the revolver's live chambers made `rounds` in number (a rack, a swap or a test set them elsewhere). */
 function counted(h: HandsState, rounds: number): HandsState {
   if (liveIn(h.chambers) === rounds) return h
