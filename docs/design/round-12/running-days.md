@@ -70,24 +70,23 @@ back.
 
 ## 5. Measured
 
-`node tools/play/running.ts 40`: the three scripted builders at a person's pace (9 to 24 s a click, 8 s a letter), at the
-first speed, 40 seeds each. They are scripts, so this says the clock and the money work, not that it is fun.
+`node tools/play/running.ts 40 follower,optimiser,careful 101`: the three scripted builders at a person's pace (9 to 24 s
+a click, 8 s a letter), at the first speed, on seeds 101 to 140. The numbers were set by sweeps on seeds 1 to 40, so
+these are seeds they had not seen. They are scripts: this says the clock and the money work, not that it is fun.
 
 | | follower | optimiser | careful |
 |---|---|---|---|
-| The three asks met on day (median) | 2, 4, 7 | 2, 4, 6 | 2, 4, 7 |
-| The third ask: a day late, bridged, missed, of 40 | 6, 5, 3 | 6, 0, 0 | 6, 6, 5 |
+| The three asks met on day (median) | 2, 4, 7 | 2, 4, 6 | 2, 4, 8 |
+| The third ask: a day late, bridged, missed, of 40 | 6, 4, 3 | 2, 3, 3 | 6, 7, 7 |
+| The same on seeds 1 to 40 | 6, 5, 3 | 6, 0, 0 | 6, 6, 5 |
 | Minutes to the news | 12.6 | 10.8 | 14.4 |
-| Of the time, a click worth making is within the cash | 52% | 66% | 67% |
-| The longest with nothing to do: median, worst | 70 s, 105 s | 55 s, 100 s | 60 s, 105 s |
-| Turned back as too far: median, worst game | 1.2%, 31% | 5.6%, 23% | 2.1%, 30% |
-| Animals out: median, most | 1, 3 | 1, 3 | 1, 3 |
+| Of the time, a click worth making is within the cash | 53% | 64% | 62% |
+| The longest with nothing to do: median, worst | 65 s, 105 s | 60 s, 105 s | 60 s, 100 s |
+| Turned back as too far: median, worst game | 1.0%, 33% | 2.2%, 37% | 1.4%, 22% |
+| Animals out: median, most | 1, 5 | 1, 5 | 1, 2 |
 
-The longest nothing is the wait from a stamp to the next dawn. The faster speeds are for it, and it is over the minute
-that `10-release-quality.md` section 8 allows when played at the first speed alone.
-
-The numbers were set by sweeps of 6 to 24 seeds of these same builders on these same seeds, so this table is no test of
-them on fresh ground.
+The longest nothing is the wait from a stamp to the next dawn. The faster speeds are for it; at the first speed alone it
+is at or over the minute that `10-release-quality.md` section 8 allows.
 
 Working out the advisor again, when the cash passes a price or a click lands: 12 ms median, 68 ms nine times in ten, 144 ms
 at most (`tools/play/runningHitch.ts`, on a rented server).
@@ -98,8 +97,10 @@ By its builder, in step mode on the real screen, from the first morning. Not by 
 
 - **Well** (seed 23): asks met on days 2, 4 and 6, an escape on day 4 and one on day 6, through the closing year to the
   move's last card.
-- **Badly** (seed 31): two of one animal, far off, nobody fed. The bridge on day 3, met on day 4; the second letter's
-  bridge on day 8; stopped on day 9. It was not played to the end of the third round.
+- **Badly** (seed 31): two of one animal far off, nobody ever fed, a raptor beside the works, the advisor ignored. Every
+  ask bridged and then missed, on days 5, 11 and 18, and on into the closing year. Bowls and crossed eyes came off the
+  right pens and the advisor named the cause each time. An earlier bad game on the same seed met the first ask after its
+  bridge and was stopped on day 9.
 - A first game (seed 12) was stopped as the third letter came, to mend what it had shown.
 
 Mended on the way:
@@ -116,8 +117,12 @@ Mended on the way:
 
 ## 7. Not done, or not known
 
+- **A careless zoo ends richer than a good one.** The bad game came to the news with $65M and four animals, the good one
+  with $20M and seven: it waits longer, and a bridge lends. The animals go to the island too, so it may even out; not
+  measured.
+- With nobody fed for twelve days the advisor said the same line about the same pen, and only one animal got out.
 - No fresh player has played it. Whether pause and fast are used by choice (section 8 of 10) is not known.
 - Frames a second on a real screen were not measured: the rented machines have no graphics card.
 - The first escape is forced at the same hour each game, and most often it is the first animal bought.
 - A guest who turns back at the gate has paid.
-- Which numbers hold on fresh seeds, and how the closing year's 15% plays, is not measured.
+- How the closing year's 15% a month plays was not measured: the scripted builders stop at the news.
