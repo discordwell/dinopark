@@ -175,7 +175,7 @@ describe('beds and what holds the guests back', () => {
     expect(r.wanted).toBeGreaterThan(0)
   })
   it('sends no guest away for a resort, however far it stands from what they come for', () => {
-    let i = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 14).isle
+    let i: Isle = { ...playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 14).isle, cashM: 400 }
     for (const area of HEARTS) if (!areaOf(i, area)) i = done(i, { do: 'buy', area })
     const wanted = readIsle(i).wanted
     for (const area of HEARTS) {
