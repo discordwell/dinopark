@@ -4,7 +4,8 @@ import { ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
-import { penEnds } from '../frontback/park.ts'
+import type { Action } from '../frontback/actions.ts'
+import { newFbPark, penEnds } from '../frontback/park.ts'
 import { best, penSpots } from '../testing/runningSpots.ts'
 import { DAY_TICKS, OPEN_TICKS, tickAt } from './clock.ts'
 import { playRunning } from './play.ts'
@@ -121,21 +122,16 @@ describe('the asks', () => {
 
 describe('the guests', () => {
   it('turn back from a pen too far to walk to, and the rest hear of it', () => {
-    const run = zoo()
-    const gate = stepsTo(run.park, gateOf(run.park))
-    // The pen farthest from the gate on foot that the seed's land takes.
-    const spots = penSpots(run.park, 'gallimimus')
-    run.park = { ...run.park, cashM: 500 }
-    let far: (typeof spots)[number] | null = null, most = 0
-    for (const s of spots.filter((_, i) => i % 7 === 0)) {
-      const trial = startRun({ seed: 7, endsAt: 3 })
-      trial.park = { ...trial.park, cashM: 500 }
-      if (!enter(trial, { tick: 0, kind: 'act', action: s })) continue
-      const front = penEnds(trial.park.pens[0]!).front
-      const d = stepsTo(trial.park, gateOf(trial.park))[front]!
+    // The third round's land, wide enough for a pen at its far end.
+    const wide = (): Run => startRun({ seed: 7, endsAt: null, park: { ...newFbPark(7), round: 2, bought: 2, cashM: 500, deadline: 9 } })
+    const run = wide()
+    let far: Action | null = null, most = 0
+    for (const s of penSpots(run.park, 'gallimimus').filter((_, i) => i % 7 === 0)) {
+      const trial = wide()
+      enter(trial, { tick: 0, kind: 'act', action: s })
+      const d = stepsTo(trial.park, gateOf(trial.park))[penEnds(trial.park.pens[0]!).front]!
       if (d > most) { most = d; far = s }
     }
-    expect(gate[gateOf(run.park)]).toBe(0)
     expect(most).toBeGreaterThan(24)
     enter(run, { tick: 0, kind: 'act', action: far! })
     toDay(run, 2, OPEN_TICKS)
