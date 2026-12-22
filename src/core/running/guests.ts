@@ -4,9 +4,10 @@
  * pens' stars promise (frontback/rules.ts), reached over the hours after a pen opens, less what those who came for a
  * pen and never saw it told the rest.
  */
-import { RUN_CLOCK, RUN_DRAW, RUN_GUESTS, RUN_MONEY } from '../data/running.ts'
+import { RUN_CLOCK, RUN_CLOSING, RUN_DRAW, RUN_GUESTS, RUN_MONEY } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { reading } from '../frontback/hand.ts'
+import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
 import { gateOf, nextCell, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
@@ -14,13 +15,19 @@ import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } fr
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
 
+/** The share of its draw the zoo keeps while it stays on after the island is named (RUN_CLOSING); all of it before. */
+export function staysOn(run: Run): number {
+  if (!run.move || !run.move.said.includes('lease')) return 1
+  return Math.max(RUN_CLOSING.least, 1 - RUN_CLOSING.fadesAMonth * (run.move.month - leaseMonth(run.move)))
+}
+
 /** Moves each pen's draw a tick toward its promise, and counts the promise in the day. */
 export function drawTick(run: Run): void {
   const sights = sightsOf(run.park)
   for (const s of sights) {
     let d = run.draw.get(s.pen)
     if (!d) run.draw.set(s.pen, (d = { now: s.guests * RUN_DRAW.first, word: 1 }))
-    const want = s.guests * wordShare(d.word)
+    const want = s.guests * wordShare(d.word) * staysOn(run)
     if (d.now < want) d.now = Math.min(want, d.now + s.guests / RUN_DRAW.riseTicks)
     else if (d.now > want) d.now = Math.max(want, d.now - Math.max(s.guests, d.now) / RUN_DRAW.fallTicks)
     const day = penDay(run.today, s.pen)

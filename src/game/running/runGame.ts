@@ -18,7 +18,7 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Result, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, shortOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { FIRST_STAR, MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -473,7 +473,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The pen in hand where few could walk to it: said while it is there, before the click.
     const pr = base.hand?.preview
     const walk = pr?.ok && pr.stars !== null ? walkTo(pr.after, held?.kind === 'moving' ? held.id : park.nextId) : 1
-    const frame: FbFrame = { ...base, line: walk < 0.9 ? LONG_WALK(1 - walk) : (base.need.kind === 'open' ? shortOf(run) : null) ?? RUN_NEED[base.need.kind] ?? base.line }
+    const frame: FbFrame = { ...base, line: walk < 0.9 ? LONG_WALK(1 - walk) : run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run) : null) ?? RUN_NEED[base.need.kind] ?? base.line }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life)

@@ -208,6 +208,8 @@ describe('the year the zoo has to close', () => {
     go(run, DAY_TICKS * (MOVE_CLOCK.months + 1))
     expect(run.stage).toBe('moved')
     expect(run.move!.moved!.forced).toBe(true)
+    // Staying on is worth less each month once the island is named: the last month draws well under the best.
+    expect(run.past.at(-1)!.guests).toBeLessThan(Math.max(...run.past.map((d) => d.guests)) * 0.6)
     expect(runs(run)).toBe(false)
   })
 })

@@ -96,6 +96,13 @@ export const RUN_ESCAPE = {
   scareCells: 4,
 } as const
 
+/**
+ * The closing year once the island is named: word is out that the zoo is leaving, and each month it stays on draws this
+ * much less, down to `least`. Four fresh players on the year by the button all waited it out for the money, and called it
+ * "the best deal in the game and the dullest"; when to go is a question again. [the session's, guess]
+ */
+export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25 } as const
+
 export interface RunRound {
   /** Days the ask runs, its letter's day counted. */
   readonly days: number

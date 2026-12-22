@@ -27,6 +27,11 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   shut: (p) => `${p}’s pen was shut`,
 }
 
+/** Why fewer come each month, once the island is named and the zoo stays on. */
+export const LEAVING = 'They hear we are leaving'
+/** The advisor in the closing year, when he has nothing to ask for. */
+export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
+
 /** What a guest thinks. */
 export const GUEST_SAYS = {
   came: (pen: string): string => `We came to see ${pen}.`,

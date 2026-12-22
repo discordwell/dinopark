@@ -10,12 +10,12 @@ import { isPath, penById, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
-import { drawNow } from '../running/guests.ts'
+import { drawNow, staysOn } from '../running/guests.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type DayTally, type GaveUp, type Party, type Run } from '../running/state.ts'
 import { animalName } from './fbWords.ts'
-import { GUEST_SAYS, HELD_BY, PATH_SAYS, PEN_SAYS, SHORT_DRAW, WHY_LINE, namesOf } from './runWords.ts'
+import { GUEST_SAYS, HELD_BY, LEAVING, PATH_SAYS, PEN_SAYS, SHORT_DRAW, WHY_LINE, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -37,7 +37,7 @@ export function expected(run: Run): number {
   let left = 0
   for (let i = Math.max(t, GATE_FROM); i <= GATE_TO; i++) left += ARRIVAL_SHARE[i]!
   // The draw is still climbing to what the stars promise: count it halfway there.
-  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1), 0)
+  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1), 0) * staysOn(run)
   return Math.round(run.today.guests + run.owed + left * (drawNow(run) + promise) * 0.5)
 }
 
@@ -136,6 +136,7 @@ export function whyToday(run: Run): Why {
     const worst = worstOf(p.gaveUp)
     if (worst) put(s.pen, worst.why, -s.guests * (1 - wordShare(d.word)))
   }
+  if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   const found = top as { pen: number; kind: WhyKind; by: number } | null
   return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](nameOf(park, found.pen) || 'A pen') : '' }
 }
