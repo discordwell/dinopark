@@ -32,29 +32,34 @@ export function nextPen(isle: Isle, area: Area, rng: Rng, tries: number, spare: 
   const pens = area.site.pens
   const lays = (r: Ok['after']): number => r.areas.find((a) => a.area.id === area.id)!.brood!.pairs.reduce((n, p) => n + (p.lays ? pairWorth(p.species) : p.why === 'hungry' ? pairWorth(p.species) * 0.8 : 0), 0)
   const pen = (species: SpeciesId, corner: number): AreaAct => ({ do: 'site', area: area.id, action: { type: 'pen', species, corner, turn: TURNS[rng.int(4)]!, fence: 'wire' } })
-  const alone = pens.some((p) => pens.filter((q) => q.species === p.species).length === 1)
-  let top: Bred | null = null
-  for (const species of kinds) {
-    const n = pens.filter((p) => p.species === species).length
-    if (animalPriceM(isle, species) > isle.cashM - spare || n >= 2 || (n === 0 && alone && kinds.length > 4)) continue
-    for (let i = 0, k = 0; i < tries && k < tries * 6; k++) {
-      const x = rng.int(28), y = rng.int(18), act = pen(species, cellOf(x, y)), t = tryAct(isle, act)
-      // Never at the price of a pair that lays: the mate it is meant for may be months away.
-      if (!t.ok || lays(t.after) < lays(t.before) - 1e-9) continue
-      i++
-      // For the first of a kind, a few places for the second within its sight.
-      let then: Ok | null = null
-      if (n === 0) for (let j = 0; j < 5; j++) {
-        const u = tryAct({ ...t.isle, cashM: 1e4 }, pen(species, cellOf(x + rng.int(15) - 7, y + rng.int(15) - 7)))
-        if (u.ok && (!then || lays(u.after) + u.after.wanted > lays(then.after) + then.after.wanted)) then = u
+  const have = (species: SpeciesId): number => pens.filter((p) => p.species === species).length
+  // A mate for one that stands alone comes first; a new kind when no place would give it one.
+  for (const n of [1, 0]) {
+    let top: Bred | null = null
+    for (const species of kinds) {
+      if (animalPriceM(isle, species) > isle.cashM - spare || have(species) !== n) continue
+      for (let i = 0, k = 0; i < tries && k < tries * 6; k++) {
+        const x = rng.int(28), y = rng.int(18), act = pen(species, cellOf(x, y)), t = tryAct(isle, act)
+        // Never at the price of a pair that lays: the mate it is meant for may be months away.
+        if (!t.ok || lays(t.after) < lays(t.before) - 1e-9) continue
+        i++
+        // For the first of a kind, a few places for the second within its sight.
+        let end: Ok | null = n === 0 ? null : t
+        if (n === 0) for (let j = 0; j < 5; j++) {
+          const u = tryAct({ ...t.isle, cashM: 1e4 }, pen(species, cellOf(x + rng.int(15) - 7, y + rng.int(15) - 7)))
+          if (u.ok && (!end || lays(u.after) + u.after.wanted > lays(end.after) + end.after.wanted)) end = u
+        }
+        // Two that would not lay are one animal too many.
+        if (!end || lays(end.after) <= lays(t.before)) continue
+        const worth = (end.after.wanted - t.before.wanted + lays(end.after) - lays(t.before)) / (t.priceM + (end === t ? 0 : end.priceM) + 2)
+        if (!top || worth > top.worth) top = { act, worth, tried: t }
       }
-      if (n === 0 && !then) continue
-      const end = then ?? t
-      const worth = (end.after.wanted - t.before.wanted + lays(end.after) - lays(t.before)) / (t.priceM + (then?.priceM ?? 0) + 2)
-      if (!top || worth > top.worth) top = { act, worth, tried: t }
     }
+    if (top && top.worth > 0.1) return top
+    // Short of the money for a mate it waits, sooner than begin another kind it cannot finish.
+    if (n === 1 && kinds.some((s) => have(s) === 1 && animalPriceM(isle, s) > isle.cashM - spare)) return null
   }
-  return top && top.worth > 0.1 ? top : null
+  return null
 }
 
 /** A grown one stands in a pen where that brings guests enough, and is sold where it does not. */
