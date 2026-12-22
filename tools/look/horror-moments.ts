@@ -126,8 +126,8 @@ function moments(): Moment[] {
   // `--lamp x,z,degrees` tries another place for the moments by a lamp.
   const other = flag('--lamp')?.split(',').map(Number)
   const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
-  /** Walking off ahead of you, to a place well past the frame. */
-  const off = { x: cover.x + forward(cover.yaw - 0.45).x * 60, z: cover.z + forward(cover.yaw - 0.45).z * 60 }
+  /** Walking off across your front, left and a little away, to a place well past the frame. */
+  const off = { x: cover.x + forward(cover.yaw + 1.2).x * 60, z: cover.z + forward(cover.yaw + 1.2).z * 60 }
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
     { name: 'door', state: shut, run: 0.3 },
@@ -136,9 +136,9 @@ function moments(): Moment[] {
       { kind: 'velociraptor', metres: 20, bearing: 9, facing: 'you', mode: 'feeding', state: 'warning' },
       { kind: 'velociraptor', metres: 19, bearing: 15, facing: 'you', mode: 'feeding', state: 'warning' },
     ]), run: 1 },
-    { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
+    { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: -7, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, { ...cover, yaw: cover.yaw - 0.5 }, [{ kind: 'velociraptor', metres: 3.6, bearing: 27, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.4, bearing: 25, facing: 'left', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.4 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
     ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover)),
   ]
