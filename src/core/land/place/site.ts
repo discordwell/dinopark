@@ -49,6 +49,8 @@ export interface SiteZone {
   readonly room: boolean
   /** Its room lies under ground something else lays: the land digs it no yard. */
   readonly kept: boolean
+  /** Its sunk pens are drained: not where a park's own heart was laid by hand with the ways into them (compact's). */
+  readonly drained: boolean
   readonly pens: readonly SitePen[]
   readonly box: Bounds
 }
@@ -157,8 +159,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
 
   // ---- the zones: the rooms', and the pens no room has by the quarter of the site they lie in
   const penOf = (id: PenId): SitePen => pens.find((p) => p.id === id)!
-  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[]): SiteZone => ({ mast, room, kept: kept.some((b) => inside(b, mast)), pens: of, box: grown(boundsOf(of.length === 0 ? [{ min: mast, max: mast }] : of.map((p) => p.box)), 12) })
-  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.flatMap((h) => (h.stall === undefined ? [penOf(h.pen)] : []))))
+  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[], drained = true): SiteZone => ({ mast, room, kept: kept.some((b) => inside(b, mast)), drained, pens: of, box: grown(boundsOf(of.length === 0 ? [{ min: mast, max: mast }] : of.map((p) => p.box)), 12) })
+  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.flatMap((h) => (h.stall === undefined ? [penOf(h.pen)] : [])), !kept.some((b) => inside(b, r.mast.at)) || r.hatches.some((h) => h.stall !== undefined)))
   const loose = pens.filter((p) => !zones.some((z) => z.pens.includes(p)))
   const half = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
   for (const q of [0, 1, 2, 3]) {

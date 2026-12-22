@@ -33,7 +33,7 @@ export function drainsOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly La
     deck: tiles.gapTo(decks.map((c) => ({ at: [[c.a.x, c.a.z, 0], [c.b.x, c.b.z, 0]] as const, half: 0 })), 6),
   }
   site.zones.forEach((zone, z) => {
-    const pens = zone.pens.filter((p) => p.sunk && p.whole && p.hatch !== null)
+    const pens = zone.drained ? zone.pens.filter((p) => p.sunk && p.whole && p.hatch !== null) : []
     // A chute goes into the yard: a heart's zone has none.
     const chute = zone.kept ? undefined : pens.map((p) => chuteOf(site, cuts, z, p)).filter((c) => c !== null).sort((a, b) => b.score - a.score)[0]
     const ditches = pens.map((p) => ditchOf(site, tiles, cuts, lie, out, z, p)).filter((c) => c !== null).sort((a, b) => b.score - a.score)
