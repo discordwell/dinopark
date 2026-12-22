@@ -75,8 +75,14 @@ await driveBuild(3000, async (page, url) => {
     // What the frame cost: its draws and triangles, and a frame's time on this machine over ten (to set beside the same place on another ground).
     const cost = await page.evaluate(() => {
       const w = window as unknown as { __fpCost?: () => { calls: number; triangles: number } }
+      // A pixel read back after each, so the time is until the frame is drawn and not until it is asked for.
+      const gl = document.querySelector('canvas')!.getContext('webgl2')!
+      const pixel = new Uint8Array(4)
       const from = performance.now()
-      for (let i = 0; i < 10; i++) window.__dino!.step(1 / 30)
+      for (let i = 0; i < 10; i++) {
+        window.__dino!.step(1 / 30)
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      }
       return { ...(w.__fpCost?.() ?? { calls: -1, triangles: -1 }), ms: (performance.now() - from) / 10 }
     })
     gone += 10 / 30
