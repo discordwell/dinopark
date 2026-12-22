@@ -1,5 +1,8 @@
 # Prototype 1: one zone's room behind the map's night (lane/room)
 
+**These frames are the grey prototype of 2026-12-20.** Since 2026-12-22 (branch home/room-art) the same address shows the room's real look:
+`docs/dev/handoff/look.md`, "The keepers' way down and their room". `walk.ts` still plays it from the checkpoint to the ending card.
+
 09-zones-and-screens.md section 14 step 7 (R188 (2)), as the test door lays it: `/?park=compact&attack=door&way=map&room=1`.
 Without `&room=1` nothing changes (`tools/level-pins.test.ts` holds).
 
