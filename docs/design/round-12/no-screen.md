@@ -32,6 +32,8 @@ switch does nothing without `way=map`, and nothing of it is on the plain address
 | Q or the wheel | Changes guns, once you have both. |
 | M | The map, as before. Raising the gun or opening it puts the map down. |
 
+In step mode: `aim=1` in every step the gun stays up, `click=1`, `k=e`, `k=r`, `k=q`, `k=m`.
+
 Nothing on the screen says any of this but M. E, the mouse and M are found by trying; **R and the right button are not taught
 anywhere** (see "What a player cannot know").
 
@@ -62,8 +64,8 @@ anywhere** (see "What a player cannot know").
 | Reload | none | 7 s for six; stops when you let go |
 | Hands change to the other gun | when it was empty | when the hammer falls on a fired chamber |
 
-Rounds lie in the world: two by the guard post, a box of six at the airfield, a few by some of the sensors, three before the
-gate. You take them by hand. A station's locker still gives rifle rounds and the rifle.
+Twenty rounds lie in the world: two by the guard post, a box of six at the airfield and another by a sensor, three by another
+sensor, three before the gate. You take them by hand. A station's locker still gives rifle rounds and the rifle.
 
 The gun was drawn twice, by the design model and by the session; the design model's first pass came out as grey blocks half
 off the frame, and the session's was taken. Both are in the frames.
