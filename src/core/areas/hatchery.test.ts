@@ -141,9 +141,13 @@ describe('the young', () => {
     expect(lonely.calls).toBeNull()
     expect(called.guests / HATCHERY.calls / 150).toBeCloseTo(lonely.guests / 170, 6)
     const watched = read(pen(one, 'velociraptor', 7, 6, 'south'))
-    expect(watched.brood!.young[0]).toMatchObject({ hides: true, guests: 0 })
+    expect(watched.brood!.young[0]).toMatchObject({ hides: watched.area.site.pens.at(-1)!.id, guests: 0 })
     // A hunter's own young do not hide from it.
-    expect(read(pen(withYoung(hatchery(), [{ species: 'velociraptor' }]), 'velociraptor', 7, 6, 'south')).brood!.young[0]).toMatchObject({ hides: false })
+    expect(read(pen(withYoung(hatchery(), [{ species: 'velociraptor' }]), 'velociraptor', 7, 6, 'south')).brood!.young[0]).toMatchObject({ hides: null })
+    // With two that look in, they hide from the one of another kind, whichever stood there first.
+    const two = pen(pen(withYoung(hatchery(), [{ species: 'velociraptor' }]), 'velociraptor', 7, 6, 'south'), 'dilophosaurus', 7, 12, 'south')
+    expect(read(two).brood!.watched).toBe(area(two).site.pens.at(-2)!.id)
+    expect(read(two).brood!.young[0]!.hides).toBe(area(two).site.pens.at(-1)!.id)
   })
 
   it('that are grown take no guests from a younger one of their kind', () => {

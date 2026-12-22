@@ -215,6 +215,7 @@ export const SAY = {
   noSeats: 'No seats on the planes for them',
   feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
   loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
+  noWay: 'No way round. Right-click takes a stretch back',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',
   town: 'We own the town. There is nobody left to pay a lease to.',

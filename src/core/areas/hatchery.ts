@@ -44,8 +44,8 @@ export interface YoungReading {
   readonly grown: boolean
   /** The pen of its kind that calls to it over the yard. */
   readonly calls: number | null
-  /** It keeps to the hut: a hunter of another kind looks into the yard. */
-  readonly hides: boolean
+  /** It keeps to the hut from this hunter of another kind, a pen's id or a range's, that looks into the yard. */
+  readonly hides: number | null
   readonly guests: number
   readonly sellsM: number
 }
@@ -123,9 +123,9 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
   const young = brood.young.map((y): YoungReading => {
     const age = Math.min(1, y.days / HATCHERY.growDays), grown = age >= 1
     const nth = place.get(y.key)!
-    const hides = watchers.some((h) => h.species !== y.species)
-    const calls = hides ? null : parents.find((p) => p.seesYard && at.get(p.pen)!.pen.species === y.species)?.pen ?? null
-    const guests = hides ? 0 : (FB_SPECIES[y.species].crowd / PEN.per) * HATCHERY.draw * HATCHERY.sameKind[Math.min(nth, HATCHERY.sameKind.length - 1)]! * (grown ? HATCHERY.grownDraw : 1) * (calls !== null ? HATCHERY.calls : 1)
+    const hides = watchers.find((h) => h.species !== y.species)?.id ?? null
+    const calls = hides !== null ? null : parents.find((p) => p.seesYard && at.get(p.pen)!.pen.species === y.species)?.pen ?? null
+    const guests = hides !== null ? 0 : (FB_SPECIES[y.species].crowd / PEN.per) * HATCHERY.draw * HATCHERY.sameKind[Math.min(nth, HATCHERY.sameKind.length - 1)]! * (grown ? HATCHERY.grownDraw : 1) * (calls !== null ? HATCHERY.calls : 1)
     return { young: y, age, grown, calls, hides, guests, sellsM: youngPriceM(brood, y.species) }
   })
   return {

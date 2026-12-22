@@ -9,7 +9,7 @@
  * and a path crosses only at a bridge's price.
  */
 import type { Terrain } from '../../contract/park.ts'
-import { HEART, RESORT, type HeartId } from '../data/areas.ts'
+import { HEART, MORE_NAMES, RESORT, type HeartId } from '../data/areas.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
@@ -125,13 +125,13 @@ export function dropGround(draft: Draft, id: number): void {
 export const resortDoor = (r: Pick<Resort, 'corner' | 'side' | 'turn'>): number => endsOf(r.corner, r.side, r.turn).front
 export const resortSide = RESORT.side
 
-/** The first of the zoo's names no animal on the island wears. */
+/** The first of the zoo's names no animal on the island wears, then of the island's own. */
 export function freeName(worn: ReadonlySet<string>, from: number): string {
-  for (let i = 0; i < ANIMAL_NAMES.length; i++) {
-    const name = ANIMAL_NAMES[(from + i) % ANIMAL_NAMES.length]!
+  for (const list of [ANIMAL_NAMES, MORE_NAMES]) for (let i = 0; i < list.length; i++) {
+    const name = list[(from + i) % list.length]!
     if (!worn.has(name)) return name
   }
-  // Past the zoo's thirty, a name again with its number, cut to what a sign takes.
+  // Past them all, a name again with its number, cut to what a sign takes.
   for (let k = 2; ; k++) {
     for (const base of ANIMAL_NAMES) {
       const name = `${base.slice(0, NAME_MAX - 1)}${k}`

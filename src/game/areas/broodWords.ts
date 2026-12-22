@@ -45,7 +45,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   else if (me.hunter === null) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('It sees the yard, and calls to its young'))
-  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides) ? bad('It looks into the yard: the young hide') : now.young.length ? dim('It looks into the yard') : dim('It looks into the yard: other young would hide'))
+  if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('It looks into the yard: the young hide') : now.young.length ? dim('It looks into the yard') : dim('It looks into the yard: other young would hide'))
   return out
 }
 
@@ -86,8 +86,8 @@ export function parentSays(a: AreaReading, id: number): Line[] {
   return out
 }
 
-export const youngSays = (y: YoungReading, watcher: string): Line =>
-  y.hides ? bad(`Hiding in the hut: ${watcher} can see the yard`)
+export const youngSays = (a: AreaReading, y: YoungReading): Line =>
+  y.hides !== null ? bad(`Hiding in the hut: ${whoIs(a, y.hides)} can see the yard`)
     : y.grown ? dim('Grown. Guests look past it now') : good(`Grown ${when((1 - y.age) * HATCHERY.growDays)}`)
 
 export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, ${Math.round(b.wanted)} guests${b.room <= 0 ? ', full' : ''}`
@@ -97,7 +97,7 @@ export const SAY_BROOD = {
   hatched: (name: string, species: SpeciesId, coat: string | undefined, from: readonly [string, string]): string => {
     const p = seen(coat)
     const from2 = p.body && p.back && p.body !== p.back ? `${cap(p.body)} like ${from[0]}, with ${from[1]}'s ${p.back} down its back.` : p.back && !p.body ? `It has ${from[1]}'s ${p.back} down its back.` : p.body && !p.back ? `${cap(p.body)} like ${from[0]}.` : p.body ? `${cap(p.body)}, like them both.` : `${from[0]} and ${from[1]} can be proud.`
-    return `${name} is out! ${from2}`
+    return `${name} has hatched! ${from2}`
   },
   gold: (name: string): string => `Gold is the ground ${name} can see. Stand it there and the two will lay.`,
   red: (name: string): string => `Red is the ground ${name} can see. My houses, a wood or anything you build throws a shadow in it.`,

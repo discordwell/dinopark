@@ -116,6 +116,14 @@ const FOUND = 62, OUT_VIEW = 150
 /** Seconds of rain after an escape in it is over. */
 const SHOWER = 14
 
+/** What the hand says fits beside the pointer: of more lines than this the grey ones go first, then the last. */
+const HAND_LINES = 6
+const few = (lines: readonly string[]): readonly string[] => {
+  const out = [...lines]
+  for (let i = out.length - 1; i > 0 && out.length > HAND_LINES; i--) if (out[i]!.includes('class="dim"')) out.splice(i, 1)
+  return out.slice(0, HAND_LINES)
+}
+
 type Asked = { readonly kind: 'guest'; readonly id: number } | { readonly kind: 'path'; readonly cell: number } | { readonly kind: 'gate' }
 
 export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
@@ -196,7 +204,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     line$ = { who, text, since: clock, until: clock + seconds, ...(by ? { by } : {}) }
     sound('advisor.say', 0.8)
   }
-  /** What a tool's use was told by is not said on once it has been used. */
+  /** How a tool is used is not said on once it is out of the hand. */
   const hush = (text: string): void => { if (line$?.text === text) line$ = null; const at = waiting.findIndex((w) => w.text === text); if (at >= 0) waiting.splice(at, 1) }
   const once = (key: string, who: HeartId | null, text: string, seconds = 7): void => { if (!said.has(key)) { said.add(key); say(who, text, seconds) } }
   const wishSaid = new Map<HeartId, number>()
@@ -356,7 +364,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const h of fresh) tell(h)
   }
   /** A loop half drawn waits for the player to come back to it. */
-  const putDown = (): void => { turned = false; tool = null; from = null }
+  const putDown = (): void => { turned = false; tool = null; from = null; for (const told of [SAY.loop, SAY.range, SAY.give]) hush(told) }
 
   const enter = (id: AreaId): void => {
     const owned = areaOf(r.isle, id)
@@ -682,7 +690,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const act: AreaAct | null = home ? { do: 'ride', area: active, line: whole } : null
       const t = act && tryAct(r.isle, act)
       washes.push({ cells: ride.sights.map((s) => s.cell), colour: '#ffb928', opacity: 0.6 })
-      const lines = hover !== null && !stretch ? ['<span class="bad">No way round</span>'] : [
+      const lines = hover !== null && !stretch ? [`<span class="bad">${SAY.noWay}</span>`] : [
         `<span class="n">${ride.cells} squares${ride.crossings ? `, <span class="bad">${ride.crossings} crossings</span>` : ''}</span>`,
         `Passes ${ride.sights.length ? ride.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'nothing yet'}`,
         ...(ride.wanted > 0 ? [`<span class="n good">${Math.round(ride.wanted)} would ride</span>${ride.saddles < ride.wanted ? `, <span class="n">saddles for ${ride.saddles}</span>` : ''}`] : []),
@@ -812,7 +820,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     updateHand()
     if (tool.kind === 'loop') {
-      if (hand?.act) { if (doAct(hand.act, line[Math.floor(line.length / 2)])) { sound('build.yard'); line = []; putDown(); hush(SAY.loop) } return }
+      if (hand?.act) { if (doAct(hand.act, line[Math.floor(line.length / 2)])) { sound('build.yard'); line = []; putDown() } return }
       if (hand?.stretch) { line = [...line, ...hand.stretch]; hand = null; sound('ui.place', 0.8) } else sound('ui.refuse')
       return
     }
@@ -903,7 +911,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (p.moved || from !== c) {
         updateHand()
         const t = tool
-        if (hand?.act && doAct(hand.act, c ?? undefined)) { sound('ui.place'); hush(SAY.range); hush(SAY.give); if (t.id === null || t.give) putDown() }
+        if (hand?.act && doAct(hand.act, c ?? undefined)) { sound('ui.place'); if (t.id === null || t.give) putDown(); else hush(SAY.range) }
         from = null
         said.delete('corner')
       }
@@ -1109,7 +1117,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
       isle, reading: read, active, whole, tab, tool, inspect, wishes, line: line$, watching: watch, under: right,
-      tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: now.lines, bad: now.bad } : null,
+      tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
       toScreen: scene.toScreen,

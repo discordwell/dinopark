@@ -16,6 +16,17 @@ import type { HunterKind, PreyKind } from './island.ts'
 // The hatchery's own numbers are the island's rules too: a save carries their stamp with the rest (save.ts).
 export { HATCHERY } from './hatchery.ts'
 
+/** Names for the island's animals once the zoo's thirty are worn (frontBack.ts ANIMAL_NAMES): five areas and a hatchery want more of them than a zoo does. */
+export const MORE_NAMES: readonly string[] = [
+  'Acorn', 'Barley', 'Birch', 'Bracken', 'Brindle', 'Bumble', 'Burdock', 'Catkin', 'Chestnut', 'Cinder',
+  'Cobble', 'Comfrey', 'Conker', 'Cricket', 'Dapple', 'Dewdrop', 'Dimple', 'Dusty', 'Elder', 'Fern',
+  'Flint', 'Ginger', 'Heather', 'Hickory', 'Hopper', 'Jasper', 'Kestrel', 'Lentil', 'Linnet', 'Lupin',
+  'Maple', 'Mustard', 'Nutmeg', 'Parsley', 'Pepper', 'Pickle', 'Poppy', 'Radish', 'Reed', 'Rowan',
+  'Rumble', 'Russet', 'Sedge', 'Skipper', 'Smudge', 'Sparrow', 'Speckle', 'Squash', 'Teasel', 'Treacle',
+  'Truffle', 'Turnip', 'Twig', 'Walnut', 'Willow', 'Yarrow', 'Bilberry', 'Pumpkin', 'Peanut', 'Domino',
+  'Pudding', 'Noodle',
+]
+
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
 export const AREAS_EDITION = 4
 

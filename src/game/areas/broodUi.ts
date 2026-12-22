@@ -27,7 +27,7 @@ export function youngTab(a: AreaReading): string {
     return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat)}</div><div class="ic">${animalHead(y.species, y.coat)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
   })
   const eggs = b.eggs.map((e) => `<div class="brood"><div class="ic">${animalHead(e.egg.species, e.egg.coat)}</div><span>An egg<small class="dim">${e.warm >= 1 ? 'Waiting for room in the yard' : `Hatches ${when((1 - e.warm) * HATCHERY.hatchDays)}`}</small>${bar(e.warm)}</span></div>`)
-  const young = b.young.map((y) => { const s: Line = y.grown && !y.hides ? { good: true, text: 'Grown, and ready to go' } : youngSays(y, b.watched === null ? '' : whoIs(a, b.watched)); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
+  const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
   // Two of a kind that have nobody because they cannot see each other: said once for the two.
   const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
     const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
@@ -42,7 +42,7 @@ export function youngTab(a: AreaReading): string {
 export function youngCard(a: AreaReading, key: number, close: string): string {
   const y = a.brood!.young.find((q) => q.young.key === key)
   if (!y) return ''
-  const v = y.young, s = youngSays(y, a.brood!.watched === null ? '' : whoIs(a, a.brood!.watched)), coat = coatSays(v.coat)
+  const v = y.young, s = youngSays(a, y), coat = coatSays(v.coat)
   return `<div class="h"><div class="ic">${animalHead(v.species, v.coat)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}${coat ? `: ${esc(coat)}` : ''}.</div>` +
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
@@ -55,6 +55,6 @@ export function youngCard(a: AreaReading, key: number, close: string): string {
 export const yardChip = (a: AreaReading): { readonly html: string; readonly warn: boolean } | null => {
   const b = a.brood!
   if (!b.young.length && b.watched === null) return null
-  const hides = b.young.some((y) => y.hides)
-  return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(cap(whoIs(a, b.watched!)))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, b.watched!))}` : YARD_SAYS(b)}</span>` }
+  const from = b.young.find((y) => y.hides !== null)?.hides ?? null, hides = from !== null
+  return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(cap(whoIs(a, b.watched!)))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, from))}` : YARD_SAYS(b)}</span>` }
 }

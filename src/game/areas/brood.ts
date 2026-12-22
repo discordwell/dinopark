@@ -87,7 +87,7 @@ export function createYard(parent: Object3D): Yard {
     clear()
     const mid = pieceMid(a, 'nursery')!
     keeper = getAsset('person.keeper', assetSpec('person.keeper').size, 0, 'builder')
-    young = b.young.filter((y) => !y.hides).map((y, i) => {
+    young = b.young.filter((y) => y.hides === null).map((y, i) => {
       const asset = hatchling(lookStock('builder'), y.young.species)
       setCoat(asset, y.young.coat ?? null)
       const old = was.find((w) => w.k === String(y.young.key))
@@ -123,7 +123,7 @@ export function createYard(parent: Object3D): Yard {
       keeper!.root.scale.setScalar(open ? 2.6 * big : 0)
       keeper!.setPose(walking ? 'walk' : 'interact', clock * 1.2)
       let back = 0.24
-      const bodies = a.brood.young.filter((y) => !y.hides)
+      const bodies = a.brood.young.filter((y) => y.hides === null)
       young.forEach((y, i) => {
         const row = bodies[i]!
         const long = (6.4 + 4.6 * row.age) * big
