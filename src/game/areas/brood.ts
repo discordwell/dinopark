@@ -14,6 +14,7 @@ import type { PenPlan } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { HEART } from '../../core/data/areas.ts'
+import { xOf, yOf } from '../../core/frontback/park.ts'
 import { roam, type RoamPose } from '../builder/roam.ts'
 
 /** Seconds of the yard's round: the walk behind the keeper, the play after it; and of a call, on its own beat. */
@@ -22,6 +23,11 @@ const CALL = { every: 21, walk: 3.5, calls: 5.5 }
 /** The ring the keeper walks, metres from the yard's middle. */
 const RING = { x: 37, z: 25 }
 
+/** Where the young go when they are let go, metres from the yard's middle: the bowls, the pond, the ball, the logs, the hut. */
+const PLACES: readonly Spot[] = [
+  { x: 42, z: -10, facing: 1.57, clip: 'idle' }, { x: 27, z: 6, facing: -1.2, clip: 'idle' }, { x: -34, z: 22, facing: 0.4, clip: 'call' }, { x: 42, z: 6, facing: 1.57, clip: 'idle' },
+  { x: 4, z: 14, facing: 0.5, clip: 'idle' }, { x: -34, z: -20, facing: 0.9, clip: 'idle' }, { x: 10, z: -22, facing: 3, clip: 'call' },
+]
 interface Spot { readonly x: number; readonly z: number; readonly facing: number; readonly clip: 'walk' | 'idle' | 'call' }
 
 /** How far into its call a pen's animal is, seconds; less than nothing between calls. */
@@ -125,7 +131,7 @@ export function createYard(parent: Object3D): Yard {
         let to: Spot
         if (caller && call >= CALL.walk * 0.6) {
           // To the rail nearest the one that calls, side by side.
-          const px = (caller.corner % 30 + 2) * M - mid.x, pz = (Math.floor(caller.corner / 30) + 2) * M - mid.z
+          const px = (xOf(caller.corner) + 2) * M - mid.x, pz = (yOf(caller.corner) + 2) * M - mid.z
           const k = Math.min(49 / Math.max(1, Math.abs(px)), 37 / Math.max(1, Math.abs(pz)))
           const side = (i - (young.length - 1) / 2) * long * 0.8, d = Math.hypot(px, pz) || 1
           to = { x: px * k - (pz / d) * side, z: pz * k + (px / d) * side, facing: Math.atan2(px, pz), clip: 'call' }
@@ -136,9 +142,8 @@ export function createYard(parent: Object3D): Yard {
           to = { x: at.x + Math.sin(clock * 1.3 + i * 1.9) * 2, z: at.z + Math.cos(clock * 1.1 + i * 2.3) * 2, facing: at.facing, clip: 'walk' }
         } else {
           // Let go: bowls, pond, logs and ball, each to its own.
-          const n = Number(y.key) + lap, places = [[42, -10, 1.57, 'idle'], [27, 6, -1.2, 'idle'], [-34, 22, 0.4, 'call'], [42, 6, 1.57, 'idle'], [4, 14, 0.5, 'idle'], [-34, -20, 0.9, 'idle'], [10, -22, 3, 'call']] as const
-          const [x, z, facing, clip] = places[n % places.length]!
-          to = { x: x + (i % 2) * 4, z: z - (i % 3) * 2, facing, clip }
+          const p = PLACES[(Number(y.key) + lap) % PLACES.length]!
+          to = { ...p, x: p.x + (i % 2) * 4, z: p.z - (i % 3) * 2 }
         }
         // It runs to where it is wanted, as fast as it has far to go.
         const wx = mid.x + to.x - y.x, wz = mid.z + to.z - y.z, d = Math.hypot(wx, wz)
