@@ -48,9 +48,9 @@ const HOLDS = {
   ease: { h: 0.93, pitch: 0.02, up: -0.12, ahead: 0.06, lean: 0, gape: 0, still: 0, arm: 0, tail: 0.02 },
   walk: { h: 0.88, pitch: 0.05, up: -0.2, ahead: 0.1, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.03 },
   look: { h: 0.96, pitch: -0.05, up: 0.02, ahead: 0, lean: 0, gape: 0, still: 0.6, arm: 0, tail: 0.0 },
-  warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0.07, still: 1, arm: 0, tail: 0.05 },
-  coil: { h: 0.7, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0.1, still: 1, arm: 0.12, tail: 0.04 },
-  run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.14, still: 0, arm: 0.1, tail: -0.02 },
+  warn: { h: 0.78, pitch: 0.12, up: -0.32, ahead: 0.04, lean: -0.03, gape: 0, still: 1, arm: 0, tail: 0.05 },
+  coil: { h: 0.7, pitch: 0.16, up: -0.34, ahead: 0.04, lean: -0.15, gape: 0, still: 1, arm: 0.12, tail: 0.04 },
+  run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.05, still: 0, arm: 0.1, tail: -0.02 },
   spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
   feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
 } as const satisfies Record<string, Hold>
@@ -169,10 +169,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const s = go(rate, dt)
   for (const key of Object.keys(held.hold) as (keyof Held['hold'])[]) held.hold[key] = fresh ? want[key] : held.hold[key] + (want[key] - held.hold[key]) * s
   const H = held.hold
-  // The mouth: shut, then a finger's width with the growl; it comes open over the spring's first half.
+  // The mouth: shut, the growl behind it; it parts in the last instant before the spring and comes open over the spring's first half.
   let gape = H.gape
   if (name === 'spring') gape = 0.54 * smooth((0.5 - e.clipTime) / 0.22)
-  if (name === 'coil') gape = 0.08 + 0.16 * smooth((0.16 - e.clipTime) / 0.14)
+  if (name === 'coil') gape = 0.2 * smooth((0.16 - e.clipTime) / 0.14)
   if (name === 'feed') gape = 0.05 + 0.16 * Math.max(0, Math.sin(now * 5.1 + held.seed * 9)) ** 3
 
   // Breath: slow, and held when it is about to come.
