@@ -37,6 +37,9 @@ const PERCH = { height: 0.92, near: 0.1, along: -0.35, turn: 1.15 } as const
 const EYESHINE = { metres: 34, fromMetres: 2.6, spread: 24, least: 0.1, ink: new T.Color(0.68, 0.66, 0.36) } as const
 
 interface Hunter {
+  readonly asset: string
+  /** The day's feet, both, to be read where they stand. */
+  readonly foot: T.InstancedMesh | undefined
   readonly body: Body
   readonly mesh: T.SkinnedMesh
   readonly bones: readonly T.Bone[]
@@ -101,13 +104,16 @@ export const makeHorror: MakeHorror = (stage) => {
       o.visible = false
       world.add(o)
     }
-    hunters.set(instance, (d = { body, mesh, bones, own, material, head, jaw }))
+    // The day's legs are drawn in pairs, thigh, shin and foot.
+    const pairsOf: T.InstancedMesh[] = []
+    instance.root.traverse((o) => void ((o as T.InstancedMesh).isInstancedMesh && pairsOf.push(o as T.InstancedMesh)))
+    hunters.set(instance, (d = { asset, body, mesh, bones, own, material, head, jaw, foot: pairsOf[2] }))
     all.push(d)
     return d
   }
 
   /** The day's rig as it stands posed, in its root's own frame. */
-  const puppetOf = (instance: AssetInstance, asset: string, build: Build): Puppet => {
+  const puppetOf = (instance: AssetInstance, { asset, foot: last }: Hunter, build: Build): Puppet => {
     const r = instance.root
     r.updateMatrixWorld(true)
     inverse.copy(r.matrixWorld).invert()
@@ -120,9 +126,6 @@ export const makeHorror: MakeHorror = (stage) => {
       return q
     }
     const gaze = animalGaze(asset as keyof typeof EYES.assets, r)
-    const legs: T.InstancedMesh[] = []
-    r.traverse((o) => void ((o as T.InstancedMesh).isInstancedMesh && legs.push(o as T.InstancedMesh)))
-    const last = legs[2]
     const feet = [1, 0].map((i) => {
       if (!last) return new T.Vector3((i ? 1 : -1) * build.hipX, 0, 0)
       last.getMatrixAt(i, im)
@@ -246,15 +249,20 @@ export const makeHorror: MakeHorror = (stage) => {
     const d = hunterOf(instance, e.asset)
     let h = held.get(e.key)
     if (!h) held.set(e.key, (h = heldFor(e.key)))
+    if (!seen) {
+      // Out in the fog it is not held at all, and is stood afresh as it comes in.
+      r.visible = false
+      h.last = -1
+      return
+    }
     r.visible = true
-    const puppet = puppetOf(instance, e.asset, build)
+    const puppet = puppetOf(instance, d, build)
     r.visible = false
     stand(e, r, h)
     pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || e.key === 'opening:raptor', now)
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
-    d.mesh.visible = d.head.visible = seen
-    if (!seen) return
+    d.mesh.visible = d.head.visible = true
     const marks = wounds.get(e.key)
     d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
     const ink = dye(e.key)
