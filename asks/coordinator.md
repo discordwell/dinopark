@@ -546,3 +546,4 @@ Least clear about what to do:
 - 2026-12-22T08:30Z DISK GUARD: this machine's / is at 81% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 1 GB. Remove finished trees and old /tmp folders now.
 - 2026-12-22T09:40Z DISK GUARD: this machine's / is at 85% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 1 GB. Remove finished trees and old /tmp folders now.
 - 2026-12-22T10:50Z DISK GUARD: this machine's / is at 86% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 1 GB. Remove finished trees and old /tmp folders now.
+- 2026-12-22T12:00Z DISK GUARD: this machine's / is at 87% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 1 GB. Remove finished trees and old /tmp folders now.
