@@ -1,7 +1,7 @@
 /**
  * The stables' riding loop (R252): a way the player draws out of one gate and home by the other. What it passes makes
  * its worth: each different sight within RIDE.sightCells counts once, a short loop is a short ride, and each place a
- * path or a lane crosses it takes some of its riders. Animals the grooms can reach carry them, so many a month each.
+ * path or a lane crosses it takes some of its riders. Animals the grooms can reach carry them, so many a day each.
  */
 import { HEART, RIDE, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -18,6 +18,13 @@ export function rideGates(heart: HeartId): RideGates | null {
 
 /** Cells a loop may not enter: a ridge, a pen, a range, a building. It crosses paths, lanes and shallow water. */
 const shut = (area: Area, c: number): boolean => area.site.terrain[c] === 'ridge' || isSolid(area.site.kind[c]!)
+
+/** The square a pointer means while a loop is drawn: near the arch home, the arch, so that a loop is closed by going up to it. */
+export function rideAim(area: Area, line: readonly number[], at: number): number {
+  const g = rideGates(area.id)
+  if (!g || line.length < 8) return at
+  return Math.max(Math.abs(xOf(at) - xOf(g.home)), Math.abs(yOf(at) - yOf(g.home))) <= 2 ? g.home : at
+}
 
 /**
  * The way from the line's end to `to`: the shortest that goes round what stands and round the line itself, turning

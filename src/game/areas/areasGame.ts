@@ -16,13 +16,13 @@ import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/is
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { bigNow } from '../../core/areas/bigOne.ts'
-import { dueOut } from '../../core/areas/escapes.ts'
+import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
-import { readRide, rideGates, rideOn } from '../../core/areas/ride.ts'
+import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
 import { areaOf, type Happened, type Isle, type ZooLeft } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
@@ -316,7 +316,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     toldTo = r.told
     for (const h of fresh) tell(h)
   }
-  const putDown = (): void => { tool = null; from = null; line = [] }
+  /** A loop half drawn waits for the player to come back to it. */
+  const putDown = (): void => { tool = null; from = null }
 
   const enter = (id: AreaId): void => {
     const owned = areaOf(r.isle, id)
@@ -359,7 +360,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     inspect = asked = null
     if (!same && t) {
       tool = t
-      if (t.kind === 'loop') { const g = rideGates(active); line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
+      if (t.kind === 'loop') { const g = rideGates(active); if (!g || line[0] !== g.out) line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
       if (t.kind === 'crate') once('crates', null, SAY.crates, 9)
     }
@@ -578,7 +579,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       return done({ act, tried: t, lines, bad: !t.ok, held: { entities: ghost(rangeFence({ id: 999, cells, front: -1 }, active), t.ok), pieces: [] } })
     }
     if (tool.kind === 'loop') {
-      const stretch = hover === null ? null : rideOn(area, line, hover)
+      const stretch = hover === null ? null : rideOn(area, line, rideAim(area, line, hover))
       const whole = [...line, ...(stretch ?? [])], g = rideGates(active)!
       const ride = readRide(area, whole)
       const home = whole[whole.length - 1] === g.home
@@ -656,7 +657,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.site.pens
           lines.push(SAY.feeds(read.site.pens.filter((q) => q.kept && !was.find((o) => o.pen.id === q.pen.id)?.kept).map((q) => q.pen.name)))
         }
-        if (tool.kind === 'building' && tool.what === 'station') lines.push(`<span class="n">Safety here ${readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating} to ${read.rating}, of 10</span>`)
+        if (tool.kind === 'building' && tool.what === 'station') {
+          const road = roadTo(r.isle, active)
+          if (road > 0) lines.push(`<span class="good">${SAY.onTheSpot(road)}</span>`)
+          lines.push(`<span class="n">Safety here ${readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating} to ${read.rating}, of 10</span>`)
+        }
       }
     }
     if (short && t.ok) lines[0] = `<span class="bad">${REFUSED((asked as Extract<Tried, { ok: false }>).refusal)}</span>`
@@ -682,7 +687,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     updateHand()
     if (tool.kind === 'loop') {
-      if (hand?.act) { if (doAct(hand.act, line[Math.floor(line.length / 2)])) { sound('build.yard'); putDown() } return }
+      if (hand?.act) { if (doAct(hand.act, line[Math.floor(line.length / 2)])) { sound('build.yard'); line = []; putDown() } return }
       if (hand?.stretch) { line = [...line, ...hand.stretch]; hand = null; sound('ui.place', 0.8) } else sound('ui.refuse')
       return
     }

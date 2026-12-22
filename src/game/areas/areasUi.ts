@@ -87,6 +87,7 @@ const CSS = `
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
 .ar .tile span{flex:1;min-width:0}
+.ar .tile.turn{position:sticky;bottom:0;z-index:1;flex:none}
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
 .ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
@@ -377,7 +378,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         if (b) {
           place((b.corner % 30) + 2, Math.floor(b.corner / 30))
           const name = b.kind === 'control' ? 'Command center' : b.kind === 'lab' ? 'Keeper yard' : b.kind === 'visitorCenter' ? 'Arrivals' : PART_NAME[b.kind as keyof typeof PART_NAME] ?? b.kind
-          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : '') + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r"><button data-a="move" data-id="${i.id}">Move $1M</button></div>` : '')
+          html = `<div class="h"><b>${esc(name)}</b>${x}</div>` + (b.kind === 'station' ? `<div>Its men answer what gets out here.</div><div class="n">Safety here is ${a.rating} of 10. Guests like it from 3 to 7.</div>` : b.kind === 'lab' || b.kind === 'yard' ? '<div>Feeds the animals its lanes reach.</div>' : '') + (b.kind === 'yard' || b.kind === 'station' ? `<div class="r"><button data-a="move" data-id="${i.id}">Move $1M</button></div>` : '')
         }
       }
     }

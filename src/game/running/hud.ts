@@ -276,10 +276,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   })
   post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
 
-  const set = (el: HTMLElement, html: string): void => {
-    if (el.dataset.html === html) return
+  const set = (el: HTMLElement, html: string): boolean => {
+    if (el.dataset.html === html) return false
     el.dataset.html = html
     el.innerHTML = html
+    return true
   }
 
   const queue: Note[] = []
@@ -290,9 +291,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     goingFor = 0.3
     post.classList.add('going')
   }
-  const fitLines = (): void => {
-    for (const [line, right] of [['strong', 326], ['.says', 334]] as const) {
-      const el = post.querySelector<HTMLElement>(`.fb-letter ${line}`)
+  const fitLines = (within: HTMLElement, lines: readonly (readonly [string, number])[]): void => {
+    for (const [line, right] of lines) {
+      const el = within.querySelector<HTMLElement>(line)
       if (!el) continue
       const room = right - el.offsetLeft
       if (el.offsetWidth > room) el.style.fontSize = `${Math.floor(((parseFloat(getComputedStyle(el).fontSize) * room) / el.offsetWidth) * 10) / 10}px`
@@ -308,7 +309,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const note = queue.shift()!
       up = { note, left: note.seconds }
       post.innerHTML = note.html
-      fitLines()
+      fitLines(post, [['.fb-letter strong', 326], ['.fb-letter .says', 334]])
       note.shown?.()
     }
     if (!up || goingFor > 0) return
@@ -328,8 +329,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
       set(mark, stamped)
-      set(words, `${stationery(s.paper, true)}<div class="seal">${s.mark}</div><strong>${esc(s.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? s.says)}</div>` +
+      const fresh = set(words, `${stationery(s.paper, true)}<div class="seal">${s.mark}</div><strong>${esc(s.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? s.says)}</div>` +
         `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(s.counts)}</i></div>${s.byDay === null ? tile : `<div class="date">${dater(s.paper)}<b>BY DAY</b><span>${s.byDay}</span></div>`}`)
+      if (fresh) fitLines(words, [['strong', 342], ['.says:not(.shut)', 342]])
       set(cal, calendarSvg(v))
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
@@ -340,7 +342,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${v.foot ?? ''}`)
       // The post is read first: the island's own news lay under a card about buses.
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null

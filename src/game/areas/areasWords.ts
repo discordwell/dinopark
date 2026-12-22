@@ -140,6 +140,7 @@ export const SAY = {
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
   /** Who answers a siren in an area with no station of its own. */
   farOff: 'No station stands there: ours come by the road.',
+  onTheSpot: (road: number): string => `Men on the spot. Now they come by the road, ${road} seconds`,
   mended: (name: string): string => `${name}’s fence stands again.`,
   gate: 'They leave their beds when it is light, and pay as they arrive.',
   night: 'They sleep where there are rooms. The planes bring more in the morning.',
