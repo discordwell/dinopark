@@ -181,7 +181,7 @@ export function createFigures(renderer: WebGLRenderer, animals: readonly Species
     }
   }
   for (const a of new Set(animals)) { add(a, 'run', 'out'); add(a, 'stand', 'out') }
-  for (const a of new Set(home)) add(a, 'stand', 'home', 0, [2])
+  for (const a of new Set(home)) add(a, 'stand', 'home', 0, [SIDEWAYS])
   for (let v = 0; v < guests; v++) { add('guest', 'walk', 'people', v, EVEN); add('guest', 'stand', 'people', v, EVEN) }
   add('team', 'walk', 'crew', 0, EVEN)
   add('team', 'stand', 'crew', 0, EVEN)
@@ -204,4 +204,6 @@ export function createFigures(renderer: WebGLRenderer, animals: readonly Species
 }
 /** These face eight ways only: they are small. */
 const COARSE: readonly FigureName[] = ['guest', 'team', 'keepers', 'helicopter']
+/** Facing the screen's right (plan x east, y north). */
+const SIDEWAYS = 6
 const EVEN = [0, 2, 4, 6, 8, 10, 12, 14]

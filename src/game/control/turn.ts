@@ -142,8 +142,9 @@ function room(aspect: number): { readonly scene: Scene; readonly lights: { reado
     lean.rotation.set(0.72, a + Math.PI, 0, 'YXZ')
     g.add(lean)
     const b = a + Math.PI / sides
-    const rib = box(g, steel, MIDDLE.x + Math.sin(b) * RADIUS, 1.7, MIDDLE.z + Math.cos(b) * RADIUS, 0.12, 3.4, 0.2, b)
-    void rib
+    // None beside the way in: the jacket hangs there.
+    if (Math.abs(((b - DOOR + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.36) continue
+    box(g, steel, MIDDLE.x + Math.sin(b) * RADIUS, 1.7, MIDDLE.z + Math.cos(b) * RADIUS, 0.12, 3.4, 0.2, b)
   }
   // The builder's desk, against that wall.
   const wide = BUILDER.tall * aspect
@@ -341,4 +342,5 @@ function free(scene: Scene): void {
     for (const m of [o.material].flat()) (m as Material).dispose()
   })
 }
-export const TURN_CSS = `.ctl-noise{position:absolute;inset:0;pointer-events:none;opacity:0;background-image:linear-gradient(0deg,transparent 0 46%,rgba(235,255,250,.5) 50%,rgba(10,30,34,.55) 54%,transparent 60%),repeating-linear-gradient(0deg,rgba(3,14,18,.62) 0 2px,rgba(210,240,235,.06) 2px 4px);background-size:100% 640px,200px 200px}`
+export const TURN_CSS = `body:has(.ctl-holder) :is(.mute,.ears){visibility:hidden}
+.ctl-noise{position:absolute;inset:0;pointer-events:none;opacity:0;background-image:linear-gradient(0deg,transparent 0 46%,rgba(235,255,250,.5) 50%,rgba(10,30,34,.55) 54%,transparent 60%),repeating-linear-gradient(0deg,rgba(3,14,18,.62) 0 2px,rgba(210,240,235,.06) 2px 4px);background-size:100% 640px,200px 200px}`

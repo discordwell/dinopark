@@ -97,6 +97,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
 
   // ---- the page: a room to turn in, the screen itself, and one thing that takes every click.
   const holder = document.createElement('div')
+  holder.className = 'ctl-holder'
   holder.style.cssText = 'position:fixed;inset:0;z-index:9;overflow:hidden;background:transparent'
   document.body.append(holder)
   const root = document.createElement('div')
@@ -120,13 +121,15 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     u = Math.max(0.6, Math.min(width / 1280, height / 760))
     root.style.setProperty('--u', String(u))
     const box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
-    const spots: Spot[] = [e.crowd, ...e.beasts.flatMap((b) => [b.out, b.home])]
+    // Room round what matters most, so it is never at the glass's edge.
+    const about = (s: Spot, m: number): Spot[] => [{ x: s.x - m, y: s.y - m }, { x: s.x + m, y: s.y + m }, { x: s.x + m, y: s.y - m }, { x: s.x - m, y: s.y + m }]
+    const spots: Spot[] = [...about(e.crowd, 34), ...e.beasts.flatMap((b) => [...about(b.out, 40), b.home])]
     // The posts and doors near enough to matter come into the frame; far ones come in from its edge.
     const from = e.beasts[0]!.out
     const near = [...e.doors, ...e.units.map((x) => x.post)].sort((a, b) => far(a, from) - far(b, from))
     lens = lensFor(spots, box, NEAREST * u)
-    for (const s of near) { const next = lensFor([...spots, s], box, NEAREST * u); if (next.k >= NEAREST * u * 0.66) { spots.push(s); lens = next } }
-    for (const g of e.guests) { const next = lensFor([...spots, g.at], box, NEAREST * u); if (next.k >= NEAREST * u * 0.66) { spots.push(g.at); lens = next } }
+    for (const s of near) { const next = lensFor([...spots, s], box, NEAREST * u); if (next.k >= NEAREST * u * 0.78) { spots.push(s); lens = next } }
+    for (const g of e.guests) { const next = lensFor([...spots, g.at], box, NEAREST * u); if (next.k >= NEAREST * u * 0.74) { spots.push(g.at); lens = next } }
     middle = onGround(lens, { x: width / 2, y: height / 2 })
     const ratio = Math.min(2, window.devicePixelRatio || 1)
     mapEl.width = Math.round(width * ratio)
@@ -143,7 +146,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       const s = sideOf(p.species) * CELL_WORLD_METRES
       const m = onScreen(lens, { x: xOf(p.corner) * CELL_WORLD_METRES + s / 2, y: yOf(p.corner) * CELL_WORLD_METRES + s / 2 })
       if (!out.has(p.id)) {
-        const f = figures.get(p.species, 'stand', 0, { x: 1, y: 1 }, 'home')
+        k.imageSmoothingQuality = 'high'
+        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home')
         const w = f.metres * figures.pixels(p.species) * u * 0.85
         k.drawImage(f.sheet, f.x, f.y, 128, 128, m.x - w / 2, m.y - w * f.foot, w, w)
       }
@@ -258,6 +262,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null }
   }
   const paint = (): void => {
+    // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).
+    if (beat === 'fight' && (window as { __handClock?: { readonly unseen?: boolean } }).__handClock?.unseen) return
     const k = mapEl.getContext('2d')!
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)

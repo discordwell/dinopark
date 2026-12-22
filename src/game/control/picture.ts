@@ -91,6 +91,8 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
     draw(c, e, k, now, hand) {
       const v = lens(), { w, h, u: ui } = size()
       const map = base()
+      c.imageSmoothingEnabled = true
+      c.imageSmoothingQuality = 'high'
       c.drawImage(map.canvas, 0, 0, w, h)
 
       // ---- what is heard: rings that open to where they can be heard, in the colour of what made them.

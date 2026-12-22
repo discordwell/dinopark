@@ -84,7 +84,7 @@ function tree(c: Ctx, v: Lens, s: Spot, size: number): void {
 function block(c: Ctx, v: Lens, x: number, y: number, w: number, h: number, tall: number, lit = false): void {
   const a = { x, y: y + h }, b = { x: x + w, y: y + h }, d = { x: x + w, y }, o = { x, y }
   c.lineWidth = Math.max(1, v.k * 0.5)
-  c.strokeStyle = lit ? LOOK.line : '#8d9b9f'
+  c.strokeStyle = lit ? '#9aa9ad' : '#7c898d'
   c.fillStyle = LOOK.wall
   poly(c, v, [a, b, { ...b, up: tall }, { ...a, up: tall }]); c.fill(); c.stroke()
   c.fillStyle = LOOK.wallDark

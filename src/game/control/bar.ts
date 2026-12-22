@@ -83,11 +83,13 @@ export function portrait(figures: Figures, name: FigureName, pose: string, tint:
   c.height = Math.round(h * d)
   const f = figures.get(name, pose, 0, face, tint)
   const px = wide * d
-  c.getContext('2d')!.drawImage(f.sheet, f.x, f.y, 128, 128, c.width / 2 - px / 2, c.height / 2 - px * 0.52, px, px)
+  const k = c.getContext('2d')!
+  k.imageSmoothingQuality = 'high'
+  k.drawImage(f.sheet, f.x, f.y, 128, 128, c.width / 2 - px / 2, c.height / 2 - px * 0.52, px, px)
   return c
 }
 /** Faces the screen's right, a little toward the eye. */
-const SIDE = { x: 1, y: -0.35 }
+const SIDE = { x: 1, y: -1 }
 
 const money = (m: number): string => (m < 0.005 ? '$0' : `-$${m.toFixed(1)}M`)
 
