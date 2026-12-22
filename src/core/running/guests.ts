@@ -9,13 +9,10 @@ import { createRng } from '../rng.ts'
 import { reading } from '../frontback/hand.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, ofDay } from './clock.ts'
-import { gateOf, nextCell, sightsOf, stepsTo, type Sight } from './sights.ts'
+import { gateOf, nextCell, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
-
-/** The share of a pen's promise it draws, by the word of those who came for it. */
-export const wordShare = (word: number): number => RUN_DRAW.least + (1 - RUN_DRAW.least) * word
 
 /** Moves each pen's draw a tick toward its promise, and counts the promise in the day. */
 export function drawTick(run: Run): void {

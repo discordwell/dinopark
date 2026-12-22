@@ -16,9 +16,9 @@ import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../
 import { answersNow, resultOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Result, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
-import { gateOf } from '../../core/running/sights.ts'
+import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, whyToday, type Says } from '../../core/view/runView.ts'
-import { RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
+import { LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { FIRST_STAR, MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -461,7 +461,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const hover = builtUnder === null ? at : null
     const park = parkNow()
     const base = fbFrame(park, { held: free ? held : null, turn, hover })
-    const frame: FbFrame = { ...base, line: RUN_NEED[base.need.kind] ?? base.line }
+    // The pen in hand where few could walk to it: said while it is there, before the click.
+    const pr = base.hand?.preview
+    const walk = pr?.ok && pr.stars !== null ? walkTo(pr.after, held?.kind === 'moving' ? held.id : park.nextId) : 1
+    const frame: FbFrame = { ...base, line: walk < 0.9 ? LONG_WALK(1 - walk) : RUN_NEED[base.need.kind] ?? base.line }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life)
@@ -469,7 +472,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'siren', siren: { pen: run.escape.pen, answers: answersNow(run) }, t: 0 } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, penRows: penRow },
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, penRows: penRow, gain: (before, after) => drawsOf(after) - drawsOf(before) },
     }, own)
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null

@@ -92,6 +92,8 @@ export interface RunningPart {
   readonly life: number
   /** Guests step off the shuttle: the gate is open. */
   readonly arriving: boolean
+  /** Guests a day a click would bring, long walks counted (the hand's +N). */
+  gain(before: FbPark, after: FbPark): number
   /** The rows a pen's card adds of its day (who looked, what holds it back), as HTML. */
   penRows(pen: number): string
 }
@@ -268,7 +270,7 @@ const CSS = `
 .fb-card button.coat{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
 .fb-card button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
 .fb-card .ic{width:34px;height:34px;flex:none}
-.fb-card input{font:700 16px system-ui;width:100%;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
+.fb-card input{font:700 15px system-ui;width:100%;min-width:0;padding:3px 4px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
 .fb-card .stars{font-size:20px;letter-spacing:2px;color:#507883}
 .fb-card .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
 .fb-card .lack{width:30px;height:30px;flex:none}
@@ -592,8 +594,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // ---------------------------------------------------------------- art/signs' hand before the click
 
-  /** The running zoo's own panels, while it draws (RunningPart.panels). */
+  /** The running zoo's own panels, while it draws (RunningPart.panels), and its part of this frame. */
   let running: readonly HTMLElement[] = []
+  let runningPart: RunningPart | null = null
   /** Pixels a card keeps clear at the window's top: the strip's, or the running zoo's ask and calendar. */
   const topRoom = (): number => Math.max(70, ...running.slice(0, 1).map((el) => el.getBoundingClientRect().bottom + 6))
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
@@ -788,7 +791,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       placement = {
         spot,
         stars: (pr.stars ?? undefined) as Stars,
-        guests: gain.guests,
+        guests: runningPart ? Math.round(runningPart.gain(park, pr.after)) : gain.guests,
         seen: fed,
         spoils,
         ...(path ? { path: { cells: path, price: money(priceOf(pr.laid.path, 'path')) } } : {}),
@@ -1364,6 +1367,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       clock += seconds
       const f = m.frame
       running = m.running?.panels ?? []
+      runningPart = m.running ?? null
       // The running zoo says the ask, the letters, the money and the day in panels of its own (src/game/running/hud.ts).
       if (m.running) strip.hidden = letter.el.hidden = cash.el.hidden = true
       else {

@@ -3,7 +3,7 @@ import { doorOf, isPath, penEnds, xOf, yOf, H, W, type FbPark } from '../frontba
 import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import type { Lack } from '../frontback/rules.ts'
-import { RUN_GUESTS } from '../data/running.ts'
+import { RUN_DRAW, RUN_GUESTS } from '../data/running.ts'
 
 export interface Sight {
   /** The pen's id, or the mammoths'. */
@@ -46,6 +46,28 @@ export function stepsTo(park: FbPark, cell: number): Int16Array {
   let f = of.get(cell)
   if (!f) of.set(cell, (f = stepsFrom(park, [cell], isPath)))
   return f
+}
+
+/** The share of parties whose legs last to a platform `steps` from the gate and home again. */
+export function reachShare(steps: number): number {
+  const [least, most] = RUN_GUESTS.legs
+  return Math.min(1, Math.max(0, (most - 2 * steps + 1) / (most - least + 1)))
+}
+
+/** The share of what a pen's stars promise that the word of those who can walk to it leaves standing (RUN_DRAW). */
+export const wordShare = (word: number): number => RUN_DRAW.least + (1 - RUN_DRAW.least) * word
+
+/** Guests a day the park draws once word has got round: what the stars promise, less what a long walk costs each pen. */
+export function drawsOf(park: FbPark): number {
+  const home = stepsTo(park, gateOf(park))
+  let n = 0
+  for (const s of sightsOf(park)) n += s.guests * wordShare(reachShare(home[s.front]!))
+  return n
+}
+/** The share of those who would come for one pen that can walk to it. */
+export function walkTo(park: FbPark, pen: number): number {
+  const s = sightsOf(park).find((x) => x.pen === pen)
+  return s ? reachShare(stepsTo(park, gateOf(park))[s.front]!) : 1
 }
 
 /** The cell a walker on `at` goes to next along `field`, or -1 at its end or off it. `lean` picks between equal ways. */

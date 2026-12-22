@@ -77,6 +77,9 @@ export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
   'no-room': 'No room left here. Move a pen, or buy land.',
 }
 
+/** The advisor, with a pen in hand where few could walk to it: the share who would turn back. */
+export const LONG_WALK = (turnBack: number): string => (turnBack > 0.85 ? 'Hardly anyone would walk that far.' : `A long walk: 1 in ${Math.max(2, Math.round(1 / turnBack))} would turn back before it.`)
+
 /** The strip while no party asks. */
 export const RUN_STRIP = {
   today: 'today',
