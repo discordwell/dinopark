@@ -54,19 +54,22 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         const c = u.tint.value[i]!
         const pool=u.falloff.value[i]!
         if (passage.value && c.x===1 && c.z===1) {
-          c.set(.47,.73,.84,c.w*.46)
-          pool.y*=.52
+          c.set(.61,.81,.88,c.w*.54)
+          pool.y*=.9
         } else if (c.x === 1 && c.z === 1 && !interior) c.set(1, .64, .32, c.w)
       }
     },
     grade: {
-      uniforms: { indoors, passage, count, shadows, widths, basis, origin, seconds: u.time },
+      uniforms: { indoors, passage, count, shadows, widths, basis, origin, seconds: u.time,
+        textureWear: { value: lookStock('breach').maps.patina }, lamps: u.lamps, lampCount: u.lampCount, tint: u.tint },
       glsl: `
       uniform bool indoors, passage;
       uniform mat3 basis;
       uniform vec3 origin;
       uniform float seconds;
-      uniform int count;
+      uniform int count, lampCount;
+      uniform sampler2D textureWear;
+      uniform vec4 lamps[16], tint[16];
       uniform vec4 shadows[8];
       uniform float widths[8];
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
@@ -81,7 +84,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         if (indoors) {
           c = mix(c,lit,.12);
           if (passage) {
-            c*=.78+.44*smoothstep(5.,11.,r);
+            c*=.96+.4*smoothstep(5.,11.,r);
             c+=vec3(.04,.078,.09)*smoothstep(6.,14.,r);
           }
           c *= (.72+.26*smoothstep(.65,1.23,y))*(1.-.55*edge);
@@ -91,16 +94,29 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
           vec3 pos=origin+metres*ray;
           if(abs(pos.y)<.14 && ray.y<-.04){
-            float wave = sin(pos.x*5.3+pos.z*8.7+2.73*sin(3.9*pos.x+pos.z*6.))
-                       + .5*sin(pos.z*32.+pos.x*5.1)+.32*sin(pos.x*27.+pos.z*54.+seconds*.3);
-            float damp = smoothstep(-.57,1.44,wave);
-            c+=vec3(.047,.081,.101)*(.35+damp)*smoothstep(-.51,-.19,ray.y)*(1.-smoothstep(10.,21.,r));
+            // Use the low spots in the same wear map as the paving. A
+            // lamp only makes a long streak when it is across the water.
+            float patchTone = texture2D(textureWear,pos.xz/17.).r;
+            float tooth = texture2D(textureWear,pos.zx/4.3).r;
+            float damp = smoothstep(.58,.94,.83*patchTone+.17*tooth);
+            float wet = smoothstep(-.54,-.12,ray.y)*(1.-smoothstep(10.,21.,r));
+            c+=vec3(.043,.074,.091)*(.45+.77*damp)*wet;
+            vec3 v=normalize(ray);
+            for(int i=0;i<min(4,lampCount);i++){
+              vec3 d=lamps[i].xyz-pos;
+              float rr=dot(d,d);
+              if(rr>120. || rr<.1)continue;
+              vec3 h=normalize(normalize(d)-v);
+              float crossRay=dot(h.xz,vec2(-v.z,v.x))+.053*(tooth-.5);
+              float streak=max(0.,1.-16.*crossRay*crossRay);
+              c+=tint[i].rgb*pow(max(0.,h.y),11.)*streak*streak*damp*.51*(1.-rr/120.);
+            }
             for(int i=0;i<count;i++) {
               vec2 v=pos.xz-shadows[i].xy;
               vec2 axis=shadows[i].zw;
               float across=dot(v,normalize(vec2(-axis.y,axis.x)))*widths[i];
               float along=dot(v,axis);
-              c*=.19+.81*smoothstep(.07,1.,across*across+along*along);
+              c*=.34+.66*smoothstep(.05,.79,across*across+along*along);
             }
           }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));

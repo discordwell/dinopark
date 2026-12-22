@@ -5,7 +5,7 @@ import { Mesh, type Object3D } from 'three'
 import { storm } from './storm.ts'
 import { wetSkin } from './hide.ts'
 import { CHOMP } from '../../../core/data/opening.ts'
-import { bull } from './bull.ts'
+import { bull, seized } from './bull.ts'
 import { hunter } from './hunter.ts'
 
 function seed(key: string) {
@@ -43,6 +43,7 @@ export const makeA: MakeHorror = stage => {
         }
         pose(e,seconds,seconds-(hits.get(e.key)??-Infinity),seed(e.key),e.key==='opening:large'?bite:undefined)
       }
+      if(e.key==='opening:small' && e.asset==='animal.gallimimus' && bite!==undefined) seized(instance,bite)
       root.traverseVisible(dress)
       const [width,,length] = assetSpec(e.asset).size
       if (root.position.y < .4 && root.position.distanceTo(stage.camera.position)<16 && e.scale>0)

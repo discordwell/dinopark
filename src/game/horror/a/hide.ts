@@ -67,7 +67,7 @@ export function wetSkin() {
         base=mix(vec3(luma(base)),base,.19+.81*colour);
         float torch=exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(2.,dp.eye.by,r));
         vec3 skylight=vec3(.51,.79,1.);
-        vec3 c=base*(light+bounce+(.115+.27*sky)*skylight)*grain;
+        vec3 c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
         vec3 wet=skylight*(.295*side*side*(.24+sky)+.083*sky*sky);
         wet+=vec3(.75,.91,1.)*pow(facing,39.)*.23*torch;
         for(int i=0;i<lightCount(world.y);i++) {
@@ -84,8 +84,10 @@ export function wetSkin() {
         float breakUp = smoothstep(.28,.86,scale);
         wet += skylight * (strip*(.101+.118*breakUp)+.035*sky);
         if(dp.interior){
-          float red = max(0.,dot(n,vec3(-.83,.52,-.22)));
-          wet += vec3(.65,.105,.046)*pow(red,4.)*(.29+.6*side);
+          vec3 cameraN = mat3(viewMatrix)*n;
+          float red = max(0.,dot(cameraN,vec3(-.93,.32,-.13)));
+          wet += vec3(.71,.126,.039)*pow(red,3.)*(.31+.83*side);
+          wet += vec3(.19,.23,.26)*pow(max(0.,dot(cameraN,vec3(.88,.41,.18))),4.);
         }
         if(tissue==91) c*=.44;
         else if(tissue==93 || tissue==94) {
@@ -93,7 +95,10 @@ export function wetSkin() {
           c=ink.rgb*catchlight;
         } else if(tissue==95) c=ink.rgb*(.52+light+.4*bounce);
         else {
-          if(tissue==92) c+=ink.rgb*.37;
+          if(tissue==92) {
+            c=ink.rgb*(.39+.27*light+.41*bounce);
+            wet*=.21;
+          }
           c+=wet*grain*grain;
         }
         float f=smoothstep(13.,25.,r);

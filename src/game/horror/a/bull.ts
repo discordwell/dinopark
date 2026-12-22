@@ -1,4 +1,6 @@
 import * as T from 'three'
+import type { AssetInstance } from '../../../contract/assets.ts'
+import { CHOMP } from '../../../core/data/opening.ts'
 import type { EntityView } from '../../../contract/view.ts'
 import { Cut, loft, type Press } from '../../../assets/looks/brochure/ink.ts'
 import { ease } from '../../../assets/looks/brochure/motion.ts'
@@ -45,7 +47,7 @@ export function bull(root: T.Object3D, press: Press) {
   root.add(support)
   support.add(body)
   body.add(head,tail)
-  head.scale.set(4.17,4.86,4.16)
+  head.scale.set(4.13,4.78,3.99)
   return (e: EntityView, seconds: number, since: number, phase: number, bite?: number) => {
     trunk.visible=false
     support.scale.copy(rig.scale)
@@ -70,9 +72,33 @@ export function bull(root: T.Object3D, press: Press) {
       const open=ease((bite+.29)/.255)
       const biteDown=ease((bite-.385)/.218)
       const release=ease((bite-.96)/.14)-ease((bite-1.144)/.151)
-      gape=.011+.637*open-.518*biteDown+.305*release-.109*ease((bite-1.21)/.19)
+      gape=.005+.575*open-.425*biteDown+.266*release-.126*ease((bite-1.21)/.19)
       if(bite>2.65) gape+=.118*ease((bite-2.65)/.54)+.09*Math.cos(seconds*2.52)
     }
     jaw.rotation.x = gape
   }
 }
+
+// The grip owns the saddle. Arrest the stride under it, let the beak
+// swing below it, then hand the landing back to the kit's death clip.
+export function seized(prey: AssetInstance, t: number) {
+  const neck = prey.root.getObjectByName('neck')!
+  const head = prey.root.getObjectByName('head')!
+  const tail = prey.root.getObjectByName('tail')!
+  const take = ease((t-.47)/.23)
+  const slack = ease((t-.61)/.28)*(1-ease((t-1.13)/.36))
+  if(t>.47 && t<1.02) {
+    const brake = 1-Math.exp(-11*(t-.47))
+    prey.setPose('run',CHOMP.biteSeconds+.47+brake/11)
+  }
+  if(t<1.02) {
+    neck.rotation.x+=.22*(1-take)
+    tail.rotation.y*=1-take
+  }
+  if(slack>0) {
+    neck.rotation.x+=slack*(2.27-neck.rotation.x)
+    head.rotation.x+=slack*(-.56-head.rotation.x)
+    tail.rotation.x-=.43*slack
+  }
+}
+

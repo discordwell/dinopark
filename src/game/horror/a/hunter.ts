@@ -81,9 +81,9 @@ export function hunter(root: T.Object3D, press: Press, frill: boolean) {
     const turn = rot.setFromQuaternion(q.copy(trunk.quaternion).multiply(skull.quaternion),'YXZ').y
     const searching = idle || walk || eating || clip==='lookBack' || clip==='giveUp'
     const track = searching ? clamp(turn,-1.39,1.39) : 0
-    const wary = !walk && !launch && !eating && !down
+    const wary = !walk && !launch && !eating && down<1
     const side = phase<3 ? -1 : 1
-    const cant = (wary ? (hold ? .52 : side*.34) : 0) * (1-down)
+    const cant = (wary ? (hold ? .42 : side*.46) : 0) * (1-down)
     const p = trunk.position
     rib.position.copy(p)
     const lean = (eating ? .56 : launch ? -.12 : .04+.081*coil)*(1-down)
@@ -92,25 +92,25 @@ export function hunter(root: T.Object3D, press: Press, frill: boolean) {
     tear.visible = since<1.1 || !!root.userData.woundSide
     tear.scale.x = root.userData.woundSide===-1 ? -1 : 1
 
-    const lift = hold ? 1.606-.05*coil : attack ? 1.27-.26*coil :
-      eating ? .281+.052*slow : launch ? p.y+.341 : walk ? 1.211 : 1.32
+    const lift = hold ? 1.606-.05*coil : attack ? 1.36-.276*coil :
+      eating ? .281+.052*slow : launch ? p.y+.341 : walk ? 1.24 : 1.32
     const y = lift+.009*slow+.047*jerk-.146*kick
     const gaze = track + cant + .68*kick
     const reach = hold ? .902 : 1.024
-    head.position.set(.42*Math.sin(track)-.27*cant+.126*kick, y, p.z+reach-.186*Math.abs(track)-.145*jerk)
+    head.position.set(.42*Math.sin(track)-.27*cant+.126*kick, y, p.z+reach-.173*Math.abs(track)-.145*jerk)
     head.position.lerp(aim.copy(skull.position).applyQuaternion(trunk.quaternion).add(p),down)
     head.rotation.set((eating?.151:hold?.032:-.026)-.11*jerk+.119*kick, gaze,
       -.053-.34*kick+.04*track,'YXZ')
     head.quaternion.slerp(q,down)
     head.scale.setScalar(frill ? 1 : 1.08)
     jaw.rotation.x = (launch ? .65*ease((.64-e.clipTime)/.18) : eating ? .17+.12*slow :
-      .013+.019*(slow+1))*(1-down)+.175*down+.148*kick
+      .004+.009*(slow+1))*(1-down)+.175*down+.148*kick
     neck.position.set(0,.021,.505).applyQuaternion(rib.quaternion).add(p)
     aim.subVectors(head.position,neck.position)
     neck.scale.z=aim.length()/.574
     neck.quaternion.setFromUnitVectors(up,aim.normalize())
     tail.position.set(0,.041,-.315).applyQuaternion(rib.quaternion).add(p)
-    tail.rotation.set(-.07+.045*oldTail.rotation.x,
-      .41*oldTail.rotation.y + .18*Math.sin(seconds*1.52+phase)*(1-down) - cant*1.88 - .46*kick,0,'YXZ')
+    tail.rotation.set(-.013+.064*oldTail.rotation.x,
+      .51*oldTail.rotation.y + .25*Math.sin(seconds*1.52+phase)*(1-down) - cant*1.88 - .46*kick,0,'YXZ')
   }
 }
