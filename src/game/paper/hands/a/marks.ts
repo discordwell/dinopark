@@ -188,9 +188,8 @@ const FINE = 4
  * round its whole shape as the brochure draws everything. Returns the box it covers.
  */
 export function stand(c: SheetContext, of: Omit<PictureOf, 'scale'>, foot: Point, width: number, { middle = false, line = 1.1, flip = false }: { readonly middle?: boolean; readonly line?: number; readonly flip?: boolean } = {}): Box {
-  const probe = c.pictures.take({ ...of, scale: 8 })
   // The scale at which the picture is `width` units wide, rounded so that parks share what is drawn once.
-  const scale = Math.round(((width * FINE) / (probe.canvas.width / 8)) * 50) / 50
+  const scale = Math.round(((width * FINE) / c.pictures.measure(of).wide) * 50) / 50
   const picture = c.pictures.take({ ...of, scale })
   const shape = c.pictures.shape({ ...of, scale }, INK.navy)
   const [w, h] = [picture.canvas.width / FINE, picture.canvas.height / FINE]
@@ -212,8 +211,8 @@ export function stand(c: SheetContext, of: Omit<PictureOf, 'scale'>, foot: Point
 
 /** How tall a model prints for each unit of its width. */
 export function shapeOf(c: SheetContext, of: Omit<PictureOf, 'scale'>): number {
-  const probe = c.pictures.take({ ...of, scale: 8 })
-  return probe.canvas.height / probe.canvas.width
+  const { wide, tall } = c.pictures.measure(of)
+  return tall / wide
 }
 
 /** First aid: a cream cross on the kit's red. */

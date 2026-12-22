@@ -17,7 +17,7 @@ import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { HANDS } from './hands/index.ts'
 import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, marksKey, PEN_FACES, type Guess } from './ink.ts'
-import { createPictures } from './pictures.ts'
+import { drawAhead } from './pictures.ts'
 import { loadFaces, printSheet, scatter, SHEET, type PaperHand, type Printed } from './sheet.ts'
 
 /** How the sheet is held. Lengths in shares of the window's height unless named otherwise. */
@@ -134,7 +134,10 @@ export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promis
   const hand = HANDS[paper.hand]
   await loadFaces([...hand.faces, ...PEN_FACES])
   const pixels = Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
-  const made = { ...printSheet(hand, paper, createPictures(renderer), pixels), hand }
+  // A task of the page's between two pictures: the night's frames go on.
+  const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
+  const pictures = await drawAhead(renderer, (blank) => void printSheet(hand, paper, blank, 64), pause)
+  const made = { ...printSheet(hand, paper, pictures, pixels), hand }
   printedOnce.set(paper, made)
   return made
 }
