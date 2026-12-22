@@ -2062,7 +2062,8 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
     if (a.pen === null && pen !== null) worn.add(pen)
   }
   const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
-  if (big !== undefined) coats.headline = big
+  // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: "that painted dinosaur should show up a lot").
+  if (big !== undefined) coats.headline = coats['opening:large'] = big
   return Object.keys(coats).length === 0 ? {} : { coats }
 }
 
