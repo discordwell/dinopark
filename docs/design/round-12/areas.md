@@ -138,9 +138,9 @@ building, a resort, a range, a loop, a tower, a move or an area; lots let loose 
 
 | Player | Seeds | Placements | Longest gap, min | Idle 2-min windows of 30 | Stables, safari bought | Guests at 20, 40, 60 | Money at 20, 40, 60 $M | Letters met | Wishes done |
 |---|---|---|---|---|---|---|---|---|---|
-| sensible | 10 | 43 (34 to 46) | 6 (5 to 17) | 11 (7 to 13) | 1 (1 to 2), 41 (never on some) | 128, 184, 186 | 9, 16, 40 | 2 (1 to 2) of 4 | 11 (7 to 12) of 20 |
-| zookeeper | 10 | 29 (25 to 31) | 10 (7 to 13) | 15 (13 to 17) | 27 (17 to 31), 48 (never on some) | 70, 115, 125 | 27, 11, 62 | 1 (1 to 1) of 4 | 1 (1 to 3) of 20 |
-| hasty | 10 | 40 (9 to 46) | 7 (4 to 58) | 9 (4 to 29) | 2 (1 to 2), 41 (never on some) | 96, 139, 159 | 12, 17, 23 | 1 (0 to 2) of 4 | 8 (1 to 12) of 20 |
+| sensible | 10 | 43 (34 to 46) | 6 (5 to 17) | 11 (7 to 13) | 1 (1 to 2), 29 (3 to 54, never on 1) | 128, 184, 186 | 9, 16, 40 | 2 (1 to 2) of 4 | 11 (7 to 12) of 20 |
+| zookeeper | 10 | 29 (25 to 31) | 10 (7 to 13) | 15 (13 to 17) | 27 (17 to 31), 52 (47 to 57, never on 3) | 70, 115, 125 | 27, 11, 62 | 1 (1 to 1) of 4 | 1 (1 to 3) of 20 |
+| hasty | 10 | 40 (9 to 46) | 7 (4 to 58) | 9 (4 to 29) | 2 (1 to 2), 32 (16 to 60, never on 1) | 96, 139, 159 | 12, 17, 23 | 1 (0 to 2) of 4 | 8 (1 to 12) of 20 |
 
 The sensible one places something in 19 of the 30 two-minute stretches of the hour, not in all of them; its longest wait is
 six minutes, nearly always saving for the open range, which it buys late. A person who borrows for it buys it in month 8
