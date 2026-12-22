@@ -134,6 +134,8 @@ export function wall(m: Cut, p: Of<'wall'>, seed: number): void {
 }
 
 const BOARDS = ['#7d6040', '#6d5236', '#87694a', '#745a3c', '#66502f'] as const
+/** By day, on the paper, the same floors in the brochure's own sunlit inks. */
+const DAY_BOARDS = ['#e6b878', '#dcab69', '#edc489', '#e0b070', '#d6a35f'] as const
 
 /** A floor's top, by what it is made of; its height is nudged by its kind so two that overlap never fight for a pixel. */
 export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
@@ -154,7 +156,7 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
     const n = Math.max(1, Math.round((alongX ? w : d) / 0.5))
     const each = (alongX ? w : d) / n
     for (let i = 0; i < n; i++) {
-      const c = BOARDS[(i * 7 + seed) % BOARDS.length]!
+      const c = (m.night ? BOARDS : DAY_BOARDS)[(i * 7 + seed) % BOARDS.length]!
       const lift = p.walk ? 0.012 * ((i * 5 + seed) % 3) : 0
       const a = i * each + 0.025
       const b = (i + 1) * each - 0.025
@@ -168,13 +170,13 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
     const k = Math.max(1, Math.round(d / 1.25))
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) {
       const lost = (i * 13 + j * 7 + seed) % 37 === 0
-      face(lost ? '#3c3a30' : (i + j) % 2 === 0 ? '#b8b08f' : '#3f7a7a', x0 + (i * w) / n, z0 + (j * d) / k, x0 + ((i + 1) * w) / n, z0 + ((j + 1) * d) / k)
+      face(!m.night ? ((i + j) % 2 === 0 ? '#fff1c9' : '#7fd6cf') : lost ? '#3c3a30' : (i + j) % 2 === 0 ? '#b8b08f' : '#3f7a7a', x0 + (i * w) / n, z0 + (j * d) / k, x0 + ((i + 1) * w) / n, z0 + ((j + 1) * d) / k)
     }
   } else if (p.skin === 'grate') {
     face('#2b3538', x0, z0, x1, z1)
     for (let x = x0 + 0.3; x < x1; x += 0.6) face('#56686a', x, z0, x + 0.1, z1, y + 0.01)
   } else if (p.skin === 'concrete') {
-    face('#6d7469', x0, z0, x1, z1)
+    face(m.night ? '#6d7469' : '#efe0b6', x0, z0, x1, z1)
     for (let x = x0 + 4; x < x1 - 1; x += 4) face('#434a44', x, z0, x + 0.07, z1, y + 0.004)
     for (let z = z0 + 4; z < z1 - 1; z += 4) face('#434a44', x0, z, x1, z + 0.07, y + 0.005)
   }

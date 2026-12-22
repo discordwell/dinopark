@@ -25,5 +25,6 @@ export default define('built.house', (press, variant) => {
     }
   })
   for (const l of plan.lamps ?? []) fitting(m, l)
-  return instance(m.finish())
+  // No shadow by day: a plan is ground as much as walls, and its ground would lie in its own shade on the paper.
+  return instance(m.finish(false))
 })
