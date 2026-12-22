@@ -209,6 +209,8 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
+  /** You have turned a wheel crouched: its key is shown no more. Absent: never. */
+  readonly quiet?: true
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
   readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered'] }
 }

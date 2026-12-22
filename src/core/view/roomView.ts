@@ -14,7 +14,7 @@ import { atLever, hatchInReach, watched } from '../breach/room.ts'
 import { gateAt, hatchAt, machineAt, moveShare } from '../breach/rooms.ts'
 import { hatchOfPen, inTheRoom, panelBox, tunnelLegs } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
-import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, KEEPER_EARS, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -345,7 +345,14 @@ function zonesKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
   const rooms = b.rooms!
   const all = rooms.zones
   if (rooms.move !== undefined) return []
-  if (rooms.peek !== undefined) return []
+  // Under the lid the first time: out, or down again, where you look.
+  if (rooms.peek !== undefined) {
+    if (rooms.outs !== undefined) return []
+    const look = forward(b.player.yaw)
+    const side = { x: -look.z, z: look.x }
+    const key = (k: 'E' | 'S', to: number): Keycap => ({ keys: [k], at: v3(b.player.at.x + look.x * 1.6 + side.x * to, HATCH_PEEK.eyeMetres + 0.02, b.player.at.z + look.z * 1.6 + side.z * to) })
+    return [key('E', 0.22), key('S', -0.22)]
+  }
   const z = machineAt(level, b)
   if (z !== null) {
     if (all.some((x) => x.thrownAt !== undefined)) return []
@@ -357,6 +364,8 @@ function zonesKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
   if (x !== null && b.player.underground !== null) {
     return rooms.outs === undefined ? [{ keys: ['E'], at: v3(x.h.at.x, FLOOR_Y + PLAYER.eyeHeight + 0.25, x.h.at.z) }] : []
   }
+  // A sleeper stirring at the wheel under your hands: crouched, it turns quieter (KEEPER_EARS). Until you have done it once.
+  if (x !== null && rooms.quiet === undefined && b.player.stance !== 'crouch' && (all[x.zone]!.stirred[x.hatch] ?? 0) >= KEEPER_EARS.stirsAt) return [{ keys: ['C'], at: v3(x.h.at.x, ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }]
   if (x !== null) return all.every((n) => n.wheels.every((w) => w < ROOM.wheelSeconds)) ? [{ keys: ['E'], at: v3(x.h.at.x, ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }] : null
   const g = gateAt(level, b.player)
   if (g !== null && all.every((n) => n.gates.every((t) => t === null))) return [{ keys: ['E'], at: v3(g.h.gate.at.x, ROOM_LOOK.gateKeyMetres, g.h.gate.at.z) }]
