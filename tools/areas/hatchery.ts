@@ -24,7 +24,7 @@ export const STYLES: Readonly<Record<string, readonly SpeciesId[]>> = {
 /** What a guest brings a month: a bed and one thing to see. */
 const GUEST_M = 0.2
 interface Made { readonly area: Area; readonly guests: number; readonly soldM: number; readonly lays: number; readonly spentM: number }
-function keep(seed: number, style: string): Made {
+function keep(seed: number, style: string, again = ''): Made {
   let isle: Isle = { ...landIsle(seed, { cashM: 0, crates: [] }), cashM: purseM }
   isle = { ...isle, areas: [...isle.areas, newArea(seed, 'hatchery', 0)] }
   let soldM = 0, left = purseM
@@ -32,7 +32,7 @@ function keep(seed: number, style: string): Made {
   const go = (act: AreaAct): boolean => { const out = areaAct({ ...isle, cashM: 1e4 }, act); if (!out.ok || out.priceM > left) return false; left -= out.priceM; isle = { ...out.isle, cashM: 0 }; return true }
   for (let d = 0; d < months * 30; d++) {
     if (d % 6 === 0) {
-      const rng = createRng(seed).fork(`${style}:${d}`)
+      const rng = createRng(seed).fork(`${style}${again}:${d}`)
       const grown = brood().brood!.young.find((y) => y.days >= HATCHERY.growDays)
       if (grown) { const was = left; go({ do: 'young', area: 'hatchery', key: grown.key, to: 'sell' }); soldM += left - was }
       const laying = read().brood!.pairs.filter((p) => p.lays).length
@@ -75,4 +75,5 @@ const rows = seeds.map((seed) => ({ seed, by: Object.fromEntries(Object.keys(STY
 console.log(`| Keeper | Pairs laying | Guests a month | Young sold, $M in ${months} months | Spent, $M | Worth a month, $M |\n|---|---|---|---|---|---|`)
 for (const s of Object.keys(STYLES)) { const m = (f: (x: Made) => number) => { const v = rows.map((r) => f(r.by[s]!)); return `${median(v).toFixed(0)} (${Math.min(...v).toFixed(0)} to ${Math.max(...v).toFixed(0)})` }; console.log(`| ${s} | ${m((x) => x.lays)} | ${m((x) => x.guests)} | ${m((x) => x.soldM)} | ${m((x) => x.spentM)} | ${m((x) => x.guests * GUEST_M + x.soldM / months)} |`) }
 for (const [p, q] of [['gentle', 'teeth'], ['gentle', 'both'], ['teeth', 'both']] as const) console.log(`${p} and ${q}: alike ${(100 * median(rows.map((r) => alike(r.seed, r.by[p]!.area, r.by[q]!.area)))).toFixed(0)}%`)
+console.log(`gentle and gentle, another hand: alike ${(100 * median(rows.map((r) => alike(r.seed, r.by.gentle!.area, keep(r.seed, 'gentle', ' again').area)))).toFixed(0)}%`)
 if (process.argv.includes('--show')) for (const r of rows.slice(0, 2)) for (const s of Object.keys(STYLES)) console.log(`\n${s}, seed ${r.seed}: ${r.by[s]!.area.site.pens.map((p) => `${p.name[0]!.toLowerCase()} ${p.species}`).join(', ')}\n${drawArea(r.by[s]!.area)}`)

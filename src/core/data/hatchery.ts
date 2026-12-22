@@ -29,9 +29,9 @@ export const HATCHERY = {
   upkeepM: 0.4,
   /**
    * What a buyer pays for a grown one, of its kind's price; less for each of the kind sold within `sellMonths`. Every other
-   * park wants teeth, so a hatchery of hunters lives by its buyers and one of plant-eaters by its guests. [tuned]
+   * park wants teeth, so a hatchery of hunters lives by its buyers and one of plant-eaters by its guests. [tuned]: at 1.25 the three keepers of tools/areas/hatchery.ts end level
    */
-  sellShare: { hunter: 1, grazer: 0.6 },
+  sellShare: { hunter: 1.25, grazer: 0.6 },
   sellLess: 0.75,
   sellMonths: 12,
 } as const

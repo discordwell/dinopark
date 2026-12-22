@@ -36,8 +36,22 @@ parents are seen and heard, and where everything sees everything; the far corner
 or a resort is a wall as well as what it is for, and may hide a mother from a raptor or a mate from its mate.
 
 **The three houses take three pairs.** So a hatchery is also a choice of three kinds, and hunters and plant-eaters live by
-different things: a hunter's young fetches its full price from a buyer, a plant-eater's six tenths, but a plant-eater breeds
-beside others of its sort and fills the yard with guests. Three hunting pairs of different kinds want three rooms of their own.
+different things: a hunter's young fetches a quarter more than its kind's price from a buyer, a plant-eater's six tenths, but a
+plant-eater breeds beside others of its sort and fills the yard with guests. Three hunting pairs of different kinds want three
+rooms of their own.
+
+**Three good keepers** (measured, `tools/areas/hatchery.ts 1-8 30 180`: the same land and purse, 30 months, eight seeds; medians,
+the least and the most in brackets; a guest counted at $0.2M a month):
+
+| Keeper | Pairs laying | Guests a month | Young sold, $M | Spent, $M | Worth a month, $M |
+|---|---|---|---|---|---|
+| gentle: plant-eaters only | 3 (2 to 3) | 89 (71 to 101) | 80 (58 to 90) | 90 (74 to 117) | 20 (16 to 23) |
+| teeth: hunters only | 2 (2 to 3) | 62 (33 to 66) | 198 (133 to 299) | 174 (78 to 178) | 20 (11 to 23) |
+| both | 3 (2 to 3) | 59 (42 to 65) | 217 (66 to 249) | 179 (119 to 200) | 19 (12 to 20) |
+
+They end level by three different roads, and the ones with teeth cost twice as much to build, so a hatchery begun gentle in the
+first months has somewhere to go when the money is large. Any two of them have the same thing on 14 to 21 of 100 squares they
+build on, and the gentle keeper given another hand on the same land has 20.
 
 **What the hand says before a click.** Holding a stegosaurus, the ground another lone one sees is washed gold and the ground
 any hunter sees is washed red, with the shadows of the houses clear in it: gold without red is the place. A gold line runs to
