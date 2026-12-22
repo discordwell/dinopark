@@ -25,9 +25,9 @@ export function flightOnLand(level: BreachLevel, player: PlayerState, range: num
   let most = range
   const [ex, ez] = [eye.x + dir.x * range, eye.z + dir.z * range]
   const area = { min: { x: Math.min(eye.x, ex), z: Math.min(eye.z, ez) }, max: { x: Math.max(eye.x, ex), z: Math.max(eye.z, ez) } }
-  for (const c of collidersIn(levelColliders(level), area, (x) => x.blocksSight)) {
+  for (const c of collidersIn(levelColliders(level), area, (x) => x.blocksSight && x.soft === undefined)) {
     const t = rayHit(c.shape, eye, dir, most)
-    if (t !== null && t < most && (c.top === undefined || eye.y + up * t < c.top)) most = t
+    if (t !== null && t < most && (c.band === undefined || eye.y + up * t < c.band.to)) most = t
   }
   for (let s = 0.5; s < most; s += 0.4) if (eye.y + up * s < surfaceAt(g, eye.x + dir.x * s, eye.z + dir.z * s)) return s
   return most

@@ -1,0 +1,221 @@
+/**
+ * What the player placed by day, as the land's rule reads it (src/core/land/place/place.ts): every cell's use, the pens
+ * with their gates and the sides guests look in from, the zones with their keepers' yard and hatches (`BreachLevel.rooms`,
+ * else the prototype's `room`), and everything the land has to leave standing on level ground. Read once a level; the rest
+ * of the rule reads nothing else of the park.
+ */
+import type { PenId, SiteCell } from '../../../contract/ids.ts'
+import type { LandSide } from '../../../contract/land.ts'
+import type { BreachLevel } from '../../../contract/level.ts'
+import type { FenceTier, ParkState } from '../../../contract/park.ts'
+import type { RoomLevel } from '../../../contract/room.ts'
+import { gateInside } from '../../../level/geometry.ts'
+import { penSquare } from '../../breach/roomPlace.ts'
+import { openingPoint } from '../../breach/opening.ts'
+import { SITE } from '../../data/scale.ts'
+import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
+import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
+
+export type Use = 'pen' | 'water' | 'building' | 'walk' | 'road' | 'square' | 'open' | 'forest' | 'kept'
+
+export interface SiteHatch {
+  readonly at: Vec2
+  readonly gate: { readonly at: Vec2; readonly inside: Vec2; readonly outside: Vec2 }
+  /** Out of the pen through the gate, a unit step. */
+  readonly out: Vec2
+}
+
+export interface SitePen {
+  readonly id: PenId
+  readonly box: Bounds
+  readonly tier: FenceTier
+  /** Its fence stands all round tonight, its big gate shut; else it lies broken and the gate hangs open. */
+  readonly whole: boolean
+  /** Its big gate, on the fence's line, and the way out through it. */
+  readonly gate: { readonly at: Vec2; readonly out: Vec2 }
+  readonly hatch: SiteHatch | null
+  /** The sides guests look in from, the viewing deck's first. */
+  readonly looks: readonly LandSide[]
+  /** Places its floor is kept level at. */
+  readonly level: readonly Vec2[]
+  /** The round its own animals walk inside its fence, kept clear; empty for none. */
+  readonly ring: readonly Vec2[]
+}
+
+export interface SiteZone {
+  /** The mast over its room, or the middle of its pens where the night has no room there. */
+  readonly mast: Vec2
+  readonly room: boolean
+  readonly pens: readonly SitePen[]
+  readonly box: Bounds
+}
+
+export interface Site {
+  readonly m: number
+  readonly bounds: Bounds
+  readonly use: readonly Use[]
+  readonly pens: readonly SitePen[]
+  readonly zones: readonly SiteZone[]
+  /** Pairs of paved cells the guests' round walks between, one after the other. */
+  readonly steps: ReadonlySet<number>
+  /** Level ground round a thing that stands. */
+  readonly spots: readonly { readonly at: Vec2; readonly radius: number }[]
+  /** Level ground under a building. */
+  readonly pads: readonly { readonly box: Bounds; readonly round: number }[]
+  /** Ground something else lays (`BreachLevel.houses`), and the openings in its wall. */
+  readonly kept: readonly Bounds[]
+  readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
+  /** Where the park's walk lamps stand by day, and whether each burns tonight. */
+  readonly lamps: readonly { readonly cell: SiteCell; readonly on: boolean }[]
+  /** Where the park's own trees stand by day. */
+  readonly trees: readonly Vec2[]
+}
+
+/** The houses of an area's ready-built heart, as home/night-rules lays them; absent on this branch. */
+interface WithHouses {
+  readonly houses?: { readonly area: readonly Bounds[]; readonly doors?: readonly { readonly at: Vec2; readonly out: Vec2 }[] }
+  readonly rooms?: readonly RoomLevel[]
+}
+
+export const SIDES: readonly { readonly side: LandSide; readonly out: Vec2 }[] = [
+  { side: 'north', out: { x: 0, z: -1 } },
+  { side: 'south', out: { x: 0, z: 1 } },
+  { side: 'west', out: { x: -1, z: 0 } },
+  { side: 'east', out: { x: 1, z: 0 } },
+]
+export const pairKey = (a: number, b: number): number => (a < b ? a * 4096 + b : b * 4096 + a)
+export const inside = (b: Bounds, p: Vec2, by = 0): boolean => p.x >= b.min.x - by && p.x <= b.max.x + by && p.z >= b.min.z - by && p.z <= b.max.z + by
+export const middleOf = (b: Bounds): Vec2 => ({ x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 })
+export const boundsOf = (bs: readonly Bounds[]): Bounds => ({
+  min: { x: Math.min(...bs.map((b) => b.min.x)), z: Math.min(...bs.map((b) => b.min.z)) },
+  max: { x: Math.max(...bs.map((b) => b.max.x)), z: Math.max(...bs.map((b) => b.max.z)) },
+})
+const grown = (b: Bounds, by: number): Bounds => ({ min: { x: b.min.x - by, z: b.min.z - by }, max: { x: b.max.x + by, z: b.max.z + by } })
+
+/** The unit step out of a box through the side `p` is on. */
+export function outOf(box: Bounds, p: Vec2): Vec2 {
+  const gap = (o: Vec2): number => (o.x !== 0 ? Math.abs(p.x - (o.x < 0 ? box.min.x : box.max.x)) : Math.abs(p.z - (o.z < 0 ? box.min.z : box.max.z)))
+  return SIDES.reduce((a, b) => (gap(b.out) < gap(a.out) ? b : a)).out
+}
+
+export function siteOf(level: BreachLevel, park: ParkState): Site {
+  const m = level.cellWorldMetres
+  const extra = level as BreachLevel & WithHouses
+  const kept = extra.houses?.area ?? []
+  const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
+  const cellBox = (c: SiteCell): Bounds => ({ min: { x: cellX(c) * m, z: cellY(c) * m }, max: { x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m } })
+
+  // ---- every cell's use
+  const penCells = new Set<number>(level.animals.flatMap((a) => a.cells))
+  const walked = new Set<number>(park.walk)
+  const stands = new Set<number>([...level.stations.map((s) => s.cell), level.strongpoint, level.bunker, level.door])
+  const use = level.grid.map((kind, i): Use => {
+    const c = i as SiteCell
+    if (kept.some((b) => inside(b, centre(c)))) return 'kept'
+    if (kind === 'glass') return 'walk'
+    if (penCells.has(c)) return 'pen'
+    if (park.terrain[c] === 'water') return 'water'
+    if (stands.has(c) || kind === 'station' || kind === 'strongpoint') return 'square'
+    if (kind === 'blocked' || kind === 'bunker') return 'building'
+    if (kind === 'path') return walked.has(c) ? 'walk' : 'road'
+    return kind === 'forest' ? 'forest' : 'open'
+  })
+
+  // ---- the pens
+  const rooms: readonly RoomLevel[] = extra.rooms ?? (level.room === undefined ? [] : [level.room])
+  const fenced = new Set<number>()
+  for (const c of level.geometry.colliders) {
+    const [kind, pen] = c.id.split(':')
+    if (kind === 'fence') fenced.add(Number(pen))
+  }
+  const pens = level.animals.map((a): SitePen => {
+    const state = park.pens.find((p) => p.id === a.pen)!
+    const box = penSquare(a.cells, m)
+    const door = gateInside(park, state)
+    const [i, o] = [centre(door.inside), centre(door.outside)]
+    const at = { x: (i.x + o.x) / 2, z: (i.z + o.z) / 2 }
+    const own = rooms.flatMap((r) => r.hatches).find((h) => h.pen === a.pen)
+    const broken = (own as { fence?: string } | undefined)?.fence === 'broken'
+    const hatch: SiteHatch | null = own === undefined ? null : { at: own.at, gate: own.gate, out: outOf(box, own.gate.at) }
+    const beds = own as { bed?: Vec2; keeps?: { ring: readonly Vec2[] } } | undefined
+    // The deck's side first, then every side a guests' walk runs along.
+    const deck = park.views.find((v) => v.pen === a.pen)?.cells[0]
+    const runs = SIDES.map(({ side, out }) => {
+      const along = a.cells.filter((c) => {
+        const n = cellAt(cellX(c) + out.x, cellY(c) + out.z)
+        return n !== null && !a.cells.includes(n) && use[n] === 'walk'
+      }).length
+      const seen = deck !== undefined && distance(centre(deck), middleOf(box)) > 0 && sideToward(box, centre(deck)) === side
+      return { side, share: (along * m) / (box.max.x - box.min.x) + (seen ? 10 : 0) }
+    })
+    return {
+      id: a.pen, box, tier: state.tier, whole: fenced.has(a.pen as number) && !broken,
+      gate: { at, out: { x: Math.sign(o.x - i.x), z: Math.sign(o.z - i.z) } },
+      hatch,
+      looks: runs.filter((r) => r.share > 0.3).sort((p, q) => q.share - p.share).map((r) => r.side),
+      level: [...(own === undefined ? [] : [own.at, own.gate.inside]), ...(beds?.bed === undefined ? [] : [beds.bed])],
+      ring: beds?.keeps?.ring ?? own?.holder?.ring ?? [],
+    }
+  })
+
+  // ---- the zones: the rooms', and the pens no room has by the quarter of the site they lie in
+  const penOf = (id: PenId): SitePen => pens.find((p) => p.id === id)!
+  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[]): SiteZone => ({ mast, room, pens: of, box: grown(boundsOf(of.map((p) => p.box)), 12) })
+  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.map((h) => penOf(h.pen))))
+  const loose = pens.filter((p) => !zones.some((z) => z.pens.includes(p)))
+  const half = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
+  for (const q of [0, 1, 2, 3]) {
+    const of = loose.filter((p) => {
+      const c = middleOf(p.box)
+      return (c.x >= half.x ? 1 : 0) + (c.z >= half.z ? 2 : 0) === q
+    })
+    if (of.length > 0) zones.push(zoneOf(middleOf(boundsOf(of.map((p) => p.box))), false, of))
+  }
+
+  // ---- what stands: level ground round it
+  const way = level.way
+  const spots: { at: Vec2; radius: number }[] = [
+    ...level.stations.map((s) => ({ at: centre(s.cell), radius: 8 })),
+    // The guard's post, the tunnel's door and the ground before it, where the night begins.
+    { at: openingPoint(level, { u: 0, v: -6 }), radius: 12 },
+    { at: openingPoint(level, { u: 0, v: -17 }), radius: 6 },
+    { at: openingPoint(level, { u: 0, v: 6 }), radius: 7 },
+    { at: centre(level.strongpoint), radius: 13 },
+    { at: centre(level.strongpointStep), radius: 11 },
+    ...(rooms === extra.rooms ? [] : level.relays.map((r) => ({ at: r.box, radius: 4.5 }))),
+    ...park.views.flatMap((v) => (v.kind === 'glass' ? [] : [{ at: centre(v.cells[0]!), radius: 5.5 }])),
+    ...(level.closedCenters ?? []).map((c) => ({ at: centre(c.step), radius: 7 })),
+  ]
+  if (way !== undefined) {
+    spots.push({ at: way.town.at, radius: 8 }, { at: add(way.town.at, scale(sideStep(way.town.gate.yaw), 9)), radius: 6 }, { at: way.airfield.radio, radius: 6 })
+    for (const w of way.airfield.wrecks) spots.push({ at: w.at, radius: 7 })
+    for (const s of way.signs ?? []) if (s.place !== 'sensor' || rooms !== extra.rooms) spots.push({ at: s.at, radius: 3.5 })
+  }
+  const pads: { box: Bounds; round: number }[] = use.flatMap((u, c) => (u === 'building' ? [{ box: grown(cellBox(c as SiteCell), 1.5), round: 2 }] : []))
+  if (park.visitorCenter !== null) pads.push({ box: grown({ min: cellBox(park.visitorCenter).min, max: { x: (cellX(park.visitorCenter) + 2) * m, z: SITE.height * m } }, 3), round: 3 })
+  for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
+
+  const steps = new Set<number>()
+  park.walk.forEach((c, i) => {
+    const next = park.walk[i + 1]
+    if (next !== undefined && next !== c) steps.add(pairKey(c, next))
+  })
+  const burn = new Set<number>(way?.lamps ?? [])
+  return {
+    m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: extra.houses?.doors ?? [],
+    lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
+    trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
+  }
+}
+
+/** The side of a box a point outside it looks at it from. */
+function sideToward(box: Bounds, p: Vec2): LandSide {
+  const gaps: readonly [LandSide, number][] = [['north', box.min.z - p.z], ['south', p.z - box.max.z], ['west', box.min.x - p.x], ['east', p.x - box.max.x]]
+  return gaps.reduce((a, b) => (b[1] > a[1] ? b : a))[0]
+}
+
+/** A unit step the way `yaw` looks (PlayerState.yaw), for the four ways a gate can face. */
+const sideStep = (yaw: number): Vec2 => {
+  const q = ((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4
+  return [{ x: 0, z: -1 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 1, z: 0 }][q]!
+}

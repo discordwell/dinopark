@@ -15,8 +15,10 @@ export interface Collider {
   readonly shape: Shape
   readonly blocksMove: boolean
   readonly blocksSight: boolean
-  /** The land world only (src/core/land/sight.ts): the world height it hides up to; a line of sight over it is clear. Absent: as high as the night. */
-  readonly top?: number
+  /** The heights it stands between, world metres (0: the guests' ground): a line of sight or a body over or under them goes by. Absent: as low and as high as the night. */
+  readonly band?: { readonly from: number; readonly to: number }
+  /** Leaves: walked into, and hiding only from farther off than this many metres. */
+  readonly soft?: number
 }
 
 export function shapeBounds(shape: Shape): Bounds {

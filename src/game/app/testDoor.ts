@@ -20,9 +20,8 @@
  *                             room behind the map's night, its ring the night's one objective; BreachLevel.room; without
  *                             &way=map it does nothing
  *
- *   ...&way=map&room=1&world=land   the land world (docs/design/round-11/world-land.md): on park=compact, the ground from the
- *                             guard post to the zone, the zone and the way to the town's gate, with height; BreachLevel.land;
- *                             without &way=map&room=1, or on any other park, it does nothing
+ *   ...&way=map&world=land   the land (R263; docs/design/round-13/land-by-rule.md): the whole park's ground with height, laid
+ *                             by rule from what stands in it; BreachLevel.land; without &way=map it does nothing
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -118,7 +117,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
   // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
   // lane/room, 2026-12-20 (R188 (2)): prototype 1's room, laid on the map's night only, never on the plain address.
-  // The land world (src/contract/land.ts; docs/design/round-11/world-land.md): the zone's ground with height, on the room's night only.
+  // R263 (src/contract/land.ts): the park's ground with height, laid by rule, on the map's night only.
   const roomed = (act: BreachAct): BreachAct => {
     const room = params.get('room') === '1' ? withRoom(act) : act
     return params.get('world') === 'land' ? withLand(room) : room

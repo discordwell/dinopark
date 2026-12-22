@@ -1,0 +1,150 @@
+/**
+ * Three ways across a zone to one of its hatches that differ in kind (LandZone.ways): by the guests' walk and down the
+ * yard's ramp or steps, lit and seen; by the tracks and the ditches and a pen's drain, hidden and slow; and one that costs a
+ * risk, over a guests' wall into a pen or down into the keepers' roads. For the scripted players, the tests and the cover tool.
+ */
+import type { LandLevel, LandZone } from '../../../contract/land.ts'
+import type { BreachLevel } from '../../../contract/level.ts'
+import type { ColliderSet } from '../../geom/colliders.ts'
+import { shapeBounds, signedDistance } from '../../geom/shapes.ts'
+import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
+import { cellCentreWorld } from '../../ids.ts'
+import { isThick, outOfBox } from '../ground.ts'
+import { along, outOfCuts, type Cuts } from './cuts.ts'
+import type { Drains } from './drains.ts'
+import { inside, middleOf, SIDES, type Site } from './site.ts'
+import { fromSegment, onto, route, Tiles } from './route.ts'
+
+export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts: Cuts, drains: Drains, solids: ColliderSet, z: number): LandZone['ways'] {
+  const zone = site.zones[z]!
+  const hatches = zone.pens.filter((p) => p.hatch !== null)
+  if (hatches.length === 0) return []
+  const tiles = walked(site, land, cuts, solids, zone.box)
+  // Where a player comes to the zone: its walk's nearest point to the guard's post.
+  const post = cellCentreWorld(level.door, site.m)
+  const walks = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'drive')
+  let from: Vec2 | null = null
+  for (const w of walks) for (const [x, q] of w.at) {
+    const p = { x, z: q }
+    if (inside(zone.box, p, 10) && tiles.clear[tiles.at(p)]! > 0.4 && (from === null || distance(p, post) < distance(from, post))) from = p
+  }
+  if (from === null) return []
+  const start = from
+  const kindOf = (p: Vec2): 'walk' | 'track' | null => {
+    for (const w of land.ways) if (onto(w.at, p).d < w.half + 0.8) return w.kind === 'walk' || w.kind === 'drive' ? 'walk' : 'track'
+    return null
+  }
+  const lit = land.lamps.filter((l) => l.on)
+  const kinds = new Map<number, 'walk' | 'track' | null>()
+  const kind = (k: number, p: Vec2): 'walk' | 'track' | null => {
+    if (!kinds.has(k)) kinds.set(k, kindOf(p))
+    return kinds.get(k)!
+  }
+  const going = (price: (k: number, p: Vec2) => number) => ({ keep: 0.5, room: 1.4, price, within: (_: number, p: Vec2) => inside(zone.box, p, 70) })
+  const quick = going((k, p) => (kind(k, p) === 'walk' ? 1 : 5))
+  const hidden = going((k, p) => (kind(k, p) === 'walk' ? 4 : kind(k, p) === 'track' ? 1 : 1.7) * (lit.some((l) => distance(l.at, p) < 9) ? 3 : 1))
+  const out: { kind: 'quick' | 'hidden' | 'risk'; at: Vec2[] }[] = []
+  const nearest = (p: Vec2): (typeof hatches)[number] => hatches.reduce((a, b) => (distance(b.hatch!.gate.outside, p) < distance(a.hatch!.gate.outside, p) ? b : a))
+
+  // ---- quick: the walk to the yard's way down, and across it to a gate
+  const heads = cuts.heads.filter((h) => h.zone === z)
+  const byWalk = route(tiles, start, heads.map((h) => h.at), quick)
+  if (byWalk !== null) {
+    const head = byWalk[byWalk.length - 1]!
+    const down = cuts.ways.find((w) => (w.kind === 'steps' || w.id.startsWith('ramp:')) && onto(w.at, head).d < 3.5)!
+    const foot = down.at[0]!
+    const p = nearest({ x: foot[0], z: foot[1] })
+    out.push({ kind: 'quick', at: [...byWalk, { x: foot[0], z: foot[1] }, ...below(tiles, land, cuts, { x: foot[0], z: foot[1] }, p.hatch!.gate.outside), p.hatch!.gate.outside] })
+  }
+  // ---- hidden: between the banks to a drain or a chute, else to the way down that is farthest from the walk's
+  const into = drains.into.filter((d) => d.zone === z)
+  const drain = into.find((d) => land.crossings.some((c) => c.id === `drain:${d.pen}`)) ?? null
+  if (drain !== null) {
+    const found = route(tiles, start, [drain.from], hidden)
+    const pipe = land.crossings.find((c) => c.id === `drain:${drain.pen}`)!
+    const ditch = land.ways.find((w) => w.id === `ditch:${drain.pen}`)!
+    const hatch = hatches.find((p) => p.id === drain.pen)!.hatch!
+    if (found !== null) out.push({ kind: 'hidden', at: [...found, ...[...ditch.at].reverse().map(([x, q]) => ({ x, z: q })), pipe.a, pipe.b, ...below(tiles, land, cuts, pipe.b, hatch.at)] })
+  } else {
+    const down = heads.filter((h) => h.kind === 'steps')
+    const found = route(tiles, start, (down.length > 0 ? down : heads).map((h) => h.at), hidden)
+    if (found !== null) out.push({ kind: 'hidden', at: found })
+  }
+  // ---- risk: over the guests' wall and through the pen to its hatch; with no such wall, the keepers' road
+  let best: { at: Vec2[]; metres: number } | null = null
+  for (const p of hatches) {
+    const sides = land.haha.find((h) => h.pen === p.id)?.sides ?? []
+    for (const side of sides) {
+      const { out: o } = SIDES.find((s) => s.side === side)!
+      const goals = [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => along(p.box, side, t, o, 1.4)).filter((q) => tiles.clear[tiles.at(q)]! > 0.4)
+      const found = route(tiles, start, goals, hidden)
+      if (found === null) continue
+      const edge = found[found.length - 1]!
+      const drop = add(edge, scale(o, -3.2))
+      const at = [...found, drop, ...below(tiles, land, cuts, drop, p.hatch!.at)]
+      const metres = at.reduce((s, q, i) => (i === 0 ? 0 : s + distance(at[i - 1]!, q)), 0)
+      if (best === null || metres < best.metres) best = { at, metres }
+    }
+  }
+  if (best === null) {
+    const roads = cuts.ways.filter((w) => w.id.startsWith(`road:${z}:`))
+    for (const w of roads) {
+      const mid = w.at[Math.floor(w.at.length / 2)]!
+      const goals = SIDES.map((s) => add({ x: mid[0], z: mid[1] }, scale(s.out, w.half + 1.4))).filter((q) => outOfCuts(cuts, q) > 0.6 && tiles.clear[tiles.at(q)]! > 0.4)
+      const found = route(tiles, start, goals, hidden)
+      if (found === null) continue
+      const p = nearest({ x: mid[0], z: mid[1] })
+      best = { at: [...found, { x: mid[0], z: mid[1] }, ...below(tiles, land, cuts, { x: mid[0], z: mid[1] }, p.hatch!.gate.outside)], metres: 0 }
+      break
+    }
+  }
+  if (best !== null) out.push({ kind: 'risk', at: best.at })
+  return out.map((w) => ({ kind: w.kind, at: w.at.filter((p, i) => i === 0 || distance(p, w.at[i - 1]!) > 0.05) }))
+}
+
+/** What a walker on the ground goes round, near a zone: what stands, and every cut but where a bridge goes over it. */
+function walked(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, box: Site['bounds']): Tiles {
+  const t = new Tiles(site.bounds)
+  const near = (p: Vec2): boolean => inside(box, p, 80)
+  for (const c of solids.colliders) {
+    const b = shapeBounds(c.shape)
+    if (near(middleOf(b)) && !/^(fence|gate):/.test(c.id)) t.solid(b, (p) => signedDistance(c.shape, p).distance)
+  }
+  for (const s of land.stands) if (!isThick(s) && near(s.at)) {
+    const by = s.half ?? 0
+    t.solid({ min: { x: s.at.x - by, z: s.at.z - by }, max: { x: s.at.x + by, z: s.at.z + by } }, (p) => distance(p, s.at) - by * 0.8 - s.radius)
+  }
+  for (const r of land.runs) if (r.kind === 'hedge' && near(r.a)) t.solid({ min: { x: Math.min(r.a.x, r.b.x), z: Math.min(r.a.z, r.b.z) }, max: { x: Math.max(r.a.x, r.b.x), z: Math.max(r.a.z, r.b.z) } }, (p) => fromSegment([r.a.x, r.a.z], [r.b.x, r.b.z], p) - r.half)
+  for (const p of cuts.pits) if (near(middleOf(p.box))) t.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
+  for (const w of cuts.ways) for (let i = 0; i + 1 < w.at.length; i++) {
+    const [a, b] = [w.at[i]!, w.at[i + 1]!]
+    if (!near({ x: a[0], z: a[1] })) continue
+    t.solid({ min: { x: Math.min(a[0], b[0]), z: Math.min(a[1], b[1]) }, max: { x: Math.max(a[0], b[0]), z: Math.max(a[1], b[1]) } }, (p) => fromSegment(a, b, p) - w.half)
+  }
+  for (const c of land.crossings) if (c.kind === 'deck' && near(c.a)) {
+    t.over({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } }, 1, (k, p) => { if (fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < 1.1) t.clear[k] = 1 })
+  }
+  return t
+}
+
+const cellarMemo = new WeakMap<LandLevel, Tiles>()
+
+/** The way over a cut's own floor, round what stands in it. */
+function below(_: Tiles, land: LandLevel, cuts: Cuts, from: Vec2, to: Vec2): Vec2[] {
+  let t = cellarMemo.get(land)
+  if (t === undefined) {
+    t = new Tiles(land.bounds)
+    t.clear.fill(0)
+    for (const p of cuts.pits) t.over(p.box, 0, (k, q) => { t!.clear[k] = Math.max(t!.clear[k]!, -outOfBox(p.box, p.round, q.x, q.z)) })
+    for (const w of cuts.ways) for (let i = 0; i + 1 < w.at.length; i++) {
+      const [a, b] = [w.at[i]!, w.at[i + 1]!]
+      t.over({ min: { x: Math.min(a[0], b[0]), z: Math.min(a[1], b[1]) }, max: { x: Math.max(a[0], b[0]), z: Math.max(a[1], b[1]) } }, w.half, (k, q) => { t!.clear[k] = Math.max(t!.clear[k]!, w.half - fromSegment(a, b, q)) })
+    }
+    for (const s of land.stands) if (!isThick(s)) {
+      const by = s.half ?? 0
+      t.over({ min: s.at, max: s.at }, by + s.radius + 2, (k, q) => { t!.clear[k] = Math.max(0, Math.min(t!.clear[k]!, distance(q, s.at) - by * 0.8 - s.radius)) })
+    }
+    cellarMemo.set(land, t)
+  }
+  return route(t, from, [to], { keep: 0.5, room: 1.5 }) ?? [from, to]
+}

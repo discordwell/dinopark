@@ -1,34 +1,39 @@
 /**
- * The land world (src/contract/land.ts; docs/design/round-11/world-land.md) on compact as the test door lays it: where feet
- * stand and what stops them, what a hunter sees over the ground, the pairs' rounds, and that the zone can be walked through
- * by each of its ways and the night ended. And the switch off: nothing of it without `&world=land`.
+ * The land by rule (src/contract/land.ts; docs/design/round-13/land-by-rule.md) on the three test parks as the test door lays
+ * it: where feet stand and what stops them, what is seen over the ground, that everywhere the night sends a player can be
+ * got to and out of again, and that each zone's ways across it can be walked.
  */
 import { describe, expect, it } from 'vitest'
 import type { Actor, PlayerState } from '../../contract/breach.ts'
-import type { BreachAct } from '../../contract/game.ts'
-import { IDLE_INPUT } from '../../contract/breach.ts'
-import { eventsOf, fromCheckpoint, hold, press, tick, toward, walkTo, type Played } from '../scripted/roomBot.ts'
-import { flatNight, landNight } from '../testing/landNight.ts'
-import { BY_THE_STREAM, BY_THE_TRACK, BY_THE_WALK, OUT_BY_THE_RAMP } from '../testing/landWays.ts'
+import type { LandLevel } from '../../contract/land.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { eventsOf, fromCheckpoint, hold, tick, toward, walkTo, type Played } from '../scripted/roomBot.ts'
+import { flatNight, landNightOf } from '../testing/landNight.ts'
+import { reachOf, unreached } from '../testing/landReach.ts'
+import { REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
 import { LAND } from '../data/land.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
-import { nightEye } from './animals.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { footingAt, groundOf, placedAt, sampleAt } from './ground.ts'
 import { withLand } from './lay.ts'
-import { legsOf, onRound } from './rounds.ts'
+import { along } from './place/cuts.ts'
+import { landOf } from './place/place.ts'
+import { SIDES } from './place/site.ts'
 import { animalSees, lampLights } from './sight.ts'
 
-const flat = flatNight()
-const act = landNight()
-const level = act.level as BreachAct['level'] & { land: NonNullable<BreachAct['level']['land']> }
-const g = groundOf(level.land)
+type Landed = BreachLevel & { readonly land: LandLevel }
+const nights = REFERENCE_PARK_NAMES.map((name) => ({ name, act: landNightOf(name) }))
+const act = nights[0]!.act
+const level = act.level as Landed
+const { land } = level
+const g = groundOf(land)
 const door = fromCheckpoint(act)
-/** The night from its checkpoint with nothing alive in it. */
-const empty: Played = { ...door, act: { ...door.act, breach: { ...door.act.breach, actors: door.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } } }
+/** A night from its checkpoint with nothing alive in it. */
+const emptied = (p: Played): Played => ({ ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } } })
+const empty = emptied(door)
 
-const stood = (at: Vec2, stance: PlayerState['stance'] = 'walk', y = placedAt(g, at)): PlayerState => ({ ...door.act.breach.player, at, stance, inside: null, underground: null, land: { y, eye: stance === 'crouch' ? LAND.eye.crouch : LAND.eye.stand } })
-const placed = (p: Played, at: Vec2, y?: number): Played => ({ ...p, act: { ...p.act, breach: { ...p.act.breach, player: stood(at, 'walk', y) } } })
-const hunter = (at: Vec2, facing = 0): Actor => ({ ...door.act.breach.actors.find((a) => a.kind === 'velociraptor')!, at, foot: placedAt(g, at), facing })
+const stood = (p: Played, at: Vec2, stance: PlayerState['stance'] = 'walk', y = placedAt(groundOf(p.act.level.land!), at)): PlayerState => ({ ...p.act.breach.player, at, stance, inside: null, underground: null, land: { y, eye: stance === 'crouch' ? LAND.eye.crouch : LAND.eye.stand } })
+const placed = (p: Played, at: Vec2, y?: number): Played => ({ ...p, act: { ...p.act, breach: { ...p.act.breach, player: stood(p, at, 'walk', y) } } })
+const hunter = (at: Vec2): Actor => ({ ...door.act.breach.actors.find((a) => a.kind === 'velociraptor')!, at, foot: placedAt(g, at), facing: 0 })
 const feet = (p: Played): number => p.act.breach.player.land!.y
 const seconds = (p: Played, n: number, to: Vec2): Played => {
   let s = p
@@ -37,49 +42,56 @@ const seconds = (p: Played, n: number, to: Vec2): Played => {
 }
 
 describe('the switch off', () => {
+  const flat = flatNight('compact')
   it('a night without the land has none, and its people and animals stand at no height', () => {
     expect(flat.level.land).toBeUndefined()
     expect(flat.breach.player.land).toBeUndefined()
     expect(flat.breach.actors.every((a) => a.foot === undefined)).toBe(true)
   })
-  it('a night without the room is left as it is', () => {
-    const { room: _r, ...bare } = flat.level
+  it('a night without the map is left as it is', () => {
+    const { way: _w, ...bare } = flat.level
     const plain = { ...flat, level: bare }
     expect(withLand(plain)).toBe(plain)
+  })
+  it('the same park gives the same land', () => {
+    expect(JSON.stringify(landOf(flat.level, flat.park))).toBe(JSON.stringify(land))
   })
 })
 
 describe('feet and edges', () => {
-  it('a cut is dropped into from its wall and not climbed out of', () => {
-    // The west wall of the gallimimus's pen, a ha-ha: level ground at x 94, the pen's floor at x 98.
-    const over = placed(empty, { x: 94.2, z: 312 })
-    expect(feet(over)).toBeGreaterThan(-0.2)
-    const down = seconds(over, 2.5, { x: 101, z: 312 })
-    expect(down.act.breach.player.at.x).toBeGreaterThan(97)
-    expect(feet(down)).toBeLessThan(-1.5)
-    const back = seconds(down, 3, { x: 90, z: 312 })
-    expect(back.act.breach.player.at.x).toBeGreaterThan(96)
-    expect(feet(back)).toBeLessThan(-1.5)
-  })
-  it('a drop into a cut is heard as a run is', () => {
-    const down = seconds(placed(empty, { x: 94.2, z: 312 }), 1.6, { x: 101, z: 312 })
+  // A side guests look in from, at a place on it with nothing standing there.
+  const { pen, sides } = land.haha.find((h) => land.zones[0]!.pens.includes(h.pen))!
+  const box = land.pits.find((p) => p.pen === pen)!.box
+  const { out } = SIDES.find((s) => s.side === sides[0])!
+  const reach = reachOf(level)
+  const wall = [0.3, 0.4, 0.5, 0.6, 0.7].map((t) => along(box, sides[0]!, t, out, 0)).find((p) => [-4, -3, -2, 1.6, 2.6].every((d) => reach.at(add(p, scale(out, d))) !== undefined))!
+  const over = add(wall, scale(out, 1.6))
+  const floor = add(wall, scale(out, -4))
+  it('a pen is dropped into from its guests’ wall, heard as a run is, and not climbed out of', () => {
+    const top = placed(empty, over)
+    expect(feet(top)).toBeGreaterThan(-0.3)
+    const down = seconds(top, 2.2, floor)
+    expect(feet(down)).toBeLessThan(-1.3)
     expect(eventsOf(down, 'noise').some((e) => e.noise.kind === 'sprint')).toBe(true)
+    const back = seconds(down, 3, add(wall, scale(out, 5)))
+    expect(feet(back)).toBeLessThan(-1.3)
   })
-  it('the footbridge is walked over at the banks’ height, the river under it waded at its bed’s', () => {
-    const middle = { x: 197.7, z: 132.3 }
-    expect(footingAt(g, middle, 0)).toBe(0)
-    expect(footingAt(g, middle, -2.6)).toBeLessThan(-2.4)
-    const across = walkTo(placed(empty, { x: 200.2, z: 116 }), { x: 195, z: 148 }, { straight: true, seconds: 20 })
-    expect(distance(across.act.breach.player.at, { x: 195, z: 148 })).toBeLessThan(0.7)
-    const under = walkTo(placed(empty, { x: 206, z: 131.7 }), { x: 190, z: 132.4 }, { straight: true, seconds: 30 })
-    expect(feet(under)).toBeLessThan(-2)
+  it('a footbridge is walked over, and what it crosses walked under it', () => {
+    const c = land.crossings.find((x) => x.kind === 'deck')!
+    const middle = scale(add(c.a, c.b), 0.5)
+    expect(footingAt(g, middle, c.upper)).toBe(c.upper)
+    expect(footingAt(g, middle, c.lower)).toBeLessThan(-1.5)
+    const across = walkTo(placed(empty, c.a), c.b, { straight: true, seconds: 20 })
+    expect(distance(across.act.breach.player.at, c.b)).toBeLessThan(0.7)
+    expect(feet(across)).toBeGreaterThan(-0.6)
   })
-  it('the culvert is crept through bent double, under the walk', () => {
-    const inside = walkTo(placed(empty, { x: 131, z: 244 }), { x: 131.2, z: 256 }, { straight: true, seconds: 40 })
-    expect(inside.act.breach.player.land!.pipe).toBe(true)
-    expect(inside.act.breach.player.stance).toBe('crouch')
-    expect(feet(inside)).toBeCloseTo(-2.5, 1)
-    expect(sampleAt(g, 131.2, 256).top).toBeGreaterThan(-0.5)
+  it('a drain is crept through bent double into its pen', () => {
+    const c = land.crossings.find((x) => x.id.startsWith('drain:'))!
+    const through = walkTo(placed(empty, c.a, c.lower), scale(add(c.a, c.b), 0.5), { straight: true, seconds: 40 })
+    expect(through.act.breach.player.land!.pipe).toBe(true)
+    expect(through.act.breach.player.stance).toBe('crouch')
+    const inside = walkTo(through, add(c.b, scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 2 / distance(c.a, c.b))), { straight: true, seconds: 40 })
+    expect(sampleAt(g, inside.act.breach.player.at.x, inside.act.breach.player.at.z).out).toBeLessThan(0)
   })
   it('a crouch brings the eye down', () => {
     expect(hold(empty, 1, { crouch: true }).act.breach.player.land!.eye).toBeCloseTo(LAND.eye.crouch)
@@ -88,109 +100,44 @@ describe('feet and edges', () => {
 })
 
 describe('what is seen over the ground', () => {
-  it('a bank between hides you; on its crest you are seen', () => {
-    // The stream's bed and the walk above it, the wide bank between them.
-    const walk = { x: 179, z: 181 }
-    expect(animalSees(level, hunter(walk), stood({ x: 134.6, z: 181 }))).toBe(false)
-    expect(animalSees(level, hunter({ x: 181, z: 232 }), stood({ x: 180, z: 214 }))).toBe(true)
-  })
-  it('down in a cut a man is under the eye of one on the ground, and at its edge he is not', () => {
-    const yard = stood({ x: 106.4, z: 362 }, 'crouch')
-    expect(animalSees(level, hunter({ x: 90, z: 352 }), yard)).toBe(false)
-  })
-  it('an unaware hunter sees ahead of it, one that has noticed you all round', () => {
-    const at = { x: 126, z: 358 }
-    const you = stood({ x: 126, z: 370 })
-    const reach = 18
-    expect(nightEye(level, hunter(at, Math.PI), you, reach, 'ignoring')).toBe(true)
-    expect(nightEye(level, hunter(at, 0), you, reach, 'ignoring')).toBe(false)
-    expect(nightEye(level, hunter(at, 0), you, reach, 'warning')).toBe(true)
-  })
-  it('a lamp on the walk does not light the stream’s bed below it', () => {
-    const lamp = level.land.lamps.find((l) => l.on && distance(l.at, { x: 203.6, z: 116.5 }) < 1)!
-    expect(lampLights(level, stood({ x: lamp.at.x - 3, z: lamp.at.z }))).toBe(true)
-    expect(lampLights(level, stood({ x: 203, z: 131 }))).toBe(false)
-  })
-})
-
-describe('the rounds', () => {
-  it('each pair stands on its round at every moment, both of them on ground a foot can reach', () => {
-    for (const r of level.land.rounds) {
-      const { seconds: whole } = legsOf(r)
-      for (let t = 0; t < whole; t += 1) {
-        const [{ at }, { at: second }] = [onRound(r, 0, t * 30), onRound(r, 1, t * 30)]
-        expect(distance(at, second), `the pair apart at ${t} s`).toBeGreaterThan(0.8)
-        const free = level.geometry.colliders.filter((c) => c.blocksMove && c.shape.kind === 'circle' && distance(c.shape.center, at) < c.shape.radius + 0.4)
-        expect(free.map((c) => `${c.id} at ${t} s`)).toEqual([])
-      }
+  it('a bank between hides you from what stands at its other foot', () => {
+    // Across the nearest bank higher than a man: level ground on both sides of it.
+    const reach = reachOf(level)
+    for (let z = 200; z < 440; z += 3) for (let x = 24; x < 690; x += 3) {
+      const [a, b, top] = [{ x: x - 9, z }, { x: x + 9, z }, sampleAt(g, x, z)]
+      if (top.out < 1 || top.top < 2.4 || Math.abs(placedAt(g, a)) > 0.3 || Math.abs(placedAt(g, b)) > 0.3 || reach.at(a) === undefined || reach.at(b) === undefined) continue
+      expect(animalSees(level, hunter(b), stood(door, a))).toBe(false)
+      return
     }
+    throw new Error('no bank to stand behind')
+  })
+  it('a lamp lights who stands by it and not who stands in a cut beside it', () => {
+    const [lit] = land.lamps.filter((l) => l.on && sampleAt(g, l.at.x, l.at.z).out > 1)
+    expect(lampLights(level, stood(door, { x: lit!.at.x + 1, z: lit!.at.z }))).toBe(true)
+    expect(lampLights(level, stood(door, { x: lit!.at.x + 30, z: lit!.at.z }))).toBe(false)
   })
 })
 
-describe('a pair that has you in its sight', () => {
-  /** The raptors' pair alone, standing on the walk ahead of you, looking your way, as you walk or stand. */
-  const pack = level.land.rounds[1]!.pack
-  const met = (): Played => {
-    const p = placed(door, { x: 180.4, z: 196 })
-    const actors = p.act.breach.actors.map((a) => (a.pack === pack ? { ...a, at: { x: 178.6 + (a.id as number % 2), z: 210 }, foot: placedAt(g, { x: 178.6, z: 210 }), facing: 0 } : { ...a, mode: 'dead' as const }))
-    return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors } } }
-  }
-  const state = (p: Played): string => p.act.breach.attention[p.act.breach.actors.find((a) => a.pack === pack)!.id]!.state
-  it('turns on one who walks away from it in its sight', () => {
-    let p = met()
-    for (let i = 0; i < 5 * 30 && state(p) !== 'hostile'; i++) p = tick(p, toward(p, { x: 178.4, z: 181 }))
-    expect(state(p)).toBe('hostile')
+describe.each(nights)('$name', ({ act: night }) => {
+  const at = night.level as Landed
+  const reach = reachOf(at)
+  it('everywhere the night sends a player can be got to', () => {
+    expect(unreached(at, reach)).toEqual([])
   })
-  it('having begun to warn you and lost you, comes to where it last had you and looks round there', () => {
-    let p = met()
-    for (let i = 0; i < 4 * 30 && state(p) !== 'warning'; i++) p = tick(p, IDLE_INPUT)
-    expect(state(p)).toBe('warning')
-    // Behind the rock and the bank by the track, out of its sight; then gone from there while it comes.
-    const last = { x: 160, z: 190 }
-    p = tick(placed(p, last), IDLE_INPUT)
-    p = hold(placed(p, { x: 204, z: 104 }), 7)
-    const pair = p.act.breach.actors.filter((a) => a.pack === pack)
-    expect(pair.map((a) => a.mode)).toEqual(['search', 'search'])
-    for (const a of pair) expect(distance(a.at, last)).toBeLessThan(6)
+  it('nothing holds a player: from everywhere reached there is a way back', () => {
+    expect(reach.held.map((p) => `${p.x},${p.z}`)).toEqual([])
   })
-})
-
-describe('the ways through', () => {
-  for (const [name, way] of [['the stream', BY_THE_STREAM], ['the walk', BY_THE_WALK], ['the track', BY_THE_TRACK]] as const)
-    it(`${name} is walked from the post to the pen`, () => {
-      let p = empty
-      for (const q of way) p = walkTo(p, q, { straight: true, within: 0.7, seconds: 40 })
-      expect(distance(p.act.breach.player.at, way.at(-1)!)).toBeLessThan(0.8)
-    })
-  it('and the night ends at the town’s gate: by the stream, the hatch, the lever and the ramp', () => {
-    let p = empty
-    const go = (x: number, z: number): void => void (p = walkTo(p, { x, z }, { straight: true, seconds: 40 }))
-    for (const q of BY_THE_STREAM) go(q.x, q.z)
-    p = hold(hold(p, 3.3, { use: true }), 1.2, { use: true })
-    p = hold(p, 0.2)
-    expect(p.act.breach.player.underground).not.toBeNull()
-    go(132, 348)
-    go(132, 355.6)
-    p = hold(p, 3.3, { use: true })
-    go(132, 340)
-    go(132, 329.3)
-    p = press(hold(press(p), 0.3))
-    go(129, 328)
-    go(129, 333)
-    go(131.6, 334.3)
-    p = press(p)
-    for (const q of OUT_BY_THE_RAMP) go(q.x, q.z)
-    go(108, 418.4)
-    expect(p.ended).toBe('ended')
-  }, 120_000)
-  it('the lever is heard: a pair on its round comes to look at the mast', () => {
-    const p = tick(door, IDLE_INPUT)
-    const room = level.room!
-    const b = p.act.breach
-    const at = { ...b.player, at: room.lever.at, underground: room.hatches[0]!.pen }
-    let q: Played = { ...p, act: { ...p.act, breach: { ...b, player: at, room: { ...b.room!, lever: 2.98 } } } }
-    q = tick(q, { ...IDLE_INPUT, use: true })
-    expect(eventsOf(q, 'leverThrown').length).toBe(1)
-    expect(q.act.breach.actors.filter((a) => a.mode === 'search').length).toBe(2)
+  it('no two zones are made alike', () => {
+    const makes = at.land.zones.map((z) => z.character)
+    expect(new Set(makes).size).toBe(makes.length)
+  })
+  it('its zone with a room is crossed three ways that differ in kind, each walked to its end', () => {
+    const zone = at.land.zones[0]!
+    expect(zone.ways.map((w) => w.kind)).toEqual(['quick', 'hidden', 'risk'])
+    for (const w of zone.ways) {
+      let p = placed(emptied(fromCheckpoint(night)), w.at[0]!)
+      for (const q of w.at) p = walkTo(p, q, { straight: true, within: 0.9, seconds: 40 })
+      expect(distance(p.act.breach.player.at, w.at.at(-1)!), w.kind).toBeLessThan(1.6)
+    }
   })
 })

@@ -58,28 +58,19 @@ export function clearOver(level: BreachLevel & { readonly land: NonNullable<Brea
   const area = { min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) } }
   for (const c of collidersIn(levelColliders(level), area, (x) => x.blocksSight)) {
     const t = rayHit(c.shape, a, d, 1)
-    if (t !== null && (c.top === undefined || a.y + (b.y - a.y) * t < c.top)) return false
-  }
-  for (const s of level.land.stands) {
-    if (s.kind !== 'thicket') continue
-    const t = rayHit({ kind: 'circle', center: s.at, radius: s.radius }, a, d, 1)
-    if (t === null) continue
-    // Creep into one and what is close still has you; leaves are thin at the edge, so a graze of it hides nothing.
-    if (flat <= LAND.thicketMetres) continue
-    const mid = Math.max(0, Math.min(1, ((s.at.x - a.x) * d.x + (s.at.z - a.z) * d.z) / (flat * flat)))
-    const [ox, oz] = [a.x + d.x * mid - s.at.x, a.z + d.z * mid - s.at.z]
-    if (ox * ox + oz * oz > s.radius * s.radius * 0.72) continue
-    if (a.y + (b.y - a.y) * Math.max(t, mid) < sampleTop(g, s.at) + s.top) return false
+    // Creep into leaves and what is close still has you.
+    if (t !== null && (c.soft === undefined || flat > c.soft) && (c.band === undefined || a.y + (b.y - a.y) * t < c.band.to)) return false
   }
   // The ground itself, and the crossings over it.
   const n = Math.ceil(flat / STEP)
+  const over = level.land.crossings.filter((c) => Math.max(c.a.x, c.b.x) + c.half >= area.min.x && Math.min(c.a.x, c.b.x) - c.half <= area.max.x && Math.max(c.a.z, c.b.z) + c.half >= area.min.z && Math.min(c.a.z, c.b.z) - c.half <= area.max.z)
   let was = a.y
   for (let k = 1; k < n; k++) {
     const t = k / n
     const [x, z, y] = [a.x + d.x * t, a.z + d.z * t, a.y + (b.y - a.y) * t]
     const s = sampleAt(g, x, z)
     let under = s.out < 0 ? s.floor : s.top
-    for (const c of level.land.crossings) {
+    for (const c of over) {
       if (onCrossing(c, x, z) === null) continue
       if (c.kind === 'pipe') {
         // Inside the culvert: its bore is clear, its earth is not.
@@ -90,11 +81,6 @@ export function clearOver(level: BreachLevel & { readonly land: NonNullable<Brea
     was = y
   }
   return true
-}
-
-const sampleTop = (g: Ground, p: Vec2): number => {
-  const s = sampleAt(g, p.x, p.z)
-  return s.out < 0 ? s.floor : s.top
 }
 
 /** Whether an animal at `a` could see the player with nothing between (the flat night's line of sight without the land). */

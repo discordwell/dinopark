@@ -1,0 +1,266 @@
+/**
+ * What a zoo digs: every pen sunk behind its wall, a keepers' yard over each zone's room, the keepers' roads from it to the
+ * pens' gates, and the ways up out of all of it. Nothing dug is without a way out: a pen's keepers' gate, the ramp behind its
+ * big gate where that hangs open, a stretch of wall that fell; a yard's ramp and its steps.
+ */
+import type { LandLevel, LandPit, LandPoint, LandRamp, LandSide, LandWay } from '../../../contract/land.ts'
+import { LAND, PEN_DEPTH } from '../../data/land.ts'
+import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
+import { cellAt } from '../../ids.ts'
+import type { SiteCell } from '../../../contract/ids.ts'
+import { hash, outOfBox, sideOf } from '../ground.ts'
+import { inside, middleOf, SIDES, type Site, type SitePen, type SiteZone } from './site.ts'
+import { fromSegment, route, smooth, type Tiles } from './route.ts'
+
+const FLOOR = -LAND.cutMetres
+
+export interface Cuts {
+  readonly pits: LandPit[]
+  /** Roads, steps, and the drives from a ramp's head. */
+  readonly ways: LandWay[]
+  readonly ramps: LandRamp[]
+  readonly level: (Vec2 & { y?: number })[]
+  readonly haha: { pen: SitePen['id']; sides: LandSide[] }[]
+  /** Each zone's yard: its boxes, the first with the mast in it. */
+  readonly yards: Bounds[]
+  /** Where each ramp and each flight of steps comes up. */
+  readonly heads: { readonly at: Vec2; readonly zone: number; readonly kind: 'ramp' | 'steps' }[]
+}
+
+export const penY = (p: Pick<SitePen, 'tier'>): number => -PEN_DEPTH[p.tier]
+export const point = (p: Vec2, y: number): LandPoint => [p.x, p.z, y]
+
+/** Metres a point is out of everything dug so far (negative in it). */
+export function outOfCuts(c: Pick<Cuts, 'pits' | 'ways'>, p: Vec2): number {
+  let d = Infinity
+  for (const q of c.pits) d = Math.min(d, outOfBox(q.box, q.round, p.x, p.z))
+  for (const w of c.ways) if (w.kind !== 'drive') for (let i = 0; i + 1 < w.at.length; i++) d = Math.min(d, fromSegment(w.at[i]!, w.at[i + 1]!, p) - w.half)
+  return d
+}
+
+export function dig(site: Site, tiles: Tiles): Cuts {
+  const cuts: Cuts = { pits: [], ways: [], ramps: [], level: [], haha: [], yards: [], heads: [] }
+  for (const p of site.pens) {
+    cuts.pits.push({ id: `pen:${p.id}`, box: p.box, y: penY(p), round: 0, pen: p.id })
+    for (const at of p.level) cuts.level.push(at)
+  }
+  site.zones.forEach((zone, z) => {
+    const yard = yardOf(site, zone, z, cuts)
+    cuts.yards.push(yard)
+    cuts.pits.push({ id: `yard:${z}`, box: yard, y: FLOOR, round: 2.5 })
+  })
+  site.zones.forEach((zone, z) => {
+    for (const p of zone.pens) if (p.hatch !== null) lane(site, tiles, cuts, z, p)
+    waysUp(site, tiles, cuts, z)
+  })
+  for (const p of site.pens) waysOutOf(site, tiles, cuts, p)
+  for (const p of site.pens) {
+    if (p.whole && p.hatch === null) continue
+    const shut = p.hatch === null ? null : sideOf({ box: p.box }, p.hatch.gate.at)
+    // A side the yard or a road comes up against keeps its fence; a broken pen's has none left.
+    const taken = (s: LandSide): boolean => {
+      const { out } = SIDES.find((x) => x.side === s)!
+      return [0.2, 0.5, 0.8].some((t) => outOfCutsBut(cuts, p, along(p.box, s, t, out, 2)) < 1)
+    }
+    const sides = p.whole ? p.looks.filter((s) => s !== shut && !taken(s)).slice(0, 2) : (['north', 'south', 'west', 'east'] as const)
+    if (sides.length > 0) cuts.haha.push({ pen: p.id, sides: [...sides] })
+  }
+  return cuts
+}
+
+/** The point `out` metres off a box's side, the share `t` along it. */
+export function along(b: Bounds, side: LandSide, t: number, dir: Vec2, off: number): Vec2 {
+  const x = b.min.x + (b.max.x - b.min.x) * t
+  const z = b.min.z + (b.max.z - b.min.z) * t
+  const at = side === 'north' ? { x, z: b.min.z } : side === 'south' ? { x, z: b.max.z } : side === 'west' ? { x: b.min.x, z } : { x: b.max.x, z }
+  return add(at, scale(dir, off))
+}
+
+const outOfCutsBut = (c: Cuts, pen: SitePen, p: Vec2): number => outOfCuts({ pits: c.pits.filter((q) => q.pen !== pen.id), ways: c.ways }, p)
+
+// ---------------------------------------------------------------- the yard
+
+/**
+ * A zone's yard: of the cells round its mast that nothing stands on, the block that opens on the most keepers' gates and
+ * cuts across the fewest walks, each zone's own shape by the draw. Flush with a pen whose gate opens on it (its fence then
+ * stands between the two floors), a strip of ground left at every other side.
+ */
+function yardOf(site: Site, zone: SiteZone, z: number, cuts: Cuts): Bounds {
+  const { m } = site
+  const busy = (x: number, y: number): boolean => site.spots.some((s) => inside(cellBounds(x, y, m), s.at, -2))
+  const free = (x: number, y: number): boolean => {
+    const c = cellAt(x, y)
+    if (c === null) return false
+    const u = site.use[c]!
+    return (u === 'open' || u === 'forest' || u === 'walk' || u === 'road') && !busy(x, y) && !cuts.yards.some((b) => outOfBox(b, 0, (x + 0.5) * m, (y + 0.5) * m) < m)
+  }
+  const paved = (x: number, y: number): boolean => {
+    const c = cellAt(x, y)
+    return c !== null && (site.use[c] === 'walk' || site.use[c] === 'road' || site.use[c] === 'square')
+  }
+  let home = { x: Math.floor(zone.mast.x / m), y: Math.floor(zone.mast.z / m) }
+  if (!zone.room && !free(home.x, home.y)) {
+    // No room here: the nearest cell to its pens' middle that a yard can lie on.
+    let best = Infinity
+    for (let y = 0; y < site.bounds.max.z / m; y++) for (let x = 0; x < site.bounds.max.x / m; x++) {
+      const d = distance({ x: (x + 0.5) * m, z: (y + 0.5) * m }, zone.mast)
+      if (free(x, y) && d < best) [best, home] = [d, { x, y }]
+    }
+  }
+  let best: { b: readonly [number, number, number, number]; score: number } | null = null
+  for (let w = 1; w <= 3; w++) for (let h = 1; h <= 3; h++) {
+    if (w * h > 6) continue
+    for (let x0 = home.x - w + 1; x0 <= home.x; x0++) for (let y0 = home.y - h + 1; y0 <= home.y; y0++) {
+      let ok = true
+      let walks = 0
+      for (let y = y0; y < y0 + h && ok; y++) for (let x = x0; x < x0 + w; x++) {
+        if ((x !== home.x || y !== home.y) && !free(x, y)) { ok = false; break }
+        if (paved(x, y)) walks += 1 + (SIDES.filter((s) => paved(x + s.out.x, y + s.out.z)).length >= 3 ? 1.5 : 0)
+      }
+      if (!ok) continue
+      const b = { min: { x: x0 * m, z: y0 * m }, max: { x: (x0 + w) * m, z: (y0 + h) * m } }
+      const gates = zone.pens.filter((p) => p.hatch !== null && inside(b, p.hatch.gate.outside, 0.5)).length
+      const score = 9 * Math.min(4, w * h) + 16 * gates - 7 * walks + 10 * hash(z * 31 + w * 7 + h, x0 * 13 + y0)
+      if (best === null || score > best.score) best = { b: [x0, y0, x0 + w, y0 + h], score }
+    }
+  }
+  const [x0, y0, x1, y1] = best?.b ?? [home.x, home.y, home.x + 1, home.y + 1]
+  const inset = (cells: readonly (readonly [number, number])[], line: 'x' | 'z', at: number, side: -1 | 1): number => {
+    const flush = zone.pens.some((p) => p.hatch !== null && Math.abs(p.hatch.gate.at[line] - at) < 1 && p.hatch.out[line] === -side)
+    if (flush) return 0
+    const walk = cells.some(([x, y]) => paved(x, y))
+    const mast = Math.abs(zone.mast[line] - at)
+    const by = walk ? 5.5 : 3.5
+    return zone.room ? Math.max(1, Math.min(by, mast - 3.5)) : by
+  }
+  const span = (a: number, b: number): number[] => Array.from({ length: b - a }, (_, i) => a + i)
+  return {
+    min: { x: x0 * m + inset(span(y0, y1).map((y) => [x0 - 1, y] as const), 'x', x0 * m, -1), z: y0 * m + inset(span(x0, x1).map((x) => [x, y0 - 1] as const), 'z', y0 * m, -1) },
+    max: { x: x1 * m - inset(span(y0, y1).map((y) => [x1, y] as const), 'x', x1 * m, 1), z: y1 * m - inset(span(x0, x1).map((x) => [x, y1] as const), 'z', y1 * m, 1) },
+  }
+}
+
+const cellBounds = (x: number, y: number, m: number): Bounds => ({ min: { x: x * m, z: y * m }, max: { x: (x + 1) * m, z: (y + 1) * m } })
+
+// ---------------------------------------------------------------- the keepers' roads
+
+/** The road from a pen's keepers' gate to the yard, sunk all the way; where none can go, a small court before the gate with steps up. */
+function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void {
+  const { gate, out } = p.hatch!
+  const yard = cuts.yards[z]!
+  const y = penY(p)
+  if (outOfBox(yard, 0, gate.at.x + out.x * 1.5, gate.at.z + out.z * 1.5) < 0) {
+    cuts.level.push({ ...gate.at, y: FLOOR })
+    return
+  }
+  cuts.level.push({ ...gate.inside, y })
+  const half = LAND.lane.half
+  const from = add(gate.at, scale(out, half + 1.4))
+  // The yard's edge, a little inside it.
+  const goals: Vec2[] = []
+  const e = { min: { x: yard.min.x + 1.5, z: yard.min.z + 1.5 }, max: { x: yard.max.x - 1.5, z: yard.max.z - 1.5 } }
+  for (let x = e.min.x + 2; x <= e.max.x - 2; x += 2) goals.push({ x, z: e.min.z }, { x, z: e.max.z })
+  for (let q = e.min.z + 2; q <= e.max.z - 2; q += 2) goals.push({ x: e.min.x, z: q }, { x: e.max.x, z: q })
+  // Another pen's road is as good as the yard.
+  for (const w of cuts.ways) if (w.kind === 'road' && w.id.startsWith(`road:${z}:`)) for (const [x, q] of w.at.slice(1)) goals.push({ x, z: q })
+  const found = route(tiles, from, goals, { keep: half + 0.9, room: half + 2, wander: 0.5, salt: p.id as number, most: LAND.lane.most })
+  if (found !== null) {
+    const line = [gate.at, ...smooth(found, 1.4)]
+    const metres = line.reduce((s, q, i) => (i === 0 ? 0 : s + distance(line[i - 1]!, q)), 0)
+    let went = 0
+    const at = line.map((q, i): LandPoint => {
+      went += i === 0 ? 0 : distance(line[i - 1]!, q)
+      return point(q, y + (FLOOR - y) * Math.min(1, went / Math.max(1, metres - 2)))
+    })
+    cuts.ways.push({ id: `road:${z}:${p.id}`, kind: 'road', half, at })
+    tiles.line(at, half + 1.2, LAND.price.road)
+    return
+  }
+  // A court of its own.
+  const side = { x: -out.z, z: out.x }
+  const court = [add(gate.at, scale(side, -3.4)), add(add(gate.at, scale(side, 3.4)), scale(out, 6))]
+  const box = { min: { x: Math.min(court[0]!.x, court[1]!.x), z: Math.min(court[0]!.z, court[1]!.z) }, max: { x: Math.max(court[0]!.x, court[1]!.x), z: Math.max(court[0]!.z, court[1]!.z) } }
+  cuts.pits.push({ id: `court:${p.id}`, box, y, round: 0 })
+  flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`)
+}
+
+/** How a yard is left: a ramp a truck takes, toward a walk or a road, and steps well away from it; steps out of a long road too. */
+function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
+  const yard = cuts.yards[z]!
+  const first = flight(site, tiles, cuts, z, yard, FLOOR, 'ramp', [], `yard:${z}`)
+  const second = flight(site, tiles, cuts, z, yard, FLOOR, 'steps', first === null ? [] : [first], `yard:${z}:a`)
+  if (yard.max.x - yard.min.x + yard.max.z - yard.min.z > 74) flight(site, tiles, cuts, z, yard, FLOOR, 'steps', [first, second].filter((p) => p !== null), `yard:${z}:b`)
+  for (const w of cuts.ways.filter((x) => x.kind === 'road' && x.id.startsWith(`road:${z}:`))) {
+    const mid = w.at[Math.floor(w.at.length * 0.55)]!
+    const metres = w.at.reduce((s, q, i) => (i === 0 ? 0 : s + Math.sqrt((q[0] - w.at[i - 1]![0]) ** 2 + (q[1] - w.at[i - 1]![1]) ** 2)), 0)
+    if (metres < 38) continue
+    const box = { min: { x: mid[0] - w.half, z: mid[1] - w.half }, max: { x: mid[0] + w.half, z: mid[1] + w.half } }
+    flight(site, tiles, cuts, z, box, mid[2], 'steps', cuts.heads.filter((h) => h.zone === z).map((h) => h.at), `${w.id}:up`)
+  }
+}
+
+/** A ramp or a flight of steps up out of a box's side, on ground nothing else has; its head, or null where none goes. */
+function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds, y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string): Vec2 | null {
+  const F = LAND.flight[kind]
+  const paved = (p: Vec2): boolean => {
+    const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
+    return c !== null && (site.use[c as SiteCell] === 'walk' || site.use[c as SiteCell] === 'road')
+  }
+  for (const metres of F.metres) {
+    let best: { foot: Vec2; head: Vec2; score: number } | null = null
+    for (const { side, out } of SIDES) {
+      const long = out.x !== 0 ? box.max.z - box.min.z : box.max.x - box.min.x
+      for (let d = Math.min(long / 2, F.half + 0.6); d <= Math.max(long / 2, long - F.half - 0.6); d += 2) {
+        const at = along(box, side, d / long, out, 0)
+        const across = { x: -out.z, z: out.x }
+        let clear = true
+        for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-F.half - 0.9, 0, F.half + 0.9]) {
+          const q = add(add(at, scale(out, s)), scale(across, o))
+          const k = tiles.at(q)
+          if (!inside(site.bounds, q, -4) || tiles.clear[k]! < 1.1 || tiles.laid[k]! > 1.5 || outOfCuts(cuts, q) < 0.4) { clear = false; break }
+        }
+        if (!clear) continue
+        const head = add(at, scale(out, metres))
+        const far = away.length === 0 ? 0 : Math.min(...away.map((a) => distance(a, head)))
+        const score = (paved(add(head, scale(out, 3))) ? 14 : 0) + Math.min(60, far) * 0.6 + 6 * hash(Math.round(head.x), Math.round(head.z) + 17)
+        if (best === null || score > best.score) best = { foot: add(at, scale(out, -1.2)), head, score }
+      }
+    }
+    if (best === null) continue
+    const u = scale({ x: best.head.x - best.foot.x, z: best.head.z - best.foot.z }, 1 / distance(best.head, best.foot))
+    const at: LandPoint[] = [point(best.foot, y), point(add(best.foot, scale(u, 1.4)), y), point(best.head, 0), ...(kind === 'ramp' ? [point(add(best.head, scale(u, 1.5)), 0)] : [])]
+    cuts.ways.push({ id: `${kind}:${id}`, kind: kind === 'ramp' ? 'road' : 'steps', half: F.half, at })
+    tiles.line(at, F.half + 1, LAND.price.road)
+    cuts.heads.push({ at: add(best.head, scale(u, kind === 'ramp' ? 2.5 : 1)), zone, kind })
+    return best.head
+  }
+  return null
+}
+
+// ---------------------------------------------------------------- out of a pen
+
+/** The ramp behind a pen's big gate, and, where its fence lies broken, a stretch of its wall fallen in. */
+function waysOutOf(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen): void {
+  const y = penY(p)
+  const inward = scale(p.gate.out, -1)
+  const id = `pen:${p.id}`
+  const mine = [...p.level, ...(p.hatch === null ? [] : [p.hatch.gate.at])]
+  if (outOfCutsBut(cuts, p, add(p.gate.at, scale(p.gate.out, 2.5))) > 1 && mine.every((q) => distance(q, p.gate.at) > 13)) {
+    cuts.ramps.push({ id: `${id}:gate`, pit: id, head: point(p.gate.at, 0), foot: point(add(p.gate.at, scale(inward, -y / LAND.ramp.slope)), y), half: LAND.ramp.half })
+  }
+  if (p.whole) return
+  const spots: { at: Vec2; inward: Vec2; score: number }[] = []
+  for (const { side, out } of SIDES) for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+    const at = along(p.box, side, t, out, 0)
+    const off = add(at, scale(out, 3))
+    if (!inside(site.bounds, off, -5) || tiles.clear[tiles.at(add(at, scale(out, 5)))]! < 1.5 || outOfCutsBut(cuts, p, off) < 2) continue
+    if ([p.gate.at, ...mine].some((q) => distance(q, at) < 15)) continue
+    spots.push({ at, inward: scale(out, -1), score: distance(at, p.gate.at) * 0.4 + 40 * hash(Math.round(at.x) + 5, Math.round(at.z)) })
+  }
+  const best = spots.sort((a, b) => b.score - a.score)[0]
+  if (best === undefined) return
+  cuts.ramps.push({ id: `${id}:fell`, pit: id, head: point(best.at, 0), foot: point(add(best.at, scale(best.inward, -y / LAND.ramp.fallen)), y), half: 3, fallen: true })
+}
+
+/** The middle of a zone's yard: what stands over its room. */
+export const yardMiddle = (zone: SiteZone, yard: Bounds): Vec2 => (zone.room ? zone.mast : middleOf(yard))
