@@ -126,8 +126,10 @@ function moments(): Moment[] {
   // `--lamp x,z,degrees` tries another place for the moments by a lamp.
   const other = flag('--lamp')?.split(',').map(Number)
   const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
-  /** Walking off across your front, left and a little away, to a place well past the frame. */
-  const off = { x: cover.x + forward(cover.yaw + 1.2).x * 60, z: cover.z + forward(cover.yaw + 1.2).z * 60 }
+  /** Walking past your cover and off, left and away, to a place well past the frame. */
+  const ahead = forward(cover.yaw)
+  const off = { x: cover.x + forward(cover.yaw + 0.8).x * 60, z: cover.z + forward(cover.yaw + 0.8).z * 60 }
+  const walking = staged(field, cover, [{ kind: 'velociraptor', metres: 2.9, bearing: 34, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true)
   return [
     { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
     { name: 'door', state: shut, run: 0.3 },
@@ -138,7 +140,8 @@ function moments(): Moment[] {
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: -7, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.4, bearing: 25, facing: 'left', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.4 },
+    // It has not seen you, so the rules' own player stands far off and the eye alone is at the cover, crouched.
+    { name: 'past', state: { ...walking, breach: { ...walking.breach, player: { ...walking.breach.player, at: { x: cover.x - 34 * ahead.x, z: cover.z - 34 * ahead.z } } } }, run: 0.45, eye: { x: cover.x, y: 1.1, z: cover.z, yaw: cover.yaw, pitch: 0 } },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
     ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover)),
   ]
