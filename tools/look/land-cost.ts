@@ -13,7 +13,7 @@ const parks = opt('--parks', 'sprawling,exposed').split(',') as ReferenceParkNam
 const places = Number(opt('--places', '8'))
 const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1]!
 await driveBuild(3600, async (page, url) => {
-  const other = await page.context().newPage()
+  const other = await (await page.context().browser()!.newContext()).newPage()
   const pages = [other, page] as const
   const all: number[][] = [[], []]
   const tris: number[][] = [[], []]
