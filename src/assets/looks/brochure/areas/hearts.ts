@@ -2,10 +2,9 @@
 // standing at the middle of its footprint. Loaded with the areas' screen and nowhere else, as island/ is.
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import { lookStock } from '../press.ts'
-import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, red, sea, type V } from '../ink.ts'
+import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, red, sea, type Press } from '../ink.ts'
 import { flat } from '../terrain.ts'
-import { palm } from '../island/land.ts'
-import { crate, flag, plane, resort, roof, shade, strip } from '../island/arrival.ts'
+import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
@@ -131,8 +130,10 @@ function arch(m: Cut, wide: number, color: string) {
 
 export interface AreaVariant { readonly far?: boolean; readonly full?: boolean; readonly home?: boolean; readonly name?: string }
 
-export function areaPiece(name: AreaPiece, v: AreaVariant = {}): AssetInstance {
-  const m = new Cut(lookStock('builder'))
+export const areaPiece = (name: AreaPiece, v: AreaVariant = {}): AssetInstance => drawPiece(lookStock('builder'), name, v)
+
+export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): AssetInstance {
+  const m = new Cut(press)
   switch (name) {
     case 'strip':
       m.at([0, 0.02, 0], PI / 2, () => strip(m, true))
@@ -156,6 +157,3 @@ export function areaPiece(name: AreaPiece, v: AreaVariant = {}): AssetInstance {
   }
   return instance(m.finish())
 }
-
-export { palm, shade }
-export type { V }

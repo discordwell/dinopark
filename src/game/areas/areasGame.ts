@@ -15,7 +15,7 @@ import { areaAct, landIsle, tryAct, type AreaAct, type Tried } from '../../core/
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { afterAct, passDay } from '../../core/areas/month.ts'
 import { groundOf, newArea } from '../../core/areas/site.ts'
-import { loudCells, readIsle, type AreaReading } from '../../core/areas/reading.ts'
+import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { areaOf, type Happened, type Isle } from '../../core/areas/state.ts'
@@ -63,6 +63,8 @@ const NEAREST = 24
 const ZOOM = 1.28
 const GLIDE = 0.9
 const PALETTE_SHARE = 0.15
+/** Seconds a line stands before another may take its place. */
+const READ = 4
 
 export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const canvas = stage.renderer.domElement
@@ -84,7 +86,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The corner a fence began at, and the loop drawn so far. */
   let from: number | null = null
   let line: number[] = []
-  let line$: { who: HeartId | null; text: string; until: number } | null = start.isle ? null : { who: null, text: SAY.landed, until: 14 }
+  let line$: { who: HeartId | null; text: string; since: number; until: number } | null = start.isle ? null : { who: null, text: SAY.landed, since: 0, until: 14 }
   const waiting: { who: HeartId | null; text: string; seconds: number }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0, dayDue = 0, cashShown = isle.cashM
@@ -105,8 +107,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- saying things
   const say = (who: HeartId | null, text: string, seconds = 6): void => {
-    if (line$ && clock < line$.until - 1.5 && line$.text !== text) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds }); return }
-    line$ = { who, text, until: clock + seconds }
+    // A line stands long enough to be read before another takes its place.
+    if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + READ)) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds }); return }
+    line$ = { who, text, since: clock, until: clock + seconds }
     sound('advisor.say', 0.8)
   }
   const once = (key: string, who: HeartId | null, text: string, seconds = 7): void => { if (!said.has(key)) { said.add(key); say(who, text, seconds) } }
@@ -364,6 +367,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const t = tryAct(isle, act)
     const after = t.ok ? areaOf(t.isle, active)! : null
     washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
+    // What its rooms would look over.
+    if ('resort' in p.part) washes.push({ cells: viewCells({ corner, side, turn }), colour: '#1fb6e0', opacity: 0.42, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
       ? ghost(penEntities({ id: 998, corner, species: p.part.pen, turn, fence: 'wire' }), t.ok)
       : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool.kind === 'building' ? tool.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), t.ok) : []
@@ -564,8 +569,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const r = readIsle(isle)
     scene.frame({ seconds, areas: r.areas, forSale: forSale(), active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, crates: isle.crates })
     // Lines wait for one another.
-    if (line$ && clock >= line$.until) line$ = null
-    if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, until: clock + w.seconds }; sound('advisor.say', 0.8) }
+    if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
+    if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds }; sound('advisor.say', 0.8) }
     if (!line$) quiet(r)
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)
     cashShown += (isle.cashM - cashShown) * Math.min(1, seconds * 6)

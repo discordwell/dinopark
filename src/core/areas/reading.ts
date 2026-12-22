@@ -121,24 +121,32 @@ export interface IsleReading {
 
 const FACING: Readonly<Record<Turn, readonly [number, number]>> = { north: [0, -1], south: [0, 1], west: [-1, 0], east: [1, 0] }
 
+/** The ground a resort's rooms look over: what lies within RESORT.viewCells of it on the side of its door. */
+export function viewCells(r: Pick<Resort, 'corner' | 'side' | 'turn'>): number[] {
+  const cells = squareCells(r.corner, r.side) ?? []
+  const [ox, oy] = FACING[r.turn]
+  const out = new Set<number>()
+  for (const c of cells) {
+    for (let d = 1; d <= RESORT.viewCells + r.side; d++) {
+      const n = cellOf(xOf(c) + ox * d, yOf(c) + oy * d)
+      if (n >= 0 && !cells.includes(n) && Math.min(...cells.map((k) => cheb(k, n))) <= RESORT.viewCells) out.add(n)
+    }
+  }
+  return [...out]
+}
+
 function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>): ResortReading {
   const cells = squareCells(r.corner, r.side) ?? []
   const hears = loud.guns && cells.some((c) => loud.guns![c]) ? 'guns' as const : loud.strip && cells.some((c) => loud.strip![c]) ? 'strip' as const : null
   const door = resortDoor(r)
   const views = new Set<string>()
-  // The rooms look out over the front: everything within viewCells of the front's cells, on that side.
-  const [ox, oy] = FACING[r.turn]
   const animals = new Map<number, string>()
   for (const p of area.site.pens) animals.set(p.id, p.species)
   for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, 'herd')
-  for (const c of cells) {
-    for (let d = 1; d <= RESORT.viewCells + r.side; d++) {
-      const n = cellOf(xOf(c) + ox * d, yOf(c) + oy * d)
-      if (n < 0 || cells.includes(n) || Math.min(...cells.map((k) => cheb(k, n))) > RESORT.viewCells) continue
-      if (area.site.terrain[n] === 'water') views.add('water')
-      const a = animals.get(area.site.owner[n]!)
-      if (a) views.add(a)
-    }
+  for (const n of viewCells(r)) {
+    if (area.site.terrain[n] === 'water') views.add('water')
+    const a = animals.get(area.site.owner[n]!)
+    if (a) views.add(a)
   }
   const joined = door >= 0 && isPath(area.site.kind[door]!)
   const rooms = joined ? Math.round(RESORT.beds * (hears ? LOUD.roomsLet : 1)) : 0

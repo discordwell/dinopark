@@ -181,7 +181,7 @@ try {
   } else if (params.has('areas')) {
     // The island of areas (docs/design/10 section 7, R251): loaded here and nowhere else (areas/areasPlainAddress.test.ts).
     const { startAreas } = await import('./areas/startAreas.ts')
-    startAreas(stage, params, { headless, save: plain })
+    await startAreas(stage, params, { headless, save: plain, tellNoSave, playNight: (act) => void playNight(act, undefined, false) })
   } else if (params.has('island')) {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
