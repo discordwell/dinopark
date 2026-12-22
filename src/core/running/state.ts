@@ -161,8 +161,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
-  /** DinoTopia's next animal, after the first. */
-  | { readonly kind: 'sale'; readonly species: SpeciesId }
+  /** DinoTopia's next animal, after the first; null: they have more, and we have no room. */
+  | { readonly kind: 'sale'; readonly species: SpeciesId | null }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }

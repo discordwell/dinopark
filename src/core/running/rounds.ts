@@ -171,16 +171,19 @@ export function datesTick(run: Run): void {
 
 // ---------------------------------------------------------------- the player's acts
 
+const MAKES_ROOM: ReadonlySet<Action['type']> = new Set(['land', 'sell', 'move'])
+
 /** One click as the rules take it, at this tick, with the clock's money. */
 export function actNow(run: Run, action: Action): Outcome {
   const before = run.park.sale
   const out = act(settled(run), action)
   if (!out.ok) return out
   setPark(run, out.park)
-  if (before && !out.park.sale) {
-    if (run.offer?.kind === 'sale') run.offer = null
-    const next = run.move && saleComes(run, run.move.month)
-    if (next) tell(run, { kind: 'sale', species: next.species! })
+  if (before && !out.park.sale && run.offer?.kind === 'sale') run.offer = null
+  // DinoTopia's next, once one is bought; and one again when an act made the room that was wanting.
+  if (run.move && run.move.month > 0 && !out.park.sale && (before || MAKES_ROOM.has(action.type))) {
+    const next = saleComes(run, run.move.month)
+    if (before || next) tell(run, { kind: 'sale', species: next?.species ?? null })
   }
   if (nightAhead(run.park)) cutNow(run)
   return out

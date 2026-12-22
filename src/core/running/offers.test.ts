@@ -52,6 +52,22 @@ describe('the closing year', () => {
     expect(saleOf(run, 4)).toBeNull()
   })
 
+  it('has the next one for sale as soon as one is bought, and one again when land is bought where none had room', () => {
+    const run = closing(1)
+    run.park = { ...run.park, cashM: 1000 }
+    const buy = (): boolean => {
+      const { sale } = run.park
+      const place = sale && penOptions(run.park, [sale.species], () => 'wire', 1000, false, false).find((a) => act(run.park, a).ok)
+      return place ? enter(run, { tick: run.tick, kind: 'act', action: place }) : false
+    }
+    const before = run.park.pens.length
+    while (run.park.sale) expect(buy()).toBe(true)
+    expect(run.park.pens.length).toBeGreaterThan(before)
+    expect(run.events.at(-1)).toMatchObject({ kind: 'sale', species: null })
+    expect(enter(run, { tick: run.tick, kind: 'act', action: { type: 'land' } })).toBe(true)
+    expect(run.park.sale).toBeDefined()
+  })
+
   it('sells DinoTopia’s animal for half its price where it is put down, once', () => {
     const run = closing(1)
     const o = run.offer!

@@ -76,7 +76,7 @@ export function saleComes(run: Run, month: number): Offer | null {
  */
 export function offerComes(run: Run, month: number): void {
   const first = !run.offered.some((o) => o.kind === 'sale'), sale = saleComes(run, month)
-  if (sale && !first) tell(run, { kind: 'sale', species: sale.species! })
+  if (!sale || !first) tell(run, { kind: 'sale', species: sale?.species ?? null })
   run.offer = sale && first ? sale : offerOf(run, month)
   if (!run.offer) return
   if (run.offer !== sale) run.offered.push(run.offer)
