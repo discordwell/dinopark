@@ -233,7 +233,9 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   const locked = (): boolean => document.pointerLockElement === night
   const onWheel = (e: WheelEvent): void => {
     if (!up) return
+    // The map in the hands has the wheel and the other button, whatever they are to a gun.
     e.preventDefault()
+    e.stopImmediatePropagation()
     // A mouse's notch is one step; a trackpad's small moves add up to it.
     const by = clamp(-e.deltaY / (e.deltaMode === 1 ? 3 : 100), -1, 1)
     step = clamp(step + by * HOLD.notch, 0, 1)
@@ -242,7 +244,9 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   }
   const onDown = (e: MouseEvent): void => {
     if (e.button === 0) dragging = e.target === night
-    if (e.button === 2 && up) pressed = true
+    if (e.button !== 2 || !up) return
+    pressed = true
+    e.stopImmediatePropagation()
   }
   const onUp = (e: MouseEvent): void => {
     if (e.button === 0) dragging = false

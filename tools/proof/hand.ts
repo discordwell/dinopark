@@ -29,13 +29,15 @@
 //                                                         In the same call: k, the keys held (none when absent; the keys
 //                                                         of the step before are let go); dx and dy, a turn by that much
 //                                                         mouse travel (at the standard look speed 100 px is about 14
-//                                                         degrees); wheel=N, that many notches of the wheel (away from
-//                                                         you: a map in the hands comes nearer; -N back); right=1, the
-//                                                         right button held for the step; click=1, the main button (at x,y while the pointer is
-//                                                         free). They reach the page REACTION_MS of game time after the
+//                                                         degrees); click=1, the main button (at x,y while the pointer is
+//                                                         free); aim=1, the other button held down through the step (the
+//                                                         night with no screen raises the gun with it). They reach the page REACTION_MS of game time after the
 //                                                         step begins, a person's reaction to the picture before it; until
 //                                                         then the step before's keys stay held. A step shorter than that
 //                                                         leaves its inputs to land in the next.
+//                                                         wheel=N turns the wheel N notches away from you as the inputs
+//                                                         land (-N toward you): a map in the hands comes to the face, and
+//                                                         aim=1 holds it there for the step (home/paper-map).
 //   curl 'localhost:47811/?op=shot'                      saves outDir/NNN.jpg, prints its path
 //   curl 'localhost:47811/?op=click&x=640&y=400'         ops: click rclick dbl move down up wheel drag key
 //                                                         keydown keyup type wait shot reload close
@@ -222,9 +224,8 @@ interface StepInputs {
   readonly keys: readonly string[]
   readonly dx: number
   readonly dy: number
-  /** Notches of the wheel, away from the hand; and the right button held (home/paper-map: a map held to the face). */
+  /** Notches of the wheel, away from the hand. */
   readonly wheel: number
-  readonly right: boolean
   /** The main button, pressed and let go; where, while the pointer is free. */
   readonly click: { readonly x: number; readonly y: number } | null
 }
@@ -233,20 +234,19 @@ interface StepInputs {
 let landing: { readonly frame: number; readonly inputs: StepInputs }[] = []
 /** The keys the last landed inputs hold down. */
 let held: readonly string[] = []
+/** The other mouse button, among the held keys. */
+const AIM = 'Mouse2'
 /** The last step's frames and the wall time they took, for op=fps. */
 let drawn: { frames: number; ms: number } | null = null
 
-let rightHeld = false
-
-async function land({ keys, dx, dy, click, wheel, right }: StepInputs): Promise<void> {
-  for (const key of held) if (!keys.includes(key)) await page.keyboard.up(key)
-  for (const key of keys) if (!held.includes(key)) await page.keyboard.down(key)
+async function land({ keys, dx, dy, click, wheel }: StepInputs): Promise<void> {
+  // lane/no-screen: the other mouse button is held as a key is (aim=1), and let go with the first step that does not ask for it.
+  for (const key of held) if (!keys.includes(key)) await (key === AIM ? page.mouse.up({ button: 'right' }) : page.keyboard.up(key))
+  for (const key of keys) if (!held.includes(key)) await (key === AIM ? page.mouse.down({ button: 'right' }) : page.keyboard.down(key))
   // A person's Escape lets the view's hold on the pointer go: their browser does it, a headless one does not
   // (check-step-r1 (e): the pause a person gets was out of reach). The night pauses on it.
   if (keys.includes('Escape') && !held.includes('Escape') && (await locked())) await page.evaluate(() => document.exitPointerLock())
   held = keys
-  if (right !== rightHeld) await (right ? page.mouse.down({ button: 'right' }) : page.mouse.up({ button: 'right' }))
-  rightHeld = right
   for (let i = 0; i < Math.abs(wheel); i++) await page.mouse.wheel(0, -100 * Math.sign(wheel))
   if (dx !== 0 || dy !== 0) await turn(dx, dy)
   if (click) {
@@ -261,7 +261,7 @@ async function land({ keys, dx, dy, click, wheel, right }: StepInputs): Promise<
 
 /** Lets go of the keys a step held and forgets inputs not yet landed: a page loaded again starts its clock again. */
 async function forgetSteps(): Promise<void> {
-  for (const key of held) await page.keyboard.up(key)
+  for (const key of held) await (key === AIM ? page.mouse.up({ button: 'right' }) : page.keyboard.up(key))
   held = []
   landing = []
 }
@@ -273,11 +273,10 @@ function stepInputs(q: URLSearchParams): StepInputs {
     return value
   }
   return {
-    keys: (q.get('k') ?? '').split(',').filter(Boolean),
+    keys: [...(q.get('k') ?? '').split(',').filter(Boolean), ...(q.get('aim') === '1' ? [AIM] : [])],
     dx: number('dx', 0),
     dy: number('dy', 0),
     wheel: Math.round(number('wheel', 0)),
-    right: q.get('right') === '1',
     click: q.get('click') === '1' ? { x: number('x', CENTRE.x), y: number('y', CENTRE.y) } : null,
   }
 }
