@@ -457,11 +457,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           ...(path ? { path: { cells: path, price: money(t.laid.pathM) } } : {}), ...(lane ? { lane: { cells: lane, price: money(t.laid.laneM) } } : {}),
         }
         three = handPreview(placement, mpp)
-        lines.push(money2(t), ...worth(t).slice(0, read.brood ? 2 : 4))
+        // In the hatchery what it is to the nests comes first.
+        lines.push(money2(t), ...(read.brood ? penLines(readIsle(isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
         if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, FB_SPECIES[fresh.pen.species].reach) : SAY.noKeepers}</span>`)
         if (fresh.lack === 'eye') lines.push('<span class="bad">Guests see the works from its front</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
-        if (read.brood) lines.push(...penLines(readIsle(isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml))
         if (row.newCoat) lines.push('<span class="good">Nobody has seen a coat like it: it draws as a first</span>')
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(isle).areas.find((q) => q.area.id === active)!.rating

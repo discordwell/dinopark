@@ -42,7 +42,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   breeding: "They'll be shot faster than they breed. Fence a second range against this one and breed them there.",
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
   pair: 'Two of a kind, where they can see each other. My nests do the rest.',
-  calls: 'Let one of their own kind see into the yard. It calls, they come running, and the guests stay all day.',
+  calls: 'A grown one that sees the yard calls to its young. They come running, and the guests stay all day.',
   teeth: 'Now something with teeth. But no mother sits where a hunter can see her, so use my houses for walls.',
   away: 'That one is grown, and I shall not cry. Stand it in another part of the island.',
 }

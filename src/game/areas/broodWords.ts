@@ -72,7 +72,7 @@ export function parentSays(a: AreaReading, id: number): Line[] {
   const b = a.brood!, me = b.parents.find((p) => p.pen === id), pair = b.pairs.find((p) => p.pens.includes(id))
   if (!me) return []
   const out: Line[] = []
-  if (pair) { const s = pairSays(a, pair); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }) }
+  if (pair) { const s = pairSays(a, pair); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }, dim('Their young wear the colours of both.')) }
   else if (me.unseen !== null) out.push(bad(`${whoIs(a, me.unseen)} is here, and the two cannot see each other.`))
   else out.push(dim('No other of its kind here.'))
   if (b.young.some((y) => y.calls === id)) out.push(good('It calls to the young in the yard.'))

@@ -197,7 +197,7 @@ function wayIn(area: AreaReading, from: number): (to: number) => readonly number
 }
 
 /** Guests drawn for each guest a month at a thing, and at most in an area. */
-const DRAWN = { each: 0.5, most: 90, pace: 5.5, stay: 14 }
+const DRAWN = { each: 0.5, most: 90, pace: 5.5, stay: 14, /** The nursery's, who all stand at one rail. */ rail: 3 }
 
 /** The guests of an area on their way to what they came for, there, and back, for ever: a function of the clock. */
 export function guestWalks(): (area: AreaReading, door: number, seconds: number) => GuestView[] {
@@ -218,7 +218,7 @@ export function guestWalks(): (area: AreaReading, door: number, seconds: number)
         const { x, y, w, d } = yard
         return i < w ? cellOf(x + i, y + d) : i < w + d ? cellOf(x + w, y + i - w) : i < 2 * w + d ? cellOf(x + i - w - d, y - 1) : cellOf(x - 1, y + i - 2 * w - d)
       }).filter((c, i) => i % 2 === 0 && isPath(area.area.site.kind[c]!)) : []
-      const nursery = area.brood && yard ? rail.flatMap((c, i) => at(c, (area.brood!.wanted * area.comfort) / rail.length, { x: c % W < yard.x ? (yard.x + 1) * M : c % W >= yard.x + yard.w ? (yard.x + yard.w - 1) * M : mid(c).x, z: (yard.y + yard.d / 2) * M }, 900 + i)) : []
+      const nursery = area.brood && yard ? rail.flatMap((c, i) => at(c, (area.brood!.wanted * area.comfort * DRAWN.rail) / rail.length, { x: c % W < yard.x ? (yard.x + 1) * M : c % W >= yard.x + yard.w ? (yard.x + yard.w - 1) * M : mid(c).x, z: (yard.y + yard.d / 2) * M }, 900 + i)) : []
       routes = [
         ...nursery,
         ...area.pens.flatMap((p) => { const pen = area.area.site.pens.find((q) => q.id === p.pen)!; return at(penEnds(pen).front, p.guests * area.comfort, span(pen.corner, sideOf(pen.species)), pen.id) }),

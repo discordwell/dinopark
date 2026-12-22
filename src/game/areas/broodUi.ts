@@ -24,7 +24,7 @@ export function youngTab(a: AreaReading): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], s = pairSays(a, p)
-    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat)}</div><div class="ic">${animalHead(y.species, y.coat)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small></span></button>`
+    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat)}</div><div class="ic">${animalHead(y.species, y.coat)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
   })
   const eggs = b.eggs.map((e) => `<div class="brood"><div class="ic">${animalHead(e.egg.species, e.egg.coat)}</div><span>An egg<small class="dim">${e.warm >= 1 ? 'Waiting for room in the yard' : `Hatches in ${months((1 - e.warm) * HATCHERY.hatchDays)}`}</small>${bar(e.warm)}</span></div>`)
   const young = b.young.map((y) => { const s = youngSays(y, b.watched === null ? '' : whoIs(a, b.watched)); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
