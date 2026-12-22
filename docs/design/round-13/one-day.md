@@ -161,6 +161,7 @@ What playing changed, beside small things on the panels:
 - It was played in step mode only. Whether a person keeps up with an escape in real time is not known.
 - Frames a second on a graphics card were not measured: the rented machines have none.
 - That waiting for a hunter beats chasing it is still not shown (`control-screen.md`); these rules were taken as they are.
-- The film crew's three people were not looked at on the screen after they were put in.
+- The film crew is three people in the keepers' clothes at the fence of their star, with no camera, and from afar the sign hides
+  them. It needs a figure of its own.
 - The night, the morning after it and the island behind `?day=run` were not touched and not played here.
 - The offers' and the goodbye's numbers are guesses, seen by scripts and one player.
