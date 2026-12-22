@@ -182,8 +182,10 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
     p = hold(p, 4)
     expect(keepers(p, h).every((a) => a.watches !== undefined && distance(a.at, h.at) < 5 && a.penned === 'guards')).toBe(true)
     // At the ladder's foot: up under the lid (E), and down again (crouch).
-    p = hold(press(p), ROOM_MOVES.peek + 0.2)
+    p = hold(press(tick(p, { ...IDLE_INPUT, pitchDelta: -0.6 })), ROOM_MOVES.peek + 0.2)
     expect(p.act.breach.rooms!.peek).toBeDefined()
+    // You looked down the ladder a moment ago: the first look out is level, along the ground and not at it.
+    expect(Math.abs(p.act.breach.player.pitch)).toBeLessThan(0.02)
     expect(p.act.breach.player.underground).toBe(h.pen)
     p = hold(tick(p, { ...IDLE_INPUT, crouch: true }), ROOM_MOVES.back + 0.2)
     expect(p.act.breach.rooms!.peek).toBeUndefined()
