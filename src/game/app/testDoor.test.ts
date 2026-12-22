@@ -92,6 +92,13 @@ describe('the test door', () => {
     expect(said.join(' ')).not.toMatch(/\(\d+, \d+\)/)
   })
 
+  // lane/no-screen, 2026-12-22 (R237).
+  it('takes the screen away with &screen=none on the map\'s night, and does nothing with it anywhere else', () => {
+    expect(door('park=compact&attack=door&way=map&screen=none').night!.breach.hands).toBeDefined()
+    expect(door('park=compact&attack=door&way=map').night!.breach.hands).toBeUndefined()
+    expect(door('park=compact&attack=door&screen=none').night!.breach.hands).toBeUndefined()
+  }, 120_000)
+
   // Round twenty-two: at ?park=compact&attack=door the night's first frame carried "Test door: N ends the night here,
   // escaped by the helicopter, ..." until the first click, telling a tester how the night ends before they had moved.
   it('puts no words on the game\'s screen at any address the test page links, its keys pressed', () => {
