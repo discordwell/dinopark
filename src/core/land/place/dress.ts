@@ -196,6 +196,8 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
     const gates = site.zones[z]!.pens.flatMap((p) => (p.hatch === null ? [] : [{ at: p.hatch.gate.outside, r: 4 }]))
     heapIn(yard, Math.max(1, Math.round(area / 620)), [4, 5.6], [1.4, 1.9], z * 97 + 5, [{ at: site.zones[z]!.mast, r: 3 }, ...ends, ...gates, ...out.lamps.map((l) => ({ at: l.at, r: 1 })), ...out.marks.map((s) => ({ at: s.at, r: s.radius }))])
   })
+  // The site's own ridges stand higher than any spoil.
+  for (const at of site.ridges) out.mounds.push({ at: { x: at.x + 6 * (hash(at.x, 61) - 0.5), z: at.z + 6 * (hash(at.z, 67) - 0.5) }, radius: LAND.ridge.radius, rise: LAND.ridge.rise * (0.75 + 0.5 * hash(at.x, at.z)) })
   const H = LAND.hills
   for (const p of site.pens) {
     if (!p.sunk) continue

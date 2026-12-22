@@ -44,6 +44,8 @@ export const LAND = {
   over: { every: 5.4, pen: 0.74, yard: 0.5 },
   /** Hills in a pen, one for so many square metres: their radius and rise. */
   hills: { each: 1000, radius: [8, 14], rise: [1.5, 2.7] },
+  /** The site's own ridges, a hill a cell of them. */
+  ridge: { radius: 17, rise: 2.6 },
   /** Tracks: the share of the ways that would close a ring that are laid, and of the ways out to a walk past the first two. */
   tracks: { rings: 0.3, gaps: 0.42 },
   /** The ground's own roll under the walks and, lower, under the tracks: a rise every `every` metres, `over` metres from what stays level. */
@@ -203,4 +205,4 @@ export const LAND_CHARACTERS: Readonly<Record<LandCharacter, {
 }
 
 /** What stands in a sunk pen, whatever its zone is made of: the rock, planting and trunks its animals have by day. */
-export const PEN_OVER: readonly Over[] = [{ kind: 'rock', share: 0.4 }, { kind: 'thicket', share: 0.38 }, { kind: 'log', share: 0.12 }, { kind: 'tree', share: 0.1 }]
+export const PEN_OVER: readonly Over[] = [{ kind: 'rock', share: 0.26 }, { kind: 'thicket', share: 0.5 }, { kind: 'log', share: 0.12 }, { kind: 'tree', share: 0.12 }]

@@ -1,8 +1,8 @@
-// Usage: node tools/look/land.ts <out dir> [--park compact] [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height[,seconds]] ...
+// Usage: node tools/look/land.ts <out dir> [--park compact] [--flat] [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height[,seconds]] ...
 // Frames of the one night's land (src/contract/land.ts) from any place on it: the eye stands `height` metres (1.65) over the
 // ground at x, z and looks along `yaw` degrees (0 north, 90 west, 180 south, 270 east), `pitch` degrees up. The night runs
 // `--at` seconds first, its player standing where it begins, and on to an eye's own `seconds` when it has them (eyes in the
-// order of their times), so a pair can be met on its round. `--time n` draws each frame n times and says what one costs.
+// order of their times), so a pair can be met on its round. `--flat`: the same places on the map's night as it is without the land. `--time n` draws each frame n times and says what one costs.
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
@@ -17,9 +17,10 @@ const flag = (name: string): string | null => {
 }
 const at = Number(flag('--at') ?? 1)
 const timed = Number(flag('--time') ?? 0)
+const flat = args.includes('--flat') && args.splice(args.indexOf('--flat'), 1).length > 0
 const hud = args.includes('--hud') && args.splice(args.indexOf('--hud'), 1).length > 0
 const park = (flag('--park') ?? 'compact') as ReferenceParkName
-const address = flag('--address') ?? `park=${park}&attack=door&way=map&night=one`
+const address = flag('--address') ?? `park=${park}&attack=door&way=map${flat ? '' : '&night=one'}`
 const [out, ...eyes] = args as [string, ...string[]]
 const land = oneNight(park).level.land!
 await mkdir(resolve(out), { recursive: true })
@@ -41,7 +42,7 @@ await driveBuild(3600, async (page, url) => {
       await page.evaluate((s) => window.__dino!.step(s), seconds - now)
       now = seconds
     }
-    const eye = { x, z, y: surfaceAt(groundOf(land), x, z) + height, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180 }
+    const eye = { x, z, y: (flat ? 0 : surfaceAt(groundOf(land), x, z)) + height, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180 }
     const cost = await page.evaluate(([e, n]) => {
       ;(window as unknown as { __fpEye?: unknown }).__fpEye = e
       window.__dino!.step(1 / 30)

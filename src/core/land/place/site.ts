@@ -70,6 +70,8 @@ export interface Site {
   readonly doors: readonly { readonly at: Vec2; readonly out: Vec2 }[]
   /** Where the park's walk lamps stand by day, and whether each burns tonight. */
   readonly lamps: readonly { readonly cell: SiteCell; readonly on: boolean }[]
+  /** The middles of the cells the site's own ridges run through, where nothing was built over them. */
+  readonly ridges: readonly Vec2[]
   /** Where the park's own trees stand by day. */
   readonly trees: readonly Vec2[]
 }
@@ -201,6 +203,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   return {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
+    ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }
