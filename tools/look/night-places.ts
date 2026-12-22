@@ -4,16 +4,22 @@
 //     c: crouched; y: which floor (its height near this, else the ground); t: the night let run this long first with you
 //     where you are, so its pairs are elsewhere on their rounds; pen: below ground, under that pen's hatch
 //     near=SPECIES,FROM,TO as X,Z,TOX,TOZ: `NAME=near:velociraptor:12` stands 12 m before the first pair of it on a round
+//     --played sneak|firstTimer [--every 15] [--from 0] [--to 2400] in place of names: a scripted night, a picture of what it
+//     has before it every so many seconds, named by the minute and second (sneak: tools/play/one-night.ts tells who that is)
 //     --states writes the states to dist/look-states for step mode and photographs nothing
 //     --time N: also the milliseconds a frame of N, with its draws and triangles
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { IDLE_INPUT } from '../../src/contract/breach.ts'
+import { IDLE_INPUT, type FirstPersonInput } from '../../src/contract/breach.ts'
 import type { BreachAct } from '../../src/contract/game.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { advanceGame } from '../../src/core/game.ts'
 import { floorAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
+import { FRESH_MIND, nextBreachStep } from '../../src/core/scripted/breachBot.ts'
 import { fromCheckpoint } from '../../src/core/scripted/roomBot.ts'
+import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
+import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
 import { nightAtTheDoor } from '../play/night.ts'
 import { driveBuild, root } from '../drive.ts'
 
@@ -56,7 +62,33 @@ function stood(spec: string): BreachAct {
   return on(act, { x, z }, { x: tx, z: tz })
 }
 
-const shots = args.filter((a) => /^[\w-]+=/.test(a)).map((a): [string, BreachAct] => [a.slice(0, a.indexOf('=')), stood(a.slice(a.indexOf('=') + 1))])
+/** A scripted night's own view, every so often. */
+function played(who: string): [string, BreachAct][] {
+  const [every, from, to] = [Number(flag('--every') ?? 15), Number(flag('--from') ?? 0), Number(flag('--to') ?? 2400)]
+  const out: [string, BreachAct][] = []
+  let act = nightAtTheDoor(park, flag('--seed') === null ? undefined : Number(flag('--seed')), { way: 'map', night: 'one' }).act
+  let sneak = FRESH_SNEAK
+  let mind = FRESH_MIND
+  for (let t = 0; t < to * TICK_HZ; t++) {
+    if (t >= from * TICK_HZ && t % Math.round(every * TICK_HZ) === 0) out.push([`${String(Math.floor(t / TICK_HZ / 60)).padStart(2, '0')}-${String(Math.floor(t / TICK_HZ) % 60).padStart(2, '0')}`, act])
+    let input: FirstPersonInput
+    if (who === 'sneak') {
+      const step = nextSneakStep(act, NIGHT_PLAYERS.firstTimer, sneak)
+      sneak = step.mind
+      input = step.input
+    } else {
+      const step = nextBreachStep(act, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', mind)
+      mind = step.mind
+      input = step.input
+    }
+    const r = advanceGame(act, { act: 'breach', input })
+    if (!r.ok || r.state.act !== 'breach') break
+    act = r.state
+  }
+  return out
+}
+
+const shots = flag('--played') !== null ? played(flag('--played')!) : args.filter((a) => /^[\w-]+=/.test(a)).map((a): [string, BreachAct] => [a.slice(0, a.indexOf('=')), stood(a.slice(a.indexOf('=') + 1))])
 const served = join(root, 'dist', 'look-states')
 const write = async (): Promise<void> => {
   await mkdir(served, { recursive: true })
