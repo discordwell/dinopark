@@ -1,0 +1,48 @@
+# enclosure-1 notes (picture numbers = shots/NNN.jpg). Tool: the screen, step mode. Helper: ./p.sh 'op=...'
+- 002, clock 0.5: starts at once. Lamp, banner, paved path. A huge striped dinosaur with glowing eyes right in front, right side, a small yellow one running left. I'm low? near a bush. Yikes.
+- 005-006: opening shot: the big one bites down on the small yellow one. No sound at all. 007-015: hands take a pistol out of a checkpoint booth cupboard, take the map off the wall. Good, short, no control though I tried.
+- 016 clock 8: I have control. Radio woman: "You built this park... if you get lost look at the map." 7 bullets. Night, rain, path, hedge right, lamp. Never told what to do yet.
+- 048-051: walked the 'path' toward the rainbow flag: the paved path just stops at a 3 m rock wall, map shows path going on. Following wall to the right. No animals at all in 40 s. Beautiful light.
+- 054 clock 42: chewing, ahead, far. Going down to a crouch and following the wall.
+- 071-083 clock 62-73: The place where I start is a closed room: rock wall on three sides, water with a wood rail on the fourth. Took me a minute to see it. Following the rail back toward the lamp, a blue box with a yellow lid ahead.
+- 088-091 clock 77-80: found a wooden bridge over the water next to the lamp, crates and pallets on it. Going over in a crouch, left rail.
+- 099 clock 92: the chewing BEHIND me stopped. It has finished. I did not like that. Moving off the bridge.
+- 109-118 clock 104-115: tried the green strip between a low block wall and the water rail. Looks wide enough for me, body will not fit. 10 s of shouldering and splashing. Annoyed; went round by the stall instead.
+- 123 clock 119: stood up a moment to look over the wall: a plaza, glass building, statue, something with red on the ground. Low walls I can hide behind when crouched. This is the game I want. Moving round wall end by food stall.
+- 135: a child's red cap left on a bench. It glows flat red with no shade on it. Then a glass front, sign Diplodocus.
+- 147-148 clock 144: heavy footfalls, two of them it seems, ahead and to the left beyond the rock. Getting slowly louder. Into the bush, crouched, and wait.
+- 151-156: they called and stopped. Quiet 3 s. Maybe they are only the Diplodocus in the pen behind the rock. Going on.
+- 173 clock 165: under an arch of giant ribs, path leading down toward the town side. Bushes on the left, lamp far. Stalled footsteps. Best looking place so far.
+- 188 clock 185: map: I'm on the top-left side of the Diplodocus pen, its second window is on my left. Path runs down-left to a corner, then left to the gate. Nothing near.
+- 194-196 clock 196: heavy footfalls again, a pair, now on my RIGHT, louder slowly. So not the pen animals. Getting down by the bushes on the right and looking.
+- 200: footfalls still right, behind a rock wall: another pen. So they are penned. Claw scratches in the paving. Second arch of ribs ahead right at a crossing.
+- 214-221 clock 223-231: through second ribs, now heading left (town side) along a tall hedge, benches, the same red cap again.
+- 234 clock 250: concrete service lane with a parked truck, plank fence, containers. This is behind the scenes: keepers' lane. I walked straight in round a hedge, nothing stopped me. Quiet.
+- 248-251 clock 272: striped steel gate in the plank fence under a warm lamp. Two heavy animals on the other side, getting nearer.
+- 255-257 clock 278: footfalls rising quickly, from back along the lane I came or just inside the fence, can't tell. I stand under a lamp. Backing off, away from the light, to the plants beyond the gate.
+- 263 clock 281: it's a barred gate and the path side is on the other side of it. So the pair is outside on the visitors' path, and I am on the keepers' side of the bars. Watching through the bars.
+- 269-272 clock 286: they stop, one calls, silence. Still can't see them though they must be 15-20 m off, just out of sight right of the bars. Heart up. Slipping off left along the lane.
+- 276 clock 293: squeezed between a skip and the plank fence; they are pacing along the other side of the same fence, with me. Knocked metal. Staying still, looking through the gaps.
+- 281-288 clock 295-300: they went by a fence's width away, feet and all, and I never saw them. Steps fading now. That was the best minute so far; I was holding my breath behind that skip. Map check.
+- 290: map says I have been walking away from the gate up the lane; three white rings on the map by the gate, unexplained: must be where I need to go. Back down the lane.
+- 309 clock 335: a lit gate with STAFF over it, across a planted bed. First thing tonight that says what I should do. Going through the plants in a crouch.
+- 316 clock 350: inside the STAFF gate, it just stood open. A big dark concrete yard, dark smears running across it. Dead quiet.
+- 322: map: I'm in the yard right beside the nearest ring, a little up and left of me. Head for that.
+- 336-338 clock 380: between a big water tank and the pen's rock wall. Following the wall looking for the keepers' door.
+- 346 clock 400: end of the grass strip is a plank fence. The ring is behind me on the other side of the rock. I walked past a dark recess and a patch of trodden dirt at 337; going back to look.
+- 349: in the yard: a shed, and under a lamp on the far fence a small white frame. Going to look at that first, it's lit.
+- 353 clock 410: FEED. A low hatch in the fence, blood dragged through it, black on the other side. I do not want to go in. The map ring is that way. Listening first, then crawling through.
+- 355-357 clock 412: pushing through the rubber flaps, a hiss from the right, then a yip. I'm INSIDE an animal's pen. Oh no.
+- 361 clock 415: far off behind a hedge a row of grey plates moving right: a Stegosaurus, I think, walking away. First animal I have actually SEEN since the opening. Breathing again. Looking round the pen from the hatch.
+- 371 clock 425: crossing the pen inside a big planted bed under a tree, toward pale lit thing beyond.
+- 374-376 clock 433: at the far edge of the plants: radio mast, two pale pillars with lamps far off, a low black shape in the grass. Steps to the right, can't see the owners. Going for the pillars, open grass.
+- 382 clock 446: the pillars are the pen's own big gate, shut, and I'm on the inside with the animals. Trying E.
+- 384 clock 450: held E at the gate (no key picture shown): no sound, no movement I saw, and I am on the other side of it. In another concrete yard with a hut on the right. Map: I'm ON the second ring.
+- 387 clock 453: the radio mast stands on a windowless block. This must be what the ring is. Walking round it for a door.
+- 390-393 clock 455: a whole chorus of calls. Looked right: down the yard, two heads with glinting eyes, tall, looking over. First eyes on me tonight? Getting behind the mast block, crouched, and round to find its door.
+- 396-399 clock 460: I can see INTO the block (mast base, blue struts, tables) from where a solid wall was. Doorway, or looking through a wall? Pushing on.
+- 400-403: yes, my head went THROUGH the corner of the block and came out again. Broke the spell. Calls stopped rising though. Walking round the other side.
+- 405 clock 469: TWO FRILLED ONES, eyes white, frills red, standing by the jeep ten metres off as I came round the corner. A growl. Ran round the corner. One beside me on the right.
+- 408-413 clock 471-473: a frilled face with its mouth open right in front of me; shot, dead in one. The second came on from the jeep; shot, dead in one, it went a flat cream cut-out and toppled. 5 rounds left. Hands shaking but also: that was easy. Somewhere more calls and a heavy step.
+- 419-421 clock 478: a pale double door with a yellow bar under a lamp, a sign ending ...ROL (Control?). E held two seconds: nothing yet.
+- 422-428 clock 481-491: ZOO CONTROL double doors. E held 2 s, 3 s, 3 s, and pushing: shut. No key picture. Past 400 steps, stopping here, alive, unhurt, 5 rounds. No ending.

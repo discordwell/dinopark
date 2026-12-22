@@ -1,0 +1,63 @@
+# notes, player enclosure-2
+- shots 002-004, 0-1s: opens on a big orange striped dino killing a yellow one under a lamp, then it LOOKS AT ME. Great shot. No sound listed at all.
+- 005-022, 1-10s: it plays itself: I run round a booth marked STA(FF?), grab pistol under counter, take map off wall. Hand flips it: circle = me, "Town gate" label. Text: You built this park... Press M. 7 rounds. I'm in a square by a booth, rain, dark, hedge, lamp.
+- 023-025: map. Three white circles by the Town gate, half under its label. So: go to those three? I am north-middle, gate at far left corner.
+- 034-056, 18-32s: STAFF door beside the booth, red wheel, a corridor seen through its glass. Really want in. E does nothing, no sound, no word. Pressed close, the door vanishes and I see through it, thought it opened, but it is shut. Disappointing. Leave it.
+- 059-077, 33-50s: rock wall, green tube building, then white rail and a lake. Pretty. Narrow lane between tall hedge and rail going SE; I take it because hedge hides me. Nothing heard but my own feet so far. Rain is not audible in list.
+- 080, 53s: tearing and chewing ahead, far. Crouched at once. Animal not seen. 
+- 086-087, 59s: wooden bridge to the right over the water, stacks of crates on it. That is my way SW. Good place.
+- 088-092, 61-70s: crept the bridge in silence. A bit long and empty.
+- 093, 71s: I stood up and walked; the chewing STOPPED, left, far. Did it hear me? Crouched again. Beyond the bridge a dark market square, stalls, crates.
+- 098-107, 75-84s: a square of low stone walls, a kiosk with a warm glow, striped awning. I duck behind a wall. Map: I am at the top of the green pen; path goes SW to the gate. Still have not seen one animal since the first picture.
+- 111-115, 89-96s: behind the kiosk a bench "CALDERA" with a red cap and a drink left on it, a sign "Diplodocus", a glass gallery in the rock. Best bit of place so far: people were here. Nothing to pick up.
+- 121, 102s: sign RESERVE slashed by claws, glass cracked in a star. Shivers.
+- 122-124, 104-108s: into tall ferns, crouched, leaves brush. Big rib bones curve up on the left, two lamps and a fence ahead. This is the most atmospheric yet. Still no animal.
+- 125-130, 110-119s: out of ferns. Path under rib arches leaves left (SW, my way). Ahead lamp, hedge corner, a barred gate with something bloody lying before it, wooden fence and a sign STAFF by an amber lamp on the right. I want to see the staff one. Lamp makes me feel seen.
+- 131-136, 121-127s: blood smear dragged up to striped steel posts set apart: a person can pass, a big animal cannot. Behind: a dark yard. STAFF gate farther along the same fence. I go in between the posts.
+- 138, 129s: I slip between the posts into a service yard, crates, a lamp, an arched thing. And then HEAVY FOOTFALLS left, far. First real fright. Glad I am behind the posts. Stop, crouch, listen.
+- 139-145, 130-137s: two of them, walking in step, left behind the fence, same loudness now. I put a stack of crates between us and creep. A jeep with boxes and a shed ahead.
+- 146-151, 139-147s: the steps go round and away behind me. Shed marked FEED, door open, dim light in it. Going in.
+- 152-161, 148-156s: feed shed, boxes, two doors, nothing to take. Safe place to read the map. I'm in the long strip that runs from here toward the three circles by the gate. Plan: go down the yard to the arch at its end, keep inside the fence.
+- 165-173, 160-168s: the "arch" was a water tank in the dark, a bit of a letdown. Looking for a gap in the fence beside it. Posters on the fence have only lines, not words.
+- 174-192, 168-187s: fence corner behind the tank has holes a board wide. I see leaves and sky through them, I try three times to squeeze through; the fence rattles, I slide off. Cannot tell a hole I can use (the posts) from one I can't. Annoying. 20 seconds lost.
+- 196-201, 190-195s: round the end of the fence instead. The yard goes on: a yellow skip, green heaps, mountains-like rock line behind. Very dark, silent. I walk upright now, going west.
+- 204, 199s: a long service lane between fence and rock, going SW, toward the gate. Behind-the-scenes road. I like it: found it myself.
+- 206-207, 203-205s: a call ahead, then heavy steps ahead. I am in a lane with one way on. Duck by the sacks on the left.
+- 208-217, 206-213s: hidden behind sacks, steps grow louder each second. Then "left": they are on the OTHER side of the fence. Good long tension. I can't see them at all.
+- 218-224, 213-218s: I find a peephole in the fence and watch through it. Two big things walk past a few yards off, loudest here, then fade. All I see is a bush. Wish I had seen a leg. Still my best moment so far: I hid, I waited, they passed.
+- 228-233, 221-231s: past a second skip, spilled cabbages, posts again on the left = another way out to the path, amber lamp. Steps fade away behind me. Lane goes on.
+- 234-242, 232-245s: lane has a plank screen across it, crates, a jeep: I weave. Lane ends just ahead. Nobody. Look at map behind the jeep.
+- 247-250, 251-254s: out of the lane into a planted square. Glass gallery of the next pen on the left. Beyond the ferns a frame with orange letters: a sign? That is where I go. I like that signs glow and pull me.
+- 251-256, 254-267s: crawling through a big fern bed toward a frame that says STAFF under a lamp. Best looking picture (256). Slow, though: crouched all the way.
+- 257-263, 269-276s: through the half open STAFF gate. Another yard, bigger, very dark: crates, truck, skip. A low spiky shape on the ground to the left: heap or animal? Crouch and read map.
+- 268-275, 280-291s: crossed the yard, dead end: rock all round a corner. The circle on the map must be on the other side of this rock. I follow the wall left looking for a door. Nothing has threatened me for 70 seconds and it has gone a bit flat. The yard is too dark to know one corner from another.
+- 276-285, 292-305s: rock, then fence, lost in the dark. Map: a circle is close west of me, behind the fence I was at. A small lit sign with a cross or a man on it to the north-east. I turn round and look for a way through west.
+- 286-294, 305-313s: turned in circles in the dark yard for half a minute. The fence I hit was only a screen across the same service lane; it goes on SW past a log (my "animal"). Go that way. Lost time was not scary, only dull.
+- 295-300, 313-324s: walked straight over the log. More yard: sheds, trolley, tanks, crates. All near black. It is beginning to look the same.
+- 305-308, 330-332s: turned my head and saw, under an amber lamp, a low white-framed hole in the fence with FEED over it, something dark lying in front. A way through? The lamp is a good guide. Map says a circle is there. I go.
+- 309-311, 332-336s: a HISS as I turned (alarm?), then a yip, both ahead, far, behind the fence. Then a blood smear dragged into the FEED hole. Pistol comes up by itself. Now I'm scared. Superb picture (311). Crouch, wait.
+- 312-319, 336-341s: I look in from the side. Nothing to see but dark and more smear. I decide to crawl in. This is my choice and I don't like it (good).
+- 320-325, 341-345s: the hole has black rubber flaps. I part them with my face and look through the slit: lawn, smear going on, a dark hedge. No sound of the flaps, sadly. My heart goes. The best thing in the game so far.
+- 326-332, 346-349s: out of the flaps into a wide dark lawn, INSIDE an animal's pen. Boulder, a fern bed with a tree. Then the two heavy walkers again, behind right, far, past the fence. I am in the open. Go to the ferns.
+- 333-341, 349-356s: in the ferns, facing where the steps come from. Loud, but not one shape in the dark. I am frightened of the sound but it never becomes a thing. Waiting.
+- 342-351, 357-365s: map in the ferns: I am in or by the middle circle. They walk to and fro, one ahead one right, I think in the yard I just left, behind the fence. Lucky I went through. I go on SW, keeping to the leaves.
+- 352-358, 366-372s: out of the ferns on open lawn. A small lit white-and-blue thing far off, a log bench, a tall pole. Walkers right, behind the fence. I creep at the lit thing.
+- 359-364, 373-382s: crossing the pen crouched. Tall mast behind a rock wall ahead, a lit white and blue front beside it. That must be the staff door. Walkers fade right. Where is the thing that hissed?
+- 365-370, 384-393s: it is a big barred gate with white pillars, shut. And the walkers are now AHEAD, just the other side, coming nearer. They have followed me round? I pull back to the dark rock at the right of the gate.
+- 371-375, 394-396s: I SEE ONE. Black two-legged thing, two white eyes, looking through the rails right at me (373). First real animal in 6 min. I slide behind the rock. Hair up. They look much smaller than their steps sound.
+- 376-382, 397-400s: crouched with my nose on the rock, steps come up and up on the other side. 0.65 now. I don't dare move. This is it, this is horror.
+- 383-388, 400-403s: a call, NEAR, then dead silence for 3 seconds. They have stopped on the other side of the rock. Best moment of the night. I decide to steal away along the rock to the right, toward the mast.
+- 389-394, 404-409s: as I creep along the rock their steps keep pace with me, one near, just through the stone. They know I am here. It is only the wall. I leave the wall and head for a dark block with a slanted lit edge I passed: steps down?
+- 395-399, 409-412s: both NEAR now, loudest. I spin round: only rock. They walk up and down behind it. The rock saves me and I know it. From the sound I can't tell a wall is between us, so I was sure they were in here with me.
+- 400-402, 412-416s: the slanted thing is a thick steel hatch lid with a yellow wheel, propped open on a concrete block in the middle of the pen. A way DOWN. Yes! Steps drop behind me.
+- 403-405, 418-421s: at the wheel a sign: E HOLD. The first thing all night that says I can use it. I overshot; go back.
+- 406-413, 422-428s: held E three seconds, bar fills, wheel spins, lid goes up. All while the steps go on behind me. But the wheel and lid make no sound at all in my ears. Now go in.
+- 414-422, 429-435s: lid is up, but I had walked past it, nose to the concrete, lost beside the thing for 6 seconds. Now I see the rim and the black hole. A call far off, steps stop.
+- 423-428, 435-439s: ladder in the hole. One E and I am DOWN, in a bright grey concrete room. Relief so big I laugh. I can still hear them faintly above.
+- 429-435, 439-445s: a short corridor to a big bare hall, all black and white, and one RED light over something on a post. That red says: this. The steps above seem to come from ahead. Colour gone, looks like a security tape. Striking, though the hall is empty.
+- 436-441, 446-453s: under the red lamp a T lever, E HOLD three seconds, it comes down. My pencil marks the map, a heavy door opens far away. I did the first of three! NOW I know what I am meant to do: 3 levers, then the Town gate. 7.5 min in. I guessed it from the circles at 24s but was not told.
+- 445-448, 457-459s: hall has two doorways: one I came by, one with a striped frame on the right. Take the new one. Hall is quite empty: no desk, no chair, no keeper, nothing left by anybody. Feels unfinished next to outside.
+- 449-455, 459-468s: a long lit tunnel leaves the hall. Steps fade behind. I run for the first time. (454-455 my feet went but the wall by me seemed hardly to move: I was rubbing along it.)
+- 456-461, 468-478s: ran, ladder at the end, E, and I am out in the open again on a dark lawn by a boulder. A white bar appears under the crosshair, no idea what it is for. Which pen is this?
+- 462-467, 478-483s: I crouch and my face is in grey concrete on all sides: I'm still standing in the mouth of the shaft. Map: right between the circle I did and the next. Steps again, far. Stand up and climb out.
+- 468-471, 483-486s: out. And through a cracked glass gallery I read TOWN GATE in lit letters, green lamp. So that is where all this ends, and it is just there. Another hatch-like block close by. Good last picture. I stop here: far past 400 steps, alive, unhurt, 7 rounds, 1 lever of 3.

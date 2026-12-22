@@ -76,6 +76,8 @@ bullets." And: "it's too goofy and not horror enough."
 - **The revolver.** His: "I'm inclined to say that your pistol is a dirty harry magnum revolver." Six chambers, one
   heavy double-action gun, long to reload, loud enough to be a decision. What is left is counted by the player; the
   cylinder can be swung out and looked at, which takes both hands and time.
+  Nothing may print how, so taking it up shows it (R271): it lies open on the guard post's counter with its rounds beside
+  it, the hands load the six one by one, shut it, and bring the sights to the eye once before the player has it.
 - **Voices.** The radio and the player speak aloud; written lines are a setting, off by default.
 - **Horror.** The day may smile; the night may not. Animals are animals: low, still, wet, more often heard and half seen
   than shown, never posing. Colour is spent on one thing at a time. What the day made cheerful is what frightens:

@@ -13,7 +13,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { exhibitSignSpot, gateInside, levelNav, type Door } from '../../level/geometry.ts'
-import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
+import type { ParkStand, ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
@@ -512,6 +512,11 @@ function entityReach(e: EntityView): Vec2[] {
 /** R213: a pen's fence by its tier, as FENCES draws it (fence.wire, fence.electric, fence.heavy), for its wire under the cap. */
 const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
 
+/** home/areas: the pieces `building.heart` draws, by its variant (src/assets/looks/brochure/areas/nightHeart.ts). */
+export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom']
+/** A floor lies as it was laid; a building's front faces its side. */
+const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
+
 /**
  * Ground tiles by cell kind and terrain, fences of held pens with their gates, broken fences of
  * loose pens, buildings, stations with the regulation sign, glass tunnels, keeper hatches, trees in
@@ -566,6 +571,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
+  // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
+  const stands = (park.stands ?? []).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
+  out.push(...stands)
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
   // R39: the command centers you did not sit in are drawn each frame (breachView), as their door opens.
 
@@ -600,7 +608,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park)).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...parkEntities(park, risk), ...stands], meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).

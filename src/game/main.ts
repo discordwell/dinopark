@@ -16,6 +16,7 @@
 // docs/design/round-12/running-days.md); `&park=<name>` a test park on that clock, to its cut. Loaded only then.
 // Its small escapes are answered on the control screen (control/controlScreen.ts); `&escape=` first, hunter, runner, pair,
 // rain, large or two gives that kind one after another.
+// `?areas=1` opens the island of areas at the landing (areas/areasGame.ts, listed at public/test/), loaded only then.
 import type { GameState } from '../contract/game.ts'
 import { seedOf, tickOf } from '../core/ids.ts'
 import { worthKeeping } from '../core/save.ts'
@@ -179,6 +180,10 @@ try {
       // Round twenty-four: past the island's cut, the night and the morning, as on ?island=1, saved nowhere.
       onCut: (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
     })
+  } else if (params.has('areas')) {
+    // The island of areas (docs/design/10 section 7, R251): loaded here and nowhere else (areas/areasPlainAddress.test.ts).
+    const { startAreas } = await import('./areas/startAreas.ts')
+    await startAreas(stage, params, { headless, save: plain, tellNoSave, playNight: (act) => void playNight(act, undefined, false) })
   } else if (params.has('island')) {
     // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
     const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
