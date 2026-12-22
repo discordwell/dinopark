@@ -295,7 +295,7 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   // A zoo's wall holds what is in it, and what is kept in it keeps others out.
   if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1)) return -1
   const found = nodeIn(net, m, net.y[n]!, bit)
-  const near = found !== -1 && g.fit === 'person' && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
+  const near = found !== -1 && g.fit === 'person' && g.ways === true && Math.abs(net.y[found]! - net.y[n]!) > HEIGHTS.netStep ? -1 : found
   if (near !== -1 || (!g.bounds && g.drops !== true)) return near
   const cells = net.cols * net.rows
   if ((net.open[m]! & bit) === 0) return -1

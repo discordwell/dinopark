@@ -7,7 +7,7 @@
 export const HEIGHTS = {
   /** What a foot takes in its stride, up or down: a kerb, a stair's tread, a carousel's platform. */
   step: 0.45,
-  /** The step, up or down, the walking net counts on for a person: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
+  /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
   netStep: 0.36,
   /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */
   you: { stand: 1.72, crouch: 1.15 },
