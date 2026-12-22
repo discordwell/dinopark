@@ -38,7 +38,9 @@ import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { createNightPlay, DEFAULT_ACT_MS, REACTION_MS, summaryText, type Action, type Held } from './nightPlay.ts'
 import { mapText, truthOf } from './nightText.ts'
 
-export const NIGHT_PARKS = [...REFERENCE_PARK_NAMES, ...REFERENCE_ISLAND_NAMES, ...HEARTS] as const
+export const NIGHT_PARKS = [...REFERENCE_PARK_NAMES, ...REFERENCE_ISLAND_NAMES] as const
+/** Those, and the areas of the island: every place these tools open by name. */
+export const NIGHT_PLACES = [...NIGHT_PARKS, ...HEARTS] as const
 /** The seed and the month an area's night is cut at where none is said. */
 export const AREA_NIGHT = { seed: 2, months: 30 } as const
 
@@ -77,7 +79,7 @@ export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwi
     if (!areaOf(isle, heart)) isle = { ...isle, areas: [...isle.areas, newArea(seed, heart, 0)] }
     return { act: fought(atTheDoor(cutArea(isle, heart)!.act)), seed }
   }
-  throw new Error(`no test park named ${park}; try ${NIGHT_PARKS.join(', ')}`)
+  throw new Error(`no test park named ${park}; try ${NIGHT_PLACES.join(', ')}`)
 }
 
 const DIRS: Readonly<Record<string, number>> = { forward: 12, ahead: 12, right: 3, back: 6, left: 9 }
@@ -148,7 +150,7 @@ function main(): void {
   const flags = new Map(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
   // The tool's choice (2026-12-20): 47890, the first port of this tool's range.
   const [park, seedArg, portArg = '47890'] = args.filter((a) => !a.startsWith('--'))
-  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--night=one]; parks: ${NIGHT_PARKS.join(', ')}`)
+  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--night=one]; parks: ${NIGHT_PLACES.join(', ')}`)
   const switches: DoorSwitches = { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('night') === 'one' ? { night: 'one' as const } : {}) }
   const { act, seed } = nightAtTheDoor(park, seedArg === undefined || seedArg === '' || seedArg === '-' ? undefined : Number(seedArg), switches)
   const reactionMs = flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS
