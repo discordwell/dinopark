@@ -1,12 +1,9 @@
-// The cliffs' pieces by the day's own light and camera, each hand's: look-cliffs.html?hand=a|b&view=heart|flyers|pieces|gorge
+// The cliffs' pieces by the day's own light and camera: look-cliffs.html?view=heart|flyers|pieces|gorge
 //   &half=120 half the view's height in metres, &x= &z= its middle, &t= seconds. Writes nothing; tools/areas/cliff-sheet.ts photographs it.
 import * as T from 'three'
 import { batchCopies, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
-import { hand as handA } from '../../assets/looks/brochure/areas/cliffs/a/index.ts'
-import { hand as handB } from '../../assets/looks/brochure/areas/cliffs/b/index.ts'
-import { drawNet, type Pin } from '../../assets/looks/brochure/areas/cliffs/net.ts'
-import { CLIFF, sunk, unsunk, type FlyerClip } from '../../assets/looks/brochure/areas/cliffs/seam.ts'
+import { CLIFF, cliffs as hand, drawNet, sunk, unsunk, type FlyerClip, type Pin } from '../../assets/looks/brochure/areas/cliffs/index.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { flat } from '../../assets/looks/brochure/terrain.ts'
 import { getAsset } from '../../assets/registry.ts'
@@ -15,7 +12,6 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import { createIsoCamera } from '../../gfx/rigs/iso.ts'
 
 const q = new URLSearchParams(location.search)
-const hand = q.get('hand') === 'a' ? handA : handB
 const view = q.get('view') ?? 'heart', num = (k: string, d: number): number => Number(q.get(k) ?? d)
 const defaults: Record<string, [number, number, number]> = { heart: [130, 0, 20], flyers: [15, 0, 0], pieces: [62, 0, 0], gorge: [62, 0, 6] }
 const [h0, x0, z0] = defaults[view] ?? defaults.heart!

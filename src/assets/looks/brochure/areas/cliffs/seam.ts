@@ -18,7 +18,7 @@ export const CLIFF = {
 /** What a pteranodon is doing. `flap` beats once a second, `glide` holds its wings out, `dive` folds them back; it stands on all fours and hangs head down. */
 export type FlyerClip = 'flap' | 'glide' | 'dive' | 'stand' | 'hang'
 
-/** The day's cliffs as one hand draws them. */
+/** The day's cliffs, piece by piece. */
 export interface CliffHand {
   /** A pteranodon 7 m from wing tip to wing tip, its beak to +Z, its feet (or its belly in the air) at y 0. `ink` is its hide. */
   flyer(press: Press, ink: string | null): AssetInstance

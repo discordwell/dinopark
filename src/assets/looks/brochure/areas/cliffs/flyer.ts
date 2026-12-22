@@ -1,6 +1,6 @@
 import { Group, Mesh, Vector3 } from 'three'
-import { Cut, instance, loft, paper, tau, type V } from '../../../ink.ts'
-import type { CliffHand } from '../seam.ts'
+import { Cut, instance, loft, paper, tau, type V } from '../../ink.ts'
+import type { CliffHand } from './seam.ts'
 
 const coal = '#281935', bib = '#fff6dd', amber = '#ffb120', sunset = '#ef562b'
 function tint(a: string, b: string, f: number) {

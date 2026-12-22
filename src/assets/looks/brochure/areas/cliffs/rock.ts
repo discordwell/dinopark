@@ -1,5 +1,5 @@
-import { type Cut, type V, random, tau, lime, gold, green } from '../../../ink.ts'
-import type { CliffHand } from '../seam.ts'
+import { type Cut, type V, random, tau, lime, gold, green } from '../../ink.ts'
+import type { CliffHand } from './seam.ts'
 
 export function tuft(m: Cut, x: number, y: number, z: number, size: number, seed: number) {
   const rng = random(seed)

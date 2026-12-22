@@ -1,5 +1,5 @@
-import { type Cut, type V, green, gold, red, paper, ink, cream, PI, tau, random } from '../../../ink.ts'
-import { flat } from '../../../terrain.ts'
+import { type Cut, type V, green, gold, red, paper, ink, cream, PI, tau, random } from '../../ink.ts'
+import { flat } from '../../terrain.ts'
 import { stack, tuft, chip } from './rock.ts'
 
 export const opening = [

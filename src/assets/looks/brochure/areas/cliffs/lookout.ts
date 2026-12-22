@@ -1,5 +1,5 @@
-import { type Cut, type V, gold, cream, red, paper, sea, ink, glass, PI } from '../../../ink.ts'
-import { flat } from '../../../terrain.ts'
+import { type Cut, type V, gold, cream, red, paper, sea, ink, glass, PI } from '../../ink.ts'
+import { flat } from '../../terrain.ts'
 
 // A navy socket, four stays and a brightly marked head at the rope line.
 export function mast(m: Cut) {

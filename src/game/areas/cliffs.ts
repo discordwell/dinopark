@@ -7,7 +7,7 @@
 import { Group, type Object3D, type Mesh } from 'three'
 import { batchCopies, coatInk, guestOutfits, lookStock, type Coat } from '../../assets/looks/brochure/index.ts'
 import { Cut, instance, paper } from '../../assets/looks/brochure/ink.ts'
-import { CLIFF, cliffHand, drawNet, sunk, unsunk, type FlyerClip, type NetDrawn, type Perch, type Pin } from '../../assets/looks/brochure/areas/cliffs/index.ts'
+import { CLIFF, cliffs, drawNet, sunk, unsunk, type FlyerClip, type NetDrawn, type Perch, type Pin } from '../../assets/looks/brochure/areas/cliffs/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -27,19 +27,19 @@ const cut = (draw: (m: Cut) => void): AssetInstance => { const m = new Cut(lookS
 
 /** A lookout, standing or in the hand. */
 export function lookoutPiece(l: Pick<Lookout, 'corner' | 'turn'>): AssetInstance {
-  const a = cut((m) => cliffHand().lookout(m)), k = NET.lookoutSide / 2
+  const a = cut((m) => cliffs.lookout(m)), k = NET.lookoutSide / 2
   a.root.position.set((xOf(l.corner) + k) * M, 0.03, (yOf(l.corner) + k) * M)
   a.root.rotation.y = YAW[l.turn]
   return a
 }
 export function mastPiece(cell: number): AssetInstance {
-  const a = cut((m) => cliffHand().mast(m)), p = mid(cell)
+  const a = cut((m) => cliffs.mast(m)), p = mid(cell)
   a.root.position.set(p.x, CLIFF.cragTopM, p.z)
   return a
 }
 /** The net as it would hang with one more mast, and that mast: what the hand shows before a click. */
 export function netInHand(masts: readonly number[], cell: number): { readonly root: Object3D; dispose(): void } {
-  const root = new Group(), net = drawNet([...masts, cell].map(pinOf), cliffHand().net, true), mast = mastPiece(cell)
+  const root = new Group(), net = drawNet([...masts, cell].map(pinOf), cliffs.net, true), mast = mastPiece(cell)
   if (net) root.add(net.root)
   root.add(mast.root)
   return { root, dispose() { net?.dispose(); mast.dispose() } }
@@ -77,7 +77,7 @@ const FLY = { pace: 11, glide: 15, dive: 25, turn: 1.15, climb: 6.5, keepIn: 15 
 const DECK = { most: 13, each: 0.6 }
 
 export function createCliffs(root: Group, moving: Group): Cliffs {
-  const hand = cliffHand(), stock = lookStock('builder')
+  const hand = cliffs, stock = lookStock('builder')
   const standing = new Group()
   let stillKey = '', stood: AssetInstance[] = []
   let net: { key: string; drawn: NetDrawn | null } | null = null

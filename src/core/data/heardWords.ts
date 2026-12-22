@@ -9,6 +9,9 @@
  * descriptions (src/core/data/sound.ts) so the tools could print it at once; a name missing here prints alone.
  */
 export const HEARD_WORDS: Readonly<Record<string, string>> = {
+  // The cliffs by day (R275).
+  'sky.cry': 'a harsh cry of a large bird',
+  'sky.plunge': 'something diving into water',
   // Animals.
   'animal.hiss': 'a hiss',
   'animal.tell': 'a sharp breath in and a clicking in the throat getting faster, then a snap',
