@@ -7,7 +7,7 @@ import { FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { animalPriceM, type FbPark } from '../frontback/park.ts'
 import { PLAYER, TOUCH, newMemo, penOptions, sensibleClick, unlockedSpecies, type PlayerName } from '../frontback/players.ts'
 import { moreDraw } from './advice.ts'
 import { commander, type CommanderName } from '../control/commanders.ts'
@@ -15,7 +15,6 @@ import { playEscape } from '../control/escape.ts'
 import { resultOf, type EscapeResult } from '../control/result.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { dueEscape } from './escapes.ts'
-import { offM } from './offers.ts'
 import { askOf } from './rounds.ts'
 import { drawsOf } from './sights.ts'
 import { enter, runs, startRun, tickRun, type Entry } from './step.ts'
@@ -28,9 +27,13 @@ export interface Pace {
   readonly letter: number
   /** Seconds between looks at whether the money is there yet, when there was nothing to do. */
   readonly look: number
+  /** The clock's speed he plays at, as a multiple of the first (RUN_CLOCK.speeds); the first when left out. */
+  readonly speed?: number
 }
 /** Strangers on the day by the button took 10 to 30 seconds over a click (docs/play); on a clock a person is quicker. [guess] */
 export const PERSON: Pace = { click: [9, 24], letter: 8, look: 4 }
+/** Two fresh players of 2026-12-22 (play-run-2, play-run-3): they paused to build and ran the rest at the fastest speed, a whole zoo in 5 to 7 minutes of running clock. */
+export const HURRIED: Pace = { click: [0, 1], letter: 0, look: 0.5, speed: 6 }
 
 /** The scripted builders of the zoo by the button, and one who never feeds, turns or moves anything and buys what he fancies. */
 export type Builder = PlayerName | 'careless'
@@ -53,7 +56,7 @@ const LEAVING: Readonly<Record<Builder, Leaving>> = {
 export interface Played {
   readonly run: Run
   readonly entries: readonly Entry[]
-  /** Seconds at the first speed at which each click was made. */
+  /** Seconds of play at which each click was made. */
   readonly clicks: readonly { readonly at: number; readonly action: Action }[]
   /** Each escape: the second it came at, and what it came to. */
   readonly escapes: readonly { readonly at: number; readonly result: EscapeResult }[]
@@ -75,7 +78,7 @@ export interface PlayRunning {
 /** What he fancies, where it first fits, while he has fewer than a pen or two a letter. */
 function careless(park: FbPark, rng: Rng): Action | null {
   if (park.pens.length >= 2 + Math.floor(park.round * 0.8)) return null
-  const can = unlockedSpecies(park).filter((s) => FB_SPECIES[s].priceM + 3 <= park.cashM)
+  const can = unlockedSpecies(park).filter((s) => animalPriceM(park, s) + 3 <= park.cashM)
   const of = can.length ? penOptions(park, [can[rng.int(can.length)]!], () => 'wire', 60, false, false).filter((a) => act(park, a).ok) : []
   return of.length ? of[rng.int(of.length)]! : null
 }
@@ -91,7 +94,8 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   let quietFrom = run.tick
   const memo = newMemo()
   const rng = createRng(seed).fork(`pace:${player}`)
-  const S = RUN_CLOCK.ticksASecond
+  /** Ticks of the clock in a second of his. */
+  const S = RUN_CLOCK.ticksASecond * (pace.speed ?? 1)
   const decide = (park: FbPark): Action | null => {
     if (player === 'careless') return careless(park, rng)
     // In the closing year no party asks: whatever still brings more guests, and DinoTopia's animal when he wants it.
@@ -103,6 +107,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   let due = pace.letter * S
   let letters = 0
   let month = -1
+  const asked = new Set<number>()
   const enterNow = (e: Entry): boolean => {
     const ok = enter(run, e)
     if (ok) entries.push(e)
@@ -122,7 +127,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       due = Math.max(due, run.tick + pace.letter * S)
     }
     if (run.tick >= due && !run.escape) {
-      const said = leaving && run.stage === 'closing' ? leave(run, leaving, enterNow) : null
+      const said = leaving && run.stage === 'closing' ? leave(run, leaving, asked, enterNow) : null
       if (said === 'gone') break
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
       const action = said === 'did' ? null : decide(park)
@@ -141,18 +146,18 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   return { run, entries, clicks, escapes }
 }
 
-/** One thing the closing year asks for, done; or gone from the zoo. */
-function leave(run: Run, how: Leaving, enterNow: (e: Entry) => boolean): 'did' | 'gone' | null {
+/** One thing the closing year asks for, done; or gone from the zoo. `asked`: the months whose sale he has looked at. */
+function leave(run: Run, how: Leaving, asked: Set<number>, enterNow: (e: Entry) => boolean): 'did' | 'gone' | null {
   const { tick } = run, move = run.move!
   if (how.lobby && move.paid === null && enterNow({ tick, kind: 'lobby' })) return 'did'
-  if (run.offer) {
-    if (run.offer.kind === 'sale') {
-      const { species } = run.offer
-      const park = { ...run.park, cashM: cashOf(run) + offM(run, species!) }
-      const action = how.takes(run, run.offer) && park.cashM > 20 ? penOptions(park, [species!], () => 'wire', 40, false, false).find((a) => act(park, a).ok) : undefined
-      if (enterNow(action ? { tick, kind: 'act', action } : { tick, kind: 'offer', take: false })) return 'did'
-    } else if (enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) }) || enterNow({ tick, kind: 'offer', take: false })) return 'did'
+  const sale = run.park.sale && !asked.has(move.month) ? run.offered.findLast((o) => o.kind === 'sale') : undefined
+  if (sale) {
+    asked.add(move.month)
+    const park = { ...run.park, cashM: cashOf(run) }
+    const action = how.takes(run, sale) && park.cashM > 12 ? penOptions(park, [sale.species!], () => 'wire', 40, false, false).find((a) => act(park, a).ok) : undefined
+    if (action && enterNow({ tick, kind: 'act', action })) return 'did'
   }
+  if (run.offer && ((run.offer.kind !== 'sale' && enterNow({ tick, kind: 'offer', take: how.takes(run, run.offer) })) || enterNow({ tick, kind: 'offer', take: false }))) return 'did'
   if (!move.said.includes('lease')) return null
   if (how.goodbye && enterNow({ tick, kind: 'goodbye' })) return 'did'
   return move.month >= leaseMonth(move) + how.stays && enterNow({ tick, kind: 'move' }) ? 'gone' : null

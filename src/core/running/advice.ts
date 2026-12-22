@@ -4,9 +4,8 @@
  * place, that would bring most guests who can walk to it, a dollar.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { FB_SPECIES } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import type { FbPark } from '../frontback/park.ts'
+import { animalPriceM, type FbPark } from '../frontback/park.ts'
 import { penOptions, unlockedSpecies } from '../frontback/players.ts'
 import { drawsOf } from './sights.ts'
 
@@ -30,7 +29,7 @@ export function moreDraw(park: FbPark): More | null {
   const now = drawsOf(park)
   let top: More | null = null, rate = 0
   for (const species of unlockedSpecies(park)) {
-    if (FB_SPECIES[species].priceM > park.cashM) continue
+    if (animalPriceM(park, species) > park.cashM) continue
     for (const action of penOptions(park, [species], () => 'wire', TRIES)) {
       if (action.type !== 'pen') continue
       const out = act(park, action)

@@ -1,5 +1,5 @@
 /** The zoo's clock (R245): one tick of everything, and the run's log, from which the same zoo is made again. */
-import { RUN_EDITION, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
+import { RUN_EDITION, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
 import * as RUNNING from '../data/running.ts'
 import type { Action } from '../frontback/actions.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -24,7 +24,7 @@ export interface RunStart {
 }
 
 export function startRun(start: RunStart): Run {
-  const park = start.park ?? { ...newFbPark(start.seed), cashM: RUN_ROUNDS[0]!.grantM, deadline: RUN_ROUNDS[0]!.days }
+  const park = start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.days }
   // A park built elsewhere opens on the morning of its own day, with its round's days before it.
   const tick = park.day * DAY_TICKS
   return {

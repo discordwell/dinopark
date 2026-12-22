@@ -261,6 +261,9 @@ function setOut(run: Run, p: Party): boolean {
 /** A party looking at a platform on its way: the pen it goes on to. */
 const detours = new WeakMap<Party, number>()
 
+/** The path cells a party has walked today: it counts once at each, not again on its way back (play-run-3: "157 this way" of 90 in the zoo). */
+const trodden = new WeakMap<Party, Set<number>>()
+
 /** Every party a tick on. */
 export function walkTick(run: Run): void {
   // Whoever is still about at the darkest hour is seen home by the keepers, unseen.
@@ -287,7 +290,9 @@ export function walkTick(run: Run): void {
       if (++p.step < p.of) continue
       p.at = p.to
       p.legs--
-      run.passed[p.at]! += p.size
+      const trod = trodden.get(p) ?? new Set<number>()
+      if (!trod.has(p.at)) run.passed[p.at]! += p.size
+      trodden.set(p, trod.add(p.at))
     }
     if (!setOut(run, p)) gone.add(p)
   }

@@ -2,10 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import { MOVE } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { preview } from '../frontback/hand.ts'
-import { TURNS } from '../frontback/park.ts'
+import { preview, reading } from '../frontback/hand.ts'
+import { TURNS, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
+import { threatNow } from '../running/escapes.ts'
+import { playRunning } from '../running/play.ts'
+import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
 import { animalView, crossedOut, handSays, threatView } from './runView.ts'
@@ -76,10 +79,32 @@ it('offers a tower for the cash the clock has earned, not the cash of the last c
   expect(animalView(run, pen, null, frame)!.tower.offer!.affordable).toBe(true)
 })
 
+// play-run-2 (2026-12-22): "Both towers got a small tag right after I built the second. The button had promised 48 more guests."
+it('says of a second tower whose tower it takes from, and what it brings with that taken off', () => {
+  const frame = { signs: [], mends: [], need: { kind: 'open' } } as const
+  let shared = 0
+  for (const seed of [3, 5, 7]) {
+    const { run } = playRunning(seed, 'optimiser', { leaves: true })
+    const built = { ...run.park, cashM: 1000 }
+    for (const t of reading(built).towers.filter((x) => x.shared)) {
+      // The zoo before this one was built.
+      run.park = { ...built, pens: built.pens.map((p) => (p.id === t.pen ? { ...p, tower: undefined } : p)) }
+      const card = animalView(run, t.pen, null, frame)!, out = act(run.park, { type: 'tower', id: t.pen })
+      const other = built.pens.find((p) => p.name === card.towerShares)
+      if (!out.ok || !other) continue
+      const guests = (park: FbPark): number => reading(park).towers.find((x) => x.pen === other.id)!.guests
+      expect(guests(out.park)).toBeLessThanOrEqual(guests(run.park))
+      expect(card.towerBrings).toBe(Math.round(drawsOf(out.park) - drawsOf(run.park)))
+      shared++
+    }
+  }
+  expect(shared).toBeGreaterThan(0)
+}, 60_000)
+
 it('names the animal the THREAT needle means', () => {
   const run = open(3, 3)
   const t = threatView(run, 1000)!
-  expect(t.needle).toBeGreaterThan(0)
   expect(t.says).toContain(run.park.pens.find((p) => p.id === t.pen)!.name)
-  expect(threatView(run, 0)!.needle).toBe(0)
+  expect(threatNow(run, 1000)).toBeGreaterThan(0)
+  expect(threatNow(run, 0)).toBe(0)
 })

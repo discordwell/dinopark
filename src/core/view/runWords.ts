@@ -8,10 +8,12 @@ import type { Need } from '../frontback/players.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
-import type { GaveUp, Offer } from '../running/state.ts'
+import type { GaveUp, Offer, Thought } from '../running/state.ts'
 import type { Doing, WhyKind } from './runView.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
+/** $M in the words of the advisor and the letters: "$26M", "$7.8M", and under one "$150K", as the control screen counts it. */
+const sum = (m: number): string => (m < 0.995 ? `$${Math.round(m * 100) * 10}K` : `$${Number.isInteger(Math.round(m * 10) / 10) ? m.toFixed(0) : m.toFixed(1)}M`)
 
 /** A name as typed, written as names are: the signs print capitals, and "daisybel is home" read as a slip (hand play, 2026-12-22). */
 export const asName = (typed: string): string => { const s = typed.trim(); return s === s.toLowerCase() || s === s.toUpperCase() ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : s }
@@ -41,7 +43,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */
 export const LEAVING = 'They hear we are leaving'
-/** The advisor in the closing year, when he has nothing to ask for. */
+/** Why the closing year is worth playing: on its notice, and the advisor's line in it when he has nothing to ask for. */
 export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
 
 /** What a guest thinks. */
@@ -81,6 +83,8 @@ export const PEN_SAYS = {
   rising: (now: number, promise: number): string => `Word is getting round: ${now} a day now, ${promise} to come.`,
   same: (kind: string, share: number): string => `We have another ${kind}, so it draws ${Math.round(share * 100)}%.`,
   nothing: 'Nothing holds it back.',
+  /** Fewer than three stars, and no more to be had yet (two players, 2026-12-22: "Nothing holds it back" under two stars of three). */
+  nothingYet: 'As good as it can be for now. The next star comes with a later letter.',
 } as const
 
 /** What an animal is about, on its card and in the window onto it (R270). */
@@ -127,7 +131,9 @@ export const CARD_WORDS = {
   rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail now. ${looked}` : looked),
   fence: 'Electric fence',
   fenceDoes: 'Half as likely to get out.',
-  towerDoes: (guests: number): string => `${guests} more guests a day.`,
+  /** Beside the guests a second tower brings: the pen whose tower it takes from. */
+  towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
+  towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
 } as const
 
 /**
@@ -205,19 +211,21 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
     ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${newcomer(a.pen)} has the pen now.`),
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
-    `That cost $${r.billM.toFixed(1)}M.`,
+    `That cost ${sum(r.billM)}.`,
   ].join(' ')
 }
 
 /**
- * The THREAT needle, said when it is clicked: which animal is likeliest to be out next, and what makes it so. The needle is
- * how near that is (R259, R268: four players could not say what it promised).
+ * The THREAT needle, said when it is clicked: which animal gets out next as the zoo stands, and what would change that. The
+ * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
+ * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pen: string) => string>> = {
-  hungry: (p) => `Likeliest to get out next: ${p}. A hungry one tries the fence.`,
-  hunter: (p) => `Likeliest to get out next: ${p}. What hunts tries the fence.`,
-  calm: (p) => `Likeliest to get out next: ${p}, and not very. All fed, nothing hunting.`,
-  rest: (p) => `Nothing will try the fence for a while. ${p} would be the first.`,
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pens: readonly string[]) => string>> = {
+  hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do.`,
+  hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
+  wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
+  strong: (p) => `Next to try the fence: ${both(p)}, electric or not.`,
+  rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
   none: () => 'Nothing to get out yet.',
 }
 /** The needle in its own few words: on hover, and the advisor's once, on the second day. */
@@ -228,14 +236,20 @@ const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFi
 
 /**
  * What the closing year offers each month (R269): one line of the assistant's, what taking it does, and the two buttons.
- * `who`: the pen's name; `animal`: the kind for sale.
+ * `who`: the pen's name; `animal`: the kind for sale; `sure`: what the first button asks before it does it.
  */
-export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly animal: string; readonly m: number }) => { readonly says: string; readonly yes: string; readonly no: string }>> = {
-  sale: ({ animal, m }) => ({ says: `DinoTopia is selling its animals. A ${animal}, half price, this month.`, yes: `Take it $${Math.abs(m).toFixed(1)}M`, no: 'No' }),
-  buyer: ({ who, m }) => ({ says: `A ranch wants to buy ${who}, for more than we paid.`, yes: `Sell ${who} ${signed(m)}`, no: `${who} stays` }),
+export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly animal: string; readonly m: number }) => { readonly says: string; readonly yes: string; readonly sure?: string; readonly no: string }>> = {
+  sale: ({ animal, m }) => ({ says: `DinoTopia is selling its animals. A ${animal}, half price, this month. It would go with us.`, yes: `Take it $${Math.abs(m).toFixed(1)}M`, no: 'No' }),
+  buyer: ({ who, m }) => ({ says: `A ranch wants to buy ${who}, for more than we paid.`, yes: `Sell ${who} ${signed(m)}`, sure: `Sell ${who}?`, no: `${who} stays` }),
   film: ({ who, m }) => ({ says: `A film crew wants ${who}’s platform this month. After it, more will come to see the star.`, yes: `Let them ${signed(m)}`, no: 'No' }),
   buses: ({ m }) => ({ says: 'Buses from the city, all month: a third more guests. Crowds make animals restless.', yes: `Send buses ${signed(m)}`, no: 'No' }),
 }
+/** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
+export const SALE_SAYS = (animal: string): string => `DinoTopia has a ${animal} left. Half price, this month only, and it would go with us.`
+/** The same when none of them has room on our land, and what would make some: the land next door while it is for sale, else one of ours sold. */
+export const SALE_FULL = (landForSale: boolean): string => `DinoTopia is selling its animals at half price, but we have no room. ${landForSale ? 'The land next door is for sale.' : 'Selling one of ours would make some.'}`
+/** The advisor after the owner's "no dice; they're confirmed", which two players who had paid $10M could not read. */
+export const NO_DICE_MEANS = 'The lobbyists lost, so the zoo still has to close.'
 /** The town told goodbye, once the island is named: the button, and what it does. */
 export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
 
@@ -243,18 +257,44 @@ export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone come
 export const RUN_STRIP = {
   today: 'today',
   between: 'More post in the morning.',
-  /** The closing year, before the island is named and after. */
-  closing: 'Closed within the year. Keep earning.',
-  found: 'Move before the year is out.',
+  /** The closing year: whose strip it is, and what the year is for (two players of 2026-12-22 asked "Keep earning for what?"). */
+  closed: 'Closing within the year',
+  closing: (animals: number): string => (animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
 } as const
 
 /** A stamp's few words under it, on the note that comes with it. */
-export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number) => string>> = {
-  met: () => 'More post in the morning.',
+export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number, paysM: number) => string>> = {
+  met: (_day, _needs, paysM) => (paysM > 0 ? `${sum(paysM)} comes with the next post.` : 'More post in the morning.'),
   late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
-  bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}.`,
-  missed: () => `They want their $${BRIDGE.loanM}M back.`,
+  bridge: (day, _needs, paysM) => `$${BRIDGE.loanM}M lent. By day ${day} it pays ${sum(paysM)}.`,
+  missed: (_day, _needs, paysM) => `They take $${BRIDGE.loanM}M back and pay ${sum(paysM)}.`,
 }
+
+/** On a letter: what its party pays, and when. */
+export const PAYS = (m: number): string => `+${sum(m)} when met`
+
+/** Money that came or went with the post, beside the purse for a while: the sum, and whose or what for. */
+export const WITH_THE_POST = {
+  party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}`, good: true }),
+  lanes: (pens: string, m: number) => ({ m: `−${sum(m)}`, for: `for the lab’s lanes to ${pens}`, good: false }),
+} as const
+
+/** What a thing on the plan means, said while it is pointed at (three pictures nobody could read, 2026-12-22). */
+export const POINTED = {
+  lab: 'The lab. The purple light shows which building the zoo is run from.',
+  tower: (sees: string): string => `The coin and the arrow: this tower earns less than it could. ${sees}`,
+  thoughts: {
+    lovely: 'They liked what they saw.',
+    hungry: 'The animal is hungry and stays at the back.',
+    works: 'All they saw was lanes and yards.',
+    same: 'They have seen one of these already.',
+    far: 'Too far to walk. They turned back.',
+    full: 'No room at the rail. They gave up.',
+    shut: 'The pen was shut.',
+    scared: 'They are running from the animal that is out.',
+    home: '',
+  } satisfies Readonly<Record<Thought, string>>,
+} as const
 
 /** The clock's buttons, read aloud and on hover. */
 export const CLOCK_WORDS = { pause: 'Pause (Space)', paused: 'Paused', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, monthOf: (n: number): string => `Month ${n}` } as const

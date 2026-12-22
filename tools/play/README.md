@@ -22,6 +22,12 @@ the page through `tools/proof/hand.ts`.
 The owner, 2026-12-20: "We want to have both; we want to make it use the UI in order to test the UI and we want to
 have it where it's just playing the game natively so we can test game balance!"
 
+## The zoo that runs
+
+`node tools/play/running.ts` plays whole zoos with the scripted builders and prints when each ask is met, what comes in and how
+long nothing is worth doing. `node tools/play/escapes.ts` plays them at a person's pace and hurried, and prints which small
+escapes come before the move, how far apart, and whether THREAT had named the animal that got out.
+
 ## The night
 
 ```sh

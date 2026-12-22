@@ -91,6 +91,8 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
       onMoved: (run) => void toIsland(run),
     })
     window.__run = game.hooks
+    // Fetched long before the zoo is left, so nothing is waited for between the two.
+    void import('../move/moveScreen.ts')
   }
   const leave = (): void => {
     game?.dispose()

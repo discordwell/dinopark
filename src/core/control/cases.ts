@@ -28,20 +28,22 @@ function leadsOut(park: FbPark, pen: number): boolean {
   return out
 }
 
-/** The pens that can give a case of this kind, or null when the park has none. */
+/**
+ * The pens that give a case of this kind: those of most weight, `seed` choosing between equals (R283: THREAT names the
+ * animal that goes, so the likeliest goes). Null when the park has none.
+ */
 export function pensFor(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh = alike): readonly number[] | null {
   const rng = createRng(seed).fork(`case:${kind}`)
   const of = (n: (p: FbPen) => boolean): FbPen[] => park.pens.filter((p) => weigh(p.id) > 0 && n(p) && leadsOut(park, p.id))
-  /** One of `xs` by its weight. */
-  const draw = <T>(xs: readonly T[], w: (x: T) => number): T | null => {
-    let left = rng.next() * xs.reduce((n, x) => n + w(x), 0)
-    for (const x of xs) if ((left -= w(x)) < 0) return x
-    return xs.at(-1) ?? null
+  /** The one of `xs` with most weight. */
+  const top = <T>(xs: readonly T[], w: (x: T) => number): T | null => {
+    const most = Math.max(...xs.map(w)), alike = xs.filter((x) => w(x) > most * (1 - 1e-9))
+    return alike.length ? alike[rng.int(alike.length)]! : null
   }
-  const one = (ps: readonly FbPen[]): FbPen | null => draw(ps, (p) => weigh(p.id))
+  const one = (ps: readonly FbPen[]): FbPen | null => top(ps, (p) => weigh(p.id))
   const gap = (a: FbPen, b: FbPen): number => far(gateOf(park, a.id).out, gateOf(park, b.id).out)
   const both = (pairs: readonly { readonly a: FbPen; readonly b: FbPen }[]): readonly number[] | null => {
-    const p = draw(pairs, (x) => weigh(x.a.id) * weigh(x.b.id))
+    const p = top(pairs, (x) => weigh(x.a.id) * weigh(x.b.id))
     return p && [p.a.id, p.b.id]
   }
   const hunters = of((p) => nature(p) === 'hunter'), quiet = of((p) => nature(p) === 'grazer'), runners = of((p) => nature(p) === 'runner')
@@ -70,9 +72,9 @@ export function caseOf(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh 
 }
 
 /**
- * The next escape of a park that has met `met`, oldest first: one of the two kinds next in the order that it has the
- * animals for and has not met; once it has met them all, the one it met longest ago. Never the last one's kind while
- * there is another, and the first kind again only when there is no choice.
+ * The next escape of a park that has met `met`, oldest first: of the two kinds next in the order that it has the animals
+ * for and has not met, the one whose animal is likelier to be out; once it has met them all, the one it met longest ago.
+ * Never the last one's kind while there is another, and the first kind again only when there is no choice.
  */
 export function nextCase(park: FbPark, met: readonly CaseKind[], weigh: Weigh, seed: number): Case | null {
   const possible = ORDER.filter((k) => pensFor(park, k, seed, weigh) !== null)
@@ -80,6 +82,11 @@ export function nextCase(park: FbPark, met: readonly CaseKind[], weigh: Weigh, s
   const fresh = possible.filter((k) => !met.includes(k) && k !== 'first').slice(0, 2)
   const ago = possible.filter((k) => k !== 'first' && k !== met.at(-1)).sort((a, b) => met.lastIndexOf(a) - met.lastIndexOf(b))
   const other = possible.filter((k) => k !== met.at(-1))
-  const kind = fresh[createRng(seed).fork('which').int(Math.max(1, fresh.length))] ?? ago[0] ?? other[0] ?? possible[0]
+  if (fresh.length) {
+    const cases = fresh.map((k) => caseOf(park, k, seed, weigh)!), likely = (c: Case): number => weigh(c.pens[0]!)
+    const alike = cases.filter((c) => likely(c) === Math.max(...cases.map(likely)))
+    return alike[createRng(seed).fork('which').int(alike.length)]!
+  }
+  const kind = ago[0] ?? other[0] ?? possible[0]
   return kind ? caseOf(park, kind, seed, weigh) : null
 }
