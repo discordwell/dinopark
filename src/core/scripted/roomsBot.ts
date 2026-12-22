@@ -110,7 +110,7 @@ function belowTo(level: BreachLevel, zone: number, at: Vec2, goal: number | null
 }
 /** How far `p` is off a straight piece of tunnel. */
 function offLeg(p: Vec2, [a, b]: readonly [Vec2, Vec2]): number {
-  const l2 = (b.x - a.x) ** 2 + (b.z - a.z) ** 2
+  const l2 = (b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)
   const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l2))
   return distance(p, { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t })
 }
