@@ -108,10 +108,10 @@ describe('a pair and its eggs', () => {
   })
 
   it('has a building of the player\'s for a wall as well as a house of its own', () => {
-    const isle = pairOf(hatchery(), 'triceratops')
-    // A hunter that stops the pair, and one building more that gives it its peace.
-    const stopped = find(isle, 'velociraptor', (i) => read(i).brood!.pairs.some((p) => p.species === 'triceratops' && p.why === 'hunter') && find(i, 'station', (j) => lays(j, 'triceratops')) !== null)
-    expect(stopped).not.toBeNull()
+    const stopped = pen(paired(), 'velociraptor', 24, 11, 'east')
+    expect(lays(stopped, 'stegosaurus')).toBe(false)
+    const walled = done(stopped, { do: 'site', area: 'hatchery', action: { type: 'building', kind: 'station', corner: cellOf(25, 9), turn: 'east' } })
+    expect(lays(walled, 'stegosaurus')).toBe(true)
   })
 
   it('has a nest while one of the three houses is free', () => {
