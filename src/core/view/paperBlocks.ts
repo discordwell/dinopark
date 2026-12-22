@@ -26,6 +26,9 @@ export interface PaperBlock {
 /** The kinds the paper draws (src/level/geometry.ts BLOCKERS). */
 export const PAPER_BLOCKS: ReadonlySet<BlockerKind> = new Set<BlockerKind>(['siteEdge', 'building', 'glass', 'penFence', 'penGate', 'groundFence', 'groundGate', 'booth', 'townGate'])
 
+/** How long a run of the world's walls is before the paper draws it. */
+const PAPER_WALL_METRES = 9
+
 const memo = new WeakMap<BreachLevel, readonly PaperBlock[]>()
 
 /** The lines of `level` (laid for `park`) that stop a walk as the park was built, memoised per level. */
@@ -40,6 +43,8 @@ export function paperBlocks(level: BreachLevel, park: PublicPark): readonly Pape
     const kind = blockerKindOf(c)?.kind
     return kind !== undefined && PAPER_BLOCKS.has(kind) ? sides(c) : []
   })
+  // home/world-enclosure: and the long walls the player built there, rock and boards; a hedge or a parapet is not a line a map draws.
+  for (const r of level.world?.runs ?? []) if ((r.kind === 'rock' || r.kind === 'board') && Math.abs(r.b.x - r.a.x) + Math.abs(r.b.z - r.a.z) >= PAPER_WALL_METRES) lines.push([r.a, r.b])
   const out = lines.map(([a, b]) => ({ a: { x: a.x / m, y: a.z / m }, b: { x: b.x / m, y: b.z / m } }))
   memo.set(level, out)
   return out

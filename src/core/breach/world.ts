@@ -15,7 +15,7 @@ import * as exact from '../geom/exactMath.ts'
 import { shapeBounds, type Collider, type Shape } from '../geom/shapes.ts'
 import { add, distance, forward, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
-import { indexInPack } from './animals/spawn.ts'
+import { feedingSpot, indexInPack } from './animals/spawn.ts'
 
 /** The worlds the test door knows by name. */
 export const WORLDS: readonly WorldKind[] = ['enclosure']
@@ -171,7 +171,9 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
   if (distance(act.level.room.mast.at, ENCLOSURE.mast) > 1) return act
   const m = act.level.cellWorldMetres
   const world: WorldLevel = { kind, region: ENCLOSURE.region, runs: ENCLOSURE.runs, props: ENCLOSURE.props, ground: ENCLOSURE.ground, lamps: ENCLOSURE.lamps, rounds: roundsOf(act.level) }
-  const laid: BreachLevel = { ...act.level, world }
+  // The held pair walks the half of its pen its glass and its gate look on: the whole of it at 09's fifty seconds is a run.
+  const room = { ...act.level.room, hatches: act.level.room.hatches.map((h) => (h.holder === undefined ? h : { ...h, holder: { ...h.holder, ring: ENCLOSURE.heldRound.ring, roundSeconds: ENCLOSURE.heldRound.seconds } })) }
+  const laid: BreachLevel = { ...act.level, room, world }
 
   // The packs: those on a round at its first stop; any other that fed on this ground goes to the nearest open ground outside it.
   const open = new Set(['open', 'path', 'forest'])
@@ -206,10 +208,12 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
     way: { ...way, signs: (way.signs ?? []).filter((s) => s.place !== 'sensor'), named: way.named.filter((n) => n.kind !== 'sensor' && !(n.kind === 'penGate' && inWorldRegion(laid, n.at))) },
     geometry: { ...act.level.geometry, colliders: [...kept, ...bodies], groundSpeed },
   }
+  const b = act.breach
   const place = <T extends Pick<BreachState, 'actors'>>(s: T): T => ({
     ...s,
     actors: s.actors.map((a): Actor => {
       const pack = a.pack === null ? undefined : packs.find((p) => p.id === a.pack)
+      if (pack !== undefined && level.room!.hatches.some((h) => h.holder?.pack === pack.id)) return { ...a, at: feedingSpot(level, pack, indexInPack(level, a), b.tick) }
       if (pack === undefined || pack === act.level.packs.find((p) => p.id === a.pack)) return a
       const round = world.rounds.find((r) => r.pack === a.pack)
       const i = indexInPack(level, a)
@@ -220,6 +224,5 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
       return { ...a, at: add(from, back), prowl: { leg: 1, wait: 0 } }
     }),
   })
-  const b = act.breach
   return { ...act, level, breach: { ...place(b), save: { ...b.save, snapshot: place(b.save.snapshot) } } }
 }

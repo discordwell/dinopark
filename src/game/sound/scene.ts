@@ -7,6 +7,7 @@ import type { Below } from './below.ts'
 import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
 import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
+import { prowlClip } from '../../core/view/worldView.ts'
 import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
@@ -284,7 +285,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    if (!eatingNow(a.mode, b.attention[id])) return
+    // home/world-enclosure: a pair on its round, prowling or held, is not at its food.
+    if (!eatingNow(a.mode, b.attention[id]) || prowlClip(level, b, a) !== null) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)

@@ -214,15 +214,15 @@ floor('paving', 172, 150, 220, 162)
 line('parapet', [[205, 145], [205, 151], [209.4, 153.6]])
 line('parapet', [[214.6, 153.6], [219, 151], [219, 145]])
 patch('bed', 189, 145, 203, 149)
-prop('stall', 196.6, 163.4, N, 2)
-line('hedge', [[190, 150.6], [190, 159]])
-patch('bed', 210, 163.6, 222, 167.4)
-prop('counter', 203.4, 157.6, W)
+prop('stall', 215.4, 162.4, N, 2)
+line('hedge', [[191, 150.6], [191, 155]])
+patch('bed', 192.6, 163, 197.6, 167)
+prop('counter', 201.6, 157, 1.3)
 prop('sign', 203, 166.4, N, 4)
 prop('log', 183.4, 147.2, 1.4)
 line('hedge', [[179, 149.4], [179, 157]], 1)
 lamp(186.4, 166.6, N)
-prop('bench', 216.6, 161.6, W)
+prop('bench', 208, 165.6, N)
 // The staff side begins: a shut gate, and beside it the keepers' slip.
 line('board', [[168, 143.5], [168, 150]])
 prop('staffGate', 168, 153, E, 0)
@@ -349,7 +349,6 @@ lamp(100.6, 257.4, E, 'wallLamp')
 
 patch('bed', 161, 249, 165, 254)
 patch('bed', 170.4, 240, 175, 244.6)
-line('parapet', [[173, 249], [173, 253.6]], 1)
 prop('bench', 174, 258.6, S)
 line('parapet', [[119, 254.4], [125, 254.4]])
 // ---- the junction and the bay before pen 18's broken front
@@ -566,10 +565,10 @@ patch('bamboo', 154, 312, 165, 324)
 patch('bed', 100, 322, 111, 331)
 patch('bed', 136, 327, 146, 333)
 // ---- inside pen 6, the held pair on their round along its fence; the earth they have worn
-floor('earth', 26, 386, 94, 390)
-floor('earth', 90, 390, 94, 454)
-floor('earth', 26, 450, 90, 454)
-floor('earth', 26, 390, 30, 450)
+floor('earth', 50, 386, 94, 390)
+floor('earth', 90, 390, 94, 432)
+floor('earth', 50, 428, 90, 432)
+floor('earth', 50, 390, 54, 428)
 prop('boulder', 80, 397.6, 0.5, 1)
 prop('boulder', 78, 399.6, 1.5)
 patch('bed', 62, 393, 75, 400)
@@ -589,6 +588,8 @@ export interface WorldPlan {
   readonly props: readonly WorldProp[]
   readonly ground: readonly WorldGround[]
   readonly lamps: readonly WorldLamp[]
+  /** The held pair's round inside its pen, and its seconds. */
+  readonly heldRound: { readonly ring: readonly Vec2[]; readonly seconds: number }
   /** The rounds, by whose they are: the pair nearest `near` of that kind walks it. */
   readonly rounds: readonly { readonly species: string; readonly near: Vec2; readonly round: readonly RoundStop[]; readonly after?: readonly RoundStop[] }[]
 }
@@ -608,6 +609,7 @@ export const ENCLOSURE: WorldPlan = {
   props,
   ground,
   lamps,
+  heldRound: { ring: [at(52, 388), at(92, 388), at(92, 430), at(52, 430)], seconds: 72 },
   rounds: [
     // The raptors of the gardens: round the mound, listening at the gate to the court and before the south arch.
     {

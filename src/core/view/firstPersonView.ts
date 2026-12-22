@@ -26,7 +26,7 @@ import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
-import { penOffWorld, prowlClip, standsOffWorld, worldScenery } from './worldView.ts'
+import { penOffWorld, prowlCalls, prowlClip, standsOffWorld, worldScenery } from './worldView.ts'
 import { inWorldRegion } from '../breach/world.ts'
 import { inChute } from '../breach/player.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
@@ -794,11 +794,12 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
-function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
-  const out: OpeningMoment[] = []
+function footfalls(level: BreachLevel, b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  // home/world-enclosure: a pair at its stop calls as it stands, so its round is heard round a corner.
+  const out: OpeningMoment[] = prowlCalls(level, b)
   // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
   // (its warning's clip has no footfall of its own). One that has seen you stands still.
-  const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
+  const searching = new Set(b.actors.filter((a) => (a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight') || prowlClip(level, b, a) === 'walk').map((a) => `actor:${a.id}`))
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     const sent = searching.has(e.key)
@@ -1957,7 +1958,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(level, b, entities, b.player.at, seconds)],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),
