@@ -86,12 +86,9 @@ describe('the plain address', () => {
     expect([...graph].filter((f) => !/^src\/core\/(paper\/survey|breach\/(nightFace|ownHands))\.ts$/.test(f) && /\bwith(Paper|NoScreen|Face)\(/.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
   })
 
-  // lane/desk, 2026-12-20: the response screen and the chair's move (09 section 7) are the test page's `?desk=1` alone.
-  it('reaches none of the response screen or the chair\'s move, and opens it only by its dynamic import behind ?desk=1', () => {
-    expect([...graph].filter((f) => /^src\/game\/desk\/|^src\/assets\/looks\/brochure\/response\/|^src\/core\/data\/deskLook\b|^src\/core\/view\/deskWords\b/.test(f))).toEqual([])
-    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
-    expect(main).toMatch(/^const desk = params\.get\('desk'\) === '1'$/m)
-    expect(main).toMatch(/const deskOpen = desk \? \(await import\('\.\/desk\/deskScreen\.ts'\)\)\.openDesk : undefined/)
+  // The control screen and the turn of the chair are the running zoo's alone (R268).
+  it('reaches none of the control screen or its art', () => {
+    expect([...graph].filter((f) => /^src\/game\/control\/|^src\/core\/control\/|^src\/core\/data\/control\b|^src\/core\/view\/control|^src\/assets\/looks\/brochure\/response\//.test(f))).toEqual([])
   })
 
   it('links nothing of the move from the page', () => {

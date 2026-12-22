@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 1
+export const RUN_EDITION = 2
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -34,9 +34,10 @@ export const RUN_ARRIVALS: readonly (readonly [number, number])[] = [[7.5, 0.5],
 export const RUN_GUESTS = {
   /** People who come together: drawn from these. [guess] */
   party: [1, 2, 2, 3, 3, 4, 4, 5],
-  /** Ticks a party takes to walk a cell; going home after closing. */
+  /** Ticks a party takes to walk a cell; going home after closing; and running from an animal that is out. */
   ticksACell: 13,
   hurryTicks: 9,
+  runTicks: 5,
   /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
   legs: [48, 84],
   /** Ticks a party stands at a platform, by the pen's stars. */
@@ -79,29 +80,71 @@ export const RUN_KEEPERS = {
   rounds: [8, 14],
   ticksACell: 15,
   feedTicks: 26,
+  /** $M a day the vet costs for each animal no keeper feeds: a zoo that fed nobody saved on yards and was the richer for it. [the session's] */
+  vetM: 0.4,
 } as const
 
+/**
+ * When a small escape comes (R268). The page keeps the seconds of play since the last one was over, so the spacing is a
+ * person's own time at any speed; everything else is the park's. [the session's; measured by tools/play/running.ts]
+ */
 export const RUN_ESCAPE = {
-  /** The hours an animal can get out: the day's chance (frontback/day.ts breakoutChance) is spread over them. */
-  from: 9,
-  to: 18,
-  /** At most this many a day. */
-  aDay: 1,
-  /** The first is forced on this day of the first round with keepers, at this hour, if none came before (frontBack's firstSirenRound). */
+  /** Seconds of play after an escape before another can come: never more than one in four minutes. */
+  restSeconds: 240,
+  /** The hours an animal can get out, with the zoo full. */
+  from: 10,
+  to: 16.5,
+  /** The first comes on this day of the first round with keepers, at an hour of its own, once so many seconds have been played. */
   firstDay: 2,
-  firstHour: 12.5,
-  /** Ticks the pen stays shut after its animal is back. */
+  firstSeconds: 150,
+  /** After the rest, the chance an hour with the THREAT needle at nothing, and what a full needle adds. */
+  anHour: 0.035,
+  threatAdds: 0.11,
+  /** The pens' chances of a day (frontback/day.ts breakoutChance) added up that make the needle full: two hungry hunters and a fed one. */
+  fullThreat: 0.25,
+  /** The animal that was out last is this much less likely to be the next. */
+  again: 0.1,
+  /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
+  beforeTicks: 16,
+  /** Ticks the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
   shutTicks: 105,
   /** Guests within this many path cells of an animal that is out run for the gate. */
-  scareCells: 4,
+  scareCells: 5,
+} as const
+
+/** What people say of an escape: the share of its guests the zoo loses or gains the next hours, going back to nothing over so many days. [guess] */
+export const RUN_TALK = {
+  /** For each guest hurt, and at most. */
+  aHurt: 0.05,
+  most: 0.3,
+  hurtDays: 2,
+  /** For one that was over with nobody hurt and every animal home. */
+  clean: 0.08,
+  cleanDays: 1,
 } as const
 
 /**
  * The closing year once the island is named: word is out that the zoo is leaving, and each month it stays on draws this
  * much less, down to `least`. Four fresh players on the year by the button all waited it out for the money, and called it
- * "the best deal in the game and the dullest"; when to go is a question again. [the session's, guess]
+ * "the best deal in the game and the dullest"; when to go is a question again. Told goodbye, the town comes once more
+ * (`goodbye` of the draw more, that month), and falls away by `afterGoodbye` a month from then on. [the session's, guess]
  */
-export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25 } as const
+export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, afterGoodbye: 0.35 } as const
+
+/** What each month of the closing year offers (offers.ts, R269). [guess] */
+export const RUN_OFFERS = {
+  /** DinoTopia's animals, as a share of their price. */
+  saleShare: 0.5,
+  /** What somebody pays for one of ours, in its prices: a sale in the zoo gives half. */
+  buyerPays: 1.5,
+  /** The film crew's $M for a month at a platform, and how many more come for its star from then on. */
+  filmM: 2,
+  fame: 0.4,
+  /** A month of buses from the city, $M; how many more come; and what a crowd adds to the THREAT needle. */
+  busesM: 2,
+  buses: 0.35,
+  busesThreat: 0.35,
+} as const
 
 export interface RunRound {
   /** Days the ask runs, its letter's day counted. */
@@ -122,6 +165,9 @@ export const RUN_ROUNDS: readonly RunRound[] = [
   { days: 4, grantM: 35 },
   { days: 5, grantM: 35 },
 ]
+
+/** A missed ask: the share of its money the next letter brings (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
+export const RUN_MISSED = { nextGrantShare: 0.3 } as const
 
 export const RUN_LETTERS = {
   /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */

@@ -295,12 +295,17 @@ async function step(q: URLSearchParams): Promise<string> {
   // A loop's first frame moves it no time (src/game/tech/loop.ts); one drawn now, at no time, lets every tick of the
   // step count, a loop started since the last step's included (2026-12-20, the tool's choice, as the draw before
   // op=shot and op=text).
-  // Only the night draws itself whole each frame. A day screen draws what changed and keeps it (the island showed two
+  // Only the night and the control screen's fight draw themselves whole each frame. A day screen draws what changed and keeps it (the island showed two
   // players nothing but sea, 2026-12-22: it had drawn itself in a frame that was not made), so there every frame is drawn.
-  // The running zoo (`?day=run`, 2026-12-22) draws itself whole too, but skips a frame while the GPU is still at the one
-  // before (src/game/running/runGame.ts), so its last three are drawn: the picture is one of them. The island of areas
-  // (`?areas=1`) draws itself whole each frame: a month's step is a minute's frames, one of them seen.
-  const seen = DRAW_ALL ? 0 : await page.evaluate(() => (window.__dino?.state().game.act === 'breach' || '__areas' in window ? 1 : (window as { __run?: unknown }).__run ? 3 : 0))
+  // The running zoo (`?day=run`, 2026-12-22) and the island of areas (`?areas=1`) draw themselves whole each frame too: a
+  // month's step is a minute's frames, one of them seen. The chair's turn is drawn all through.
+  const seen = DRAW_ALL
+    ? 0
+    : await page.evaluate(() => {
+        const control = (window as { __control?: { beat(): string } }).__control
+        if (control) return control.beat() === 'fight' ? 1 : 0
+        return window.__dino?.state().game.act === 'breach' || '__areas' in window || (window as { __run?: unknown }).__run ? 1 : 0
+      })
   const spare = seen > 0
   await page.evaluate((unseen) => window.__handClock!.redraw(unseen), spare)
   const start = await page.evaluate(() => window.__handClock!.frame)
@@ -318,13 +323,6 @@ async function step(q: URLSearchParams): Promise<string> {
     at = next
   }
   drawn = { frames: ticks, ms }
-  // Its picture is taken as op=shot takes one, on a frame drawn for it (four players had a bare sea from op=step alone).
-  if (seen === 3) {
-    // Once the GPU is done with the frames before: the page leaves a frame undrawn while it is not.
-    await page.evaluate(() => (document.querySelector('canvas')?.getContext('webgl2') as WebGL2RenderingContext | null)?.finish())
-    await page.waitForTimeout(20)
-    await page.evaluate(() => window.__handClock!.redraw(false))
-  }
   const heard = (await takeHeard()).map((h) => spoken(h, start * TICK_MS, '+'))
   return [
     `${ticks} ticks = ${(ticks * TICK_SECONDS).toFixed(3)} s (a tick is 1/${TICK_HZ} s); its inputs land ${(REACTION_MS / 1000).toFixed(3)} s in, read from tick ${REACTION_TICK}`,

@@ -11,6 +11,17 @@
 import { lineHeard } from './speech.ts'
 
 export const HEARD_WORDS: Readonly<Record<string, string>> = {
+  // The control screen.
+  'park.siren': 'an alarm, the park\'s own',
+  'park.gasp': 'people crying out',
+  'park.chime': 'the chime before an announcement',
+  'chair.roll': 'castors rolling and a creak',
+  'room.hum': 'the hum of a room full of machines',
+  'truck.arrive': 'a truck\'s engine',
+  'rotor.pass': 'a helicopter',
+  'dart.pop': 'a pop of air',
+  'gates.shut': 'a gate rolling shut',
+  'gates.open': 'a gate rolling open',
   // Animals.
   'animal.hiss': 'a hiss',
   'animal.tell': 'a sharp breath in and a clicking in the throat getting faster, then a snap',

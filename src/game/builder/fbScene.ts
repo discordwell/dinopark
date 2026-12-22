@@ -110,17 +110,6 @@ export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'tur
 }
 
 /**
- * What laying `cells` as a route of `mode` costs: each cell's enterCost on the park the part is put down on.
- * A part being moved is lifted first, so a route over its old ground is priced as that ground (stranger I,
- * 051: "$INFINITYM" while moving a pen, its old cells priced as solid). On a move this is near the core's
- * charge, not to the cent (the core re-lays and prunes the old routes); asked of core: each route's price in `Laid`.
- */
-export function routePriceM(park: FbPark, mode: 'path' | 'lane', cells: readonly number[], lifted: number | null = null): number {
-  const base = lifted === null ? park : { ...park, kind: park.kind.map((k, c) => (park.owner[c] === lifted ? KIND.free : k)) }
-  return cells.reduce((n, c) => n + enterCost(base, mode, c), 0)
-}
-
-/**
  * A staked part of the Ice Age project: art's survey plot (`prop.plot`) on its square's middle. A part of
  * three cells takes art/morning's day variant for its place in the project (13 + 10 per part: the first
  * the mammoth prospect, the rest one survey), so seven stakes read as one project; other sides their own.
