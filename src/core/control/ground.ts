@@ -1,0 +1,352 @@
+/**
+ * The ground of a small escape: the zoo's site on a grid of FINE-metre squares, in world metres from its north-west
+ * corner (x east, y south). It says what stops a walk, what stops a look and what the way from one place to another is.
+ * Made once a park and kept: a pure function of it.
+ *
+ * What a cell of the site is comes from the park as the player built it: paths and keeper lanes are roads, a run of them
+ * over water is a bridge, pens and buildings stand solid, a forest hides. `groves` adds the clumps of trees that stand on
+ * open ground nothing is built on, by the map's seed.
+ */
+import { CELL_WORLD_METRES } from '../data/scale.ts'
+import { H, KIND, W, doorOf, endsOf, penEnds, sideOf, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { createRng } from '../rng.ts'
+import { hypot2 } from '../geom/exactMath.ts'
+
+export interface Spot {
+  readonly x: number
+  readonly y: number
+}
+
+/** Squares of the grid along one cell of the site, and their side in metres. */
+export const PER_CELL = 4
+export const FINE = CELL_WORLD_METRES / PER_CELL
+export const FW = W * PER_CELL
+export const FH = H * PER_CELL
+export const SITE_X = W * CELL_WORLD_METRES
+export const SITE_Y = H * CELL_WORLD_METRES
+
+export const GROUND = { open: 0, road: 1, trees: 2, water: 3, rock: 4, building: 5, pen: 6 } as const
+export type GroundKind = (typeof GROUND)[keyof typeof GROUND]
+
+/** Who is walking: a truck keeps to roads and firm ground, people and small animals go round water, a large animal wades. */
+export type Walker = 'truck' | 'foot' | 'small' | 'large' | 'creep'
+
+export interface Ground {
+  readonly kind: Uint8Array
+  /** The pen a square belongs to, or -1. */
+  readonly pen: Int16Array
+  /** Whether a square is guest path (guests walk there), not keeper lane. */
+  readonly path: Uint8Array
+  /** Middles of the clumps of trees on open ground, for the picture. */
+  readonly groves: readonly Spot[]
+}
+
+export const squareAt = (s: Spot): number => {
+  const x = Math.min(FW - 1, Math.max(0, Math.floor(s.x / FINE)))
+  const y = Math.min(FH - 1, Math.max(0, Math.floor(s.y / FINE)))
+  return y * FW + x
+}
+export const middleOf = (i: number): Spot => ({ x: ((i % FW) + 0.5) * FINE, y: (Math.floor(i / FW) + 0.5) * FINE })
+export const cellMiddle = (c: number): Spot => ({ x: (xOf(c) + 0.5) * CELL_WORLD_METRES, y: (yOf(c) + 0.5) * CELL_WORLD_METRES })
+export const cellAtSpot = (s: Spot): number => Math.min(H - 1, Math.max(0, Math.floor(s.y / CELL_WORLD_METRES))) * W + Math.min(W - 1, Math.max(0, Math.floor(s.x / CELL_WORLD_METRES)))
+export const far = (a: Spot, b: Spot): number => hypot2(a.x - b.x, a.y - b.y)
+export const toward = (a: Spot, b: Spot, m: number): Spot => {
+  const d = far(a, b)
+  return d < 1e-9 ? { x: a.x, y: a.y } : { x: a.x + ((b.x - a.x) / d) * m, y: a.y + ((b.y - a.y) / d) * m }
+}
+export const inSite = (s: Spot, margin = 4): Spot => ({ x: Math.min(SITE_X - margin, Math.max(margin, s.x)), y: Math.min(SITE_Y - margin, Math.max(margin, s.y)) })
+
+const grounds = new WeakMap<FbPark, Ground>()
+
+export function groundOf(park: FbPark): Ground {
+  const known = grounds.get(park)
+  if (known) return known
+  const kind = new Uint8Array(FW * FH)
+  const pen = new Int16Array(FW * FH).fill(-1)
+  const path = new Uint8Array(FW * FH)
+  const each = (c: number, visit: (i: number, dx: number, dy: number) => void): void => {
+    const x0 = xOf(c) * PER_CELL, y0 = yOf(c) * PER_CELL
+    for (let dy = 0; dy < PER_CELL; dy++) for (let dx = 0; dx < PER_CELL; dx++) visit((y0 + dy) * FW + x0 + dx, dx, dy)
+  }
+  const sameOwner = (c: number, x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && park.kind[y * W + x] === KIND.building && park.owner[y * W + x] === park.owner[c]
+  for (let c = 0; c < W * H; c++) {
+    const k = park.kind[c]!, t = park.terrain[c]!
+    const base = t === 'water' ? GROUND.water : t === 'ridge' ? GROUND.rock : t === 'forest' ? GROUND.trees : GROUND.open
+    each(c, (i, dx, dy) => {
+      if (k === KIND.pen) {
+        kind[i] = GROUND.pen
+        pen[i] = park.owner[c]!
+      } else if (k === KIND.building) {
+        // A walk goes round a building: its outer square is open ground.
+        const x = xOf(c), y = yOf(c)
+        const edge = (dx === 0 && !sameOwner(c, x - 1, y)) || (dx === PER_CELL - 1 && !sameOwner(c, x + 1, y)) || (dy === 0 && !sameOwner(c, x, y - 1)) || (dy === PER_CELL - 1 && !sameOwner(c, x, y + 1))
+        kind[i] = edge ? GROUND.open : GROUND.building
+      } else kind[i] = k === KIND.free || k === KIND.plot ? base : base === GROUND.water ? GROUND.water : GROUND.open
+    })
+  }
+  // The roads: two squares wide from each cell's middle to the cell it was laid from, and to the ends and doors on it.
+  const lay = (a: number, b: number, isPath: boolean): void => {
+    const ax = xOf(a) * PER_CELL + 1, ay = yOf(a) * PER_CELL + 1, bx = xOf(b) * PER_CELL + 1, by = yOf(b) * PER_CELL + 1
+    for (let y = Math.min(ay, by); y <= Math.max(ay, by) + 1; y++) {
+      for (let x = Math.min(ax, bx); x <= Math.max(ax, bx) + 1; x++) {
+        const i = y * FW + x
+        if (kind[i] === GROUND.pen || kind[i] === GROUND.building) continue
+        kind[i] = GROUND.road
+        if (isPath) path[i] = 1
+      }
+    }
+  }
+  for (let c = 0; c < W * H; c++) {
+    if (park.pathParent[c]! >= -1) lay(c, park.pathParent[c]! < 0 ? c : park.pathParent[c]!, true)
+    if (park.laneParent[c]! >= -1) lay(c, park.laneParent[c]! < 0 ? c : park.laneParent[c]!, false)
+  }
+  const stub = (from: number, corner: number, side: number, isPath: boolean): void => {
+    if (from < 0) return
+    const cx = Math.min(xOf(corner) + side - 1, Math.max(xOf(corner), xOf(from))), cy = Math.min(yOf(corner) + side - 1, Math.max(yOf(corner), yOf(from)))
+    lay(from, cy * W + cx, isPath)
+  }
+  for (const p of park.pens) {
+    const ends = penEnds(p)
+    stub(ends.front, p.corner, sideOf(p.species), true)
+    stub(ends.back, p.corner, sideOf(p.species), false)
+  }
+  for (const b of park.buildings) stub(doorOf(b), b.corner, 2, b.kind === 'visitorCenter' || b.kind === 'shelter')
+  // Clumps of trees on open ground with nothing built on it, by the map's seed: never on the way of anything laid.
+  const groves: Spot[] = []
+  for (let c = 0; c < W * H; c++) {
+    if (park.kind[c] !== KIND.free || park.terrain[c] !== 'open') continue
+    const rng = createRng(park.mapSeed).fork(`grove:${c}`)
+    if (rng.next() >= GROVE_CHANCE) continue
+    const x = xOf(c) * PER_CELL + rng.int(2), y = yOf(c) * PER_CELL + rng.int(2)
+    const cut = rng.int(4)
+    for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) if (dy * 3 + dx !== [0, 2, 6, 8][cut]) { const i = (y + dy) * FW + x + dx; if (kind[i] === GROUND.open) kind[i] = GROUND.trees }
+    groves.push({ x: (x + 1.5) * FINE, y: (y + 1.5) * FINE })
+  }
+  const made = { kind, pen, path, groves }
+  grounds.set(park, made)
+  return made
+}
+/** The share of open cells that carry a clump of trees. */
+const GROVE_CHANCE = 0.3
+
+// ---------------------------------------------------------------- sight
+
+/** Metres of trees a look goes through. */
+const THROUGH_TREES = 9
+const LOOK_STEP = 3
+
+/** Whether nothing stands between `a` and `b`: a building or a rock ends a look, so do more than a few metres of trees; fences do not. */
+export function clear(g: Ground, a: Spot, b: Spot): boolean {
+  const d = far(a, b)
+  const steps = Math.ceil(d / LOOK_STEP)
+  let trees = 0
+  for (let i = 1; i < steps; i++) {
+    const k = g.kind[squareAt({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps })]!
+    if (k === GROUND.building || k === GROUND.rock) return false
+    if (k === GROUND.trees && (trees += LOOK_STEP) > THROUGH_TREES) return false
+  }
+  return true
+}
+export const underTrees = (g: Ground, s: Spot): boolean => g.kind[squareAt(s)] === GROUND.trees
+/** Ground a truck cannot stand on, nor a person: what a drag there is moved off of. */
+export const standable = (g: Ground, s: Spot): boolean => {
+  const k = g.kind[squareAt(s)]!
+  return k === GROUND.open || k === GROUND.road || k === GROUND.trees
+}
+
+// ---------------------------------------------------------------- the way
+
+const NO = 0
+const COST: Readonly<Record<Walker, readonly number[]>> = {
+  //        open  road trees water rock building pen
+  truck: [2.2, 1, NO, NO, NO, NO, NO],
+  foot: [1.25, 1, 1.5, NO, NO, NO, NO],
+  small: [1, 1, 1, NO, NO, NO, NO],
+  /** A small hunter that would rather not be seen. */
+  creep: [1.7, 2.2, 0.8, NO, NO, NO, NO],
+  large: [1, 1, 1.15, 2, NO, NO, NO],
+}
+/** Metres a second on this ground, as a share of the walker's own speed. */
+const PACE: Readonly<Record<Walker, readonly number[]>> = {
+  truck: [0.5, 1, 0.3, 0.3, 0.3, 0.3, 0.5],
+  foot: [0.92, 1, 0.75, 0.4, 0.4, 1, 1],
+  small: [1, 1, 0.95, 0.5, 1, 1, 1],
+  creep: [1, 1, 0.95, 0.5, 1, 1, 1],
+  large: [1, 1, 0.9, 0.55, 1, 1, 1],
+}
+export const paceOn = (g: Ground, who: Walker, s: Spot): number => PACE[who][g.kind[squareAt(s)]!]!
+export const goes = (g: Ground, who: Walker, i: number, own = -1): boolean => COST[who][g.kind[i]!]! > 0 || (own >= 0 && g.pen[i] === own)
+
+/** Places to keep away from: a square within `metres` of `at` costs `more` times as much. */
+export interface Shun {
+  readonly at: Spot
+  readonly metres: number
+  readonly more: number
+}
+
+const seenBy = new Int32Array(FW * FH)
+const costTo = new Float64Array(FW * FH)
+const cameFrom = new Int32Array(FW * FH)
+let stamp = 0
+/** A binary heap of squares by their cost so far and the straight line left. */
+const heapAt = new Int32Array(FW * FH * 4)
+const heapKey = new Float64Array(FW * FH * 4)
+let heapSize = 0
+const push = (at: number, key: number): void => {
+  let i = heapSize++
+  while (i > 0) {
+    const up = (i - 1) >> 1
+    if (heapKey[up]! <= key) break
+    heapKey[i] = heapKey[up]!
+    heapAt[i] = heapAt[up]!
+    i = up
+  }
+  heapKey[i] = key
+  heapAt[i] = at
+}
+const pop = (): number => {
+  const top = heapAt[0]!
+  const key = heapKey[--heapSize]!, at = heapAt[heapSize]!
+  let i = 0
+  for (;;) {
+    let down = i * 2 + 1
+    if (down >= heapSize) break
+    if (down + 1 < heapSize && heapKey[down + 1]! < heapKey[down]!) down++
+    if (heapKey[down]! >= key) break
+    heapKey[i] = heapKey[down]!
+    heapAt[i] = heapAt[down]!
+    i = down
+  }
+  heapKey[i] = key
+  heapAt[i] = at
+  return top
+}
+
+/** The nearest square to `s` that `who` can stand on, itself when it can. */
+export function footing(g: Ground, who: Walker, s: Spot, own = -1): Spot {
+  const i = squareAt(s)
+  if (goes(g, who, i, own)) return s
+  const x0 = i % FW, y0 = Math.floor(i / FW)
+  let best = -1, bestD = Infinity
+  for (let r = 1; r < 24 && best < 0; r++) {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+      const x = x0 + dx, y = y0 + dy
+      if (x < 0 || y < 0 || x >= FW || y >= FH || !goes(g, who, y * FW + x, own)) continue
+      const d = far(s, middleOf(y * FW + x))
+      if (d < bestD) { bestD = d; best = y * FW + x }
+    }
+  }
+  return best < 0 ? s : middleOf(best)
+}
+
+/** Whether `who` can go straight from `a` to `b` at no more than `most` a metre of its own costs. */
+function straight(g: Ground, who: Walker, a: Spot, b: Spot, own: number, most: number, shun: readonly Shun[]): boolean {
+  const d = far(a, b)
+  const steps = Math.ceil(d / (FINE / 3))
+  for (let i = 0; i <= steps; i++) {
+    const s = steps === 0 ? a : { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps }
+    const at = squareAt(s)
+    if (!goes(g, who, at, own)) return false
+    const c = COST[who][g.kind[at]!]! || 1
+    if (c > most) return false
+    for (const z of shun) if (far(z.at, s) < z.metres) return false
+  }
+  return true
+}
+
+/**
+ * The way from `from` to `to` for `who`, as the points it turns at after `from`, `to`'s footing the last; empty when there
+ * is none. A pen's own animal may cross `own`. `shun`: places it goes round when it can.
+ */
+export function wayTo(g: Ground, who: Walker, from: Spot, to: Spot, own = -1, shun: readonly Shun[] = []): Spot[] {
+  const start0 = footing(g, who, from, own), end = footing(g, who, to, own)
+  const cost = COST[who]
+  if (who !== 'truck' && who !== 'creep' && straight(g, who, start0, end, own, who === 'foot' ? 1.3 : Infinity, shun)) return start0 === from ? [end] : [start0, end]
+  const start = squareAt(start0), goal = squareAt(end)
+  stamp++
+  heapSize = 0
+  seenBy[start] = stamp
+  costTo[start] = 0
+  cameFrom[start] = -1
+  push(start, 0)
+  const gx = goal % FW, gy = Math.floor(goal / FW)
+  const least = who === 'creep' ? 0.8 : 1
+  let found = false
+  let steps = 0
+  while (heapSize > 0) {
+    const i = pop()
+    if (i === goal) { found = true; break }
+    if (++steps > 40000) break
+    const x = i % FW, y = Math.floor(i / FW), so = costTo[i]!
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue
+      const nx = x + dx, ny = y + dy
+      if (nx < 0 || ny < 0 || nx >= FW || ny >= FH) continue
+      const n = ny * FW + nx
+      if (!goes(g, who, n, own)) continue
+      if (dx !== 0 && dy !== 0 && (!goes(g, who, y * FW + nx, own) || !goes(g, who, ny * FW + x, own))) continue
+      let c = cost[g.kind[n]!]! || 1
+      for (const z of shun) if (far(z.at, middleOf(n)) < z.metres) c *= z.more
+      const total = so + c * (dx !== 0 && dy !== 0 ? 1.4142 : 1)
+      if (seenBy[n] === stamp && costTo[n]! <= total) continue
+      seenBy[n] = stamp
+      costTo[n] = total
+      cameFrom[n] = i
+      const ax = Math.abs(gx - nx), ay = Math.abs(gy - ny)
+      push(n, total + least * (Math.max(ax, ay) + 0.4142 * Math.min(ax, ay)))
+    }
+  }
+  if (!found) return []
+  const squares: number[] = []
+  for (let i = goal; i !== -1; i = cameFrom[i]!) squares.push(i)
+  squares.reverse()
+  // Pulled straight where the line between two of its points is no worse ground than the way itself.
+  const points = squares.map(middleOf)
+  points[points.length - 1] = end
+  const out: Spot[] = []
+  let at = 0
+  let here = start0
+  if (start0 !== from) out.push(start0)
+  while (at < points.length - 1) {
+    let next = at + 1
+    let most = 0
+    for (let k = at + 1; k < points.length && k <= at + 24; k++) {
+      most = Math.max(most, cost[g.kind[squares[k]!]!]! || 1)
+      if (straight(g, who, here, points[k]!, own, most + 1e-9, shun)) next = k
+    }
+    here = points[next]!
+    out.push(here)
+    at = next
+  }
+  return out.length ? out : [end]
+}
+
+export const lengthOf = (from: Spot, way: readonly Spot[]): number => {
+  let n = 0, at = from
+  for (const p of way) { n += far(at, p); at = p }
+  return n
+}
+
+/** `metres` on along `way` from `at`; the points passed are taken off `way`. */
+export function along(at: Spot, way: Spot[], metres: number): Spot {
+  let left = metres
+  while (way.length) {
+    const d = far(at, way[0]!)
+    if (d > left) return toward(at, way[0]!, left)
+    left -= d
+    at = way.shift()!
+  }
+  return at
+}
+
+/** The spot outside a pen's keepers' gate where its animal stands as it gets out, and the gate itself. */
+export function gateOf(park: FbPark, penId: number): { readonly out: Spot; readonly gate: Spot; readonly middle: Spot } {
+  const p = park.pens.find((q) => q.id === penId)!
+  const side = sideOf(p.species), ends = endsOf(p.corner, side, p.turn)
+  const cell = ends.back >= 0 ? ends.back : ends.front
+  const middle = { x: (xOf(p.corner) + side / 2) * CELL_WORLD_METRES, y: (yOf(p.corner) + side / 2) * CELL_WORLD_METRES }
+  const out = cellMiddle(cell)
+  const x0 = xOf(p.corner) * CELL_WORLD_METRES, y0 = yOf(p.corner) * CELL_WORLD_METRES, s = side * CELL_WORLD_METRES
+  return { out, gate: { x: Math.min(x0 + s, Math.max(x0, out.x)), y: Math.min(y0 + s, Math.max(y0, out.y)) }, middle }
+}
