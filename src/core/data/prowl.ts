@@ -81,6 +81,9 @@ export const PROWLERS = {
   barkHeardMetres: 34,
   /** Its feet are heard this far off on its round, and as it searches or comes (a raptor's own carry 12, FOOTFALLS). */
   stepsHeardMetres: { walks: 26, goes: 34 },
+  /** Its quiet clicks as the two keep in touch, and its other voices, are told of this far off. */
+  contactHeardMetres: 45,
+  voiceHeardMetres: 110,
   /** Your eyes' height crouched, and how quick you go down and get up (shares of the way a second). */
   stoop: { eyeHeight: 0.92, perSecond: 5 },
 }

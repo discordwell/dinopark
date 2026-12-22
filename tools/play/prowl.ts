@@ -1,0 +1,235 @@
+// R231 to R233 (docs/design/round-11/prowl.md): what the map's night's hunters do to a player, by how he plays.
+//
+// Nights played natively (nightPlay.ts, the page's own session) by a scripted player: `sneak` (src/core/scripted/sneakBot.ts:
+// looks, waits, crosses), `runner` (the first-timer, running whenever he can), or any of batch.ts's (firstTimer, skilled..).
+// With `--prowl=0` the same night without the switch, so the two are read side by side.
+//
+// A meeting is a pair of hunters and you within MEET.near metres of each other with nothing walling you apart, or within
+// MEET.close however you stand; it ends when it has been farther than MEET.far for MEET.over seconds, or the pair is dead. Each ends:
+//   unnoticed: it never lifted its head for you; looked: it noticed something, looked and let it go;
+//   lost: it searched for you or came at you, and lost you, with no blow and no shot; fought: you shot at it;
+//   hurt: one of it landed a blow on you or a man.
+// Today's rules read the same way: ignoring you throughout; warned of you; hostile or searching; shot; blow.
+//
+//   node tools/play/prowl.ts --policy=sneak [--prowl=1] [--places=compact,sprawling,exposed,built] [--seeds=1-10]
+//        [--minutes=40] [--jobs=6] [--json]
+import { spawn } from 'node:child_process'
+import { availableParallelism } from 'node:os'
+import type { Actor, BreachState } from '../../src/contract/breach.ts'
+import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
+import type { PackId } from '../../src/contract/ids.ts'
+import { IDLE_INPUT } from '../../src/contract/breach.ts'
+import { withWay } from '../../src/core/breach/mapNight.ts'
+import { withProwl } from '../../src/core/breach/prowlNight.ts'
+import { seenShare } from '../../src/core/breach/hiding.ts'
+import { huntsBySight } from '../../src/core/breach/sight.ts'
+import { TICK_HZ } from '../../src/core/data/scale.ts'
+import { distance } from '../../src/core/geom/vec2.ts'
+import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
+import { FRESH_MIND, nextBreachStep } from '../../src/core/scripted/breachBot.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
+import { builtWayPark } from '../../src/core/testing/wayParks.ts'
+import { policyNamed, type NightPolicy } from './batch.ts'
+import { nightAtTheDoor } from './night.ts'
+import { actionsOf, createNightPlay } from './nightPlay.ts'
+
+export const MEET = { near: 28, close: 14, far: 40, over: 4 } as const
+export type MeetingEnd = 'unnoticed' | 'looked' | 'lost' | 'fought' | 'hurt'
+const ENDS: readonly MeetingEnd[] = ['unnoticed', 'looked', 'lost', 'fought', 'hurt']
+
+export interface ProwlRow {
+  readonly place: string
+  readonly seed: number
+  readonly policy: string
+  readonly prowl: boolean
+  readonly minutes: number
+  readonly ended: string | null
+  readonly meetings: Readonly<Record<MeetingEnd, number>>
+  readonly hurts: number
+  readonly menLost: number
+  readonly nightsLost: number
+  readonly shots: number
+  /** Blows with nothing of the striker's pair heard or seen to have stirred in the three seconds before (no bark, no growl). */
+  readonly unwarned: number
+  /** Minutes with a hunter within MEET.near, and the share of them spent crouched or standing still. */
+  readonly nearMinutes: number
+  readonly lowShare: number
+  readonly crouchShare: number
+  /** Seconds from a pair's bark to its first blow, each. */
+  readonly barkToBlow: readonly number[]
+}
+
+function sneaker(): NightPolicy {
+  return {
+    name: 'sneak', sees: 'the whole state', reactionMs: 0,
+    play(night, most) {
+      let mind = FRESH_SNEAK
+      while (!night.over && night.tick < most) {
+        const step = nextSneakStep(night.state as BreachAct, NIGHT_PLAYERS.firstTimer, mind)
+        mind = step.mind
+        night.act(actionsOf(step.input), 1)
+      }
+    },
+  }
+}
+/** The first-timer who runs whenever he may. */
+function runner(): NightPolicy {
+  return {
+    name: 'runner', sees: 'the whole state', reactionMs: 0,
+    play(night, most) {
+      let mind = FRESH_MIND
+      while (!night.over && night.tick < most) {
+        const step = nextBreachStep(night.state as BreachAct, NIGHT_PLAYERS.firstTimer, 'escape', 'firstTimer', mind)
+        mind = step.mind
+        night.act(actionsOf({ ...IDLE_INPUT, ...step.input, sprint: step.input.moveZ > 0 && !step.input.crouch }), 1)
+      }
+    },
+  }
+}
+
+export function prowlStart(place: string, seed: number | undefined, prowl: boolean): { readonly act: BreachAct; readonly seed: number } | null {
+  if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', ...(prowl ? { prowl: true as const } : {}) })
+  const park = seed === undefined ? null : builtWayPark(seed)
+  if (park === null || seed === undefined) return null
+  const act = withWay(atTheDoor(park.today), 'map')
+  return { act: prowl ? withProwl(act) : act, seed }
+}
+
+export function prowlNight(policy: NightPolicy, place: string, seedArg: number | undefined, prowl: boolean, minutes: number): ProwlRow | null {
+  const door = prowlStart(place, seedArg, prowl)
+  if (door === null) return null
+  const meetings: Record<MeetingEnd, number> = { unnoticed: 0, looked: 0, lost: 0, fought: 0, hurt: 0 }
+  const open = new Map<PackId, { worst: number; farSince: number | null }>()
+  const barkAt = new Map<PackId, number>()
+  const warnedAt = new Map<PackId, number>()
+  const barkToBlow: number[] = []
+  let [near, low, crouched, shots, unwarned] = [0, 0, 0, 0, 0]
+  let last = { x: 0, z: 0 }
+  const worse = (pack: PackId | null, how: MeetingEnd): void => {
+    const m = pack === null ? undefined : open.get(pack)
+    if (m !== undefined) m.worst = Math.max(m.worst, ENDS.indexOf(how))
+  }
+  const stirred = (b: BreachState, pack: PackId, pair: readonly Actor[]): MeetingEnd => {
+    const mind = b.prowl?.find((m) => m.pack === pack)
+    if (mind !== undefined) return mind.knows === 'coming' || mind.knows === 'searching' ? 'lost' : mind.knows === 'curious' ? 'looked' : 'unnoticed'
+    const att = pair.map((a) => b.attention[a.id])
+    return pair.some((a) => a.mode === 'search') || att.some((x) => x?.state === 'hostile') ? 'lost' : att.some((x) => x?.state === 'warning' || (x?.noticed ?? 0) > 0) ? 'looked' : 'unnoticed'
+  }
+  const onTick = (state: GameState, events: readonly GameEvent[], tick: number): void => {
+    if (state.act !== 'breach' || state.breach.opening !== null) return
+    const { breach: b, level } = state
+    const p = b.player
+    const out = p.inside === null && p.underground === null
+    const pairs = new Map<PackId, Actor[]>()
+    for (const a of b.actors) if (a.pack !== null && a.mode !== 'dead' && huntsBySight(a.kind)) pairs.set(a.pack, [...(pairs.get(a.pack) ?? []), a])
+    let any = false
+    for (const [pack, pair] of pairs) {
+      const d = Math.min(...pair.map((a) => distance(a.at, p.at)))
+      const met = open.get(pack)
+      if (met === undefined) {
+        if (!out || d > MEET.near) continue
+        if (d <= MEET.close || pair.some((a) => seenShare(level, a.at, 1.4, p.at, 1.7, 0.3) > 0)) open.set(pack, { worst: 0, farSince: null })
+        continue
+      }
+      if (d <= MEET.near) any = true
+      met.worst = Math.max(met.worst, ENDS.indexOf(stirred(b, pack, pair)))
+      met.farSince = d > MEET.far ? (met.farSince ?? tick) : null
+      if (met.farSince !== null && tick - met.farSince >= MEET.over * TICK_HZ) {
+        meetings[ENDS[met.worst]!]++
+        open.delete(pack)
+      }
+    }
+    for (const pack of [...open.keys()]) if (!pairs.has(pack)) {
+      meetings[ENDS[open.get(pack)!.worst]!]++
+      open.delete(pack)
+    }
+    const moved = distance(last, p.at)
+    last = p.at
+    if (any && out) {
+      near++
+      if (p.stance === 'crouch') crouched++
+      if (p.stance === 'crouch' || moved < 0.01) low++
+    }
+    const packOf = (id: unknown): PackId | null => (typeof id === 'number' ? (b.actors[id]?.pack ?? null) : null)
+    for (const e of events) {
+      if (e.kind === 'prowl' && e.what === 'bark') { barkAt.set(e.pack, tick); warnedAt.set(e.pack, tick) }
+      if (e.kind === 'tell') { const pack = packOf(e.by); if (pack !== null) warnedAt.set(pack, tick) }
+      if (e.kind === 'shot') {
+        shots++
+        for (const [pack, m] of open) if (m.worst >= 2) worse(pack, 'fought')
+      }
+      if (e.kind === 'hurt' || e.kind === 'guardSaves' || (e.kind === 'hit' && e.hit.takenBy === 'player')) {
+        const pack = packOf(e.by)
+        if (pack === null) continue
+        worse(pack, 'hurt')
+        const bark = barkAt.get(pack)
+        if (bark !== undefined) { barkToBlow.push(Math.round(((tick - bark) / TICK_HZ) * 10) / 10); barkAt.delete(pack) }
+        if (!(warnedAt.has(pack) && tick - warnedAt.get(pack)! <= 12 * TICK_HZ)) unwarned++
+      }
+    }
+  }
+  const night = createNightPlay({ start: door.act, park: place, seed: door.seed, reactionMs: policy.reactionMs ?? 250, out: null, onTick })
+  policy.play(night, Math.round(minutes * 60 * TICK_HZ))
+  const s = night.end()
+  for (const m of open.values()) meetings[ENDS[m.worst]!]++
+  const r2 = (n: number): number => Math.round(n * 100) / 100
+  return {
+    place, seed: door.seed, policy: policy.name, prowl, minutes: r2(s.minutes), ended: s.ended, meetings, hurts: s.hurts.length, menLost: s.menLost.length, nightsLost: s.deaths, shots, unwarned,
+    nearMinutes: r2(near / TICK_HZ / 60), lowShare: r2(low / Math.max(1, near)), crouchShare: r2(crouched / Math.max(1, near)), barkToBlow,
+  }
+}
+
+export function prowlTable(rows: readonly ProwlRow[]): string {
+  const out = [`place | nights | out | minutes (median) | meetings a night | ${ENDS.join(' | ')} | hurts | men | nights lost | shots | no warning | min near, low, crouched | bark to blow (median s)`]
+  const mean = (xs: readonly number[]): string => (xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)).toFixed(2)
+  const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN
+  for (const place of [...new Set(rows.map((r) => r.place)), 'all']) {
+    const mine = place === 'all' ? rows : rows.filter((r) => r.place === place)
+    const total = mine.reduce((t, r) => t + ENDS.reduce((n, e) => n + r.meetings[e], 0), 0)
+    const share = (e: MeetingEnd): string => `${((mine.reduce((t, r) => t + r.meetings[e], 0) / Math.max(1, total)) * 100).toFixed(0)}%`
+    out.push([
+      place, mine.length, mine.filter((r) => r.ended === 'escape').length, median(mine.map((r) => r.minutes)).toFixed(1), (total / Math.max(1, mine.length)).toFixed(1), ...ENDS.map(share),
+      mean(mine.map((r) => r.hurts)), mean(mine.map((r) => r.menLost)), mean(mine.map((r) => r.nightsLost)), mean(mine.map((r) => r.shots)), mine.reduce((t, r) => t + r.unwarned, 0),
+      `${mean(mine.map((r) => r.nearMinutes))}, ${mean(mine.map((r) => r.lowShare))}, ${mean(mine.map((r) => r.crouchShare))}`, median(mine.flatMap((r) => r.barkToBlow)).toFixed(1),
+    ].join(' | '))
+  }
+  return out.join('\n')
+}
+
+const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'runner' ? runner() : policyNamed(name))
+const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
+  const [from, to] = part.split('-').map(Number)
+  return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)
+})
+
+if (process.argv[1]?.endsWith('/prowl.ts')) {
+  const flags = new Map(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=') as [string, string | undefined]))
+  const policy = flags.get('policy') ?? 'sneak'
+  const prowl = flags.get('prowl') !== '0'
+  const minutes = Number(flags.get('minutes') ?? 40)
+  const places = (flags.get('places') ?? 'compact,sprawling,exposed').split(',')
+  const nights = places.flatMap((place) => seedsOf(flags.get('seeds') ?? '1-10').map((seed) => ({ place, seed })))
+  if (flags.has('one')) {
+    for (const n of nights) process.stdout.write(JSON.stringify(prowlNight(await policyOf(policy), n.place, n.seed, prowl, minutes)) + '\n')
+  } else {
+    const jobs = Number(flags.get('jobs') ?? Math.max(1, availableParallelism() - 1))
+    const rows: (ProwlRow | null)[] = []
+    let next = 0
+    await Promise.all(Array.from({ length: Math.min(jobs, nights.length) }, async () => {
+      while (next < nights.length) {
+        const k = next++
+        const n = nights[k]!
+        rows[k] = await new Promise<ProwlRow | null>((done) => {
+          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--prowl=${prowl ? 1 : 0}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`], { stdio: ['ignore', 'pipe', 'inherit'] })
+          let text = ''
+          child.stdout.on('data', (d: Buffer) => (text += d.toString()))
+          child.on('close', () => done(text.trim() === '' ? null : (JSON.parse(text) as ProwlRow | null)))
+        })
+      }
+    }))
+    const good = rows.filter((r): r is ProwlRow => r !== null && r !== undefined)
+    if (flags.has('json')) for (const r of good) process.stdout.write(JSON.stringify(r) + '\n')
+    process.stdout.write(`${policy}, prowl ${prowl ? 1 : 0}\n${prowlTable(good)}\n`)
+  }
+}

@@ -151,7 +151,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     if (other === undefined) continue
     next[other.k] = noticed(input.tick, other.m, bark.at, members.get(other.m.pack)!, events)
   }
-  return { minds: next, byPack: new Map(next.map((m) => [m.pack, m])), eyes, events }
+  // What is heard from where you are: the pair's own quiet clicks near by, its other voices farther off.
+  const told = events.filter((e) => e.kind !== 'prowl' || distance(e.at, player.at) <= (e.what === 'contact' ? P.contactHeardMetres : P.voiceHeardMetres))
+  return { minds: next, byPack: new Map(next.map((m) => [m.pack, m])), eyes, events: told }
 }
 
 interface Now {
