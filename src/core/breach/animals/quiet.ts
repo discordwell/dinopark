@@ -11,6 +11,7 @@ import type { Actor, ActorAttention, BreachState } from '../../../contract/breac
 import type { PackId } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { JOB, QUIET_SENDS } from '../../data/breach.ts'
+import { PROWLERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
@@ -79,9 +80,19 @@ export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
   const tick = b.tick as number
   const was = b.quiet ?? { since: b.tick, sent: 0 }
   const since = Math.max(was.since as number, (b.wokeAt as number | undefined) ?? -Infinity)
-  const clock = (at: number, sent = was.sent): BreachState => ({ ...b, quiet: { since: tickOf(at), sent } })
+  // R256: how long you have been about one place, above ground and out of a station; a new place, and it is counted again.
+  const about = level.prowl === undefined || b.player.inside !== null || b.player.underground !== null || b.opening !== null
+    ? undefined
+    : was.about !== undefined && distance(was.about.at, b.player.at) <= PROWLERS.linger.metres ? was.about : { at: b.player.at, since: b.tick }
+  const clock = (at: number, sent = was.sent): BreachState => ({ ...b, quiet: { since: tickOf(at), sent, ...(about === undefined ? {} : { about }) } })
   warmHome(level, b)
   if (b.player.inside !== null || b.player.underground !== null || b.opening !== null || b.phase !== 'crossing') return clock(since + 1)
+  // One place is not safe for ever: the nearest calm pair comes casting to it, heard on its feet all the way.
+  if (about !== undefined && tick - about.since >= Math.round(PROWLERS.linger.seconds * TICK_HZ)) {
+    const minds = comesBy(level, b, PROWLERS.linger.shortMetres, true)
+    const again = { at: about.at, since: tickOf(tick - Math.round((PROWLERS.linger.seconds - PROWLERS.linger.againSeconds) * TICK_HZ)) }
+    return { ...b, quiet: { since: tickOf(tick), sent: was.sent, about: again }, ...(minds === null ? {} : { prowl: minds }) }
+  }
   if (minded(b)) return clock(tick)
   // R231: under the prowl the pair that comes knows nothing of you: it comes by, unaware, and goes home (prowl.ts comesBy).
   if (level.prowl !== undefined) {

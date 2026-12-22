@@ -1,10 +1,10 @@
 /**
- * Unit `breach-core`. R233 (2026-12-22): how tall what the park's night already draws stands, for hiding (hiding.ts). A new
- * thing says its own height on its collider (`Collider.tall`) and needs nothing here; these are the pieces drawn before
- * anything asked: the park's solid bodies, whose colliders were flat, and what is drawn with no body at all because one
- * walks through it (a bed of flowers, a clump of leaves, a pair of bins), which gets one that only hides
- * (`blocksMove` and `blocksSight` false, its id `hide:`). The heights and widths are measured from the art's own meshes at
- * night, across what is still thick enough to hide a person as low as a crouch (PROWLERS.eyes.you).
+ * Unit `breach-core`. R233 (2026-12-22): how high what the park's night already draws stands, for whoever asks what can be seen or
+ * walked past it (src/core/ground). A new thing says its own band on its collider (`Collider.band`) and needs nothing here;
+ * these are the pieces drawn before anything asked: the park's solid bodies, whose colliders were flat, and what is drawn with
+ * no body at all because one walks through it (a bed of flowers, a clump of leaves, a pair of bins), which gets one that only
+ * hides (`blocksMove` false, its id `hide:`). The heights and widths are measured from the art's own meshes at night, across
+ * what is still thick enough to hide a person as low as a crouch (PROWLERS.eyes.you).
  */
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
@@ -13,9 +13,11 @@ import type { Collider } from '../geom/shapes.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
+import { shapeBounds } from '../geom/shapes.ts'
+import { groundAt } from '../ground/world.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 
-/** The park's own bodies, by the start of their ids. Not here: what hides at any height (a building) or nothing (a fence of wire, water, glass, a post). */
+/** The park's own bodies, by the start of their ids. Not here: what stands at any height (a building). A wire fence is seen through at any height and dropped over from above its own. */
 const BODIES: readonly (readonly [RegExp, number])[] = [
   [/^prop\.crate:/, 1.2],
   [/^prop\.jeep:/, 1.65],
@@ -26,6 +28,9 @@ const BODIES: readonly (readonly [RegExp, number])[] = [
   [/^signBoard:view:/, 1.3],
   [/^signBoard:station:/, 2.3],
   [/^way:wreck:/, 2.4],
+  [/^(fence|gate|groundFence):/, 2.6],
+  [/^hatch:/, 1.15],
+  [/^mast:/, 1.2],
 ]
 
 /** What is drawn with no body: half its size across and deep, and how tall it hides, metres at scale 1. Lower things (a bench, a carcass, meadow flowers at 0.8) hide nobody. */
@@ -36,7 +41,7 @@ const SOFT: Readonly<Record<string, { readonly half: readonly [number, number]; 
 }
 
 /** The four corners' walls of a drawn thing's footprint, as one low wall down its longer middle. */
-function lowWall(e: EntityView, half: readonly [number, number], tall: number): Collider {
+function lowWall(level: BreachLevel, e: EntityView, half: readonly [number, number], tall: number): Collider {
   const k = e.scale ?? 1
   const [c, s] = [exact.cos(e.facing), exact.sin(e.facing)]
   const [hx, hz] = [half[0] * k, half[1] * k]
@@ -46,23 +51,29 @@ function lowWall(e: EntityView, half: readonly [number, number], tall: number): 
   return {
     id: `hide:${e.key}`,
     shape: { kind: 'wall', a: { x: e.at.x - along.x * run, z: e.at.z - along.z * run }, b: { x: e.at.x + along.x * run, z: e.at.z + along.z * run }, thickness: 2 * Math.min(hx, hz) },
-    blocksMove: false, blocksSight: false, tall: tall * k,
+    blocksMove: false, blocksSight: true, band: { from: groundAt(level, e.at), to: groundAt(level, e.at) + tall * k },
   }
 }
 
-/** `level` with every drawn thing's height on it. A collider that says its own keeps it. */
+/** Which of them are seen through whatever their height. */
+const OPEN = /^(fence|gate|groundFence|mast):/
+
+/** `level` with the height of every drawn thing that has not said its own. */
 export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskRecord): BreachLevel {
   const colliders = level.geometry.colliders.filter((c) => !c.id.startsWith('hide:')).map((c): Collider => {
-    if (c.tall !== undefined) return c
+    if (c.band !== undefined) return c
     const tall = BODIES.find(([id]) => id.test(c.id))?.[1]
-    return tall === undefined ? c : { ...c, tall }
+    if (tall === undefined) return c
+    const { min, max } = shapeBounds(c.shape)
+    const foot = groundAt(level, { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 })
+    return { ...c, blocksSight: OPEN.test(c.id) ? c.blocksSight : true, band: { from: foot, to: foot + tall } }
   })
   const scenery = breachScenery(level, park, risk)
   const soft = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
     const h = SOFT[e.asset]
-    // A forest's heliconia keeps its high stem, with nothing low to hide behind (look.ts NIGHT_PLANTS).
-    if (h === undefined || (e.asset === 'plant.heliconia' && (e.variant ?? 0) < NIGHT_PLANTS.heliconiaLow)) return []
-    return [lowWall(e, h.half, h.tall)]
+    // A forest's heliconia keeps its high stem, with nothing low to hide behind (look.ts NIGHT_PLANTS); the land's own planting has its bodies.
+    if (h === undefined || e.key.startsWith('land:') || (e.asset === 'plant.heliconia' && (e.variant ?? 0) < NIGHT_PLANTS.heliconiaLow)) return []
+    return [lowWall(level, e, h.half, h.tall)]
   })
   return { ...level, geometry: { ...level.geometry, colliders: [...colliders, ...soft] } }
 }

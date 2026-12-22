@@ -351,13 +351,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const far = DRAW_METRES[view.lighting]
       // Branch home/room-art: under the ground nothing on it is drawn: what a hatch's window shows is its own picture.
       const buried = view.room?.below === true
-      for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > UNDER_METRES)
+      const roof = UNDER_METRES - (view.room?.deeper ?? 0)
+      for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > roof)
       // Below ground the keepers' room is its own space: the yard's floor over it is not drawn from under it.
       if (buried) for (const patch of ground) patch.visible = false
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true
       overhead.clear()
-      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > UNDER_METRES && !object.name.endsWith('.hatch')) {
+      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
         object.visible = false
         overhead.add(object)
       }

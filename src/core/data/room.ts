@@ -153,27 +153,27 @@ export const ZONES = {
 export const PEN_WAYS = {
   openShare: 0.5,
   /** A pair of hunters on its round: metres a second, how far inside the fence, and the stop at each corner to listen. */
-  pair: { pace: 5, insetMetres: 10, stopSeconds: 2.5 },
+  pair: { pace: 3.2, insetMetres: 10, stopSeconds: 4 },
   /** A large animal on its round, well inside its fence. */
   large: { pace: 3, insetMetres: 22, stopSeconds: 4 },
   /** A sleeper lies this far from the hatch, a feeder's kill this far, beside it along the fence: under its heat lamp it is seen from outside. */
   liesMetres: 7,
   feedsMetres: 10,
+  /** Under a bed's heat lamp one stands lit this near. */
+  bedLitMetres: 4,
   /** Asleep, two lie this far apart. */
   apartMetres: 2.4,
 } as const
 
 /**
  * R235: what the animals of a pen see and hear of you inside it (src/core/breach/animals/holders.ts). Outside its fence they mind
- * nobody. A pair walking its round sees as every hunter does (HUNTER_SIGHT); one feeding sees `feedingSightShare` of
- * that; a large animal sees `largeMetres`, half crouched. Each thing you do carries `metres` and stirs a sleeping or
+ * nobody. A pair sees and hears as every prowling pair does (PROWLERS); a large animal sees `largeMetres`, half crouched. Each thing you do carries `metres` and stirs a sleeping or
  * feeding animal by `share` (a second, or at once for a gate and a lid) at no distance, falling to nothing at `metres`;
  * left in quiet it settles by `settlesPerSecond`. At `stirsAt` it sighs and shifts, which is the warning; at 1 it is up. One
  * awake on its round comes to look at a gate or a wheel it hears. A wheel turned crouched turns `quietWheel` as fast and
  * carries less. A shot, and the siren, wake every animal of the zone's pens. [mine] all; undo: any.
  */
 export const KEEPER_EARS = {
-  feedingSightShare: 0.65,
   largeMetres: 18,
   walk: { metres: 9, share: 0.35 },
   run: { metres: 28, share: 1.2 },
@@ -212,7 +212,8 @@ export const ALL_CLEAR = {
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
-export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6 } as const
+/** `sure`: how sure a pair that lay at the hatch is of you as you come up beside it (PairMind.sure): short of coming, so it warns first. */
+export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sure: 0.6 } as const
 
 /** The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once). */
 export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } as const

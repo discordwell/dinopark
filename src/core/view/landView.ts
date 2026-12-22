@@ -9,15 +9,13 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { EntityView, FirstPersonView, LampView, MapGround, RailCap, SceneryView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { PLAYER } from '../data/breach.ts'
 import { LAND } from '../data/land.ts'
-import { ROOM } from '../data/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundOf, insideRim, noise, sideOf, surfaceAt, type Ground } from '../land/ground.ts'
-import { eyeOf } from '../land/sight.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { roomKeycaps } from './roomView.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -47,8 +45,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
       continue
     }
     if (within(land, e.at) && !STAYS.test(e.key) && !e.asset.startsWith('opening.') && !e.asset.startsWith('bunker.')) continue
-    // The keepers' room lies under the yard's floor, as deep below it as the flat night's below its ground.
-    entities.push(e.key.startsWith('room:') ? { ...e, at: { ...e.at, y: e.at.y - LAND.cutMetres }, ...(e.asset === 'standin.room.mast' ? { asset: 'prop.mast' as const } : {}) } : e)
+    entities.push(e)
   }
   entities.push(...planting(land, g))
   for (const t of land.things) entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
@@ -126,29 +123,10 @@ export const liftAt = (level: BreachLevel, p: { readonly x: number; readonly z: 
 
 const up = (p: Vec3, by: number): Vec3 => (by === 0 ? p : { x: p.x, y: p.y + by, z: p.z })
 
-const hatchOf = (level: BreachLevel, key: string) => level.room!.hatches[Number(key.split(':')[2])]!
-
-/**
- * The room's pieces above ground in the accepted art in place of the prototype's grey ones (docs/art/looks/brochure.md "Rooms
- * and hatches"): the hatch, its lid and wheel to the pen and its block to the fence, whose lid stands ajar by the kit's own share, and the keepers' gate with its pen's portrait.
- */
-const ART = {
-  'standin.room.hatch': (_: BreachLevel, e: EntityView): EntityView => ({ ...e, asset: 'zone.hatch', facing: e.facing + Math.PI, ...(e.clip === 'open' ? { clip: 'open', clipTime: 0.05 } : { clip: 'turn', clipTime: e.clipTime }) }),
-  'standin.room.wicket': (level: BreachLevel, e: EntityView): EntityView => {
-    const species = level.animals.find((a) => a.pen === hatchOf(level, e.key).pen)!.species
-    return { ...e, asset: 'gate.wicket', variant: PORTRAITS[species] ?? 200, ...(e.clip === 'open' ? { clipTime: Math.min(0.6, (1 - Math.abs(2 * e.clipTime - 1)) * 1.2) } : {}) }
-  },
-} as const
-const PORTRAITS: Readonly<Partial<Record<string, number>>> = { gallimimus: 200, stegosaurus: 201, triceratops: 202, diplodocus: 203, dilophosaurus: 204, velociraptor: 205, tyrannosaurus: 206 }
-
 /** Where the eye's own effects are reckoned from the eye already, so the ground lifts nothing. */
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
-
-/** The eye's height on the land over the flat night's (PLAYER.eyeHeight): what the frame's camera and what hangs on it go up by. */
-export function eyeLift(level: BreachLevel, b: Pick<BreachState, 'player'>): number {
-  if (level.land === undefined) return 0
-  return b.player.underground !== null ? -LAND.cutMetres : eyeOf(level, b.player).y - PLAYER.eyeHeight
-}
+/** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), and the houses (builtView.ts). */
+const OWN_HEIGHT = /^(zone\d|room:|built:|lamp:(bed|mast|built):)/
 
 const paperMemo = new WeakMap<BreachLevel, readonly MapGround[]>()
 
@@ -173,13 +151,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   if (land === undefined) return flat
   const here = (p: { readonly x: number; readonly z: number }): number => liftAt(level, p)
   const entities = flat.entities.flatMap((e): EntityView[] => {
-    if (assetSpec(e.asset).pivot === 'eye' || e.key.startsWith('actor:') || e.key === 'headline' || FROM_EYE.test(e.key)) return [e]
-    if (e.key.startsWith('room:')) {
-      const drawn = ART[e.asset as keyof typeof ART]
-      if (drawn !== undefined) return [drawn(level, { ...e, at: up(e.at, here(e.key.startsWith('room:wicket') ? hatchOf(level, e.key).gate.inside : e.at)) })]
-      if (e.at.y < -ROOM.floorDepthMetres / 4) return [{ ...e, at: up(e.at, -LAND.cutMetres) }]
-      return [{ ...e, at: up(e.at, here(e.at)) }]
-    }
+    if (assetSpec(e.asset).pivot === 'eye' || e.key.startsWith('actor:') || FROM_EYE.test(e.key) || OWN_HEIGHT.test(e.key)) return [e]
     if (!within(land, e.at)) return [e]
     // The lamps are the land's own; a station stands where the rim takes it in.
     if (e.asset === 'prop.lamp' && !e.key.startsWith('lamp:station:')) return []
@@ -189,10 +161,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     return [{ ...e, at: up(e.at, here(e.at)) }]
   })
   const lamps: LampView[] = [
-    ...flat.lamps.filter((l) => l.key.startsWith('lamp:room:') || !within(land, l.at) || (l.key.startsWith('lamp:station:') && insideRim(land.rim, l.at))).map((l) => {
-      if (l.key.startsWith('lamp:room:')) return { ...l, at: up(l.at, -LAND.cutMetres), ...(l.lightY === undefined ? {} : { lightY: l.lightY - LAND.cutMetres }) }
-      return l
-    }),
+    ...flat.lamps.filter((l) => OWN_HEIGHT.test(l.key) || !within(land, l.at) || (l.key.startsWith('lamp:station:') && insideRim(land.rim, l.at))),
     ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on, lead: i })),
   ]
   const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' }))
@@ -201,7 +170,8 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     ...(flat.hud.map === null ? {} : { hud: { ...flat.hud, map: { ...flat.hud.map, ground: paperGround(level, flat.hud.map.ground) } } }),
     entities: [...entities, ...posts],
     lamps,
-    keycaps: (flat.keycaps ?? []).map((k) => (k.at === null ? k : { ...k, at: up(k.at, b.player.underground !== null ? -LAND.cutMetres : here(k.at)) })),
+    // The keeper rooms' stand at their things' own heights already.
+    keycaps: roomKeycaps(level, b) !== null ? (flat.keycaps ?? []) : (flat.keycaps ?? []).map((k) => (k.at === null ? k : { ...k, at: up(k.at, here(k.at)) })),
     ...(flat.mends === undefined ? {} : { mends: flat.mends.map((p) => up(p, here(p))) }),
   }
 }

@@ -50,6 +50,8 @@ export const PROWLERS = {
     /** How high its eyes stand, and how tall you are, standing and crouched: what stands between hides what is under its line. */
     height: { velociraptor: 1.35, dilophosaurus: 2.3 } as Readonly<Record<string, number>>,
     you: { stand: 1.7, crouch: 0.86 },
+    /** Upright this far or more over its feet (a bank's crest, a deck), you are seen so much farther. */
+    skyline: { over: 1.2, share: 1.4 },
     /** Half your width: three lines are drawn to you, and it sees the share of you they reach. */
     halfWidth: 0.24,
   },
@@ -65,6 +67,8 @@ export const PROWLERS = {
     run: { paving: 28, grass: 23 },
     bump: { walk: 10, sprint: 18 },
     gate: 24,
+    /** You landing off an edge. */
+    fall: 20,
     shot: 48,
     /** Heard within this share of its reach it knows where, and goes to look; farther off it lifts its head. */
     knowsShare: 0.55,
@@ -73,7 +77,7 @@ export const PROWLERS = {
     eats: 0.8,
   },
   /** Curious: it stands and looks, comes as many metres toward it as this, looks again, and lets it go; wary for a while after. */
-  curious: { looksSeconds: 1.8, comesMetres: 8, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25 },
+  curious: { looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25 },
   /**
    * Searching: how it goes, how long it stands at each spot, how far round it looks behind things and then where it widens
    * to, how many spots each of the two takes, and the seconds it searches at most.
@@ -85,6 +89,12 @@ export const PROWLERS = {
   givesUp: { callSeconds: 1.8 },
   /** R215 under the prowl (QUIET_SENDS says when and how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you. */
   visits: { pace: 2.4, standSeconds: 9, fromMetres: 330 },
+  /** What stops its body as it walks, metres round its middle; how many places of the net it looks at for a way before it takes the nearest it has found; how near its pen's wall it comes. */
+  bodyMetres: 0.4,
+  looksFor: 24000,
+  penInset: 2.5,
+  /** R256: about one place for longer than `seconds` (within `metres` of where you were), the nearest calm pair comes casting to `shortMetres` off you; then not again for `againSeconds`. */
+  linger: { metres: 9, seconds: 75, shortMetres: 6, againSeconds: 60 },
   /** It turns its body at this many degrees a second, quicker when something has caught its eye. */
   turn: { easy: 110, quick: 260 },
   /** A bark brings the nearest other pair within this to look, curious. */
@@ -104,7 +114,7 @@ export const PROWLERS = {
  */
 export const PROWL_LOOK = {
   /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
-  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep' } as const,
+  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep', guards: 'guardHatch' } as const,
   /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
   listensToSeconds: 0.17,
   /** The long call is `mourn` from here on: its head comes up, and the cry holds (art/second-fight: the cry at frame 25 of 64). */

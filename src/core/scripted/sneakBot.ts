@@ -13,14 +13,13 @@ import { levelNav } from '../../level/geometry.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { reachOf, shareAt } from '../breach/animals/prowl.ts'
-import { roundOf, slotOf, yawOf } from '../breach/animals/prowlRounds.ts'
-import { eyeHeightOf } from '../breach/shot.ts'
-import { seenShare } from '../breach/hiding.ts'
-import { inLampLight } from '../breach/wayLamps.ts'
+import { paceOf, roundOf, slotOf, yawOf } from '../breach/animals/prowlRounds.ts'
+import { eyeOf, eyeOver, seenShare, topOfYou, yourEye } from '../ground/sight.ts'
+import { feetOf } from '../ground/world.ts'
+import { inTheLight } from '../breach/wayLamps.ts'
 import { clearLine } from '../breach/way.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from './breachBot.ts'
 
 /** What it goes by; each a judgment of a person who is careful and not perfect. */
@@ -64,20 +63,22 @@ const ahead = (p: Vec2, yaw: number, metres: number): Vec2 => ({ x: p.x - exact.
 /** The prowling animals it knows are there. */
 function known(act: BreachAct): Actor[] {
   const { breach: b, level } = act
-  const eye = eyeHeightOf(b.player)
+  const eye = yourEye(level, b.player)
   return b.actors.filter((a) => {
     if (a.mode === 'dead' || a.pack === null || !b.prowl!.some((m) => m.pack === a.pack)) return false
     const d = distance(a.at, b.player.at)
     if (d > SNEAK.seesMetres) return false
     const does = a.prowl?.does
-    return (d <= SNEAK.hearsMetres && does !== 'listens' && does !== 'looks') || seenShare(level, b.player.at, eye, a.at, PROWLERS.eyes.height[a.kind] ?? 1.3, 0.3) > 0
+    return (d <= SNEAK.hearsMetres && does !== 'listens' && does !== 'looks') || seenShare(level, eye, eyeOf(level, a), 0.3) > 0
   })
 }
 
 /** How likely it takes itself to be seen at `p`, crouched and moving or still: 0 safe, 1 at the edge of an eye's reach, more the deeper in. */
 function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean, soon: number): number {
   const { level, breach: b, park } = act
-  const lit = inLampLight(level, park, b.relaysOn, p, BIG_ONE_NIGHT.lampMetres)
+  const feet = feetOf(level, b.player)
+  const top = { ...p, y: feet + PROWLERS.eyes.you.crouch }
+  const lit = inTheLight(level, park, b.relaysOn, top)
   const you: PlayerState = { ...b.player, at: p, stance: 'crouch' }
   const reach = reachOf(you, lit, still, false)
   let worst = 0
@@ -89,7 +90,7 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
     const mind = b.prowl!.find((m) => m.pack === a.pack)!
     const round = roundOf(level, a.pack)
     const onRound = mind.knows === 'unaware' && round?.habit === 'rounds'
-    const later = (s: number): Vec2 => (onRound ? slotOf(round!, mind.along + PROWLERS.round.pace * s, 0) : ahead(a.at, a.facing, pace * s))
+    const later = (s: number): Vec2 => (onRound ? slotOf(round!, mind.along + paceOf(round!) * s, 0) : ahead(a.at, a.facing, pace * s))
     for (const [at, sure] of onRound || pace > 0 ? ([[a.at, 1], [later(soon), 1], [later(soon + 2), 0.85], [later(soon + 4), 0.65], [later(soon + 6.5), 0.45]] as const) : ([[a.at, 1]] as const)) {
       const d = distance(at, p)
       // One standing turns to each side as it looks: it is taken to see a little wider than it faces.
@@ -98,7 +99,7 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
       const eyes = does === 'sleeps' ? 0 : does === 'eats' ? reach * 0.7 : reach * shareAt(off)
       const gap = d - Math.max(eyes, 3) - SNEAK.marginMetres
       if (gap >= 3) continue
-      if (seenShare(level, at, PROWLERS.eyes.height[a.kind] ?? 1.35, p, PROWLERS.eyes.you.crouch, PROWLERS.eyes.halfWidth) === 0 && d > 5) {
+      if (seenShare(level, { ...at, y: feetOf(level, a) + eyeOver(a.kind) }, top, PROWLERS.eyes.halfWidth) === 0 && d > 5) {
         worst = Math.max(worst, 0.1)
         continue
       }
@@ -117,7 +118,7 @@ function breaks(act: BreachAct, mind: SneakMind): { readonly input: FirstPersonI
   const near = Math.min(...coming.map((a) => distance(a.at, b.player.at)))
   if (near < SNEAK.fightsMetres || coming.some((a) => a.mode === 'crouch' || a.mode === 'leap')) return null
   const nav = levelNav(level)
-  const unseen = (p: Vec2): boolean => coming.every((a) => seenShare(level, a.at, PROWLERS.eyes.height[a.kind] ?? 1.35, p, PROWLERS.eyes.you.stand, PROWLERS.eyes.halfWidth) === 0)
+  const unseen = (p: Vec2): boolean => coming.every((a) => seenShare(level, eyeOf(level, a), { ...p, y: feetOf(level, b.player) + PROWLERS.eyes.you.stand }, PROWLERS.eyes.halfWidth) === 0)
   const hidden = unseen(b.player.at)
   let best: { heading: number; score: number } | null = null
   for (let k = 0; k < 24; k++) {
@@ -155,7 +156,7 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   const hot = b.prowl.find((m) => (m.knows === 'searching' || m.knows === 'curious') && m.sensed !== undefined && distance(m.sensed, b.player.at) < SNEAK.leavesMetres && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) < 60))?.sensed
   if (near.length === 0 && hot === undefined) return plain(base.input)
   const d = near.length === 0 ? Infinity : Math.min(...near.map((a) => distance(a.at, b.player.at)))
-  const lit = inLampLight(level, act.park, b.relaysOn, b.player.at, BIG_ONE_NIGHT.lampMetres)
+  const lit = inTheLight(level, act.park, b.relaysOn, topOfYou(level, b.player))
   if (hot === undefined && d > SNEAK.crouchMetres * (lit ? 1.5 : 1)) return plain(base.input)
   const here = riskAt(act, near, b.player.at, true, 1.2)
   if ((base.input.use || base.input.map === true) && hot === undefined) {

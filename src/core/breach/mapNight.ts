@@ -632,31 +632,28 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     events.push({ kind: 'gateShut', at: way.town.gate.at })
     n = { ...n, gateFound: tick }
   }
-  // lane/room: under the room the room is the one objective, ringed from the checkpoint (startRings): no call, no lockdown.
-  if (level.room === undefined) {
-    // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own, heard from where it stands;
-    // R200 (G): only at the airfield, after the wrecks.
-    const calls = n.radioAt === undefined && n.wrecksFound !== undefined && tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds)
-    if (calls) {
-      events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
-      n = { ...n, radioAt: tick }
-    }
-    // R196 (C): his words cross the airstrip's ring: the ride out is gone.
-    if (n.radioAt === tick && n.rings.some((r) => r.kind === 'airfield' && !r.crossed)) {
-      events.push({ kind: 'rings', why: 'crossed' })
-      n = { ...n, rings: n.rings.map((r) => (r.kind === 'airfield' ? { ...r, crossed: true, since: tick } : r)) }
-      changed()
-    }
-    // The lockdown's moment, once: at the town's gate as it is found shut (R200), the line about the gate before you; else
-    // at the airfield as the radio's answer ends (R196). Told at the gate, the airfield's radio later brings only its words.
-    const answered = n.wrecksFound !== undefined && n.radioAt !== undefined && tick - n.radioAt >= ticksOf(RADIO.answerSeconds)
-    if (n.lockdown === undefined && (gateFoundNow || answered)) {
-      const at = gateFoundNow ? 'town' : 'airfield'
-      const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
-      events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
-      n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
-      changed()
-    }
+  // R191 (2): the lie turns with a sound and his words. Untried, the radio calls on its own, heard from where it stands;
+  // R200 (G): only at the airfield, after the wrecks.
+  const calls = n.radioAt === undefined && n.wrecksFound !== undefined && tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds)
+  if (calls) {
+    events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
+    n = { ...n, radioAt: tick }
+  }
+  // R196 (C): his words cross the airstrip's ring: the ride out is gone.
+  if (n.radioAt === tick && n.rings.some((r) => r.kind === 'airfield' && !r.crossed)) {
+    events.push({ kind: 'rings', why: 'crossed' })
+    n = { ...n, rings: n.rings.map((r) => (r.kind === 'airfield' ? { ...r, crossed: true, since: tick } : r)) }
+    changed()
+  }
+  // The lockdown's moment, once: at the town's gate as it is found shut (R200), the line about the gate before you; else
+  // at the airfield as the radio's answer ends (R196). Told at the gate, the airfield's radio later brings only its words.
+  const answered = n.wrecksFound !== undefined && n.radioAt !== undefined && tick - n.radioAt >= ticksOf(RADIO.answerSeconds)
+  if (n.lockdown === undefined && (gateFoundNow || answered)) {
+    const at = gateFoundNow ? 'town' : 'airfield'
+    const jobs = doorRelaysOf(level).map((job) => ({ kind: 'job' as const, cell: level.relays.find((r) => r.id === job)!.cell, job, crossed: b.relaysOn[job] === true, since: tick }))
+    events.push({ kind: 'lockdown', at }, { kind: 'rings', why: 'lockdown' })
+    n = { ...n, lockdown: { tick, at }, rings: [...n.rings, ...jobs] }
+    changed()
   }
   // Each job pulled crosses its ring.
   const pulled = n.rings.some((r) => r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true)
@@ -665,14 +662,8 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     n = { ...n, rings: n.rings.map((r) => (r.kind === 'job' && !r.crossed && b.relaysOn[r.job!] === true ? { ...r, crossed: true, since: tick } : r)) }
     changed()
   }
-  // lane/room: the room's lever thrown crosses its ring.
-  if (level.room !== undefined && b.room?.thrownAt !== undefined && n.rings.some((r) => r.kind === 'room' && !r.crossed)) {
-    events.push({ kind: 'rings', why: 'crossed' })
-    n = { ...n, rings: n.rings.map((r) => (r.kind === 'room' ? { ...r, crossed: true, since: tick } : r)) }
-    changed()
-  }
-  // The last sensor: the town's gate begins to open. lane/room: under the room, its lever is the sensor.
-  const sensorsDone = level.room !== undefined ? b.room?.thrownAt !== undefined : socketsDone(level, b.relaysOn) >= socketsOf(level)
+  // The last sensor, or the last zone's all-clear: the town's gate begins to open.
+  const sensorsDone = socketsDone(level, b.relaysOn) >= socketsOf(level)
   if (n.gateOpens === undefined && sensorsDone) {
     events.push({ kind: 'gateOpens', at: way.town.gate.at })
     n = { ...n, gateOpens: tick }
@@ -693,14 +684,9 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
 
 // ---------------------------------------------------------------- the checkpoint and the pistol (08 section 3)
 
-/**
- * The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. lane/room (prototype 1,
- * src/contract/room.ts): under the room, the room's ring in the airstrip's place, its one objective; the town's still the way out.
- */
+/** The two rings at the checkpoint (R175 (3), R178 (1)): the airstrip and the town, drawn at `tick`. */
 const startRings = (level: BreachLevel, way: WayLevel, tick: Tick): MapNight['rings'] => [
-  level.room !== undefined
-    ? { kind: 'room', cell: level.room.mast.cell, crossed: false, since: tick }
-    : { kind: 'airfield', cell: placeCell(level, way, 'airfield'), crossed: false, since: tick },
+  { kind: 'airfield', cell: placeCell(level, way, 'airfield'), crossed: false, since: tick },
   { kind: 'town', cell: placeCell(level, way, 'town'), crossed: false, since: tick },
 ]
 

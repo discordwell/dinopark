@@ -70,6 +70,10 @@ export const LAND = {
   lamp: { metres: 8.5, head: 4.6 },
   /** The culvert's inside height. */
   pipeHigh: 1.35,
+  /** A footbridge's rail over its planks: seen through, not climbed. */
+  railHigh: 1.1,
+  /** How thick a footbridge's planks and beams are, over the head of whoever goes under it. */
+  deckThick: 0.25,
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
   flockMetres: 13,
 } as const

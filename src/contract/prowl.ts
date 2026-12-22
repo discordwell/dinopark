@@ -1,9 +1,10 @@
 /**
- * R231 to R233 (the coordinating session's, 2026-12-22, reversible; docs/design/round-11/prowl.md): under the map's night with
- * `&prowl=1` the park's own pairs of hunters walk rounds a player can watch and learn, each knows only what its own eyes and
- * ears tell it, and what stands between hides you. Laid by `withProwl` and nothing else; without it no field here exists.
+ * R231 to R233 (the coordinating session's, 2026-12-22, reversible; docs/design/round-11/prowl.md, round-13/night-rules.md): in the
+ * one night the park's own pairs of hunters, those of its pens with them, walk rounds a player can watch and learn, each knows
+ * only what its own eyes and ears tell it, and what stands between hides you. Laid by `withOneNight` (src/core/breach/oneNight.ts)
+ * and nothing else; without it no field here exists.
  */
-import type { Vec2 } from '../core/geom/vec2.ts'
+import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, PackId, Tick } from './ids.ts'
 
 /** What a pair does while nothing has stirred it. */
@@ -11,24 +12,46 @@ export type Habit = 'rounds' | 'feeds' | 'sleeps'
 
 /** A place a round stops at, and what it is there (`why`, for tools and notes; no rule reads it). */
 export interface ProwlPlace {
-  readonly at: Vec2
+  readonly at: Spot
   /** The way it stands there, as `Actor.facing`: its back to what it stopped at, looking out over the open. */
   readonly faces: number
+  /** The ways it looks while it stands there, in turn, where whoever laid the place said (a door, a window, a stair's head). Absent: out, then to either side. */
+  readonly looks?: readonly number[]
   readonly seconds: number
   /** Metres along the round from its first point. */
   readonly along: number
-  readonly why: 'thing' | 'pen' | 'fence' | 'water' | 'bend' | 'way' | 'sensor' | 'home'
+  readonly why: 'thing' | 'pen' | 'fence' | 'water' | 'bend' | 'way' | 'sensor' | 'home' | 'bridge' | 'ramp' | 'yard' | 'look' | 'house'
+}
+
+/** A place a round stops at, laid with a place by hand (an area's heart): where, how high, how long, and the ways it looks there in turn. */
+export interface GivenStop {
+  readonly at: Spot
+  readonly wait: number
+  readonly looks: readonly number[]
+}
+
+/** A round laid by hand: the stops in order, joined over the walking net, walked by the nearest free pair that goes in at its doors (`small`) or not (`big`). */
+export interface GivenRound {
+  readonly fit: 'small' | 'big'
+  readonly stops: readonly GivenStop[]
 }
 
 export interface ProwlRound {
   readonly pack: PackId
   readonly habit: Habit
   /** Where it lives: where it eats or sleeps, and what its round is laid about. */
-  readonly home: Vec2
-  /** The round, a closed ring of points over open ground; empty for a pair that eats or sleeps. */
-  readonly ring: readonly Vec2[]
+  readonly home: Spot
+  /** The round, a closed ring of points a body walks straight between; empty for a pair that eats or sleeps in the open. */
+  readonly ring: readonly Spot[]
   readonly metres: number
   readonly places: readonly ProwlPlace[]
+  /** Its pace on it, metres a second, where it is not PROWLERS.round.pace. */
+  readonly pace?: number
+  /**
+   * The pen of a zone it spends the night in (its hatch in `BreachLevel.rooms`), a fence or a wall round it: it stays there.
+   * Asleep or at its kill, it walks this round once something wakes it.
+   */
+  readonly pen?: { readonly zone: number; readonly hatch: number }
 }
 
 export interface ProwlLevel {
@@ -43,8 +66,9 @@ export interface ProwlLevel {
  *   then farther out.
  * - 'coming': it is sure of you, and hunts you as the night's hunters always have (step.ts: the growl before the bite).
  * - 'givingUp': a long call, and it walks back to its round.
+ * - 'guarding': it saw you go down a hatch, or the siren over its pen woke it: it lies at that hatch a while (09 rule 7).
  */
-export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp'
+export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding'
 
 /** One pair's mind, by pack (BreachState.prowl). */
 export interface PairMind {
@@ -54,7 +78,7 @@ export interface PairMind {
   /** How sure its eyes are of you, 0 to 1: at PROWLERS.sure.curious it stops and looks, at 1 it comes. */
   readonly sure: number
   /** Where it last sensed you, or where what it heard was; and the way you were going when it last saw you (a unit step). */
-  readonly sensed?: Vec2
+  readonly sensed?: Spot
   readonly heading?: Vec2
   /** The last tick one of its animals had you, by eye or by a sound you made. */
   readonly hadYou?: Tick
@@ -67,7 +91,11 @@ export interface PairMind {
    * R215 under the prowl: nothing has been near you for a while, and this pair, unaware, walks over to here, a little way off
    * from where you were; it stands there and looks round until `until`, and goes home. `by`: the tick it turns back whether or not it got there.
    */
-  readonly visits?: { readonly at: Vec2; readonly by: Tick; readonly until?: Tick }
+  readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true }
+  /** Guarding: the hatch, the place each of the two lies at, and until when. */
+  readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick }
+  /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
+  readonly up?: true
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */
   readonly wary?: Tick
   /** Searching: the tick it gives up. */
@@ -90,6 +118,8 @@ export type Does =
   | 'calls'
   | 'eats'
   | 'sleeps'
+  /** Lying at a hatch, its eyes on it. */
+  | 'guards'
 
 export interface Prowling {
   readonly does: Does
@@ -99,16 +129,16 @@ export interface Prowling {
   /** Standing: the tick it goes on. */
   readonly until?: Tick
   /** Walking: the points left of its way. */
-  readonly way?: readonly Vec2[]
+  readonly way?: readonly Spot[]
   /** Searching: the places it has still to look behind, each the spot it stands at and the way it looks from there. */
-  readonly spots?: readonly { readonly at: Vec2; readonly toward: Vec2 }[]
+  readonly spots?: readonly { readonly at: Spot; readonly toward: Vec2 }[]
   /** The place it stands to look at, while it looks behind something. */
   readonly toward?: Vec2
 }
 
-/** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). */
+/** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). `fall`: you landed off an edge; `wheel` and `lid`: a hatch's. */
 export interface MadeSound {
-  readonly kind: 'step' | 'run' | 'shot' | 'bump' | 'gate' | 'horn'
+  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'wheel' | 'lid' | 'horn'
   readonly at: Vec2
   readonly metres: number
 }

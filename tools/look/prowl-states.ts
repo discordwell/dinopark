@@ -12,11 +12,11 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { PackId } from '../../src/contract/ids.ts'
 import type { PairMind } from '../../src/contract/prowl.ts'
 import { advanceBreach } from '../../src/core/acts/breach.ts'
-import { clearSight } from '../../src/core/breach/hiding.ts'
-import { inLampLight } from '../../src/core/breach/wayLamps.ts'
+import { inTheLight } from '../../src/core/breach/wayLamps.ts'
+import { clear, eyeOf } from '../../src/core/ground/sight.ts'
+import { groundAt } from '../../src/core/ground/world.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
-import { levelColliders } from '../../src/level/geometry.ts'
 import { nightAtTheDoor } from '../play/night.ts'
 import { root } from '../drive.ts'
 
@@ -32,7 +32,7 @@ const step = (act: BreachAct, input: FirstPersonInput = IDLE_INPUT): BreachAct =
   if (!r.ok || r.state.act !== 'breach') throw new Error('the night ended')
   return r.state
 }
-let door = nightAtTheDoor(park, undefined, { way: 'map', prowl: true }).act
+let door = nightAtTheDoor(park, undefined, { way: 'map', night: 'one' }).act
 while (door.breach.opening !== null) door = step(door)
 for (let i = 0; i < 12 * TICK_HZ; i++) door = step(door)
 
@@ -40,17 +40,17 @@ const mindOf = (a: BreachAct, pack: PackId): PairMind => a.breach.prowl!.find((m
 const pairOf = (a: BreachAct, pack: PackId): Actor[] => a.breach.actors.filter((x) => x.pack === pack && x.mode !== 'dead')
 /** You at `at`, looking at `to`, crouched or not. */
 const put = (a: BreachAct, at: Vec2, to: Vec2, crouch: boolean): BreachAct => ({
-  ...a, breach: { ...a.breach, doorSince: null, player: { ...a.breach.player, at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: 0, stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0, inside: null, underground: null } },
+  ...a, breach: { ...a.breach, doorSince: null, player: { ...a.breach.player, at, feet: groundAt(a.level, at), yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: 0, stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0, inside: null, underground: null } },
 })
 /** A place `d` from `from`, open to it, dark or not as asked, `side` 1 in front of it, -1 behind. */
 function placeAt(a: BreachAct, of: Actor, d: number, front: boolean, dark: boolean): Vec2 | null {
-  const set = levelColliders(a.level)
   for (let k = 0; k < 24; k++) {
     const off = ((k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * Math.PI) / 24
     const yaw = of.facing + (front ? 0 : Math.PI / 2) + off
     const p = { x: of.at.x - Math.sin(yaw) * d, z: of.at.z - Math.cos(yaw) * d }
-    if (dark && inLampLight(a.level, a.park, a.breach.relaysOn, p, 13)) continue
-    if (clearSight(set, of.at, 1.3, p, 0.9)) return p
+    const top = { ...p, y: groundAt(a.level, p) + 0.9 }
+    if (dark && inTheLight(a.level, a.park, a.breach.relaysOn, top)) continue
+    if (clear(a.level, eyeOf(a.level, of), top)) return p
   }
   return null
 }

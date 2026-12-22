@@ -19,7 +19,9 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
-import { eyeHeightOf, spineOf } from '../breach/shot.ts'
+import { spineOf } from '../breach/shot.ts'
+import { eyeHeightOf } from '../ground/sight.ts'
+import { feetOf } from '../ground/world.ts'
 import { rackRoom } from '../breach/hands.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { penCells } from '../park/footprint.ts'
@@ -429,7 +431,7 @@ function shoot(act: BreachAct, actor: Actor, skill: number, p: Profile = BREACH_
   const yaw = yawTo(b.player.at, actor.at) + error + wide
   // R135 (1): a round meets the body only where the sight is up and down too: the hand puts it on the body's middle.
   const spine = spineOf(actor)
-  const pitch = exact.atan2((spine.low + spine.high) / 2 - eyeHeightOf(b.player), distance(b.player.at, actor.at))
+  const pitch = exact.atan2((spine.low + spine.high) / 2 + feetOf(act.level, actor) - feetOf(act.level, b.player) - eyeHeightOf(b.player), distance(b.player.at, actor.at))
   return { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yaw), pitchDelta: pitch - b.player.pitch, fire: b.player.cooldown === 0 }
 }
 

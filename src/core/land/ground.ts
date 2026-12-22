@@ -264,7 +264,7 @@ function build(land: LandLevel): Ground {
     }
   }
   const edges = edgesOf(bounds, cols, rows, top, floor, out)
-  const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false }))
+  const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }))
   return { land, cols, rows, top, floor, out, edges, stops: [...walls, ...land.crossings.flatMap(sidesOf)] }
 }
 
@@ -284,12 +284,10 @@ function moundsAt(land: LandLevel, x: number, z: number, cut: boolean): number {
 /** The swell of a pen's floor, asked at a point `out` metres out of its wall (negative inside): none by the wall, on a round, at a place kept level, or in its stream's bed. */
 function swells(land: LandLevel): (x: number, z: number, out: number) => number {
   const W = LAND.swell
-  const rounds = land.rounds.map((r) => new Line(r.ring, true))
   const ways = land.ways.filter((w) => w.kind === 'stream' || w.kind === 'road').map(lineOf)
   return (x, z, out) => {
     let clear = -out - 0.8
     for (const p of land.level) clear = min(clear, sqrt(square(x - p.x) + square(z - p.z)) - W.level)
-    for (const r of rounds) clear = min(clear, r.ask(x, z) - 1.2)
     for (const w of ways) clear = min(clear, w.line.ask(x, z) - w.way.half - 0.8)
     if (clear <= 0) return 0
     const bump = max(0, noise(x / W.every + 40, z / W.every + 9) - 0.32) / 0.68
@@ -307,6 +305,7 @@ function sidesOf(c: LandCrossing): Collider[] {
     shape: { kind: 'wall', a: { x: c.a.x + s * n.x, z: c.a.z + s * n.z }, b: { x: c.b.x + s * n.x, z: c.b.z + s * n.z }, thickness: 0.1 },
     blocksMove: true,
     blocksSight: false,
+    band: c.kind === 'deck' ? { from: c.upper, to: c.upper + LAND.railHigh } : { from: c.lower, to: c.lower + LAND.pipeHigh },
   }))
 }
 

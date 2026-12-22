@@ -13,7 +13,7 @@ import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { nightAtTheDoor } from '../play/night.ts'
 
 const [port, place, ...verbs] = process.argv.slice(2) as [string, string, ...string[]]
-const { level } = nightAtTheDoor(place, undefined, { way: 'map', rooms: true }).act
+const { level } = nightAtTheDoor(place, undefined, { way: 'map', night: 'one' }).act
 const rooms = level.rooms!
 const op = async (q: string): Promise<string> => (await fetch(`http://127.0.0.1:${port}/?${q}`)).text()
 type Row = { t: number; p: number[]; a: unknown[][]; hits: number; lost: number; rounds: number }

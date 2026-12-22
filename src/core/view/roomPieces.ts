@@ -81,9 +81,9 @@ function legsOf(h: RoomHatch): readonly Leg[] {
   })
 }
 
-/** What stands still: the mast, the room's shell, each tunnel with its lamps and the foot of its hatch. `key` begins every key. */
+/** What stands still below: the room's shell, each tunnel with its lamps and the foot of its hatch. `key` begins every key. */
 export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): EntityView[] {
-  const out: EntityView[] = [entity(`${key}:mast`, ART.mast, at3(room.mast.at, 0)), entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y))]
+  const out: EntityView[] = [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y))]
   out.push(...walls(room, key))
   for (const f of furnitureOf(room)) if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front) }))
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`)))

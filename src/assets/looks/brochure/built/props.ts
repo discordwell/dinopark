@@ -1,5 +1,5 @@
-/** Round eleven, the built world: the props of a plan, each drawn to the solid the rules give it (src/core/data/levels/props.ts), its front +Z. */
-import type { PropName } from '../../../../contract/levels.ts'
+/** Round eleven, the built world: the props of a plan, each drawn to the solid the rules give it (src/core/data/houses/props.ts), its front +Z. */
+import type { PropName } from '../../../../contract/houses.ts'
 import { gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
 import { clump } from './boxes.ts'
 import { cream, deep, steel, teal } from './walls.ts'

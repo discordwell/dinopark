@@ -1,5 +1,5 @@
-/** Round eleven, the built world: the solid blocks of a plan, each filling its box as the rules have it (src/contract/levels.ts). */
-import type { Part } from '../../../../contract/levels.ts'
+/** Round eleven, the built world: the solid blocks of a plan, each filling its box as the rules have it (src/contract/houses.ts). */
+import type { Part } from '../../../../contract/houses.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 

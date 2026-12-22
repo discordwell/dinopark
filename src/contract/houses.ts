@@ -1,19 +1,19 @@
 /**
- * Round eleven, the built world (docs/design/round-11/world-levels.md): houses with rooms inside them, floors above floors,
- * stairs, decks and the space beneath them, laid on one zone of the map's night behind `BreachLevel.levels`, which the test
- * door's `&world=levels` lays (with `&way=map&room=1`) and nothing else (`withLevels`, src/core/breach/levels.ts). Absent,
- * every night is as it was.
+ * The houses (docs/design/round-13/night-rules.md; made as round eleven's built world): an area's ready-built heart (R255),
+ * houses with rooms inside them, floors above floors, stairs, decks and the space beneath them, laid by hand on one zone of
+ * the compact park's one night (`BreachLevel.houses`, src/core/breach/houses.ts). Absent, there are none.
  *
  * The smallest form of height that gives the feeling: everything built is a solid with an underside and a top, and what one
  * can stand on is a list of surfaces, each a flat rectangle at a height or a stair between two. A body has its feet at a
  * height (`PlayerState.feet`, `Actor.feet`) and stands on the highest surface under it no more than a step up. A sight is a
  * straight line from eye to eye that a solid breaks where the line passes between its underside and its top.
  *
- * A house is a plan (src/core/data/levels): one table of parts that the rules make solids and surfaces of and the look
+ * A house is a plan (src/core/data/houses): one table of parts that the rules make solids and surfaces of and the look
  * draws, so what is seen is what stops you. A plan is drawn in its own frame and placed by `at` and quarter turns.
  */
-import type { Vec2, Bounds } from '../core/geom/vec2.ts'
-import type { PackId } from './ids.ts'
+import type { Vec2, Bounds, Spot } from '../core/geom/vec2.ts'
+import type { GivenRound } from './prowl.ts'
+import type { PenHold } from './room.ts'
 
 // ---------------------------------------------------------------- a plan's parts (its own frame: x east, z south, metres)
 
@@ -49,7 +49,7 @@ export type Part =
   | { readonly k: 'rail'; readonly a: Vec2; readonly b: Vec2; readonly base: number }
   /** A pitched roof over a rectangle, its ridge along `ridge`; overhead only. */
   | { readonly k: 'gable'; readonly min: Vec2; readonly max: Vec2; readonly eaves: number; readonly top: number; readonly ridge: 'x' | 'z'; readonly skin: 'glasshouse' | 'sheet' }
-  /** A thing with a shape of its own (PROPS, src/core/data/levels/props.ts), turned by `turn` radians (as an entity's facing). */
+  /** A thing with a shape of its own (PROPS, src/core/data/houses/props.ts), turned by `turn` radians (as an entity's facing). */
   | { readonly k: 'prop'; readonly what: PropName; readonly at: Vec2; readonly turn: number; readonly base?: number }
   /** Drawn and nothing else. */
   | { readonly k: 'dress'; readonly what: DressName; readonly at: Vec2; readonly turn: number; readonly base?: number; readonly size?: number }
@@ -87,26 +87,44 @@ export interface House {
   readonly turn: 0 | 1 | 2 | 3
 }
 
-/** A place of a round: where it stands, how high, how long it waits there and which ways it looks while it does (yaws, in turn). */
-export interface RoundStop {
+/** An opening in the wall round the houses: its middle, and the way out through it (a unit step along x or z). */
+export interface HousesDoor {
   readonly at: Vec2
-  readonly feet: number
-  readonly wait: number
-  readonly look: readonly number[]
-  /** It calls as it comes to this stop: heard from afar, its side told. */
-  readonly calls?: true
+  readonly out: Vec2
 }
 
-/** The round a pair walks: the way it walks as points close enough to go straight between, with its stops, walked again and again. */
-export interface Round {
-  readonly pack: PackId
-  readonly speed: number
-  readonly way: readonly { readonly at: Vec2; readonly feet: number; readonly stop?: RoundStop }[]
+/** A pen's keeper's gate, hatch and night where a heart says them (src/core/breach/zones.ts lays the rest by rule). */
+export interface HeartGate {
+  readonly gate: Vec2
+  /** The way out of the pen through it, a unit step. */
+  readonly out: Vec2
+  readonly hatch: Vec2
+  readonly hold: PenHold
 }
 
-export interface LevelsWorld {
-  /** The ground it takes: whatever the night laid here before is gone (the pens and their fences stay). */
+/** An area's ready-built heart as it is written down (src/core/data/houses). */
+export interface Heart {
+  readonly pens: Readonly<Record<number, Vec2>>
   readonly area: readonly Bounds[]
+  /** Of a river, the bed a house stands on. */
+  readonly dry: Bounds
+  readonly doors: readonly HousesDoor[]
   readonly houses: readonly House[]
-  readonly rounds: readonly Round[]
+  readonly gates: Readonly<Record<number, HeartGate>>
+  readonly rounds: readonly GivenRound[]
+  readonly feeds: readonly Spot[]
+}
+
+/** An area's ready-built heart (`BreachLevel.houses`): houses laid by hand on ground kept level at 0. */
+export interface HousesLevel {
+  /** The ground it takes: whatever the night laid here before is gone (the pens and their fences stay), and the land lays nothing. */
+  readonly area: readonly Bounds[]
+  /** The ways through its wall, where the walks and tracks round it end. */
+  readonly doors: readonly HousesDoor[]
+  readonly houses: readonly House[]
+  /** The rounds laid through them, walked by the nearest pairs of the park's (src/core/breach/animals/prowlRounds.ts), and where a pair eats in them. */
+  readonly rounds: readonly GivenRound[]
+  readonly feeds: readonly Spot[]
+  /** By pen id, where its keeper's gate and hatch stand among the houses, and its night. */
+  readonly gates: Readonly<Record<number, HeartGate>>
 }

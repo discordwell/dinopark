@@ -4,7 +4,7 @@
 //   node tools/rooms/zones.ts [--built=60] [--places=compact,thin] [--seeds=1-5] [--brief]
 //     --built: parks the scripted builders made (src/core/testing/wayParks.ts), beside the test parks and islands
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
-import { withWay } from '../../src/core/breach/mapNight.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { regionAt } from '../../src/core/breach/bodies.ts'
 import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import { tourOf } from '../../src/core/breach/zones.ts'
@@ -54,13 +54,13 @@ function show(name: string, act: BreachAct): void {
   tally.tours.push(tour)
   if (!brief) console.log(`${name}: ${level.animals.length} pens, ${level.rooms.length} zones, ${tour.toFixed(0)} m straight through them\n${lines.join('\n')}`)
 }
-for (const p of places) for (const s of seeds) show(s === undefined ? p : `${p} ${s}`, nightAtTheDoor(p, s, { way: 'map', rooms: true }).act)
+for (const p of places) for (const s of seeds) show(s === undefined ? p : `${p} ${s}`, nightAtTheDoor(p, s, { way: 'map', night: 'one' }).act)
 const built = Number(flags.get('built') ?? 0)
 for (let s = 1, n = 0; n < built && s < built * 4; s++) {
   const park = builtWayPark(s)
   if (park === null) continue
   n++
-  show(park.name, withWay(park.today, 'map', { rooms: true }))
+  show(park.name, withOneNight(park.today))
 }
 const sorted = (xs: number[]): number[] => [...xs].sort((a, b) => a - b)
 const at = (xs: number[], q: number): string => (sorted(xs)[Math.floor((xs.length - 1) * q)] ?? 0).toFixed(0)

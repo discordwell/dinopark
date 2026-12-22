@@ -1,8 +1,8 @@
 /**
- * Round eleven, the built world: how a plan is written down (src/contract/levels.ts). Short makers for its parts, and the
+ * Round eleven, the built world: how a plan is written down (src/contract/houses.ts). Short makers for its parts, and the
  * heights every plan shares. Metres; a plan's own frame has x east, z south, its origin where the plan says.
  */
-import type { BoxSkin, DressName, Fill, FloorSkin, Opening, Part, PlanLamp, PropName, WallSkin } from '../../../contract/levels.ts'
+import type { BoxSkin, DressName, Fill, FloorSkin, Opening, Part, PlanLamp, PropName, WallSkin } from '../../../contract/houses.ts'
 import type { Vec2 } from '../../geom/vec2.ts'
 
 /** The heights of the built world. */

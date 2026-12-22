@@ -14,7 +14,7 @@ import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import type { WayIn } from '../../src/core/scripted/roomsBot.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
-import { withWay } from '../../src/core/breach/mapNight.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { nightAtTheDoor } from '../play/night.ts'
 
@@ -102,10 +102,10 @@ export function playRooms(start: BreachAct, place: string, seed: number, way: Wa
 }
 
 function startOf(place: string, seed: number): BreachAct {
-  if (!place.startsWith('built')) return nightAtTheDoor(place, seed, { way: 'map', rooms: true }).act
+  if (!place.startsWith('built')) return nightAtTheDoor(place, seed, { way: 'map', night: 'one' }).act
   const park = builtWayPark(Number(place.slice(5)))
   if (park === null) throw new Error(`no park ${place}`)
-  return withWay(park.today, 'map', { rooms: true })
+  return withOneNight(park.today)
 }
 
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, b) => a + b, 0) / xs.length)

@@ -1,5 +1,5 @@
 /** Round eleven, the built world: what is drawn and stops nobody: what the break left on floors, the names over doors, the lamps' fittings. */
-import type { DressName, PlanLamp } from '../../../../contract/levels.ts'
+import type { DressName, PlanLamp } from '../../../../contract/houses.ts'
 import { lettering } from '../lettering.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { badge, banner } from '../plates.ts'

@@ -18,9 +18,9 @@ import { breathingOf } from '../../core/breach/breath.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
-import { playerSees } from '../../core/land/sight.ts'
-import { onItsFeet } from '../../core/land/rounds.ts'
-import { firmOnLand } from '../../core/land/walk.ts'
+import { youSee } from '../../core/ground/sight.ts'
+import { feetOf } from '../../core/ground/world.ts'
+import { footingOf, rings } from '../../core/ground/ways.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
@@ -296,7 +296,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)
   for (const [i, a] of animals.entries()) {
-    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.land === undefined ? lineOfSight(colliders, p, a.at) : playerSees(level, b.player, a.at))) animals[i] = { ...a, walled: true }
+    if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
   const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
@@ -316,7 +316,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
     // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
-    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : (level.land === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : firmOnLand(level, b.player)) ? 'paving' : 'grass',
+    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : (level.heights === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : rings(footingOf(level, p, feetOf(level, b.player)))) ? 'paving' : 'grass',
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),

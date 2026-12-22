@@ -1,0 +1,128 @@
+/**
+ * Unit `ground`. The one system of heights of the one night (`BreachLevel.heights`; docs/design/round-13/night-rules.md): what
+ * stands under a foot and what stands in a body's way, over the land's one-metre grids (src/core/land/ground.ts) and the
+ * houses' floors and stairs (src/level/built.ts) alike. A height is world metres, 0 the guests' ground. Pure; memoised by
+ * what a level is made of, so a level that differs in its animals alone shares its world.
+ */
+import type { Actor, PlayerState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { HEIGHTS } from '../data/ground.ts'
+import { LAND } from '../data/land.ts'
+import { collidersIn, createColliderSet, type ColliderSet } from '../geom/colliders.ts'
+import { moveCircle, type Blocks } from '../geom/move.ts'
+import { signedDistance, type Collider } from '../geom/shapes.ts'
+import type { Bounds, Spot, Vec2 } from '../geom/vec2.ts'
+import { crossingAt, footingAt, groundOf, placedAt, type Ground } from '../land/ground.ts'
+import { heightOn, surfacesOf, type Surface } from '../../level/built.ts'
+
+export interface World {
+  /** Everything solid, what the land adds with it (a cut's edges, a bridge's rails, a culvert's sides), each with its band. */
+  readonly set: ColliderSet
+  readonly land: Ground | null
+  /** The houses' floors and stairs, and the ground they lie in. */
+  readonly surfaces: readonly Surface[]
+  readonly over: Bounds | null
+}
+
+const memo = new WeakMap<object, { readonly land: BreachLevel['land']; readonly houses: BreachLevel['houses']; readonly world: World }>()
+
+export function worldOf(level: BreachLevel): World {
+  const key = level.geometry.colliders
+  const had = memo.get(key)
+  if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
+  const land = level.land === undefined ? null : groundOf(level.land)
+  const surfaces = surfacesOf(level.houses?.houses ?? [])
+  const over = surfaces.length === 0 ? null : {
+    min: { x: Math.min(...surfaces.map((s) => s.box.min.x)), z: Math.min(...surfaces.map((s) => s.box.min.z)) },
+    max: { x: Math.max(...surfaces.map((s) => s.box.max.x)), z: Math.max(...surfaces.map((s) => s.box.max.z)) },
+  }
+  const world: World = { set: createColliderSet(land === null ? level.geometry.colliders : [...level.geometry.colliders, ...land.stops]), land, surfaces, over }
+  memo.set(key, { land: level.land, houses: level.houses, world })
+  return world
+}
+
+// ---------------------------------------------------------------- under the feet
+
+const within = (p: Vec2, b: Bounds): boolean => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z
+
+/** What feet at height `feet` over `p` stand on, or fall to: the ground (never under it), or the highest floor over it no more than a step up. */
+export function floorAt(w: World, p: Vec2, feet: number): number {
+  let best = w.land === null ? 0 : footingAt(w.land, p, feet)
+  if (w.over !== null && within(p, w.over)) {
+    for (const s of w.surfaces) {
+      if (!within(p, s.box)) continue
+      const y = heightOn(s, p)
+      if (y > best && y <= feet + HEIGHTS.step + 1e-9) best = y
+    }
+  }
+  return best
+}
+
+/** The ground at `p` for something put down there with nothing known of where it came from. */
+export const groundAt = (level: BreachLevel, p: Vec2): number => (level.land === undefined ? 0 : placedAt(groundOf(level.land), p))
+
+/** How high a body's feet stand: its own, or the ground where it has just been put. 0 on every night without heights. */
+export const feetOf = (level: BreachLevel, body: Pick<Actor | PlayerState, 'at' | 'feet'>): number => body.feet ?? (level.heights === undefined ? 0 : groundAt(level, body.at))
+
+/** Where a body stands, its height with it. */
+export const spotOf = (level: BreachLevel, body: Pick<Actor | PlayerState, 'at' | 'feet'>): Spot => ({ x: body.at.x, z: body.at.z, y: feetOf(level, body) })
+
+/** Feet a tick later: on what they stand on, else falling to it. */
+export function settled(w: World, p: Vec2, feet: number, dt: number): number {
+  const floor = floorAt(w, p, feet)
+  return floor < feet - HEIGHTS.step ? Math.max(floor, feet - HEIGHTS.fall.speed * dt) : floor
+}
+
+// ---------------------------------------------------------------- in the way
+
+export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
+const isSide = (c: Collider): boolean => c.id.startsWith('deck:') || c.id.startsWith('pipe:')
+
+/** Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. */
+export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
+  c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
+
+/**
+ * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge or in a culvert its own sides and no
+ * edge of the cut it crosses; off them, no side of theirs. `bounds`: it takes a cut's edge in a bound (a hunter).
+ */
+export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false): Blocks {
+  const on = w.land === null ? null : crossingAt(w.land, p, feet)
+  const own = on === null ? null : `${on.crossing.kind}:${on.crossing.id}:`
+  return (c) => {
+    if (isSide(c)) return own !== null && c.id.startsWith(own)
+    if (isEdge(c) && (bounds || own !== null)) return false
+    return inTheWay(c, feet, tall)
+  }
+}
+
+/** The height of what is overhead at `p` for feet at `feet`: a culvert's roof, a footbridge's planks. Infinity in the open (a house's ceilings are solids). */
+export function roofAt(land: Ground | null, p: Vec2, feet: number): number {
+  if (land === null) return Infinity
+  const on = crossingAt(land, p, feet)
+  if (on !== null) return on.over ? Infinity : on.crossing.lower + LAND.pipeHigh
+  const over = land.land.crossings.find((c) => c.kind === 'deck' && c.upper > feet + HEIGHTS.step && crossingAt(land, p, c.upper)?.crossing === c)
+  return over === undefined ? Infinity : over.upper - LAND.deckThick
+}
+
+/** Whether a body fits at `p` as tall as it is. */
+export function fitsAt(w: World, p: Vec2, feet: number, radius: number, tall: number): boolean {
+  if (roofAt(w.land, p, feet) < feet + tall) return false
+  const stops = stopsAt(w, p, feet, tall)
+  return collidersIn(w.set, { min: { x: p.x - radius, z: p.z - radius }, max: { x: p.x + radius, z: p.z + radius } }, stops)
+    .every((c) => signedDistance(c.shape, p).distance >= radius - 1e-3)
+}
+
+/** One tick of an animal's body moved by `delta`: along what it meets, up and down stairs and kerbs, off an edge or (a hunter) up one in a bound. */
+export function moveBody(w: World, at: Vec2, feet: number, delta: Vec2, radius: number, tall: number, dt: number, bounds: boolean): { readonly at: Vec2; readonly feet: number; readonly touched: boolean } {
+  const { position, touched } = moveCircle(w.set, at, delta, radius, stopsAt(w, at, feet, tall, bounds))
+  return { at: position, feet: landed(w, position, feet, dt), touched }
+}
+
+/** An animal's feet a tick later: a slope is walked, an edge taken at the bound's pace. */
+export function landed(w: World, at: Vec2, feet: number, dt: number): number {
+  const floor = floorAt(w, at, feet)
+  if (Math.abs(floor - feet) <= 0.6) return floor
+  const by = HEIGHTS.bound.speed * dt
+  return feet + Math.max(-by, Math.min(by, floor - feet))
+}

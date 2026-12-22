@@ -1,9 +1,9 @@
 /**
- * Round eleven, the built world: the plans of its houses (src/contract/levels.ts). Each in its own frame, x east and z south
+ * Round eleven, the built world: the plans of its houses (src/contract/houses.ts). Each in its own frame, x east and z south
  * from its north-west corner unless it says so. The rules make solids of them (src/level/built.ts) and the look draws them
  * (src/assets/looks/brochure/assets/built.house.ts), so a plan is the one place a house is written down.
  */
-import type { Part, Plan } from '../../../contract/levels.ts'
+import type { Part, Plan } from '../../../contract/houses.ts'
 import { H, bed, box, bulb, deck, door, dress, gable, glow, ground, hoard, lantern, legs, pane, panes, post, prop, rail, redLamp, roof, stair, tube, wall } from './build.ts'
 
 const PI = Math.PI
@@ -374,17 +374,17 @@ const Z = { to: H.zone, thick: 0.45 }
 export const PLANS: Readonly<Record<string, Plan>> = {
   riverHouse, foodCourt, carousel, feedingWalk, overwalk, corridor, greatHouse, viewingDeck, giftShop, shed, kiosk, washroom, riverWalk, courtYard, backLane, heart,
   wallYard: zoneWall([
-    wall(191, 93, 240, 93, 'zone', Z), wall(191, 93, 191, 104, 'zone', Z), wall(191, 112, 191, 120, 'zone', Z), wall(240, 93, 240, 120.4, 'zone', Z),
+    wall(191, 93, 240, 93, 'zone', Z), wall(191, 93, 191, 104, 'zone', Z), wall(191, 112, 191, 120, 'zone', Z), wall(240, 93, 240, 120.4, 'zone', { ...Z, open: [door(15, 3, 'open', 2.9)] }),
     ground(191, 94, 240, 114, 'paving'), box(233, 97, 235.4, 104, 2.6, 'container'), ...bed(224, 105, 230, 107), hoard(207, 97.6, 213, 97.6), hoard(220, 95.6, 220, 101), prop('barrier', 226, 100.4, 0), prop('cart', 226, 97, 0.3), prop('bench', 200, 95.4, 0), ...bed(197.4, 111.6, 203, 113.4), prop('lampPost', 219, 104.6), prop('lampPost', 200, 100), dress('poster', 210, 97.74, 0, 0.5), dress('poster', 219.86, 98, -PI / 2, 0.5),
     dress('paper', 208, 103), dress('leaves', 230, 110), dress('poster', 224, 93.3, 0, 0.9, 1.5), dress('poster', 208, 93.3, 0, 0.9, 1.5), dress('arrowsSign', 214, 112, PI, 0),
-  ], [lantern(219, 104.6), lantern(200, 100, 4.2, false)]),
+  ], [lantern(219, 104.6), lantern(200, 100, 4.2, false), bulb(238.6, 108, 3.2)]),
   wallWalk: zoneWall([
-    wall(240, 143.6, 240, 168, 'zone', Z), wall(120, 143.6, 120, 264, 'zone', Z),
-    dress('poster', 120.3, 160, PI / 2, 0.9, 1.5), dress('poster', 120.3, 206, PI / 2, 0.9, 1.5), dress('poster', 120.3, 240, PI / 2, 0.9, 1.5), dress('poster', 239.7, 156, -PI / 2, 0.9, 1.5),
-  ]),
-  wallLane: zoneWall([wall(192, 287.6, 192, 312.4, 'zone', Z), dress('poster', 191.7, 300, -PI / 2, 0.9, 1.5)]),
+    wall(240, 143.6, 240, 168, 'zone', { ...Z, open: [door(12.4, 3, 'open', 2.9)] }), wall(120, 143.6, 120, 264, 'zone', { ...Z, open: [door(108.4, 3, 'open', 2.9)] }),
+    dress('poster', 120.3, 160, PI / 2, 0.9, 1.5), dress('poster', 120.3, 206, PI / 2, 0.9, 1.5), dress('poster', 120.3, 240, PI / 2, 0.9, 1.5), dress('poster', 239.7, 150, -PI / 2, 0.9, 1.5),
+  ], [bulb(238.6, 156, 3.2, false), bulb(121.4, 252, 3.2)]),
+  wallLane: zoneWall([wall(192, 287.6, 192, 312.4, 'zone', { ...Z, open: [door(13.4, 3, 'open', 2.9)] }), dress('poster', 191.7, 307, -PI / 2, 0.9, 1.5)], [bulb(190.6, 301, 3.2)]),
   wallHeart: zoneWall([
-    wall(96, 335.6, 96, 384.4, 'zone', Z), wall(120, 421.4, 192, 421.4, 'zone', Z), wall(192, 383.6, 192, 421.4, 'zone', Z), wall(96, 418, 96, 421.4, 'zone', Z),
+    wall(96, 335.6, 96, 384.4, 'zone', Z), wall(120, 421.4, 192, 421.4, 'zone', Z), wall(192, 383.6, 192, 421.4, 'zone', { ...Z, open: [door(28.4, 3, 'open', 2.9)] }), wall(96, 418, 96, 421.4, 'zone', Z),
     dress('poster', 96.3, 352, PI / 2, 0.9, 1.5), dress('poster', 96.3, 372, PI / 2, 0.9, 1.5), dress('poster', 140, 421.1, PI, 0.9, 1.5), dress('poster', 170, 421.1, PI, 0.9, 1.5), dress('poster', 191.7, 402, -PI / 2, 0.9, 1.5),
-  ]),
+  ], [bulb(190.6, 412, 3.2)]),
 }

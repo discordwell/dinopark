@@ -1,6 +1,6 @@
 /**
  * home/rooms, 2026-12-22 (R234 to R236; docs/design/round-11/rooms.md): the night of rooms on the test parks and islands as the test door
- * makes it (`&way=map&rooms=1`): the zones and what they promise, each way into a pen, the watched hatch, the wound all-clear
+ * makes it (`&way=map&night=one`): the zones and what they promise, each way into a pen, the watched hatch, the wound all-clear
  * and the gate it opens, the lost night in the last room reached; and the switch off.
  */
 import { describe, expect, it } from 'vitest'
@@ -23,6 +23,7 @@ import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../testing/islands.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
 import { regionAt } from './bodies.ts'
 import { withWay } from './mapNight.ts'
+import { withOneNight } from './oneNight.ts'
 import { clearBelow, onRound, tunnelLegs } from './roomPlace.ts'
 import { zonesFor } from './zones.ts'
 
@@ -30,7 +31,7 @@ const today = (name: ReferenceParkName, seed?: number): BreachAct => {
   const found = referencePark(name)
   return atTheDoor(nightOf(found.park, (seed ?? found.seed) as Seed).act)
 }
-const roomed = (act: BreachAct): BreachAct => withWay(act, 'map', { rooms: true })
+const roomed = withOneNight
 const compact = roomed(today('compact'))
 const rooms = compact.level.rooms!
 /** The first pen of that night, kept by a pair (or, asked for, by its own large animal). */

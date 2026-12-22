@@ -5,7 +5,7 @@
  * reading of the same view. Moved here from hud.ts, unchanged, on 2026-12-20.
  */
 import type { FirstPersonView } from '../../contract/view.ts'
-import { BREACH_HUD, EYES, HURT_TOLD, HURT_TOLD_NO_STATION, NIGHT_PRINT, RED_WASH, STRIKE_MARK } from '../data/look.ts'
+import { BREACH_HUD, EYES, HURT_TOLD, NIGHT_PRINT, RED_WASH, STRIKE_MARK } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /**
@@ -92,5 +92,5 @@ export function strikeMarks(view: FirstPersonView, aspect: number, seconds: numb
 /** Look round twenty-nine, R181 (3): the first-hurt line while the save's first hurt is under BREACH_HUD.hurtToldSeconds old, else null. */
 export function hurtToldOf(view: FirstPersonView): string | null {
   const t = view.hurt?.toldSeconds
-  return t !== undefined && t < BREACH_HUD.hurtToldSeconds ? (view.hurt?.noStation ? HURT_TOLD_NO_STATION : HURT_TOLD) : null
+  return t !== undefined && t < BREACH_HUD.hurtToldSeconds ? HURT_TOLD : null
 }

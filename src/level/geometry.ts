@@ -11,7 +11,9 @@ import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
 import { GROUND, PLAYER } from '../core/data/breach.ts'
-import { LEVELS } from '../core/data/levels/tuning.ts'
+import { HEIGHTS } from '../core/data/ground.ts'
+import { groundAt } from '../core/ground/world.ts'
+import { shapeBounds } from '../core/geom/shapes.ts'
 import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { SITE } from '../core/data/scale.ts'
@@ -511,18 +513,20 @@ const navMemo = new WeakMap<BreachLevel, NavGrid>()
 export function levelColliders(level: BreachLevel): ColliderSet {
   let set = colliderMemo.get(level)
   if (!set) {
-    // Round eleven: of the built world (src/contract/levels.ts), what a walker on the ground meets; its heights are worldOf's (built.ts).
-    set = createColliderSet(level.levels === undefined ? level.geometry.colliders : level.geometry.colliders.flatMap(atGround))
+    // On a night with heights, what a walker on the ground meets; what is asked by height is src/core/ground's.
+    set = createColliderSet(level.heights === undefined ? level.geometry.colliders : level.geometry.colliders.flatMap((c) => atGround(level, c)))
     colliderMemo.set(level, set)
   }
   return set
 }
 
-/** A collider as one on the ground meets it: none that is stepped over or stands overhead; one lower than your eyes is seen over. */
-const atGround = (c: Collider): readonly Collider[] => {
+/** A collider as one on the ground there meets it: none that is stepped over, walked through or stands overhead; one lower than your eyes is seen over. */
+function atGround(level: BreachLevel, c: Collider): readonly Collider[] {
   if (c.band === undefined) return [c]
-  if (c.band.to <= LEVELS.stepMetres || c.band.from >= LEVELS.standing) return []
-  return [c.blocksSight && c.band.to < PLAYER.eyeHeight ? { ...c, blocksSight: false } : c]
+  const { min, max } = shapeBounds(c.shape)
+  const foot = groundAt(level, { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 })
+  if (!c.blocksMove || c.band.to <= foot + HEIGHTS.step || c.band.from >= foot + HEIGHTS.you.stand) return []
+  return [c.blocksSight && c.band.to < foot + PLAYER.eyeHeight ? { ...c, blocksSight: false } : c]
 }
 
 export function levelNav(level: BreachLevel): NavGrid {
@@ -633,9 +637,12 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^body:trunk:/, kind: 'trunk', reads: 'solid' },
   { id: /^stationBody:/, kind: 'station', reads: 'solid' },
   { id: /^signBoard:/, kind: 'signpost', reads: 'solid' },
-  // Round eleven: the built world's houses and what stands in them (built.ts builtColliders).
+  // The houses and what stands in them (built.ts builtColliders); the land's walls, its bridges' rails, and what stands on it.
   { id: /^built:[^:]+:rail:/, kind: 'platform', reads: 'line' },
   { id: /^built:/, kind: 'building', reads: 'solid' },
+  { id: /^(edge|pipe):/, kind: 'building', reads: 'solid' },
+  { id: /^deck:/, kind: 'platform', reads: 'line' },
+  { id: /^land:/, kind: 'building', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

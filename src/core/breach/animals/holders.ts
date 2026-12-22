@@ -1,9 +1,9 @@
 /**
- * Unit `breach-animals`, home/rooms, 2026-12-22 (R235; docs/design/round-11/rooms.md): the animals of the pens in the night of rooms
- * (`BreachLevel.rooms`), the owner's "the dinosaurs are going to be like patrolling their pens". What they hear of you
- * (`stepPens`, before the animals step), how far each sees (`pennedSight`), whether a large one minds you (`largeMinds`), and
- * where each is when it does not (`keptPlace`). step.ts asks these and does the walking; a pair awake to you hunts as any
- * pair does. Any other night never reaches here.
+ * Unit `breach-animals`, home/rooms, 2026-12-22 (R235; docs/design/round-11/rooms.md): the animals of the pens of the one night's
+ * zones (`BreachLevel.rooms`), the owner's "the dinosaurs are going to be like patrolling their pens". What stirs a sleeper
+ * or one at its kill, and wakes it (`stepPens`, before the animals step); a pair, awake, has a prowling pair's mind (prowl.ts).
+ * And of a pen's one large animal whether it minds you (`largeMinds`) and where it is when it does not (`keptPlace`);
+ * step.ts does its walking. Any other night never reaches here.
  */
 import type { Actor, ActorAttention, AnimalTickInput, BreachState, PlayerState } from '../../../contract/breach.ts'
 import type { GameEvent } from '../../../contract/game.ts'
@@ -14,20 +14,13 @@ import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { isUp, keptPenOf, layAt, onRound, penSquare, within } from '../roomPlace.ts'
-import { indexInPack, speedOf } from './spawn.ts'
+import { speedOf } from './spawn.ts'
+import { setLooking } from './prowl.ts'
 
 const squareOf = (level: BreachLevel, h: ZoneHatch) => penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)
 /** Whether you stand on the ground of a pen. */
 export const inPen = (level: BreachLevel, h: ZoneHatch, player: Pick<PlayerState, 'at' | 'underground' | 'inside'>): boolean =>
   player.underground === null && player.inside === null && within(player.at, squareOf(level, h))
-
-/** What a sleeping or feeding animal sees of you, a share of a hunter's sight: nothing asleep, less with its head in its food. */
-export function pennedSight(level: BreachLevel, rooms: RoomsNight | undefined, a: Actor): number {
-  if (rooms === undefined || a.mode !== 'feeding') return 1
-  const pen = keptPenOf(level, a)
-  if (pen === null || isUp(rooms, pen)) return 1
-  return pen.at.hold === 'asleep' ? 0 : KEEPER_EARS.feedingSightShare
-}
 
 /**
  * Whether a large animal of a pen minds you: up, and you on its ground within its sight, half as far crouched. Null for
@@ -49,17 +42,16 @@ export interface KeptPlace {
   readonly toward?: Vec2
 }
 
-/** As it waits at a hatch, or as its pen's night has it: lying, eating, on its round. Null for any other animal. */
+/** A pen's large animal as it waits at a hatch, or as its pen's night has it: lying, on its round. Null for any other animal, a pair's with them. */
 export function keptPlace(level: BreachLevel, rooms: RoomsNight | undefined, a: Actor, tick: number): KeptPlace | null {
-  if (level.rooms === undefined || rooms === undefined) return null
+  if (level.rooms === undefined || rooms === undefined || a.pack !== null) return null
   const pace = speedOf(a.kind)
   if (a.watches !== undefined && tick < a.watches.until) return { at: a.watches.at, pace: Math.min(pace, 5), does: 'guards', toward: level.rooms[a.watches.zone]!.hatches[a.watches.hatch]!.at }
   const pen = keptPenOf(level, a)
   if (pen === null) return null
-  const i = a.pack === null ? 0 : indexInPack(level, a)
-  if (!isUp(rooms, pen)) return { at: layAt(pen.at, i), pace: Math.min(pace, 2.5), does: pen.at.hold === 'feeding' ? 'eats' : 'lies' }
-  const round = onRound(pen.at, i, tick)
-  const W = a.pack === null ? PEN_WAYS.large : PEN_WAYS.pair
+  if (!isUp(rooms, pen)) return { at: layAt(pen.at, 0), pace: Math.min(pace, 2.5), does: 'lies' }
+  const round = onRound(pen.at, 0, tick)
+  const W = PEN_WAYS.large
   // Off its round, it comes back to it quicker than it walks it.
   const back = distance(a.at, round.at) > 3
   return { at: round.at, pace: Math.min(pace, back ? W.pace * 1.6 : W.pace * 1.15), does: round.listens && !back ? 'listens' : 'walks' }
@@ -85,6 +77,13 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
   let actors = b.actors
   let attention = b.attention
   let noises = b.noises
+  let prowl = b.prowl
+  /** What is up and minds nothing goes to where a sound was: a pair by its own mind, a large animal walking. */
+  const look = (mine: readonly Actor[], at: Vec2): void => {
+    const pack = mine[0]!.pack
+    if (pack !== null && prowl !== undefined) prowl = setLooking(level, prowl, pack, at, mine, b.tick, events)
+    else [actors, attention] = comesToLook(level, b, actors, attention, mine, at)
+  }
   const zones = rooms.zones.map((zone, z) => {
     let { stirred, risen } = zone
     level.rooms![z]!.hatches.forEach((h, i) => {
@@ -107,8 +106,9 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
       const loud = acts.filter((x) => near(x.at) < KEEPER_EARS[x.what].metres)
       const shot = shots.find((n) => near(n.at) <= n.cells * level.cellWorldMetres)
       if (up) {
+        // A pair hears for itself (prowl.ts soundsOf).
         const at = loud.find((x) => x.what !== 'lid')?.at
-        if (at !== undefined) [actors, attention] = comesToLook(level, b, actors, attention, mine, at)
+        if (at !== undefined && mine[0]!.pack === null) look(mine, at)
         return
       }
       const step = !moved || !inPen(level, h, you) ? 0 : heard(you.stance === 'sprint' ? KEEPER_EARS.run : you.stance === 'crouch' ? KEEPER_EARS.crouch : KEEPER_EARS.walk, near(you.at)) * TICK_SECONDS
@@ -121,7 +121,7 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
         risen = risen.map((r, k) => (k === i ? b.tick : r))
         stirred = stirred.map((x, k) => (k === i ? 0 : x))
         events.push({ kind: 'wakes', actor: lead.id, at: lead.at })
-        ;[actors, attention] = comesToLook(level, b, actors, attention, mine, shot?.at ?? loud[0]?.at ?? you.at)
+        look(mine, shot?.at ?? loud[0]?.at ?? you.at)
         return
       }
       if (now >= KEEPER_EARS.stirsAt && was < KEEPER_EARS.stirsAt) events.push({ kind: 'stirs', actor: lead.id, at: lead.at, share: now })
@@ -129,21 +129,17 @@ export function stepPens(level: BreachLevel, before: Pick<PlayerState, 'at'>, b:
     })
     return stirred === zone.stirred && risen === zone.risen ? zone : { ...zone, stirred, risen }
   })
-  return { ...b, actors, attention, noises, rooms: { ...rooms, zones } }
+  return { ...b, actors, attention, noises, ...(prowl === undefined ? {} : { prowl }), rooms: { ...rooms, zones } }
 }
 
-/** An animal of a pen, up and minding nothing, goes to where a sound was and looks round it, warning: a pair searches it (R87), a large one walks to it. */
+/** A pen's large animal, up and minding nothing, walks to where a sound was and looks round it. */
 function comesToLook(level: BreachLevel, b: BreachState, actors: readonly Actor[], attention: readonly ActorAttention[], mine: readonly Actor[], at: Vec2): [readonly Actor[], readonly ActorAttention[]] {
-  const ids = new Set(mine.filter((a) => (a.mode === 'feeding' || a.mode === 'home' || a.mode === 'wander') && (attention[a.id]?.state ?? 'ignoring') === 'ignoring' && a.watches === undefined).map((a) => a.id))
-  if (ids.size === 0) return [actors, attention]
-  const next = actors.map((a): Actor => {
+  const ids = new Set(mine.filter((a) => (a.mode === 'home' || a.mode === 'wander') && (attention[a.id]?.state ?? 'ignoring') === 'ignoring' && a.watches === undefined).map((a) => a.id))
+  return [actors.map((a): Actor => {
     if (!ids.has(a.id)) return a
     const { penned: _p, ...rest } = a
-    const timer = RELAY_SEARCH.seconds / 2 + (RELAY_SEARCH.travelSlack * distance(a.at, at)) / speedOf(a.kind)
-    return a.pack === null ? { ...rest, mode: 'home', searchAt: at, timer } : { ...rest, mode: 'search', searchAt: at, timer }
-  })
-  const minds = attention.map((att, id): ActorAttention => (ids.has(actors[id]!.id) && actors[id]!.pack !== null ? { state: 'warning', seconds: 0, by: 'relay', noticed: att.noticed } : att))
-  return [next, minds]
+    return { ...rest, mode: 'home', searchAt: at, timer: RELAY_SEARCH.seconds / 2 + (RELAY_SEARCH.travelSlack * distance(a.at, at)) / speedOf(a.kind) }
+  }), attention]
 }
 
 /** The far corner of a pen from its hatch, where a hurt large animal keeps to. */

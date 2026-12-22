@@ -1,26 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { Seed } from '../../contract/ids.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { RoomLevel } from '../../contract/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM } from '../data/room.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
-import { nightOf } from '../frontback/night.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { atTheDoor } from '../testing/cut.ts'
-import { referencePark } from '../testing/referenceParks.ts'
-import { withWay } from './mapNight.ts'
-import { withRoom } from './room.ts'
+import { oneNight } from '../testing/oneNight.ts'
 import { doorOpen, doorsMoved } from './roomDoors.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
 
-/** Every keeper room of the test parks: the prototype's (`&room=1`) and each zone's (`&rooms=1`). */
+/** Every keeper room of the test parks. */
 const rooms: [string, RoomLevel][] = (['compact', 'exposed', 'sprawling'] as const).flatMap((name) => {
-  const found = referencePark(name)
-  const door = atTheDoor(nightOf(found.park, found.seed as Seed).act)
-  const one = withRoom(withWay(door, 'map')).level.room!
-  return [[`${name} room`, one] as [string, RoomLevel], ...withWay(door, 'map', { rooms: true }).level.rooms!.map((r, z): [string, RoomLevel] => [`${name} zone ${z}`, r])]
+  return oneNight(name).level.rooms!.map((r, z): [string, RoomLevel] => [`${name} zone ${z}`, r])
 })
 
 describe('a keeper room\'s furniture', () => {

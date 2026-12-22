@@ -18,9 +18,11 @@ import { tickOf } from '../ids.ts'
 import { mend } from './hits.ts'
 import { atLever, startRoom } from './room.ts'
 import { doorsMoved } from './roomDoors.ts'
-import { hatchOfPen, inTheRoom, keptPenOf, zoneBelow } from './roomPlace.ts'
+import { hatchOfPen, holderOf, inTheRoom, keptPenOf, zoneBelow } from './roomPlace.ts'
 import { packsInEarshot, socketsDone, socketsOf } from './power.ts'
 import { IGNORING } from './animals/step.ts'
+import { sprung, standGuard, startMinds } from './animals/prowl.ts'
+import { groundAt } from '../ground/world.ts'
 import { indexInPack, spawnActors, startHeadline } from './animals/spawn.ts'
 
 type Zoned = BreachLevel & { readonly rooms: readonly ZoneRoom[] }
@@ -104,8 +106,10 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
   let n: RoomsNight = rest
   let s: BreachState = b
   const acts: NonNullable<RoomsNight['acts']>[number][] = []
-  const go = (player: Partial<PlayerState>): void => {
-    s = { ...s, player: { ...s.player, ...player } }
+  // Put somewhere by the hands' own move, you stand on what is there.
+  const go = ({ feet: _f, fell: _g, ...player }: Partial<PlayerState>): void => {
+    const { feet: _feet, fell: _fell, ...was } = s.player
+    s = { ...s, player: { ...was, ...player } }
   }
   const start = (kind: RoomMove['kind'], x: HatchAt, to: Vec2): void => {
     n = { ...n, move: { kind, zone: x.zone, hatch: x.hatch, since: tick, from: s.player.at, to } }
@@ -131,7 +135,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
         n = { ...n, outs: (n.outs ?? 0) + 1 }
         go({ at: move.to, underground: null, inside: null })
         events.push({ kind: 'hatchUp', hatch: x.hatch, at: x.h.at })
-        s = sprungOn(level, s, x)
+        s = sprungOn(level, s, x, events)
       }
     }
     return { ...s, rooms: n }
@@ -177,7 +181,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
         lid(x, 'ajar')
         start('peek', x, x.h.at)
         events.push({ kind: 'hatchAjar', hatch: x.hatch, at: x.h.at })
-        for (const a of s.actors) if (a.mode !== 'dead' && a.watches?.zone === x.zone && a.watches.hatch === x.hatch && distance(a.at, x.h.at) <= ROOM.windowMetres) events.push({ kind: 'watches', actor: a.id, at: a.at })
+        for (const a of s.actors) if (a.mode !== 'dead' && waitsAt(s, a, x) && distance(a.at, x.h.at) <= ROOM.windowMetres) events.push({ kind: 'watches', actor: a.id, at: a.at })
       }
     } else if (wheel < ROOM.wheelSeconds) {
       const quiet = asked.crouch
@@ -237,6 +241,12 @@ const upTo = (full: number, now: number, pace = 1): number => (now + TICK_SECOND
 
 // ---------------------------------------------------------------- the watched exit (09 rule 7)
 
+/** Whether an animal waits at a hatch: a prowling pair guards it, any other has it to watch. */
+const waitsAt = (b: Pick<BreachState, 'prowl'>, a: Actor, x: Pick<HatchAt, 'zone' | 'hatch'>): boolean => {
+  const g = b.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches
+  return g?.zone === x.zone && g.hatch === x.hatch
+}
+
 /** An animal left waiting: nothing else it was doing about you goes on. */
 function waits(a: Actor, watches: NonNullable<Actor['watches']>): Actor {
   const { toldAt: _t, toldSeen: _s, heldSince: _h, waits: _w, shown: _v, sensedAt: _p, searchAt: _a, sent: _n, struck: _k, standoff: _o, planted: _l, ...rest } = a
@@ -253,7 +263,19 @@ function waitingPlace(h: ZoneHatch, inside: boolean, k: number): Vec2 {
 }
 
 /** Set waiting at a hatch: its own pack with it. */
-function setWaiting(level: Zoned, s: BreachState, x: HatchAt, who: readonly Actor[], until: Tick): BreachState {
+function setWaiting(level: Zoned, given: BreachState, x: HatchAt, all: readonly Actor[], until: Tick): BreachState {
+  let s = given
+  let who = all
+  // A prowling pair goes by its own mind (R232).
+  let { prowl } = s
+  for (const pack of new Set(who.flatMap((a) => (a.pack !== null && prowl?.some((m) => m.pack === a.pack) === true ? [a.pack] : [])))) {
+    const own = holderOf(level, pack)
+    const inside = x.h.fence === 'broken' || own === x.h
+    const lies = [0, 1].map((i) => waitingPlace(x.h, inside, i)).map((p) => ({ ...p, y: groundAt(level, p) }))
+    prowl = standGuard(prowl!, pack, { zone: x.zone, hatch: x.hatch, at: lies, until }, s.tick)
+  }
+  if (prowl !== undefined) s = { ...s, prowl }
+  who = who.filter((a) => a.pack === null || prowl?.some((m) => m.pack === a.pack) !== true)
   const ids = new Set(who.map((a) => a.id))
   const attention: ActorAttention[] = s.attention.map((a, id) => (ids.has(s.actors[id]!.id) ? IGNORING : a))
   let k = 0
@@ -270,6 +292,8 @@ function setWaiting(level: Zoned, s: BreachState, x: HatchAt, who: readonly Acto
 function sawYouGo(level: Zoned, s: BreachState, x: HatchAt, events: GameEvent[]): BreachState {
   const saw = (a: Actor): boolean => {
     if (a.mode === 'dead' || a.mode === 'stunned' || a.busy !== undefined) return false
+    const mind = s.prowl?.find((m) => m.pack === a.pack)
+    if (mind !== undefined) return mind.knows === 'coming' || (mind.knows === 'curious' && mind.hadYou !== undefined) || (mind.knows === 'searching' && mind.sensed !== undefined && distance(mind.sensed, x.h.at) <= HATCH_WATCH.searchMetres)
     const att = s.attention[a.id] ?? IGNORING
     return att.state !== 'ignoring' || att.noticed > HUNTER_SIGHT.warnSeconds / 2 || (a.mode === 'search' && a.searchAt !== undefined && distance(a.searchAt, x.h.at) <= HATCH_WATCH.searchMetres)
   }
@@ -281,7 +305,13 @@ function sawYouGo(level: Zoned, s: BreachState, x: HatchAt, events: GameEvent[])
 }
 
 /** You came up beside one that waited there: it is awake to you at once, and gives its warning (R81) and no more. */
-function sprungOn(level: Zoned, s: BreachState, x: HatchAt): BreachState {
+function sprungOn(level: Zoned, given: BreachState, x: HatchAt, events: GameEvent[]): BreachState {
+  let s = given
+  for (const m of given.prowl ?? []) {
+    const pair = given.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
+    if (m.knows !== 'guarding' || m.guards?.zone !== x.zone || m.guards.hatch !== x.hatch || !pair.some((a) => distance(a.at, x.h.at) <= HUNTER_SIGHT.darkMetres / 2)) continue
+    s = { ...s, prowl: sprung(level, s.prowl!, m.pack, s.player.at, pair, s.tick, events) }
+  }
   const there = new Set(s.actors.filter((a) => a.mode !== 'dead' && a.watches?.zone === x.zone && a.watches.hatch === x.hatch && distance(a.at, x.h.at) <= HUNTER_SIGHT.darkMetres / 2).map((a) => a.id))
   if (there.size === 0) return s
   const noticed = (HUNTER_SIGHT.warnSeconds + HUNTER_SIGHT.hostileSeconds) / 2
@@ -342,7 +372,7 @@ function calledUp(level: Zoned, s: BreachState, z: number): BreachState {
   let out = s
   level.rooms[z]!.hatches.forEach((h, hatch) => {
     if (h.keeps === undefined) return
-    const own = out.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && keptPenOf(level, a)?.at === h && (a.watches === undefined || a.watches.until < until))
+    const own = out.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && a.mode !== 'rest' && a.busy === undefined && keptPenOf(level, a)?.at === h && ((s.prowl?.find((m) => m.pack === a.pack)?.guards ?? a.watches)?.until ?? 0) < until)
     if (own.length > 0) out = setWaiting(level, out, { zone: z, hatch, h }, own, until)
   })
   if (zone.risen.every((r, i) => r !== null || level.rooms[z]!.hatches[i]!.keeps === undefined)) return out
@@ -377,6 +407,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     racksTaken: was.racksTaken, racksLeft: was.racksLeft,
     tick: b.tick,
     player: { ...was.player, at: room.room.at, inside: null },
+    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick)! }),
     actors,
     attention: actors.map(() => IGNORING),
     headline: startHeadline(level),

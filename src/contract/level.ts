@@ -13,7 +13,7 @@ import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
-import type { RoomLevel, ZoneRoom } from './room.ts'
+import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
@@ -308,12 +308,12 @@ export interface BreachLevel {
   }
   /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
   readonly way?: WayLevel
-  /** lane/room, 2026-12-20 (src/contract/room.ts): prototype 1's zone, room and hatches, laid by `withRoom` only. Absent: no room. */
-  readonly room?: RoomLevel
-  /** R231 (src/contract/prowl.ts): the pairs' rounds, laid by `withProwl` only. Absent: no pair prowls. */
+  /** R231 (src/contract/prowl.ts): the pairs' rounds, laid by the one night only. Absent: no pair prowls. */
   readonly prowl?: ProwlLevel
-  /** home/rooms, 2026-12-22 (src/contract/room.ts, R234 to R236): every zone of the park with its keeper room, laid by `withWay`'s `rooms` only (`&rooms=1`). Absent: the night has none. */
+  /** home/rooms, 2026-12-22 (src/contract/room.ts, R234 to R236): every zone of the park with its keeper room, laid by the one night only. Absent: the night has none. */
   readonly rooms?: readonly ZoneRoom[]
+  /** The one night (`&night=one`, src/core/breach/oneNight.ts): what stands on it says its heights (Collider.band), and sight, light, shots and walks go by them (src/core/ground). Absent: all is asked on the ground plan. */
+  readonly heights?: true
   /** The land (src/contract/land.ts): the ground with height, laid by the one night only (`&night=one`). Absent: the ground is flat. */
   readonly land?: LandLevel
   /** The houses (src/contract/houses.ts): an area's ready-built heart, laid by hand on compact by the one night only. Absent: none. */

@@ -9,7 +9,7 @@ import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
-import type { RoomEvent, RoomNight, RoomsEvent, RoomsNight } from './room.ts'
+import type { RoomEvent, RoomsEvent, RoomsNight } from './room.ts'
 import type { MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
 
 /** One tick of first-person input, in the breach. */
@@ -88,6 +88,10 @@ export interface PlayerState {
   readonly stoppedMetres?: number
   /** R233 (`&prowl=1`): how far down you are, 0 standing to 1 crouched: your eye sinks with it (shot.ts eyeHeightOf). Absent: 0. */
   readonly stoop?: number
+  /** How high your feet stand, world metres (src/core/ground, 0 the guests' ground), on a night with heights. Absent: on the ground where you are. */
+  readonly feet?: number
+  /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
+  readonly fell?: number
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -114,6 +118,8 @@ export interface Actor {
   readonly id: ActorId
   readonly kind: SpeciesId | PackSpecies
   readonly at: Vec2
+  /** How high its feet stand, world metres, as yours (PlayerState.feet). Absent: on the ground where it is. */
+  readonly feet?: number
   readonly facing: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
@@ -408,6 +414,8 @@ export interface Hit {
    * fatal hit.
    */
   readonly fell?: { readonly at: Vec2; readonly yaw: number }
+  /** How high it happened (your feet), on a night with heights. Absent: on the ground. */
+  readonly feet?: number
   /**
    * Asked by actors (2026-12-18 05:28Z): what struck, the landing's `by`, written by `resolveHits` on
    * every hit (member's or yours, died or not). Optional only because saves from before it lack it.
@@ -622,8 +630,6 @@ export interface BreachState extends BreachSnapshot {
   readonly way?: Way
   /** lane/way (src/contract/way.ts): the map's night's own state, present exactly when `way` is 'map'. */
   readonly mapNight?: MapNight
-  /** lane/room, 2026-12-20 (src/contract/room.ts): the room's own state, present exactly when `BreachLevel.room` is. */
-  readonly room?: RoomNight
   /** home/rooms, 2026-12-22 (src/contract/room.ts): the zones' rooms, present exactly when `BreachLevel.rooms` is. */
   readonly rooms?: RoomsNight
   /**
@@ -631,7 +637,7 @@ export interface BreachState extends BreachSnapshot {
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
    * is sent, where you stood as they began: where it will be sent. Absent while `QUIET_SENDS` is off for the night.
    */
-  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2 }
+  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick } }
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
 }

@@ -10,6 +10,7 @@ import type { BreachLevel, LevelAnimal, LevelPack, LevelRelay } from '../../cont
 import type { PackSpecies, PenState } from '../../contract/park.ts'
 import type { PenHold, PenKept, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import type { WayLevel } from '../../contract/way.ts'
+import type { HeartGate } from '../../contract/houses.ts'
 import { KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
@@ -109,6 +110,7 @@ interface PenChoice {
   /** A pack of the park's grounds that may come in, the nearest first. */
   readonly near: readonly LevelPack[]
   readonly big: boolean
+  readonly given?: PenHold
 }
 
 const isHunter = (s: string): boolean => s === 'velociraptor' || s === 'dilophosaurus'
@@ -118,6 +120,8 @@ const open = (h: PenHold): boolean => h === 'out' || h === 'kept'
 /** The nights a pen can have, given its animal and what today's night did to it. */
 function nightsOf(p: PenChoice): readonly PenHold[] {
   const { animal } = p
+  // Laid by hand, its night came with the place.
+  if (p.given !== undefined) return [p.given]
   const role = SPECIES[animal.species].breach.role.kind
   if (p.big) return ['out']
   // 07's den: its own animal lies dead in it, the pair that broke in feeding over it, or gone from it.
@@ -178,7 +182,8 @@ function walkable(nav: NavGrid, door: number, p: Vec2): boolean {
 }
 
 /** A pen's keeper's gate and the hatch inside it: the place along its fence nearest the room whose outside the night's door is walked to from, clear of the big gate and of anything solid. */
-function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, big: { readonly at: Vec2; readonly out: Vec2 }, room: Bounds): { readonly hatch: Vec2; readonly gate: ZoneHatch['gate'] } {
+function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds, said: HeartGate | undefined, big: { readonly at: Vec2; readonly out: Vec2 }, room: Bounds): { readonly hatch: Vec2; readonly gate: ZoneHatch['gate'] } {
+  if (said !== undefined) return { hatch: said.hatch, gate: { at: said.gate, facing: yawTo(said.gate, add(said.gate, said.out)), inside: add(said.gate, scale(said.out, -KEEPER_GATE.stepMetres)), outside: add(said.gate, scale(said.out, KEEPER_GATE.stepMetres)) } }
   const m = level.cellWorldMetres
   const toward = middleOf(room)
   // A ladder comes down outside the room's walls, at the end of a tunnel.
@@ -366,6 +371,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       own: given.packs.filter((p) => (p.cause.kind === 'fence' || p.cause.kind === 'stun') && p.cause.pen === animal.pen).sort(near),
       near: taken.size >= mayTake ? [] : grounds.filter((p) => !taken.has(p.id)).sort(near),
       big: given.bigOne?.pen === animal.pen,
+      ...(given.houses?.gates[animal.pen] === undefined ? {} : { given: given.houses.gates[animal.pen]!.hold }),
     }
   }
 
@@ -392,7 +398,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
       const sq = squares[i]!
       const { animal } = c
       const role = SPECIES[animal.species].breach.role.kind
-      const { hatch, gate } = gateAndHatch(bare, nav, door, sq, mainGate(gateInside(park, c.pen), m), roomBox)
+      const { hatch, gate } = gateAndHatch(bare, nav, door, sq, given.houses?.gates[c.pen.id], mainGate(gateInside(park, c.pen), m), roomBox)
       const broken = hold === 'out' && (c.big || (role === 'large' && animal.state === 'loose'))
       // The pair that keeps it, or eats in it; a hunter held today as one exhibit is a pair as every pen of its kind is.
       let pack: LevelPack | undefined

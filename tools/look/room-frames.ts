@@ -12,8 +12,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BreachAct } from '../../src/contract/game.ts'
 import type { Seed, Tick } from '../../src/contract/ids.ts'
-import { withWay } from '../../src/core/breach/mapNight.ts'
-import { withRoom } from '../../src/core/breach/room.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
 import { ALL_CLEAR, ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
@@ -35,13 +34,13 @@ const along = (at: V, yaw: number, d: number, side = 0): V => ({ x: at.x - Math.
 
 const found = referencePark((flag('--park') ?? 'compact') as never)
 const signalled = (flag('--signalled') ?? '').split(',').filter(Boolean).map(Number)
-const zone = flag('--zone') === null ? null : Number(flag('--zone'))
+const zone = Number(flag('--zone') ?? 0)
 const door = atTheDoor(nightOf(found.park, found.seed as Seed).act)
-const played = fromCheckpoint(zone === null ? withRoom(withWay(door, 'map')) : withWay(door, 'map', { rooms: true }))
+const played = fromCheckpoint(withOneNight(door))
 const night: BreachAct = { ...played.act, breach: { ...played.act.breach, actors: played.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
-const room = zone === null ? night.level.room! : night.level.rooms![zone]!
-const own = zone === null ? night.breach.room! : night.breach.rooms!.zones[zone]!
-const full = zone === null ? ROOM.leverSeconds : ALL_CLEAR.seconds
+const room = night.level.rooms![zone]!
+const own = night.breach.rooms!.zones[zone]!
+const full = ALL_CLEAR.seconds
 
 interface Stand { readonly at: V; readonly look: V; readonly pitch?: number; readonly below?: number; readonly wheel?: number; readonly ajar?: boolean; readonly lever?: number; readonly done?: boolean; readonly watch?: boolean }
 const ago = (seconds: number): Tick => (night.breach.tick - Math.round(seconds * TICK_HZ)) as Tick
@@ -60,11 +59,11 @@ function stood(hatch: number, s: Stand): BreachAct {
   const at = along(h.at, h.facing, 1.2)
   let put = false
   const actors = !s.watch ? b.actors : b.actors.map((a) => (put || a.kind !== 'velociraptor' ? a : ((put = true), { ...a, mode: 'rest' as const, at })))
-  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, ...(zone === null ? { room: r } : { rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, ...r } : signalled.includes(i) ? { ...x, thrownAt: ago(60) } : x)) } }), map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
+  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, ...r } : signalled.includes(i) ? { ...x, thrownAt: ago(60) } : x)) }, map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
 }
 
 const shots: [string, BreachAct][] = []
-const outHatch = Math.max(0, room.hatches.findIndex((h) => (zone === null ? h.hold === 'out' : h.bend !== undefined)))
+const outHatch = Math.max(0, room.hatches.findIndex((h) => h.bend !== undefined))
 room.hatches.forEach((h, i) => {
   const tag = i === outHatch ? 'a' : `p${i}`
   const front = (d: number, side = 0): V => along(h.at, h.facing, d, side)
@@ -119,7 +118,7 @@ const wanted = shots.filter(([name]) => only === null || only.some((w) => name.i
 const served = join(root, 'dist', 'look-states')
 const write = async (): Promise<void> => {
   await mkdir(served, { recursive: true })
-  for (const [name, state] of wanted) await writeFile(join(served, `${zone === null ? 'room' : `zone${zone}`}-${name}.json`), JSON.stringify(state))
+  for (const [name, state] of wanted) await writeFile(join(served, `zone${zone}-${name}.json`), JSON.stringify(state))
 }
 if (args.includes('--states')) {
   await write()
@@ -136,7 +135,7 @@ if (args.includes('--states')) {
     for (const [i, [name]] of wanted.entries()) {
       // The browser keeps the last few pages' scenes: let them go before they fill the machine.
       if (i % 6 === 5) await page.goto('about:blank').then(() => page.waitForTimeout(1500))
-      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${zone === null ? 'room' : `zone${zone}`}-${name}.json`))
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/zone${zone}-${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.evaluate(() => window.__dino!.step(0.1))
       await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })

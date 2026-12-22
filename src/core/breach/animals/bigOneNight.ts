@@ -30,7 +30,7 @@ import { startHeadline } from './spawn.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
 export const huntsTheNight = (level: BreachLevel): level is BreachLevel & { readonly way: WayLevel } =>
-  N.on && level.way !== undefined && level.room === undefined && level.bigOne !== undefined
+  N.on && level.way !== undefined && level.bigOne !== undefined
 
 /** The big one is something near you: striking, or on its feet within `BIG_ONE_NIGHT.nearMetres`; on today's night whenever it is called. */
 export const bigOneNear = (b: Pick<BreachState, 'headline' | 'player'>): boolean =>

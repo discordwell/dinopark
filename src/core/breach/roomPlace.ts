@@ -1,7 +1,7 @@
 /**
- * Unit `breach-core`, lane/room, 2026-12-20: where things are under the room (src/contract/room.ts): a held pen's pair on
- * its round (09 rule 3), and the ground below, the room and its tunnels. Apart from room.ts so the animals' spawn and the
- * player's walk read it without the room's rules.
+ * Unit `breach-core`: where things are under and round the zones' rooms (src/contract/room.ts): which pen a pair or a large animal
+ * keeps and where it is in it (09 rule 3), and the ground below, the rooms and their tunnels. Apart from rooms.ts so the animals'
+ * spawn and the player's walk read it without the rooms' rules.
  */
 import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { PlayerState } from '../../contract/breach.ts'
@@ -12,12 +12,12 @@ import { HOLDER, PEN_WAYS, ROOM } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
+import { groundAt } from '../ground/world.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of a zone `pack` holds, if it holds one. */
-export function holderOf(level: Pick<BreachLevel, 'room' | 'rooms'>, pack: PackId | null): RoomHatch | undefined {
-  if (pack === null) return undefined
-  if (level.rooms === undefined) return level.room?.hatches.find((h) => h.holder?.pack === pack)
+export function holderOf(level: Pick<BreachLevel, 'rooms'>, pack: PackId | null): RoomHatch | undefined {
+  if (pack === null || level.rooms === undefined) return undefined
   for (const r of level.rooms) for (const h of r.hatches) if (h.holder?.pack === pack) return h
   return undefined
 }
@@ -45,10 +45,6 @@ export const zoneBelow = (level: Pick<BreachLevel, 'rooms'>, player: Pick<Player
   return at === null ? undefined : level.rooms![at.zone]
 }
 
-/** The room you are below the ground of: the zone's, or the prototype's one. */
-export const roomBelow = (level: Pick<BreachLevel, 'room' | 'rooms'>, player: Pick<PlayerState, 'underground'>): RoomLevel | undefined =>
-  player.underground === null ? undefined : level.rooms === undefined ? level.room : zoneBelow(level, player)
-
 /** Whether a sleeping or feeding pen's animals are up (or it was held from the start). */
 export const isUp = (rooms: RoomsNight | undefined, at: { readonly zone: number; readonly hatch: number }): boolean => rooms?.zones[at.zone]?.risen[at.hatch] != null
 
@@ -69,24 +65,19 @@ export function alongRing(ring: readonly Vec2[], s: number): Vec2 {
   return ring[0]!
 }
 
-/**
- * 09 rule 3: where the i-th of a held pen's pair is at `tick` on its round, the ring walked once every `roundSeconds`,
- * the second HOLDER.gapMetres behind the first. Null for any other pack.
- */
-export function holderSpot(level: Pick<BreachLevel, 'room' | 'rooms'>, pack: PackId, i: number, tick: number): Vec2 | null {
+/** 09 rule 3: where the i-th of a pen's pair spends the night: on its round at `tick`, or lying or eating. Null for any other pack. */
+export function holderSpot(level: Pick<BreachLevel, 'rooms'>, pack: PackId, i: number, tick: number): Vec2 | null {
   const h = holderOf(level, pack)?.holder
   if (h === undefined) return null
-  const kept = level.rooms === undefined ? null : keptPenOf(level, { pack, pen: null })
-  if (kept !== null) return kept.at.hold === 'held' ? onRound(kept.at, i, tick).at : layAt(kept.at, i)
-  const speed = ringLength(h.ring) / h.roundSeconds
-  return alongRing(h.ring, tick * TICK_SECONDS * speed - i * HOLDER.gapMetres)
+  const kept = keptPenOf(level, { pack, pen: null })
+  return kept === null ? null : kept.at.hold === 'held' ? onRound(kept.at, i, tick).at : layAt(kept.at, i)
 }
 
 /**
  * 09 rule 3, a hunter's sight (HUNTER_SIGHT.tetherMetres): a held pen's ground is its round, so the place a warned holder
  * holds to is the point of its round nearest you, not its pen's corner cell. Null for any other pack.
  */
-export function holderHome(level: Pick<BreachLevel, 'room' | 'rooms'>, pack: PackId, player: Vec2): Vec2 | null {
+export function holderHome(level: Pick<BreachLevel, 'rooms'>, pack: PackId, player: Vec2): Vec2 | null {
   const ring = holderOf(level, pack)?.holder?.ring
   if (ring === undefined) return null
   const near = ring.map((a, i) => nearestOnSegment(player, a, ring[(i + 1) % ring.length]!))
@@ -121,6 +112,14 @@ export function layAt(h: ZoneHatch, i: number): Vec2 {
 }
 
 // ---------------------------------------------------------------- below ground
+
+const deeper = new WeakMap<RoomLevel, number>()
+/** How much lower than ROOM.floorDepthMetres a zone's room and tunnels lie: as far as its lowest pen is sunk. */
+export function depthUnder(level: BreachLevel, room: RoomLevel): number {
+  let d = deeper.get(room)
+  if (d === undefined) deeper.set(room, (d = Math.max(0, ...room.hatches.map((h) => -groundAt(level, h.at)))))
+  return d
+}
 
 /** The point of the segment a-b nearest `p`. */
 function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {

@@ -1,10 +1,10 @@
 /**
- * Round eleven, the built world: how a house's walls, floors, stairs, rails and roofs are cut (src/contract/levels.ts). The
+ * Round eleven, the built world: how a house's walls, floors, stairs, rails and roofs are cut (src/contract/houses.ts). The
  * parts are the rules' own, so every solid here stands where the rules have it; what sticks out of a face (a sill, a
  * cornice, a frame) is under a hand's width. Heights that a player reads by: the gold band of a wall is at the height of
  * low cover (H.cover), so what a crouching person fits behind is told by it on every wall, counter and parapet.
  */
-import type { Opening, Part, WallSkin } from '../../../../contract/levels.ts'
+import type { Opening, Part, WallSkin } from '../../../../contract/houses.ts'
 import { wallPieces } from '../../../../level/built.ts'
 import { gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
 

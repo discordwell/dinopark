@@ -1,17 +1,15 @@
-// R231 to R233 (docs/design/round-11/prowl.md): what the map's night's hunters do to a player, by how he plays.
+// The one night (`&night=one`; docs/design/round-13/night-rules.md): what it does to a player, by how he plays.
 //
 // Nights played natively (nightPlay.ts, the page's own session) by a scripted player: `sneak` (src/core/scripted/sneakBot.ts:
 // looks, waits, crosses), `runner` (the first-timer, running whenever he can), or any of batch.ts's (firstTimer, skilled..).
-// With `--prowl=0` the same night without the switch, so the two are read side by side.
 //
 // A meeting is a pair of hunters and you within MEET.near metres of each other with nothing walling you apart, or within
 // MEET.close however you stand; it ends when it has been farther than MEET.far for MEET.over seconds, or the pair is dead. Each ends:
 //   unnoticed: it never lifted its head for you; looked: it noticed something, looked and let it go;
 //   lost: it searched for you or came at you, and lost you, with no blow and no shot; fought: you shot at it;
 //   hurt: one of it landed a blow on you or a man.
-// Today's rules read the same way: ignoring you throughout; warned of you; hostile or searching; shot; blow.
 //
-//   node tools/play/prowl.ts --policy=sneak [--prowl=1] [--places=compact,sprawling,exposed,built] [--seeds=1-10]
+//   node tools/play/one-night.ts --policy=sneak [--places=compact,sprawling,exposed,built] [--seeds=1-10]
 //        [--minutes=40] [--jobs=6] [--json] [--trace]
 //   --trace (with --one): a line for each change of what a pair within 60 m knows, and each shot, blow and lever
 import { spawn } from 'node:child_process'
@@ -20,15 +18,14 @@ import type { Actor, BreachState } from '../../src/contract/breach.ts'
 import type { BreachAct, GameEvent, GameState } from '../../src/contract/game.ts'
 import type { PackId } from '../../src/contract/ids.ts'
 import { IDLE_INPUT } from '../../src/contract/breach.ts'
-import { withWay } from '../../src/core/breach/mapNight.ts'
-import { withProwl } from '../../src/core/breach/prowlNight.ts'
-import { seenShare } from '../../src/core/breach/hiding.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { eyeOf, seenShare, topOfYou } from '../../src/core/ground/sight.ts'
 import { huntsBySight } from '../../src/core/breach/sight.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
 import { FRESH_MIND, nextBreachStep } from '../../src/core/scripted/breachBot.ts'
-import { inLampLight } from '../../src/core/breach/wayLamps.ts'
+import { inTheLight } from '../../src/core/breach/wayLamps.ts'
 import { yawOf } from '../../src/core/breach/animals/prowlRounds.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
@@ -41,11 +38,10 @@ export const MEET = { near: 28, close: 14, far: 40, over: 4 } as const
 export type MeetingEnd = 'unnoticed' | 'looked' | 'lost' | 'fought' | 'hurt'
 const ENDS: readonly MeetingEnd[] = ['unnoticed', 'looked', 'lost', 'fought', 'hurt']
 
-export interface ProwlRow {
+export interface NightRow {
   readonly place: string
   readonly seed: number
   readonly policy: string
-  readonly prowl: boolean
   readonly minutes: number
   readonly ended: string | null
   readonly meetings: Readonly<Record<MeetingEnd, number>>
@@ -91,16 +87,15 @@ function runner(): NightPolicy {
   }
 }
 
-export function prowlStart(place: string, seed: number | undefined, prowl: boolean): { readonly act: BreachAct; readonly seed: number } | null {
-  if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', ...(prowl ? { prowl: true as const } : {}) })
+function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
+  if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', night: 'one' })
   const park = seed === undefined ? null : builtWayPark(seed)
   if (park === null || seed === undefined) return null
-  const act = withWay(atTheDoor(park.today), 'map')
-  return { act: prowl ? withProwl(act) : act, seed }
+  return { act: withOneNight(atTheDoor(park.today)), seed }
 }
 
-export function prowlNight(policy: NightPolicy, place: string, seedArg: number | undefined, prowl: boolean, minutes: number): ProwlRow | null {
-  const door = prowlStart(place, seedArg, prowl)
+export function playedNight(policy: NightPolicy, place: string, seedArg: number | undefined, minutes: number): NightRow | null {
+  const door = startOf(place, seedArg)
   if (door === null) return null
   const meetings: Record<MeetingEnd, number> = { unnoticed: 0, looked: 0, lost: 0, fought: 0, hurt: 0 }
   const open = new Map<PackId, { worst: number; farSince: number | null }>()
@@ -132,7 +127,7 @@ export function prowlNight(policy: NightPolicy, place: string, seedArg: number |
       const met = open.get(pack)
       if (met === undefined) {
         if (!out || d > MEET.near) continue
-        if (d <= MEET.close || pair.some((a) => seenShare(level, a.at, 1.4, p.at, 1.7, 0.3) > 0)) open.set(pack, { worst: 0, farSince: null })
+        if (d <= MEET.close || pair.some((a) => seenShare(level, eyeOf(level, a), topOfYou(level, p), 0.3) > 0)) open.set(pack, { worst: 0, farSince: null })
         continue
       }
       if (d <= MEET.near) any = true
@@ -177,7 +172,7 @@ export function prowlNight(policy: NightPolicy, place: string, seedArg: number |
     if (state.act !== 'breach') return
     const { breach: b, level, park } = state
     const at = `${(tick / TICK_HZ).toFixed(1)} s`
-    const you = `you ${b.player.stance}${inLampLight(level, park, b.relaysOn, b.player.at, 12) ? ' lit' : ''} at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)}`
+    const you = `you ${b.player.stance}${inTheLight(level, park, b.relaysOn, topOfYou(level, b.player)) ? ' lit' : ''} at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)}`
     for (const m of b.prowl ?? []) {
       const was = minds?.find((x) => x.pack === m.pack)
       const near = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]
@@ -195,12 +190,12 @@ export function prowlNight(policy: NightPolicy, place: string, seedArg: number |
   for (const m of open.values()) meetings[ENDS[m.worst]!]++
   const r2 = (n: number): number => Math.round(n * 100) / 100
   return {
-    place, seed: door.seed, policy: policy.name, prowl, minutes: r2(s.minutes), ended: s.ended, meetings, hurts: s.hurts.length, menLost: s.menLost.length, nightsLost: s.deaths, shots, unwarned,
+    place, seed: door.seed, policy: policy.name, minutes: r2(s.minutes), ended: s.ended, meetings, hurts: s.hurts.length, menLost: s.menLost.length, nightsLost: s.deaths, shots, unwarned,
     nearMinutes: r2(near / TICK_HZ / 60), lowShare: r2(low / Math.max(1, near)), crouchShare: r2(crouched / Math.max(1, near)), barkToBlow,
   }
 }
 
-export function prowlTable(rows: readonly ProwlRow[]): string {
+export function nightTable(rows: readonly NightRow[]): string {
   const out = [`place | nights | out | minutes (median) | meetings a night | ${ENDS.join(' | ')} | hurts | men | nights lost | shots | no warning | min near, low, crouched | bark to blow (median s)`]
   const mean = (xs: readonly number[]): string => (xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length)).toFixed(2)
   const median = (xs: readonly number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? NaN
@@ -223,33 +218,32 @@ const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefi
   return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)
 })
 
-if (process.argv[1]?.endsWith('/prowl.ts')) {
+if (process.argv[1]?.endsWith('/one-night.ts')) {
   const flags = new Map(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=') as [string, string | undefined]))
   const policy = flags.get('policy') ?? 'sneak'
-  const prowl = flags.get('prowl') !== '0'
   const minutes = Number(flags.get('minutes') ?? 40)
   const places = (flags.get('places') ?? 'compact,sprawling,exposed').split(',')
   const nights = places.flatMap((place) => seedsOf(flags.get('seeds') ?? '1-10').map((seed) => ({ place, seed })))
   if (flags.has('one')) {
-    for (const n of nights) process.stdout.write(JSON.stringify(prowlNight(await policyOf(policy), n.place, n.seed, prowl, minutes)) + '\n')
+    for (const n of nights) process.stdout.write(JSON.stringify(playedNight(await policyOf(policy), n.place, n.seed, minutes)) + '\n')
   } else {
     const jobs = Number(flags.get('jobs') ?? Math.max(1, availableParallelism() - 1))
-    const rows: (ProwlRow | null)[] = []
+    const rows: (NightRow | null)[] = []
     let next = 0
     await Promise.all(Array.from({ length: Math.min(jobs, nights.length) }, async () => {
       while (next < nights.length) {
         const k = next++
         const n = nights[k]!
-        rows[k] = await new Promise<ProwlRow | null>((done) => {
-          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--prowl=${prowl ? 1 : 0}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`], { stdio: ['ignore', 'pipe', 'inherit'] })
+        rows[k] = await new Promise<NightRow | null>((done) => {
+          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
-          child.on('close', () => done(text.trim() === '' ? null : (JSON.parse(text) as ProwlRow | null)))
+          child.on('close', () => done(text.trim() === '' ? null : (JSON.parse(text) as NightRow | null)))
         })
       }
     }))
-    const good = rows.filter((r): r is ProwlRow => r !== null && r !== undefined)
+    const good = rows.filter((r): r is NightRow => r !== null && r !== undefined)
     if (flags.has('json')) for (const r of good) process.stdout.write(JSON.stringify(r) + '\n')
-    process.stdout.write(`${policy}, prowl ${prowl ? 1 : 0}\n${prowlTable(good)}\n`)
+    process.stdout.write(`${policy}\n${nightTable(good)}\n`)
   }
 }

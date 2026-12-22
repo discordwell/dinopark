@@ -16,10 +16,13 @@ export interface Collider {
   readonly blocksMove: boolean
   readonly blocksSight: boolean
   /**
-   * Round eleven's built world (src/contract/levels.ts): how high it stands, metres above the ground, from its underside
-   * (`from`) to its top (`to`). Absent: from the ground up without end, as everything did before.
+   * How high it stands, world metres (0: the guests' ground), from its underside (`from`) to its top (`to`): what is lower
+   * is stepped over or seen over, what is higher walked under. Absent: from the ground up without end. Read on a night whose
+   * things have heights (`BreachLevel.heights`, src/core/ground).
    */
   readonly band?: { readonly from: number; readonly to: number }
+  /** It blocks sight only from farther off than this, metres: leaves one creeps into, seen through from close by. */
+  readonly soft?: number
 }
 
 export function shapeBounds(shape: Shape): Bounds {

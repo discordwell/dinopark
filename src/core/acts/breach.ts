@@ -14,7 +14,7 @@ import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
-import { prowls, soundsOf, stooped } from '../breach/animals/prowl.ts'
+import { droppedMetres, prowls, soundsOf, stooped } from '../breach/animals/prowl.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -23,17 +23,19 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
-import { roomHolds, stepRoom } from '../breach/room.ts'
 import { roomsHold, roomsInput, stepRooms, windAllClear } from '../breach/rooms.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave } from '../breach/gateLeave.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
-import { inLampLight } from '../breach/wayLamps.ts'
+import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
-import { eyeHeightOf, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
+import { feetOf } from '../ground/world.ts'
+import { HEIGHTS } from '../data/ground.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
@@ -82,7 +84,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const before = b.player
   const moved = movePlayer(level, before, input, TICK_SECONDS)
   // Round eleven (BODY): you stop at a living animal's body.
-  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors) : moved.player.at
+  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: insideOf(level, stopped) }
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
@@ -104,13 +106,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), ...(level.prowl === undefined ? {} : stooped(before, player.stance)), cooldown: Math.max(0, before.cooldown - 1) }
-  // lane/room (src/contract/room.ts): the keeper's gates, the hatches, the room and its lever (absent without the room).
-  if (b.room !== undefined) {
-    const roomed = stepRoom(level, act.breach, { ...b, player }, input, events)
-    b = roomed
-    player = roomed.player
-  }
-  // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (absent without `&rooms=1`).
+  // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
     b = stepRooms(level, act.breach, { ...b, player }, asked, events)
     player = b.player
@@ -125,7 +121,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
   // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
   // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
-  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomHolds(level, { ...b, player }, input.use) || roomsHold(level, { ...b, player }, input.use)
+  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomsHold(level, { ...b, player }, input.use)
   // lane/way (08 section 2.2): under the map's night, with the map up the gun is lowered and does not fire; a click shows the points of interest.
   const lowered = b.mapNight !== undefined && mapUpNow(b, input)
   const clicked = lowered && input.fire
@@ -170,6 +166,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(level, player, shotFrom, blast)
+  // A drop off an edge is heard as you land, as a run's footfall is.
+  if (droppedMetres(before, player) >= HEIGHTS.fall.loud) {
+    noises.push({ kind: 'sprint', at: player.at, cells: TRUCE.noise.sprint.cells })
+    events.push({ kind: 'footstep', stance: 'sprint' })
+  }
   b = { ...b, noises }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
   if (b.rooms !== undefined) b = stepPens(level, act.breach.player, b, events)
@@ -214,8 +215,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     lit,
     // R232: a prowling pair hears what you did this tick.
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: soundsOf(level, player, events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }) }),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) } : {}),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }) }),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inTheLight(level, act.park, b.relaysOn, topOfYou(level, player))) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
@@ -481,7 +482,11 @@ function fireRay(
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
-  const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
+  // On a night with heights it flies over the ground as it lies, to what stands at the height it passes (src/core/ground/sight.ts).
+  const wall = level.heights !== undefined
+    ? lineReach(level, yourEye(level, player), dir, exact.tan(player.pitch), range)
+    : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
+  const lift = (a: Pick<Actor, 'at' | 'feet'>): number => (level.heights === undefined ? 0 : feetOf(level, a) - feetOf(level, player))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
   // scene's; a round passes it, where it stands and where it stood, as it passes the dead.
@@ -491,7 +496,7 @@ function fireRay(
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
       if (was === undefined || was.id !== actor.id || passed(was)) continue
-      const t = shotMeets(player, was, was.at, best?.t ?? wall)
+      const t = shotMeets(player, was, was.at, best?.t ?? wall, lift(was))
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
@@ -501,11 +506,11 @@ function fireRay(
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
     const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
-    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
+    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees, lift(a)) && (level.heights === undefined ? lineOfSight(colliders, player.at, a.at) : youSee(level, player, a))
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.
-  const bigT = level.bigOne === undefined ? null : shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall)
+  const bigT = level.bigOne === undefined ? null : shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall, lift(big))
   if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
   if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
   return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }

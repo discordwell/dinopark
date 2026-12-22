@@ -504,9 +504,6 @@ export const HURT_EDGE = {
  */
 export const HURT_TOLD = 'You are hurt. One more hit kills you. A lit station mends you.'
 
-/** Round eleven, the built world: the same line on ground that has no station (`BreachLevel.levels`). */
-export const HURT_TOLD_NO_STATION = 'You are hurt. One more hit kills you.'
-
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
 /**

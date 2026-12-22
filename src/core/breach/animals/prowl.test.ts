@@ -13,11 +13,11 @@ import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { advanceBreach } from '../../acts/breach.ts'
-import { clearSight } from '../hiding.ts'
+import { clear, eyeOf } from '../../ground/sight.ts'
+import { groundAt } from '../../ground/world.ts'
 import { withWay } from '../mapNight.ts'
-import { withProwl } from '../prowlNight.ts'
-import { inLampLight } from '../wayLamps.ts'
-import { levelColliders } from '../../../level/geometry.ts'
+import { inTheLight } from '../wayLamps.ts'
+import { oneNight } from '../../testing/oneNight.ts'
 import { QUIET_SENDS } from '../../data/breach.ts'
 import { openNear } from '../way.ts'
 import { slotOf } from './prowlRounds.ts'
@@ -27,8 +27,7 @@ const nights = new Map<string, BreachAct>()
 function night(name: ReferenceParkName): BreachAct {
   let act = nights.get(name)
   if (act === undefined) {
-    const found = referencePark(name)
-    act = withProwl(withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map'))
+    act = oneNight(name)
     while (act.breach.opening !== null) act = step(act).act
     nights.set(name, (act = { ...act, breach: { ...act.breach, doorSince: null } }))
   }
@@ -42,7 +41,7 @@ function step(act: BreachAct, input: FirstPersonInput = IDLE_INPUT): { readonly 
 const CROUCH: FirstPersonInput = { ...IDLE_INPUT, crouch: true }
 const mindOf = (a: BreachAct, pack: PackId): PairMind => a.breach.prowl!.find((m) => m.pack === pack)!
 const pairOf = (a: BreachAct, pack: PackId): Actor[] => a.breach.actors.filter((x) => x.pack === pack && x.mode !== 'dead')
-const put = (a: BreachAct, at: Vec2, crouch: boolean): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at, stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0 } } })
+const put = (a: BreachAct, at: Vec2, crouch: boolean): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at: { x: at.x, z: at.z }, feet: groundAt(a.level, at), stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0 } } })
 const said = (events: readonly GameEvent[], pack: PackId): ProwlEvent['what'][] => events.flatMap((e) => (e.kind === 'prowl' && e.pack === pack ? [e.what] : []))
 
 /** A pair of the park standing at a place of its round, and a dark spot `metres` in front of its first, open to it. */
@@ -57,7 +56,8 @@ function watched(name: ReferenceParkName, metres: number): { readonly act: Breac
       const [first, second] = pairOf(act, pack)
       if (first === undefined || second === undefined || distance(first.at, act.breach.player.at) < 60) continue
       const spot = { x: first.at.x - Math.sin(first.facing) * metres, z: first.at.z - Math.cos(first.facing) * metres }
-      if (inLampLight(act.level, act.park, act.breach.relaysOn, spot, 14) || !clearSight(levelColliders(act.level), first.at, 1.35, spot, PROWLERS.eyes.you.crouch)) continue
+      const top = { ...spot, y: groundAt(act.level, spot) + PROWLERS.eyes.you.crouch }
+      if (inTheLight(act.level, act.park, act.breach.relaysOn, top) || !clear(act.level, eyeOf(act.level, first), top)) continue
       return { act, pack, spot }
     }
   }
@@ -241,7 +241,8 @@ describe('the switch', () => {
     const plain = withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')
     expect(plain.level.prowl).toBeUndefined()
     expect(plain.breach.prowl).toBeUndefined()
-    expect(plain.level.geometry.colliders.every((c) => c.tall === undefined)).toBe(true)
+    expect(plain.level.heights).toBeUndefined()
+    expect(plain.level.geometry.colliders.every((c) => c.band === undefined)).toBe(true)
     const act = watched('compact', 12)
     let a = put(act.act, act.spot, false)
     for (let i = 0; i < 3 * TICK_HZ; i++) a = step(a).act

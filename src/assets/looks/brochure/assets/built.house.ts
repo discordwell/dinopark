@@ -1,12 +1,12 @@
-import { PLAN_NAMES } from '../../../../core/data/levels/names.ts'
-import { PLANS } from '../../../../core/data/levels/plans.ts'
+import { PLAN_NAMES } from '../../../../core/data/houses/names.ts'
+import { PLANS } from '../../../../core/data/houses/plans.ts'
 import { Cut, define, instance } from '../kit.ts'
 import { block } from '../built/boxes.ts'
 import { drawDress, fitting } from '../built/dress.ts'
 import { drawProp } from '../built/props.ts'
 import { gable, post, rail, slab, stair, wall } from '../built/walls.ts'
 
-/** A house of the built world (src/contract/levels.ts): its plan's parts, the rules' own, cut as one sheet. */
+/** A house of the built world (src/contract/houses.ts): its plan's parts, the rules' own, cut as one sheet. */
 export default define('built.house', (press, variant) => {
   const n = PLAN_NAMES.length
   const plan = PLANS[PLAN_NAMES[((Math.trunc(variant) % n) + n) % n]!]!

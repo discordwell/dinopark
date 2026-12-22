@@ -1,6 +1,6 @@
 /**
- * Unit `breach-animals`. R231 to R233 (2026-12-22, `&prowl=1`): the map's night's pairs of hunters prowl
- * (src/contract/prowl.ts, docs/design/round-11/prowl.md). `thinkProwl` steps what each pair knows from its own two animals'
+ * Unit `breach-animals`. R231 to R233 (2026-12-22): the one night's pairs of hunters, those of its pens with them, prowl
+ * (src/contract/prowl.ts, docs/design/round-11/prowl.md, round-13/night-rules.md). `thinkProwl` steps what each pair knows from its own two animals'
  * eyes and ears; `prowlOn` moves one animal while its pair is not coming at you. A pair that is sure of you is the night's own
  * hunter (step.ts: it stalks, shows itself, growls and leaps) until it has lost you, and then it searches.
  */
@@ -9,18 +9,22 @@ import type { GameEvent } from '../../../contract/game.ts'
 import type { ActorId, PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, MadeSound, PairMind, ProwlEvent, Prowling, ProwlRound } from '../../../contract/prowl.ts'
-import { levelColliders } from '../../../level/geometry.ts'
+import type { RoomsNight } from '../../../contract/room.ts'
 import { PROWLERS } from '../../data/prowl.ts'
+import { HATCH_WATCH, KEEPER_EARS } from '../../data/room.ts'
+import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { moveCircle } from '../../geom/move.ts'
-import { shapeBounds } from '../../geom/shapes.ts'
-import { add, distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
-import { cellOfWorld, tickOf } from '../../ids.ts'
-import { canHide, seenShare } from '../hiding.ts'
-import { openNear } from '../way.ts'
-import { nearestAlong, roundOf, slotOf, startAlong, wayBetween, wayMetres, yawOf } from './prowlRounds.ts'
+import { shapeBounds, type Collider } from '../../geom/shapes.ts'
+import { add, distance, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
+import { tickOf } from '../../ids.ts'
+import { eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
+import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
+import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../ground/ways.ts'
+import { inArea } from '../../../level/built.ts'
+import { isUp, layAt, penSquare, within } from '../roomPlace.ts'
+import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
 
 const P = PROWLERS
@@ -29,7 +33,7 @@ const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 const after = (t: Tick, seconds: number): Tick => tickOf((t as number) + ticks(seconds))
 const DEGREES = Math.PI / 180
 
-/** Each prowling pair's mind as the night begins, or begins again; none without the switch. */
+/** Each prowling pair's mind as the night begins, or begins again; none on a night they do not prowl. */
 export function startMinds(level: BreachLevel, tick: Tick): readonly PairMind[] | undefined {
   return level.prowl?.rounds.map((r): PairMind => ({ pack: r.pack, knows: 'unaware', since: tick, sure: 0, along: r.habit === 'rounds' ? startAlong(r) : 0 }))
 }
@@ -46,29 +50,29 @@ export function stooped(was: PlayerState, stance: PlayerState['stance']): { read
 
 // ---------------------------------------------------------------- what you give away
 
-const PAVED: ReadonlySet<string> = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
+/** Whether your feet are on something hard (as the sound engine hears it, scene.ts). */
+const onHard = (level: BreachLevel, player: PlayerState): boolean => rings(footingOf(level, player.at, feetOf(level, player)))
 
-/** Whether your feet are on something hard at `at` (as the sound engine hears it, scene.ts). */
-export function paved(level: BreachLevel, at: Vec2): boolean {
-  const cell = cellOfWorld(at, level.cellWorldMetres)
-  return cell !== null && PAVED.has(level.grid[cell] ?? 'open')
-}
-
-/** R232: what you did this tick that can be heard, and how far off: your feet (none crouched), what you walked into, a gate, a shot, a lever's horn. */
-export function soundsOf(level: BreachLevel, player: PlayerState, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null): readonly MadeSound[] {
-  if (player.underground !== null) return []
+/** R232: what you did this tick that can be heard, and how far off: your feet (none crouched), a landing, what you walked into, a gate, a hatch's wheel and lid, a shot, a lever's horn. */
+export function soundsOf(level: BreachLevel, before: PlayerState, player: PlayerState, acts: NonNullable<RoomsNight['acts']>, events: readonly GameEvent[], shotFrom: Vec2 | null, horn: { readonly at: Vec2; readonly metres: number } | null): readonly MadeSound[] {
   const out: MadeSound[] = []
   const E = P.ears
-  const ground = paved(level, player.at) ? 'paving' : 'grass'
-  for (const e of events) {
-    if (e.kind === 'footstep' && e.stance !== 'crouch') out.push(e.stance === 'sprint' ? { kind: 'run', at: player.at, metres: E.run[ground] } : { kind: 'step', at: player.at, metres: E.step[ground] })
-    else if (e.kind === 'blocked' && e.stance !== 'crouch') out.push({ kind: 'bump', at: player.at, metres: E.bump[e.stance] })
-    else if (e.kind === 'keeperGate') out.push({ kind: 'gate', at: player.at, metres: E.gate })
+  if (player.underground === null) {
+    const ground = onHard(level, player) ? 'paving' : 'grass'
+    for (const e of events) {
+      if (e.kind === 'footstep' && e.stance !== 'crouch') out.push(e.stance === 'sprint' ? { kind: 'run', at: player.at, metres: E.run[ground] } : { kind: 'step', at: player.at, metres: E.step[ground] })
+      else if (e.kind === 'blocked' && e.stance !== 'crouch') out.push({ kind: 'bump', at: player.at, metres: E.bump[e.stance] })
+    }
+    if (droppedMetres(before, player) >= HEIGHTS.fall.loud) out.push({ kind: 'fall', at: player.at, metres: E.fall })
+    if (shotFrom !== null) out.push({ kind: 'shot', at: shotFrom, metres: E.shot })
   }
-  if (shotFrom !== null) out.push({ kind: 'shot', at: shotFrom, metres: E.shot })
+  for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: a.what === 'lid' ? 'lid' : 'wheel', at: a.at, metres: KEEPER_EARS[a.what].metres })
   if (horn !== null) out.push({ kind: 'horn', ...horn })
   return out
 }
+
+/** The metres of a drop you landed from this tick; 0 for none. */
+export const droppedMetres = (before: Pick<PlayerState, 'fell'>, now: Pick<PlayerState, 'fell'>): number => (now.fell === undefined ? (before.fell ?? 0) : 0)
 
 // ---------------------------------------------------------------- eyes
 
@@ -97,13 +101,15 @@ const wrap = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 const headShare = (a: Actor): number => (a.prowl?.does === 'sleeps' ? 0 : a.prowl?.does === 'eats' ? P.eyes.eats : 1)
 
 /** R232, R233: how much of you one animal's eyes have now: the share of you in view, and how near for its reach (0 at the edge, 1 at its nose); null when none. */
-export function eyesOn(level: BreachLevel, a: Actor, player: PlayerState, reach: number): { readonly share: number; readonly near: number } | null {
+export function eyesOn(level: BreachLevel, a: Actor, player: PlayerState, inReach: number): { readonly share: number; readonly near: number } | null {
   const d = distance(a.at, player.at)
-  const touching = d <= P.eyes.touchMetres
+  const over = feetOf(level, player) - feetOf(level, a)
+  // Upright on a crest over it you stand against the sky.
+  const reach = player.stance !== 'crouch' && over >= P.eyes.skyline.over ? inReach * P.eyes.skyline.share : inReach
+  const touching = d <= P.eyes.touchMetres && Math.abs(over) <= HEIGHTS.bite
   const far = touching ? P.eyes.touchMetres : reach * shareAt(wrap(yawOf(a.at, player.at) - a.facing)) * headShare(a)
   if (d > far + EPSILON) return null
-  const you = P.eyes.you[player.stance === 'crouch' ? 'crouch' : 'stand']
-  const share = seenShare(level, a.at, P.eyes.height[a.kind] ?? 1.35, player.at, you, P.eyes.halfWidth)
+  const share = seenShare(level, eyeOf(level, a), topOfYou(level, player), P.eyes.halfWidth)
   return share === 0 ? null : { share, near: touching ? 1 : 1 - d / far }
 }
 
@@ -134,13 +140,21 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const called = new Map<PackId, 'goes' | 'looks'>()
   const loud = sounds.find((s) => s.kind === 'shot' || s.kind === 'horn')
   if (loud !== undefined) {
-    const near = minds.filter((m) => m.knows !== 'coming' && m.knows !== 'searching')
+    // A pen's pair goes to what is in its pen, and lifts its head at the rest; asleep or eating it is woken by stepPens.
+    for (const m of minds) {
+      const round = roundOf(level, m.pack)!
+      if (round.pen === undefined || m.knows === 'coming' || !isUp(input.rooms, round.pen) || !(members.get(m.pack) ?? []).some((a) => distance(a.at, loud.at) <= loud.metres)) continue
+      if (loud.kind === 'shot') called.set(m.pack, within(loud.at, penOf(level, round)!) ? 'goes' : 'looks')
+    }
+    const near = minds.filter((m) => m.knows !== 'coming' && m.knows !== 'searching' && roundOf(level, m.pack)!.pen === undefined)
       .map((m) => ({ m, d: Math.min(Infinity, ...(members.get(m.pack) ?? []).map((a) => distance(a.at, loud.at))) }))
       .filter((x) => x.d <= loud.metres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
     if (near[0] !== undefined) called.set(near[0].m.pack, 'goes')
     if (near[1] !== undefined && loud.kind === 'shot') called.set(near[1].m.pack, 'looks')
   }
-  const next = minds.map((m): PairMind => {
+  const next = minds.map((was): PairMind => {
+    const pen = roundOf(level, was.pack)!.pen
+    const m: PairMind = pen !== undefined && was.up !== true && isUp(input.rooms, pen) ? { ...was, up: true } : was
     const pair = members.get(m.pack) ?? []
     if (pair.length === 0 || pair.some((a) => a.busy !== undefined)) return m
     return stepMind(level, input, m, pair, { player, speed, hidden, inLight, eyes, events, sounds, loud, called: called.get(m.pack) })
@@ -149,9 +163,9 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   const barked = events.filter((e): e is ProwlEvent => e.kind === 'prowl' && e.what === 'bark')
   for (const bark of barked) {
     const other = next.map((m, k) => ({ m, k, d: Math.min(Infinity, ...(members.get(m.pack) ?? []).map((a) => distance(a.at, bark.at))) }))
-      .filter((x) => x.m.pack !== bark.pack && x.m.knows === 'unaware' && x.d <= P.barkHeardMetres).sort((x, y) => x.d - y.d || x.k - y.k)[0]
+      .filter((x) => x.m.pack !== bark.pack && x.m.knows === 'unaware' && x.d <= P.barkHeardMetres && roundOf(level, x.m.pack)!.pen === undefined).sort((x, y) => x.d - y.d || x.k - y.k)[0]
     if (other === undefined) continue
-    next[other.k] = noticed(input.tick, other.m, bark.at, members.get(other.m.pack)!, events)
+    next[other.k] = noticed(input.tick, other.m, { ...bark.at, y: groundAt(level, bark.at) }, members.get(other.m.pack)!, events)
   }
   // What is heard from where you are: the pair's own quiet clicks near by, its other voices farther off.
   const told = events.filter((e) => e.kind !== 'prowl' || distance(e.at, player.at) <= (e.what === 'contact' ? P.contactHeardMetres : P.voiceHeardMetres))
@@ -175,24 +189,45 @@ const say = (events: BreachEvent[], m: Pick<PairMind, 'pack'>, a: Actor, what: P
 const nearestTo = (pair: readonly Actor[], p: Vec2): Actor => [...pair].sort((a, b) => distance(a.at, p) - distance(b.at, p) || a.id - b.id)[0]!
 
 /** It half saw or heard something at `at`: both stop, and the nearer goes to look. */
-function noticed(tick: Tick, m: PairMind, at: Vec2, pair: readonly Actor[], events: BreachEvent[], senser = nearestTo(pair, at)): PairMind {
+function noticed(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], events: BreachEvent[], senser = nearestTo(pair, at)): PairMind {
   say(events, m, senser, 'huh')
-  const { until: _u, stands: _s, visits: _v, ...rest } = m
+  const { until: _u, stands: _s, visits: _v, guards: _g, ...rest } = m
   return { ...rest, knows: 'curious', since: tick, sensed: at, senser: senser.id }
 }
 
 /** It goes to look for you at `at`. */
-function searching(tick: Tick, m: PairMind, at: Vec2, pair: readonly Actor[], events: BreachEvent[], what: 'searches' | 'lost' = 'searches'): PairMind {
+function searching(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], events: BreachEvent[], what: 'searches' | 'lost' = 'searches'): PairMind {
   const first = nearestTo(pair, at)
   say(events, m, first, what)
-  const { stands: _s, visits: _v, ...rest } = m
+  const { stands: _s, visits: _v, guards: _g, ...rest } = m
   return { ...rest, knows: 'searching', since: tick, sensed: at, senser: first.id, sure: Math.min(m.sure, 0.6), until: after(tick, P.search.seconds + distance(first.at, at) / P.search.pace) }
+}
+
+/** The ground of the pen a pair is kept in; null for one that walks free. */
+function penOf(level: BreachLevel, round: ProwlRound): Bounds | null {
+  if (round.pen === undefined) return null
+  const pen = level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!.pen
+  return penSquare(level.animals.find((a) => a.pen === pen)!.cells, level.cellWorldMetres)
+}
+
+/** A place brought inside a pen's wall, as near as what is kept there comes to it. */
+function inside(level: BreachLevel, pen: Bounds | null, p: Spot): Spot {
+  if (pen === null) return p
+  const by = P.penInset
+  const at = { x: Math.max(pen.min.x + by, Math.min(pen.max.x - by, p.x)), z: Math.max(pen.min.z + by, Math.min(pen.max.z - by, p.z)) }
+  return at.x === p.x && at.z === p.z ? p : { ...at, y: groundAt(level, at) }
 }
 
 function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair: readonly Actor[], now: Now): PairMind {
   const { tick } = input
   const { player, hidden, eyes, events } = now
   const round = roundOf(level, m.pack)!
+  // What is kept in a pen comes at nobody outside it: it watches him from its side of the wall.
+  const pen = penOf(level, round)
+  const beyond = pen !== null && !within(player.at, pen)
+  const asleepIn = round.pen !== undefined && round.habit !== 'rounds' && m.up !== true
+  const here = spotOf(level, player)
+  const spot = (p: Vec2): Spot => inside(level, pen, { ...p, y: distance(p, player.at) < 3 ? here.y : groundAt(level, p) })
   const letBe = pair.some((a) => (a.standoff ?? 0) < 0)
   // It has had its blood, or has given you up for a while (FODDER.standoffSeconds): back to its round, and it minds nothing till then.
   if (letBe) return m.knows === 'givingUp' ? resting(level, round, m, pair, tick) : m.knows === 'unaware' ? onRound(level, round, m, pair, tick, events) : { ...calmed(m), knows: 'givingUp', since: tick }
@@ -218,7 +253,8 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const eating = pair.every((a) => a.prowl?.does === 'eats')
   const ear = asleep ? P.ears.sleeps : eating ? P.ears.eats : 1
   let heard: { readonly s: MadeSound; readonly share: number } | null = null
-  for (const s of now.sounds) {
+  // A pen's sleeper, or one at its kill, stirs before it wakes: what it hears is stepPens' (holders.ts).
+  if (!asleepIn) for (const s of now.sounds) {
     if (s.kind === 'shot' || s.kind === 'horn') continue
     const share = Math.min(...pair.map((a) => distance(a.at, s.at))) / (s.metres * ear)
     if (share <= 1 && (heard === null || share < heard.share)) heard = { s, share }
@@ -226,42 +262,44 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
 
   if (coming) {
     const heardRun = heard !== null && heard.s.kind === 'run' && Math.min(...pair.map((a) => distance(a.at, player.at))) <= P.hunt.runHeardMetres && !hidden
-    if (best !== null || heardRun) return { ...m, sure: 1, hadYou: tick, sensed: player.at, ...(heading === undefined ? {} : { heading }) }
+    if (!beyond && (best !== null || heardRun)) return { ...m, sure: 1, hadYou: tick, sensed: here, ...(heading === undefined ? {} : { heading }) }
     if ((tick as number) - ((m.hadYou ?? m.since) as number) < ticks(P.hunt.losesSeconds) || pair.some((a) => a.mode === 'leap')) return m
     // It has lost you: it casts about where it last had you, a little on the way you were going.
-    const last = m.sensed ?? pair[0]!.at
-    const on = m.heading === undefined ? last : (openNear(level, add(last, scale(m.heading, 3)), 3, pair[0]!.at) ?? last)
-    return searching(tick, { ...m, sure: 0.4 }, on, pair, events, 'lost')
+    const last = inside(level, pen, m.sensed ?? spotOf(level, pair[0]!))
+    const on = m.heading === undefined ? last : (openNear(level, fitOf(pair[0]!.kind), { ...add(last, scale(m.heading, 3)), y: last.y }, 3) ?? last)
+    return searching(tick, { ...m, sure: 0.4 }, inside(level, pen, on), pair, events, 'lost')
   }
 
   // A shot or a horn: the nearest pair comes to where it was, the next lifts its head.
   if (now.called !== undefined && now.loud !== undefined) {
-    return now.called === 'goes' ? searching(tick, m, now.loud.at, pair, events) : noticed(tick, m, now.loud.at, pair, events)
+    return now.called === 'goes' ? searching(tick, m, spot(now.loud.at), pair, events) : noticed(tick, m, spot(now.loud.at), pair, events)
   }
 
-  const sure = best === null ? Math.max(0, m.sure - P.sure.fades * TICK_SECONDS) : Math.min(1, m.sure + best.rate * TICK_SECONDS)
-  const sensed = best === null ? m : { ...m, sensed: player.at, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
+  const sure = best === null ? Math.max(0, m.sure - P.sure.fades * TICK_SECONDS) : Math.min(beyond ? 0.95 : 1, m.sure + best.rate * TICK_SECONDS)
+  const you = inside(level, pen, here)
+  const sensed = best === null ? m : { ...m, sensed: you, hadYou: tick, ...(heading === undefined ? {} : { heading }) }
   const at = { ...sensed, sure }
   const settled = m.knows === 'searching' || (m.knows === 'curious' && (tick as number) - (m.since as number) >= ticks(P.sure.leastSeconds))
   if (best !== null && sure >= 1 - EPSILON && settled) {
     say(events, m, best.a, 'bark')
-    const { until: _u, stands: _s, visits: _v, ...rest } = at
+    const { until: _u, stands: _s, visits: _v, guards: _g, ...rest } = at
     return { ...rest, knows: 'coming', since: tick, senser: best.a.id, sure: 1 }
   }
   const wary = m.wary !== undefined && tick < m.wary
-  const strong = heard !== null && heard.share <= P.ears.knowsShare
+  // What is outside its wall it goes to look at from its own side.
+  const strong = heard !== null && heard.share <= P.ears.knowsShare && (pen === null || within(heard.s.at, pen))
 
   switch (m.knows) {
     case 'unaware':
     case 'givingUp': {
       const calling = m.knows === 'givingUp' && pair.some((a) => a.prowl?.does === 'calls')
-      if (best !== null && sure >= P.sure.curious) return wary ? searching(tick, at, player.at, pair, events) : noticed(tick, at, player.at, pair, events, best.a)
-      if (heard !== null) return strong || wary ? searching(tick, at, heard.s.at, pair, events) : noticed(tick, at, heard.s.at, pair, events)
+      if (best !== null && sure >= P.sure.curious) return wary && !beyond ? searching(tick, at, you, pair, events) : noticed(tick, at, you, pair, events, best.a)
+      if (heard !== null) return strong || (wary && !beyond) ? searching(tick, at, spot(heard.s.at), pair, events) : noticed(tick, at, spot(heard.s.at), pair, events)
       if (calling) return at
       return m.knows === 'givingUp' ? resting(level, round, at, pair, tick) : onRound(level, round, at, pair, tick, events)
     }
     case 'curious': {
-      if (heard !== null && (strong || (tick as number) - (m.since as number) > ticks(1))) return searching(tick, at, heard.s.at, pair, events)
+      if (heard !== null && (strong || (tick as number) - (m.since as number) > ticks(1)) && !beyond) return searching(tick, at, spot(heard.s.at), pair, events)
       const looker = pair.find((a) => a.id === m.senser) ?? pair[0]!
       if (best === null && sure < P.sure.curious && (looker.prowl?.stage ?? 0) >= 3) {
         say(events, m, looker, 'letsGo')
@@ -270,7 +308,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       return at
     }
     case 'searching': {
-      if (heard !== null && (tick as number) - (m.since as number) > ticks(P.search.againSeconds) && (m.sensed === undefined || distance(m.sensed, heard.s.at) > 2.5)) return searching(tick, at, heard.s.at, pair, events)
+      if (heard !== null && (tick as number) - (m.since as number) > ticks(P.search.againSeconds) && (m.sensed === undefined || distance(m.sensed, heard.s.at) > 2.5)) return searching(tick, at, spot(heard.s.at), pair, events)
       const until = best === null || m.until === undefined ? m.until : tickOf(Math.max(m.until as number, tick + ticks(P.search.glimpseSeconds)))
       const idle = best === null && pair.every((a) => a.prowl !== undefined && a.prowl.does === 'listens' && (a.prowl.spots?.length ?? 0) === 0 && a.prowl.since > m.since)
       if ((until !== undefined && tick >= until) || idle) {
@@ -280,35 +318,54 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       }
       return until === undefined ? at : { ...at, until }
     }
+    case 'guarding': {
+      if (best !== null && sure >= P.sure.curious) return noticed(tick, at, you, pair, events, best.a)
+      if (heard !== null && heard.s.kind !== 'wheel' && heard.s.kind !== 'lid') return noticed(tick, at, spot(heard.s.at), pair, events)
+      return m.guards === undefined || tick >= m.guards.until ? { ...calmed(at), knows: 'givingUp', since: tick } : at
+    }
     default:
       return at
   }
 }
 
+/**
+ * R256: one place is not safe for ever. Come to where it was sent, a pair that casts about for you (`casts`) looks round there as
+ * after one it lost.
+ */
+const comesCasting = (tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], events: BreachEvent[]): PairMind => searching(tick, m, at, pair, events, 'searches')
+
 /** A mind with what it was after gone. */
 function calmed(m: PairMind): PairMind {
-  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, ...rest } = m
+  const { sensed: _a, heading: _b, hadYou: _c, senser: _d, until: _e, stands: _f, visits: _g, guards: _h, ...rest } = m
   return { ...rest, sure: 0 }
 }
+
+/** Whether it walks a round now: that is its habit, or it slept or ate in its pen and is up. */
+const walksRound = (round: ProwlRound, m: Pick<PairMind, 'up'>): boolean => round.habit === 'rounds' || m.up === true
 
 /** Walking back: once the first of the pair is on its round, or home, it is on its round again. */
 function resting(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick): PairMind {
   const first = pair[0]!
-  const along = round.habit === 'rounds' ? nearestAlong(round.ring, first.at) : 0
-  const to = round.habit === 'rounds' ? slotOf(round, along, 0) : homeSpot(level, round, first, tick)
+  const along = walksRound(round, m) ? nearestAlong(round.ring, spotOf(level, first)) : 0
+  const to = walksRound(round, m) ? slotOf(round, along, 0) : homeSpot(level, round, first, tick)
   return distance(first.at, to) <= 1.5 ? { ...m, knows: 'unaware', since: tick, along } : m
 }
 
 /** Where one of a pair that eats or sleeps has its place. */
-function homeSpot(level: BreachLevel, round: ProwlRound, a: Actor, tick: Tick): Vec2 {
+function homeSpot(level: BreachLevel, round: ProwlRound, a: Actor, tick: Tick): Spot {
+  if (round.pen !== undefined) {
+    const at = layAt(level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!, indexInPack(level, a))
+    return { ...at, y: round.home.y }
+  }
   const pack = level.packs.find((p) => p.id === round.pack)
-  return pack === undefined ? round.home : feedingSpot(level, pack, indexInPack(level, a), tick)
+  const at = pack === undefined ? round.home : feedingSpot(level, pack, indexInPack(level, a), tick)
+  return { x: at.x, z: at.z, y: round.home.y }
 }
 
 /** On its round: the first one's place on it moves on while it keeps up with it, and stops at each place. */
 function onRound(level: BreachLevel, round: ProwlRound, m: PairMind, pair: readonly Actor[], tick: Tick, events: BreachEvent[]): PairMind {
   if (m.visits !== undefined) return visiting(m, m.visits, pair, tick, events)
-  if (round.habit !== 'rounds') return m
+  if (!walksRound(round, m)) return m
   if (m.stands !== undefined) {
     if (tick < m.stands.until) return m
     const { stands: _s, ...rest } = m
@@ -316,7 +373,7 @@ function onRound(level: BreachLevel, round: ProwlRound, m: PairMind, pair: reado
   }
   const first = pair[0]!
   if (distance(first.at, slotOf(round, m.along, 0)) > 1) return m
-  const step = P.round.pace * TICK_SECONDS
+  const step = paceOf(round) * TICK_SECONDS
   const on = m.along + step
   const place = round.places.findIndex((p) => (p.along > m.along + EPSILON && p.along <= on + EPSILON) || (p.along + round.metres > m.along + EPSILON && p.along + round.metres <= on + EPSILON))
   if (place < 0) return { ...m, along: on % round.metres }
@@ -329,6 +386,7 @@ function onRound(level: BreachLevel, round: ProwlRound, m: PairMind, pair: reado
 function visiting(m: PairMind, v: NonNullable<PairMind['visits']>, pair: readonly Actor[], tick: Tick, events: BreachEvent[]): PairMind {
   if (tick >= (v.until ?? v.by)) return { ...calmed(m), knows: 'givingUp', since: tick }
   if (v.until !== undefined || distance(pair[0]!.at, v.at) > 1.2) return m
+  if (v.casts === true) return comesCasting(tick, m, v.at, pair, events)
   say(events, m, pair[0]!, 'contact')
   return { ...m, visits: { ...v, until: after(tick, P.visits.standSeconds) } }
 }
@@ -337,19 +395,19 @@ function visiting(m: PairMind, v: NonNullable<PairMind['visits']>, pair: readonl
  * R215 under the prowl: the calm pair nearest you sets off to come by, `short` metres off from where you stand, by the way it
  * can walk. It knows nothing of you: it walks as it walks its round, and you hear it and see it. Null when none can come.
  */
-export function comesBy(level: BreachLevel, b: BreachState, short: number): readonly PairMind[] | null {
+export function comesBy(level: BreachLevel, b: BreachState, short: number, casts = false): readonly PairMind[] | null {
   const calm = (b.prowl ?? []).flatMap((m) => {
     const first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
-    return m.knows !== 'unaware' || m.visits !== undefined || first === undefined || (first.standoff ?? 0) < 0 ? [] : [{ m, first, d: distance(first.at, b.player.at) }]
+    return m.knows !== 'unaware' || m.visits !== undefined || roundOf(level, m.pack)!.pen !== undefined || first === undefined || (first.standoff ?? 0) < 0 ? [] : [{ m, first, d: distance(first.at, b.player.at) }]
   }).filter((x) => x.d <= P.visits.fromMetres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
   for (const { m, first } of calm.slice(0, 3)) {
-    const way = wayBetween(level, first.at, b.player.at)
-    if (way === null) continue
-    const metres = wayMetres(way) - short
-    const to = shortened(way[0]!, way.slice(1), metres).at(-1)
+    const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), spotOf(level, b.player))
+    if (way === null || !way.there) continue
+    const metres = way.metres - short
+    const to = shortened(way.at[0]!, way.at.slice(1), metres).at(-1)
     if (metres < 5 || to === undefined) continue
     const { stands: _s, ...rest } = m
-    const comes: PairMind = { ...rest, visits: { at: to, by: after(b.tick, metres / P.visits.pace + 25) } }
+    const comes: PairMind = { ...rest, visits: { at: to, by: after(b.tick, metres / P.visits.pace + 25), ...(casts ? { casts: true as const } : {}) } }
     return b.prowl!.map((x) => (x.pack === m.pack ? comes : x))
   }
   return null
@@ -373,7 +431,7 @@ function turned(from: number, want: number, degrees: number): number {
 }
 
 /** One tick down its way at `speed`: it turns its body to the way before it walks it. */
-function down(level: BreachLevel, a: Actor, way: readonly Vec2[], speed: number, turn: number): { readonly a: Actor; readonly way: readonly Vec2[] } {
+function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number, turn: number): { readonly a: Actor; readonly way: readonly Spot[] } {
   let left = way
   while (left.length > 0 && distance(a.at, left[0]!) <= 0.35) left = left.slice(1)
   const to = left[0]
@@ -383,11 +441,13 @@ function down(level: BreachLevel, a: Actor, way: readonly Vec2[], speed: number,
   const off = Math.abs(wrap(want - facing))
   const pace = off > 1.2 ? 0 : off > 0.5 ? speed * 0.5 : speed
   const metres = Math.min(pace * TICK_SECONDS, distance(a.at, to))
-  const at = metres <= 0 ? a.at : moveCircle(levelColliders(level), a.at, scale(sub(to, a.at), metres / distance(a.at, to)), 0.25).position
-  return { a: { ...a, at, facing }, way: left }
+  if (metres <= 0) return { a: { ...a, facing }, way: left }
+  const moved = moveBody(worldOf(level), a.at, feetOf(level, a), scale(sub(to, a.at), metres / distance(a.at, to)), P.bodyMetres, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true)
+  return { a: { ...a, at: moved.at, feet: moved.feet, facing }, way: left }
 }
 
-const wayTo = (level: BreachLevel, from: Vec2, to: Vec2): readonly Vec2[] => wayBetween(level, from, to)?.slice(1) ?? []
+/** The way it walks to a place, or as near as it gets: by the ways where nothing hurries it. */
+const wayTo = (level: BreachLevel, a: Actor, to: Spot, easy = true): readonly Spot[] => wayBetween(level, HUNTER(a.kind, easy), spotOf(level, a), to, P.looksFor)?.at.slice(1) ?? []
 
 /** The mode the rest of the rules read: eating is `feeding` as it always was, all else of a prowling animal `prowl`. */
 const inMode = (a: Actor, prowl: Prowling): Actor => {
@@ -415,6 +475,8 @@ export function prowlOn(level: BreachLevel, given: Actor, mind: PairMind, i: num
       return searchOn(level, a, mind, tick, begun, events)
     case 'givingUp':
       return homeOn(level, a, mind, round, i, tick, begun)
+    case 'guarding':
+      return guardOn(level, a, mind, i, tick)
     default:
       return calmOn(level, a, mind, round, i, tick, events)
   }
@@ -429,15 +491,15 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
       const side = into < 1 / 3 ? 0 : into < 2 / 3 ? 1 : -1
       return inMode({ ...a, facing: turned(a.facing, yawOf(round.home, v.at) + (side * (i % 2 === 0 ? 1 : -1) + i * 0.4) * P.round.turnsDegrees * DEGREES, P.turn.easy) }, doing(a, 'listens', tick))
     }
-    const kept = a.prowl?.does === 'walks' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, v.at) < 1.5 ? a.prowl.way : [...wayTo(level, a.at, v.at), v.at]
+    const kept = a.prowl?.does === 'walks' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, v.at) < 1.5 ? a.prowl.way : [...wayTo(level, a, v.at), v.at]
     const on = down(level, a, kept, P.visits.pace, P.turn.easy)
     return inMode(on.a, doing(a, 'walks', tick, { way: on.way }))
   }
-  if (round.habit !== 'rounds') {
+  if (!walksRound(round, mind)) {
     const spot = homeSpot(level, round, a, tick)
     const off = distance(a.at, spot)
     if (off > 0.6) {
-      const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 ? a.prowl.way : off > 6 ? wayTo(level, a.at, spot) : [spot]
+      const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 ? a.prowl.way : off > 6 ? wayTo(level, a, spot) : [spot]
       const on = down(level, a, kept.length === 0 ? [spot] : kept, P.round.pace, P.turn.easy)
       return inMode(on.a, doing(a, 'walks', tick, { way: on.way }))
     }
@@ -455,9 +517,9 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
   const slot = slotOf(round, mind.along, i)
   const off = distance(a.at, slot)
   if (off > 0.4) {
-    const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 && off > 4 ? a.prowl.way : off > 4 ? wayTo(level, a.at, slot) : [slot]
+    const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 && off > 4 ? a.prowl.way : off > 4 ? wayTo(level, a, slot) : [slot]
     // It keeps its place on the round, a little quicker while it is behind it.
-    const on = down(level, a, kept.length === 0 ? [slot] : kept, P.round.pace * (off > 1 ? 1.35 : 1.1), P.turn.easy)
+    const on = down(level, a, kept.length === 0 ? [slot] : kept, paceOf(round) * (off > 1 ? 1.35 : 1.1), P.turn.easy)
     return inMode(on.a, doing(a, 'walks', tick, off > 4 ? { way: on.way } : {}))
   }
   const place = mind.stands === undefined ? undefined : round.places[mind.stands.place]
@@ -465,13 +527,15 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
   // It stands and looks: out, then to one side, then to the other; the second the other way about.
   const left = ((mind.stands!.until as number) - (tick as number)) / ticks(place.seconds)
   const side = left > 2 / 3 ? 0 : left > 1 / 3 ? 1 : -1
+  const looks = place.looks
+  if (looks !== undefined) return inMode({ ...a, facing: turned(a.facing, looks[Math.max(0, Math.min(looks.length - 1, Math.floor((1 - left) * looks.length)))]! + i * 0.5, P.turn.easy) }, doing(a, 'listens', tick))
   const face = place.faces + side * (i % 2 === 0 ? 1 : -1) * P.round.turnsDegrees * DEGREES
   return inMode({ ...a, facing: turned(a.facing, face, P.turn.easy) }, doing(a, 'listens', tick))
 }
 
 function curiousOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begun: boolean, events: BreachEvent[]): Actor {
   const C = P.curious
-  const at = mind.sensed ?? a.at
+  const at = mind.sensed ?? spotOf(level, a)
   const toward = turned(a.facing, yawOf(a.at, at), P.turn.quick)
   if (a.id !== mind.senser) return inMode({ ...a, facing: toward }, doing(a, 'looks', tick, { stage: 3 }))
   const was = a.prowl
@@ -482,11 +546,13 @@ function curiousOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, beg
     const until = sees ? after(tick, Math.max(C.looksSeconds / 2, ((was.until as number) - (tick as number)) / TICK_HZ)) : was.until!
     if (tick < until) return inMode({ ...a, facing: toward }, { ...was, until })
     const gap = distance(a.at, at)
-    const way = wayTo(level, a.at, at)
-    return inMode({ ...a, facing: toward }, { does: 'goes', since: tick, stage: 1, way: shortened(a.at, way, Math.min(C.comesMetres, Math.max(0, gap - 2))) })
+    const way = wayTo(level, a, at, false)
+    // Among houses it stops farther off: a body in a doorway shuts you in (the straight walk of home/world-levels, 2026-12-22).
+    const holds = inArea(level, at) ? C.holdsMetres.houses : C.holdsMetres.open
+    return inMode({ ...a, facing: toward }, { does: 'goes', since: tick, stage: 1, way: shortened(spotOf(level, a), way, Math.min(C.comesMetres, Math.max(0, gap - holds))) })
   }
   if (was.stage === 1) {
-    const on = sees ? { a: { ...a, facing: toward }, way: [] as readonly Vec2[] } : down(level, a, was.way ?? [], C.pace, P.turn.quick)
+    const on = sees ? { a: { ...a, facing: toward }, way: [] as readonly Spot[] } : down(level, a, was.way ?? [], C.pace, P.turn.quick)
     if (on.way.length > 0) return inMode(on.a, { ...was, way: on.way })
     say(events, mind, a, 'sniff')
     return inMode(on.a, { does: 'sniffs', since: tick, stage: 2, until: after(tick, C.looksAgainSeconds) })
@@ -501,14 +567,14 @@ function curiousOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, beg
 }
 
 /** The first `metres` of a way. */
-function shortened(from: Vec2, way: readonly Vec2[], metres: number): readonly Vec2[] {
-  const out: Vec2[] = []
+function shortened(from: Spot, way: readonly Spot[], metres: number): readonly Spot[] {
+  const out: Spot[] = []
   let left = metres
   let at = from
   for (const p of way) {
     const d = distance(at, p)
     if (d >= left) {
-      if (left > 0.2) out.push(add(at, scale(sub(p, at), left / d)))
+      if (left > 0.2) out.push({ ...add(at, scale(sub(p, at), left / d)), y: at.y + ((p.y - at.y) * left) / d })
       return out
     }
     out.push(p)
@@ -522,23 +588,26 @@ function shortened(from: Vec2, way: readonly Vec2[], metres: number): readonly V
  * R232: where a pair looks for you round `at`, nearest first, the same list for both of it, who share it out: beyond each thing near there that could hide you, where it can
  * see what the thing hid from where you were lost; then farther out, first the way you were going.
  */
-export function searchSpots(level: BreachLevel, at: Vec2, heading: Vec2 | undefined): readonly { readonly at: Vec2; readonly toward: Vec2 }[] {
+export function searchSpots(level: BreachLevel, kind: Actor['kind'], at: Spot, heading: Vec2 | undefined): readonly { readonly at: Spot; readonly toward: Vec2 }[] {
   const S = P.search
-  const set = levelColliders(level)
+  const set = worldOf(level).set
+  /** Whether a person crouched behind it is hidden: it stands high enough, on this floor. */
+  const hides = (c: Collider): boolean => c.blocksSight && !c.id.startsWith('site:') && (c.band === undefined || (c.band.to >= at.y + P.eyes.you.crouch && c.band.from <= at.y + 0.5))
   const r = S.nearMetres
   const box = { min: { x: at.x - r, z: at.z - r }, max: { x: at.x + r, z: at.z + r } }
   const mids = new Map<string, { mid: Vec2; half: number }>()
-  for (const c of collidersIn(set, box, (x) => canHide(x) && (x.tall === undefined || x.tall >= P.eyes.you.crouch) && !x.id.startsWith('site:'))) {
+  for (const c of collidersIn(set, box, hides)) {
     const b = shapeBounds(c.shape)
     const mid = { x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2 }
-    const key = c.id.split('#')[0] as string
+    // The pieces of one thing go together; a house's walls and what stands in it are looked behind one by one.
+    const key = c.id.startsWith('built:') ? c.id.slice(0, c.id.lastIndexOf('.')) : (c.id.split('#')[0] as string)
     const half = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2
     const was = mids.get(key)
     mids.set(key, was === undefined ? { mid, half } : { mid: scale(add(was.mid, mid), 0.5), half: Math.max(was.half, half) })
   }
-  const out: { at: Vec2; toward: Vec2 }[] = []
+  const out: { at: Spot; toward: Vec2 }[] = []
   const take = (p: Vec2, toward: Vec2): void => {
-    const spot = openNear(level, p, 3, at)
+    const spot = openNear(level, fitOf(kind), { ...p, y: inArea(level, p) ? at.y : groundAt(level, p) }, 3)
     if (spot === null || distance(spot, at) > S.widerMetres[1]! + 4 || out.some((o) => distance(o.at, spot) < 4)) return
     out.push({ at: spot, toward })
   }
@@ -561,7 +630,7 @@ export function searchSpots(level: BreachLevel, at: Vec2, heading: Vec2 | undefi
 
 function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begun: boolean, events: BreachEvent[]): Actor {
   const S = P.search
-  const at = mind.sensed ?? a.at
+  const at = mind.sensed ?? spotOf(level, a)
   if (mind.hadYou === tick) {
     // A glimpse: it stands and stares, and keeps what it still had to look behind.
     const { until: _u, ...had } = a.prowl ?? { since: tick }
@@ -570,14 +639,15 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
   if (begun || a.prowl === undefined || (a.prowl.spots === undefined && a.prowl.does !== 'listens')) {
     // The nearer goes to the place itself; the two share out what lies round it.
     const first = a.id === mind.senser
-    const round = searchSpots(level, at, mind.heading).filter((_, k) => k % 2 === (first ? 1 : 0)).slice(0, S.spotsEach)
-    const spots = first ? [{ at: openNear(level, at, 3, a.at) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) }, ...round] : round
+    const pen = penOf(level, roundOf(level, mind.pack)!)
+    const round = searchSpots(level, a.kind, at, mind.heading).filter((s) => pen === null || within(s.at, pen)).filter((_, k) => k % 2 === (first ? 1 : 0)).slice(0, S.spotsEach)
+    const spots = first ? [{ at: openNear(level, fitOf(a.kind), at, 3) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) }, ...round] : round
     return go(level, { ...a, facing: turned(a.facing, yawOf(a.at, at), P.turn.quick) }, spots, tick, S.pace)
   }
   const was = a.prowl
   if (was.does === 'looks' && was.until === undefined) {
     // The glimpse is over: the nearer goes to where that was, the other on to where it was going.
-    const to = a.id === mind.senser ? { at: openNear(level, at, 3, a.at) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) } : was.way === undefined || was.way.length === 0 ? null : { at: was.way.at(-1)!, toward: was.toward ?? at }
+    const to = a.id === mind.senser ? { at: openNear(level, fitOf(a.kind), at, 3) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) } : was.way === undefined || was.way.length === 0 ? null : { at: was.way.at(-1)!, toward: was.toward ?? at }
     return go(level, a, [...(to === null ? [] : [to]), ...(was.spots ?? [])], tick, S.pace)
   }
   if (was.does === 'goes') {
@@ -601,10 +671,10 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
 }
 
 /** On to the next of the places left; with none, it stands and listens until its pair is done. */
-function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Vec2; readonly toward: Vec2 }[], tick: Tick, pace: number): Actor {
+function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Spot; readonly toward: Vec2 }[], tick: Tick, pace: number): Actor {
   const [next, ...left] = spots
   if (next === undefined) return inMode(a, { does: 'listens', since: tickOf((tick as number) + 1), spots: [] })
-  const way = distance(a.at, next.at) <= 0.5 ? [next.at] : wayTo(level, a.at, next.at)
+  const way = distance(a.at, next.at) <= 0.5 ? [next.at] : wayTo(level, a, next.at, false)
   const on = down(level, a, way, pace, P.turn.quick)
   return inMode(on.a, { does: 'goes', since: tick, way: on.way.length === 0 ? [next.at] : on.way, spots: left, toward: next.toward })
 }
@@ -616,13 +686,45 @@ function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
     return inMode(a, { does: a.id === mind.senser ? 'calls' : 'listens', since: tick, until: after(tick, P.givesUp.callSeconds) })
   }
   if (was !== undefined && was.until !== undefined && (was.does === 'calls' || was.does === 'listens') && tick < was.until) return inMode(a, was)
-  const to = round.habit === 'rounds' ? slotOf(round, nearestAlong(round.ring, a.at), 0) : homeSpot(level, round, a, tick)
+  const to = walksRound(round, mind) ? slotOf(round, nearestAlong(round.ring, spotOf(level, a)), 0) : homeSpot(level, round, a, tick)
   if (was?.does !== 'walks' || was.way === undefined) {
-    const way = distance(a.at, to) <= 0.6 ? [to] : wayTo(level, a.at, to)
+    const way = distance(a.at, to) <= 0.6 ? [to] : wayTo(level, a, to)
     return inMode(a, { does: 'walks', since: tick, way })
   }
   const on = down(level, a, was.way, P.round.pace * (i === 0 ? 1.1 : 1.2), P.turn.easy)
   return inMode(on.a, { ...was, way: on.way })
+}
+
+/** 09 rule 7: at the hatch it saw you go down, or that the siren over its pen brought it to: it goes there and lies with its eyes on it. */
+function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: Tick): Actor {
+  const g = mind.guards!
+  const to = g.at[i] ?? g.at[0]!
+  const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
+  if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= 2)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
+  const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
+  const on = down(level, a, kept, P.search.pace, P.turn.quick)
+  // As near as it gets: it lies there.
+  return on.way.length === 0 ? inMode(on.a, doing(a, 'guards', tick)) : inMode(on.a, doing(a, 'goes', tick, { way: on.way }))
+}
+
+/** `pack` set to guard a hatch, until `until`. */
+export const standGuard = (minds: readonly PairMind[], pack: PackId, guards: NonNullable<PairMind['guards']>, tick: Tick): readonly PairMind[] =>
+  minds.map((m) => (m.pack !== pack ? m : m.guards?.zone === guards.zone && m.guards.hatch === guards.hatch ? { ...m, guards: { ...m.guards, until: guards.until } } : { ...calmed(m), knows: 'guarding' as const, since: tick, guards }))
+
+/** A pen's pair that something woke, or up already: it goes to where the sound was. */
+export function setLooking(level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] {
+  const said: BreachEvent[] = []
+  const next = minds.map((m) => (m.pack === pack && m.knows !== 'coming' && pair.length > 0 ? searching(tick, { ...m, up: true }, inside(level, penOf(level, roundOf(level, pack)!), { ...at, y: groundAt(level, at) }), pair, said) : m))
+  events.push(...said)
+  return next
+}
+
+/** You came up out of a hatch beside a pair that lay at it: it is up, and sure enough of you to need no more than its warning (R81). */
+export const sprung = (level: BreachLevel, minds: readonly PairMind[], pack: PackId, at: Vec2, pair: readonly Actor[], tick: Tick, events: GameEvent[]): readonly PairMind[] => {
+  const said: BreachEvent[] = []
+  const next = minds.map((m) => (m.pack === pack && pair.length > 0 ? { ...noticed(tick, m, { ...at, y: groundAt(level, at) }, pair, said), sure: HATCH_WATCH.sure } : m))
+  events.push(...said)
+  return next
 }
 
 /** Whether a prowling pair is after you now, near enough that a hurt does not mend and your hands stay ready (hits.ts, the view). */

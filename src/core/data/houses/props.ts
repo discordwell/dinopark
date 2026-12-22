@@ -2,7 +2,7 @@
  * Round eleven, the built world: what of each prop is solid, in its own frame (local +Z its front), each a disc or a bar
  * with an underside and a top. The look draws each to these sizes (src/assets/looks/brochure/built/props.ts).
  */
-import type { PropName } from '../../../contract/levels.ts'
+import type { PropName } from '../../../contract/houses.ts'
 
 export type PropSolid =
   | { readonly disc: readonly [x: number, z: number, r: number]; readonly from: number; readonly to: number; readonly sight: boolean }

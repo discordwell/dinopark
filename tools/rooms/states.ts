@@ -21,7 +21,7 @@ import { root } from '../drive.ts'
 const place = process.argv[2] ?? 'compact'
 const served = join(root, 'dist', 'look-states')
 await mkdir(served, { recursive: true })
-let act: BreachAct = fromCheckpoint(nightAtTheDoor(place, undefined, { way: 'map', rooms: true }).act).act
+let act: BreachAct = fromCheckpoint(nightAtTheDoor(place, undefined, { way: 'map', night: 'one' }).act).act
 const step = (a: BreachAct, ticks: number): BreachAct => {
   let s = a
   for (let i = 0; i < ticks; i++) {
