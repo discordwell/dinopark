@@ -119,7 +119,7 @@ export const SAY = {
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
-  out: (name: string, steps: number, bill: string): string => `${name} got out. ${steps} squares for the team to run: ${bill}.`,
+  out: (name: string, steps: number, bill: string): string => `${name} got out. ${steps === 1 ? 'One square' : `${steps} squares`} for the team to run: ${bill}.`,
   outFar: (name: string, bill: string): string => `${name} got out, and no team could get there: ${bill}. A station near by would help.`,
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, months: number): string => (months <= 0 ? `Too many ${what} for this herd: some starve this month.` : `Too many ${what} for this herd: some starve in ${months} months.`),
