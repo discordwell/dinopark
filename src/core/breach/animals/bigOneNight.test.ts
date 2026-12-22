@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnimalTickInput, BigHunt, BreachState, HeadlineState } from '../../../contract/breach.ts'
 import { IDLE_INPUT } from '../../../contract/breach.ts'
-import type { BreachAct } from '../../../contract/game.ts'
+import type { BreachAct, GameState } from '../../../contract/game.ts'
 import type { Seed } from '../../../contract/ids.ts'
 import { BIG_ONE_NIGHT as N, HUNTER_SIGHT } from '../../data/animals.ts'
 import { MAP_LIE } from '../../data/mapNight.ts'
@@ -14,7 +14,7 @@ import { SPECIES } from '../../data/species.ts'
 import { nightOf } from '../../frontback/night.ts'
 import { advanceGame } from '../../game.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
-import { tickOf } from '../../ids.ts'
+import { cellOfWorld, tickOf } from '../../ids.ts'
 import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { withWay } from '../mapNight.ts'
@@ -94,6 +94,28 @@ describe('R219: it is about, and answers each sensor', () => {
   })
 })
 
+describe('R219: between the sensors it does not wait for you', () => {
+  // The skilled scripted player's night on sprawling, seed 3, never ended: in a refuge beside the second sensor, it stood
+  // within 40 m of the door and paced there for 37 minutes, turning aside from its own way each time it set out.
+  it('one in a refuge is soon left alone', () => {
+    const act = night('sprawling', 'map')
+    const done = 2
+    // Where that player stood, and where it was as it first turned aside.
+    const you = { x: 251.7, z: 248.6 }
+    const refuge = act.level.stations.find((s) => s.cell === cellOfWorld(you, act.level.cellWorldMetres))!
+    let b: BreachState = { ...crossing(act, 0), relaysOn: act.level.relays.map((r) => r.id === 1 || r.id === 3), actors: [], attention: [], headline: hunting({ x: 225, z: 264 }, { leg: 'about', sensors: done }) }
+    b = { ...b, player: { ...b.player, at: you, inside: refuge.cell, underground: null } }
+    let near = 0
+    for (let i = 0; i < 180 * TICK_HZ; i++) {
+      b = { ...b, tick: tickOf(b.tick + 1) }
+      const { headline } = stepAnimals(act.level, { tick: b.tick, player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: b.headline, walkedCells: 0, doorGrace: false, lit: false })
+      b = stepBigOne(act.level, { ...b, headline }, [])
+      if (distance(b.headline.at, you) <= N.nearMetres) near++
+    }
+    expect(near / TICK_HZ).toBeLessThan(40)
+  })
+})
+
 describe('R220: after the last sensor it hunts the walk to the gate', () => {
   // Seen on the real screen, compact, 2026-12-22: crouched on black grass 36 m off it, the player was "in the light", for
   // a lamp stood somewhere in that 24 m cell.
@@ -162,13 +184,54 @@ describe('R220: after the last sensor it hunts the walk to the gate', () => {
     }
   })
 
+  // Played on the real screen, compact, 2026-12-22: crouched in the dark it went by 19 m off, looked round and found nothing;
+  // then it came straight to where the player had crept on to, for it was told where he was.
+  it('goes by what it hears: one who creeps by it is not followed, one who walks upright is', () => {
+    const act = night('compact', 'map')
+    const k = doorRelaysOf(act.level).length
+    const heard = boxOf(act, k - 1)
+    const crept = { x: heard.x + 40, z: heard.z }
+    const base = crossing(act, k)
+    const looked: BreachState = {
+      ...base, tick: tickOf(base.tick + 100), player: { ...base.player, at: crept, inside: null, underground: null, stance: 'crouch' },
+      headline: hunting({ x: heard.x + 14, z: heard.z }, { leg: 'looks', sensors: k, crossed: k, heard, until: tickOf(base.tick + 100) }),
+    }
+    const near = (b: BreachState): Vec2 => b.headline.hunt!.you!
+    expect(distance(near(stepBigOne(act.level, looked, [])), heard)).toBeLessThanOrEqual(N.hunts.shortMetres + 6)
+    expect(distance(near(stepBigOne(act.level, looked, [{ kind: 'footstep', stance: 'walk' }])), crept)).toBeLessThanOrEqual(N.hunts.shortMetres + 6)
+  })
+
+  // Seen on the real screen, compact, 2026-12-22: turned by three rounds it stood where it was for its minute's rest, a
+  // tyrannosaur two metres off doing nothing; and so it did over a player it had just bitten.
+  it('turned, or having bitten, it goes off at once, and hears no sensor for its minute', () => {
+    const act = night('compact', 'map')
+    const b = crossing(act, 1)
+    const rest = tickOf(b.tick + 60 * TICK_HZ)
+    const at = { x: 300, z: 240 }
+    const { goal: _g, ...was } = hunting(at, { leg: 'comes', sensors: 1 })
+    const turned: BreachState = { ...b, headline: { ...was, phase: 'away', until: rest, turnedAt: b.tick } }
+    const off = stepBigOne(act.level, turned, [])
+    const { headline } = stepAnimals(act.level, { tick: tickOf(b.tick + 1), player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: off.headline, walkedCells: 0, doorGrace: false, lit: false })
+    expect(distance(headline.at, at)).toBeGreaterThan(0.1)
+    expect(bigOneStirs(act.level, { ...off, headline }, 2).events).toEqual([])
+    expect(bigOneStirs(act.level, { ...off, tick: rest, headline }, 2).events).toHaveLength(1)
+  })
+
   it('the open gate ends the night with it charging at your back', () => {
     const act = night('compact', 'map')
     const gate = act.level.way!.town.gate.at
     const b = crossing(act, doorRelaysOf(act.level).length)
     const tick = tickOf(100 * TICK_HZ)
-    const state: BreachAct = { ...act, breach: { ...b, tick, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, player: { ...b.player, at: { ...gate }, inside: null, underground: null }, mapNight: { ...b.mapNight!, armedAt: tickOf(0), gateOpens: tickOf(tick - (MAP_LIE.gateOpenSeconds + 1) * TICK_HZ) }, headline: { phase: 'striking', at: { x: gate.x, z: gate.z - 6 }, facing: Math.PI, unseenFor: 0, hits: 0 } } }
-    const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
-    expect(next.ok && next.state.act).toBe('ending')
+    let state: GameState = { ...act, breach: { ...b, tick, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, player: { ...b.player, at: { ...gate }, inside: null, underground: null }, mapNight: { ...b.mapNight!, armedAt: tickOf(0), gateOpens: tickOf(tick - (MAP_LIE.gateOpenSeconds + 1) * TICK_HZ) }, headline: { phase: 'striking', at: { x: gate.x, z: gate.z - 6 }, facing: Math.PI, unseenFor: 0, hits: 0 } } }
+    // At once, or as the gate shuts behind you; nothing of it reaches you.
+    const struck: string[] = []
+    for (let i = 0; i < 8 * TICK_HZ && state.act === 'breach'; i++) {
+      const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+      struck.push(...next.events.filter((e) => e.kind === 'hurt' || e.kind === 'hit').map((e) => e.kind))
+      state = next.state
+    }
+    expect(state.act).toBe('ending')
+    expect(struck).toEqual([])
   })
 })

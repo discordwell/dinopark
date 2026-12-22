@@ -1407,7 +1407,7 @@ function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | '
   // R220: on the map's night it looks round where it lost you, then goes on with its errands.
   if (h.hunt !== undefined) {
     const { sets: _x, by: _b, over: _o, rears: _r, ...hunt } = h.hunt
-    return { ...rest, phase: 'called', goal: h.at, unseenFor: 0, hunt: { ...hunt, leg: 'looks', since: t.input.tick, until: ticksAfter(t, BIG_ONE_NIGHT.lostSeconds) } }
+    return { ...rest, phase: 'called', goal: h.at, unseenFor: 0, hunt: { ...hunt, leg: 'looks', heard: t.player.at, since: t.input.tick, until: ticksAfter(t, BIG_ONE_NIGHT.lostSeconds) } }
   }
   const goal = h.siren === true ? cellCentreWorld(t.level.strongpointStep, t.level.cellWorldMetres) : h.at
   return { ...rest, phase: 'called', goal, unseenFor: 0 }

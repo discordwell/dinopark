@@ -228,11 +228,12 @@ export const BIG_ONE_NIGHT = {
   crosses: { fromSensor: 2, ahead: [55, 145], aside: [24, 18, 12], past: [38, 28, 18], atMetres: 42, nearest: 34, turnsAside: 22, waitSeconds: 45, againSeconds: 6 },
   /**
    * After the last sensor: it goes to stand on your way to the town's gate, `ahead` metres down it from you, never within
-   * `gateMetres` of the gate; stands `standSeconds`, comes down your way to `shortMetres` short of where you were, looks round
-   * `lookSeconds`, and begins again from where you are then, `passes` times at most; then it leaves. With no such place it
+   * `gateMetres` of the gate; stands `standSeconds`, comes down your way to `shortMetres` short of where it last heard you (a
+   * step taken upright or a shot within `hearsMetres`, the last horn, or where it lost you), looks round `lookSeconds`, and
+   * begins again from there, or from where it has heard you since: one who creeps by it is not followed, `passes` times at most; then it leaves. With no such place it
    * can be at before you, it comes to where you were from where it is, at `pace.cuts` while that is over `farMetres` off.
    */
-  hunts: { ahead: [50, 120], gateMetres: 40, standSeconds: 3, shortMetres: 14, farMetres: 70, lookSeconds: 6, passes: 5 },
+  hunts: { ahead: [50, 120], hearsMetres: 80, gateMetres: 40, standSeconds: 3, shortMetres: 14, farMetres: 70, lookSeconds: 6, passes: 5 },
   /** Its pace on each errand, metres a second (you walk at 3 and sprint at 6), and the most it charges at, whatever its kind: the tyrannosaur's own. */
   pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
   /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */
