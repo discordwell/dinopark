@@ -166,7 +166,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
       let best: { at: Vec2; score: number } | null = null
       for (let x = yard.min.x + radius + 1.2; x <= yard.max.x - radius - 1.2; x += 2) for (let q = yard.min.z + radius + 1.2; q <= yard.max.z - radius - 1.2; q += 2) {
         const at = { x, z: q }
-        if (distance(at, mast) < radius + 4 || gates.some((p) => distance(p, at) < radius + 5) || !offDecks(at, radius + 0.8) || cuts.ways.some((w) => onto(w.at, at).d < w.half + radius + 1)) continue
+        if (distance(at, mast) < radius + 4 || !offSolids(at, radius + 1.2) || gates.some((p) => distance(p, at) < radius + 5) || !offDecks(at, radius + 0.8) || cuts.ways.some((w) => onto(w.at, at).d < w.half + radius + 1)) continue
         if (out.marks.some((s) => distance(s.at, at) < s.radius + radius + 2) || out.lamps.some((l) => distance(l.at, at) < radius + 1)) continue
         const score = outOfBox(yard, 0, x, q) * 1.5 + 5 * hash(Math.round(x) + z, Math.round(q) + top)
         if (best === null || score > best.score) best = { at, score }

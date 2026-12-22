@@ -193,6 +193,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   }
   const pads: { box: Bounds; round: number }[] = use.flatMap((u, c) => (u === 'building' ? [{ box: grown(cellBox(c as SiteCell), 1.5), round: 2 }] : []))
   if (park.visitorCenter !== null) pads.push({ box: grown({ min: cellBox(park.visitorCenter).min, max: { x: (cellX(park.visitorCenter) + 2) * m, z: SITE.height * m } }, 3), round: 3 })
+  // The control room's dome and its tunnel, where the night begins.
+  pads.push({ box: grown(boundsOf([-9, 9].flatMap((u) => [1, 41].map((v) => openingPoint(level, { u, v }))).map((p) => ({ min: p, max: p }))), 1), round: 2 })
   for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
 
   const steps = new Set<number>()

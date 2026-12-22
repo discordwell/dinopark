@@ -87,7 +87,10 @@ const outOfCutsBut = (c: Cuts, pen: SitePen, p: Vec2): number => outOfCuts({ pit
  */
 function yardOf(site: Site, zone: SiteZone, z: number, cuts: Cuts): Bounds {
   const { m } = site
-  const busy = (x: number, y: number): boolean => site.spots.some((s) => inside(cellBounds(x, y, m), s.at, -2))
+  const busy = (x: number, y: number): boolean => {
+    const b = cellBounds(x, y, m)
+    return site.spots.some((s) => inside(b, s.at, -2)) || site.pads.some((p) => p.box.max.x > b.min.x + 1 && p.box.min.x < b.max.x - 1 && p.box.max.z > b.min.z + 1 && p.box.min.z < b.max.z - 1)
+  }
   const free = (x: number, y: number): boolean => {
     const c = cellAt(x, y)
     if (c === null) return false
