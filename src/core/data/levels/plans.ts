@@ -340,7 +340,7 @@ const backLane: Plan = {
     ground(4.6, 0, 24, 72, 'concrete'),
     box(17, 4, 19.4, 10, 2.6, 'container'), box(7.4, 11, 10.6, 13.4, 2, 'crates'), box(16.6, 16, 18.4, 19, 1.35, 'skip'), prop('cage', 20.4, 24, 0.1), prop('cage', 20.6, 26.4, -0.1), hoard(9.6, 21, 9.6, 27), ...bed(14, 27, 19.6, 28.8),
     box(17, 33, 23, 35.4, 2.6, 'container'), box(8.6, 41, 11.4, 43.6, 2, 'crates'), prop('cart', 15.6, 44.6, 0.8), box(19, 41, 21.4, 47, 2.6, 'container'), box(10, 50, 16, 52.4, 2.6, 'container'), hoard(18.6, 54, 18.6, 60), ...bed(7.6, 58, 9.4, 64), prop('barrier', 15, 61, 0.3), box(19.6, 64, 22.6, 66, 2, 'crates'), hoard(11, 67.6, 16.4, 67.6),
-    prop('lampPost', 6.4, 36), dress('pipes', 22, 38, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('cables', 20, 56, 0, 0.1), dress('drip', 12, 47), dress('poster', 9.74, 24, PI / 2, 0.5), dress('poster', 13.6, 67.46, PI, 0.5), dress('arrowsSign', 17.8, 69, 0.6),
+    prop('lampPost', 6.4, 36), dress('pipes', 22, 38, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('leaves', 20, 56), dress('drip', 12, 47), dress('poster', 9.74, 24, PI / 2, 0.5), dress('poster', 13.6, 67.46, PI, 0.5), dress('arrowsSign', 17.8, 69, 0.6),
   ],
   lamps: [lantern(6.4, 36), lantern(20.6, 62), bulb(18.4, 11.4, 2.9)],
 }

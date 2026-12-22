@@ -183,7 +183,7 @@ export const ASSETS = [
   // sized as Astra's art/rooms pieces so the swap is a change of name: zone.hatch, gate.wicket, zone.floor, zone.wall,
   // zone.panel, zone.ladder, prop.mast. The tunnel, its cap and the hatch's glass have no art yet.
   // Round eleven, the built world (src/contract/levels.ts): one house, its plan (src/core/data/levels/plans.ts) the variant.
-  { name: 'built.house', size: [24, 8, 24], pivot: 'base', clips: [], what: 'A house of the built world drawn from its plan: walls, floors, stairs, decks and what stands in them, as the rules make them solid.' },
+  { name: 'built.house', size: [122, 10, 124], pivot: 'base', clips: [], what: 'A house of the built world drawn from its plan: walls, floors, stairs, decks and what stands in them, as the rules make them solid.' },
   { name: 'standin.room.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['closed', 'turn', 'open'], what: "STAND-IN for zone.hatch: a keeper's hatch in a pen's ground, its wheel on top; turn 0 to 1 the wheel's turn, open 0 to 1 a hand's width." },
   { name: 'standin.room.wicket', size: [8, 3.5, 6], pivot: 'base', clips: ['closed', 'open', 'bent'], what: "STAND-IN for gate.wicket: the keeper's gate in a pen's fence with a short fence either side, its front out of the pen; bent, forced outward where the animals left." },
   { name: 'standin.room.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: "STAND-IN for zone.floor: the zone room's floor, ceiling and ceiling lights, origin at the floor's middle, under the ground." },

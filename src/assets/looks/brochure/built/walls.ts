@@ -197,9 +197,9 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
     m.box(edge, cx, p.top - 0.15, cz, lx + 0.1, 0.34, lz + 0.02)
     if (!roofed) m.box(gold, cx, p.top - 0.3, cz, lx + 0.12, 0.06, lz + 0.04)
   }
-  // Joists under it, the short way.
+  // Joists under it, the short way, where one can be under it.
   const alongX = w >= d
-  for (let s = 1.5; s < (alongX ? w : d); s += 3) m.box(roofed ? '#90a093' : '#5d5443', alongX ? x0 + s : (x0 + x1) / 2, low - 0.08, alongX ? (z0 + z1) / 2 : z0 + s, alongX ? 0.16 : w, 0.18, alongX ? d : 0.16)
+  if (low > 1) for (let s = 1.5; s < (alongX ? w : d); s += 3) m.box(roofed ? '#90a093' : '#5d5443', alongX ? x0 + s : (x0 + x1) / 2, low - 0.08, alongX ? (z0 + z1) / 2 : z0 + s, alongX ? 0.16 : w, 0.18, alongX ? d : 0.16)
   if (roofed) m.quad('#8a9a90', [x0, low - 0.005, z0], [x1, low - 0.005, z0], [x1, low - 0.005, z1], [x0, low - 0.005, z1])
 }
 

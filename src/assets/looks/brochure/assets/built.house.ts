@@ -8,9 +8,9 @@ import { gable, post, rail, slab, stair, wall } from '../built/walls.ts'
 
 /** A house of the built world (src/contract/levels.ts): its plan's parts, the rules' own, cut as one sheet. */
 export default define('built.house', (press, variant) => {
-  const plan = PLANS[PLAN_NAMES[variant] ?? '']
+  const n = PLAN_NAMES.length
+  const plan = PLANS[PLAN_NAMES[((Math.trunc(variant) % n) + n) % n]!]!
   const m = new Cut(press)
-  if (plan === undefined) return instance(m.finish(false))
   plan.parts.forEach((p, i) => {
     switch (p.k) {
       case 'wall': return wall(m, p, i)

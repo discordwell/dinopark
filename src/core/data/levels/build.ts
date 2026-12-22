@@ -11,11 +11,11 @@ export const H = {
   floor: 3.2,
   /** The low boardwalks: high enough under them for a crouching person and no raptor (LEVELS.crouched, LEVELS.fits). */
   low: 1.5,
-  /** Low cover, a parapet, a counter, a window's sill: over a crouching person's head and under a standing one's eyes. */
+  /** Low cover, a parapet, a counter, a pane's sill: over a crouching person's head and under a standing one's eyes. */
   cover: 1.15,
-  /** A door's and a window's head. */
+  /** A door's and a pane's head. */
   door: 2.35,
-  window: 2.35,
+  paneHead: 2.35,
   /** A zone's wall. */
   zone: 3.8,
 } as const
@@ -27,10 +27,10 @@ export function wall(x1: number, z1: number, x2: number, z2: number, skin: WallS
 }
 /** A doorway `at` metres along its wall. */
 export const door = (at: number, width = 1.8, fill: Fill = 'open', to: number = H.door): Opening => ({ at, width, from: 0, to, fill })
-/** A window `at` metres along its wall. */
-export const pane = (at: number, width = 2, fill: Fill = 'glass', from: number = H.cover, to: number = H.window): Opening => ({ at, width, from, to, fill })
-/** Windows of `width` every `every` metres from `from` to `to` along a wall, each `fill` in turn. */
-export const panes = (from: number, to: number, every: number, width: number, fills: readonly Fill[], sill: number = H.cover, head: number = H.window): Opening[] => {
+/** A pane `at` metres along its wall. */
+export const pane = (at: number, width = 2, fill: Fill = 'glass', from: number = H.cover, to: number = H.paneHead): Opening => ({ at, width, from, to, fill })
+/** Panes of `width` every `every` metres from `from` to `to` along a wall, each `fill` in turn. */
+export const panes = (from: number, to: number, every: number, width: number, fills: readonly Fill[], sill: number = H.cover, head: number = H.paneHead): Opening[] => {
   const out: Opening[] = []
   for (let k = 0, at = from; at <= to + 1e-9; at += every, k++) out.push(pane(at, width, fills[k % fills.length]!, sill, head))
   return out

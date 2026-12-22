@@ -60,13 +60,16 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
     m.label(seed % 2 === 0 ? badge : banner, 0, h * 0.58, 0.075, w * 0.84, seed % 2 === 0 ? w * 0.8 : h * 0.7)
     for (let k = 0; k < 2; k++) m.box(cream, 0, h * 0.16 - k * 0.12 * size, 0.07, w * (0.7 - k * 0.2), 0.06 * size, 0.01)
   },
-  menu(m) {
-    m.box(ink, 0, 0.6, 0, 2.8, 1.2, 0.1)
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) m.box(k === 0 ? gold : cream, -0.9 + i * 0.9, 1 - k * 0.24, 0.06, 0.6 - 0.1 * (k % 2), 0.06, 0.02)
+  menu(m, _seed, size) {
+    m.at([0, 0, 0], 0, () => {
+      m.box(ink, 0, 0.6, 0, 2.8, 1.2, 0.1)
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) m.box(k === 0 ? gold : cream, -0.9 + i * 0.9, 1 - k * 0.24, 0.06, 0.6 - 0.1 * (k % 2), 0.06, 0.02)
+    }, size)
   },
-  awning(m, seed) {
-    for (let i = 0; i < 12; i++) {
-      const [a, b] = [-4.8 + i * 0.8, -4 + i * 0.8]
+  awning(m, seed, size) {
+    const n = Math.max(4, Math.round(12 * size))
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [(i - n / 2) * 0.8, (i - n / 2 + 1) * 0.8]
       const c = i % 2 === 0 ? rust : cream
       const torn = (i * 5 + seed) % 7 === 0
       m.quad(c, [a, 0.55, -0.6], [b, 0.55, -0.6], [b, 0, 0.9], [a, 0, 0.9])
