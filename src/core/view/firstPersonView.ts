@@ -613,7 +613,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p)))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }) }
 }
 
 /**

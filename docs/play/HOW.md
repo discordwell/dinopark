@@ -32,7 +32,7 @@ Send each op as `curl 'localhost:47811/?op=...'`.
 | Op | What it does |
 | --- | --- |
 | `click&x=640&y=400` | A click while the pointer is free (on the view, it starts the night). |
-| `step&ticks=15&k=w,Shift&dx=200&click=1` | Plays 15 ticks (or `ms=500`) holding keys `k`, turning by `dx` and `dy` of mouse travel (100 is about 14 degrees), firing with `click=1`. Returns the screenshot, clock and what you heard. |
+| `step&ticks=15&k=w,Shift&dx=200&click=1` | Plays 15 ticks (or `ms=500`) holding keys `k`, turning by `dx` and `dy` of mouse travel (100 is about 14 degrees), firing with `click=1`; `wheel=2` turns the wheel two notches away from you (`-2` back), `aim=1` holds the other button for the step. Returns the screenshot, clock and what you heard. |
 | `shot`, `text`, `clock` | The picture, the words, the night's time. |
 | `key&k=Enter` | A key while the pointer is free. |
 | `close` | Ends the session. |

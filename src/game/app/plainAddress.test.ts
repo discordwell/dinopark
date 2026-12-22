@@ -79,6 +79,13 @@ describe('the plain address', () => {
     expect(choosers).toEqual([])
   })
 
+  // home/paper-map, 2026-12-22 (R240): the printed map is the test door's `&paper=2` alone, and its drawing is loaded only
+  // when a level has one.
+  it("chooses the night's printed map nowhere the plain page loads, and loads none of its drawing", () => {
+    expect([...graph].filter((f) => f.startsWith('src/game/paper/'))).toEqual([])
+    expect([...graph].filter((f) => f !== 'src/core/paper/survey.ts' && /\bwithPaper\(/.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
+  })
+
   // lane/desk, 2026-12-20: the response screen and the chair's move (09 section 7) are the test page's `?desk=1` alone.
   it('reaches none of the response screen or the chair\'s move, and opens it only by its dynamic import behind ?desk=1', () => {
     expect([...graph].filter((f) => /^src\/game\/desk\/|^src\/assets\/looks\/brochure\/response\/|^src\/core\/data\/deskLook\b|^src\/core\/view\/deskWords\b/.test(f))).toEqual([])
