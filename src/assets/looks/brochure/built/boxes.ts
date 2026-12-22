@@ -101,22 +101,33 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         m.box(deep, 0, 0.5, 0, run, 0.62, deepIn)
         m.box(gold, 0, 0.84, 0, run + 0.04, 0.08, deepIn + 0.04)
         m.box('#22383d', 0, h - 0.12, 0, run + 0.04, 0.24, deepIn + 0.04)
-        // The glass is dim with what grew in it: a backdrop lit a little from its lid, leaves against it, bars between.
+        // Behind the glass: a painted back down its middle, one in three still lit from its lid, and what grew against it, black.
         const was = m.surface
-        m.surface = m.night ? tile.lens : tile.enamel
         const lit = seed % 3 === 0
-        m.box(lit ? '#2b5d48' : '#14302b', 0, (0.88 + h - 0.24) / 2, 0, run - 0.1, h - 1.12, deepIn - 0.3)
+        const [low, high] = [0.88, h - 0.24]
+        const [foot, head] = lit ? ['#1f4a3c', '#3f8a69'] : ['#0b1c19', '#16342d']
+        m.surface = m.night ? tile.lens : tile.enamel
+        for (const e of [-1, 1]) {
+          const z = e * 0.03
+          m.wash(foot, head, [-run / 2 + 0.06, low, z], [run / 2 - 0.06, low, z], [run / 2 - 0.06, high, z], [-run / 2 + 0.06, high, z])
+          m.quad(lit ? '#58a883' : '#1c4038', [-run / 2 + 0.06, high - 0.14, z + e * 0.01], [run / 2 - 0.06, high - 0.14, z + e * 0.01], [run / 2 - 0.06, high, z + e * 0.01], [-run / 2 + 0.06, high, z + e * 0.01])
+        }
         m.surface = was
+        const rng = random(seed * 13 + 7)
+        const face = deepIn / 2 - 0.1
+        for (let s = -run / 2 + 0.2; s < run / 2 - 0.1; s += 0.22) for (const e of [-1, 1]) {
+          const lh = (high - low) * (0.2 + 0.62 * rng())
+          const lean = (rng() - 0.5) * 0.34
+          const z = e * (0.12 + rng() * (face - 0.14))
+          m.tri('#081311', [s - 0.09, low, z], [s + 0.09, low, z], [s + lean, low + lh, z + e * 0.04])
+          if (rng() > 0.6) m.tri('#081311', [s + lean * 0.4, low + lh * 0.45, z], [s + lean * 0.4 + 0.3, low + lh * 0.7, z], [s + lean * 0.5, low + lh * 0.62, z])
+        }
+        m.beam('#0d1a16', [-run * 0.34, low, 0.16], [run * 0.2, low + (high - low) * 0.5, -0.1], 0.1)
         const bays = Math.max(1, Math.round(run / 1.7))
-        for (let i = 0; i <= bays; i++) for (const e of [-1, 1]) m.box('#c7d6c4', -run / 2 + (run * i) / bays, (0.88 + h - 0.24) / 2, e * (deepIn / 2 - 0.05), 0.1, h - 1.1, 0.1)
+        for (let i = 0; i <= bays; i++) for (const e of [-1, 1]) m.box('#c7d6c4', -run / 2 + (run * i) / bays, (low + high) / 2, e * (deepIn / 2 - 0.04), 0.1, high - low, 0.08)
         for (let i = 0; i < bays; i++) for (const e of [-1, 1]) {
           const cx = -run / 2 + (run * (i + 0.5)) / bays
-          for (let k = 0; k < 4; k++) {
-            const lx = cx + (((i * 7 + k * 11 + seed) % 9) / 9 - 0.5) * (run / bays - 0.4)
-            const lh = 0.35 + (((i * 5 + k * 3 + seed) % 7) / 7) * (h - 1.7)
-            m.tri(LEAF[(k + i + seed) % LEAF.length]!, [lx - 0.1, 0.9, e * (deepIn / 2 - 0.13)], [lx + 0.12, 0.9, e * (deepIn / 2 - 0.13)], [lx + 0.06 * (k - 1.5), 0.9 + lh, e * (deepIn / 2 - 0.12)])
-          }
-          m.quad('#7fb3ab', [cx - 0.5, 0.95, e * (deepIn / 2 - 0.03)], [cx - 0.42, 0.95, e * (deepIn / 2 - 0.03)], [cx + 0.02, h - 0.3, e * (deepIn / 2 - 0.03)], [cx - 0.06, h - 0.3, e * (deepIn / 2 - 0.03)])
+          m.quad('#7fb3ab', [cx - 0.5, low + 0.08, e * face], [cx - 0.45, low + 0.08, e * face], [cx - 0.05, high - 0.06, e * face], [cx - 0.1, high - 0.06, e * face])
         }
       })
     case 'shelf':
