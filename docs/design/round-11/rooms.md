@@ -1,0 +1,83 @@
+# Every zone's keeper room (R234, R235, R236)
+
+For: the owner, whose night this is; and whoever merges it or works on the night next. Written by the coordinating session's
+rooms lane, 2026-12-22. The rulings are R234 to R236 in [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md): the
+session's, not the owner's, and reversible.
+
+The owner: "my concept was that you're going to be doing a lot of sneaking around, avoiding being spotted by prowling
+dinosaurs, until you can find a pen that will let you get into the keeper area (to open the town gate you need to manually make
+all them signal all-clear)".
+
+**Play it:** `/?park=compact&attack=door&way=map&rooms=1` (also `sprawling`, `exposed`; `?islandcut=thin|rich|fenced&attack=door&way=map&rooms=1`).
+
+## In short
+
+- The night's objectives are no longer lit boxes in the open. The town's gate wants an all-clear from every zone, wound by
+  hand in a room under its pens, and the only way into a room is a hatch in a pen.
+- Every park the night lays out has its zones: three or four on the test parks and islands.
+- Each zone has at least two ways in that differ, and which pen is which is seen and heard from outside its fence.
+- What saw you go in waits at that hatch. Winding the siren wakes the zone. So the way out is never quite the way in.
+- A lost night begins again in the last room.
+@@SHORT@@
+
+## What a player meets
+
+1. **The lockdown.** At the town's gate (or the airstrip's radio) the character says what holds it: "It wants the all-clear from
+   every keeper room. The only way into those is through the pens." On the paper a pencil loop goes round each zone's pens,
+   tagged "Keepers". Every pen has had its hatch printed in it from the start, with its keeper's gate in the fence beside it,
+   as a keepers' map would. The paper never says what the night left in a pen.
+2. **The pens.** Each whole pen keeps its bed under a heat lamp beside the hatch. Under it, through the bars: two raptors asleep,
+   breathing; a pair with its heads down in a kill; nothing. A held pen's animals go round their fence and stop at each corner.
+   An empty pen's gate hangs bent outward. A large animal that got out has left its fence down, and is somewhere about.
+3. **The gate.** E takes you through; it clacks.
+4. **The wheel.** E held, three seconds, a ratchet all the way. It keeps its turn if you let go. Beside a sleeper it is too
+   loud: half way round there is a long sigh and a shape shifts, and the game shows C. Crouched, the wheel takes six seconds and they
+   sleep on. Hurried, they are up as the lid comes off its seal, and you are down with them over your head.
+5. **Below.** A ladder, a lit tunnel with one turn in it, feet overhead. The room. A hurt mends.
+6. **The all-clear.** A siren, wound by hand: ten seconds with E held, its note climbing under your hands and over the
+   whole zone, and at the top it holds by itself. Let go and it runs down. From a second and a half in, everything in the
+   zone's pens is up and goes to stand over its hatch, and the pairs outside come to the mast one after another. The gate
+   answers far off, a bolt for each one done. The zone's walk lamps come back on and its mast lights: that one is finished.
+7. **Out.** Up a ladder, E: the lid lifts a hand's width, and you look all round from ground level, and listen. E again and you are
+   out; S, or C, and you are down, and try another. Come up beside something that waits and it gives one warning.
+8. The last all-clear opens the gate as the last sensor did.
+
+## What the zones are
+
+| Park | Pens | Zones | What its pens hold (own seed) |
+|---|---|---|---|
+@@ZONES@@
+
+A zone for every three pens or so, three at least and five at most. Pens near together go together. Where the zones would lie so far
+apart that the straight way from the airstrip through them to the gate is over 1,250 m, there are fewer (exposed: three, not four).
+**A park with fewer pens:** four or five make two zones, two or three make one, and the night is as much shorter; a lone pen is a zone by
+itself, held, so it can be waited out or shot out. With no pen at all the night keeps its sensors.
+
+@@BUILT@@
+
+Each zone has two or more ways in that differ, by rule. No more than one of its pens is open to anyone (out, or kept by something that minds
+nobody) unless its animals leave no other choice, and the seed gives about half the zones one: see it before you count on it.
+
+## What it costs a player (scripted)
+
+The scripted first-timer, asked to go in by one way wherever a zone has it, on seeds 1 to 3 (`node tools/rooms/nights.ts`). It
+reads the whole state and waits as long as it takes, so its minutes are a floor for a person's care and say nothing of what
+a person sees.
+
+@@NIGHTS@@
+
+## What stays, what goes
+
+- **Gone on this night:** the sensors' boxes, their SENSOR signs, their horns, the lamp each kept burning, their rings.
+- **Stays:** the weapon stations. They are the only rounds and the rifle, and stand between the zones, where a room cannot help you; a
+  hurt mends in them too. The airstrip, its radio and the lie stay as they are: the lockdown's moment is still where the zones
+  are learned.
+- **The big one** goes about its errands from zone to zone as it did from sensor to sensor (R219), with no change to it.
+
+## What it takes and what it costs the picture
+
+@@FRAMES@@
+
+## What is not done
+
+@@NOTDONE@@

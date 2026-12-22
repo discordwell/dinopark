@@ -233,7 +233,7 @@ export interface MapMarker {
 
 /** Round fifteen (05 section 6): one keycap of FirstPersonView.keycaps. `hold`: the key is held, not pressed once. */
 export interface Keycap {
-  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift')[]
+  readonly keys: readonly ('E' | 'M' | 'W' | 'Shift' | 'C' | 'S')[]
   readonly at: Vec3 | null
   /** A key to be held: drawn with the word Hold and how far the hold has gone (look round thirty). */
   readonly hold?: true

@@ -84,6 +84,20 @@ export function groupsOf(points: readonly Vec2[], k: number): number[][] {
   return Array.from({ length: k }, (_, g) => points.flatMap((_, i) => (best!.of[i] === g ? [i] : []))).filter((g) => g.length > 0)
 }
 
+/** The straight way from `from` through every point, each next the nearest, to `to`, metres. */
+export function tourOf(from: Vec2, points: readonly Vec2[], to: Vec2): number {
+  let left = [...points]
+  let at = from
+  let metres = 0
+  while (left.length > 0) {
+    const next = left.reduce((a, b) => (distance(at, b) < distance(at, a) ? b : a))
+    metres += distance(at, next)
+    at = next
+    left = left.filter((p) => p !== next)
+  }
+  return metres + distance(at, to)
+}
+
 // ---------------------------------------------------------------- what spends the night in each pen
 
 /** A pen as its night is chosen: its species, what may be done with it, and why. */
@@ -114,7 +128,7 @@ function nightsOf(p: PenChoice): readonly PenHold[] {
     const kept: PenHold[] = p.own.length > 0 || animal.state === 'held' ? ['held', 'asleep'] : []
     return [...kept, ...(animal.state === 'held' ? [] : ['out' as const]), ...(p.near.length > 0 && p.own.length === 0 ? ['feeding' as const] : [])]
   }
-  if (role === 'gentle') return ['kept']
+  if (role === 'gentle') return ['kept', 'held', 'asleep']
   if (role === 'flock') return p.near.length > 0 ? ['kept', 'feeding'] : ['kept']
   // A large animal that got out broke its fence, and roams; one held today cannot be out.
   return animal.state === 'held' ? ['held', 'asleep'] : ['held', 'asleep', 'out']
@@ -192,7 +206,8 @@ function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds
       const k = Math.floor(d / m)
       const along = Math.min((k + 1) * m - KEEPER_GATE.widthMetres, Math.max(k * m + KEEPER_GATE.widthMetres, d))
       const at = add(s.a, scale(u, along))
-      if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < KEEPER_GATE.clearOfGateMetres) continue
+      // Not in the bay the big gate hangs in either: that bay is laid as the gate's (zoneFences), with no gap for this one.
+      if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) continue
       const hatch = clampTo(add(at, scale(s.out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
       const reached = walkable(nav, door, add(at, scale(s.out, KEEPER_GATE.stepMetres + 1)))
       const cost = distance(at, toward) + (reached ? 0 : 1000) + (overRoom(hatch) ? 500 : 0) + (clearOf(hatch, 2) && clearOf(add(at, scale(s.out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(s.out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300)
@@ -294,14 +309,14 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
   const inner = shrink(sq, Math.min(W.insetMetres, (sq.max.x - sq.min.x) / 2 - 6))
   const ring = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }]
-  const middle = middleOf(sq)
-  // Past the hatch from the gate, so whoever comes in meets the hatch first: toward the pen's middle.
+  // Beside the hatch along the fence, on the pen's middle's side and a little further in: seen from outside, and not in the way in.
   const off = hold === 'feeding' ? PEN_WAYS.feedsMetres : PEN_WAYS.liesMetres
-  const in_ = sub(middle, hatch)
-  const long = Math.max(1e-6, distance(middle, hatch))
-  const fromGate = sub(hatch, gate)
-  const dir = long < 4 ? scale(fromGate, 1 / Math.max(1e-6, distance(hatch, gate))) : scale(in_, 1 / long)
-  const at = clampTo(add(hatch, scale(dir, pack === null ? off + 3 : off)), shrink(sq, 4))
+  const inward = scale(sub(hatch, gate), 1 / Math.max(1e-6, distance(hatch, gate)))
+  const side = { x: -inward.z, z: inward.x }
+  const to = sub(middleOf(sq), hatch)
+  const s = to.x * side.x + to.z * side.z >= 0 ? 1 : -1
+  const far = pack === null ? off + 2 : off
+  const at = clampTo(add(hatch, add(scale(side, s * far * 0.96), scale(inward, far * 0.28))), shrink(sq, 3))
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at }
 }
 
@@ -324,7 +339,11 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const squares = pens.map((p) => penSquare(p.cells, m))
   const mids = squares.map(middleOf)
   const doorAt = cellCentreWorld(given.door, m)
-  const zonesPens = groupsOf(mids, zonesFor(pens.length))
+  // As many as the pens make, fewer (never under ZONES.least) while the straight way from the airstrip's radio through them to the town's gate is long.
+  let count = zonesFor(pens.length)
+  const middles = (k: number): Vec2[] => groupsOf(mids, k).map((g) => meanOf(g.map((i) => mids[i]!)))
+  while (count > ZONES.least && tourOf(given.way.airfield.radio, middles(count), given.way.town.at) > ZONES.tourMetres) count--
+  const zonesPens = groupsOf(mids, count)
     .sort((a, b) => distance(meanOf(a.map((i) => mids[i]!)), doorAt) - distance(meanOf(b.map((i) => mids[i]!)), doorAt) || a[0]! - b[0]!)
 
   // The sensors' boxes go, and every pen's fence stands while the places are chosen (a gate's outside, a mast's foot).
@@ -391,12 +410,13 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         moved.add(pack.id)
       }
       const { patrol: _p, night: _n, ...own } = animal
-      if (role === 'large' && (hold === 'held' || hold === 'asleep')) animals.set(animal.pen, { ...own, state: 'held' })
+      if ((role === 'large' || role === 'gentle') && (hold === 'held' || hold === 'asleep')) animals.set(animal.pen, { ...own, state: 'held' })
       else if (isHunter(animal.species) && animal.state === 'held') animals.set(animal.pen, { ...own, state: 'loose' })
       else if (hold === 'feeding' && role === 'flock') animals.set(animal.pen, { ...own, state: 'loose', night: 'den' })
       else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
       return {
         pen: animal.pen, hold, at: hatch, facing: yawTo(hatch, gate.at), mouth: hatch, gate, fence: broken ? 'broken' : 'whole',
+        ...(broken ? {} : { bed: keeps?.at ?? keptIn(sq, hatch, gate.at, null, 'asleep').at }),
         ...(keeps === undefined ? {} : { keeps }),
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }

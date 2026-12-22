@@ -13,7 +13,7 @@ import { gateAt, hatchAt, machineAt, moveShare } from '../breach/rooms.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { hatchOfPen, inTheRoom, roomBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
-import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, KEEPER_EARS, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
@@ -99,6 +99,8 @@ function zonesEntities(level: BreachLevel, b: BreachState): EntityView[] {
       return below ? m[1] !== 'wicket' : distance(m[1] === 'wicket' ? h.gate.at : h.at, b.player.at) <= ROOM_LOOK.seenMetres
     })
     out.push(...named(z, moving))
+    // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
+    if (!below) room.hatches.forEach((h, i) => { if (h.bed !== undefined && distance(h.bed, b.player.at) <= ROOM_LOOK.seenMetres) out.push(entity(`zone${z}:bed:${i}`, ART.bed, at3(h.bed, 0), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) })) })
     if (!below && distance(room.mast.at, b.player.at) <= ROOM_LOOK.seenMetres) out.push(entity(`zone${z}:mast`, ART.mast, at3(room.mast.at, 0), { variant: b.rooms!.zones[z]!.thrownAt === undefined ? 1 : 0 }))
     return out
   })
@@ -234,10 +236,11 @@ export function ladderEye(level: BreachLevel, b: BreachState, standing: { readon
 const mix = (a: Vec3, b: Vec3, k: number): Vec3 => v3(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k)
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
-/** home/rooms: signalled, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
+/** home/rooms: the heat lamps over the pens' beds; signalled, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
 export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
   if (level.rooms === undefined || belowRoom(level, b)) return []
-  return level.rooms.flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? [] : [{ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true }]))
+  const beds = level.rooms.flatMap((r, z) => r.hatches.flatMap((h, i): LampView[] => (h.bed === undefined || distance(h.bed, b.player.at) > ROOM_LOOK.seenMetres ? [] : [{ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true }])))
+  return beds.concat(level.rooms.flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? [] : [{ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true }])))
 }
 
 /** The frame's `room`: below or not, in the room, each hatch's turn, hand's width and glass, the lever. */
@@ -327,7 +330,14 @@ function zonesKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
   const rooms = b.rooms!
   const all = rooms.zones
   if (rooms.move !== undefined) return []
-  if (rooms.peek !== undefined) return []
+  // Under the lid the first time: out, or down again, where you look.
+  if (rooms.peek !== undefined) {
+    if (rooms.outs !== undefined) return []
+    const look = forward(b.player.yaw)
+    const side = { x: -look.z, z: look.x }
+    const key = (k: 'E' | 'S', to: number): Keycap => ({ keys: [k], at: v3(b.player.at.x + look.x * 1.6 + side.x * to, HATCH_PEEK.eyeMetres + 0.02, b.player.at.z + look.z * 1.6 + side.z * to) })
+    return [key('E', 0.22), key('S', -0.22)]
+  }
   const z = machineAt(level, b)
   if (z !== null) {
     if (all.some((x) => x.thrownAt !== undefined)) return []
@@ -339,6 +349,8 @@ function zonesKeycaps(level: BreachLevel, b: BreachState): Keycap[] | null {
   if (x !== null && b.player.underground !== null) {
     return rooms.outs === undefined ? [{ keys: ['E'], at: v3(x.h.at.x, FLOOR_Y + PLAYER.eyeHeight + 0.25, x.h.at.z) }] : []
   }
+  // A sleeper stirring at the wheel under your hands: crouched, it turns quieter (KEEPER_EARS). Until you have done it once.
+  if (x !== null && rooms.quiet === undefined && b.player.stance !== 'crouch' && (all[x.zone]!.stirred[x.hatch] ?? 0) >= KEEPER_EARS.stirsAt) return [{ keys: ['C'], at: v3(x.h.at.x, ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }]
   if (x !== null) return all.every((n) => n.wheels.every((w) => w < ROOM.wheelSeconds)) ? [{ keys: ['E'], at: v3(x.h.at.x, ROOM_LOOK.wheelKeyMetres, x.h.at.z), hold: true }] : null
   const g = gateAt(level, b.player)
   if (g !== null && all.every((n) => n.gates.every((t) => t === null))) return [{ keys: ['E'], at: v3(g.h.gate.at.x, ROOM_LOOK.gateKeyMetres, g.h.gate.at.z) }]

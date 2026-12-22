@@ -116,6 +116,9 @@ export const ROOM_LOOK = {
   seenMetres: 64,
   gateKeyMetres: 1.25,
   mastLampMetres: 26.7,
+  /** home/rooms: the heat lamp over a pen's bed: its height, and its warm light. */
+  bedLampMetres: 2.3,
+  bedLampColour: 0xffa25a,
   lampColour: 0xf4f8ff,
 } as const
 
@@ -133,6 +136,8 @@ export const ZONES = {
   most: 5,
   leastPens: 2,
   mostPens: 5,
+  /** A park whose zones lie far apart has fewer: while the straight way from the airstrip through them to the town's gate is longer than this. */
+  tourMetres: 1250,
   /** The pencil's loop runs this far outside the zone's pens, its corners cut this long. */
   loopOutMetres: 9,
   loopCornerMetres: 22,
@@ -151,7 +156,7 @@ export const PEN_WAYS = {
   pair: { pace: 5, insetMetres: 10, stopSeconds: 2.5 },
   /** A large animal on its round, well inside its fence. */
   large: { pace: 3, insetMetres: 22, stopSeconds: 4 },
-  /** A sleeper lies this far from the hatch, a feeder's kill this far, on the side away from the keeper's gate. */
+  /** A sleeper lies this far from the hatch, a feeder's kill this far, beside it along the fence: under its heat lamp it is seen from outside. */
   liesMetres: 7,
   feedsMetres: 10,
   /** Asleep, two lie this far apart. */
@@ -202,6 +207,8 @@ export const ALL_CLEAR = {
   holdsSeconds: 6,
   hatchSeconds: 22,
   answerSeconds: 3,
+  /** ... and is heard from its own side, as far off as this at most: its bolts are heavy, and the night is quiet for them. */
+  answerFromMetres: 34,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
@@ -210,8 +217,8 @@ export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6 } as
 /** The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once). */
 export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } as const
 
-/** Looking out from under the lid: the eye's height over the pen's ground. [mine] */
-export const HATCH_PEEK = { eyeMetres: 0.5 } as const
+/** Looking out from under the lid: the eye's height over the pen's ground, and how far up or down of level it can look, radians (looking at the ladder as you climb, you would else see only the ground at your chin). [mine] */
+export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
 /** R234: what the paper calls a zone's ring, and the plate on its keeper's gates: the thing itself. [mine] */
-export const ZONE_NAME = 'Keeper room'
+export const ZONE_NAME = 'Keepers'

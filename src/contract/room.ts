@@ -162,6 +162,11 @@ export interface ZoneHatch extends RoomHatch {
    * a large animal's that got out: walked into anywhere, no keeper's gate stands.
    */
   readonly fence: 'whole' | 'broken'
+  /**
+   * Where its animals sleep and are fed, past the hatch from the keeper's gate: straw under a heat lamp on its own battery, as by
+   * day, in every whole pen whatever its night: what is under it is seen from outside the fence. Absent: a broken pen's is down.
+   */
+  readonly bed?: Vec2
   /** What spends the night in it, for a pen held, asleep or feeding. Absent: nothing that minds you. */
   readonly keeps?: PenKept
 }
@@ -206,6 +211,8 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
+  /** You have turned a wheel crouched: its key is shown no more. Absent: never. */
+  readonly quiet?: true
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
   readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered'] }
 }

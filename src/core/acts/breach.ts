@@ -350,7 +350,7 @@ function loudActs(level: BreachLevel, player: PlayerState, shotFrom: Vec2 | null
   }
   if (shotFrom !== null) noise('shot', shotFrom)
   if (player.stance === 'sprint') noise('sprint', player.at)
-  if (horn != null) out.push({ kind: 'relay', at: horn.at, cells: (horn.metres ?? JOB.earshotMetres) / level.cellWorldMetres })
+  if (horn != null) out.push({ kind: 'relay', at: horn.at, cells: (horn.metres ?? JOB.earshotMetres) / level.cellWorldMetres, ...(horn.metres === undefined ? {} : { siren: true as const }) })
   return out
 }
 

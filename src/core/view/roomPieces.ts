@@ -26,6 +26,7 @@ export const ART = {
   hatch: 'zone.hatch',
   wicket: 'gate.wicket',
   mast: 'prop.mast',
+  bed: 'keeper.bed',
   tunnel: 'keeper.tunnel',
   lamp: 'keeper.lamp',
   shaft: 'keeper.shaft',

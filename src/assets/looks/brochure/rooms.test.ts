@@ -36,6 +36,7 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.lockers', [0], 1200, 1, 0],
     ['keeper.stores', [0], 900, 1, 0],
     ['keeper.trolley', [0], 900, 1, 0],
+    ['keeper.bed', [0], 400, 1, 0],
   ] as const) for (const v of variants) {
     const a = make(name, v)
     const cost = count(a.root)
