@@ -280,5 +280,5 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!run.park.pens.length) return null
   if (!top) return { needle: 0, pen: null, says: THREAT_SAYS.none('') }
   const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && run.met.length > 0
-  return { needle: threatNow(run.park, quiet), pen: top.pen, says: THREAT_SAYS[rest ? 'rest' : top.why](nameOf(run.park, top.pen)) }
+  return { needle: threatNow(run, quiet), pen: top.pen, says: THREAT_SAYS[rest ? 'rest' : top.why](nameOf(run.park, top.pen)) }
 }

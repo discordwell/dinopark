@@ -15,6 +15,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
+import { offM, offerComes } from './offers.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
@@ -124,6 +125,7 @@ function month(run: Run): void {
   run.move = carried(run, out.state)
   for (const line of out.heard) if (line === 'noDice' || line === 'nothingGreat' || line === 'lease' || line === 'resorts') tell(run, { kind: 'news', news: line })
   if (run.move.moved) run.stage = 'moved'
+  else offerComes(run, run.move.month)
 }
 /** The move's state with the clock's money in place of the month it would have added. */
 const carried = (run: Run, s: MoveState): MoveState => ({ ...s, park: settled(run), moved: s.moved && { ...s.moved, cashM: cashOf(run) } })
@@ -161,9 +163,10 @@ export function datesTick(run: Run): void {
 
 /** One click as the rules take it, at this tick, with the clock's money. */
 export function actNow(run: Run, action: Action): Outcome {
-  const out = act(settled(run), action)
+  const out = act(settled(run, action.type === 'pen' ? { cashM: cashOf(run) + offM(run, action.species) } : {}), action)
   if (!out.ok) return out
   setPark(run, out.park)
+  if (action.type === 'pen' && offM(run, action.species) > 0) run.offer = null
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

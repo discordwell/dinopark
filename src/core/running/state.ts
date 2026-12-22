@@ -6,6 +6,7 @@
  * A Run is changed in place, tick by tick, by step.ts and rounds.ts alone. It is a function of its seed and its log:
  * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import type { MoveState } from '../frontback/move.ts'
 import type { FbPark } from '../frontback/park.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -130,6 +131,18 @@ export interface Talk {
   readonly name: string
 }
 
+/** What one month of the closing year offers (offers.ts). */
+export interface Offer {
+  readonly kind: 'sale' | 'buyer' | 'film' | 'late'
+  readonly month: number
+  /** The tick the month is out. */
+  readonly until: number
+  readonly pen: number | null
+  readonly species: SpeciesId | null
+  /** $M to the zoo, or from it below nothing. */
+  readonly m: number
+}
+
 /** What happened, for the screen and the sound; kept for a while and never read by a rule. */
 export type RunEvent =
   | { readonly kind: 'letter'; readonly round: number; readonly grantM: number }
@@ -142,6 +155,7 @@ export type RunEvent =
   | { readonly kind: 'out'; readonly pen: number }
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
+  | { readonly kind: 'offer'; readonly offer: Offer }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }
@@ -183,6 +197,14 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
+  /** The closing year's month: its offer while it stands, and every one there has been. */
+  offer: Offer | null
+  readonly offered: Offer[]
+  /** Guests come for a star of the films from a tick on: the share more its pen draws. */
+  readonly fame: Map<number, { readonly share: number; readonly from: number }>
+  /** The tick until which the zoo is open late; the month the town was told goodbye, or null. */
+  late: number
+  goodbye: number | null
   /** The tick the next letter comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null
   /** The day the round's letter came: the calendar's first. */

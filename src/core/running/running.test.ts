@@ -219,8 +219,8 @@ describe('an escape', () => {
     let came = 0
     for (let i = 0; i < 3 * DAY_TICKS; i++) { tickRun(run); if (dueEscape(run, RUN_ESCAPE.restSeconds - 1)) came++ }
     expect(came).toBe(0)
-    expect(threatNow(run.park, 0)).toBe(0)
-    expect(threatNow(run.park, 120)).toBeLessThan(threatNow(run.park, 240))
+    expect(threatNow(run, 0)).toBe(0)
+    expect(threatNow(run, 120)).toBeLessThan(threatNow(run, 240))
   })
 })
 

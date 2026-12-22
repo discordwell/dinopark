@@ -124,9 +124,25 @@ export const RUN_TALK = {
 /**
  * The closing year once the island is named: word is out that the zoo is leaving, and each month it stays on draws this
  * much less, down to `least`. Four fresh players on the year by the button all waited it out for the money, and called it
- * "the best deal in the game and the dullest"; when to go is a question again. [the session's, guess]
+ * "the best deal in the game and the dullest"; when to go is a question again. Told goodbye, the town comes once more
+ * (`goodbye` of the draw more, that month), and falls away by `afterGoodbye` a month from then on. [the session's, guess]
  */
-export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25 } as const
+export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, afterGoodbye: 0.35 } as const
+
+/** What each month of the closing year offers (offers.ts, R269). [guess] */
+export const RUN_OFFERS = {
+  /** DinoTopia's animals, as a share of their price. */
+  saleShare: 0.5,
+  /** What somebody pays for one of ours, in its prices: a sale in the zoo gives half. */
+  buyerPays: 1.5,
+  /** The film crew's $M for a month at a platform, and how many more come for its star from then on. */
+  filmM: 2,
+  fame: 0.4,
+  /** A month open late: its lamps and pay, $M; how many more come; and what it adds to the THREAT needle. */
+  lateM: 2,
+  late: 0.35,
+  lateThreat: 0.35,
+} as const
 
 export interface RunRound {
   /** Days the ask runs, its letter's day counted. */

@@ -4,7 +4,7 @@
  * pens' stars promise (frontback/rules.ts), reached over the hours after a pen opens, less what those who came for a
  * pen and never saw it told the rest.
  */
-import { RUN_CLOCK, RUN_CLOSING, RUN_DRAW, RUN_GUESTS, RUN_MONEY } from '../data/running.ts'
+import { RUN_CLOCK, RUN_CLOSING, RUN_DRAW, RUN_GUESTS, RUN_MONEY, RUN_OFFERS } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { reading } from '../frontback/hand.ts'
 import { leaseMonth } from '../frontback/move.ts'
@@ -18,7 +18,10 @@ const roll = (run: Run, label: string): number => createRng(run.seed).fork(label
 /** The share of its draw the zoo keeps while it stays on after the island is named (RUN_CLOSING); all of it before. */
 export function staysOn(run: Run): number {
   if (!run.move || !run.move.said.includes('lease')) return 1
-  return Math.max(RUN_CLOSING.least, 1 - RUN_CLOSING.fadesAMonth * (run.move.month - leaseMonth(run.move)))
+  const lease = leaseMonth(run.move), { month } = run.move, told = run.goodbye
+  const fades = (from: number, to: number, a: number): number => a * Math.max(0, to - from)
+  const left = 1 - fades(lease, told ?? month, RUN_CLOSING.fadesAMonth) - (told === null ? 0 : fades(told, month, RUN_CLOSING.afterGoodbye))
+  return Math.max(RUN_CLOSING.least, left) + (told === month ? RUN_CLOSING.goodbye : 0)
 }
 
 /** What people say of the last escape: 1 when nobody speaks of it, less while they tell of the hurt, more after one well handled (RUN_TALK). */
@@ -27,7 +30,9 @@ export function talkNow(run: Run): number {
   return talk ? 1 + talk.share * Math.max(0, 1 - (run.tick - talk.from) / talk.ticks) : 1
 }
 /** The share of what its pens promise that the zoo draws now. */
-export const pull = (run: Run): number => staysOn(run) * talkNow(run)
+export const pull = (run: Run): number => staysOn(run) * talkNow(run) * (run.tick < run.late ? 1 + RUN_OFFERS.late : 1)
+/** The share a pen draws of what its stars promise: more once it has been in the films. */
+export const fameOf = (run: Run, pen: number): number => { const f = run.fame.get(pen); return f && run.tick >= f.from ? 1 + f.share : 1 }
 
 /** Moves each pen's draw a tick toward its promise, and counts the promise in the day. */
 export function drawTick(run: Run): void {
@@ -36,7 +41,7 @@ export function drawTick(run: Run): void {
   for (const s of sights) {
     let d = run.draw.get(s.pen)
     if (!d) run.draw.set(s.pen, (d = { now: s.guests * RUN_DRAW.first, word: 1 }))
-    const want = s.guests * wordShare(d.word) * share
+    const want = run.shut.has(s.pen) && run.shut.get(s.pen)! - run.tick > RUN_DRAW.fallTicks ? 0 : s.guests * wordShare(d.word) * share * fameOf(run, s.pen)
     if (d.now < want) d.now = Math.min(want, d.now + s.guests / RUN_DRAW.riseTicks)
     else if (d.now > want) d.now = Math.max(want, d.now - Math.max(s.guests, d.now) / RUN_DRAW.fallTicks)
     const day = penDay(run.today, s.pen)

@@ -87,7 +87,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   const floats: { el: HTMLElement; x: number; z: number; left: number }[] = []
   const till = new Map<string, { x: number; z: number; m: number; left: number }>()
   const place = (e: HTMLElement, p: { x: number; y: number } | null, dy: number): void => {
-    e.style.visibility = p ? 'visible' : 'hidden'
+    e.style.visibility = p ? '' : 'hidden'
     if (p) e.style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y + dy).toFixed(0)}px)`
   }
 
@@ -150,7 +150,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       }
       if (line && said) {
         const p = toScreen(said.x, said.z, said.y ?? 4)
-        saidEl.style.visibility = p ? 'visible' : 'hidden'
+        saidEl.style.visibility = p ? '' : 'hidden'
         if (p) {
           const w = saidEl.offsetWidth, h = saidEl.offsetHeight
           saidEl.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)).toFixed(0)}px`

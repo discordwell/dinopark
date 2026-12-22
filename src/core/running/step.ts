@@ -11,6 +11,7 @@ import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
 import { breakOut, endEscape } from './escapes.ts'
+import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, payLobby } from './rounds.ts'
 import { emptyDay, type Run } from './state.ts'
 
@@ -31,7 +32,7 @@ export function startRun(start: RunStart): Run {
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
     today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, met: [], lastOut: -1, lastOver: tick,
-    firstEscapeOn: null, talk: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [], told: 0,
+    firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), late: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [], told: 0,
   }
 }
 /** Whether the clock moves: not while an animal is out (but for the moment people run from it), nor once the night is ahead or the zoo is left. */
@@ -60,6 +61,9 @@ export type Entry = { readonly tick: number } & (
   /** What it came to on the control screen: never the orders, so a rule of that screen changed later never changes a day already played (R250). */
   | { readonly kind: 'result'; readonly result: EscapeResult }
   | { readonly kind: 'lobby' }
+  /** The closing year's month: its offer taken or let go, and the town told goodbye (offers.ts). */
+  | { readonly kind: 'offer'; readonly take: boolean }
+  | { readonly kind: 'goodbye' }
   | { readonly kind: 'move' }
   | { readonly kind: 'night'; readonly report: NightReport }
 )
@@ -79,6 +83,8 @@ export function enter(run: Run, e: Entry): boolean {
     case 'out': return breakOut(run, e.case)
     case 'result': return endEscape(run, e.result)
     case 'lobby': return payLobby(run)
+    case 'offer': return answerOffer(run, e.take)
+    case 'goodbye': return sayGoodbye(run)
     case 'move': return moveAway(run)
     case 'night': return morningNow(run, e.report)
   }

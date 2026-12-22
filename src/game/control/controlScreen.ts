@@ -79,6 +79,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
 
   /** The host's picture as it stands: the canvas just drawn and a dead copy of the elements over it. */
   const still = (): HTMLElement => {
+    // In a play-test's step this frame may be one nobody looks at, and drawn blank (tools/proof/stepClock.ts).
+    const hand = (window as { __handClock?: { readonly unseen?: boolean; look?(draw: () => void): void } }).__handClock
+    if (hand?.unseen) hand.look?.(() => stage.render())
     const wrap = document.createElement('div')
     wrap.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:#0c1920'
     const copy = document.createElement('canvas')

@@ -7,7 +7,7 @@
  */
 import { DAY } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_TALK } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_OFFERS, RUN_TALK } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { nextCase } from '../control/cases.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
@@ -46,9 +46,9 @@ export function likelies(park: FbPark): readonly Likely[] {
  * What the THREAT needle says, 0 to 1: how near the next one is. The pens' chances added up, and nothing just after an
  * escape, when none can come.
  */
-export function threatNow(park: FbPark, quiet: number): number {
-  const sum = likelies(park).reduce((n, p) => n + p.chance, 0)
-  return Math.min(1, sum / RUN_ESCAPE.fullThreat) * Math.min(1, quiet / RUN_ESCAPE.restSeconds)
+export function threatNow(run: Pick<Run, 'park' | 'late' | 'tick'>, quiet: number): number {
+  const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.late ? RUN_OFFERS.lateThreat : 0)
+  return Math.min(1, sum) * Math.min(1, quiet / RUN_ESCAPE.restSeconds)
 }
 
 /** The hour the first comes at, its own in every zoo. */
@@ -65,7 +65,7 @@ export function dueEscape(run: Run, quiet: number): Case | null {
     return caseNow(run)
   }
   if (quiet < RUN_ESCAPE.restSeconds) return null
-  const chance = (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * threatNow(run.park, quiet)) / 2
+  const chance = (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * threatNow(run, quiet)) / 2
   return createRng(run.seed).fork(`out:${run.tick}`).next() < chance ? caseNow(run) : null
 }
 
