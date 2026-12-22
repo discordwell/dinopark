@@ -58,3 +58,5 @@ NUMBERS
 ## What it would take for every zone of every park
 
 COST
+
+Status: being played; the numbers below are filled in from the last run of the tools.
