@@ -1565,21 +1565,21 @@ function prowling(t: Tick, a: Actor, round: readonly RoundStop[]): Actor {
   const lead = t.input.actors.find((x) => x.pack === a.pack && x.mode === 'feeding' && x.id < a.id)
   if (lead !== undefined) {
     const gap = distance(a.at, lead.at)
-    if (gap <= PROWL.behindMetres) return (lead.prowl?.wait ?? 0) > 0 ? { ...a, facing: yawTo(lead.at, a.at) } : a
+    if (gap <= PROWL.behindMetres) return (lead.onRound?.wait ?? 0) > 0 ? { ...a, facing: yawTo(lead.at, a.at) } : a
     return walkTo(t, a, lead.at, gap > 2 * PROWL.behindMetres ? PROWL.catchUp : PROWL.pace)
   }
-  const known = a.prowl !== undefined && a.prowl.leg < round.length ? a.prowl : { leg: 0, wait: 0 }
+  const known = a.onRound !== undefined && a.onRound.leg < round.length ? a.onRound : { leg: 0, wait: 0 }
   if (known.wait > 0) {
     const face = round[known.leg]!.face
     const wait = known.wait - 1
-    return { ...a, ...(face === undefined ? {} : { facing: face }), prowl: wait === 0 ? { leg: (known.leg + 1) % round.length, wait } : { leg: known.leg, wait } }
+    return { ...a, ...(face === undefined ? {} : { facing: face }), onRound: wait === 0 ? { leg: (known.leg + 1) % round.length, wait } : { leg: known.leg, wait } }
   }
   const far = distance(a.at, round[known.leg]!.at) > PROWL.farMetres && !onTheRound(a.at, round)
   const leg = far ? round.reduce((best, s, i) => (distance(a.at, s.at) < distance(a.at, round[best]!.at) ? i : best), 0) : known.leg
   const stop = round[leg]!
-  if (distance(a.at, stop.at) > PROWL.arrivedMetres) return { ...walkTo(t, a, stop.at, PROWL.pace), prowl: { leg, wait: 0 } }
+  if (distance(a.at, stop.at) > PROWL.arrivedMetres) return { ...walkTo(t, a, stop.at, PROWL.pace), onRound: { leg, wait: 0 } }
   const wait = Math.round((stop.stop ?? 0) * TICK_HZ)
-  return { ...a, prowl: wait > 0 ? { leg, wait } : { leg: (leg + 1) % round.length, wait: 0 } }
+  return { ...a, onRound: wait > 0 ? { leg, wait } : { leg: (leg + 1) % round.length, wait: 0 } }
 }
 
 /** Whether `at` lies on the line of a round, between two of its stops. */

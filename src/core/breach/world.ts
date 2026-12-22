@@ -224,7 +224,7 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
       const leg = (round.begins + 1) % round.round.length
       const [from, to] = [round.round[round.begins]!.at, round.round[leg]!.at]
       const back = scale(sub(from, to), (i * 1.5) / distance(from, to))
-      return { ...a, at: add(from, back), prowl: { leg, wait: 0 } }
+      return { ...a, at: add(from, back), onRound: { leg, wait: 0 } }
     }),
   })
   return { ...act, level, breach: { ...place(b), save: { ...b.save, snapshot: place(b.save.snapshot) } } }

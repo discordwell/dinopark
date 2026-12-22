@@ -116,7 +116,7 @@ export function walkNight(act: BreachAct, legs: readonly Leg[], say: (line: stri
       const { metres, most = 90 } = leg.clear
       const of = leg.clear.of === undefined ? null : { x: leg.clear.of[0], z: leg.clear.of[1] }
       let waited = 0
-      const watchers = (): boolean => now().breach.actors.some((a) => a.prowl !== undefined && a.mode !== 'dead' && distance(a.at, of ?? now().breach.player.at) < metres)
+      const watchers = (): boolean => now().breach.actors.some((a) => a.onRound !== undefined && a.mode !== 'dead' && distance(a.at, of ?? now().breach.player.at) < metres)
       while (watchers() && waited < most * TICK_HZ) { if (!step({ crouch: true })) break; waited++ }
       if (waited > 0) say(`  waited ${(waited / TICK_HZ).toFixed(0)} s before ${leg.to.join(',')}`)
     }

@@ -142,14 +142,14 @@ export function prowlClip(level: BreachLevel, b: Pick<BreachState, 'actors'>, a:
   if (holderOf(level, a.pack) !== undefined) return 'walk'
   if (roundWalked(level, a.pack, false) === null) return null
   const lead = b.actors.find((x) => x.pack === a.pack && x.mode === 'feeding')
-  return (lead?.prowl?.wait ?? 0) > 0 ? 'listen' : 'walk'
+  return (lead?.onRound?.wait ?? 0) > 0 ? 'listen' : 'walk'
 }
 
 /** The call a pair gives as it comes to each of its stops: once a stop, where the first of it stands. */
 export function prowlCalls(level: BreachLevel, b: Pick<BreachState, 'actors' | 'tick' | 'player'>): OpeningMoment[] {
   return (level.world?.rounds ?? []).flatMap((r) => {
     const lead = b.actors.find((x) => x.pack === r.pack && x.mode === 'feeding')
-    const wait = lead?.prowl?.wait ?? 0
+    const wait = lead?.onRound?.wait ?? 0
     if (lead === undefined || wait === 0 || distance(lead.at, b.player.at) > PROWL.calledMetres) return []
     return [{ key: `prowl:${r.pack}:${(b.tick as number) + wait}`, cue: { sound: 'animal.call' as const, at: v3(lead.at.x, 0, lead.at.z), volume: 0.55 } }]
   })

@@ -126,8 +126,8 @@ export interface WorldLevel {
   readonly rounds: readonly WorldRound[]
 }
 
-/** How a prowling animal stands on its round (Actor.prowl): the stop it makes for, and the ticks it has still to listen there. */
-export interface Prowl {
+/** How a prowling animal stands on its round (Actor.onRound): the stop it makes for, and the ticks it has still to listen there. */
+export interface RoundStep {
   readonly leg: number
   readonly wait: number
 }

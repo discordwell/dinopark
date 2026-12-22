@@ -10,7 +10,7 @@ import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomNight } from './room.ts'
-import type { Prowl } from './world.ts'
+import type { RoundStep } from './world.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -124,7 +124,7 @@ export interface Actor {
    */
   readonly feedsAt?: Vec2
   /** home/world-enclosure, 2026-12-22 (src/contract/world.ts): where it is on its prowl. Absent: it has none, or has not begun it. */
-  readonly prowl?: Prowl
+  readonly onRound?: RoundStep
   /**
    * R215 (`QUIET_SENDS`): sent across the park by the quiet, toward here (where you stood; `searchAt` is short of it on the
    * way). There, and home to its food after, it finds its way over the whole nav grid (step.ts `walkOver`), not from site
