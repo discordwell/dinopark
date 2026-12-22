@@ -126,6 +126,7 @@ const HOUSE = (plan: string): PieceNight['houses'] => [{ key: 'house', plan, at:
 export const SAFARI_NIGHTS: Readonly<Record<string, PieceNight>> = {
   lodge: {
     houses: HOUSE('lodge'),
+    cartridges: [{ at: { x: 17, z: 24 }, rounds: 2 }],
     doors: [{ at: { x: 36, z: 72 }, out: { x: 0, z: 1 } }, { at: { x: 28, z: 0 }, out: { x: 0, z: -1 } }, { at: { x: 0, z: 33 }, out: { x: -1, z: 0 } }, { at: { x: 72, z: 53 }, out: { x: 1, z: 0 } }],
     rounds: [
       /** Along the porch, a stop at each window to look in; in by the door, by the fire, out through the passage of heads and round by the steps. */
@@ -149,6 +150,7 @@ export const SAFARI_NIGHTS: Readonly<Record<string, PieceNight>> = {
   },
   gunRoom: {
     houses: HOUSE('gunRoom'),
+    cartridges: [{ at: { x: 12.4, z: 24.6 }, rounds: 6 }, { at: { x: 36, z: 10 }, rounds: 6 }],
     doors: [{ at: { x: 24, z: 48 }, out: { x: 0, z: 1 } }, { at: { x: 35, z: 0 }, out: { x: 0, z: -1 } }],
     rounds: [
       /** Up to the shutter, along it, and round the house: from inside, claws. */

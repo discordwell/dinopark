@@ -211,8 +211,8 @@ export interface RoomsNight {
 export type RoomsEvent =
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */
   | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
-  /** It woke. */
-  | { readonly kind: 'wakes'; readonly actor: ActorId; readonly at: Vec2 }
+  /** It woke; `kicks`: a large animal in a stall of a heart, which kicks its boards, and hunters come to see. */
+  | { readonly kind: 'wakes'; readonly actor: ActorId; readonly at: Vec2; readonly kicks?: true }
   /** The all-clear being wound this tick: its siren's note over the zone, `share` 0 to 1 of the steady one, at the mast. */
   | { readonly kind: 'clearSiren'; readonly zone: number; readonly share: number; readonly at: Vec2 }
   /** Let go short of the steady note: it runs down. */

@@ -164,6 +164,13 @@ export interface PieceNight {
   readonly stalls?: readonly HeartStall[]
   /** The foot of the mast over the keepers' room, where this piece has it. */
   readonly mast?: Vec2
+  readonly cartridges?: readonly Cartridges[]
+}
+
+/** Rounds left lying on a ground floor of a heart: a reason to go in (the night whose hands take rounds up lays them, `BreachLevel.houses`). */
+export interface Cartridges {
+  readonly at: Vec2
+  readonly rounds: number
 }
 
 /** An area's ready-built heart as it is laid. */
@@ -181,6 +188,7 @@ export interface Heart {
   readonly gates: Readonly<Record<number, HeartGate>>
   readonly rounds: readonly GivenRound[]
   readonly feeds: readonly Spot[]
+  readonly cartridges?: readonly Cartridges[]
 }
 
 /** An area's ready-built heart (`BreachLevel.houses`): houses laid by hand on ground kept level at 0. */
@@ -197,4 +205,5 @@ export interface HousesLevel {
   readonly gates: Readonly<Record<number, HeartGate>>
   readonly mast?: Vec2
   readonly stalls?: readonly HeartStall[]
+  readonly cartridges?: readonly Cartridges[]
 }

@@ -68,6 +68,7 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   }
   for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: a.what === 'lid' ? 'lid' : 'wheel', at: a.at, metres: KEEPER_EARS[a.what].metres })
   if (horn !== null) out.push({ kind: 'horn', ...horn })
+  for (const e of events) if (e.kind === 'wakes' && e.kicks === true) out.push({ kind: 'kick', at: e.at, metres: E.kick })
   return out
 }
 

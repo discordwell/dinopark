@@ -166,6 +166,7 @@ const hotelNight: PieceNight = {
   houses: [{ key: 'house', plan: 'hotel', at: { x: 0, z: 0 }, turn: 0 }],
   doors: [{ at: { x: 36, z: 72 }, out: { x: 0, z: 1 } }, { at: { x: 20, z: 0 }, out: { x: 0, z: -1 } }, { at: { x: 0, z: 20 }, out: { x: -1, z: 0 } }, { at: { x: 72, z: 42 }, out: { x: 1, z: 0 } }],
   mast: { x: 60, z: 69 },
+  cartridges: [{ at: { x: 39.6, z: 18 }, rounds: 3 }],
   rounds: [
     /** The corridor: up the great stair, to its east end, back past every door to its west, down by the back stair and round through the lobby. */
     { fit: 'small', stops: [stop(37, 23, 3, [W, S, E]), stop(44.2, 30.4, 0), stop(44, 20.2, 0, [], U), stop(50, 23, 2.5, [E, S], U), stop(65, 23, 3.5, [W], U), stop(47.4, 22, 0, [], U), stop(28.2, 23, 2.5, [W, E], U), stop(11.4, 23, 3, [W, E], U), stop(5.6, 23.4, 0, [], U), stop(6, 32.6, 0), stop(17, 26.4, 2, [N, E]), stop(24.4, 29.4, 2, [E, N]), stop(33, 31.6, 0)] },
