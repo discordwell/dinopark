@@ -431,7 +431,7 @@ function turned(from: number, want: number, degrees: number): number {
 }
 
 /** One tick down its way at `speed`: it turns its body to the way before it walks it. */
-function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number, turn: number): { readonly a: Actor; readonly way: readonly Spot[] } {
+function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number, turn: number, tick: Tick): { readonly a: Actor; readonly way: readonly Spot[] } {
   let left = way
   while (left.length > 0 && distance(a.at, left[0]!) <= 0.35) left = left.slice(1)
   const to = left[0]
@@ -443,7 +443,10 @@ function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number,
   const metres = Math.min(pace * TICK_SECONDS, distance(a.at, to))
   if (metres <= 0) return { a: { ...a, facing }, way: left }
   const moved = moveBody(worldOf(level), a.at, feetOf(level, a), scale(sub(to, a.at), metres / distance(a.at, to)), P.bodyMetres, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true)
-  return { a: { ...a, at: moved.at, feet: moved.feet, facing }, way: left }
+  // Held by something its way did not have, it finds its way again from where it is held, once a second.
+  const held = distance(moved.at, a.at) < metres * 0.1 && ((tick as number) + (a.id as number)) % TICK_HZ === 0
+  const again = held ? wayTo(level, a, left[left.length - 1]!, false) : []
+  return { a: { ...a, at: moved.at, feet: moved.feet, facing }, way: again.length > 0 ? again : left }
 }
 
 /** The way it walks to a place, or as near as it gets: by the ways where nothing hurries it. */
@@ -492,7 +495,7 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
       return inMode({ ...a, facing: turned(a.facing, yawOf(round.home, v.at) + (side * (i % 2 === 0 ? 1 : -1) + i * 0.4) * P.round.turnsDegrees * DEGREES, P.turn.easy) }, doing(a, 'listens', tick))
     }
     const kept = a.prowl?.does === 'walks' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, v.at) < 1.5 ? a.prowl.way : [...wayTo(level, a, v.at), v.at]
-    const on = down(level, a, kept, P.visits.pace, P.turn.easy)
+    const on = down(level, a, kept, P.visits.pace, P.turn.easy, tick)
     return inMode(on.a, doing(a, 'walks', tick, { way: on.way }))
   }
   if (!walksRound(round, mind)) {
@@ -500,7 +503,7 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
     const off = distance(a.at, spot)
     if (off > 0.6) {
       const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 ? a.prowl.way : off > 6 ? wayTo(level, a, spot) : [spot]
-      const on = down(level, a, kept.length === 0 ? [spot] : kept, P.round.pace, P.turn.easy)
+      const on = down(level, a, kept.length === 0 ? [spot] : kept, P.round.pace, P.turn.easy, tick)
       return inMode(on.a, doing(a, 'walks', tick, { way: on.way }))
     }
     const facing = turned(a.facing, yawOf(a.at, round.home), P.turn.easy)
@@ -519,7 +522,7 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
   if (off > 0.4) {
     const kept = a.prowl?.way !== undefined && a.prowl.way.length > 0 && off > 4 ? a.prowl.way : off > 4 ? wayTo(level, a, slot) : [slot]
     // It keeps its place on the round, a little quicker while it is behind it.
-    const on = down(level, a, kept.length === 0 ? [slot] : kept, paceOf(round) * (off > 1 ? 1.35 : 1.1), P.turn.easy)
+    const on = down(level, a, kept.length === 0 ? [slot] : kept, paceOf(round) * (off > 1 ? 1.35 : 1.1), P.turn.easy, tick)
     return inMode(on.a, doing(a, 'walks', tick, off > 4 ? { way: on.way } : {}))
   }
   const place = mind.stands === undefined ? undefined : round.places[mind.stands.place]
@@ -552,7 +555,7 @@ function curiousOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, beg
     return inMode({ ...a, facing: toward }, { does: 'goes', since: tick, stage: 1, way: shortened(spotOf(level, a), way, Math.min(C.comesMetres, Math.max(0, gap - holds))) })
   }
   if (was.stage === 1) {
-    const on = sees ? { a: { ...a, facing: toward }, way: [] as readonly Spot[] } : down(level, a, was.way ?? [], C.pace, P.turn.quick)
+    const on = sees ? { a: { ...a, facing: toward }, way: [] as readonly Spot[] } : down(level, a, was.way ?? [], C.pace, P.turn.quick, tick)
     if (on.way.length > 0) return inMode(on.a, { ...was, way: on.way })
     say(events, mind, a, 'sniff')
     return inMode(on.a, { does: 'sniffs', since: tick, stage: 2, until: after(tick, C.looksAgainSeconds) })
@@ -651,7 +654,7 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
     return go(level, a, [...(to === null ? [] : [to]), ...(was.spots ?? [])], tick, S.pace)
   }
   if (was.does === 'goes') {
-    const on = down(level, a, was.way ?? [], S.pace, P.turn.quick)
+    const on = down(level, a, was.way ?? [], S.pace, P.turn.quick, tick)
     if (on.way.length > 0) return inMode(on.a, { ...was, way: on.way })
     // Come to the first of them, where you were, it puts its nose down; behind a thing it stands and looks.
     const nose = a.id === mind.senser && distance(a.at, at) < 4
@@ -675,7 +678,7 @@ function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Spot; r
   const [next, ...left] = spots
   if (next === undefined) return inMode(a, { does: 'listens', since: tickOf((tick as number) + 1), spots: [] })
   const way = distance(a.at, next.at) <= 0.5 ? [next.at] : wayTo(level, a, next.at, false)
-  const on = down(level, a, way, pace, P.turn.quick)
+  const on = down(level, a, way, pace, P.turn.quick, tick)
   return inMode(on.a, { does: 'goes', since: tick, way: on.way.length === 0 ? [next.at] : on.way, spots: left, toward: next.toward })
 }
 
@@ -691,7 +694,7 @@ function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
     const way = distance(a.at, to) <= 0.6 ? [to] : wayTo(level, a, to)
     return inMode(a, { does: 'walks', since: tick, way })
   }
-  const on = down(level, a, was.way, P.round.pace * (i === 0 ? 1.1 : 1.2), P.turn.easy)
+  const on = down(level, a, was.way, P.round.pace * (i === 0 ? 1.1 : 1.2), P.turn.easy, tick)
   return inMode(on.a, { ...was, way: on.way })
 }
 
@@ -702,7 +705,7 @@ function guardOn(level: BreachLevel, a: Actor, mind: PairMind, i: number, tick: 
   const hatch = level.rooms![g.zone]!.hatches[g.hatch]!
   if (distance(a.at, to) <= 0.6 || (a.prowl?.does === 'guards' && distance(a.at, to) <= 2)) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, hatch.at), P.turn.easy) }, doing(a, 'guards', tick))
   const kept = a.prowl?.does === 'goes' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, to) < 1.5 ? a.prowl.way : [...wayTo(level, a, to, false), to]
-  const on = down(level, a, kept, P.search.pace, P.turn.quick)
+  const on = down(level, a, kept, P.search.pace, P.turn.quick, tick)
   // As near as it gets: it lies there.
   return on.way.length === 0 ? inMode(on.a, doing(a, 'guards', tick)) : inMode(on.a, doing(a, 'goes', tick, { way: on.way }))
 }

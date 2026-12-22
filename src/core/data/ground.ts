@@ -22,6 +22,8 @@ export const HEIGHTS = {
   },
   /** The walking net's cell. */
   net: 0.5,
+  /** As what an animal moves along a way found by its `fits`: as wide as it is and it is held at every rail's end the way passes, half a cell off the line. */
+  moves: 0.15,
   /** You go off an edge at this pace; past `loud` metres of it you are heard landing as a run's footfall is. */
   fall: { speed: 7.5, loud: 1.2 },
   /** A hunter takes a cut's edge in one bound, up or down, at this pace, and none higher than `most`; a pen's own wall it does not come up. */
