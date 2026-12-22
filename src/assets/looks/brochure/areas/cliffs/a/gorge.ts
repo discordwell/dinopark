@@ -16,7 +16,7 @@ function ravine(m: Cut) {
   flat(m, '#283651', 0, -27, 0, 210, 82)
   const bands = opening.map(([x, z]) => {
     const inward = (y: number, d: number): V => [x * (1 - d / 68), y, z * (1 - d / 29)]
-    return [inward(0, 0), inward(-1 - rng() * 2, 1), inward(-8 - 4 * rng(), rng() * 3),
+    return [inward(0, 0), inward(-.85 - rng() * 3.7, 1.2 + rng() * 2), inward(-8 - 4 * rng(), rng() * 3),
       inward(-12 - 4 * rng(), rng() * 3 - 1), inward(-21 - 3 * rng(), 1 + rng() * 4), inward(-27, 3 + 4 * rng())]
   })
   bands.forEach((a, i) => {
@@ -53,15 +53,15 @@ function descent(m: Cut) {
       m.quad('#834532', pt(a, -3.3, .045), pt(a + .004, -3.3, .045), pt(a + .004, 3.3, .045), pt(a, 3.3, .045))
     }
     for (const t of [.18, .53, .88]) {
-      m.beam(ink, pt(t, -8, -6), pt(t, 3, -1), .72)
-      m.beam(ink, pt(t, -8, -1), pt(t, 3, -1), .69)
+      m.beam(ink, pt(t, -17, -6), pt(t, 3, -1), .72)
+      m.beam(ink, pt(t, -17, -1), pt(t, 3, -1), .69)
     }
   }
   run([10, 0, -29], [-27, -12.4, -22])
   run([-27, -12.4, -12], [12, -25, -10])
   for (const [x, y, z, w, d] of [[14, 0, -30.5, 8, 9.6], [-31, -12.4, -17, 8, 17], [19, -25, -11, 14, 9]] as const) {
     m.box('#85412b', x, y - .75, z, w, 1.5, d)
-    flat(m, '#f0aa61', x, y, z, w, d)
+    flat(m, '#f0aa61', x, y + .012, z, w, d)
   }
   rail(m, [10, 0, -25.8], [18, 0, -25.8], 2)
   rail(m, [18, 0, -25.8], [18, 0, -35], 2)
@@ -74,10 +74,10 @@ function descent(m: Cut) {
 
 function hatch(m: Cut) {
   // Axis of the collar points out of the cliff, slightly up towards the light.
-  m.at([19, -18.4, -17], .32, () => {
+  m.at([18, -18.4, -15.45], .32, () => {
     m.at([0, 0, 0], 0, () => {
-      m.lathe((i, j) => j === 3 ? (i % 4 < 2 ? gold : ink) : ['#132138', '#728292', '#cad4c7', '', '#122435', '#566e81', '#35556a'][j]!, [
-        [-5, 8.8, 8.8], [-1.2, 8.8, 8.8], [0, 8.6, 8.6], [.63, 8.1, 8.1],
+      m.lathe((i, j) => j === 3 ? (i % 4 < 2 ? gold : ink) : ['#132138', '#728292', '#cad4c7', gold, '#122435', '#566e81', '#35556a'][j]!, [
+        [-9, 8.8, 8.8], [-1.2, 8.8, 8.8], [0, 8.6, 8.6], [.63, 8.1, 8.1],
         [.63, 7.05, 7.05], [.3, 6.9, 6.9], [.3, 6.45, 6.45], [.72, 6.05, 6.05],
       ], 24)
       for (let i = 0; i < 8; i++) m.at([0, 0, 0], i * PI / 4, () => {
@@ -114,39 +114,75 @@ export const perches = [
   { x: -60, y: -8, z: -18, facing: .4, hang: false },
   { x: -77, y: -15, z: .5, facing: 1.78, hang: false },
   { x: -46, y: -16, z: -8, facing: -.32, hang: false },
-  { x: -71, y: -12, z: -15, facing: .63, hang: true },
-  { x: -40, y: -7, z: -20, facing: 1.39, hang: true },
-  { x: 42, y: -10, z: -15, facing: 1.26, hang: false },
-  { x: 66, y: -3, z: -18, facing: .2, hang: true },
+  { x: -73, y: -10, z: -17, facing: .63, hang: true },
+  { x: -39, y: -9, z: -19, facing: .5, hang: true },
+  { x: 44, y: -10, z: -11, facing: 1.26, hang: false },
+  { x: 66, y: -6, z: -18, facing: .2, hang: true },
   { x: 59, y: -17, z: -11, facing: -.35, hang: false },
 ]
+
+// Ivy spills down from small seams of soil in the rock. Offset each
+// curtain from the stone so it survives the compression of the depth.
+function garden(m: Cut, x: number, y: number, z: number, yaw: number, size: number) {
+  const rng = random(x * 991)
+  m.at([x, y, z], yaw, () => {
+    m.lathe((_, j) => j ? '#6eaa48' : '#2c7960',
+      [[-1.65, 4, 2, 0, -1.6], [-.6, 5.8, 3.4], [0, 5.68, 3.29]], 8)
+    tuft(m, .9, -.1, 1, 4.87, x)
+    tuft(m, -2.4, -.1, 1.3, 2.73, z)
+    for (let i = -3; i <= 3; i++) {
+      const u = i * 1.25, d = 3.78 - .075 * u * u
+      const h = 2.2 + rng() * 6.3
+      const tip: V = [u + .67, -h, d + .64]
+      const mid: V = [u, -h * .38, d + .52]
+      const crown: V = [u, .19, d - 1.84]
+      for (const s of [-1, 1]) {
+        const edge: V = [u + s * (1 + rng() * .5), -.45, d]
+        m.tri(i % 2 ? '#96c839' : '#59af4b', crown, edge, mid)
+        m.tri(s < 0 ? '#39974e' : green, mid, edge, tip)
+      }
+    }
+    for (let j = 0; j < 4; j++) {
+      const u = 2.2 + 2 * rng(), v = 1.96 + rng() * .6
+      m.tri(j % 2 ? gold : red, [u - .61, 0, v], [u + .5, 0, v], [u - .62, .81 + 1.38 * rng(), v + .66])
+    }
+  }, size)
+}
 
 export function gorge(m: Cut) {
   ravine(m)
   // Paired flutes on either side of the descent, and a projecting boss
   // of dark stone into which the keepers have driven their tunnel.
   const flutes = [
-    [-85, -7, 10, 13, -4], [-73, -22, 11, 10, -1.2], [-56, -27, 13, 7, -2.7],
+    [-85, -7, 10, 13, -4], [-74, -25, 10, 9, -1.2], [-56, -28, 11, 5, -2.7],
     [-42, -26, 10, 8, -2], [-31, -30, 7, 6, -4], [-12, -33, 9, 6, -6],
-    [17, -26, 15, 12, -8.6], [27, -27, 8, 8, -5], [36, -23, 8, 8, -3.8],
-    [50, -26, 13, 11, -4.2], [66, -26, 11, 10, -1.3], [79, -15, 12, 11, -6],
-    [84, -3, 7, 9, -6], [53, -19, 9, 10, -13], [-69, -9, 7, 8, -22],
-    [-37, -15, 6, 7, -19], [33, -15, 7, 8, -20], [-88, 8, 11, 9, -9],
+    [17, -30, 15, 9, -6.6], [29, -28, 7, 6, -4], [35, -28, 8, 6, -5.8],
+    [51, -27, 9, 9, -2.2], [66, -26, 11, 10, -1.3], [79, -15, 12, 11, -6],
+    [84, -3, 7, 9, -6], [53, -21, 7, 7, -13], [-69, -9, 7, 8, -22],
+    [-37, -15, 6, 7, -19], [33, -17, 5, 5, -20], [-89, 7, 8, 9, -9],
   ] as const
   flutes.forEach(([x, z, a, b, y], i) =>
-    stack(m, 43 + i, x, z, a, b, -27, y, i % 2 ? '#b9c3be' : '#a4b4b4', 8, true))
+    stack(m, 43 + i, x, z, a, b, -27, y, i % 2 ? '#c4ccc6' : '#a4b4b4', 8, true))
+  garden(m, -82, -4, -3, 1.32, 1.24)
+  garden(m, -55, -2.6, -25, -.45, 1.06)
+  garden(m, -42, -2, -22, .34, .84)
+  garden(m, -19, -13.1, -25, .42, .74)
+  garden(m, 22, -6.5, -25, .2, .89)
+  garden(m, 52, -2.2, -22, -.2, 1.2)
+  garden(m, 74, -7, -11, -.58, .92)
+  garden(m, 57, -16.9, -7, .38, 1.03)
   for (const { x, y, z, hang } of perches) {
     if (hang) continue
-    stack(m, x, x - 1, z - 2, 12, 9.6, -27, y, '#dccaa5', 9, true)
-    tuft(m, x - 5.3, y, z, 2.77, x)
+    stack(m, x, x - 1, z - 1, 12, 10.85, -27, y, '#dccaa5', 9, true)
+    tuft(m, x + 4.8, y, z - 1.5, 3.14, x)
   }
-  nest(m, -64, -8, -21.2, 10)
-  nest(m, -49, -16, -12.2, 3)
-  nest(m, 38, -10, -18.5, 7)
+  nest(m, -64.2, -8, -17.8, 10)
+  nest(m, -49, -16, -10.6, 3)
+  nest(m, 40.1, -10, -12.46, 7)
   // Pockets of scree and vegetation on the dry floor.
   const rng = random(837)
-  for (let i = 0; i < 27; i++) {
-    const x = -73 + 116 * rng(), z = -12 + 23 * rng(), r = 1.2 + 4.65 * rng()
+  for (let i = 0; i < 21; i++) {
+    const x = -72 + 101 * rng(), z = -12 + 17 * rng(), r = 1.2 + 4.65 * rng()
     m.disc(i % 2 ? '#39475e' : '#274457', x, -26.91 + (i % 6) * .05, z, 1.38 * r, r, 7, .19)
     chip(m, x, -27, z, r * .51, i % 3 === 0 ? '#596278' : '#4b6274')
     if (i % 2 === 0) tuft(m, x - .7 * r, -26.71, z, r * .73, i)
@@ -159,20 +195,23 @@ export function rim(m: Cut) {
   const rng = random(1411)
   const edge = opening.map(([x, z]) => {
     const out = (k: number, y: number): V => [x * (1 + k / 86), y, z * (1 + k / 35)]
-    return [out(-.06, .15), out(1 + rng() * 2.6, .2 + rng()), out(4 + rng() * 2, .03)]
+    return [out(-.36, .15), out(.45 + rng() * 3, .1 + rng() * 1.88), out(1.53 + rng() * 5, .01)]
   })
   edge.forEach((a, i) => {
     const b = edge[(i + 1) % edge.length]!
-    m.quad(i % 3 ? '#ede6c3' : '#d0d9c5', a[0]!, b[0]!, b[1]!, a[1]!)
-    m.quad(i % 3 ? '#b0bd9e' : '#becfa5', a[1]!, b[1]!, b[2]!, a[2]!)
+    m.tri(i % 3 ? '#e9e8c7' : '#c3ccbb', a[0]!, b[0]!, b[1]!)
+    m.tri(i % 2 ? '#d2d9c5' : '#e2e6bf', a[0]!, b[1]!, a[1]!)
+    m.tri('#b0bd9e', a[1]!, b[1]!, b[2]!)
+    m.tri('#adaf96', a[1]!, b[2]!, a[2]!)
     if (i % 3 === 1 || i === 6) return
     const [x, y, z] = a[1]!
-    const h = 1.45 + rng() * 2.62
+    const h = 2.07 + rng() * 2.9
     chip(m, x, 0, z, h, '#abb7b4')
     chip(m, x - 1.16 * h, 0, z, .53 * h, '#c4ccbf')
-    tuft(m, x + .81 * h, y * .68, z, h * 1.32, i)
+    tuft(m, x + .81 * h, y * .62, z, h * 1.64, i)
   })
-  m.box('#a86031', 14, .32, -36.6, 9, .64, 4.5)
+  m.box('#a86031', 14, .67, -36.6, 9, 1.34, 4.5)
+  for (let i = 0; i < 4; i++) m.box(cream, 14, .2 + i * .29, -33.2 - i * .53, 8, .38, .62)
   for (const x of [10, 18]) {
     m.box(ink, x, 2, -36.7, .86, 4, .86)
     m.box(gold, x, 4.3, -36.7, 1.4, 1.35, 1.4)

@@ -25,15 +25,16 @@ export function chip(m: Cut, x: number, y: number, z: number, r: number, col: st
 export function stack(m: Cut, seed: number, x: number, z: number, rx: number, rz: number,
   base: number, top: number, cap: string, count = 7, deep = false) {
   const rng = random(seed * 367)
-  const a = rng() * 2, dx = (rng() - .5) * .27, dz = (rng() - .5) * .27
+  const a = rng() * 2, dx = (rng() - .5) * .24, dz = (rng() - .5) * .24
   const ribs = Array.from({ length: count }, (_, i) => {
     const w = a + (i + rng() * .4) * tau / count
     const u = Math.cos(w), v = Math.sin(w)
     const p = (y: number, k: number, lean: number): V =>
       [x + rx * (k * u + dx * lean), y, z + rz * (k * v + dz * lean)]
     const h = top - base, edge = rng() * .12
+    const peak = count === 10 ? .83 : .71
     return [p(base, 1, -1), p(top - h * (.42 + .16 * rng()), .95 - edge, 0),
-      p(top - Math.min(2.8, h * (.07 + rng() * .14)), .9 - edge, 1), p(top, .71 - edge, 1)]
+      p(top - Math.min(2.8, h * (.07 + rng() * .14)), .9 - edge, 1), p(top, peak - edge, .69)]
   })
   const lower = deep ? ['#354263', '#394765', '#485776'] : ['#637197', '#7483a3', '#626e90']
   const wall = deep ? ['#5b6b8d', '#647796', '#566685'] : ['#a7b9c5', '#99a8be', '#abb8ca']
@@ -50,25 +51,25 @@ export function stack(m: Cut, seed: number, x: number, z: number, rx: number, rz
 export const crag: CliffHand['crag'] = (m, seed, joins) => {
   const rng = random((seed + 132) * 39312)
   const cap = rng() < .55 ? '#f4f2d8' : '#dee5db'
-  stack(m, seed, 0, 0, 11.8, 11.8, -.12, 22, cap, 10)
+  stack(m, seed, 0, 0, 11.8, 11.8, 0, 22, cap, 10)
   const sides = [joins.s, joins.e, joins.n, joins.w]
   for (let j = 0; j < 4; j++) {
     const joined = sides[j]
     m.at([0, 0, 0], j * Math.PI / 2, () => {
       if (joined) {
         // A saddle runs over the tile edge, leaving the two summits distinct.
-        m.box('#7583a3', 0, 6.1, 9.75, 14.5, 12.2, 4.5)
-        m.box('#a6b7c6', 0, 14, 9.75, 13.4, 3.6, 4.5)
-        m.box('#d4dfd7', 0, 16.1, 9.75, 12.7, .6, 4.5)
+        m.box('#7583a3', 0, 6.1, 9.75, 17.5, 12.2, 4.5)
+        m.box('#a6b7c6', 0, 14, 9.75, 16.4, 3.6, 4.5)
+        m.box('#d4dfd7', 0, 16.1, 9.75, 14.6, .6, 4.5)
       }
-      const x = -4 - rng() * 2.7, z = 7.5
-      const h = joined ? 18 : 6 + rng() * 13
-      stack(m, seed * 7 + j, x, z, 4.7, 4.45, 0, h, j % 2 ? '#dae0d3' : '#ebeace')
-      if (rng() < .5) tuft(m, x, h, z, 2, j + seed)
+      const x = -4.6 - rng() * 1.85, z = 7.8
+      const h = joined ? 19 : 8 + rng() * 13.5
+      stack(m, seed * 7 + j, x, z, 5, 4.1, 0, h, j % 2 ? '#dae0d3' : '#ebeace')
+      if (!joined && (seed + j) % 3 !== 0) tuft(m, x - .85, h, z + 1.35, 3.26, j + seed)
       if (!joined) {
-        stack(m, seed + j, 2.7, 8, 4.3, 3.95, 0, 3 + 8 * rng(), '#c4d0bf', 6)
+        stack(m, seed + j, 3.7, 8.2, 4.3, 3.7, 0, 3 + 9 * rng(), '#c4d0bf', 5)
         for (let k = 0; k < 2; k++) chip(m, 6 + k * 2, 0, 9 + rng(), 2 - .44 * k, k ? '#94a5ad' : '#bfcaba')
-        tuft(m, 6, .03, 10.8, 1.7, 1 + j)
+        tuft(m, 7.25, .06, 10.93, 2.74, 1 + j)
       }
     })
   }

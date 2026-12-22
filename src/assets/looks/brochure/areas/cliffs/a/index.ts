@@ -9,5 +9,5 @@ import { gorge, opening, perches, rim } from './gorge.ts'
 export const hand: CliffHand = {
   flyer,
   crag, mast, lookout, opening, gorge, rim, perches,
-  net: { rope: '#ffeec8', edge: '#805226', gap: 8, strand: .15, veil: .31, sides: .37, shade: '#384766', dark: .083 },
+  net: { rope: '#fffbdc', edge: '#a38366', gap: 6.5, strand: .119, veil: .21, sides: .275, shade: '#587b94', dark: .061 },
 }

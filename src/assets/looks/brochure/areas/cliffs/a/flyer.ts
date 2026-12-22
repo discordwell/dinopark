@@ -92,25 +92,26 @@ export const flyer: CliffHand['flyer'] = (press, ink) => {
 
   function pose(clip: string, t: number) {
     const stand = clip === 'stand', hang = clip === 'hang', dive = clip === 'dive', flap = clip === 'flap'
-    const beat = t * tau, lift = Math.cos(beat), idle = Math.sin(t * 2.1)
-    body.position.y = stand ? .46 : hang ? 2.17 : flap ? -.077 * lift : 0
-    body.rotation.x = stand ? -.18 : hang ? 1.43 : dive ? .12 : flap ? .066 * Math.sin(beat) : -.046
-    feet.rotation.x = stand ? -1.68 : hang ? -1.02 : -.082
-    head.rotation.set(stand ? .26 + idle * .11 : hang ? -.65 : dive ? -.21 : flap ? .04 * lift : .047 * idle,
-      stand ? .81 * Math.sin(t * 2.36) : hang ? -.77 * idle : .087 * idle, stand ? idle * .09 : 0, 'YXZ')
+    const beat = t * tau, lift = Math.cos(beat), idle = Math.sin(beat / (stand || hang ? 3 : 4))
+    body.position.y = stand ? .46 : hang ? 2.12 : flap ? -.077 * lift : 0
+    body.rotation.z = hang ? Math.PI : 0
+    body.rotation.x = stand ? -.18 : hang ? 1.58 : dive ? .12 : flap ? .066 * Math.sin(beat) : -.046
+    feet.rotation.x = stand ? -1.68 : hang ? .58 : -.082
+    head.rotation.set(stand ? .134 + idle * .09 : hang ? .62 : dive ? -.21 : flap ? .04 * lift : .047 * idle,
+      stand ? .98 * Math.sin(beat / 2) : hang ? -.56 * idle : flap || dive ? 0 : .087 * idle, stand ? idle * .09 : 0, 'YXZ')
     for (const { s, upper, tip, joint } of wings) {
       // The wrist leads the change of direction at either end of the stroke.
       const roll = stand ? -.99 : hang ? -.64 : dive ? .34 : flap ? .09 + lift * .83 : .105 + idle * .027
-      const sweep = stand ? -.09 : hang ? .7 : dive ? .71 : flap ? .1 - lift * .1 : 0
-      upper.scale.set(stand ? .654 : hang ? .6 : 1, 1, stand ? .81 : hang ? .56 : dive ? .69 : 1)
+      const sweep = stand ? -.09 : hang ? .77 : dive ? .91 : flap ? .1 - lift * .1 : 0
+      upper.scale.set(stand ? .654 : hang ? .6 : 1, 1, stand ? .69 : hang ? .71 : dive ? .69 : 1)
       upper.rotation.set(0, s * sweep, s * roll, 'YXZ')
       tip.position.copy(joint).multiply(upper.scale).applyQuaternion(upper.quaternion).add(upper.position)
-      const bend = stand ? 1.96 : hang ? -.31 : dive ? .09 : flap ? .92 * Math.cos(beat - .83) - .13 : -.079 + .038 * idle
-      const back = stand ? -.09 : hang ? -1.97 : dive ? .91 : sweep
-      tip.rotation.set(stand ? -.54 : 0, s * back, s * bend, 'YXZ')
-      tip.scale.set(stand ? 1 : hang ? .96 : 1, 1, stand ? .41 : hang ? .29 : dive ? .69 : 1)
+      const bend = stand ? 1.75 : hang ? -.53 : dive ? .09 : flap ? .92 * Math.cos(beat - .83) - .13 : -.079 + .038 * idle
+      const back = stand ? .15 : hang ? -2.24 : dive ? 1.07 : sweep
+      tip.rotation.set(stand ? -.7 : 0, s * back, s * bend, 'YXZ')
+      tip.scale.set(stand ? 1 : hang ? .96 : 1, 1, stand ? .46 : hang ? .38 : dive ? .69 : 1)
     }
   }
   pose('glide', 0)
-  return instance(root, { flap: 1, glide: 3, dive: 1, stand: 5.32, hang: 3 }, pose)
+  return instance(root, { flap: 1, glide: 4, dive: 1, stand: 6, hang: 3 }, pose)
 }

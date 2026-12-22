@@ -7,7 +7,7 @@ export function mast(m: Cut) {
     [0, 3.2, 3.2], [1, 3.2, 3.2], [3, 2, 2], [5, 2, 2], [5, 1.4, 1.4],
     [22.5, 1, 1], [24, 1.55, 1.55], [25.2, 1.55, 1.55], [25.2, .97, .97], [29, .97, .97],
   ], 8)
-  for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2 + PI / 4, () => {
+  for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2 + .06, () => {
     m.box(ink, 0, .43, 5.68, 1.8, .86, 1.65)
     m.beam(ink, [0, .6, 5.68], [0, 23.8, 1.3], .28)
     m.beam(gold, [0, 1.2, 5.57], [0, 4.6, 4.93], .62)
@@ -56,9 +56,9 @@ export function lookout(m: Cut) {
   m.box(ink, 0, 13.4, 5.5, 40, 1.2, 31)
   m.box(boards, 0, 14.5, 5.5, 41, 1, 32)
   for (let i = 0; i < 16; i++) flat(m, i % 3 ? '#f5c682' : '#f4bb71', 0, 15.02, 20.45 - 2 * i, 40, 1.89)
-  fence(m, [-20, 15, 21], [20, 15, 21], 8)
-  for (const x of [-20, 20]) fence(m, [x, 15, -10], [x, 15, 21], 6)
-  fence(m, [-20, 15, -10], [10, 15, -10], 6)
+  fence(m, [-20, 15, 21], [20, 15, 21], 6)
+  for (const x of [-20, 20]) fence(m, [x, 15, -10], [x, 15, 21], 5)
+  fence(m, [-20, 15, -10], [10, 15, -10], 4)
   // Steps and stringers rising along the back, turning onto the deck on the right.
   m.box(sea, 15, 14, -15, 10, 1.9, 10)
   for (let i = 0; i < 20; i++) {
@@ -68,7 +68,7 @@ export function lookout(m: Cut) {
   }
   for (const z of [-19.5, -10.5]) {
     m.beam(sea, [-20, -.27, z], [10, 14.73, z], 1, 1.4)
-    fence(m, [-20, .47, z], [10, 15.47, z], 6)
+    fence(m, [-20, .47, z], [10, 15.47, z], 4)
   }
   fence(m, [10, 15, -19.5], [20, 15, -19.5], 2)
   fence(m, [20, 15, -19.5], [20, 15, -10], 2)
@@ -84,6 +84,20 @@ export function lookout(m: Cut) {
     for (const [a, b, c] of [[0, 14, glass], [14, 16.5, paper], [16.5, 21.5, gold]] as const)
       m.quad(c, eave(a, -12), eave(b, -12), eave(b, 3), eave(a, 3))
     for (const z of [-12, 3]) m.beam(ink, eave(0, z), eave(21.5, z), .81)
+    // White silhouette on the canopy, seen as a bird from either approach.
+    const mark = (x: number, z: number): V => {
+      const p = eave(x, z)
+      p[1] += .09
+      return p
+    }
+    m.quad(paper, mark(0, -1), mark(5, -4.7), mark(5, -7.4), mark(0, -5.6))
+    m.tri(paper, mark(5, -4.7), mark(5, -7.4), mark(11, -5.3))
+    m.tri(paper, mark(0, -1), mark(0, 1.53), mark(1.21, -1.92))
+    m.tri(paper, mark(0, -9), mark(0, -5.6), mark(1, -6))
+    // Coin-operated scopes mounted just inside the handrail.
+    m.box(sea, 16.7 * s, 16.51, 18, .72, 3.05, .72)
+    m.beam(ink, [16 * s, 17.81, 16.5], [17.4 * s, 18.3, 19.5], 1.43)
+    m.beam(gold, [17 * s, 18.19, 18.72], [17.3 * s, 18.28, 19.31], 1.58)
     m.beam(sea, [s * 6, 18, -5], [s * 16, 25.34, -5], .75)
   }
   pennant(m, 19.8, 26.6, -4)
