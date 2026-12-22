@@ -42,14 +42,17 @@ function carcass(press: Press, frill: boolean) {
   }
   const cut = new Cut(press)
   cut.surface = wound
-  cut.lathe('#681616',[[-.243,.004,.003,.274,.398],[-.128,.024,.031,.27,.399],
-    [-.014,.041,.079,.273,.41],[.023,.015,.022,.263,.45]],6)
+  cut.lathe('#64171a',[[-.241,.005,.004,.338,.398],[-.133,.036,.03,.348,.411],
+    [-.014,.051,.085,.293,.46],[.062,.018,.034,.253,.467]],6)
+  cut.tri('#541015',[.305,.002,.519],[.28,.064,.5],[.199,.105,.63])
+  cut.tri('#381319',[.34,-.068,.457],[.31,.021,.506],[.266,-.17,.55])
   return { rib: m.finish(), neck: n.finish(), tail: t.finish(), tear: cut.finish() }
 }
 
 export function hunter(root: T.Object3D, press: Press, frill: boolean) {
   const skull = root.getObjectByName('skull')!
   const trunk = skull.parent!, balance = trunk.parent!
+  const mandible = root.getObjectByName('mandible')!
   const oldTail = root.getObjectByName('tail')!
   const { head, jaw } = jaws(press,false,frill)
   const { rib, neck, tail, tear } = carcass(press,frill)
@@ -61,7 +64,7 @@ export function hunter(root: T.Object3D, press: Press, frill: boolean) {
   const rot = new T.Euler()
   const q = new T.Quaternion()
   const clamp = T.MathUtils.clamp
-  return (e: EntityView, seconds: number, since: number, phase: number) => {
+  return (e: EntityView, seconds: number, since: number, phase: number, bite?: number) => {
     trunk.visible = false
     hips.position.copy(balance.position)
     hips.quaternion.copy(balance.quaternion)
@@ -71,8 +74,14 @@ export function hunter(root: T.Object3D, press: Press, frill: boolean) {
     const attack = clip==='attack'
     const hold = e.key==='opening:raptor' && !launch && clip!=='run'
     const down = ease(Math.abs(balance.rotation.z)/1.34)
+    // A staged grip needs the exact shoulder, muzzle and tail transforms
+    // the kit measured. Follow those same joints as the animal falls.
+    const staged = bite!==undefined || e.key==='opening:small' ||
+      clip?.startsWith('save') || clip?.startsWith('struggle') ||
+      clip?.startsWith('stun') || root.userData.struggleSeconds!==undefined
+    const follow = staged ? 1 : down
     const hurt = Math.max(0, 1-since/.49)
-    const kick = Math.sin(Math.PI*Math.sqrt(1-hurt))
+    const kick = hurt>0 ? Math.sin(Math.PI*Math.sqrt(1-hurt)) : 0
     const jerk = ease((.113-since)/.091)
     const idle = clip==='idle' || clip==='watch' || clip==='wait'
     const slow = Math.sin(seconds*2.21+phase)
@@ -83,34 +92,45 @@ export function hunter(root: T.Object3D, press: Press, frill: boolean) {
     const track = searching ? clamp(turn,-1.39,1.39) : 0
     const wary = !walk && !launch && !eating && down<1
     const side = phase<3 ? -1 : 1
-    const cant = (wary ? (hold ? .42 : side*.46) : 0) * (1-down)
+    const listen = (seconds+phase)%4.26
+    const glance = ease((listen-1.6)/.098) - ease((listen-2.31)/.29)
+    // It studies you with one eye. Only line up both jaws on the spring.
+    const sight = attack ? .59 : .46
+    const uncoil = launch ? ease((e.clipTime-.496)/.129) : 0
+    const cant = (wary ? (hold ? .42-.174*glance : side*sight) : side*.59*uncoil) * (1-follow)
     const p = trunk.position
     rib.position.copy(p)
     const lean = (eating ? .56 : launch ? -.12 : .04+.081*coil)*(1-down)
     rib.rotation.set(lean+.056*kick, .4*trunk.rotation.y+.23*track-cant*.64,
-      .77*trunk.rotation.z-.17*kick,'YXZ')
+      .77*trunk.rotation.z-.251*kick,'YXZ')
+    rib.quaternion.slerp(trunk.quaternion,follow)
     tear.visible = since<1.1 || !!root.userData.woundSide
-    tear.scale.x = root.userData.woundSide===-1 ? -1 : 1
+    tear.scale.x = root.userData.woundSide===1 ? 1 : -1
 
-    const lift = hold ? 1.606-.05*coil : attack ? 1.36-.276*coil :
-      eating ? .281+.052*slow : launch ? p.y+.341 : walk ? 1.24 : 1.32
-    const y = lift+.009*slow+.047*jerk-.146*kick
-    const gaze = track + cant + .68*kick
+    const lift = hold ? 1.606-.05*coil : attack ? 1.456-.256*coil :
+      eating ? .281+.052*slow : launch ? p.y+.341+.147*uncoil : walk ? 1.24 : 1.32
+    const y = lift+.009*slow+.079*jerk-.215*kick
+    const gaze = track + cant + .81*kick
     const reach = hold ? .902 : 1.024
-    head.position.set(.42*Math.sin(track)-.27*cant+.126*kick, y, p.z+reach-.173*Math.abs(track)-.145*jerk)
-    head.position.lerp(aim.copy(skull.position).applyQuaternion(trunk.quaternion).add(p),down)
+    head.position.set(.42*Math.sin(track)-.305*cant+.126*kick, y, p.z+reach-.173*Math.abs(track)-.145*jerk)
+    head.position.lerp(aim.copy(skull.position).applyQuaternion(trunk.quaternion).add(p),follow)
     head.rotation.set((eating?.151:hold?.032:-.026)-.11*jerk+.119*kick, gaze,
       -.053-.34*kick+.04*track,'YXZ')
-    head.quaternion.slerp(q,down)
+    head.quaternion.slerp(q,follow)
     head.scale.setScalar(frill ? 1 : 1.08)
     jaw.rotation.x = (launch ? .65*ease((.64-e.clipTime)/.18) : eating ? .17+.12*slow :
       .004+.009*(slow+1))*(1-down)+.175*down+.148*kick
+    if (staged) jaw.rotation.x = clamp(mandible.rotation.x-.09, .008,.68)
     neck.position.set(0,.021,.505).applyQuaternion(rib.quaternion).add(p)
     aim.subVectors(head.position,neck.position)
     neck.scale.z=aim.length()/.574
     neck.quaternion.setFromUnitVectors(up,aim.normalize())
     tail.position.set(0,.041,-.315).applyQuaternion(rib.quaternion).add(p)
-    tail.rotation.set(-.013+.064*oldTail.rotation.x,
-      .51*oldTail.rotation.y + .25*Math.sin(seconds*1.52+phase)*(1-down) - cant*1.88 - .46*kick,0,'YXZ')
+    tail.rotation.set(-.013+.064*oldTail.rotation.x-.21*(attack?1:uncoil),
+      .51*oldTail.rotation.y + .25*Math.sin(seconds*1.52+phase)*(1-down) - cant*1.56 - .46*kick,0,'YXZ')
+    if(follow>0) {
+      q.copy(trunk.quaternion).multiply(oldTail.quaternion)
+      tail.quaternion.slerp(q,follow)
+    }
   }
 }

@@ -11,6 +11,9 @@ interface Shadows {
 
 export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
   const { lightUniforms: u } = lookStock('breach')
+  // The print stock is shared across visits, including nights without this look.
+  const initialLight = structuredClone(u.dp.value)
+  const span = { value: 1 }
   // At the wheel the player is outdoors, still looking into the tunnel.
   const passage = { value: false }
   const cloth = bunting(stage.root)
@@ -50,6 +53,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       stage.camera.updateWorldMatrix(true, false)
       origin.value.setFromMatrixPosition(stage.camera.matrixWorld)
       basis.value.setFromMatrix4(stage.camera.matrixWorld)
+      span.value=2*stage.camera.projectionMatrixInverse.elements[5]
       for (let i = 0; i < u.lampCount.value; i++) {
         const c = u.tint.value[i]!
         const pool=u.falloff.value[i]!
@@ -60,20 +64,20 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       }
     },
     grade: {
-      uniforms: { indoors, passage, count, shadows, widths, basis, origin, seconds: u.time,
+      uniforms: { indoors, passage, count, shadows, widths, basis, origin, span,
         textureWear: { value: lookStock('breach').maps.patina }, lamps: u.lamps, lampCount: u.lampCount, tint: u.tint },
       glsl: `
       uniform bool indoors, passage;
       uniform mat3 basis;
       uniform vec3 origin;
-      uniform float seconds;
+      uniform float span;
       uniform int count, lampCount;
       uniform sampler2D textureWear;
       uniform vec4 lamps[16], tint[16];
       uniform vec4 shadows[8];
       uniform float widths[8];
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
-        vec3 ray = basis * vec3(.975465 * spot,-1.);
+        vec3 ray = basis * vec3(span * spot,-1.);
         float r = length(ray)*metres;
         float edge = smoothstep(.27,1.04,length(spot));
         float y = dot(lit, vec3(.28,.60,.12));
@@ -126,6 +130,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       }`,
     },
     dispose() {
+      Object.assign(u.dp.value,initialLight)
       cloth.dispose()
       drops.removeFromParent()
       drops.geometry.dispose()

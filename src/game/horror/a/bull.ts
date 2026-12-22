@@ -63,9 +63,10 @@ export function bull(root: T.Object3D, press: Press) {
     const caught = bite!==undefined && bite>=0
     if (look && !caught && since>.48) {
       const breathing = Math.sin(1.31*seconds + phase)
-      head.position.y -= .44+trunk.position.y
-      head.rotation.x = .197 - trunk.rotation.x+.008*breathing
-      head.rotation.y = .54*skull.rotation.y
+      const settle = bite===undefined ? 1 : ease(-bite/.32)
+      head.position.y -= (.44+trunk.position.y)*settle
+      head.rotation.x = T.MathUtils.lerp(skull.rotation.x,.197-trunk.rotation.x+.008*breathing,settle)
+      head.rotation.y *= 1-.46*settle
     }
     let gape = look ? .025 : Math.max(.02,chin.rotation.x-.16)
     if (bite!==undefined) {
@@ -73,7 +74,7 @@ export function bull(root: T.Object3D, press: Press) {
       const biteDown=ease((bite-.385)/.218)
       const release=ease((bite-.96)/.14)-ease((bite-1.144)/.151)
       gape=.005+.575*open-.425*biteDown+.266*release-.126*ease((bite-1.21)/.19)
-      if(bite>2.65) gape+=.118*ease((bite-2.65)/.54)+.09*Math.cos(seconds*2.52)
+      if(bite>2.65) gape+=(.118+.09*Math.cos(seconds*2.52))*ease((bite-2.65)/.54)
     }
     jaw.rotation.x = gape
   }
@@ -101,4 +102,3 @@ export function seized(prey: AssetInstance, t: number) {
     tail.rotation.x-=.43*slack
   }
 }
-
