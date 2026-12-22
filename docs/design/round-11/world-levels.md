@@ -129,12 +129,13 @@ on the paper map; the staff's sign could not be read from the lane; the way out 
 |---|---|---|
 | Triangles in a frame, mean and most, 21 views of the zone | 24k, 32k | 82k, 110k |
 | Draw calls in a frame, mean and most | 57, 110 | 46, 89 |
-| Milliseconds a frame, drawn by a processor and not a graphics card, 21 views | 27 (17 to 39) | 30 (13 to 52) |
+| Milliseconds a frame, drawn by a processor and not a graphics card, median of 11 views, read twice | 20 and 15 | 16 and 23 |
 | The rules, a tick of the night (33 ms long), standing still | 0.08 ms | 0.08 ms |
 | Laying the night | 1.50 s | 1.58 s |
 
-The frame times were read on a shared machine that draws in software: 3.4 ms more a frame, give or take 2.6, which is not a difference
-to lean on. On a graphics card it is not measured.
+The frame times were read in turn (built, today's, today's, built) on a shared machine that draws in software. The two readings of
+one world differ as much as the two worlds do, so no cost can be told, and none is ruled out below about 8 ms there. On a graphics card it
+is not measured; there the 3.4 times as many triangles are what to watch.
 
 The kept sneaking walk plays through the rules at 0.07 ms a tick, and its worst step at 1.9; the straight one's worst step, with a pair
 after you, at 6.1. The twenty plans are 203k triangles, some 210k as the 26 houses placed, one mesh a house; a park of six
