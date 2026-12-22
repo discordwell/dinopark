@@ -7,8 +7,8 @@ import type { Need } from '../frontback/players.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Fate } from '../control/state.ts'
 import type { Restless } from '../running/escapes.ts'
-import type { GaveUp } from '../running/state.ts'
-import type { WhyKind } from './runView.ts'
+import type { GaveUp, Offer } from '../running/state.ts'
+import type { Doing, WhyKind } from './runView.ts'
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
@@ -30,6 +30,9 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the hurt`,
   calm: (p) => `${p} is in the papers`,
+  star: (p) => `They come for ${p}, from the films`,
+  buses: () => 'Buses from the city',
+  goodbye: () => 'They come to say goodbye',
 }
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */
@@ -64,6 +67,7 @@ export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
 export const PEN_SAYS = {
   looked: (today: number, yesterday: number | null): string => (yesterday === null ? `${today} came to look today.` : `${today} came to look today, ${yesterday} yesterday.`),
   shut: 'Shut while its keepers settle it.',
+  filmed: 'The film crew has its platform this month.',
   path: 'No path to its front.',
   bowl: 'Hungry: no keeper reaches its back gate.',
   eye: 'Guests can see lanes or yards from its front.',
@@ -71,6 +75,59 @@ export const PEN_SAYS = {
   same: (kind: string, share: number): string => `We have another ${kind}, so it draws ${Math.round(share * 100)}%.`,
   nothing: 'Nothing holds it back.',
 } as const
+
+/** What an animal is about, on its card and in the window onto it (R270). */
+export const DOING_SAYS: Readonly<Record<Doing, string>> = {
+  grazes: 'Grazing',
+  prowls: 'Sniffing about',
+  drinks: 'Having a drink',
+  eats: 'Eating',
+  rests: 'Resting in the shade',
+  shows: 'Looking at the people',
+  paces: 'Up and down the back fence, hungry',
+  sleeps: 'Asleep',
+  hides: 'Keeping away from everybody',
+}
+
+/** The animal's card: its window, the people now at its rail, and the fence that can be bought for it. */
+export const CARD_WORDS = {
+  closer: 'Closer',
+  rail: (now: number, looked: string): string => (now > 0 ? `${count(now, 'guest')} at the rail now. ${looked}` : looked),
+  fence: 'Electric fence',
+  fenceDoes: 'Half as likely to get out.',
+} as const
+
+/**
+ * Beside what is in hand, before the click (R259): what the click costs in all, what it brings a day, whether a keeper gets
+ * there and what guests would see.
+ */
+export const HAND_SAYS = {
+  costs: (m: number): string => `$${m.toFixed(1)}M in all`,
+  brings: (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M a day`,
+  fed: 'Keepers can feed it here.',
+  hungry: 'No keeper gets here: it would go hungry.',
+  clear: 'A clear view.',
+  works: 'Guests would see the works.',
+  again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
+  feeds: (names: string): string => `Feeds ${names}.`,
+  feedsNone: 'Feeds nobody new here.',
+  spoils: (names: string): string => `Spoils the view of ${names}.`,
+} as const
+
+/** Why a place is refused, and what would do (R259). The ticket on the ground has its three words (REFUSAL_TICKET). */
+export const REFUSED_WHY: Readonly<Record<'off-site' | 'parcel-closed' | 'ground' | 'occupied' | 'touches-pen' | 'front-blocked' | 'back-blocked' | 'door-blocked' | 'no-path' | 'no-lane', string>> = {
+  'off-site': 'Off our land.',
+  'parcel-closed': 'This land is not ours yet.',
+  ground: 'It wants flat, dry ground.',
+  occupied: 'Something stands here.',
+  'touches-pen': 'Leave a row of ground between two pens.',
+  'front-blocked': 'No room for guests at its front. Turn it.',
+  'back-blocked': 'No room for keepers at its back. Turn it.',
+  'door-blocked': 'No room before its door. Turn it.',
+  'no-path': 'No way for a path to its front.',
+  'no-lane': 'No way for a keepers’ lane to its back.',
+}
+export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
 
 /** What a path or the gate says. */
 export const PATH_SAYS = {
@@ -133,6 +190,22 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pen: stri
 /** The same, in the needle's own few words, on hover. */
 export const THREAT_IS = 'How near the next animal is to getting out. Click it.'
 
+/** $M as a button says it, with its sign. */
+const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`
+
+/**
+ * What the closing year offers each month (R269): one line of the assistant's, what taking it does, and the two buttons.
+ * `who`: the pen's name; `animal`: the kind for sale.
+ */
+export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly animal: string; readonly m: number }) => { readonly says: string; readonly yes: string; readonly no: string }>> = {
+  sale: ({ animal, m }) => ({ says: `DinoTopia is selling its animals. A ${animal}, half price, this month.`, yes: `Take it $${Math.abs(m).toFixed(1)}M`, no: 'No' }),
+  buyer: ({ who, m }) => ({ says: `A ranch wants to buy ${who}, for more than we paid.`, yes: `Sell ${who} ${signed(m)}`, no: `${who} stays` }),
+  film: ({ who, m }) => ({ says: `A film crew wants ${who}’s platform this month. After it, more will come to see the star.`, yes: `Let them ${signed(m)}`, no: 'No' }),
+  buses: ({ m }) => ({ says: 'Buses from the city, all month: a third more guests. Crowds make animals restless.', yes: `Send buses ${signed(m)}`, no: 'No' }),
+}
+/** The town told goodbye, once the island is named: the button, and what it does. */
+export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
+
 /** The strip while no party asks. */
 export const RUN_STRIP = {
   today: 'today',
@@ -144,7 +217,7 @@ export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', 
   met: () => 'More post in the morning.',
   late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
   bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}. Less money next time.`,
-  missed: () => 'More post in the morning.',
+  missed: () => `They want their $${BRIDGE.loanM}M back.`,
 }
 
 /** The clock's buttons, read aloud and on hover. */

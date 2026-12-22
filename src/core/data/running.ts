@@ -138,10 +138,10 @@ export const RUN_OFFERS = {
   /** The film crew's $M for a month at a platform, and how many more come for its star from then on. */
   filmM: 2,
   fame: 0.4,
-  /** A month open late: its lamps and pay, $M; how many more come; and what it adds to the THREAT needle. */
-  lateM: 2,
-  late: 0.35,
-  lateThreat: 0.35,
+  /** A month of buses from the city, $M; how many more come; and what a crowd adds to the THREAT needle. */
+  busesM: 2,
+  buses: 0.35,
+  busesThreat: 0.35,
 } as const
 
 export interface RunRound {

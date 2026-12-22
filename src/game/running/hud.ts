@@ -8,10 +8,11 @@ import { dater, guestsMark, seal, stationery, type Party as Seal } from '../../a
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { CLOCK_WORDS, RUN_STRIP, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { CLOCK_WORDS, GOODBYE, RUN_STRIP, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
-import type { AskView, CalendarDay, ClosingView, Why } from '../../core/view/runView.ts'
+import type { AskView, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
+import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { esc, money } from '../builder/panels.ts'
 
 const CSS = `
@@ -57,6 +58,15 @@ const CSS = `
 .run-money .act button svg{width:24px;height:24px}
 .run-money .act small{font-size:12px;color:#45616a;text-align:center;line-height:1.2}
 .run-money.paused .now::after{content:''}
+.run-offer{right:8px;width:352px;box-sizing:border-box;padding:12px 14px 13px;display:grid;grid-template-columns:52px 1fr;gap:9px 12px;align-items:center;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
+.run-offer[hidden]{display:none}
+.run-offer>svg{width:52px;height:44px;display:block}
+.run-offer p{margin:0;font:600 15px/1.3 system-ui,sans-serif}
+.run-offer .two{grid-column:1/3;display:flex;gap:8px;justify-content:flex-end}
+.run-offer .two button{font-size:14px;padding:5px 13px}
+.run-offer .two .yes{background:var(--gold);border-color:var(--ink)}
+.run-offer .left{grid-column:1/3;height:4px;border-radius:3px;background:#12384922;overflow:hidden}
+.run-offer .left i{display:block;height:100%;background:#123849;transform-origin:left}
 .run-post{position:absolute;right:8px;width:352px;pointer-events:none}
 .run-post .fb-letter{position:relative;left:auto;top:auto;transform:none;pointer-events:auto;margin-left:auto;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-post .fb-letter button.go{right:10px;bottom:-16px}
@@ -77,6 +87,9 @@ const CSS = `
 @media (max-width:1100px){.run-ask{transform:translateX(-50%) scale(.8);transform-origin:top center}.run-money{width:184px}.run-post{transform:scale(.85);transform-origin:top right}}
 @media (max-width:820px){.run-ask{left:214px;transform:scale(.62);transform-origin:top left}}
 `
+
+/** Seconds a month's offer slows the game as it comes, to be read. */
+const OFFER_SECONDS = 7
 
 const PLAY = (n: number): string => `<svg viewBox="0 0 ${8 + n * 11} 16" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<path d="M${3 + i * 11} 1.5L${14 + i * 11} 8L${3 + i * 11} 14.5Z" fill="#123849"/>`).join('')}</svg>`
 const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h3.6v13H3zM9.4 1.5H13v13H9.4z" fill="#123849"/></svg>'
@@ -113,6 +126,8 @@ export interface HudView {
   /** -1 paused, else the speed's place. */
   readonly speed: number
   readonly closing: ClosingView | null
+  /** The closing year's month: what it offers. */
+  readonly offer: OfferView | null
   /** What the landing leaves of the cash, said under the move's button. */
   readonly landing: string | null
   readonly stampedNow: { readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly party: Seal } | null
@@ -128,6 +143,9 @@ export interface HudHandlers {
   letter(): void
   lobby(): void
   move(): void
+  /** The month's offer taken, or let go; the town told goodbye. */
+  offer(take: boolean): void
+  goodbye(): void
 }
 
 export interface Hud {
@@ -205,7 +223,14 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   ask.append(strip, cal, why)
   const cash = Object.assign(document.createElement('div'), { className: 'dp-panel run-money' })
   const post = Object.assign(document.createElement('div'), { className: 'run-post' })
-  overlay.append(style, ask, cash, post)
+  const offer = Object.assign(document.createElement('div'), { className: 'dp-panel run-offer', hidden: true })
+  overlay.append(style, ask, cash, offer, post)
+  offer.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null
+    if (b) on.offer(b.dataset.do === 'yes')
+  })
+  /** Seconds the month's offer has been up. */
+  let offered = 0
 
   strip.addEventListener('click', () => on.letter())
   why.addEventListener('click', (e) => {
@@ -220,6 +245,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'threat') on.threat()
     else if (b.dataset.do === 'lobby') on.lobby()
     else if (b.dataset.do === 'move') on.move()
+    else if (b.dataset.do === 'goodbye') on.goodbye()
   })
   post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
 
@@ -266,7 +292,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
   }
 
   return {
-    panels: [ask, cash, post],
+    panels: [ask, cash, post, offer],
     frame(v, seconds) {
       const party = v.closing ? 'ministry' : v.ask?.party ?? null
       const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureGoal } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
@@ -284,9 +310,20 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}`)
+      const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}`)
+      const o = v.offer
+      offer.hidden = o === null
+      if (o) {
+        const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two"><button data-do="no">${esc(o.no)}</button><button class="yes" data-do="yes" ${o.affordable ? '' : 'disabled'}>${esc(o.yes)}</button></div><div class="left"><i></i></div>`
+        if (offer.dataset.html !== html) offered = 0
+        set(offer, html)
+        offered += seconds
+        offer.querySelector<HTMLElement>('.left i')!.style.transform = `scaleX(${(1 - v.today).toFixed(3)})`
+        offer.style.top = `${cash.offsetTop + cash.offsetHeight + 12}px`
+      }
       postFrame(seconds)
-      post.style.top = `${cash.offsetTop + cash.offsetHeight + 14}px`
+      post.style.top = `${o ? offer.offsetTop + offer.offsetHeight + 14 : cash.offsetTop + cash.offsetHeight + 14}px`
     },
     post(note) {
       if (note.clears) {
@@ -295,11 +332,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       }
       queue.push(note)
     },
-    slows: () => up !== null && up.note.slows,
+    slows: () => (up !== null && up.note.slows) || (!offer.hidden && offered < OFFER_SECONDS),
     empty: () => up === null && queue.length === 0,
     putAway,
     dispose() {
-      for (const el of [style, ask, cash, post]) el.remove()
+      for (const el of [style, ask, cash, offer, post]) el.remove()
     },
   }
 }

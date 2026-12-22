@@ -3,21 +3,25 @@
  * the calendar, whether today is ahead of yesterday and what did it, and what a guest, a pen or a path says when it is
  * clicked. The words are runWords.ts's; the screen is src/game/running.
  */
-import { NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
 import { isPath, penById, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
-import { drawNow, pull, staysOn, talkNow } from '../running/guests.ts'
+import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { likelies, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
-import { cashOf, type DayTally, type GaveUp, type Party, type Run } from '../running/state.ts'
+import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
+import type { Need } from '../frontback/players.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
+import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { GUEST_SAYS, HELD_BY, LEAVING, PATH_SAYS, PEN_SAYS, SHORT_DRAW, THREAT_SAYS, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -39,7 +43,7 @@ export function expected(run: Run): number {
   let left = 0
   for (let i = Math.max(t, GATE_FROM); i <= GATE_TO; i++) left += ARRIVAL_SHARE[i]!
   // The draw is still climbing to what the stars promise: count it halfway there.
-  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1), 0) * pull(run)
+  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1) * fameOf(run, s.pen), 0) * pull(run)
   return Math.round(run.today.guests + run.owed + left * (drawNow(run) + promise) * 0.5)
 }
 
@@ -98,7 +102,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | GaveUp
+export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -138,10 +142,15 @@ export function whyToday(run: Run): Why {
     const worst = worstOf(p.gaveUp)
     if (worst) put(s.pen, worst.why, -s.guests * (1 - wordShare(d.word)))
   }
-  if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
+  const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
   const talk = talkNow(run) - 1
-  if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * sightsOf(park).reduce((n, s) => n + s.guests, 0))
+  if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * all)
+  // The closing year's own reasons, each for the whole zoo.
+  if (run.goodbye !== null && run.goodbye === run.move?.month) return { ahead, pen: null, kind: 'goodbye', text: WHY_LINE.goodbye('') }
+  if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
+  for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
+  if (run.tick < run.buses && (!top || Math.abs((top as { by: number }).by) < all * RUN_OFFERS.buses)) return { ahead, pen: null, kind: 'buses', text: WHY_LINE.buses('') }
   const found = top as { pen: number; kind: WhyKind; by: number } | null
   return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](found.kind === 'hurt' || found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen') : '' }
 }
@@ -211,6 +220,8 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const was = run.past.at(-1)?.pens.get(pen)
   const count = PEN_SAYS.looked(now?.looked ?? 0, was?.looked ?? null)
   const r = reading(park).pens.find((p) => p.pen.id === pen)
+  const star = run.fame.get(pen)
+  if (star && run.tick < star.from) return { count, held: { icon: 'shut', text: PEN_SAYS.filmed } }
   if (run.shut.has(pen)) return { count, held: { icon: 'shut', text: PEN_SAYS.shut } }
   if (r?.lack === 'path' || !s) return { count, held: { icon: 'path', text: PEN_SAYS.path } }
   if (s.lack === 'bowl') return { count, held: { icon: 'bowl', text: PEN_SAYS.bowl } }
@@ -250,7 +261,29 @@ export function gateSays(run: Run): Says {
 
 // ---------------------------------------------------------------- the closing year
 
+export interface OfferView {
+  readonly kind: Offer['kind']
+  /** The animal its picture is of, or none. */
+  readonly species: SpeciesId | null
+  readonly says: string
+  readonly yes: string
+  readonly no: string
+  /** The cash is there for it. */
+  readonly affordable: boolean
+}
+/** This month's offer as its card says it. */
+export function offerView(run: Run): OfferView | null {
+  const o = run.offer
+  if (!o) return null
+  const pen = o.pen === null ? undefined : penById(run.park, o.pen)
+  if (o.pen !== null && !pen) return null
+  const says = OFFER_SAYS[o.kind]({ who: pen?.name ?? '', animal: o.species ? animalName(o.species).toLowerCase() : '', m: o.m })
+  return { kind: o.kind, species: o.species ?? pen?.species ?? null, ...says, affordable: o.m >= 0 || cashOf(run) + o.m >= 0 }
+}
+
 export interface ClosingView {
+  /** The town can be told goodbye. */
+  readonly canSayGoodbye: boolean
   readonly monthsLeft: number
   readonly lobby: { readonly priceM: number; readonly affordable: boolean } | null
   readonly canMove: boolean
@@ -259,6 +292,7 @@ export function closingView(run: Run): ClosingView | null {
   if (run.stage !== 'closing' || !run.move) return null
   const stage = stageOf(run.move)
   return {
+    canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
     canMove: stage === 'located',
@@ -282,3 +316,92 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && run.met.length > 0
   return { needle: threatNow(run, quiet), pen: top.pen, says: THREAT_SAYS[rest ? 'rest' : top.why](nameOf(run.park, top.pen)) }
 }
+
+// ---------------------------------------------------------------- an animal's card
+
+/** What an animal is about in its pen: src/game/running/life.ts draws it. */
+export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'shows' | 'paces' | 'sleeps' | 'hides'
+
+/** The animal of a clicked pen, as its card says it. */
+export interface AnimalView {
+  readonly pen: number
+  readonly name: string
+  readonly species: SpeciesId
+  readonly coat: string | null
+  readonly does: string
+  readonly stars: 0 | 1 | 2 | 3
+  readonly count: string
+  readonly held: Says
+  /** What one of those at its rail says now. */
+  readonly quote: string | null
+  readonly broken: boolean
+  readonly mendsIn: number | null
+  readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
+  readonly fence: { readonly priceM: number; readonly affordable: boolean } | null
+  readonly tower: TowerCard
+  readonly towerWanted: boolean
+  readonly moveM: number
+  readonly sellM: number
+}
+
+/** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */
+export function animalView(run: Run, pen: number, doing: Doing | null, frame: Pick<FbFrame, 'signs' | 'mends' | 'need'>): AnimalView | null {
+  const p = penById(run.park, pen), says = penSays(run, pen)
+  if (!p || !says) return null
+  const cash = cashOf(run) + 1e-9
+  const sign = frame.signs.find((s) => s.pen === pen), row = frame.mends.find((r) => r.pen === pen)
+  const looking = run.parties.filter((q) => q.doing === 'look' && q.pen === pen)
+  // One of them speaks for as long as he looks.
+  const [first] = looking
+  const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
+  return {
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? DOING_SAYS[doing] : '', stars: sign?.stars ?? 0,
+    count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote: first ? guestSays(run, first).text : null,
+    broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
+    fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
+    tower: towerCard(run.park, pen), towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
+    moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,
+  }
+}
+
+// ---------------------------------------------------------------- what is in hand, before the click
+
+/** $M a day the zoo takes for each guest more: the gate, and the stalls after the looks a guest has (measured, tools/play/running.ts). */
+const A_GUEST_M = 0.0155
+
+export interface HandLine {
+  readonly icon: 'bowl' | 'eye' | 'same' | 'money' | null
+  readonly text: string
+  /** It would be better otherwise. */
+  readonly bad: boolean
+}
+
+/** The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the place is refused. */
+export function handSays(run: Run, park: FbPark, hand: HandFrame): HandLine[] {
+  const { preview: pr, held } = hand
+  const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
+  if (!pr.ok) {
+    const r = pr.refusal
+    if (r.code === 'cash') return [line('money', TOO_DEAR(r.priceM, r.cashM), true)]
+    const why = (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
+    return why ? [line(null, why, true)] : []
+  }
+  if (held.kind === 'stake') return []
+  const gain = Math.round(drawsOf(pr.after) - drawsOf(park))
+  const out: HandLine[] = [line('money', gain ? `${HAND_SAYS.costs(pr.priceM)}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : HAND_SAYS.costs(pr.priceM), gain < 0)]
+  const id = held.kind === 'moving' ? held.id : park.nextId
+  const mine = pr.reading.pens.find((p) => p.pen.id === id)
+  const names = (ids: readonly number[]): string => namesOf(ids.map((x) => nameOf(pr.after, x)))
+  if (mine) {
+    if (park.round >= STAR_ROUND.kept) out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', HAND_SAYS.hungry, true))
+    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', HAND_SAYS.works, true) : line('eye', HAND_SAYS.clear))
+    if (held.kind === 'part' && mine.nth > 1) out.push(line('same', HAND_SAYS.again(animalName(mine.pen.species).toLowerCase(), NOVELTY[Math.min(mine.nth, NOVELTY.length) - 1]!), true))
+  } else out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
+  const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : []
+  if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+  return out
+}
+
+/** The standing pens whose view is crossed out on the ground now: the one clicked, and the one the advisor speaks of. */
+export const crossedOut = (park: FbPark, inspecting: number | null, need: Need): number[] =>
+  park.round < STAR_ROUND.unspoilt ? [] : [...new Set([...(inspecting !== null ? [inspecting] : []), ...(need.kind === 'eye' ? [need.pen] : [])])].filter((id) => (reading(park).pens.find((p) => p.pen.id === id)?.spoiledBy.length ?? 0) > 0)

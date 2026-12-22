@@ -45,7 +45,7 @@ export interface Leaving {
 const LEAVING: Readonly<Record<Builder, Leaving>> = {
   follower: { lobby: true, takes: () => true, goodbye: true, stays: 1 },
   optimiser: { lobby: false, takes: (_, o) => o.kind !== 'buyer', goodbye: true, stays: 2 },
-  careful: { lobby: true, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'late', goodbye: true, stays: 1 },
+  careful: { lobby: true, takes: (_, o) => o.kind !== 'buyer' && o.kind !== 'buses', goodbye: true, stays: 1 },
   careless: { lobby: false, takes: () => false, goodbye: false, stays: 12 },
 }
 

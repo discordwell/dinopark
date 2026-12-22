@@ -30,7 +30,7 @@ export function talkNow(run: Run): number {
   return talk ? 1 + talk.share * Math.max(0, 1 - (run.tick - talk.from) / talk.ticks) : 1
 }
 /** The share of what its pens promise that the zoo draws now. */
-export const pull = (run: Run): number => staysOn(run) * talkNow(run) * (run.tick < run.late ? 1 + RUN_OFFERS.late : 1)
+export const pull = (run: Run): number => staysOn(run) * talkNow(run) * (run.tick < run.buses ? 1 + RUN_OFFERS.buses : 1)
 /** The share a pen draws of what its stars promise: more once it has been in the films. */
 export const fameOf = (run: Run, pen: number): number => { const f = run.fame.get(pen); return f && run.tick >= f.from ? 1 + f.share : 1 }
 

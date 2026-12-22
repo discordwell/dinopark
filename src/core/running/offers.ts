@@ -1,7 +1,7 @@
 /**
  * What the closing year asks each month (R269): one offer, taken or let go before the month is out. DinoTopia sells an
  * animal at half its price; somebody would buy one of the zoo's for more than it cost; a film crew wants one's platform
- * for the month, and guests come for the star after; the zoo stays open late, with the animals restless; and once the
+ * for the month, and guests come for the star after; buses bring the city, and a crowd makes the animals restless; and once the
  * island is named the town can be told goodbye, when the player says. Each touches the park the player built.
  */
 import type { SpeciesId } from '../../contract/park.ts'
@@ -16,7 +16,7 @@ import { sightsOf } from './sights.ts'
 import { tell, type Offer, type Run } from './state.ts'
 
 /** The order they come in, a month each; the goodbye comes with the island's name and waits. */
-const ORDER = ['sale', 'buyer', 'film', 'late', 'sale', 'buyer', 'film', 'late'] as const
+const ORDER = ['sale', 'buyer', 'film', 'buses', 'sale', 'buyer', 'film', 'buses'] as const
 
 /** This month's offer, or null when none of what is left has an animal to be about. */
 export function offerOf(run: Run, month: number): Offer | null {
@@ -46,7 +46,7 @@ export function offerOf(run: Run, month: number): Offer | null {
         if (star && stars.length > 1) return { kind, month, until, pen: star.pen, species: null, m: RUN_OFFERS.filmM }
         break
       }
-      case 'late': return { kind, month, until, pen: null, species: null, m: -RUN_OFFERS.lateM }
+      case 'buses': return { kind, month, until, pen: null, species: null, m: -RUN_OFFERS.busesM }
     }
   }
   return null
@@ -86,10 +86,10 @@ export function answerOffer(run: Run, take: boolean): boolean {
       run.fame.set(pen.id, { share: RUN_OFFERS.fame, from: offer.until })
       break
     }
-    case 'late': {
+    case 'buses': {
       if (now.cashM + offer.m < -1e-9) return false
       setPark(run, { ...now, cashM: now.cashM + offer.m })
-      run.late = offer.until
+      run.buses = offer.until
     }
   }
   run.offer = null

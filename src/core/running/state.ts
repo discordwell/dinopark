@@ -133,7 +133,7 @@ export interface Talk {
 
 /** What one month of the closing year offers (offers.ts). */
 export interface Offer {
-  readonly kind: 'sale' | 'buyer' | 'film' | 'late'
+  readonly kind: 'sale' | 'buyer' | 'film' | 'buses'
   readonly month: number
   /** The tick the month is out. */
   readonly until: number
@@ -202,8 +202,8 @@ export interface Run {
   readonly offered: Offer[]
   /** Guests come for a star of the films from a tick on: the share more its pen draws. */
   readonly fame: Map<number, { readonly share: number; readonly from: number }>
-  /** The tick until which the zoo is open late; the month the town was told goodbye, or null. */
-  late: number
+  /** The tick until which buses bring more from the city; the month the town was told goodbye, or null. */
+  buses: number
   goodbye: number | null
   /** The tick the next letter comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null

@@ -14,14 +14,14 @@ import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { SCREEN_UP, applyIso, createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { animalKey } from './loose.ts'
-import { feedingPose, roam } from './roam.ts'
+import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
@@ -111,6 +111,8 @@ export interface PlanFrame {
   readonly ghost?: readonly EntityView[]
   /** R150, round twenty: the painted coats, by the animal's entity key; round twenty-one: worn through art's setCoat. */
   readonly coats?: ReadonlyMap<string, Coat>
+  /** Each pen's animal where its own day has it, by entity key (the running zoo's life.ts); absent, it ambles its figure of eight. */
+  readonly poses?: ReadonlyMap<string, AnimalPose>
 }
 
 export interface TopDownScene {
@@ -126,6 +128,12 @@ export interface TopDownScene {
   glideBack(seconds: number): void
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
+  /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
+  closeUp(pen: string, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
+  /** The view goes in to a pen's animal and stays with it, until the player moves the view or this is given null. */
+  stayWith(pen: string | null): void
+  /** The pen whose animal the view stays with. */
+  staysWith(): string | null
   /** Metres of ground one CSS pixel spans at the view's zoom (art/signs' handPreview scale). */
   metresPerPixel(): number
   /**
@@ -386,6 +394,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const fedAt = new Map<string, { x: number; z: number }>()
   // Each pen's animal at its display size by day (art/day-pens' penDisplay): larger than life as the view widens,
   // never past its fence; the night keeps true scale (fpScreen never comes here).
+  let poses: ReadonlyMap<string, AnimalPose> | undefined
+  /** Each animal as last drawn: where, and how long and tall. */
+  const animals = new Map<string, { x: number; z: number; long: number; tall: number }>()
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
     const h = halfHeight(pointer.view().step)
@@ -397,6 +408,13 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         if (!home) return e
         const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time }
+      }
+      const lived = poses?.get(e.key)
+      if (lived) {
+        const d = penDisplay(pen.species, pen, lived, h, lived.held), size = assetSpec(e.asset).size, scale = e.scale * d.scale
+        animals.set(e.key, { x: lived.x, z: lived.z, long: size[2] * scale, tall: size[1] * scale })
+        const goes = lived.clip === 'walk' || lived.clip === 'run'
+        return { ...e, scale, variant: d.variant, at: { x: lived.x, y: e.at.y, z: lived.z }, facing: d.facing, clip: lived.clip, clipTime: goes ? time * d.walkRate : time }
       }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
@@ -440,6 +458,16 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   /** The frame's extra object, while it is shown. */
   let extraShown: Object3D | null = null
+
+  // The window onto one animal: the same scene through a lens of its own.
+  const lens = createIsoCamera()
+  /** The view that shows an animal whole with some of its pen about it, `share` of the view's height for it. */
+  const viewOf = (a: { x: number; z: number; long: number; tall: number }, room: number): IsoView => ({
+    // Its middle and not its feet in the middle.
+    target: { x: a.x + SCREEN_UP.x * a.tall * 0.4, z: a.z + SCREEN_UP.z * a.tall * 0.4 },
+    step: stepFor((a.long * 0.4 + a.tall * 0.42) * room),
+  })
+  let staying: { pen: string; since: number } | null = null
 
   let gliding: Glide | null = null
   /** Where the view was before the last glide, to go back to. */
@@ -491,7 +519,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived }) {
+      poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
@@ -511,6 +540,17 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null
       if (on) place(on.view)
+      // With an animal: the view goes where it goes, at the zoom the player has; his own pan leaves it.
+      const it = staying ? animals.get(staying.pen) : undefined
+      if (staying && !it) staying = null
+      else if (staying && it && !gliding) {
+        const now = pointer.view()
+        if (placed && (now.target.x !== placed.target.x || now.target.z !== placed.target.z) && now.step === placed.step) staying = null
+        else {
+          const to = viewOf(it, 1).target, k = 1 - Math.exp(-3 * seconds)
+          place({ target: { x: now.target.x + (to.x - now.target.x) * k, z: now.target.z + (to.z - now.target.z) * k }, step: now.step })
+        }
+      }
       pointer.frame(seconds)
       {
         const rect = stage.renderer.domElement.getBoundingClientRect()
@@ -596,6 +636,36 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       }
       return out
     },
+    closeUp(pen, box) {
+      const a = animals.get(pen)
+      if (!a || box.width < 8 || box.height < 8) return
+      const { renderer } = stage
+      const full = renderer.domElement.getBoundingClientRect()
+      const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
+      for (const o of hidden) o.visible = false
+      const aspect = box.width / box.height
+      applyIso(lens, viewOf(a, Math.max(1, 1.5 / aspect)), aspect)
+      const x = box.left - full.left, y = full.bottom - box.top - box.height
+      renderer.setViewport(x, y, box.width, box.height)
+      renderer.setScissor(x, y, box.width, box.height)
+      renderer.setScissorTest(true)
+      renderer.render(stage.scene, lens)
+      renderer.setScissorTest(false)
+      renderer.setViewport(0, 0, full.width, full.height)
+      for (const o of hidden) o.visible = true
+    },
+    stayWith(pen) {
+      if (pen === null) {
+        if (staying) { staying = null; if (before) { glideTo(before, 0.7); before = null } }
+        return
+      }
+      const a = animals.get(pen)
+      if (!a) return
+      before ??= pointer.view()
+      staying = { pen, since: time }
+      glideTo(viewOf(a, 2.1), 0.9)
+    },
+    staysWith: () => staying?.pen ?? null,
     metresPerPixel() {
       return (2 * halfHeight(pointer.view().step)) / Math.max(1, stage.renderer.domElement.clientHeight)
     },

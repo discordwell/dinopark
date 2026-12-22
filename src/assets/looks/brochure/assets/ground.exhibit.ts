@@ -123,6 +123,17 @@ function site(species: Resident, layout: number): Plan {
   }
 }
 
+/** Which of its cuts a pen's habitat is, and whether it is laid the other way round (the seed's own rule below). */
+const mirrored = (id: number): -1 | 1 => (Math.floor(id / 3) % 2 === 0 ? -1 : 1)
+
+/** Where an animal finds what its pen has, as shares of the pen's side from its west and north fences: its pool's south bank (null: none), its rack, and the shade of its trees. */
+export function habitatPlaces(species: Resident, pen: number): { readonly water: { x: number; z: number } | null; readonly food: { x: number; z: number }; readonly shade: { x: number; z: number } } {
+  const id = Math.abs(pen) % 252, plan = site(species, id % 3), side = mirrored(id)
+  const at = (x: number, z: number) => ({ x: (side > 0 ? x : 100 - x) / 100, z: z / 100 })
+  const pool = [...plan.water].sort((a, b) => b[1] + b[3] - a[1] - a[3])[0], tree = [...plan.stands].sort((a, b) => b[1] - a[1])[0]!
+  return { water: pool ? at(pool[0], pool[1] + pool[3] * 1.1) : null, food: at(...plan.food), shade: at(...tree) }
+}
+
 export default define('ground.exhibit', (press, variant) => {
   const { species, side, layout, id, reserved } = exhibition(variant)
   const m = new Cut(press),
@@ -139,7 +150,7 @@ export default define('ground.exhibit', (press, variant) => {
   const mesa = species === 'velociraptor' && layout === 1
   // Reverse the bank on alternate repeats. The north/south clearance is
   // unchanged. The complete seed, not just the layout, drives the details.
-  const mirror = Math.floor(id / 3) % 2 === 0 ? -1 : 1
+  const mirror = mirrored(id)
   const shadows: [V, number, number][] = []
   const pos = (x: number, z: number, y = 0): V => [(x - 50) * unit, y, (z - 50) * unit]
   const blocked = (x: number, z: number) =>

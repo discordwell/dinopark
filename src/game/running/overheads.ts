@@ -3,7 +3,7 @@
  * turn from a pen, a few at a time; the money that comes in at the gate and the stalls and goes out at the yards; and
  * the one line said by the guest, the path or the gate the player clicked, which follows whoever says it.
  */
-import type { SaysIcon } from '../../core/view/runView.ts'
+import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
 import { esc } from '../builder/panels.ts'
 
@@ -21,6 +21,13 @@ const CSS = `
 .run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .run-held svg{width:24px;height:24px;flex:none}
 .run-count{font-size:12px;color:#45616a}
+.run-hand{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:2px;background:#fff5d5f2;color:#123849;border:2px solid #123849;border-radius:9px;padding:5px 9px 6px;font:700 13px/1.25 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-hand[hidden]{display:none}
+.run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.run-hand .bad{color:#c0341f}
+.run-hand svg{width:19px;height:19px;flex:none}
+.run-flash{position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px;animation:run-flash .26s ease-out both}
+@keyframes run-flash{from{scale:.3;opacity:1}35%{scale:1.15;opacity:1}to{scale:.8;opacity:0}}
 `
 
 /** The few pictures: the gate sign's own three pennants, and what a guest has besides. */
@@ -37,6 +44,9 @@ const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
   walk: '<rect width="30" height="30" rx="6" fill="#fff8e0" stroke="#123849" stroke-width="2"/><circle cx="16" cy="7" r="3" fill="#123849"/><path d="M15 11l-2 7l4 3l1 5M13 18l-4 7M15 12l5 4M14 12l-5 4" stroke="#123849" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 }
 export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURE[icon]}</svg>`)
+
+const COIN = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#ffca28" stroke="#123849" stroke-width="2.400"/><path d="M18.500 10.500c-1-1.600-7-2-7 1.200 0 3.600 7.400 2 7.400 5.800 0 3.400-6.600 3-7.800 1M15 7v16" fill="none" stroke="#123849" stroke-width="2.200" stroke-linecap="round"/></svg>'
+const FLASH = '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-12L2.500-2.500L12 0L2.500 2.500L0 12L-2.500 2.500L-12 0L-2.500-2.500Z" fill="#fff" stroke="#ffe9a8" stroke-width="1.500"/></svg>'
 
 const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
 const bubble = (t: Thought): string => {
@@ -64,6 +74,10 @@ export interface Overheads {
   think(t: ThoughtAt): void
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
+  /** The lines beside what is in hand, or null; `at` the foot of its ground on the page. */
+  hand(lines: readonly HandLine[] | null, at: { x: number; y: number } | null): void
+  /** Somebody takes a picture (world metres). */
+  flash(x: number, z: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
   /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null. */
   frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean): void
@@ -81,10 +95,14 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   else overlay.append(el)
   const saidEl = Object.assign(document.createElement('div'), { className: 'run-said', hidden: true })
   overlay.append(saidEl)
+  const handEl = Object.assign(document.createElement('div'), { className: 'run-hand', hidden: true })
+  el.append(handEl)
+  let handHtml = ''
   let line: { readonly icon: SaysIcon; readonly text: string } | null = null
 
   const thoughts: { el: HTMLElement; id: number; thought: Thought; x: number; z: number; left: number }[] = []
   const floats: { el: HTMLElement; x: number; z: number; left: number }[] = []
+  const flashes: { el: HTMLElement; left: number }[] = []
   const till = new Map<string, { x: number; z: number; m: number; left: number }>()
   const place = (e: HTMLElement, p: { x: number; y: number } | null, dy: number): void => {
     e.style.visibility = p ? '' : 'hidden'
@@ -112,6 +130,23 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
+    hand(lines, at) {
+      handEl.hidden = !lines?.length || !at
+      if (!lines?.length || !at) return
+      const html = lines.map((l) => `<div class="${l.bad ? 'bad' : ''}">${l.icon === 'money' ? COIN : picture(l.icon)}<span>${esc(l.text)}</span></div>`).join('')
+      if (html !== handHtml) handEl.innerHTML = handHtml = html
+      const w = handEl.offsetWidth, h = handEl.offsetHeight
+      handEl.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, at.x - w / 2)).toFixed(0)}px, ${Math.min(innerHeight - h - 8, at.y + 12).toFixed(0)}px)`
+    },
+    flash(x, z) {
+      const p = toScreen(x, z, 4)
+      if (!p) return
+      const e = Object.assign(document.createElement('div'), { className: 'run-flash' })
+      e.innerHTML = FLASH
+      e.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px)`
+      el.append(e)
+      flashes.push({ el: e, left: 0.26 })
+    },
     say(next) {
       if (next?.text === line?.text && next?.icon === line?.icon) return
       line = next
@@ -128,6 +163,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         const p = toScreen(t.x, t.z, 3)
         place(t.el, p && !covered(p.x, p.y - 20) ? p : null, 0)
       }
+      for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i]!.left -= seconds) <= 0) flashes.splice(i, 1)[0]!.el.remove()
       for (const [key, t] of till) {
         t.left -= seconds
         if (t.left > 0) continue

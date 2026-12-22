@@ -2,6 +2,7 @@
  * The running zoo heard (R245): the builder's own sounds for the hand and what is built (src/core/view/sounds.ts), the
  * day's crowd as large as the people inside, the gate's chime as it opens, and the clock's news as they come.
  */
+import type { SpeciesId } from '../../contract/park.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
 import { DAY_VOICES, FB_SOUND } from '../../core/data/sound.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -29,6 +30,8 @@ export interface RunSound {
   frame(now: RunHeard): void
   /** One sound of the page's own (a refusal, a button). */
   play(sound: SoundName, volume?: number): void
+  /** An animal calls to the people at its rail, from where it is. */
+  call(species: SpeciesId, x: number, z: number): void
   dispose(): void
 }
 
@@ -89,6 +92,7 @@ export function createRunSound(headless: boolean): RunSound | null {
       player.play(cues, null, { ...scene, guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
     },
     play: (sound, volume = 1) => void asked.push(cue(sound, volume)),
+    call: (by, x, z) => void asked.push({ sound: 'animal.call', at: { x, y: 2, z }, volume: 0.5, by }),
     dispose() {
       mute.remove()
       player.dispose()

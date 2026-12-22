@@ -1,0 +1,190 @@
+/**
+ * How the zoo's animals live in their pens while it runs (R270), drawn only: no rule reads it. Each has its own day: it
+ * grazes or prowls, drinks at its pool, rests by its trees, comes over when a crowd stands at its platform and calls to
+ * them, trots to its rack when the keepers bring the feed, walks up and down its back fence when nobody does, and sleeps
+ * through the night. What it is about is said on its card, so what a player reads is what he sees it do.
+ */
+import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
+import type { ClipName } from '../../contract/asset-names.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { WILD } from '../../core/data/control.ts'
+import { penEnds, sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
+import { hourAt } from '../../core/running/clock.ts'
+import { sightsOf } from '../../core/running/sights.ts'
+import type { Run } from '../../core/running/state.ts'
+import { createRng, type Rng } from '../../core/rng.ts'
+import type { Doing } from '../../core/view/runView.ts'
+import { cellCentre } from '../builder/fbScene.ts'
+import type { AnimalPose } from '../builder/roam.ts'
+
+export interface Life {
+  /** Everyone `seconds` of the zoo's life on. */
+  frame(run: Run, seconds: number): ReadonlyMap<string, AnimalPose>
+  doing(pen: number): Doing | null
+  /** Animals that called to their platform in this frame. */
+  called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
+}
+
+/** Metres a second at the plan's size: at ease, and coming to its feed. */
+const WALKS = 3.2, TROTS = 8
+/** Radians a second it turns on the spot. */
+const TURNS_BY = 2.6
+/** People at a platform that are a crowd to it. */
+const CROWD = 8
+/** A keeper's round is a fresh meal for this long, in seconds. */
+const MEAL = 14
+/** The hours it is up. */
+const UP = 6.5, DOWN = 20.6
+
+interface Animal {
+  readonly rng: Rng
+  x: number
+  z: number
+  facing: number
+  doing: Doing
+  /** Where it goes and which way it stands there. */
+  goal: { x: number; z: number; facing: number | null } | null
+  /** Seconds of what it does once it is there. */
+  left: number
+  calls: number
+  fedTo: number
+  /** Not twice running: what it did before. */
+  last: Doing | null
+}
+
+const M = CELL_WORLD_METRES
+/** Nearer than this share of its pen to a fence, the plan would draw it small (day-pen.ts). */
+const EDGE = 0.29
+const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD[p.species].nature === 'tyrant'
+
+export function createLife(): Life {
+  const all = new Map<number, Animal>()
+  let time = 0
+  let called: { pen: number; x: number; z: number }[] = []
+  const inside = (v: number): number => Math.min(1 - EDGE, Math.max(EDGE, v))
+
+  /** A place in the pen, as shares of its side, turned to what it is about. */
+  const place = (p: FbPen, x: number, z: number, to: { x: number; z: number } | null): NonNullable<Animal['goal']> => {
+    const span = sideOf(p.species) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+    const at = { x: x0 + inside(x) * span, z: z0 + inside(z) * span }
+    return { ...at, facing: to ? Math.atan2(x0 + to.x * span - at.x, z0 + to.z * span - at.z) : null }
+  }
+  /** The middle of its fence on one side of it, from the cell outside. */
+  const gateOf = (p: FbPen, cell: number): { x: number; z: number } => {
+    const span = sideOf(p.species) * M, c = cellCentre(cell)
+    return { x: Math.min(1, Math.max(0, (c.x - xOf(p.corner) * M) / span)), z: Math.min(1, Math.max(0, (c.z - yOf(p.corner) * M) / span)) }
+  }
+
+  const begin = (a: Animal, p: FbPen, doing: Doing): void => {
+    const r = a.rng, places = habitatPlaces(p.species, p.id)
+    a.last = a.doing
+    a.doing = doing
+    a.calls = 0
+    const ends = penEnds(p)
+    switch (doing) {
+      case 'drinks': a.goal = place(p, places.water!.x, places.water!.z + 0.24, places.water); a.left = 5 + r.next() * 4; break
+      case 'eats': a.goal = place(p, places.food.x, places.food.z + 0.22, places.food); a.left = MEAL; break
+      case 'shows': {
+        const g = gateOf(p, ends.front)
+        a.goal = place(p, 0.5 + (g.x - 0.5) * 0.46, 0.5 + (g.z - 0.5) * 0.46, g)
+        a.left = 7 + r.next() * 5
+        break
+      }
+      case 'paces': {
+        const g = gateOf(p, ends.back), across = g.z < 0.05 || g.z > 0.95
+        const s = (a.goal && a.last === 'paces' ? -1 : 1) * 0.2
+        a.goal = place(p, across ? 0.5 + s * (r.next() < 0.5 ? 1 : -1) : 0.5 + (g.x - 0.5) * 0.5, across ? 0.5 + (g.z - 0.5) * 0.5 : 0.5 + s * (r.next() < 0.5 ? 1 : -1), g)
+        a.left = 0.6 + r.next()
+        break
+      }
+      case 'hides':
+      case 'rests':
+      case 'sleeps': a.goal = place(p, places.shade.x, places.shade.z + 0.27, null); a.left = 9 + r.next() * 8; break
+      default: a.goal = place(p, EDGE + r.next() * (1 - 2 * EDGE), 0.5 + r.next() * 0.22, null); a.left = 3 + r.next() * 5
+    }
+  }
+
+  /** What it turns to next, by the hour, its keepers and who is looking. */
+  const next = (run: Run, a: Animal, p: FbPen, looking: number, hungry: boolean): Doing => {
+    const hour = hourAt(run.tick)
+    if (hour < UP || hour > DOWN) return 'sleeps'
+    if (time < a.fedTo) return 'eats'
+    if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
+    if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
+    if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
+    const dice = a.rng.next(), water = habitatPlaces(p.species, p.id).water !== null
+    if (dice < 0.22 && water && a.doing !== 'drinks') return 'drinks'
+    if (dice < 0.4 && a.doing !== 'rests') return 'rests'
+    return hunts(p) ? 'prowls' : 'grazes'
+  }
+
+  const clipOf = (a: Animal, p: FbPen): ClipName => {
+    const small = p.species === 'velociraptor' || p.species === 'dilophosaurus'
+    switch (a.doing) {
+      case 'drinks':
+      case 'eats':
+      case 'grazes': return 'eat'
+      case 'shows': return a.calls > 0 ? 'warn' : small ? 'listen' : 'idle'
+      case 'prowls': return small ? 'sniff' : 'idle'
+      case 'sleeps': return small ? 'sleep' : 'idle'
+      default: return 'idle'
+    }
+  }
+
+  return {
+    frame(run, seconds) {
+      time += seconds
+      called = []
+      const { park } = run
+      const poses = new Map<string, AnimalPose>()
+      const looking = new Map<number, number>()
+      for (const q of run.parties) if (q.doing === 'look') looking.set(q.pen, (looking.get(q.pen) ?? 0) + q.size)
+      const fed = new Set(run.keepers.filter((k) => run.tick < k.feedUntil).map((k) => k.route[k.i]!.feeds))
+      const sights = new Map(sightsOf(park).map((s) => [s.pen, s]))
+      for (const p of park.pens) {
+        let a = all.get(p.id)
+        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p.species) * M
+        if (!a || a.x < x0 || a.x > x0 + span || a.z < z0 || a.z > z0 + span) {
+          // New here, or its pen was moved from round it.
+          a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, fedTo: -1, last: null }
+          all.set(p.id, a)
+        }
+        if (fed.has(p.id)) a.fedTo = time + MEAL
+        const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl'
+        const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
+        // Its feed, the night and the morning call it away from anything.
+        const want: Doing | null = night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : null
+        if (want && want !== a.doing) begin(a, p, want)
+        const { goal } = a
+        const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
+        const step = (a.doing === 'eats' || a.doing === 'paces' ? TROTS : WALKS) * seconds
+        const turnTo = (to: number): void => {
+          const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
+          a!.facing += Math.max(-most, Math.min(most, by))
+        }
+        let clip: ClipName
+        if (goal && d > 0.6) {
+          turnTo(Math.atan2(dx, dz))
+          const go = Math.min(d, step)
+          a.x += (dx / d) * go
+          a.z += (dz / d) * go
+          clip = a.doing === 'eats' ? 'run' : 'walk'
+        } else {
+          if (goal && goal.facing !== null) turnTo(goal.facing)
+          a.left -= seconds
+          if (a.doing === 'shows' && a.calls === 0 && a.left < 4.5) {
+            a.calls = 1
+            called.push({ pen: p.id, x: a.x, z: a.z })
+          } else if (a.calls > 0 && a.left < 2.2) a.calls = -1
+          clip = clipOf(a, p)
+          if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, p, next(run, a, p, crowd, hungry))
+        }
+        poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: d <= 0.6 && a.goal !== null && a.goal.facing !== null })
+      }
+      for (const id of all.keys()) if (!park.pens.some((p) => p.id === id)) all.delete(id)
+      return poses
+    },
+    doing: (pen) => all.get(pen)?.doing ?? null,
+    called: () => called,
+  }
+}

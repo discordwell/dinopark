@@ -46,8 +46,8 @@ export function likelies(park: FbPark): readonly Likely[] {
  * What the THREAT needle says, 0 to 1: how near the next one is. The pens' chances added up, and nothing just after an
  * escape, when none can come.
  */
-export function threatNow(run: Pick<Run, 'park' | 'late' | 'tick'>, quiet: number): number {
-  const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.late ? RUN_OFFERS.lateThreat : 0)
+export function threatNow(run: Pick<Run, 'park' | 'buses' | 'tick'>, quiet: number): number {
+  const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.buses ? RUN_OFFERS.busesThreat : 0)
   return Math.min(1, sum) * Math.min(1, quiet / RUN_ESCAPE.restSeconds)
 }
 

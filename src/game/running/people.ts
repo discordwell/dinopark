@@ -47,7 +47,8 @@ export interface PartyAt {
 
 export interface People {
   /** Everyone `frac` of a tick past the run's own, `seconds` of the zoo's life after the last frame. */
-  frame(run: Run, frac: number, seconds: number): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
+  /** `called`: pens whose animal has just called to its platform: the people there wave back. */
+  frame(run: Run, frac: number, seconds: number, called?: ReadonlySet<number>): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
   /** Where each party stands as last drawn, its first figure. */
   at(): readonly PartyAt[]
 }
@@ -58,6 +59,8 @@ export function createPeople(): People {
   const drawn = new Map<number, Drawn>()
   const free: number[] = []
   let pool = 0
+  /** Platforms where people wave to the animal that called, and for how long yet. */
+  const cheer = new Map<number, number>()
   let places: PartyAt[] = []
   const slot = (): number | null => {
     if (!free.length) {
@@ -118,7 +121,9 @@ export function createPeople(): People {
   }
 
   return {
-    frame(run, frac, seconds) {
+    frame(run, frac, seconds, called) {
+      for (const [pen, left] of cheer) if (left > seconds) cheer.set(pen, left - seconds); else cheer.delete(pen)
+      for (const pen of called ?? []) cheer.set(pen, 2.4)
       const live = new Set(run.parties.map((p) => p.id))
       for (const [id, d] of drawn) {
         if (live.has(id)) continue
@@ -150,7 +155,7 @@ export function createPeople(): People {
           const moving = Math.hypot(dx, dz) > seconds * 1.5
           if (moving) f.facing = Math.atan2(dx, dz)
           else if (to.facing !== null) f.facing = to.facing
-          const waving = p.doing === 'look' && (p.id + k) % 3 === 0 && p.until - run.tick < 30
+          const waving = p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
           people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(moving || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
         })
         const first = d.figures[0]

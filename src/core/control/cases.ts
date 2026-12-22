@@ -60,14 +60,16 @@ export function caseOf(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh 
 }
 
 /**
- * The next escape of a park that has met `met`, oldest first: the first kind in the order that it has the animals for and
- * has not met; once it has met them all, the one it met longest ago, and never the first again while there is another.
+ * The next escape of a park that has met `met`, oldest first: one of the two kinds next in the order that it has the
+ * animals for and has not met; once it has met them all, the one it met longest ago. Never the last one's kind while
+ * there is another, and the first kind again only when there is no choice.
  */
 export function nextCase(park: FbPark, met: readonly CaseKind[], weigh: Weigh, seed: number): Case | null {
   const possible = ORDER.filter((k) => pensFor(park, k, seed, weigh) !== null)
-  const lastMet = (k: CaseKind): number => met.lastIndexOf(k)
-  const later = possible.filter((k) => k !== 'first' || !met.length)
-  const from = later.length ? later : possible
-  const kind = from.find((k) => lastMet(k) < 0) ?? [...from].sort((a, b) => lastMet(a) - lastMet(b))[0]
+  if (!met.length) return possible.length ? caseOf(park, possible[0]!, seed, weigh) : null
+  const fresh = possible.filter((k) => !met.includes(k) && k !== 'first').slice(0, 2)
+  const ago = possible.filter((k) => k !== 'first' && k !== met.at(-1)).sort((a, b) => met.lastIndexOf(a) - met.lastIndexOf(b))
+  const other = possible.filter((k) => k !== met.at(-1))
+  const kind = fresh[createRng(seed).fork('which').int(Math.max(1, fresh.length))] ?? ago[0] ?? other[0] ?? possible[0]
   return kind ? caseOf(park, kind, seed, weigh) : null
 }

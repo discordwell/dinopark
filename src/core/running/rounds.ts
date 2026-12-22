@@ -64,6 +64,8 @@ function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: nu
   if (kind === 'met' || kind === 'missed') {
     next = { ...next, record: [...next.record, record(run, kind === 'met', counted)], grantShare: kind === 'met' ? next.grantShare : BRIDGE.secondMissGrantShare }
     if (kind === 'met' && run.park.late) next = { ...next, cashM: next.cashM - NEAR_MISS.feeM }
+    // What was lent to meet the ask is wanted back when it was not (a zoo that waited three asks out was the richest of all).
+    if (kind === 'missed') next = { ...next, cashM: next.cashM - Math.max(0, Math.min(next.cashM, BRIDGE.loanM)) }
     run.letterAt = (daysAt(run.tick) + 1) * DAY_TICKS + RUN_LETTERS.postTicks
   } else if (kind === 'late') next = { ...next, late: true, deadline: run.park.day + 2 }
   else next = { ...next, bridged: true, late: false, deadline: run.park.day + 1 + BRIDGE.days, cashM: next.cashM + BRIDGE.loanM, grantShare: next.grantShare * BRIDGE.nextGrantShare }
