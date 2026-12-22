@@ -7,7 +7,7 @@ import { DirectionalLight, HemisphereLight, OrthographicCamera, Box3, Color, Eul
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
-import type { ClipName } from '../../contract/view.ts'
+import type { ClipName } from '../../contract/asset-names.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 
 export interface PictureOf {
