@@ -47,6 +47,8 @@ export const ROOM = {
   ajarSeconds: 1,
   /** [09] rule 8: "The sensor: a lever held 3 s." Undo: any. */
   leverSeconds: 3,
+  /** Branch home/room-art: the room's furniture (roomFurniture.ts) stands in the way of a walk. Undo: false (it is drawn and walked through). */
+  furnished: true as boolean,
   /** [guess] Where you come up: this far from the hatch, into the pen. Undo: any clear of the hatch. */
   upStepMetres: 2.1,
   /**

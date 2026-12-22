@@ -11,6 +11,7 @@ import type { RoomHatch, RoomLevel, RoomsNight, ZoneHatch, ZoneRoom } from '../.
 import { HOLDER, PEN_WAYS, ROOM } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
+import { furnitureBoxes } from './roomFurniture.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of a zone `pack` holds, if it holds one. */
@@ -136,7 +137,7 @@ const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSe
 export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const r = PLAYER.radius
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
-  if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r))
+  if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r)))
   const half = ROOM.tunnelWidthMetres / 2 - r
   return room.hatches.some((h) => tunnelLegs(h).some(([a, b]) => toSegment(p, a, b) <= half))
 }

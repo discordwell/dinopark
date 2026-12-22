@@ -17,7 +17,7 @@ import { ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { ART, FLOOR_Y, facingAlong, plateOf, roomDoors, roomPieces } from './roomPieces.ts'
+import { ART, FLOOR_Y, facingAlong, plateOf, roomDoors, roomLife, roomPieces } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /**
@@ -170,7 +170,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : since < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 0.6 * (1 - since / KEEPER_GATE.openSeconds) } : { clip: 'closed' as const, clipTime: 0 }
     out.push(entity(`room:wicket:${i}`, ART.wicket, at3(h.gate.at, 0), { facing: facingAlong(forward(h.gate.facing)), variant: 200 + plateOf(level, h), ...gate }))
   })
-  if (below) out.push(...roomDoors(level, room, b.player.at))
+  if (below) out.push(...roomDoors(level, room, b.player.at), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined))
   const toWall = forward(room.lever.facing)
   const panel = panelBox(room)
   const panelAt = { x: (panel.min.x + panel.max.x) / 2, z: (panel.min.z + panel.max.z) / 2 }

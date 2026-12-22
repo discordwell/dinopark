@@ -27,3 +27,24 @@ export const ROOM_ART = {
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
   light: { ambient: 0.035, lambert: 0.03, eye: 0.34, bank: 0 },
 } as const
+
+export type FurnitureKind = 'bay' | 'rack' | 'board' | 'bench' | 'lockers' | 'stores' | 'trolley'
+
+/**
+ * What stands in a room (src/core/breach/roomFurniture.ts): each kind's width along its wall, how deep it stands into the
+ * room (0 hangs on the wall), how far it lies behind the wall (the bay's room behind its glass), and what it stands near.
+ * Laid in this order, each at the nearest free place to that; a kind no wall has room for is left out. [mine] all.
+ */
+export const FURNITURE = {
+  kinds: {
+    bay: { wide: 8, deep: 0, behind: 5.2, by: 'far' },
+    board: { wide: 3.4, deep: 0, behind: 0, by: 'lever' },
+    rack: { wide: 3.6, deep: 0.8, behind: 0, by: 'bay' },
+    bench: { wide: 3, deep: 0.95, behind: 0, by: 'lever' },
+    lockers: { wide: 3.2, deep: 0.65, behind: 0, by: 'mouth' },
+    stores: { wide: 2.4, deep: 1.1, behind: 0, by: 'bay' },
+    trolley: { wide: 2, deep: 1.05, behind: 0, by: 'mouth' },
+  },
+  /** Kept free, metres: at a corner, either side of a mouth's middle, back from the all-clear's hold place, round the machine, between two pieces, and from the bay to a tunnel's middle. */
+  clear: { corner: 0.5, mouth: 2.1, lever: 1.4, machine: 0.35, between: 0.3, tunnel: 1.9 },
+} as const satisfies { readonly kinds: Readonly<Record<FurnitureKind, { readonly wide: number; readonly deep: number; readonly behind: number; readonly by: 'far' | 'lever' | 'bay' | 'bench' | 'mouth' }>>; readonly clear: Readonly<Record<string, number>> }

@@ -11,6 +11,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import type { EntityView, Vec3 } from '../../contract/view.ts'
+import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
 import { ROOM } from '../data/room.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
@@ -29,8 +30,15 @@ export const ART = {
   corner: 'keeper.corner',
   door: 'keeper.door',
   clear: 'zone.clear',
-  floor: 'zone.floor',
-  wall: 'zone.wall',
+  floor: 'keeper.hall',
+  wall: 'keeper.wall',
+  bay: 'keeper.bay',
+  rack: 'keeper.rack',
+  board: 'keeper.board',
+  bench: 'keeper.bench',
+  lockers: 'keeper.lockers',
+  stores: 'keeper.stores',
+  trolley: 'keeper.trolley',
 } as const satisfies Record<string, AssetName>
 
 /** The room's and the tunnels' floor, world y. */
@@ -74,6 +82,7 @@ function legsOf(h: RoomHatch): readonly Leg[] {
 export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): EntityView[] {
   const out: EntityView[] = [entity(`${key}:mast`, ART.mast, at3(room.mast.at, 0)), entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y))]
   out.push(...walls(room, key))
+  for (const f of furnitureOf(room)) if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front) }))
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`)))
   return out
 }
@@ -88,23 +97,26 @@ export function doorOpen(h: RoomHatch, p: Vec2): number {
   return t * t * (3 - 2 * t)
 }
 
+/** What breathes and lights in a room: the animal asleep in its bay, a tag a pen on the board, its lamp red while that fence stands broken and the zone has not signalled. */
+export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, signalled: boolean, key = 'room'): EntityView[] {
+  return furnitureOf(room).flatMap((f): EntityView[] => {
+    const facing = facingAlong(f.front)
+    if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, clip: 'idle', clipTime: seconds % 2.5 })]
+    if (f.kind !== 'board') return []
+    const u = rightOf({ x: -f.front.x, z: -f.front.z })
+    return room.hatches.map((h, i) => {
+      const at = on(f.at, u, (i - (room.hatches.length - 1) / 2) * 0.64)
+      return entity(`${key}:tag:${i}`, ART.board, at3(at, FLOOR_Y + 2.16), { facing, variant: 1000 + tunnelVariant(0, plateOf(level, h), h.pen), clip: h.hold === 'out' && !signalled ? 'on' : 'dead' })
+    })
+  })
+}
+
 /** The doors of a room with you at `p` below it. */
 export function roomDoors(level: BreachLevel, room: RoomLevel, p: Vec2, key = 'room'): EntityView[] {
   return room.hatches.map((h, i) => {
     const { dir } = legsOf(h)[0]!
     return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen), clip: 'open', clipTime: doorOpen(h, p) })
   })
-}
-
-/** The room's four sides: which way each lies from its middle, how far, and half its length. */
-export function sidesOf(room: RoomLevel) {
-  const { half } = room.room
-  return [
-    { name: 'north', o: { x: 0, z: -1 }, reach: half.z, long: half.x },
-    { name: 'south', o: { x: 0, z: 1 }, reach: half.z, long: half.x },
-    { name: 'west', o: { x: -1, z: 0 }, reach: half.x, long: half.z },
-    { name: 'east', o: { x: 1, z: 0 }, reach: half.x, long: half.z },
-  ] as const
 }
 
 /** The room's walls in bays, open where a tunnel comes in. */
@@ -114,13 +126,15 @@ function walls(room: RoomLevel, key: string): EntityView[] {
   for (const s of sidesOf(room)) {
     const middle = on(room.room.at, s.o, s.reach)
     // Along the wall to its right as you face it from inside.
-    const u = { x: -s.o.z, z: s.o.x }
-    const mouths = room.hatches.flatMap((h, i) => (dirs[i]!.x * s.o.x + dirs[i]!.z * s.o.z > 0.7 ? [(h.mouth.x - middle.x) * u.x + (h.mouth.z - middle.z) * u.z] : [])).sort((a, b) => a - b)
+    const u = rightOf(s.o)
+    const mouths = room.hatches.flatMap((h, i) => (dirs[i]!.x * s.o.x + dirs[i]!.z * s.o.z > 0.7 ? [(h.mouth.x - middle.x) * u.x + (h.mouth.z - middle.z) * u.z] : []))
+    // The bay stands in the wall's place with its own glass.
+    const gaps = [...mouths.map((at): [number, number] => [at - ROOM_ART.tunnel.wide / 2, at + ROOM_ART.tunnel.wide / 2]), ...furnitureOf(room).filter((f) => f.kind === 'bay' && f.wall === s.name).map((f): [number, number] => [f.from, f.to])].sort((a, b) => a[0] - b[0])
     let from = -s.long
     const pieces: [number, number][] = []
-    for (const at of mouths) {
-      pieces.push([from, at - ROOM_ART.tunnel.wide / 2])
-      from = at + ROOM_ART.tunnel.wide / 2
+    for (const [a, b] of gaps) {
+      pieces.push([from, a])
+      from = b
     }
     pieces.push([from, s.long])
     pieces.forEach(([a, b], i) => {

@@ -46,4 +46,4 @@ export default define('keeper.hall', (press) => {
     m.surface = tile.enamel
   }
   return instance(m.finish(false))
-}, () => LAMPS.map(([x, z]) => [x, 3.45, z, 4, undefined, 'sodium']))
+}, () => LAMPS.map(([x, z]) => [x, 3.45, z, 4, undefined, 'hall']))

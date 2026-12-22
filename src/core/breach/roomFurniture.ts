@@ -1,0 +1,105 @@
+/**
+ * Branch home/room-art, 2026-12-22: what stands in a keeper room (src/contract/room.ts RoomLevel): the treatment bay behind
+ * its glass, the dart rack, the lockers, the bench with the kettle, the board of the zone's pens, a trolley, the stores.
+ * One layout, from the room alone, read by the walk below ground (`clearBelow`: you do not walk through a locker) and by
+ * the frame (src/core/view/roomPieces.ts). Everything stands against a wall, clear of every tunnel's mouth, of the
+ * all-clear and of the ground before it; the middle of the room is left open, so the way from any door to the all-clear is.
+ */
+import type { RoomLevel } from '../../contract/room.ts'
+import { FURNITURE, type FurnitureKind } from '../data/roomArt.ts'
+import { ROOM } from '../data/room.ts'
+import { distance, forward, type Bounds, type Vec2 } from '../geom/vec2.ts'
+import { panelBox, tunnelLegs } from './roomPlace.ts'
+
+export interface Furniture {
+  readonly kind: FurnitureKind
+  /** The middle of its back, on the wall's line. */
+  readonly at: Vec2
+  /** Into the room. */
+  readonly front: Vec2
+  /** The floor it stands on inside the room; null for what hangs on the wall or lies behind it. */
+  readonly box: Bounds | null
+  /** The part of its wall it takes, along `right` from the wall's middle. */
+  readonly wall: string
+  readonly from: number
+  readonly to: number
+}
+
+/** The room's four sides: which way each lies from its middle, how far, and half its length. */
+export function sidesOf(room: Pick<RoomLevel, 'room'>) {
+  const { half } = room.room
+  return [
+    { name: 'north', o: { x: 0, z: -1 }, reach: half.z, long: half.x },
+    { name: 'south', o: { x: 0, z: 1 }, reach: half.z, long: half.x },
+    { name: 'west', o: { x: -1, z: 0 }, reach: half.x, long: half.z },
+    { name: 'east', o: { x: 1, z: 0 }, reach: half.x, long: half.z },
+  ] as const
+}
+/** Along a side to its right as you face it from inside. */
+export const rightOf = (o: Vec2): Vec2 => ({ x: -o.z, z: o.x })
+
+const known = new WeakMap<RoomLevel, readonly Furniture[]>()
+
+/** The room's furniture. */
+export function furnitureOf(room: RoomLevel): readonly Furniture[] {
+  let all = known.get(room)
+  if (all === undefined) known.set(room, (all = lay(room)))
+  return all
+}
+
+const on = (p: Vec2, dir: Vec2, d: number): Vec2 => ({ x: p.x + dir.x * d, z: p.z + dir.z * d })
+const boundsOf = (a: Vec2, b: Vec2): Bounds => ({ min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) } })
+/** How far apart two boxes lie, along the axis that parts them most (0 where they meet). */
+const apart = (a: Bounds, b: Bounds): number => Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x, a.min.z - b.max.z, b.min.z - a.max.z)
+
+function lay(room: RoomLevel): Furniture[] {
+  const F = FURNITURE
+  const out: Furniture[] = []
+  const c = room.room.at
+  const legs = room.hatches.flatMap((h) => tunnelLegs(h))
+  const machine = panelBox(room)
+  // The ground kept open: before the all-clear, and where you come in at each mouth.
+  const lever = on(room.lever.at, forward(room.lever.facing), -F.clear.lever)
+  const open: Bounds[] = [boundsOf(on(lever, rightOf(forward(room.lever.facing)), -1.2), on(on(room.lever.at, rightOf(forward(room.lever.facing)), 1.2), forward(room.lever.facing), 0.6))]
+  for (const h of room.hatches) {
+    const [a, b] = tunnelLegs(h)[0]!
+    const d = distance(a, b)
+    const inward = { x: (a.x - b.x) / d, z: (a.z - b.z) / d }
+    const side = rightOf(inward)
+    open.push(boundsOf(on(a, side, -F.clear.mouth), on(on(a, side, F.clear.mouth), inward, 2.4)))
+  }
+  const anchors: Record<'lever' | 'bay' | 'mouth' | 'bench' | 'far', () => readonly Vec2[]> = {
+    lever: () => [room.lever.at],
+    bay: () => out.filter((f) => f.kind === 'bay').map((f) => f.at),
+    bench: () => out.filter((f) => f.kind === 'bench').map((f) => f.at),
+    mouth: () => room.hatches.map((h) => h.mouth),
+    far: () => [],
+  }
+  for (const [kind, spec] of Object.entries(F.kinds) as [FurnitureKind, (typeof F.kinds)[FurnitureKind]][]) {
+    let best: { piece: Furniture; cost: number } | null = null
+    for (const s of sidesOf(room)) {
+      const middle = on(c, s.o, s.reach)
+      const u = rightOf(s.o)
+      const front = { x: -s.o.x, z: -s.o.z }
+      const reach = s.long - F.clear.corner - spec.wide / 2
+      for (let t = -reach; t <= reach + 1e-9; t += 0.5) {
+        const at = on(middle, u, t)
+        const [from, to] = [t - spec.wide / 2, t + spec.wide / 2]
+        // Its floor, in the room or behind the wall (the bay).
+        const box = boundsOf(on(at, u, -spec.wide / 2), on(on(at, u, spec.wide / 2), front, spec.deep > 0 ? spec.deep : 0.1))
+        const behind = spec.behind > 0 ? boundsOf(on(at, u, -spec.wide / 2), on(on(at, u, spec.wide / 2), front, -spec.behind)) : null
+        if (open.some((o) => apart(o, box) <= 0) || apart(machine, box) < F.clear.machine) continue
+        if (out.some((f) => (f.wall === s.name && from < f.to + F.clear.between && to > f.from - F.clear.between) || (f.box !== null && spec.deep > 0 && apart(f.box, box) < F.clear.between))) continue
+        if (behind !== null && legs.some(([a, b]) => apart(behind, boundsOf(a, b)) < F.clear.tunnel)) continue
+        const near = anchors[spec.by]()
+        const cost = near.length === 0 ? -distance(at, room.lever.at) : Math.min(...near.map((p) => distance(at, p)))
+        if (best === null || cost < best.cost - 1e-9) best = { piece: { kind, at, front, box: spec.deep > 0 ? box : null, wall: s.name, from, to }, cost }
+      }
+    }
+    if (best !== null) out.push(best.piece)
+  }
+  return out
+}
+
+/** The boxes in a room you cannot walk through, beside the all-clear's own (`panelBox`). */
+export const furnitureBoxes = (room: RoomLevel): readonly Bounds[] => (ROOM.furnished ? furnitureOf(room).flatMap((f) => (f.box === null ? [] : [f.box])) : [])

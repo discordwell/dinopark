@@ -13,6 +13,7 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import type { Seed, Tick } from '../../src/contract/ids.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { withRoom } from '../../src/core/breach/room.ts'
+import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
 import { ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
@@ -91,6 +92,10 @@ room.hatches.forEach((h, i) => {
   const corners: [string, V][] = [['nw', { x: c.x - half.x + 1.4, z: c.z - half.z + 1.4 }], ['ne', { x: c.x + half.x - 1.4, z: c.z - half.z + 1.4 }], ['sw', { x: c.x - half.x + 1.4, z: c.z + half.z - 1.4 }], ['se', { x: c.x + half.x - 1.4, z: c.z + half.z - 1.4 }]]
   for (const [name, at] of corners) shots.push([`${tag}-room-${name}`, stood(i, { at, look: c, below: i })])
   shots.push([`${tag}-room-ne-done`, stood(i, { at: corners[1]![1], look: c, below: i, done: true })])
+  for (const f of furnitureOf(room)) {
+    const d = f.kind === 'bay' ? 5.5 : 3.6
+    shots.push([`${tag}-${f.kind}`, stood(i, { at: { x: f.at.x + f.front.x * d + f.front.z * 0.8, z: f.at.z + f.front.z * d - f.front.x * 0.8 }, look: f.at, pitch: f.kind === 'board' ? 0.1 : 0, below: i })])
+  }
   for (const [name, dx, dz] of [['north', 0, -1], ['south', 0, 1], ['west', -1, 0], ['east', 1, 0]] as const)
     shots.push([`${tag}-look-${name}`, stood(i, { at: { x: c.x - dx * (half.x - 4), z: c.z - dz * (half.z - 4) }, look: { x: c.x + dx * half.x, z: c.z + dz * half.z }, below: i })])
 })
@@ -109,7 +114,7 @@ if (args.includes('--states')) {
   const out = flag('--out') ?? join(root, '.audit', 'room-frames')
   await mkdir(out, { recursive: true })
   // `--art mine`: the builder's own set in the places of the design model's.
-  const pairs = flag('--art') === 'mine' ? [...['hatch', 'tunnel', 'lamp', 'shaft', 'clear', 'wall'].map((p) => `zone.${p}=keeper.${p}`), 'zone.floor=keeper.hall'].join(',') : (flag('--art') ?? '')
+  const pairs = flag('--art') === 'mine' ? ['hatch', 'tunnel', 'lamp', 'shaft', 'clear'].map((p) => `zone.${p}=keeper.${p}`).join(',') : (flag('--art') ?? '')
   const swap = Object.fromEntries(pairs.split(',').filter(Boolean).map((p) => p.split('=') as [string, string]))
   const [width, height] = (flag('--size') ?? '1280x800').split('x').map(Number) as [number, number]
   await driveBuild(3600, async (page, url) => {

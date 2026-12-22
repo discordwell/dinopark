@@ -770,6 +770,7 @@ function printShop(night: boolean) {
       const colour = tint[i]!
       const glow = model.glow.strength * Math.min(4, Math.abs(power))*pulse
       if (pool === 'sodium') colour.set(1, .79, .43, glow)
+      else if (pool === 'hall') colour.set(1, .84, .55, glow)
       else if (pool === 'torch') colour.set(1, .76, .48, glow)
       else if (pool === 'arc') colour.set(.55, .29, 1, glow)
       else if (power < 0) colour.set(...print.signal, glow)
