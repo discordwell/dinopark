@@ -88,11 +88,31 @@ MEASURED_HERE
 
 ## 7. Played on the real screen
 
-PLAYED_HERE
+By hand, step by step, sneaking, on the page itself in the night's own look (`home/heart-houses-face`, seed 2, thirty months):
+
+- **The stables**, from the guard's post to the all-clear in 4 minutes 50, not touched. In by the blue arch, a wait behind bales while a pair crossed
+  the yard 13 to 20 m off, round by the treat store, in by the second barn's end door. Something big breathing from there on, louder at
+  each stall. The half door; round the sleeper; the wheel crouched, eight seconds with it nine metres behind. Wound the siren with
+  a pair running up and over the roof. Out by a pen across the site, seen on a crest upright, chased to the town's gate, hurt once.
+- **The landing**, 4 minutes 40 to its all-clear, not touched. Behind a planter while the pool's pair went by at 13 m, in under the flap
+  beside the belt. The cage's latch brought the pair upstairs to stand on the floor straight over the cage and sniff, then down the stair
+  and to the bars, 3 m off, while the wheel turned.
+- **The open range**, 3 minutes 10 to its all-clear, hurt once in the cold room. Under the house on hands and knees with a pair walking overhead.
+
+What it changed: E at the cage's wheel opened its gate instead (both were in reach; the hand now goes to the nearer, with a test); the
+belt did not go through its own flap with a person on it; the cold room had nothing to hide behind inside its door, and now has
+butcher's blocks from the door to the hatch; the failing lamp's glass shone while it lit nothing (with a test).
 
 ## 8. What is not done
 
-NOTDONE_HERE
+- **The cliffs and the hatchery** have no rooms yet: their pieces stand as blocks at night, as before.
+- **The open range's night is short** (five minutes for the scripted players): a player who raises herds on open ground has few pens, so
+  its night has the heart's zone and no other. The land by rule could lay a zone round a range's own gate.
+- **Cover on the open ground of a heart** is under the mark of 10 section 6 (four places in five) and near that of compact's houses. Its floors
+  are over it.
+- **The sounds** of the lift, the belt and the chain are made as the others are, by the page, and nobody has judged them by ear.
+- **What a drained pen's ditch does at its corner**: on compact, with a ditch where it has none today, a body walking by the net stood still in
+  the corner of the stone mouth (281.3, 151.6). It is the land's, and a player walks out of it.
 
 ## 9. Where it meets the others
 
