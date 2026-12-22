@@ -40,7 +40,7 @@ export const HOLD = {
    * It is never lit as a screen is: at its brightest the paper gives back `most` of what it was printed at, at its least `least`, and
    * its lines keep their place in that, black on it. `atFace`, held close, where the eyes have only it. `colour`: how much of a print's colour is left on it wet.
    */
-  light: { least: 0.34, most: 0.66, atFace: 0.8, lamp: 0.42, lampMetres: 11, colour: 0.62 },
+  light: { least: 0.34, most: 0.66, atFace: 0.74, lamp: 0.3, lampMetres: 11, colour: 0.62 },
   fov: 26,
 } as const
 
@@ -370,7 +370,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       const strength = Math.min(1, (i + 6) / 24)
       wet.beginPath()
       wet.ellipse(d.x, d.y, d.r, d.r * 0.9, i, 0, Math.PI * 2)
-      wet.fillStyle = `rgba(104,112,110,${(0.26 * strength).toFixed(3)})`
+      wet.fillStyle = `rgba(92,102,102,${(0.4 * strength).toFixed(3)})`
       wet.fill()
       wet.strokeStyle = `rgba(84,90,90,${(0.24 * strength).toFixed(3)})`
       wet.lineWidth = 1

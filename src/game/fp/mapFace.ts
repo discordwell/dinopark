@@ -244,7 +244,10 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       sheetCtx.imageSmoothingQuality = 'high'
       sheetCtx.fillStyle = F.paper
       sheetCtx.fillRect(0, 0, sheet.width, sheet.height)
+      // R265: on the guard post's wall it is the paper it will be in the hands, not a lit sign.
+      sheetCtx.filter = 'saturate(.6) brightness(.6)'
       sheetCtx.drawImage(from, 0, 0, sheet.width, sheet.height)
+      sheetCtx.filter = 'none'
       texture.needsUpdate = true
     },
     dispose() {
