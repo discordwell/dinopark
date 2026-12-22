@@ -7,7 +7,7 @@ import type { BreachAct, GameEvent } from '../../../contract/game.ts'
 import type { PackId, Seed } from '../../../contract/ids.ts'
 import type { PairMind, ProwlEvent } from '../../../contract/prowl.ts'
 import { PROWLERS } from '../../data/prowl.ts'
-import { TICK_HZ } from '../../data/scale.ts'
+import { SITE, TICK_HZ } from '../../data/scale.ts'
 import { nightOf } from '../../frontback/night.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { atTheDoor } from '../../testing/cut.ts'
@@ -18,6 +18,9 @@ import { withWay } from '../mapNight.ts'
 import { withProwl } from '../prowlNight.ts'
 import { inLampLight } from '../wayLamps.ts'
 import { levelColliders } from '../../../level/geometry.ts'
+import { QUIET_SENDS } from '../../data/breach.ts'
+
+import { openNear } from '../way.ts'
 import { slotOf } from './prowlRounds.ts'
 
 const nights = new Map<string, BreachAct>()
@@ -176,6 +179,35 @@ describe('R232: what it knows', () => {
     expect(gone).toHaveLength(1)
     expect(distance(gone[0]!.sensed!, spot)).toBeLessThan(1)
     expect(pack).toBeDefined()
+  })
+})
+
+describe('R215 under the prowl: a quiet stretch does not stay quiet', () => {
+  it('after QUIET_SENDS.afterSeconds with nothing near, a pair comes by knowing nothing of you, looks round and goes home', () => {
+    let a = night('sprawling')
+    // Somewhere no hunter is within hearing, crouched and still.
+    const lonely = a.level.stations.map((s) => ({ x: ((s.cell as number) % SITE.width) * 24 + 12, z: Math.floor((s.cell as number) / SITE.width) * 24 - 10 }))
+      .map((p) => openNear(a.level, p, 6, a.breach.player.at)).find((p) => p !== null && a.breach.actors.every((x) => x.pack === null || distance(x.at, p) > QUIET_SENDS.nearMetres + 25))!
+    a = put(a, lonely, true)
+    let sent: PackId | null = null
+    let nearest = Infinity
+    let home = false
+    for (let i = 0; i < (QUIET_SENDS.afterSeconds.map + 240) * TICK_HZ && !home; i++) {
+      a = step(a, CROUCH).act
+      const by = a.breach.prowl!.find((m) => m.visits !== undefined)
+      if (sent === null && by !== undefined) {
+        sent = by.pack
+        expect(i / TICK_HZ).toBeGreaterThanOrEqual(QUIET_SENDS.afterSeconds.map - 1)
+      }
+      if (sent === null) continue
+      const m = mindOf(a, sent)
+      expect(['unaware', 'givingUp']).toContain(m.knows)
+      nearest = Math.min(nearest, ...pairOf(a, sent).map((x) => distance(x.at, lonely)))
+      home = m.visits === undefined && m.knows === 'unaware'
+    }
+    expect(sent).not.toBeNull()
+    expect(nearest).toBeLessThan(QUIET_SENDS.shortMetres[0]! + 6)
+    expect(home).toBe(true)
   })
 })
 

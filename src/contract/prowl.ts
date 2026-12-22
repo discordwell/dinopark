@@ -63,6 +63,11 @@ export interface PairMind {
   /** On its round: the first one's metres along it, and while it stands at a place, which, and the tick it stands until. */
   readonly along: number
   readonly stands?: { readonly place: number; readonly until: Tick }
+  /**
+   * R215 under the prowl: nothing has been near you for a while, and this pair, unaware, walks over to here, a little way off
+   * from where you were; it stands there and looks round until `until`, and goes home. `by`: the tick it turns back whether or not it got there.
+   */
+  readonly visits?: { readonly at: Vec2; readonly by: Tick; readonly until?: Tick }
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */
   readonly wary?: Tick
   /** Searching: the tick it gives up. */

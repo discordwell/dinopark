@@ -83,6 +83,8 @@ export const PROWLERS = {
   hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 12 },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
+  /** R215 under the prowl (QUIET_SENDS says when and how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you. */
+  visits: { pace: 2.4, standSeconds: 9, fromMetres: 330 },
   /** It turns its body at this many degrees a second, quicker when something has caught its eye. */
   turn: { easy: 110, quick: 260 },
   /** A bark brings the nearest other pair within this to look, curious. */
