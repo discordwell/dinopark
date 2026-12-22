@@ -99,6 +99,15 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     b.tx = p.x + (rng.next() - 0.5) * 14; b.tz = p.z + (rng.next() - 0.5) * 14
     b.ty = Math.max(9, roof(b.tx, b.tz) * (0.34 + 0.34 * rng.next()))
   }
+  /** The place itself where it is `by` metres inside the net's sides, or the nearest that is. */
+  const within = (x: number, z: number, by: number): readonly [number, number] => {
+    const line = net?.drawn?.shape.outline ?? []
+    for (let r = 0; r < 3; r++) line.forEach((a, i) => {
+      const b = line[(i + 1) % line.length]!, l = Math.hypot(b.x - a.x, b.z - a.z), nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l, d = (x - a.x) * nx + (z - a.z) * nz
+      if (d < by) { x += nx * (by - d); z += nz * (by - d) }
+    })
+    return [x, z]
+  }
   const free = (p: Perch): boolean => !birds.some((b) => b.perch === p)
   /** What it does next, by what the net gives it. */
   const next = (b: Bird): void => {
@@ -282,11 +291,14 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       birds.forEach((b, i) => {
         if (inFlock && i !== lead && b.mode !== 'dive') {
           const l = birds[lead]!, k = i > lead ? i : i + 1, side = k % 2 ? 1 : -1, row = Math.ceil(k / 2)
-          const gap = 5.4 * Math.max(1, grow * 0.85)
-          b.tx = l.x - Math.sin(l.heading) * row * gap + Math.cos(l.heading) * side * row * gap; b.tz = l.z - Math.cos(l.heading) * row * gap - Math.sin(l.heading) * side * row * gap; b.ty = l.y + 0.4 * row
+          // A V that narrows where the net does: each keeps inside, whatever its place in it.
+          const gap = 5.4 * Math.max(1, grow * 0.72)
+          b.tx = l.x - Math.sin(l.heading) * row * gap + Math.cos(l.heading) * side * row * gap * 0.8; b.tz = l.z - Math.cos(l.heading) * row * gap - Math.sin(l.heading) * side * row * gap * 0.8; [b.tx, b.tz] = within(b.tx, b.tz, FLY.keepIn); b.ty = l.y + 0.4 * row
           b.mode = 'flock'; b.perch = null; b.until = clock + 3
         } else if (b.mode === 'flock') { b.mode = 'fly'; b.until = clock + 2; aim(b) }
         const clip = b.mode === 'flock' ? follow(b, seconds, grow) : fly(b, seconds, grow)
+        // The net stops whoever would fly through its side.
+        if (b.mode !== 'rest' && b.mode !== 'perch') [b.x, b.z] = within(b.x, b.z, 5 + 1.6 * grow)
         const [x, y, z] = unsunk(b.x, b.y, b.z, CLIFF.gorge.deepM), o = b.asset.root
         o.position.set(x, y, z)
         o.rotation.set(clip === 'stand' || clip === 'hang' ? 0 : b.pitch, b.heading, b.bank, 'YXZ')

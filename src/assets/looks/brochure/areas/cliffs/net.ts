@@ -114,17 +114,18 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
   uniforms: { time: { value: 0 }, rope: { value: shown(ink.rope) }, edge: { value: shown(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 }, veil: { value: ink.veil }, sides: { value: ink.sides } },
   // `kind.x`: 0 the web, 1 a side let down, 2 a rope; `kind.y`: how freely it moves; `at`: where on the web a point lies.
   vertexShader: `
-    attribute vec2 at; attribute vec2 kind; varying vec2 v; varying float k; varying float light; uniform float time;
+    attribute vec2 at; attribute vec2 kind; varying vec2 v; varying vec3 eye; varying float k; varying float light; uniform float time;
     void main() {
       vec3 p = position;
       float wave = sin(p.x * .034 + time * .9) * .6 + sin(p.z * .051 - time * 1.27 + 1.7) * .4;
       p.y += kind.y * wave * 1.9;
       if (kind.x == 1.) { p.x += kind.y * sin(time * .8 + at.x * .06) * 1.3; p.z += kind.y * cos(time * .7 + at.x * .05) * 1.3; }
       v = at; k = kind.x; light = .5 + .5 * wave * step(.01, kind.y);
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
+      eye = (modelViewMatrix * vec4(p, 1.)).xyz;
+      gl_Position = projectionMatrix * vec4(eye, 1.);
     }`,
   fragmentShader: `
-    varying vec2 v; varying float k; varying float light; uniform vec3 rope, edge; uniform float gap, strand, ghost, veil, sides;
+    varying vec2 v; varying vec3 eye; varying float k; varying float light; uniform vec3 rope, edge; uniform float gap, strand, ghost, veil, sides;
     float lines(vec2 q, float width) {
       vec2 w = fwidth(q);
       float px = gap / max(max(w.x, w.y), 1e-4);
@@ -139,6 +140,8 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
       if (k > 1.5) { c = edge; a = 1.; }
       else if (k > .5) a = lines(vec2(v.x + v.y, v.x - v.y) * .7071, strand * .8) * sides;
       else a = lines(v, strand) * veil * (.84 + .32 * light);
+      // Where the net turns its edge to the eye its strands would crowd into a tangle: there it thins away.
+      if (k < 1.5) a *= smoothstep(.04, .34, abs(normalize(cross(dFdx(eye), dFdy(eye))).z));
       if (ghost > 0.) { c = mix(c, vec3(.35, .85, 1.), .55); a = min(1., a * 1.2) ; }
       if (a < .02) discard;
       gl_FragColor = vec4(c, a);
