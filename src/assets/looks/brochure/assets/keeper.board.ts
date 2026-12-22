@@ -14,11 +14,12 @@ export default define('keeper.board', (press, variant) => {
     m.box(K.ochre, 0, 2.93, 0.145, 2.9, 0.04, 0.01)
     m.box(K.iron, 1.5, 3.55, 0.08, 0.1, 0.8, 0.1)
     m.box(K.steel, 0, 1.2, 0.2, 3.0, 0.05, 0.2)
+    for (const s of [-1, 1]) m.box(K.iron, s * 1.7, 0.62, 0.13, 0.08, 1.24, 0.08)
     // Chalk, a rag, a mug that has been there a while.
     m.box(K.bone, -0.9, 1.24, 0.2, 0.14, 0.03, 0.03)
     m.box('#8f5a45', -0.4, 1.25, 0.2, 0.26, 0.05, 0.14)
     m.post(K.bone, 1.1, 1.29, 0.21, 0.05, 0.12, 0.055, 7)
-    return instance(m.finish(false))
+    return instance(m.finish(false), { on: 1, dead: 1 })
   }
   const plate = Math.floor(variant / 10) % 10
   const pen = Math.floor((variant - 1000) / 100)

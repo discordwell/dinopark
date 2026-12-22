@@ -33,9 +33,9 @@ export default define(
       bed.surface = tile.enamel
     }
     // Branch home/room-art: from below, the well's last ring up to the seat, so no dark gap stands under it.
-    if (variant >= 1 && variant <= 4) for (let i = 0; i < 20; i++) {
-      const foot = (k: number): V => [arc(k, 20)[0] * 1.05, -0.1, arc(k, 20)[1] * 1.05]
-      bed.quad(i % 5 === 2 ? '#6c7166' : '#8f9184', foot(i), foot(i + 1), top(i + 1, 1.06, -0.05), top(i, 1.06, -0.05))
+    if (variant >= 1 && variant <= 4) for (let i = 0; i < 14; i++) {
+      const foot = (k: number): V => [arc(k, 14)[0] * 1.05, -0.1, arc(k, 14)[1] * 1.05]
+      bed.quad(i % 4 === 2 ? '#6c7166' : '#8f9184', foot(i), foot(i + 1), top(i + 1, 1.06, -0.05), top(i, 1.06, -0.05))
     }
     bed.at(
       [0, 0.8, 0],

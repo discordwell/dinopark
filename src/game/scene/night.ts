@@ -57,11 +57,11 @@ export interface NightFrame {
 }
 
 /** Look round eighteen (MUZZLE_FLASH): the eye's light and the fog's near edge with the flash at `k`, 0 the night's own. */
-export function flashLight(k: number): { eye: { power: number; spread: number; by: number }; fog: { near: number; bank: number } } {
+export function flashLight(k: number): { eye: { power: number; spread: number; by: number }; fog: { near: number } } {
   const E = nightDefaults.eye
   const F = MUZZLE_FLASH
   const mix = (a: number, b: number) => a + (b - a) * Math.min(1, Math.max(0, k))
-  return { eye: { power: mix(E.power, F.eyePower), spread: mix(E.spread, F.eyeSpread), by: mix(E.by, F.eyeBy) }, fog: { near: mix(nightDefaults.fog.near, F.fogNear), bank: nightDefaults.fog.bank } }
+  return { eye: { power: mix(E.power, F.eyePower), spread: mix(E.spread, F.eyeSpread), by: mix(E.by, F.eyeBy) }, fog: { near: mix(nightDefaults.fog.near, F.fogNear) } }
 }
 
 /** What every patched material reads, shared by reference. */
@@ -186,7 +186,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      shop.setLights({ ...P.lighting, ...(below ? underLight(flash) : { ...OPEN_AIR, ...flashLight(interior ? 0 : flash) }), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
+      shop.setLights({ ...P.lighting, ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
       for (const m of clones) m.dispose()
@@ -203,8 +203,12 @@ const UNDER_METRES = -1
 /** From the room, a tunnel's lamp farther than this is behind its door. */
 const TUNNEL_SHUT_METRES = 6
 const TUNNEL_LAMPS = 6
-/** The night's own air, given back on coming up (setLights keeps what it was last told). */
-const OPEN_AIR = { ambient: nightDefaults.ambient, lambert: nightDefaults.lambert, mist: { strength: nightDefaults.mist.strength }, dyed: nightDefaults.dyed }
+/** The night's own air, given back on coming up (setLights keeps what it was last told), with the shot's flash at `k`. */
+function openAir(k: number) {
+  const { eye, fog } = flashLight(k)
+  const N = nightDefaults
+  return { ambient: N.ambient, lambert: N.lambert, mist: { strength: N.mist.strength }, dyed: N.dyed, eye, fog: { ...fog, bank: N.fog.bank } }
+}
 /** The light under the ground (ROOM_ART.light): the lamps' own, no bank of fog and no mist, a weaker light at the eye. */
 function underLight(flash: number) {
   const { eye, fog } = flashLight(flash)

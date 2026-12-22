@@ -4,8 +4,8 @@
  * (src/core/data/room.ts); nothing here changes what a player can do. All [mine]; every number may be turned.
  */
 export const ROOM_ART = {
-  /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing. */
-  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8 },
+  /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing, how far one hangs under the ceiling. */
+  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315 },
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**
@@ -24,11 +24,10 @@ export const ROOM_ART = {
    */
   climb: { upSeconds: 0.9, downSeconds: 1.3, outSeconds: 0.7, near: 0.8, far: 2, sag: 0.05, handsDown: 0.5 },
   /**
-   * The hand on a hatch's wheel and on the crank, in the eye's space: the hands' `hold` at the share where they have closed,
-   * carried round a circle of `radius` metres as the thing turns (`turns` clockwise from its lowest, as the art turns), the wheel's `up`
-   * higher, where it stands in the frame.
+   * The hand on a hatch's wheel and on the crank: the hands' `turn` clip (fp.hands), its time the turns made, clockwise from the
+   * lowest as the art turns; `from` 8 is the kit's higher wheel, a hatch's, which stands in the middle of the frame.
    */
-  grip: { closed: 0.12, radius: 0.045, wheel: { turns: 0.75, up: 0.1 }, crank: { turns: 3.5, up: 0 } },
+  grip: { wheel: { turns: 0.75, from: 8 }, crank: { turns: 3.5, from: 0 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
   /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */

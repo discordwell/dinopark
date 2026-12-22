@@ -1911,9 +1911,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
     // Branch home/room-art: on a hatch's wheel and the all-clear's crank the hand goes round with it; on a ladder both hands are its own.
     const grip = b.holding === null ? roomGrip(level, b) : null
-    const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? (grip?.closed ?? null) : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
+    const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
     const climbing = ladderEye(level, b, { at: eye, yaw: b.player.yaw, pitch: b.player.pitch }) !== null
-    entities.push(...held.map((e) => (climbing ? { ...e, at: v3(e.at.x, e.at.y - ROOM_ART.climb.handsDown, e.at.z) } : grip !== null && e.key === 'held:hands' ? { ...e, at: v3(e.at.x + grip.x, e.at.y + grip.y, e.at.z) } : e)))
+    entities.push(...held.map((e) => (climbing ? { ...e, at: v3(e.at.x, e.at.y - ROOM_ART.climb.handsDown, e.at.z) } : grip !== null && e.key === 'held:hands' ? { ...e, clip: 'turn' as ClipName, clipTime: grip } : e)))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else

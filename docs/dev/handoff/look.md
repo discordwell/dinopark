@@ -279,6 +279,7 @@ stand one asset in another's place), and the way in and out was walked by hand i
   and with the last one drawn the little gate has swung open on the road and the town's lit windows.
 - **The ladder.** Under `&room=1` the eye climbs and comes down it (`ladderEye`, `ROOM_ART.climb`): E from below takes it to the
   lid's window, which shows grass and rain or the head of what stands there, `watched`'s animal by kind. `&rooms=1` has its own way under the lid.
+- **The hand** goes round with the wheel and the crank (`fp.hands`' `turn`, `ROOM_ART.grip`); on the ladder both hands are its own and the gun is out of the frame.
 - **The doors** (`roomDoors.ts`) stand open for you and swing to behind you, by where you stand alone; `roomDoor` is their event.
 - **Heard** (`KEEPER_SOUND`, `roomMoments`): the doors, the steel walk of a tunnel underfoot (`stepOn`'s `grille`), water, the bay's
   monitor and its sleeper's breath; the prototype's crank winds home/rooms' siren, heard at the machine and not from the mast over your head.
