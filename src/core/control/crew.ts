@@ -211,7 +211,7 @@ function lead(e: Escape, u: Unit): void {
   const b = e.beasts[u.beast]!
   if (b.mood !== 'follow' || b.fate !== null) { u.beast = -1; u.aim = null; go(u, 'stand'); return }
   const slowed = b.darts >= b.wild.darts
-  const speed = slowed ? 3.6 : KEEPERS.leads
+  const speed = slowed ? 4.2 : KEEPERS.leads
   const home = far(u.at, b.out) < 5
   if (!home) moveOn(e, u, b.out, 'foot', far(b.at, u.at) > GRAZER.followM * 1.8 ? speed * 0.4 : speed, 1.5)
   // It walks where they walked.

@@ -322,7 +322,9 @@ try {
       // A run saved at the cut with no night saved after it (the night's save was lost): the night again, from the door.
       if (run && cutSaved?.beat.kind === 'end') toNight(cutSaved, false, false, true)
       else {
-        playBuilder({ run, at: door?.park }, run?.seed ?? seed)
+        // The control screen's test parks stand at the end of their round, one of them past it: they are given days to run.
+        const at = control && door?.park ? { ...door.park, park: { ...door.park.park, over: false, deadline: door.park.park.day + 12 } } : door?.park
+        playBuilder({ run, at }, run?.seed ?? seed)
         if (door) door.arm((atDoor) => game && toNight(game.flow(), atDoor, false))
       }
     }

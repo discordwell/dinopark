@@ -193,7 +193,7 @@ export const TEAM = {
   stops: 46,
 } as const
 
-export const KEEPERS = { men: 2, cart: 17, foot: 4.6, loads: 3.6, leads: 4.6, loadM: 6, volley: 0.4 } as const
+export const KEEPERS = { men: 2, cart: 17, foot: 4.6, loads: 3.6, leads: 5.6, loadM: 6, volley: 0.4 } as const
 
 export const HELI = {
   speed: 46,
