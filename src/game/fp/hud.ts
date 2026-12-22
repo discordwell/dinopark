@@ -304,7 +304,8 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
       set(el.lesson, lesson ? lessonHtml(px, sure, said) : pressM ? pressMHtml(said) : said.length > 0 ? saidHtml(said) : '')
       if (lesson) drawMarks(el.lesson)
       // R181 (3): the first hurt of the save, told once for BREACH_HUD.hurtToldSeconds (the rules' hurtTold).
-      const told = hurtToldOf(view)
+      // R233: or, once, that C crouches, as the first prowling animal comes in view.
+      const told = hurtToldOf(view) ?? view.crouchLine ?? null
       show(el.told, told !== null)
       set(el.told, told ?? '')
       // Round fifteen (05): the faces row, the count of men, up all night: a face a man, dark when he is spent, no word.

@@ -10,7 +10,9 @@ import type { ActorId, PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, MadeSound, PairMind, ProwlEvent, Prowling, ProwlRound } from '../../../contract/prowl.ts'
 import { levelColliders } from '../../../level/geometry.ts'
-import { PROWLERS } from '../../data/prowl.ts'
+import { NIGHT_PRINT } from '../../data/look.ts'
+import { PROWL_LESSON, PROWLERS } from '../../data/prowl.ts'
+import { eyeHeightOf } from '../shot.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
@@ -18,7 +20,7 @@ import { moveCircle } from '../../geom/move.ts'
 import { shapeBounds } from '../../geom/shapes.ts'
 import { add, distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellOfWorld, tickOf } from '../../ids.ts'
-import { canHide, seenShare } from '../hiding.ts'
+import { canHide, clearSight, seenShare } from '../hiding.ts'
 import { openNear } from '../way.ts'
 import { nearestAlong, roundOf, slotOf, startAlong, wayBetween, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
@@ -43,6 +45,22 @@ export function stooped(was: PlayerState, stance: PlayerState['stance']): { read
   const from = was.stoop ?? 0
   return { stoop: stance === 'crouch' ? Math.min(1, from + step) : Math.max(0, from - step) }
 }
+
+/** R233 (PROWL_LESSON): one tick of the one line about crouching: told as a prowling animal first stands in your view near enough, over once you go down. */
+export function tellCrouch(level: BreachLevel, b: BreachState): BreachState {
+  if (b.prowl === undefined || b.crouchTold?.done === true) return b
+  if (b.player.stance === 'crouch') return { ...b, crouchTold: { at: b.crouchTold?.at ?? b.tick, done: true } }
+  if (b.crouchTold !== undefined || PROWL_LESSON.line === null || b.player.inside !== null || b.player.underground !== null || (b.map !== null && b.map.raisedSeconds > 0)) return b
+  const p = b.player
+  const half = (NIGHT_PRINT.fovDegrees / 2) * DEGREES
+  const seen = b.actors.some((a) => prowls(b, a.pack) && a.mode !== 'dead' && distance(a.at, p.at) <= PROWL_LESSON.metres && Math.abs(wrap(yawOf(p.at, a.at) - p.yaw)) <= half
+    && clearSight(levelColliders(level), p.at, eyeHeightOf(p), a.at, P.eyes.height[a.kind] ?? 1.35))
+  return seen ? { ...b, crouchTold: { at: b.tick, done: false } } : b
+}
+
+/** The line about crouching while it shows, else null. */
+export const crouchLine = (b: Pick<BreachState, 'crouchTold' | 'tick'>): string | null =>
+  b.crouchTold === undefined || b.crouchTold.done || (b.tick as number) - (b.crouchTold.at as number) > ticks(PROWL_LESSON.seconds) ? null : PROWL_LESSON.line
 
 // ---------------------------------------------------------------- what you give away
 

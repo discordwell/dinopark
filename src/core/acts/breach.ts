@@ -14,7 +14,7 @@ import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
-import { prowls, soundsOf, stooped } from '../breach/animals/prowl.ts'
+import { prowls, soundsOf, stooped, tellCrouch } from '../breach/animals/prowl.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -275,6 +275,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
   b = stepQuiet(level, b)
+  // ---- R233: crouching told once, as a prowling animal first comes in view (nothing without the prowl)
+  b = tellCrouch(level, b)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   b = stepBigOne(level, b, events as BreachEvent[])
 
