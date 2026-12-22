@@ -5,14 +5,15 @@
  * those who want to come. A pure function of the island, kept once a value.
  */
 import {
-  AREAS, BREAKOUT, HATCHERY, HEART, HOLD, LOAN, LOUD, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
+  AREAS, BREAKOUT, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { reading as readSite } from '../frontback/hand.ts'
-import { N, buildingsOf, cellOf, cheb, isPath, penEnds, squareCells, xOf, yOf, type FbGround, type Turn } from '../frontback/park.ts'
+import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { coatShare, readBrood, type BroodReading } from './hatchery.ts'
+import { readSky, shadeOf, type SkyReading } from './net.ts'
 import { atJeepGate, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
 import { readRide, type RideReading } from './ride.ts'
 import { groundOf, pieceCells, resortDoor } from './site.ts'
@@ -64,6 +65,8 @@ export interface PenRow {
   readonly pen: number
   readonly guests: number
   readonly loud: 'strip' | 'guns' | null
+  /** It stands under the cliffs' net: nothing gets out, and guests see little of it (R275). */
+  readonly dark: boolean
   readonly lack: Lack
   /** Its coat of two colours is worn by no other of its kind here, so it draws as the first does (hatchery.ts). */
   readonly newCoat: boolean
@@ -94,6 +97,7 @@ export interface AreaReading {
   readonly ranges: readonly RangeReading[]
   readonly ride: RideReading | null
   readonly brood: BroodReading | null
+  readonly sky: SkyReading | null
   /** 0 to 10, and the share of guests it lets come. */
   readonly rating: number
   readonly comfort: number
@@ -148,7 +152,9 @@ function readResort(area: Area, r: Resort, loud: ReturnType<typeof loudCells>): 
   const animals = new Map<number, string>()
   for (const p of area.site.pens) animals.set(p.id, p.species)
   for (const g of area.ranges) if (g.prey || g.pack) animals.set(g.id, 'herd')
+  const shade = area.sky?.flyers.length ? shadeOf(area) : null
   for (const n of viewCells(r)) {
+    if (shade?.[n]) views.add('flyers')
     if (area.site.terrain[n] === 'water') views.add('water')
     const a = animals.get(area.site.owner[n]!)
     if (a) views.add(a)
@@ -177,11 +183,14 @@ function readRange(area: Area, range: Range): RangeReading {
   }
 }
 
+/** A pen with any of its squares under the cliffs' net. */
+export const underNet = (area: Area, p: Pick<FbPen, 'corner' | 'species'>): boolean => !!area.sky && squareCells(p.corner, sideOf(p.species))!.some((c) => shadeOf(area)[c])
+
 /** The rating: hunters loose and behind wire take from it, stations and the command center add. */
 export function ratingOf(area: Area): number {
   const loose = area.ranges.reduce((n, r) => n + (r.pack?.n ?? 0), 0)
   const stations = buildingsOf(area.site, 'station').length
-  const wire = area.site.pens.filter((p) => p.fence === 'wire' && FB_SPECIES[p.species].tags.includes('hunter')).length
+  const wire = area.site.pens.filter((p) => p.fence === 'wire' && FB_SPECIES[p.species].tags.includes('hunter') && !underNet(area, p)).length
   const r = RATING.base + (loose > 0 ? RATING.loose : 0) + (loose > RATING.many ? RATING.manyLoose : 0) + Math.max(RATING.wireHunterMost, RATING.wireHunter * wire)
     + (stations > 0 ? RATING.station[0] : 0) + (stations > 1 ? RATING.station[1] : 0) + (buildingsOf(area.site, 'control').length ? RATING.control : 0)
   return Math.max(0, Math.min(10, r))
@@ -197,17 +206,20 @@ function readArea(area: Area) {
   const pens = site.pens.map((p): PenRow => {
     const { front } = penEnds(p.pen)
     const hears = front >= 0 && loud.guns?.[front] ? 'guns' as const : front >= 0 && loud.strip?.[front] ? 'strip' as const : null
-    const coat = coatShare(area, p.pen, p.nth)
-    return { pen: p.pen.id, guests: (p.guests / PEN.per) * coat * (hears ? LOUD.penDraw : 1), loud: hears, lack: p.lack, newCoat: coat > 1 }
+    const coat = coatShare(area, p.pen, p.nth), dark = underNet(area, p.pen)
+    return { pen: p.pen.id, guests: (p.guests / PEN.per) * coat * (hears ? LOUD.penDraw : 1) * (dark ? NET.dark : 1), loud: hears, dark, lack: p.lack, newCoat: coat > 1 }
   })
   const resorts = area.resorts.map((x) => readResort(area, x, loud))
   const ranges = area.ranges.map((x) => readRange(area, x))
   const ride = area.ride ? readRide(area, area.ride) : null
-  const brood = readBrood(area, site)
+  const brood = readBrood(area, site), sky = readSky(area)
   const riders = ride ? Math.min(ride.wanted, ride.saddles) : 0
   const rating = ratingOf(area)
   const comfort = RATING.comfort[Math.round(rating)]!
-  const items = [...pens.map((p) => [p.guests, PEN.feeM] as const), ...ranges.map((x) => [x.wanted, x.feeM] as const), ...(ride ? [[riders, ride.feeM] as const] : []), ...(brood ? [[brood.wanted, HATCHERY.feeM] as const] : [])]
+  const items = [
+    ...pens.map((p) => [p.guests, PEN.feeM] as const), ...ranges.map((x) => [x.wanted, x.feeM] as const), ...(ride ? [[riders, ride.feeM] as const] : []),
+    ...(brood ? [[brood.wanted, HATCHERY.feeM] as const] : []), ...(sky ? [[sky.wanted, sky.feeM] as const] : []),
+  ]
   const plain = items.reduce((n, [g]) => n + g, 0)
   const feesM = items.reduce((n, [g, fee]) => n + g * fee, 0)
   const b = area.site.buildings
@@ -216,7 +228,8 @@ function readArea(area: Area) {
     + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0) + (brood ? HATCHERY.upkeepM : 0)
     + b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.kind === 'yard').length * HOLD.yard + b.filter((x) => x.armoury).length * HOLD.armoury
     + area.site.pens.reduce((n, p) => n + big(p.species), 0)
-  r = { area, site, pens, resorts, ranges, ride, brood, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
+    + (sky ? sky.cells.length * NET.upkeepM.cell + area.sky!.flyers.length * NET.upkeepM.flyer + area.sky!.lookouts.length * NET.upkeepM.lookout : 0)
+  r = { area, site, pens, resorts, ranges, ride, brood, sky, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
   kept.set(area, r)
   return r
 }

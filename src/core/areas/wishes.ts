@@ -3,7 +3,7 @@
  * how far it has come. The wishes are how a heart says what it wants beside it; none is a rule, and nothing stops when
  * one is left.
  */
-import { WISH, WISHES, type HeartId, type WishId } from '../data/areas.ts'
+import { NET, WISH, WISHES, type HeartId, type WishId } from '../data/areas.ts'
 import { isHunter } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
 import type { Isle } from './state.ts'
@@ -47,6 +47,10 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
     case 'calls': return count(new Set(a.brood?.young.filter((y) => y.calls !== null).map((y) => y.young.species)).size, WISH.callers)
     case 'teeth': return yes([true, false].every((hunts) => a.brood?.pairs.some((p) => p.lays && isHunter(p.species) === hunts)))
     case 'away': return count(a.area.brood?.away ?? 0, WISH.away)
+    case 'lookout': return yes((a.sky?.wanted ?? 0) > 0)
+    case 'dive': return yes(a.sky?.water ?? false)
+    case 'flock': return count(a.area.sky?.flyers.length ?? 0, NET.flock)
+    case 'cliffBeds': return yes(built.some((r) => r.views.includes('flyers')))
     case 'lodgeBeds': return yes(built.some((r) => r.loud === null))
   }
 }

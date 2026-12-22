@@ -513,7 +513,7 @@ function entityReach(e: EntityView): Vec2[] {
 const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
 
 /** home/areas: the pieces `building.heart` draws, by its variant (src/assets/looks/brochure/areas/nightHeart.ts). */
-export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'nestHouse', 'incubator', 'nursery', 'silo']
+export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo']
 /** A floor lies as it was laid; a building's front faces its side. */
 const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
 
@@ -572,7 +572,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
   building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
-  const stands = (park.stands ?? []).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
+  // What it has no piece for (the cliffs' net, R275) is told to whoever raises the hearts, and not drawn.
+  const stands = (park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
   out.push(...stands)
   // The command center and its door are the opening's set (opening.ts), drawn in each frame.
   // R39: the command centers you did not sit in are drawn each frame (breachView), as their door opens.

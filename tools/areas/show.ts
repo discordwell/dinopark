@@ -1,6 +1,7 @@
 // Prints an area as the rules hold it, a character a cell: node tools/areas/show.ts [seed] [heart]
 import { HEARTS, type HeartId } from '../../src/core/data/areas.ts'
 import { H, KIND, W, cellOf } from '../../src/core/frontback/park.ts'
+import { shadeOf } from '../../src/core/areas/net.ts'
 import { newArea, PIECE_ID } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
 import { HEART } from '../../src/core/data/areas.ts'
@@ -12,7 +13,10 @@ export function drawArea(area: Area): string {
     for (let x = 0; x < W; x++) {
       const c = cellOf(x, y), k = area.site.kind[c]!, t = area.site.terrain[c]!, o = area.site.owner[c]!
       const ground = { open: '.', forest: 'f', water: '~', ridge: '^' }[t]
-      const resort = area.resorts.some((r) => r.id === o)
+      const resort = area.resorts.some((r) => r.id === o), sky = area.sky, dark = sky ? shadeOf(area)[c] : 0
+      if (sky?.masts.includes(c)) { row += 'M'; continue }
+      if (sky?.lookouts.some((l) => l.id === o)) { row += 'L'; continue }
+      if (dark && k === KIND.free) { row += t === 'open' ? ':' : t === 'ridge' ? 'n' : ground; continue }
       row += area.ride?.includes(c) ? (k === KIND.free ? 'o' : '%')
         : k === KIND.free ? ground : k === KIND.path ? '+' : k === KIND.lane ? '=' : k === KIND.under ? '#'
           : k === KIND.building ? (o >= PIECE_ID ? HEART[area.id].pieces[o - PIECE_ID]!.what[0]!.toUpperCase() : resort ? 'R' : { visitorCenter: 'V', lab: 'K', control: 'C', yard: 'Y', station: 'S', shelter: 'H' }[area.site.buildings.find((b) => b.id === o)!.kind])

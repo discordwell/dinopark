@@ -20,7 +20,7 @@ lie between, so an area reads as a clearing. The island is 2.9 by 1.9 km, six ti
 | The landing | airstrip, hotel, command center with its tunnel and guard post | yes | ours |
 | The stables | two barns, a riding yard, a treat store, one paddock | yes | $30M |
 | The open range | lodge, jeep yard, gun room, a gate onto open range | yes | $44M |
-| The cliffs | the aviary | on paper, section 3 | |
+| The cliffs | the aviary: a net over a gorge | yes, `docs/design/round-13/heart-cliffs.md` | $36M |
 | The high land | the mammoths' ground | on paper | |
 | The old woods | the night walk | on paper | |
 | The hatchery | long houses of nests, eggs under lamps, a yard for the young (`docs/design/round-13/heart-hatchery.md`) | yes | $38M |
@@ -76,11 +76,7 @@ squares off, by pens and by beds, and the hunters want beds here.
 
 Each names what it wants beside it, the question that makes, and what it is at night.
 
-- **The cliffs: the aviary.** A net hung from four masts over a gorge, a ramp of keepers' ledges, a hatch in the rock.
-  It wants height: the net is priced by its span and its masts stand only on rock. Pteranodons draw by how far guests see
-  them against the sky, so the viewing walk wants to be opposite the net and not under it. Question: what the net covers
-  is safe and dark, what it leaves is the only ground for anything else. Night: the one roof the player built is torn.
-  **His:** "flying dinosaurs is such a vibe"; an escape here grounds the helicopters.
+- **The cliffs: the aviary.** Built since: `docs/design/round-13/heart-cliffs.md` (R275).
 - **The high land: the mammoths.** A snow shed, an ice house, a ring of standing stones. It wants cold: the herd stays
   only within reach of ice houses, each fed by a lane, and heat (resorts, yards) melts them back. Question: guests want to
   stand near, and everything that lets them warms the ground. It holds the built Ice Age's letter and its parts, and so

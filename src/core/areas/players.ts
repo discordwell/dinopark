@@ -4,17 +4,18 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the month give the same clicks.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEART, LOAN, PLANES, RANGE, type HeartId } from '../data/areas.ts'
+import { HEART, LOAN, PLANES, RANGE, type HeartId } from '../data/areas.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
+import { skyClick } from './cliffPlayers.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
 import { groundOf } from './site.ts'
-import { areaOf, type Area, type Isle } from './state.ts'
+import { areaOf, nextArea, type Area, type Isle } from './state.ts'
 import { wishNow } from './wishes.ts'
 
 /**
@@ -25,7 +26,7 @@ export type IslePlayer = 'sensible' | 'zookeeper' | 'hasty'
 export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'hasty']
 
 type Ok = Extract<Tried, { ok: true }>
-interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
+export interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
 
 /** How many places a hand tries before it settles. */
 const TRIES: Readonly<Record<IslePlayer, number>> = { sensible: 40, zookeeper: 40, hasty: 6 }
@@ -51,10 +52,11 @@ const penWorth = (t: Ok): number => t.wanted / (t.priceM + 2)
 /** The same with what it does to the nests of the area it stands in. */
 const penWorthIn = (id: HeartId) => (t: Ok): number => (t.wanted + nestsWorth(t, id)) / (t.priceM + 2)
 
-/** The pen, the crate or the yard that brings most guests for the money, over the areas we have. */
-function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false): Choice | null {
+/** The pen, the crate or the yard that brings most guests for the money, over the areas we have, or in the one named. */
+export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false, only?: HeartId): Choice | null {
   const out: (Choice | null)[] = []
   for (const a of isle.areas) {
+    if (only && a.id !== only) continue
     const id = a.id
     // The ground in front of the jeep yard is the range's before it is a pen's.
     if (HEART[id].jeepGate && !a.ranges.length) continue
@@ -157,8 +159,6 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
   const out = areaAct(isle, act)
   return !out.ok && out.refusal.code === 'cash' ? { do: 'loan', take: true } : act
 }
-/** The cheapest area for sale that is not ours. */
-const nextArea = (isle: Isle) => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
 /** Months of its money it will wait for an area. */
 const SAVES = 3
 /** Money that lies idle with nothing to buy, $M: over it the loan is paid back. */
@@ -212,6 +212,11 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
         }
         if (w.id === 'breeding') { const act = breeding(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
       }
+      if (a.sky && w && w.id === 'cliffBeds' && r.rooms < r.wanted * 1.2 && isle.cashM >= resortPriceM(isle) + 2) {
+        const c = look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: a.id, corner, turn }), (t) => { const x = t.after.areas.find((q) => q.area.id === a.id)!.resorts.at(-1)!; return (x.views.includes('flyers') ? 30 : 0) + x.views.length * 4 - t.priceM * 0.3 })
+        if (c) return pays(c)
+      }
+      if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }
       if (HEART[a.id].jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
     if (next && isle.cashM >= next.priceM! + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }

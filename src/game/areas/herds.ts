@@ -16,7 +16,9 @@ import type { GuestView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { HEART } from '../../core/data/areas.ts'
 import { SPECIES } from '../../core/data/species.ts'
+import { stairOf } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import { NET } from '../../core/data/areas.ts'
 import { N, W, cellOf, isPath, penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import { mid } from './areaEntities.ts'
@@ -222,6 +224,8 @@ export function guestWalks(): (area: AreaReading, door: number, seconds: number)
       routes = [
         ...nursery,
         ...area.pens.flatMap((p) => { const pen = area.area.site.pens.find((q) => q.id === p.pen)!; return at(penEnds(pen).front, p.guests * area.comfort, span(pen.corner, sideOf(pen.species)), pen.id) }),
+        // Up the stairs behind a lookout, and out of sight on to its deck.
+        ...(area.sky?.lookouts ?? []).filter((l) => l.joined && l.sees.length > 0).flatMap((l) => at(stairOf(l.lookout), Math.min(16, (area.sky!.wanted * area.comfort) / area.sky!.lookouts.length), span(l.lookout.corner, NET.lookoutSide), 700 + l.lookout.id)),
         ...area.resorts.filter((r) => !r.resort.given).flatMap((r) => { const d = { north: -W, south: W, east: 1, west: -1 }[r.resort.turn]; const c = r.resort.corner + W * 1 + 1; return at(c + d * 2, r.rooms / 8, span(r.resort.corner, r.resort.side), 500 + r.resort.id) }),
       ]
     }
