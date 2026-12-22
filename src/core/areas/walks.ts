@@ -60,7 +60,7 @@ export function offersOf(a: AreaReading): Offers {
     sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_DAY.aboard : RUN_GUESTS.room.plain, feeM: r.feeM, name: r.jeeps ? 'the jeeps' : 'the open range', ...(r.jeeps ? { aboard: true as const } : {}) })
   }
   if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.ride.feeM, name: 'the ride', aboard: true })
-  return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes, costsM: a.costsM }
+  return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes }
 }
 
 /** An area's own run: nobody about yet, its site as it stands. */

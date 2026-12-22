@@ -1,4 +1,5 @@
-// One scripted island, day by day: node tools/areas/trace.ts [seed] [player] [minutes] [--desk=good] [--night]
+// One scripted island, day by day: node tools/areas/trace.ts [seed] [player] [minutes] [--desk=good] [--night] [--five]
+import './five.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import type { CommanderName } from '../../src/core/control/commanders.ts'
 import { playIsle } from '../../src/core/areas/play.ts'

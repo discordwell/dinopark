@@ -157,6 +157,7 @@ export const SAY = {
   loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',
+  town: 'We own the town. There is nobody left to pay a lease to.',
   debt: 'We owe money. Nothing can be built until the guests pay it back.',
 } as const
 

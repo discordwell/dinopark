@@ -394,6 +394,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       switch (name) {
         case 'turn': turnHand(); break
         case 'planes': if (doAct({ do: 'planes' })) sound('build.resort'); break
+        case 'town': if (doAct({ do: 'town' })) { sound('verdict.last'); say(null, SAY.town, 9) } break
         case 'lot': if (doAct({ do: 'lot', area, range: Number(d.range), kind: d.kind as PreyKind | HunterKind })) { sound('island.crate'); warnRange(Number(d.range)) } break
         case 'wish': sayWish(d.v as HeartId); if (view.half > WHOLE_FROM) enter(d.v as HeartId); break
         case 'inspect': inspect = d.kind === 'loop' ? { kind: 'loop' } : { kind: d.kind as 'pen', id }; putDown(); sound('ui.card', 0.7); break

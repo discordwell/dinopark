@@ -80,6 +80,8 @@ export interface Isle {
   /** Guests on the island now: each plane moves it toward the guests who would come (ISLE_DAY.lands). */
   readonly guests: number
   readonly planes: number
+  /** The town is ours, and with it the council: nobody takes a lease any more. */
+  readonly town: boolean
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number

@@ -238,10 +238,10 @@ function readArea(area: Area) {
 export const seatsOf = (planes: number): number => (planes <= 0 ? PLANES.seats : PLANES.bigger[Math.min(planes, PLANES.bigger.length) - 1]!.seats)
 
 /** Kept by the areas themselves: money moves many times a second and changes nothing here but the lease and the bank's share. */
-const isles = new WeakMap<readonly Area[], { readonly planes: number; readonly loanM: number; readonly read: IsleReading }>()
+const isles = new WeakMap<readonly Area[], { readonly planes: number; readonly loanM: number; readonly town: boolean; readonly read: IsleReading }>()
 export function readIsle(isle: Isle): IsleReading {
   const known = isles.get(isle.areas)
-  if (known && known.planes === isle.planes && known.loanM === isle.loanM) return known.read
+  if (known && known.planes === isle.planes && known.loanM === isle.loanM && known.town === isle.town) return known.read
   const rows = isle.areas.map(readArea)
   const beds = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.beds, 0), 0)
   const rooms = rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms, 0), 0)
@@ -272,14 +272,14 @@ export function readIsle(isle: Isle): IsleReading {
     const let$ = rooms > 0 ? a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0) * (guests / rooms) : 0
     return { ...rest, road: roads[i]!, wanted: wants[i]!, guests: come, takesM: (plain > 0 ? come * (feesM / plain) : 0) + let$ }
   })
-  const takesM = areas.reduce((n, a) => n + a.takesM, 0), leaseM = HOLD.leaseM + HOLD.leaseShare * Math.max(0, takesM - HOLD.clearM)
+  const takesM = areas.reduce((n, a) => n + a.takesM, 0), leaseM = isle.town ? 0 : HOLD.leaseM + HOLD.leaseShare * Math.max(0, takesM - HOLD.clearM)
   const costsM = leaseM + isle.loanM * LOAN.dayShare + areas.reduce((n, a) => n + a.costsM, 0)
   const roomM = rooms > 0 ? rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0), 0) / rooms : RESORT.roomM
   const read: IsleReading = {
     areas, seats, beds, rooms, wanted, guests, heldBy: guests >= wanted - 1e-9 ? 'wanted' : rooms <= seats ? 'beds' : 'seats',
     takesM, costsM, leaseM, roomM,
   }
-  isles.set(isle.areas, { planes: isle.planes, loanM: isle.loanM, read })
+  isles.set(isle.areas, { planes: isle.planes, loanM: isle.loanM, town: isle.town, read })
   return read
 }
 

@@ -1,7 +1,8 @@
 // Scripted islands over seeds: what an hour of play holds, on the zoo's clock at its first speed (108 seconds a day).
-//   node tools/areas/table.ts [seeds 1-10] [minutes 60] [players] [--desk=good|first-timer|idle] [--night]
+//   node tools/areas/table.ts [seeds 1-10] [minutes 60] [players] [--desk=good|first-timer|idle] [--night] [--five]
 //   gap: the longest time between two placements (a pen, a building, a resort, a range, a loop, an area, a tower, a move);
 //   empty: two-minute stretches with none. The last line says where in the hour the empty ones fall.
+import './five.ts'
 import { AREAS, LETTERS, WISHES } from '../../src/core/data/areas.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import type { CommanderName } from '../../src/core/control/commanders.ts'

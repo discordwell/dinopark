@@ -3,7 +3,7 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
+import { AREAS, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
@@ -35,6 +35,8 @@ export type AreaAct =
   /** The riding loop, whole, from gate to gate; null takes it up. */
   | { readonly do: 'ride'; readonly area: HeartId; readonly line: readonly number[] | null }
   | { readonly do: 'planes' }
+  /** The town bought out. */
+  | { readonly do: 'town' }
   /** A step of LOAN taken from the bank, or paid back. */
   | { readonly do: 'loan'; readonly take: boolean }
 
@@ -67,7 +69,7 @@ export const landedM = (cashM: number): number => Math.max(MOVE_IN.leastM, cashM
 /** The landing: the island as the player finds it, its price paid, the zoo's animals in crates by the plane. */
 export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return {
-    seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0,
+    seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [newArea(seed, 'landing', 0)],
     crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, zoo: true, ...(c.coat ? { coat: c.coat } : {}), ...(c.care ? { care: c.care } : {}) })),
     nextCrate: zoo.crates.length + 1,
@@ -103,6 +105,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     const next = PLANES.bigger[isle.planes]
     return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
   }
+  if (a.do === 'town') return isle.town ? no({ code: 'same' }) : pay({ ...isle, town: true }, TOWN.priceM)
   if (a.do === 'buy') {
     const spec = AREAS.find((s) => s.id === a.area)!
     if (areaOf(isle, a.area)) return no({ code: 'same' })

@@ -75,8 +75,10 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
   return [area.ranges.some((r) => rows.get(r.id)!.pack !== r.pack) ? { ...area, ranges: area.ranges.map((r) => rows.get(r.id)!) } : area, paidM]
 })
 
-/** What the island is held for, a day: the lease with its share of what came in, and the bank's of what is owed. */
-export const heldFor = (isle: Isle, inM: number): number => HOLD.leaseM + HOLD.leaseShare * Math.max(0, inM - HOLD.clearM) + isle.loanM * LOAN.dayShare
+/** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
+export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
+/** The lease's share of the next money in, `inM` having come in today. */
+export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : HOLD.leaseShare)
 
 function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): Isle {
   const l = LETTERS[isle.letter.open]!, next = LETTERS[isle.letter.open + 1]

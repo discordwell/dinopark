@@ -72,10 +72,8 @@ export function keepersTick(run: Run): void {
       const route = roundOf(park, door, door, fed.get(y.id) ?? [])
       if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: 0 })
     }
-    // An area of the island pays its day in one sum, half as each round goes out (its account is areas/reading.ts's).
-    if (run.offers) spend(run, run.offers.costsM / RUN_KEEPERS.rounds.length, doorOf(yardsOf(park)[0]!))
-    // Whom no round reaches the vet sees to, at the same hours.
-    else for (const p of reading(park).pens) if (p.lack === 'bowl') spend(run, RUN_KEEPERS.vetM / RUN_KEEPERS.rounds.length, penEnds(p.pen).front >= 0 ? penEnds(p.pen).front : p.pen.corner)
+    // Whom no round reaches the vet sees to, at the same hours. (An area of the island has an account of its own: areas/run.ts.)
+    if (!run.offers) for (const p of reading(park).pens) if (p.lack === 'bowl') spend(run, RUN_KEEPERS.vetM / RUN_KEEPERS.rounds.length, penEnds(p.pen).front >= 0 ? penEnds(p.pen).front : p.pen.corner)
     if (!run.offers && t === tickAt(RUN_KEEPERS.rounds[0])) {
       for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') spend(run, FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), doorOf(b))
     }

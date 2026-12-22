@@ -126,13 +126,12 @@ export interface Escape {
 
 /**
  * What an area of the island offers its guests, in place of the zoo's own pens (src/core/areas/walks.ts): the pens at the
- * island's numbers, its ranges and its riding loop; and what the area costs a day, paid as its keepers set out.
+ * island's numbers, its ranges and its riding loop.
  */
 export interface Offers {
   readonly sights: readonly Sight[]
   /** For each cell of path, the door its guests sleep behind: a resort's, or the road's halt. */
   readonly homes: Int16Array
-  readonly costsM: number
 }
 
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */

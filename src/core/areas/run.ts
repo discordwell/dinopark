@@ -18,10 +18,11 @@ import { reading as readSite } from '../frontback/hand.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { walkTick } from '../running/guests.ts'
 import { keepersTick } from '../running/keepers.ts'
-import { emptyDay, type Run } from '../running/state.ts'
+import { doorOf } from '../frontback/park.ts'
+import { emptyDay, spend, type Run } from '../running/state.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
-import { guns, heldFor, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
+import { guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, isOut, talkOf } from './escapes.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { withArea, type Area, type Happened, type Isle } from './state.ts'
@@ -63,11 +64,12 @@ export function tell(r: IsleRun, h: Happened): void {
 }
 const take = (r: IsleRun, p: Passed): void => { r.isle = p.isle; for (const h of p.happened) tell(r, h) }
 
-/** Money in or out as the day runs. */
+/** Money in or out as the day runs; the lease has its share of what comes in as it comes. */
 export function moves(r: IsleRun, m: number): void {
+  const lease = m > 0 ? m * leaseTakes(r.isle, r.inM) : 0
   if (m > 0) r.inM += m
-  else r.outM -= m
-  r.isle = { ...r.isle, cashM: r.isle.cashM + m }
+  r.outM += lease - Math.min(0, m)
+  r.isle = { ...r.isle, cashM: r.isle.cashM + m - lease }
 }
 
 /** Every area's walkers given what it offers now; one bought since has its own. */
@@ -104,6 +106,8 @@ export function tickIsle(r: IsleRun): void {
     moves(r, p.paidM)
   }
   if (t === OPEN_TICKS) dusk(r)
+  const due = PAYS.includes(t) ? 1 / PAYS.length : 0
+  if (due) moves(r, -heldFor(r.isle) * due)
   walked(r)
   const read = readIsle(r.isle)
   let m = 0
@@ -114,12 +118,14 @@ export function tickIsle(r: IsleRun): void {
     setOut(run, hereFor(r.isle, read, a), read.roomM)
     walkTick(run)
     keepersTick(run)
+    if (due) spend(run, a.costsM * due, doorOf(a.area.site.buildings.find((b) => b.kind === 'lab')!))
     if (run.flowM !== 0) { m += run.flowM; run.flowM = 0 }
   }
   if (m !== 0) moves(r, m)
 }
 const PLANES: ReadonlySet<number> = new Set(ISLE_DAY.planes.map(tickAt))
 const GUNS = tickAt(ISLE_DAY.guns)
+const PAYS: readonly number[] = ISLE_DAY.pays.map(tickAt)
 
 /** A plane down: it brings, or takes home, a share of the difference between those who are here and those who would come. */
 function plane(r: IsleRun): void {
@@ -130,9 +136,8 @@ function plane(r: IsleRun): void {
   take(r, lettersMet(r.isle))
 }
 
-/** Nightfall: the lease and the bank are paid, the letter's date is judged, the night's beds go on the calendar. */
+/** Nightfall: the letter's date is judged, the night's beds go on the calendar. */
 function dusk(r: IsleRun): void {
-  moves(r, -heldFor(r.isle, r.inM))
   tell(r, { kind: 'dusk', day: r.isle.day + 1 })
   take(r, letterDue(r.isle))
   r.isle = { ...r.isle, nights: [...r.isle.nights, { day: r.isle.day + 1, beds: r.isle.guests, inM: r.inM, outM: r.outM }].slice(-12) }

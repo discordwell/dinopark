@@ -54,7 +54,8 @@ export const AREAS: readonly AreaSpec[] = [
 ]
 export const areaSpec = (id: AreaId): AreaSpec => AREAS.find((a) => a.id === id)!
 /** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
-export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId } as const
+/** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
+export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId, priceM: 604 } as const
 
 /**
  * A piece of a heart: a thing made by hand that stands in the area when it is bought, on whole cells of its site. It is
@@ -309,6 +310,8 @@ export const ISLE_DAY = {
   last: 16.8,
   /** The hunters go out. */
   guns: 15,
+  /** Each area pays for its day, half at each of these: once the morning's money is in. */
+  pays: [14, 17],
   /** A guest would like to see this many things in a day: drawn from these. The zoo's guests stay an hour or two, these the day. */
   wants: [2, 3, 3, 4, 4, 5],
   /** Parties a jeep yard or a riding yard takes out at once. */
