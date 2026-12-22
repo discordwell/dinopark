@@ -17,7 +17,9 @@ builder screen to the control screen and back; this acts as foreshadowning."
 | the end | When every animal is home, asleep on the cart, dead or gone it ends by itself: each animal and what became of it, who was hurt, the money |
 | and 2 | The chair turns back the same way. The money is gone, the pen stands broken until its keepers mend it, and in a lost animal's place stands a new one under another name |
 
-An escape lasts one to two minutes, three at most. Nothing in it pauses.
+By the scripts below a handled escape lasts half a minute to two minutes (the quiet first and the runner are the short
+ones), one left alone up to three. Nothing in it pauses. The picture is one frame of ground that steps out to a wider one
+when an animal comes to its edge; it is never moved by hand.
 
 ## The one idea
 
@@ -78,33 +80,68 @@ moments of the escape it tries every order worth giving to the end and keeps the
 | large | 7.8, 6.0 | 0 and 5.5 men, 2.9, 43 s | 1.7 and 2.2 men, 2.5, 106 s | 0 and 0 men, 0.3, 50 s |
 | two | 11.6, 9.7 | 1.6, 2.7, 106 s | 1.9, 2.5, 84 s | 0.2, 0.4, 52 s |
 
-So doing nothing costs four to five times what a clumsy answer does, and a clumsy answer about ten times what the best
-one would. The good script is no better than the first-timer against one hunter and against a pair, where many units
-sent straight at it keep it running: it plans once and does not watch. What a person who has understood it does lies
-between the third column and the last (played by hand, below).
+In a new zoo (two seeds, two and three rounds in; 15 to 30 plays a row, 6 for the pair):
 
-Speed: on a machine with no graphics card the control screen draws 6 to 8 frames a second where the builder behind it
-draws 1 to 1.4. The turn draws one small room.
+| Kind | Nobody | A first-timer | A good one |
+|---|---|---|---|
+| first | 6.3, 4.9 | 0.5, 0.6 | 0.2, 0.2 |
+| hunter | 10.0, 7.3 | 1.0, 1.0 | 1.7, 1.7 |
+| runner (animals lost) | 30 of 30, 2.9 | 15 of 30, 1.6 | none of 30, 0.2 |
+| pair | 18.8, 13.5 | 2.3, 2.1 | 3.7, 3.3 |
+| rain | 9.9, 7.2 | 2.1, 1.9 | 2.8, 2.4 |
+| two | 12.8, 9.8 | 3.6, 3.4 | 1.6, 1.8 |
+
+What this shows, and what it does not:
+
+- **Somebody at the desk matters.** Left alone an escape costs 1.1 times (the runner) to 5.5 times (the pair) what the
+  first-timer's does on the test parks and 1.8 to 7.6 times in a new zoo. Where guests are hurt it hurts 3 to 13 times as
+  many. The tyrannosaurus is the exception: the first-timer's men are hurt in the guests' place.
+- **There is room to be better.** The best hand's bill is a sixth to a fortieth of the first-timer's. It sees what will
+  come, on 6 plays a kind (2 for the large one), so it says how much there is to win and not that a person can.
+- **It does not show that waiting beats chasing a hunter.** The good script waits where the animal will come, and does no
+  better than sending everything straight at it: about the same on the test parks, worse in a new zoo, for the hunter and
+  the pair, and mixed in rain. Several changes to the rules were tried for this and none parted the two; the last two were
+  kept (a hunter runs from a truck coming straight at it, and hears men who run) because they read right, not because
+  they helped. The script plans once and does not watch, so the fault may be its own. Until a better script or people say
+  otherwise, the hunter's "poor answer" in the table above is the intent and not a finding.
+
+Speed is not settled. On a rented machine with no graphics card, shared with other jobs, one run gave the control screen
+3 to 8 frames a second and the builder 1 to 1.5; a second gave the control screen 0.9 to 2.2, the builder 0.4 to 1.0
+before it and 2.0 to 3.0 after. Nobody has looked on a machine with a graphics card.
 
 ## Played by hand
 
-Ten escapes on the real screen on the three test parks and a new zoo (`docs/proof/control-1`): first (compact, and a new
-zoo's own), hunter (compact, twice), pair (exposed, sprawling), runner and rain (sprawling), large (compact, twice), two
-(exposed). What they changed:
+Ten escapes from the siren to the bill, by the hand that wrote the rules, in step mode (time stands between looks, so
+nothing here says whether a person keeps up):
+
+| Kind | Park | Guests, men hurt | $M |
+|---|---|---|---|
+| first | compact (twice, the second on the last build) | 0 | 0.05 |
+| first | a new zoo, from the first screen | 0 | 0.05 |
+| hunter | compact (an early build) | 6 | 9.1 |
+| hunter | exposed | 0 | 1.4 |
+| runner | exposed | 0 | 0.6 |
+| pair | sprawling | 1 | 1.4 |
+| pair | exposed | 1 | 1.4 |
+| rain | sprawling | 0 | 1.0 |
+| large | compact | 0, and 2 men | 1.2 |
+| two | exposed | 0 | 1.2 |
+
+Rain, the runner, the pair and two at once had been met before on an earlier build and left unfinished, so those hands
+knew something of what would come. What playing changed:
 
 - Two stations' trucks could not be told apart: they carry a numeral, the same on card and map.
 - Men set down thirty-seven metres from a guest being pulled down stood and watched: they step out to it now.
-- Men in the middle of a wood saw nothing out of it: they lie at its edge.
+- Men in the middle of a wood saw nothing out of it and never fired: they do.
 - A truck went half round the park to the far side of a wood by the crowd: it stops where its men are there soonest.
 - An animal darted and out of sight was a growing ring: it stays on the map.
 - What is left once nothing is loose (the fetching, the walk home) was half a minute of waiting: it runs by at three times
   the pace.
 - A hunter kept the place it had hidden in as where it was going, and stood there. It thinks again.
 - The first escape of a new zoo began with the animal unseen under trees: the first is always in plain sight.
-
-The worst of them (compact, a hunter, ambushes in the wrong woods, no evacuation until five were hurt, then rounds) came to
-six hurt and $9.1M, and the park had a new animal under another name. The best (sprawling, a pair: the helicopter drove
-one onto hidden men, the other came in after it) to one hurt and $1.4M.
+- An animal ran off the edge of the picture and slept there. In 42 of 408 scripted plays one was outside for over three
+  seconds; the picture now steps out for it, and it is 6, where it is an animal nobody sees and the map will not tell.
+- The cameras' pictures covered the ground a chase ran over: they go faint while something is under them.
 
 ## The call for the running day
 
@@ -134,7 +171,7 @@ host's sound is to be left out (`view.hushes`).
   `result.ts`, `commanders.ts`. Ten ticks a second, seeded, the same bits everywhere.
 - `src/game/control/`: `turn.ts` (the room and the chair), `controlScreen.ts` (the beats and the hand), `map.ts` (the
   still park), `picture.ts` (what moves), `figures.ts` (the game's own animals and crews taken into small pictures once),
-  `bar.ts` (cards, switch, button, cameras, bill), `hear.ts`, `look.ts`.
+  `bar.ts` (cards, switch, button, cameras, bill), `hear.ts`, `look.ts`. `src/core/view/controlFrame.ts`: which ground shows.
 
 The clumps of trees on open ground are this screen's own (`groundOf(park).groves`, by the map's seed): the builder draws
 its open meadow without them today.
