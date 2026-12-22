@@ -34,6 +34,7 @@ import { byNow, gateSays, guestSays, pathSays, type Says } from '../../core/view
 import { BACK_HOME, IS_OUT } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities } from '../builder/fbScene.ts'
+import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { mountOverlay, money, moneyDelta } from '../builder/panels.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
@@ -115,6 +116,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
   const unmount = mountOverlay(overlay)
+  overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
   const scene = createAreasScene(stage)
   const marks = createGroundMarks(scene.over3d)
   const player = start.headless ? null : createSoundPlayer(rememberedMute())
