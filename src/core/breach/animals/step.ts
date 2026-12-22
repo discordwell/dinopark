@@ -82,7 +82,7 @@ interface Tick {
   readonly resting: boolean
   /** R182 (1), rule 6: the one that began its strike this tick (stepped in id order), so no other begins beside it. */
   readonly began: { id: ActorId | null }
-  /** R232 (prowl.ts): what each prowling pair knows this tick, and which of them have you in their eyes. Null without `&prowl=1`. */
+  /** R232 (prowl.ts): what each prowling pair knows this tick, and which of them have you in their eyes. Null without `&night=one`. */
   readonly prowl: Thought | null
 }
 

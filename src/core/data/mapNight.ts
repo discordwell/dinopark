@@ -547,7 +547,7 @@ export const LOCKDOWN = {
   // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (ruling D). Replace with his when he gives them.
   draftLine: 'The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those.',
   /**
-   * home/rooms, 2026-12-22 (R236): under `&rooms=1` what holds the gate is each zone's all-clear, so the draft names that and the
+   * home/rooms, 2026-12-22 (R236): on the one night what holds the gate is each zone's all-clear, so the draft names that and the
    * way to it. DRAFT likewise, the builder's; the owner's words behind it: "to open the town gate you need to manually make
    * all them signal all-clear" and "you pretty much have to go through a pen".
    */

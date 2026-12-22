@@ -1,12 +1,12 @@
 // Usage: node tools/look/room-frames.ts [--out dir] [--only a,b] [--art name=name,...] [--park compact] [--size 1280x800] [--states] [--time n] [--zone z]
-// The keeper rooms' eye (branch home/room-art, 2026-12-22): photographs the way in and the room (&way=map&room=1) on the
+// The keeper rooms' eye (branch home/room-art, 2026-12-22): photographs the way in and the room (&way=map&night=one) on the
 // built page from fixed places, the player stood there by hand: the hatch in its pen from 12, 4 and 1.3 m, its wheel at
 // rest, half turned and its lid up; the foot of the ladder, the tunnel, the room; the all-clear from 12, 4 m and at its
 // hold place, at rest, half worked and done; the hatch's window from below, with nothing at it and with an animal.
 // Each frame's draw calls and triangles are printed (window.__fpCost, as frames.ts prints them), `--time n` its cost.
 // `--only` keeps the frames whose name contains one of the words. `--art a=b` draws asset b wherever the view asks for a
 // (window.__fpArt, read by fpScreen.ts for this tool alone), so two sets are seen at the same places.
-// `--zone z` takes the z-th zone of the night of rooms (&rooms=1) in place of the prototype's one room, `--signalled 0,2` with those zones' all-clear given.
+// `--zone z` takes the z-th zone, `--signalled 0,2` with those zones' all-clear given.
 // `--states` only writes the states into dist/look-states/room-<name>.json, for tools/proof/hand.ts (`op=goto&u=?state=...`).
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

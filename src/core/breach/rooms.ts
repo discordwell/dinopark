@@ -1,9 +1,8 @@
 /**
  * Unit `breach-core`, home/rooms, 2026-12-22 (R234 to R236; docs/design/round-11/rooms.md): what the hands do in the night of rooms
- * (`&rooms=1`), one tick at a time: through a pen's keeper's gate, at the hatch and its wheel, on the ladder, under the lid, and at
+ * (`&night=one`), one tick at a time: through a pen's keeper's gate, at the hatch and its wheel, on the ladder, under the lid, and at
  * the all-clear; what of it is heard; what waits at a hatch because it saw you go down it; and where a lost night begins
- * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts. The prototype's one room
- * (`&room=1`) is room.ts, untouched by this.
+ * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'

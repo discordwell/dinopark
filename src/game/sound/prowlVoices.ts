@@ -3,7 +3,7 @@
  * player who has heard it twice knows it: in touch (two soft clicks and a purr), noticing (one short rising note, a
  * question), sniffing, letting it go (a breath out through the nose), casting about for you (an uneven clicking over a low
  * throat), sure of you (two sharp notes), giving you up (one long low call falling away), asleep (a slow breath in and out).
- * The numbers are PROWL_VOICES in src/core/data/prowl.ts. Heard only under `&prowl=1`.
+ * The numbers are PROWL_VOICES in src/core/data/prowl.ts. Heard only under `&night=one`.
  */
 import type { SoundName } from '../../contract/view.ts'
 import { PROWL_VOICES as V } from '../../core/data/prowl.ts'

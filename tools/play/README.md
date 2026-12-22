@@ -128,18 +128,21 @@ near, not its far call alone), stood in view, charged and struck, and how its ch
 The scripted players do not hear: they walk on into it, then shoot, run for a station or are bitten. A person who hears it
 has more ways out than they use, so their bites read high.
 
-## The prowling hunters
+## The one night's hunters
 
 ```sh
-node tools/play/prowl.ts --policy=sneak --places=compact,sprawling,exposed,built --seeds=1-10 [--prowl=0] [--json]
-node tools/play/prowl.ts --one --trace --policy=sneak --places=compact --seeds=2
+node tools/play/one-night.ts --policy=sneak --places=compact,sprawling,exposed,built --seeds=1-5 [--jobs=6] [--json]
+node tools/play/one-night.ts --one --trace --policy=sneak --places=compact --seeds=2
 ```
 
-Counts a night's meetings with the pairs of hunters and how each ended: unnoticed, looked (it noticed something and let it
-go), lost (it searched or came, and lost the player), fought, hurt. `sneak` is `src/core/scripted/sneakBot.ts`, which
-watches, waits and crosses; `runner` is the first-timer who runs. `--prowl=0` plays the same night without the switch.
-`--trace` prints each change of what a pair within 60 m knows, with how far off it was and which way it faced.
-`--prowl=1` works on `night.ts`, `batch.ts` and `quiet.ts` too. No row says what a person would do.
+Plays whole nights of `&way=map&night=one` and counts the meetings with the pairs of hunters and how each ended: unnoticed,
+looked (it noticed something and let it go), lost (it searched or came, and lost the player), fought, hurt. `sneak` is
+`src/core/scripted/sneakBot.ts`, which watches, waits and crosses; `firstTimer` walks upright and strays as one with a paper
+map does; `runner` is the first-timer who runs. `--trace` prints each change of what a pair within 60 m knows, with how far
+off it was and which way it faced. No row says what a person would do.
+
+`--night=one` works on `night.ts`, `batch.ts` and `quiet.ts` too. To see such a night, `tools/look/night-places.ts --played
+sneak --every 20` photographs what the scripted player has before it every so many seconds.
 
 ## The held map's circle and fan
 

@@ -1,21 +1,10 @@
 /**
- * Prototype 1 of docs/design/09-zones-and-screens.md (section 14 step 7): one zone's room behind the map's night
- * (src/contract/room.ts). Its one table of constants. Every number is marked with whose it is: [09] the design round's
- * (09 and the 08 it keeps), [art] the size `art/rooms` gave its piece (a0f70f61, not yet accepted), [guess] this lane's
- * where neither gives one. Each says its undo. Read only under `BreachLevel.room`.
+ * The keepers' rooms under every zone's pens on the one night (src/contract/room.ts; docs/design/09-zones-and-screens.md,
+ * docs/design/round-13/night-rules.md): one table of constants. Every number is marked with whose it is: [09] the design round's
+ * (09 and the 08 it keeps), [art] the size `art/rooms` gave its piece (a0f70f61), [guess] the builder's
+ * where neither gives one. Each says its undo. Read only under `BreachLevel.rooms`.
  */
 import { PLAYER } from './breach.ts'
-
-/** Which part of the site is the zone, and where its room goes. */
-export const ROOM_ZONE = {
-  /**
-   * [09] section 4: "A test park is four quarters, each room under its pens' middle." The site cut into this many zones
-   * across and down; the prototype's one zone is the quarter whose pens (by their middles) are most, ties to the quarter
-   * nearest the night's door. Undo: any split; 1 and 1 makes the whole site one zone.
-   */
-  across: 2,
-  down: 2,
-} as const
 
 /** The room, its tunnels and hatches, in world metres. */
 export const ROOM = {
@@ -33,7 +22,7 @@ export const ROOM = {
    * onto a low concrete block, each with a keeper's gate and a round steel hatch", 09 section 2). Undo: any under half a pen.
    */
   hatchInsetMetres: 7,
-  /** home/rooms: the block the hatch stands on stops a walk this far round its middle; the mast's foot likewise. [guess] Undo: 0. (`&room=1` has neither.) */
+  /** home/rooms: the block the hatch stands on stops a walk this far round its middle; the mast's foot likewise. [guess] Undo: 0. */
   hatchBodyMetres: 0.9,
   mastBodyMetres: 0.6,
   /** [guess] The hatch, its wheel and the lever are worked from within this many metres (the rack's, PLAYER.useRangeMetres). Undo: any. */
@@ -45,8 +34,6 @@ export const ROOM = {
    * still held this long after, or pressed again, takes you down the ladder (from below: up it). Undo: 0 (straight through).
    */
   ajarSeconds: 1,
-  /** [09] rule 8: "The sensor: a lever held 3 s." Undo: any. */
-  leverSeconds: 3,
   /** Branch home/room-art: the room's furniture (roomFurniture.ts) stands in the way of a walk. Undo: false (it is drawn and walked through). */
   furnished: true as boolean,
   /** [guess] Where you come up: this far from the hatch, into the pen. Undo: any clear of the hatch. */
@@ -86,13 +73,9 @@ export const KEEPER_GATE = {
   openSeconds: 1.2,
 } as const
 
-/** The held pen's pair (09 rule 3). */
+/** The animals of a pen on their round (09 rule 3). */
 export const HOLDER = {
-  /** [09] rule 3: "The holder walks its fence, a round of about 50 s (raptors) or 70 s (large animals)." Undo: today's stay at home. */
-  roundSeconds: { pack: 50, large: 70 },
-  /** [guess] The round runs this far inside the fence. Undo: any under half a pen. */
-  insetMetres: 4,
-  /** [guess] The second of the pair walks this far behind the first. Undo: 0 (side by side as they feed). */
+  /** [guess] The second of a pair walks this far behind the first. Undo: 0 (side by side as they feed). */
   gapMetres: 3,
 } as const
 
@@ -122,7 +105,7 @@ export const ROOM_LOOK = {
   lampColour: 0xf4f8ff,
 } as const
 
-// ---------------------------------------------------------------- every zone's room (home/rooms, 2026-12-22: `&rooms=1`, R234 to R236)
+// ---------------------------------------------------------------- every zone's room (home/rooms, 2026-12-22, R234 to R236)
 
 /**
  * R234: how a park's pens make zones (src/core/breach/zones.ts). A zone for every `pensPerZone` pens, no fewer than `least`
