@@ -116,8 +116,8 @@ export type ProwlEvent = {
   readonly at: Vec2
   /**
    * 'contact': the two keep in touch at a place of their round; 'huh': it noticed something; 'sniff'; 'letsGo': it was
-   * nothing; 'searches': it sets out to look for you; 'bark': it is sure of you and comes; 'lost': its mate and it cast
+   * nothing; 'searches': it sets out to look for you; 'casts': still looking, it goes on to the next place; 'bark': it is sure of you and comes; 'lost': its mate and it cast
    * about where they lost you; 'givesUp': the long call.
    */
-  readonly what: 'contact' | 'huh' | 'sniff' | 'letsGo' | 'searches' | 'bark' | 'lost' | 'givesUp'
+  readonly what: 'contact' | 'huh' | 'sniff' | 'letsGo' | 'searches' | 'casts' | 'bark' | 'lost' | 'givesUp'
 }

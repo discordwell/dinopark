@@ -22,7 +22,7 @@ const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => 
 
 /** R232: the voice of each thing a prowling pair does (src/game/sound/prowlVoices.ts). */
 const PROWL_SOUNDS: Readonly<Record<ProwlEvent['what'], SoundName>> = {
-  contact: 'animal.contact', huh: 'animal.huh', sniff: 'animal.sniff', letsGo: 'animal.snort', searches: 'animal.seek', lost: 'animal.seek', bark: 'animal.bark', givesUp: 'animal.longCall',
+  contact: 'animal.contact', huh: 'animal.huh', sniff: 'animal.sniff', letsGo: 'animal.snort', searches: 'animal.seek', casts: 'animal.seek', lost: 'animal.seek', bark: 'animal.bark', givesUp: 'animal.longCall',
 }
 
 /**

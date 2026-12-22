@@ -476,10 +476,10 @@ function shortened(from: Vec2, way: readonly Vec2[], metres: number): readonly V
 }
 
 /**
- * R232: where a pair looks for you round `at`, nearest first: beyond each thing near there that could hide you, where it can
+ * R232: where a pair looks for you round `at`, nearest first, the same list for both of it, who share it out: beyond each thing near there that could hide you, where it can
  * see what the thing hid from where you were lost; then farther out, first the way you were going.
  */
-export function searchSpots(level: BreachLevel, at: Vec2, from: Vec2, heading: Vec2 | undefined): readonly { readonly at: Vec2; readonly toward: Vec2 }[] {
+export function searchSpots(level: BreachLevel, at: Vec2, heading: Vec2 | undefined): readonly { readonly at: Vec2; readonly toward: Vec2 }[] {
   const S = P.search
   const set = levelColliders(level)
   const r = S.nearMetres
@@ -495,7 +495,7 @@ export function searchSpots(level: BreachLevel, at: Vec2, from: Vec2, heading: V
   }
   const out: { at: Vec2; toward: Vec2 }[] = []
   const take = (p: Vec2, toward: Vec2): void => {
-    const spot = openNear(level, p, 3, from)
+    const spot = openNear(level, p, 3, at)
     if (spot === null || distance(spot, at) > S.widerMetres[1]! + 4 || out.some((o) => distance(o.at, spot) < 4)) return
     out.push({ at: spot, toward })
   }
@@ -507,7 +507,7 @@ export function searchSpots(level: BreachLevel, at: Vec2, from: Vec2, heading: V
     // Round the side of it, where its far face comes into view.
     take(add(t.mid, add(scale(off, reach * 0.6), scale({ x: -off.z, z: off.x }, reach * 0.8))), add(t.mid, scale(off, Math.min(t.half, 6) + 0.6)))
   }
-  const ahead = heading ?? (distance(at, from) < 0.5 ? { x: 0, z: 1 } : scale(sub(at, from), 1 / distance(at, from)))
+  const ahead = heading ?? { x: 0, z: 1 }
   const turn = (v: Vec2, a: number): Vec2 => ({ x: v.x * exact.cos(a) - v.z * exact.sin(a), z: v.x * exact.sin(a) + v.z * exact.cos(a) })
   for (const [metres, angle] of [[S.widerMetres[0]!, 0.35], [S.widerMetres[0]!, -0.9], [S.widerMetres[1]!, -0.2], [S.widerMetres[1]!, 1.2]] as const) {
     const p = add(at, scale(turn(ahead, angle), metres))
@@ -523,7 +523,7 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
   if (begun || a.prowl === undefined || (a.prowl.spots === undefined && a.prowl.does !== 'listens')) {
     // The nearer goes to the place itself; the two share out what lies round it.
     const first = a.id === mind.senser
-    const round = searchSpots(level, at, a.at, mind.heading).filter((_, k) => k % 2 === (first ? 1 : 0)).slice(0, S.spotsEach)
+    const round = searchSpots(level, at, mind.heading).filter((_, k) => k % 2 === (first ? 1 : 0)).slice(0, S.spotsEach)
     const spots = first ? [{ at: openNear(level, at, 3, a.at) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) }, ...round] : round
     return go(level, { ...a, facing: turned(a.facing, yawOf(a.at, at), P.turn.quick) }, spots, tick, S.pace)
   }
@@ -543,6 +543,8 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
     const want = distance(look, a.at) < 0.3 ? a.facing : yawOf(a.at, look)
     return inMode({ ...a, facing: turned(a.facing, want + (was.does === 'sniffs' ? (into % 1.6 < 0.8 ? 0.5 : -0.5) : 0), P.turn.quick) }, was)
   }
+  // Still at it: the one that leads clicks in its throat as it goes on to the next.
+  if (a.id === mind.senser && (was.spots?.length ?? 0) > 0) say(events, mind, a, 'casts')
   return go(level, a, was.spots ?? [], tick, S.pace)
 }
 
