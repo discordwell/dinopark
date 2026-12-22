@@ -15,13 +15,14 @@ import { eventsOf, fromCheckpoint, tick, toward, walkTo, type Played } from '../
 import { atTheDoor } from '../testing/cut.ts'
 import { reachOf, unreached } from '../testing/landReach.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
+import { builtWayPark } from '../testing/wayParks.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { crossingAt, footingAt, groundOf, sampleAt, sideOf } from './ground.ts'
 import { depthOf, flatKept } from './lay.ts'
 import { along } from './place/cuts.ts'
-import { SIDES } from './place/site.ts'
+import { SIDES, siteOf } from './place/site.ts'
 
 type Landed = BreachLevel & { readonly land: LandLevel }
 /** Each test park's one night with its land everywhere: compact without the houses laid by hand on one of its zones. */
@@ -122,6 +123,38 @@ it('the river is waded: nothing of the flat night’s water stops a walk', () =>
   expect(flatKept(level, land, { id: 'water:3:4', shape: { kind: 'circle', center: { x: 0, z: 0 }, radius: 1 }, blocksMove: true, blocksSight: false })).toBe(false)
 })
 
+// Built park 21: a guards' hut stood before pen 12's keepers' gate, so no road fitted, and its court had no room for steps: nobody could get in.
+it('a keepers’ gate with a hut before it still has a way to the yard', () => {
+  const { level } = withOneNight(builtWayPark(21)!.today, null)
+  expect(unreached(level, reachOf(level))).toEqual([])
+})
+// Built park 4: a slab put in reach of a footbridge stood in the keepers' road under it and shut the road between two pens' gates.
+it('nothing put by a footbridge shuts the road under it', () => {
+  const { level } = withOneNight(builtWayPark(4)!.today, null)
+  expect(unreached(level, reachOf(level))).toEqual([])
+})
+// A big gate near its pen's hatch had no earth behind it and opened over a sheer drop, a drain or a feed chute in its place.
+it('a pen’s big gate opens on earth that goes down into it, and on nothing else', () => {
+  for (const { act } of nights) {
+    const { land } = act.level as Landed
+    const g = groundOf(land)
+    for (const p of siteOf(act.level, act.park).pens) {
+      const [before, behind] = [add(p.gate.at, scale(p.gate.out, 2.5)), add(p.gate.at, scale(p.gate.out, -1.2))]
+      if (sampleAt(g, before.x, before.z).out < 0) continue
+      expect(groundAt(act.level, behind), `pen ${p.id}`).toBeGreaterThan(-0.8)
+      for (const c of land.crossings.filter((x) => x.kind === 'pipe')) expect(Math.min(distance(c.a, p.gate.at), distance(c.b, p.gate.at)), c.id).toBeGreaterThan(3)
+    }
+    for (const r of land.runs.filter((x) => x.kind === 'chute')) for (const p of siteOf(act.level, act.park).pens) expect(distance(scale(add(r.a, r.b), 0.5), p.gate.at), r.id).toBeGreaterThan(3)
+  }
+})
+// Every stand was tried where a road's wall left it no room, so one ran fifty metres with nothing in it.
+it('a long keepers’ road has things in it to get behind', () => {
+  for (const { act } of nights) for (const w of act.level.land!.ways.filter((x) => x.id.startsWith('road:') && x.half > 2)) {
+    const metres = w.at.reduce((s, q, i) => s + (i === 0 ? 0 : distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
+    // Its two ends stay open.
+    if (metres > 24) expect(act.level.land!.stands.filter((x) => x.id.includes(`:${w.id}:`)).length, w.id).toBeGreaterThan((metres - 12) / 15)
+  }
+})
 it('ground the houses take is left level and empty', () => {
   const found = referencePark('compact')
   const with_ = withOneNight(atTheDoor(nightOf(found.park, found.seed as Seed).act)).level as Landed

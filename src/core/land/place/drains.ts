@@ -77,6 +77,7 @@ function ditchOf(site: Site, tiles: Tiles, cuts: Cuts, lie: Lie, laid: Drains, z
     const long = side === 'north' || side === 'south' ? pen.box.max.x - pen.box.min.x : pen.box.max.z - pen.box.min.z
     for (let d = 6; d <= long - 6; d += 4) {
       const wall = along(pen.box, side, d / long, out, 0)
+      if (distance(wall, pen.gate.at) < D.apart) continue
       const inner = add(wall, scale(out, -1.7))
       for (const metres of D.metres) {
         // The bore, its stone mouth, and the ditch that comes to it from one side or straight on.
@@ -121,7 +122,7 @@ function chuteOf(site: Site, cuts: Cuts, z: number, pen: SitePen): { score: numb
   let best: ReturnType<typeof chuteOf> = null
   for (let s = 8; s <= 40; s += 2) for (const dir of [1, -1]) {
     const wall = add(gate.at, scale(u, s * dir))
-    if (sideOf({ box: pen.box }, wall) !== side || !inside(pen.box, wall, 0.1) || !inside(pen.box, add(wall, scale(u, 5 * dir)), 0.1)) continue
+    if (sideOf({ box: pen.box }, wall) !== side || !inside(pen.box, wall, 0.1) || !inside(pen.box, add(wall, scale(u, 5 * dir)), 0.1) || distance(wall, pen.gate.at) < D.apart) continue
     const inner = add(wall, scale(out, -1.7))
     const ends = { a: add(wall, scale(u, -0.7)), b: add(wall, scale(u, 0.7)) }
     const score = 20 - Math.abs(s - 14) + 6 * hash(Math.round(wall.x), Math.round(wall.z) + z)
