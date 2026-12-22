@@ -68,13 +68,20 @@ What they still found hard: the kinds of animal and the legend are too small to 
 
 **Names.** `node tools/paper/labels.ts --players=16` prints 38 parks: the three built ones with and without the rooms, and 32 of two scripted players. On a, 38 of 38 have no name over a name, over a thing, off the map or nearer to a neighbour with no line to its own (1,517 words). On b it finds some on 26 of 38.
 
+**The suite** at 60b0e0859: 392 of 394 files passed. One failure was this lane's (a tool of its own could have held the real pointer) and is mended. The other is a time limit on the busy machine: `testDoor.test.ts` gives its map's night test 30 seconds, and it took 36.7 with this branch's `testDoor.ts` and 36.1 with the one it was cut from.
+
 **Tests.** `survey.test.ts`: the map says what stands in the night, stands every gate where the night has it, and is the same whatever is loose. `labels.test.ts`: the rules for names. `plainAddress.test.ts`: the plain page loads none of it.
 
 **The whole night.** The night at this address was played from the first click to its end by the film tool's hand (`tools/film/film.ts play`) and a script that walks from ring to ring: out of the guard post, the airfield, three sensors, the town's gate, `Escaped. You got out through the town's gate.` The map came up 17 times, 9 of them to the face. The script finds its way by the rules and not by the map, so this shows that the night plays through with the map in it, not that a stranger finds his way by it. One thing was found and mended: let down, the map forgot where he had looked.
 
 ## What it costs
 
-COST
+Nothing is made by hand for a park: any park the night can be cut from gets its sheet. All 38 above were printed by the same code.
+
+- **While it is down:** nothing is drawn. The sheet's own canvas is hidden.
+- **While it is up:** one more canvas the size of the window, one sheet and two hands on it. `node tools/paper/cost.ts` on a rented machine that draws in software, busy with other work: today's map up 3.2 frames a second, the printed one 3.2 at arm's length and 2.8 at the face. With the map down the same tool gave 3.0 and 4.5 for the two, so differences this small are noise. **It has not been measured on a graphics card.**
+- **Made once**, as the night loads. The pictures are drawn one at a time between frames. The last print of the whole sheet is one task of 0.4 to 0.8 seconds on that machine, and it falls while the guard post's scene plays. If a player's machine stutters there, print the sheet in strips or before the night starts.
+- **Kept:** about 70 MB of pictures on the graphics card, the window-sized canvas besides, and 50 MB of drawn canvases, worked out from their sizes. **Loaded:** 77 KB of code and 89 KB of type, on this night only.
 
 ## For whoever merges it
 
