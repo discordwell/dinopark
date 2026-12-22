@@ -6,7 +6,8 @@
 //   --set tries other numbers of data/areas.ts without touching it. A seed is a process of its own, as many at once as there are cores.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
-import * as data from '../../src/core/data/areas.ts'
+import './numbers.ts'
+import { AREAS, LETTERS, WISHES } from '../../src/core/data/areas.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import type { CommanderName } from '../../src/core/control/commanders.ts'
 import type { AreaAct } from '../../src/core/areas/acts.ts'
@@ -15,15 +16,7 @@ import { ISLE_PLAYERS, type IslePlayer } from '../../src/core/areas/players.ts'
 import { DAY_TICKS } from '../../src/core/running/clock.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
 
-const { AREAS, LETTERS, WISHES } = data
 const args = process.argv.slice(2).filter((x) => !x.startsWith('--')), flag = (n: string): string | undefined => process.argv.find((x) => x.startsWith(`--${n}`))
-for (const one of flag('set')?.slice(6).split(',') ?? []) {
-  const [path, value] = one.split('=') as [string, string], keys = path.split('.')
-  let at = data as unknown as Record<string, unknown>
-  for (const k of keys.slice(0, -1)) at = at[k] as Record<string, unknown>
-  if (!(keys.at(-1)! in at)) throw new Error(`no ${path} in data/areas.ts`)
-  at[keys.at(-1)!] = Number(value)
-}
 const [a, b] = (args[0] ?? '1-10').split('-').map(Number) as [number, number?]
 const seeds = Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i), minutes = Number(args[1] ?? 60)
 if (!seeds.length) throw new Error('seeds are given as 1-10')

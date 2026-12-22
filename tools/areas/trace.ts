@@ -1,4 +1,6 @@
-// One scripted island, day by day: node tools/areas/trace.ts [seed] [player] [minutes] [--desk=good] [--night]
+// One scripted island, day by day: node tools/areas/trace.ts [seed] [player] [minutes] [--desk=good] [--night] [--set=DEARER.areaM=20]
+import './numbers.ts'
+import { WISHES, type HeartId } from '../../src/core/data/areas.ts'
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import type { CommanderName } from '../../src/core/control/commanders.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
@@ -28,4 +30,10 @@ for (const r of g.rows) {
   if (h.length) console.log(`      ${h.map(told).join('; ')}`)
 }
 for (const a of g.isle.areas) console.log(`\n${a.id}\n${drawArea(a)}\nranges ${JSON.stringify(a.ranges)}`)
+const minute = (tick: number): string => (tick / RUN_CLOCK.ticksASecond / 60).toFixed(0)
+for (const a of g.isle.areas) {
+  const met = g.happened.flatMap((x) => (x.kind === 'wish' && x.heart === a.id ? [`${x.id} ${minute(x.tick)}`] : []))
+  console.log(`wishes, ${a.id}: ${met.join(', ')}; open: ${WISHES[a.id as HeartId][g.isle.wishes[a.id] ?? 0]?.id ?? 'none'}`)
+}
+console.log(`letters: ${g.happened.flatMap((x) => (x.kind === 'letter' ? [`${x.id} ${x.how} ${minute(x.tick)}`] : [])).join(', ')}`)
 console.log(`${Date.now() - t0} ms`)
