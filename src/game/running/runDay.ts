@@ -34,6 +34,8 @@ export interface RunDayStart {
   readonly park: string | null
   /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
   readonly escape?: string | null
+  /** `&at=move`: a scripted builder's zoo at the move's last card, saved nowhere (the test page). */
+  readonly at?: string | null
 }
 
 declare global {
@@ -67,7 +69,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
-  let works = start.save && named === null
+  let works = start.save && named === null && start.at !== 'move'
   const write = (key: string, text: string | null): void => {
     if (!works) return
     try {
@@ -140,6 +142,10 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     })
   }
 
+  if (start.at === 'move') {
+    const { playRunning } = await import('../../core/running/play.ts')
+    return toIsland(playRunning(start.seed, 'careful', { leaves: true }).run)
+  }
   const found = works ? savedLog() : null
   if (found === 'other') {
     write(KEY, null)

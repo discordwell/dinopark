@@ -11,6 +11,7 @@
 // click opens the island of areas.
 // `?day=run` plays the zoo on one running clock, the year it has to close on it, and the island after (running/runDay.ts,
 // docs/design/round-12/running-days.md); `&park=<name>` a test park on that clock, to its cut. Loaded only then.
+// `&at=move` opens it on its last card, a scripted builder's zoo behind it.
 // Its small escapes are answered on the control screen (control/controlScreen.ts); `&escape=` first, hunter, runner, pair,
 // rain, large or two gives that kind one after another.
 // `?areas=1` opens the island of areas at the landing (areas/areasGame.ts, listed at public/test/), loaded only then.
@@ -176,7 +177,7 @@ try {
   } else if (runningDay) {
     // The zoo on one running clock (R245, docs/design/round-12/running-days.md), from the test page only: loaded here and nowhere else.
     const { playRunDay } = await import('./running/runDay.ts')
-    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape') })
+    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape'), at: params.get('at') })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))
