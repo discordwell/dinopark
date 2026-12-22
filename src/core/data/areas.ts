@@ -45,7 +45,7 @@ export const AREAS: readonly AreaSpec[] = [
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
   { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 26, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
   { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: null, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
-  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 36, roads: ['landing', 'lake'], land: 'plain' },
+  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 32, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
   { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
@@ -171,7 +171,7 @@ export const RESORT = {
   /** A resort whose front looks on something within this many cells: water, a range with animals, or a pen seen. */
   viewCells: 3,
   /** What a room pays a guest a month, and more for each different thing it looks on, up to `viewsMost`. */
-  roomM: 0.125,
+  roomM: 0.15,
   viewM: 0.018,
   viewsMost: 3,
 } as const

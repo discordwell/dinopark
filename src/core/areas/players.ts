@@ -157,6 +157,9 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
   if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
+    // The next area as soon as the money buys it and the last is under way, before more of the same.
+    const coming = AREAS.find((s) => s.priceM !== null && !areaOf(isle, s.id)), last = isle.areas.at(-1)!
+    if (coming && isle.crates.length < 4 && isle.cashM >= coming.priceM! + 3 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)) return { do: 'buy', area: coming.id }
     for (const a of isle.areas) {
       const w = wishNow(isle, a.id)
       if (w && !w.done) {
