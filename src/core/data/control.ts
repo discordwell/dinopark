@@ -106,7 +106,9 @@ export const HUNTER = {
   bolder: 0.82,
   /** It has had enough after this many, or this many seconds. */
   sated: 10,
-  tires: 150,
+  tires: 120,
+  /** With nobody about it goes home after this many. */
+  bores: 45,
 } as const
 
 export const PAIR = {
@@ -137,7 +139,7 @@ export const GRAZER = {
   followM: 9,
   /** What a dart leaves of its pace. */
   drugged: 0.62,
-  tires: 150,
+  tires: 135,
 } as const
 
 export const RUNNER = {
@@ -161,7 +163,7 @@ export const TYRANT = {
   throws: [1, 2],
   past: 26,
   sated: 9,
-  tires: 160,
+  tires: 130,
 } as const
 
 /** Quiet and close to its own open gate, an animal goes in: metres, and seconds of quiet. */

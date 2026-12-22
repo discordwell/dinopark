@@ -30,6 +30,8 @@ export interface Hand {
   readonly at: Spot | null
   readonly beast: number | null
   readonly dragging: boolean
+  /** The unit whose card, or whose figure, the pointer is over. */
+  readonly over: number | null
 }
 
 interface Flash {
@@ -50,7 +52,7 @@ export interface Picture {
   beastAt(e: Escape, b: Beast, k: number): { x: number; y: number }
 }
 
-export function createPicture(lens: () => Lens, base: () => { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[] }, figures: Figures, size: () => { w: number; h: number; u: number }): Picture {
+export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => Lens, base: () => { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[] }, figures: Figures, size: () => { w: number; h: number; u: number }): Picture {
   let flashes: Flash[] = []
   const was = new Map<string, Spot>()
   const lerp = (key: string, at: Spot, k: number): Spot => { const a = was.get(key); return a && far(a, at) < 12 ? { x: a.x + (at.x - a.x) * k, y: a.y + (at.y - a.y) * k } : at }
@@ -147,7 +149,7 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
 
       // ---- where people are sent.
       for (const u of e.units) {
-        if (!u.aim || u.mode === 'post' || u.mode === 'load' || u.mode === 'lead' || !armed(u)) continue
+        if (!u.aim || ['post', 'load', 'lead', 'back', 'fill'].includes(u.mode) || !armed(u)) continue
         const from = unitSpot(e, u, k)
         const to = 'spot' in u.aim ? u.aim.spot : e.beasts[u.aim.beast]!.shown
         if (far(from, to) < 6 || u.mode === 'stand') continue
@@ -282,7 +284,12 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
       for (const u of e.units) {
         const at = unitSpot(e, u, k)
         const chosen = hand.unit === u.id
-        if (chosen) { ring(c, v, at, 9); c.strokeStyle = LOOK.crew; c.lineWidth = 2.4 * ui; c.stroke() }
+        if (chosen || hand.over === u.id) { ring(c, v, at, chosen ? 10 : 10 + 2 * Math.sin(now * 9)); c.strokeStyle = LOOK.crew; c.lineWidth = 3 * ui; c.stroke() }
+        const numeral = numbers.get(u.id)
+        if (numeral) {
+          const p = onScreen(v, onFoot(u) ? at : u.mode === 'post' ? u.post : at)
+          tags.push(() => tag(c, numeral, { x: p.x + 21 * ui, y: p.y - 21 * ui }, ui))
+        }
         if (u.kind === 'helicopter') {
           if (u.grounded || u.mode === 'post' || u.mode === 'fill' || u.mode === 'lift') { put(u.post, 'helicopter', 'post', `u${u.id}`, { x: 0, y: 1 }, u.grounded ? 'home' : 'crew'); continue }
           const p = onScreen(v, at)
@@ -319,6 +326,7 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
         if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, lerp(`b${u.beast}`, e.beasts[u.beast]!.at, k)]); c.strokeStyle = rgba(LOOK.crew, 0.7); c.lineWidth = 1.4 * ui; c.stroke() }
         if (u.mode === 'load') { c.beginPath(); c.ellipse(p.x, p.y, 12 * v.k, 6 * v.k, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, 1 - (u.until - e.tick) / ticks(u.kind === 'team' ? TEAM.ropes : KEEPERS.loads))); c.strokeStyle = LOOK.asleep; c.lineWidth = 3 * ui; c.stroke() }
       }
+      const last = tags.splice(0)
       items.sort((a, b) => a.depth - b.depth)
       const near = (x0: number, y0: number, x1: number, y1: number, depth: number): readonly Standing[] => standingIn(map.standing, v, x0, y0, x1, y1, depth)
       for (const it of items) {
@@ -330,6 +338,8 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
         }
         it.after?.()
       }
+
+      for (const t of last) t()
 
       // ---- shots, and who fell.
       for (const f of flashes) {
@@ -393,12 +403,24 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
   }
 }
 const parked = new Map<number, Spot>()
+const tags: (() => void)[] = []
 let lastNow = 0
 
 function cross(c: Ctx, p: { x: number; y: number }, r: number, a: number): void {
   c.fillStyle = rgba(LOOK.out, a)
   c.fillRect(p.x - r * 0.22, p.y - r * 2.6, r * 0.44, r * 1.3)
   c.fillRect(p.x - r * 0.65, p.y - r * 2.17, r * 1.3, r * 0.44)
+}
+
+/** A unit's numeral, as on its card. */
+function tag(c: Ctx, text: string, p: { x: number; y: number }, ui: number): void {
+  c.font = `700 ${11.5 * ui}px ${LOOK.font}`
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillStyle = LOOK.crew
+  c.fillRect(p.x - 7 * ui, p.y - 7.5 * ui, 14 * ui, 15 * ui)
+  c.fillStyle = '#140c00'
+  c.fillText(text, p.x, p.y + 0.5)
 }
 
 function plate(c: Ctx, text: string, p: { x: number; y: number }, ui: number, colour: string, alpha: number): void {

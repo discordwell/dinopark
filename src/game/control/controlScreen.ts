@@ -107,7 +107,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   mapEl.className = 'ctl-map'
   const glass = document.createElement('div')
   glass.className = 'ctl-glass'
-  const bar: Bar = createBar(e, figures)
+  // Two stations' teams are told apart by a numeral, from the left of the screen.
+  const numbers = new Map<number, string>()
+  const teams = e.units.filter((x) => x.kind === 'team').sort((p, q) => p.post.x - p.post.y - (q.post.x - q.post.y))
+  if (teams.length > 1) teams.forEach((x, i) => numbers.set(x.id, String(i + 1)))
+  const bar: Bar = createBar(e, figures, numbers)
   root.append(mapEl, bar.root, glass)
 
   // ---- the frame of ground: what is out, the people, the units' posts and the ways in, as near as shows them all.
@@ -160,7 +164,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.restore()
   }
   fit()
-  const picture: Picture = createPicture(() => lens, () => map, figures, () => ({ w: width, h: height, u }))
+  const picture: Picture = createPicture(numbers, () => lens, () => map, figures, () => ({ w: width, h: height, u }))
   picture.before(e)
 
   // ---- the hand: take a unit by its card or by itself on the map, let go where it is to go; or a click and a click.
@@ -169,7 +173,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   let pressed: { readonly x: number; readonly y: number } | null = null
   let point: { x: number; y: number } | null = null
   let overBar = false
-  const usable = (id: number): boolean => { const x = e.units[id]!; return !x.grounded && armed(x) }
+  let over: number | null = null
+  const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && !x.grounded && armed(x) }
   const beastNear = (p: { x: number; y: number }): number | null => {
     const b = e.beasts.filter((x) => x.fate === null).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, q.at.y - 10 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
     return b && b.d < GRAB * u * 1.15 ? b.id : null
@@ -219,7 +224,10 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   const onMove = (ev: PointerEvent): void => {
     point = { x: ev.clientX, y: ev.clientY }
-    overBar = inBar(document.elementFromPoint(ev.clientX, ev.clientY))
+    const at = document.elementFromPoint(ev.clientX, ev.clientY)
+    overBar = inBar(at)
+    const card = at?.closest<HTMLElement>('.ctl-card')
+    over = card ? Number(card.dataset.unit) : beat === 'fight' && !overBar ? unitNear(point) : null
   }
   const onUp = (ev: PointerEvent): void => {
     if (held === null) return
@@ -234,8 +242,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   const onKey = (ev: KeyboardEvent): void => {
     if (beat !== 'fight' || ev.repeat || ev.metaKey || ev.ctrlKey) return
-    const n = Number(ev.key)
-    if (n >= 1 && n <= e.units.length && usable(n - 1)) chosen = chosen === n - 1 ? null : n - 1
+    // The cards' own keys, from the left.
+    const id = Number(bar.root.querySelectorAll<HTMLElement>('.ctl-card')[Number(ev.key) - 1]?.dataset.unit ?? NaN)
+    if (usable(id)) chosen = chosen === id ? null : id
     else if (ev.key === 'Escape') chosen = held = null
   }
   bar.arms.addEventListener('click', () => give({ kind: 'arms', arms: e.arms === 'stun' ? 'lethal' : 'stun' }))
@@ -262,8 +271,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const hand = (): Hand => {
     const id = held ?? chosen
     const moved = held === null || !pressed || !point || Math.hypot(point.x - pressed.x, point.y - pressed.y) >= 8 * u
-    if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null }
-    return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null }
+    if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null, over }
+    return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null, over }
   }
   /** On a park's first escape, until a unit has been sent: the keepers' card to the animal (his, 2026-12-19: tutorials only as they are needed; no words). */
   const teaches = park.breakouts.length === 0 || c.kind === 'first'

@@ -305,10 +305,8 @@ function hunter(e: Escape, b: Beast): void {
       // A pack's one that shows itself lets them come nearer before it goes.
       if (near.length && !(b.mood === 'show' && near[0]!.d > 34 && near[0]!.kind === 'men')) return hide(e, b, near)
     }
-    if (e.tick > ticks(HUNTER.tires) || b.had >= HUNTER.sated) {
-      if (b.mood !== 'lurk' && b.mood !== 'shy') { hide(e, b, [{ at: b.at }]); return }
-      if (b.mood === 'lurk') { b.fate = 'home'; return }
-    }
+    // Fed, or tired of it, or with nobody left to hear, it walks home.
+    if (b.mood !== 'chase' && (e.tick > ticks(HUNTER.tires) || b.had >= HUNTER.sated || (e.tick > ticks(HUNTER.bores) && !b.heard && hum(e, b) === null))) { setMood(e, b, 'in'); return }
   }
   switch (b.mood) {
     case 'listen':
@@ -481,7 +479,7 @@ function tyrant(e: Escape, b: Beast): void {
   const think = e.tick >= b.thinkAt
   if (think) {
     b.thinkAt = e.tick + ticks(SENSES.thinks)
-    if (e.tick > ticks(TYRANT.tires) || b.had >= TYRANT.sated) { setMood(e, b, 'hurt'); b.rounds = 0; return }
+    if (e.tick > ticks(TYRANT.tires) || b.had >= TYRANT.sated) { setMood(e, b, 'in'); return }
     const t = threatsTo(e, b).filter((x) => (x.kind === 'men' && x.d < TYRANT.menM) || (x.kind === 'truck' && x.d < TYRANT.truckM))[0]
     if (t && (b.knows.get(-1 - t.unit.id)?.tick ?? -1e9) < e.tick - ticks(5)) {
       if (t.kind === 'men' || t.d < 26) {

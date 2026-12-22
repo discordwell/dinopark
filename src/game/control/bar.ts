@@ -5,7 +5,7 @@
 import { ARMS_WORD, CREW_WORD, EVACUATE } from '../../core/view/controlWords.ts'
 import { HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
-import { armed, loose, type Beast, type Escape, type Fate } from '../../core/control/state.ts'
+import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 
@@ -26,6 +26,9 @@ export const CSS = `
 .ctl-card i s.d{background:none;box-shadow:inset 0 0 0 1.5px ${LOOK.out}}
 .ctl-card i u{display:block;width:calc(74px*var(--u));height:calc(5px*var(--u));background:#3a2a08}
 .ctl-card i u em{display:block;height:100%;background:${LOOK.crew}}
+.ctl-card q{quotes:none;display:inline-block;min-width:calc(17px*var(--u));padding:calc(2px*var(--u)) 0;margin-left:calc(2px*var(--u));text-align:center;letter-spacing:0;color:#140c00;background:${LOOK.crew}}
+.ctl-card.on q{color:${LOOK.crew};background:#140c00}
+.ctl-card.off q{background:${LOOK.dim}}
 .ctl-card:hover{border-color:${LOOK.crew}}
 .ctl-card.on{background:${LOOK.crew};color:#140c00;border-color:${LOOK.crew};cursor:grabbing}
 .ctl-card.on i s{background:#140c00}
@@ -78,6 +81,8 @@ export const ICON = {
   dart: svg('<path d="M2 8h9M24 8h-13" /><rect x="22" y="5" width="16" height="6" fill="currentColor"/><path d="M38 8h8M46 4v8l6-4z" fill="currentColor"/>', '0 0 54 16'),
   round: svg('<path d="M10 4h22c8 0 12 2 14 4-2 2-6 4-14 4H10z" fill="currentColor"/><path d="M5 4v8" stroke-width="3"/>', '0 0 54 16'),
 } as const
+/** The cards from the left. */
+const ORDER: readonly Unit['kind'][] = ['keepers', 'team', 'helicopter']
 const FATE_ICON: Readonly<Record<Fate, string>> = { home: ICON.home, carried: ICON.home, shot: ICON.home, dead: ICON.dead, gone: ICON.gone }
 
 /** A figure drawn into a small canvas of its own, its ground a little above the bottom. */
@@ -115,19 +120,22 @@ export interface Bar {
   bill(r: EscapeResult, share: number): void
 }
 
-export function createBar(e: Escape, figures: Figures): Bar {
+/** `numbers`: a numeral for a unit that has one like it, the same on its card and beside it on the map. */
+export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>): Bar {
   const root = document.createElement('div')
   const make = (cls: string, html = '', tag = 'div'): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
   const bar = make('ctl-bar')
-  const cards = e.units.map((u) => {
+  const placed = [...e.units].sort((p, q) => ORDER.indexOf(p.kind) - ORDER.indexOf(q.kind) || (numbers.get(p.id) ?? '').localeCompare(numbers.get(q.id) ?? ''))
+  const cards: HTMLElement[] = []
+  for (const u of placed) {
     const card = make('ctl-card')
     const name: FigureName = u.kind === 'team' ? 'truck' : u.kind
-    const words = make('', `<b>${CREW_WORD[u.kind]}</b><i></i>`)
+    const words = make('', `<b>${CREW_WORD[u.kind]}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`)
     card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 100 : 72, SIDE), words)
     card.dataset.unit = String(u.id)
     bar.append(card)
-    return card
-  })
+    cards[u.id] = card
+  }
   bar.append(make('ctl-gap'))
   const arms = make('ctl-arms', `<span class="stun">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
   arms.setAttribute('role', 'switch')

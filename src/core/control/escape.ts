@@ -138,7 +138,8 @@ function look(e: Escape): void {
   }
 }
 function seenNow(e: Escape, b: Beast): boolean {
-  if (b.mood === 'follow' || b.mood === 'maul') return true
+  // A dart that has gone home is a light on the map: the keepers know where to go.
+  if (b.mood === 'follow' || b.mood === 'maul' || b.mood === 'asleep' || b.mood === 'slowed' || b.downAt >= 0) return true
   const hidden = underTrees(e.ground, b.at)
   const by = (at: Spot, metres: number): boolean => sees(e, at, b.at, hidden ? Math.min(metres, 15) : metres)
   for (const u of e.units) {
