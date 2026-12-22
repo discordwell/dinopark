@@ -34,9 +34,13 @@ export interface CliffHand {
   gorge(m: Cut): void
   /** What stands round the opening, on the ground. */
   rim(m: Cut): void
+  /** Where they land and hang in the gorge: true places, y below 0. `facing` is the way its beak points (0 is +Z); a hanging one's back is to the rock behind it. */
+  readonly perches: readonly Perch[]
   /** The net's inks and its strands (its shape is worked out from the masts: net.ts). */
   readonly net: NetInk
 }
+
+export interface Perch { readonly x: number; readonly y: number; readonly z: number; readonly facing: number; readonly hang: boolean }
 
 export interface NetInk {
   readonly rope: string

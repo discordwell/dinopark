@@ -20,6 +20,7 @@ import { withWay } from '../../core/breach/mapNight.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { HEARTS, type HeartId } from '../../core/data/areas.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
+import { chooseHand } from '../../assets/looks/brochure/areas/cliffs/index.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
 declare global {
@@ -52,6 +53,7 @@ export interface AreasPage {
 
 export async function startAreas(stage: Stage, params: URLSearchParams, page: AreasPage): Promise<void> {
   registerAssets(heartAssets)
+  chooseHand(params.get('hand'))
   const seed = Number(params.get('seed') ?? 1)
   // `&months=N` opens on the island a scripted player has built in N months, and `&cut=stables` on the night of an area
   // as it stands: looks at what comes later, saved nowhere. Nothing on the island's screen leads to the night.

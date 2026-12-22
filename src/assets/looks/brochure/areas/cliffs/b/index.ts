@@ -3,7 +3,7 @@
 import { Group } from 'three'
 import { Cut, blue, cream, glass, gold, green, ink, instance, lime, loft, paper, PI, random, red, sea, tau, type Press, type V } from '../../../ink.ts'
 import { flat } from '../../../terrain.ts'
-import { CLIFF, type CliffHand, type NetInk } from '../seam.ts'
+import { CLIFF, type CliffHand, type NetInk, type Perch } from '../seam.ts'
 
 const stone = { top: '#eef0dc', lit: '#a9b8c2', mid: '#8396a6', dark: '#5f7689', deep: '#3d566c', floor: '#2b4459' }
 const plank = '#c98a4f', timber = '#8f5a33'
@@ -261,4 +261,9 @@ function rim(m: Cut) {
 
 const net: NetInk = { rope: '#fff8e2', edge: '#ffb928', gap: 9, strand: 0.5, veil: 0.62, sides: 0.34, shade: '#0c3f52', dark: 0.27 }
 
-export const hand: CliffHand = { flyer, crag, mast, lookout, opening, gorge, rim, net }
+const perches: readonly Perch[] = [
+  { x: -66, y: -7.8, z: -22, facing: 0.6, hang: false }, { x: 52, y: -7.8, z: -24, facing: -0.4, hang: false }, { x: -30, y: -16.8, z: -21, facing: 0.3, hang: false },
+  { x: -36, y: -10, z: -25, facing: 0, hang: true }, { x: 70, y: -10, z: -20, facing: 0.2, hang: true }, { x: 44, y: -19, z: -20, facing: -0.2, hang: true }, { x: -84, y: -12, z: -10, facing: 1.2, hang: true },
+]
+
+export const hand: CliffHand = { flyer, crag, mast, lookout, opening, gorge, rim, perches, net }

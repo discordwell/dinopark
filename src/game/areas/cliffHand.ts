@@ -1,0 +1,77 @@
+/**
+ * What the hand shows at the cliffs before a click (R275): a mast, with the net as it would hang from it and all it would
+ * take in; a lookout, with what of the net it sees. The question of the place is told by these and by nothing else:
+ * every line is what the net gives (room, a new thing to watch) or what it takes (an animal gone dark, a view lost).
+ */
+import type { Object3D } from 'three'
+import { tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
+import { coveredBy, ropeTo, takesMast, type SkyReading } from '../../core/areas/net.ts'
+import type { AreaReading } from '../../core/areas/reading.ts'
+import { LENT_M } from '../../core/areas/site.ts'
+import type { Area, Isle } from '../../core/areas/state.ts'
+import { NET } from '../../core/data/areas.ts'
+import { N, xOf, yOf } from '../../core/frontback/park.ts'
+import { money } from '../builder/panels.ts'
+import { REFUSED, SHOW_SAYS } from './areasWords.ts'
+import { netInHand } from './cliffs.ts'
+import type { Wash } from './groundMarks.ts'
+
+export interface MastHand {
+  readonly act?: AreaAct | null
+  readonly tried?: Tried | null
+  readonly lines: readonly string[]
+  readonly bad?: boolean
+  readonly washes: readonly Wash[]
+  readonly three?: { readonly root: Object3D; dispose(): void } | null
+}
+
+const good = (s: string): string => `<span class="good">${s}</span>`, bad = (s: string): string => `<span class="bad">${s}</span>`
+const guests = (n: number): string => `<span class="n ${n > 0 ? 'good' : 'bad'}">${n > 0 ? '+' : ''}${n} ${Math.abs(n) === 1 ? 'guest wants' : 'guests want'} to come</span>`
+
+/** The rock nearest the pointer that a mast could stand on: within two squares and a half, or none. */
+function rockUnder(area: Area, hover: number, rocks: readonly number[]): number | null {
+  let best: number | null = null, far = 2.6
+  for (const c of rocks) { const d = Math.hypot(xOf(c) - xOf(hover), yOf(c) - yOf(hover)); if (d < far) { far = d; best = c } }
+  return best ?? (area.site.terrain[hover] === 'ridge' ? hover : null)
+}
+
+export function mastInHand(isle: Isle, area: Area, hover: number | null, washes: readonly Wash[]): MastHand {
+  const sky = area.sky!, now = coveredBy(sky.masts)
+  const all = Array.from({ length: N }, (_, c) => c).filter((c) => takesMast(area, c)), near = all.filter((c) => ropeTo(sky.masts, c) <= NET.reach)
+  const marks: Wash[] = [...washes, { cells: now, colour: '#1fb6e0', opacity: 0.2, size: 1 }, { cells: near, colour: '#ffd23f', opacity: 0.85 }, { cells: all.filter((c) => !near.includes(c)), colour: '#fff7c9', opacity: 0.35 }]
+  const at = hover === null ? null : rockUnder(area, hover, all)
+  if (at === null) return { washes: marks, lines: hover === null ? [] : [near.length ? 'Masts stand on rock' : bad('No rock left in reach')] }
+  const act: AreaAct = { do: 'mast', area: area.id, cell: at }
+  const asked = tryAct(isle, act), short = !asked.ok && asked.refusal.code === 'cash', t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
+  if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(REFUSED(t.refusal, area.site))], bad: true }
+  const was = t.before.areas.find((a) => a.area.id === area.id)!, is = t.after.areas.find((a) => a.area.id === area.id)!
+  const had = new Set(now), more = is.sky!.cells.filter((c) => !had.has(c))
+  marks.push({ cells: more, colour: '#1fb6e0', opacity: 0.5, size: 1 })
+  const lines = [short ? bad(REFUSED((asked as Extract<Tried, { ok: false }>).refusal)) : `<span class="n">${money(t.priceM)}</span>`]
+  const room = is.sky!.room - was.sky!.room
+  lines.push(`<span class="n">${more.length} more squares under the net${room > 0 ? `, ${good(`room for ${room} more to fly`)}` : ''}</span>`)
+  // What it gives them to do that they could not do before, whether or not a lookout sees it yet.
+  const water = (s: SkyReading): boolean => s.cells.some((c) => area.site.terrain[c] === 'water')
+  if (water(is.sky!) && !water(was.sky!)) lines.push(good(`Water under it: they will ${SHOW_SAYS.dive}`))
+  if (is.sky!.flight >= NET.glide && was.sky!.flight < NET.glide) lines.push(good(`Long enough to ${SHOW_SAYS.glide}`))
+  for (const p of is.sky!.pens) if (!was.sky!.pens.some((q) => q.id === p.id)) lines.push(bad(`${area.site.pens.find((q) => q.id === p.id)!.name} goes dark: safe, and half seen`))
+  const lost = is.sky!.lookouts.filter((l) => l.under).length - was.sky!.lookouts.filter((l) => l.under).length
+  if (lost > 0) lines.push(bad(lost === 1 ? 'A lookout goes under it' : `${lost} lookouts go under it`))
+  if (sky.lookouts.length && is.sky!.seen < was.sky!.seen - 0.02) lines.push(`<span class="dim">The lookouts would see ${Math.round(is.sky!.seen * 100)}% of it</span>`)
+  const w = Math.round(t.wanted)
+  if (w !== 0) lines.push(guests(w))
+  return { act, tried: t, washes: marks, lines, bad: short, three: netInHand(sky.masts, at) }
+}
+
+/** What the lookout with this id would see of the net: read in the area as it would be. */
+export function lookoutLines(a: AreaReading, id: number): string[] {
+  const s = a.sky!, l = s.lookouts.find((q) => q.lookout.id === id)
+  if (!l) return []
+  if (!l.sees.length) return [bad('It sees none of the net this way round')]
+  const twice = l.sees.length - l.fresh
+  return [
+    `<span class="n">Sees ${l.sees.length} of ${s.cells.length} squares of net</span>`,
+    ...(twice > 0 ? [`<span class="dim">${twice === l.sees.length ? 'All of them' : twice} seen from another lookout already</span>`] : []),
+    ...(s.shows.length && l.fresh ? [`They ${s.shows.map((x) => SHOW_SAYS[x]).join(', ')}`] : []),
+  ]
+}

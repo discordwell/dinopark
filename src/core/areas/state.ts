@@ -6,7 +6,7 @@
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import type { AreaId, HeartId, LetterId, WishId } from '../data/areas.ts'
+import { AREAS, type AreaId, type AreaSpec, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { FbPark, Turn } from '../frontback/park.ts'
 
@@ -33,6 +33,13 @@ export interface Range {
   readonly hunted: boolean
 }
 
+/** A pteranodon under the cliffs' net (R275): somebody, with a name and a coat, as a pen's animal is (R258). */
+export interface Flyer { readonly id: number; readonly name: string; readonly coat?: string }
+/** A deck guests watch the net from. Its ground is in the site (`site.grounds`, same id), its stairs behind it on the path. */
+export interface Lookout { readonly id: number; readonly corner: number; readonly turn: Turn }
+/** The cliffs' net: the squares its masts stand on, who flies in it, and where guests watch from. */
+export interface Sky { readonly masts: readonly number[]; readonly flyers: readonly Flyer[]; readonly lookouts: readonly Lookout[] }
+
 export interface Area {
   readonly id: HeartId
   readonly site: FbPark
@@ -40,6 +47,8 @@ export interface Area {
   readonly ranges: readonly Range[]
   /** The riding loop's cells in order, from the stables' out gate to its home gate; null: none drawn. */
   readonly ride: readonly number[] | null
+  /** The cliffs' net; null: no such heart. */
+  readonly sky: Sky | null
   /** The month it was bought in (0: from the landing). */
   readonly since: number
 }
@@ -87,6 +96,9 @@ export type Happened =
   | { readonly kind: 'out'; readonly area: HeartId; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly steps: number; readonly billM: number }
   | { readonly kind: 'letter'; readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
+
+/** The cheapest piece of the island that is for sale and not ours. */
+export const forSaleNext = (isle: Isle): AreaSpec | undefined => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
 
 export const areaOf = (isle: Isle, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })
