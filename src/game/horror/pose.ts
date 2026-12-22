@@ -171,7 +171,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const H = held.hold
   // The mouth: shut, then a finger's width with the growl; it comes open over the spring's first half.
   let gape = H.gape
-  if (name === 'spring') gape = 0.62 * smooth((0.5 - e.clipTime) / 0.22)
+  if (name === 'spring') gape = 0.54 * smooth((0.5 - e.clipTime) / 0.22)
   if (name === 'coil') gape = 0.08 + 0.16 * smooth((0.16 - e.clipTime) / 0.14)
   if (name === 'feed') gape = 0.05 + 0.16 * Math.max(0, Math.sin(now * 5.1 + held.seed * 9)) ** 3
 
