@@ -1,0 +1,180 @@
+/**
+ * One area drawn whole, in its site's own metres (the ground's colour field is read by the site's metres, so the area
+ * in view stands at the world's origin and the island lies round it). The layers and their order are the builder's
+ * (builder/topDownScene.ts): the still scenery with one projected shadow, what moves with another, the part in hand on
+ * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
+ */
+import { Group, type Mesh, type Object3D } from 'three'
+import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, type Coat } from '../../assets/looks/brochure/index.ts'
+import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
+import type { AssetInstance } from '../../contract/assets.ts'
+import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
+import { HEART, areaSpec } from '../../core/data/areas.ts'
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import type { AreaReading } from '../../core/areas/reading.ts'
+import { doorOf } from '../../core/frontback/park.ts'
+import { fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
+import { fbExhibits } from '../builder/fbScene.ts'
+import { createCrowd } from '../builder/crowd.ts'
+import { createFlutter } from '../builder/flutter.ts'
+import { roam } from '../builder/roam.ts'
+import { splitStill } from '../builder/still.ts'
+import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
+import { createEntityLayer } from '../render/entities.ts'
+import { INSTANCED } from '../render/instanced.ts'
+import { areaEntities, areaPieces, type PlacedPiece } from './areaEntities.ts'
+import { areaDay } from './dayOf.ts'
+import { createHerds, guestWalks } from './herds.ts'
+
+const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
+const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
+
+/** What is held over the area before a click: laid on its own layer, so the still scenery is not laid again. */
+export interface Held {
+  readonly entities: readonly EntityView[]
+  readonly pieces: readonly PlacedPiece[]
+}
+
+export interface AreaStage {
+  readonly root: Group
+  /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean }): void
+  /** Binds the ground's colours: before any draw of this area (the stock is shared). */
+  bind(): void
+  /** Where a pen's animal stands now. */
+  animalAt(pen: number): { x: number; z: number } | null
+  /** The gate boards as the last frame seated them. */
+  boards(): readonly Object3D[]
+  dispose(): void
+}
+
+export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
+  const root = new Group()
+  const stillRoot = new Group(), flowerRoot = new Group(), movingRoot = new Group(), heldRoot = new Group(), pieceRoot = new Group()
+  stillRoot.add(pieceRoot)
+  root.add(stillRoot, flowerRoot, movingRoot, heldRoot)
+  const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
+  const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
+  let coats: ReadonlyMap<string, Coat> = new Map()
+  const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(e.key) ?? null) })
+  const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set() })
+  const stock = lookStock('builder')
+  const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, 120)
+  const flutter = createFlutter(movingRoot)
+  const herds = createHerds(movingRoot)
+  const walks = guestWalks()
+  const dayOf = areaDay(areaSpec(heart).land)
+  const glow = commandGlow()
+  root.add(glow)
+
+  const placeAll = (parent: Group): ((pieces: readonly PlacedPiece[], ghost?: boolean) => boolean) => {
+    const live = new Map<string, { made: string; asset: AssetInstance }>()
+    return (pieces) => {
+      let changed = false
+      const seen = new Set<string>()
+      for (const p of pieces) {
+        seen.add(p.key)
+        const made = `${p.name}${JSON.stringify(p.variant)}`
+        let at = live.get(p.key)
+        if (at && at.made !== made) { at.asset.root.removeFromParent(); at.asset.dispose(); at = undefined }
+        if (!at) { at = { made, asset: areaPiece(p.name, p.variant) }; live.set(p.key, at); parent.add(at.asset.root); changed = true }
+        const o = at.asset.root
+        if (o.position.x !== p.x || o.position.z !== p.z || o.rotation.y !== p.turn) { o.position.set(p.x, 0.03, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale); changed = true }
+      }
+      for (const [k, v] of live) if (!seen.has(k)) { v.asset.root.removeFromParent(); v.asset.dispose(); live.delete(k); changed = true }
+      return changed
+    }
+  }
+  const pieces = placeAll(pieceRoot), heldPieces = placeAll(heldRoot)
+
+  type Pass = ReturnType<typeof shadowPass>
+  const pass: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
+  const swap = (old: Pass | null, of: Group): Pass => {
+    old?.mesh.removeFromParent()
+    old?.dispose()
+    const p = shadowPass([of])
+    root.add(p.mesh)
+    return p
+  }
+  let ways: { key: string; batch: ReturnType<typeof batchWays> } | null = null
+  let time = 0
+  let entityFor: { site: unknown; ride: unknown; ranges: unknown; skip: number; entities: readonly EntityView[]; plans: readonly PenPlan[] } | null = null
+  let seated: readonly Object3D[] = []
+  let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
+  let reading: AreaReading | null = null
+
+  return {
+    root,
+    bind() { if (field) stock.setGround(field) },
+    draw(a, seconds, half, high, { full, skip, held, occupied }) {
+      time += seconds
+      reading = a
+      const { site, ride } = a.area
+      const fences = site.grounds
+      if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
+        entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(site) }
+        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat as Coat] as const] : [])))
+      }
+      const { plans } = entityFor
+      const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
+      const byKey = new Map(plans.map((p) => [p.animal, p]))
+      const posed = entityFor.entities.map((e) => {
+        const pen = byKey.get(e.key)
+        if (!pen) return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
+        const pose = roam(pen, time)
+        const d = penDisplay(pen.species, pen, pose, half)
+        return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
+      })
+      const { still, moving } = splitStill(posed)
+      const day = dayOf(still, fbExhibits(site), fbMeadow(site), posed)
+      field = day.field
+      stock.setGround(day.field)
+      const pieceSet = areaPieces(a.area, full)
+      const waysKey = far ? day.key : ''
+      const standing = `${day.key}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
+      if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
+      layer.sync(day.park)
+      flowers.sync(day.flowers)
+      pieces(pieceSet)
+      movers.sync(moving)
+      heldLayer.sync(held?.entities ?? [])
+      heldPieces(held?.pieces ?? [])
+      const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
+      const herdsChanged = herds.draw(a, seconds, grow)
+      const flagsChanged = flutter.draw(day.flags, time)
+      const hall = site.buildings.find((b) => b.kind === 'visitorCenter')!
+      const people: readonly GuestView[] = half > 330 ? [] : walks(a, doorOf(hall), time)
+      const crowdChanged = guests.draw(people, time, guestScale(half))
+      if (standing !== pass.stillKey) {
+        pass.stillKey = standing
+        pass.still = swap(pass.still, stillRoot)
+      }
+      if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
+      if (movingKey !== pass.movingKey || crowdChanged || flagsChanged || herdsChanged) {
+        pass.movingKey = movingKey
+        pass.moving = swap(pass.moving, movingRoot)
+      } else pass.moving?.update()
+      seated = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
+      spaceSigns(seated as Object3D[], half, high)
+      const seat = occupied && HEART[heart].control ? occupiedGlow(site) : null
+      glow.visible = seat !== null
+      if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
+    },
+    animalAt(pen) {
+      const p = reading && entityFor?.plans.find((q) => (q.pen as number) === pen)
+      return p ? roam(p, time) : null
+    },
+    boards: () => seated,
+    dispose() {
+      pieces([]); heldPieces([])
+      ways?.batch.dispose()
+      for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
+      layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
+      guests.dispose(); flutter.dispose(); herds.dispose()
+      ;(glow as Mesh).geometry.dispose()
+      root.removeFromParent()
+    },
+  }
+}

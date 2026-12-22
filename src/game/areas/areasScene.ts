@@ -1,0 +1,309 @@
+/**
+ * The whole island in one world, from the sea to a guest's hat (R251): one camera that glides between the view of all
+ * nine areas and the ground of one. The area in view is drawn whole (areaStage.ts) at the world's origin; each other
+ * area of ours, or for sale, is a picture of itself taken by the same camera's angle and laid where it stands, taken
+ * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
+ */
+import {
+  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
+  type Light, type OrthographicCamera,
+} from 'three'
+import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
+import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
+import { islandGround, islandGrowth, rounded, shoreOf, siteEdge, type IslandPlan, type Line } from '../../assets/looks/brochure/areas/land.ts'
+import { AREAS, HEARTS, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
+import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { H, W } from '../../core/frontback/park.ts'
+import type { AreaReading } from '../../core/areas/reading.ts'
+import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { createAreaStage, type AreaStage, type Held } from './areaStage.ts'
+
+export const SITE_M = { w: W * M, d: H * M }
+/** Metres of picture kept round a site for what stands up off its far edge. */
+const PICTURE_ROOM = 0.09
+const PICTURE_WIDTH = 1536
+
+/** The roads as they run on the island, round the areas and up to each one's halt. */
+export const ROADS: readonly Line[] = ([
+  [[120, 560], [120, 505], [800, 505], [1000, 555], [1675, 555], [1675, 800], [1746, 800]],
+  [[800, 505], [800, 832], [876, 832]],
+  [[800, 832], [800, 1120], [348, 1120], [348, 1186]],
+  [[800, 1120], [905, 1190], [1675, 1190], [1675, 800]],
+  [[1400, 1190], [1400, 1258]],
+  [[600, 505], [600, 444]],
+  [[1450, 555], [1450, 484]],
+  [[1675, 555], [1760, 490], [2290, 490], [2290, 424]],
+  [[1675, 1100], [2520, 1100], [2520, 880], [2690, 880]],
+  [[2240, 1100], [2240, 1166]],
+] as Line[]).map((l) => rounded(l))
+
+export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: AREAS.map((a) => ({ id: a.id, x: a.x, z: a.z, land: a.land, drawn: drawn.has(a.id) })), town: TOWN, roads: ROADS })
+
+export interface IslandView { readonly x: number; readonly z: number; readonly half: number }
+
+export interface AreasScene {
+  /** Stands the camera: a ground point of the island at the window's middle, and half the view's height in metres. */
+  look(v: IslandView): void
+  frame(s: {
+    readonly seconds: number
+    readonly areas: readonly AreaReading[]
+    /** Areas for sale with their hearts standing: read as a new owner would find them. */
+    readonly forSale: readonly AreaReading[]
+    readonly active: HeartId
+    readonly full: boolean
+    readonly skip: number
+    readonly held: Held | null
+    /** Guests on the island now: the planes and the jeeps on the roads follow them. */
+    readonly guests: number
+    readonly day: number
+  }): void
+  /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
+  whole(aspect: number): IslandView
+  over(id: AreaId, aspect: number, left?: number): IslandView
+  /** Island metres to the page, and back. */
+  toScreen(x: number, z: number, y?: number): { x: number; y: number }
+  groundAt(px: number, py: number): { x: number; z: number } | null
+  /** The active area's stage: where its animals stand. */
+  stageOf(id: HeartId): AreaStage | undefined
+  /** An object drawn in the active area's own metres (the hand's lines and tickets, washes on the ground). */
+  readonly over3d: Group
+  /** Draw calls and triangles of the last frame, and what the pictures hold, for the account. */
+  cost(): { readonly calls: number; readonly triangles: number; readonly pictures: number; readonly pictureMB: number }
+  dispose(): void
+}
+
+const pictureShader = (map: WebGLRenderTarget): ShaderMaterial => new ShaderMaterial({
+  uniforms: { map: { value: map.texture } },
+  vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  // The look's shaders write their inks as the screen shows them, and the picture is laid as it was written.
+  fragmentShader: 'uniform sampler2D map; varying vec2 v; void main() { vec4 c = texture2D(map, v); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb, 1.0); }',
+  depthTest: false, depthWrite: false, side: DoubleSide,
+})
+
+export function createAreasScene(stage: Stage): AreasScene {
+  const { renderer, scene } = stage
+  const root = new Group(), island = new Group(), over3d = new Group()
+  root.add(island, over3d)
+  scene.add(root)
+  const lights = scene.children.filter((c): c is Light => (c as Light).isLight === true && c.visible)
+  for (const l of lights) l.visible = false
+  const sky = new HemisphereLight('#ffffff', '#c4d6e3', Math.PI)
+  root.add(sky)
+  const fog = scene.fog, background = scene.background, shadowMap = renderer.shadowMap.enabled
+  scene.fog = null
+  scene.background = new Color('#20b9cc')
+  renderer.shadowMap.enabled = false
+  const stock = lookStock('builder')
+  stock.setLights({ sun: [...PLAN_LOOK.kitSun] })
+
+  const camera: OrthographicCamera = createIsoCamera()
+  camera.near = 1
+  camera.far = 24000
+  stage.useCamera(camera)
+  // The rig's own angle, pulled back past the sea's rim.
+  const probe = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: 2, z: 2 } }, 1)
+  const back = new Vector3().subVectors(probe.position, new Vector3(1, 0, 1)).setLength(9000)
+
+  let view: IslandView = { x: 1200, z: 850, half: 1000 }
+  let base = { x: 0, z: 0 }
+  const place = (): void => {
+    const aspect = innerWidth / innerHeight
+    camera.left = -view.half * aspect; camera.right = view.half * aspect; camera.top = view.half; camera.bottom = -view.half
+    camera.position.set(view.x - base.x + back.x, back.y, view.z - base.z + back.z)
+    camera.up.set(0, 1, 0)
+    camera.lookAt(view.x - base.x, 0, view.z - base.z)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+  }
+
+  // ---------------------------------------------------------------- the island, once for what is ours and for sale
+  let made: { key: string; dispose(): void } | null = null
+  const layIsland = (drawn: ReadonlySet<AreaId>): void => {
+    const key = [...drawn].sort().join()
+    if (made?.key === key) return
+    made?.dispose()
+    const plan = planOf(drawn)
+    const ground = islandGround(plan), growth = islandGrowth(plan)
+    const shade = shadowPass([growth.root])
+    island.add(ground.root, growth.root, shade.mesh)
+    const edges = AREAS.filter((a) => drawn.has(a.id)).map((a) => { const e = siteEdge(false); e.root.position.set(a.x, 0, a.z); island.add(e.root); return e })
+    made = { key, dispose() { for (const o of [ground, growth, ...edges]) { o.root.removeFromParent(); o.dispose() } shade.mesh.removeFromParent(); shade.dispose() } }
+  }
+
+  // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
+  const stages = new Map<HeartId, AreaStage>()
+  const pictures = new Map<HeartId, { of: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
+  const studio = new Scene()
+  const stageFor = (id: HeartId): AreaStage => {
+    let s = stages.get(id)
+    if (!s) { s = createAreaStage(id); s.root.visible = false; root.add(s.root); stages.set(id, s) }
+    return s
+  }
+  /** The area as it stands, by the camera's own angle, on a clear ground. */
+  const photograph = (a: AreaReading, full: boolean): void => {
+    const id = a.area.id, s = stageFor(id), spec = areaSpec(id)
+    const lens = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE_M.w, z: SITE_M.d } }, 1.72, PICTURE_ROOM)
+    const wide = lens.right - lens.left, high = lens.top - lens.bottom
+    s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false })
+    let p = pictures.get(id)
+    if (!p) {
+      const target = new WebGLRenderTarget(PICTURE_WIDTH, Math.round(PICTURE_WIDTH / 1.72), { depthBuffer: true, stencilBuffer: true, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
+      const mesh = new Mesh(new PlaneGeometry(wide, high), pictureShader(target))
+      mesh.quaternion.copy(lens.quaternion)
+      mesh.position.set(spec.x + SITE_M.w / 2, 0, spec.z + SITE_M.d / 2)
+      // Over the island's ground and its woods; of two pictures, the nearer over the farther.
+      mesh.renderOrder = 6 + (spec.x + spec.z) / 10000
+      island.add(mesh)
+      p = { of: null, full, mesh, target }
+      pictures.set(id, p)
+    }
+    const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
+    s.root.visible = true
+    studio.add(s.root)
+    renderer.setRenderTarget(p.target)
+    renderer.setClearColor(0x000000, 0)
+    renderer.clear()
+    renderer.render(studio, lens)
+    renderer.setRenderTarget(was.target)
+    renderer.setClearColor(was.colour, was.alpha)
+    root.add(s.root)
+    s.root.visible = was.visible
+    p.of = a.area
+    p.full = full
+  }
+
+  // ---------------------------------------------------------------- what moves over the island: the plane, the jeeps
+  const plane = areaPiece('plane')
+  island.add(plane.root)
+  const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
+  let clock = 0
+  const shore = shoreOf(planOf(new Set()))
+  const strip = { x: areaSpec('landing').x + 24, z0: areaSpec('landing').z + 2 * M, z1: areaSpec('landing').z + 16 * M }
+  const along = (line: Line, d: number): { x: number; z: number; turn: number } => {
+    let left = d
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1]!, [bx, bz] = line[i]!, l = Math.hypot(bx - ax, bz - az)
+      if (left <= l || i === line.length - 1) { const k = Math.min(1, left / l); return { x: ax + (bx - ax) * k, z: az + (bz - az) * k, turn: Math.atan2(bx - ax, bz - az) } }
+      left -= l
+    }
+    return { x: 0, z: 0, turn: 0 }
+  }
+  const lengthOf = (line: Line): number => line.reduce((n, p, i) => (i ? n + Math.hypot(p[0] - line[i - 1]![0], p[1] - line[i - 1]![1]) : 0), 0)
+  const trips: Partial<Record<HeartId, { line: Line; length: number }>> = {}
+  {
+    const [trunk, toStables, toSafari] = ROADS as [Line, Line, Line]
+    const from = trunk.slice(0, trunk.findIndex(([x]) => x >= 790) + 1)
+    trips.stables = { line: [...from, ...toStables], length: 0 }
+    trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
+    for (const t of Object.values(trips)) t.length = lengthOf(t.line)
+  }
+  /** The plane's day: in over the sea, down the strip, a wait, and off again. */
+  const fly = (seconds: number, guests: number): void => {
+    clock += seconds
+    const lap = 34, t = clock % lap
+    const mid = (strip.z0 + strip.z1) / 2
+    let z: number, y: number, turn = 0
+    if (t < 9) { const k = t / 9; z = strip.z0 - 1500 * (1 - k); y = 260 * (1 - k) ** 1.4 }
+    else if (t < 13) { const k = (t - 9) / 4; z = strip.z0 + (mid - strip.z0) * (1 - (1 - k) ** 2); y = 0 }
+    else if (t < 24) { z = mid; y = 0 }
+    else if (t < 28) { const k = (t - 24) / 4; z = mid + (strip.z1 - mid) * k * k; y = 0 }
+    else { const k = (t - 28) / 6; z = strip.z1 + 1300 * k * (0.4 + 0.6 * k); y = 300 * k ** 1.5 }
+    turn = 0
+    plane.root.visible = guests > 0 || clock < lap
+    plane.root.position.set(strip.x, y + 0.2, z)
+    plane.root.rotation.set(y > 0 ? (t < 9 ? 0.06 : -0.16) : 0, turn, 0, 'YXZ')
+    plane.root.scale.setScalar(Math.max(1, Math.min(2.4, view.half / 320)))
+  }
+  const drive = (areas: readonly AreaReading[]): void => {
+    const goes = areas.filter((a) => a.area.id !== 'landing' && a.guests > 1).map((a) => ({ id: a.area.id, n: a.guests }))
+    const total = goes.reduce((n, g) => n + g.n, 0)
+    const want = Math.min(jeeps.length, Math.ceil(total / 9))
+    jeeps.forEach((j, i) => {
+      j.root.visible = i < want
+      if (i >= want) return
+      let pick = ((i + 0.5) / want) * total, to = goes[0]!
+      for (const g of goes) { if (pick <= g.n) { to = g; break } pick -= g.n }
+      const trip = trips[to.id]!
+      const lap = (2 * trip.length) / 38 + 16, t = (clock + (i * lap) / want * 1.13) % lap, d = t * 38
+      const out = d < trip.length, home = d >= trip.length + 8 * 38
+      const p = along(trip.line, out ? d : home ? Math.max(0, 2 * trip.length + 8 * 38 - d) : trip.length)
+      const turn = out || !home ? p.turn : p.turn + Math.PI
+      j.root.position.set(p.x - Math.cos(turn) * 3.6, 0.1, p.z + Math.sin(turn) * 3.6)
+      j.root.rotation.y = turn
+      j.root.scale.setScalar(Math.max(0.45, Math.min(2.2, view.half / 300)))
+    })
+  }
+
+  let last = { calls: 0, triangles: 0 }
+  return {
+    look(v) { view = v; place() },
+    over3d,
+    frame({ seconds, areas, forSale, active, full, skip, held, guests }) {
+      const shown = [...areas, ...forSale]
+      layIsland(new Set<AreaId>(shown.map((a) => a.area.id)))
+      stock.setLights({ time: clock })
+      const spec = areaSpec(active)
+      base = { x: spec.x, z: spec.z }
+      // One picture a frame at most: a new one is taken when an area has changed since the last, and the area now in view was left behind.
+      for (const a of shown) {
+        if (a.area.id === active) continue
+        const p = pictures.get(a.area.id)
+        if (p && p.of === a.area && p.full === full) continue
+        photograph(a, full)
+        break
+      }
+      for (const [id, p] of pictures) p.mesh.visible = id !== active && shown.some((a) => a.area.id === id)
+      for (const [id, s] of stages) s.root.visible = id === active
+      island.position.set(-base.x, 0, -base.z)
+      const now = shown.find((a) => a.area.id === active)!
+      const st = stageFor(active)
+      st.root.visible = true
+      fly(seconds, guests)
+      drive(areas)
+      st.draw(now, seconds, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing') })
+      place()
+      stage.render()
+      last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
+    },
+    whole(aspect) {
+      const r = shore.reach, n = r.length
+      let right = 0, up = 0, left = 0, down = 0
+      for (let i = 0; i < n; i++) {
+        const t = (2 * Math.PI * i) / n, x = r[i]! * Math.sin(t), z = r[i]! * Math.cos(t)
+        const sx = (x - z) * Math.SQRT1_2, sy = -(x + z) * Math.SQRT1_2 * 0.5
+        right = Math.max(right, sx); left = Math.min(left, sx); up = Math.max(up, sy); down = Math.min(down, sy)
+      }
+      const half = Math.max(((right - left) / 2 / aspect) * 1.03, ((up - down) / 2) * 1.22)
+      const mx = (right + left) / 2, my = (up + down) / 2 + half * 0.05
+      // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
+      return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
+    },
+    over(id, aspect, left = 0) {
+      const a = areaSpec(id)
+      const half = isoPictureCamera({ min: { x: 0, z: 0 }, max: { x: SITE_M.w, z: SITE_M.d } }, aspect * (1 - left), 0.1).top
+      // The palette's room at the window's left: the area stands in the middle of what is left.
+      const shift = left * half * aspect
+      return { x: a.x + SITE_M.w / 2 - shift * Math.SQRT1_2, z: a.z + SITE_M.d / 2 + shift * Math.SQRT1_2, half }
+    },
+    toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
+    groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
+    stageOf: (id) => stages.get(id),
+    cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4 * 9) / 1048576, 0) }),
+    dispose() {
+      for (const s of stages.values()) s.dispose()
+      for (const p of pictures.values()) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); (p.mesh.material as ShaderMaterial).dispose(); p.target.dispose() }
+      made?.dispose()
+      plane.dispose()
+      for (const j of jeeps) j.dispose()
+      for (const l of lights) l.visible = true
+      scene.fog = fog
+      scene.background = background
+      renderer.shadowMap.enabled = shadowMap
+      stage.useCamera(null)
+      root.removeFromParent()
+    },
+  }
+}
+export { HEARTS, PLAN_COLOUR }
