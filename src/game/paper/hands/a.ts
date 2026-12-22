@@ -47,6 +47,11 @@ const PLACE: Readonly<Record<PaperPlace['kind'], string>> = { townGate: 'Town ga
 
 type Point = readonly [number, number]
 
+/** A pen that lies against the park's wall has its fence printed this far inside the wall, so that side is seen to be fenced. */
+const BY_THE_WALL = 4.6
+const insideTheWall = ([x, y]: Point): Point => [clampTo(x, SHAPE_A.map.x, SHAPE_A.map.w), clampTo(y, SHAPE_A.map.y, SHAPE_A.map.h)]
+const clampTo = (v: number, from: number, span: number): number => Math.min(from + span - BY_THE_WALL, Math.max(from + BY_THE_WALL, v))
+
 /** The navy round a great place's name. */
 const PLATE = 3
 
@@ -81,7 +86,7 @@ export const handA: PaperHand = {
     drawTrees(c)
 
     for (const p of paper.pens) {
-      fence(ctx, p.outline.map(at), p.fence)
+      fence(ctx, p.outline.map(at).map(insideTheWall), p.fence)
       for (const g of p.gates) {
         // An open ground's gate is drawn on its own side of a fence it shares with a pen, so it is read as the ground's.
         const [gx, gy] = at(g.at)
@@ -219,7 +224,7 @@ function cellBox({ at, k, paper }: SheetContext, corner: { readonly x: number; r
 
 /** A pen's floor: sand for the animals that graze, clay for the ones that hunt. */
 function penGround(c: SheetContext, p: PaperPen): void {
-  outline(c.ctx, p.outline.map(c.at))
+  outline(c.ctx, p.outline.map(c.at).map(insideTheWall))
   c.ctx.fillStyle = hunts(p.species) ? INK.hunter : INK.grazer
   c.ctx.fill()
 }
@@ -285,7 +290,10 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
   const edge = p.fence === 'moat' ? MOAT + 3 : 4.2
   // The fence's own line, along every side of a cell that is the pen's edge.
   const line = cells.flatMap((q) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).flatMap(([dx, dy]) => (cells.some((o) => Math.abs(o.x - q.x - dx * q.w) < 1 && Math.abs(o.y - q.y - dy * q.h) < 1) ? [] : [dx !== 0 ? { x: dx > 0 ? q.x + q.w - edge : q.x, y: q.y, w: edge, h: q.h } : { x: q.x, y: dy > 0 ? q.y + q.h - edge : q.y, w: q.w, h: edge }])))
-  const keepOff = [...line, ...near.map((n) => grown(n, 1.4))]
+  const { map } = SHAPE_A
+  const wall = BY_THE_WALL + edge
+  const walls: Box[] = [{ x: map.x, y: map.y, w: map.w, h: wall }, { x: map.x, y: map.y + map.h - wall, w: map.w, h: wall }, { x: map.x, y: map.y, w: wall, h: map.h }, { x: map.x + map.w - wall, y: map.y, w: wall, h: map.h }]
+  const keepOff = [...line, ...walls, ...near.map((n) => grown(n, 1.4))]
   const rooms = roomsIn(cells, keepOff, { w: 24, h: 14 })
 
   /** The words as set at `size` on `lines`, their box's size and each line's place in it. */
