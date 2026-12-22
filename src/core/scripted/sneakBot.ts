@@ -36,8 +36,12 @@ export const SNEAK = {
   decides: 5,
   /** Waiting has gone on too long: it begins to go round. */
   patienceSeconds: 14,
+  /** Longer than this about one place, and it takes its chance: down, and straight on. */
+  daresSeconds: 45,
   /** Once it has made a noise it gets this far from there, walking while nothing is this near. */
   leavesMetres: 26,
+  /** It has got somewhere once it is this far from where it waited. */
+  gotOnMetres: 7,
   walksOffMetres: 27,
   /** Hunted, it fights what is nearer than this and tries to be lost by what is farther. */
   fightsMetres: 11,
@@ -47,11 +51,12 @@ export interface SneakMind {
   readonly bot: BotMind
   readonly input: FirstPersonInput
   readonly at: number
-  /** The tick it last made ground toward where it wants to go. */
+  /** Where it last had got to, and when: it waits for as long as it is still about there, however it shuffles. */
+  readonly stoodAt: Vec2 | null
   readonly stoodSince: number
   readonly heading: number | null
 }
-export const FRESH_SNEAK: SneakMind = { bot: FRESH_MIND, input: IDLE_INPUT, at: -1, stoodSince: 0, heading: null }
+export const FRESH_SNEAK: SneakMind = { bot: FRESH_MIND, input: IDLE_INPUT, at: -1, stoodAt: null, stoodSince: 0, heading: null }
 
 const wrap = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 const ahead = (p: Vec2, yaw: number, metres: number): Vec2 => ({ x: p.x - exact.sin(yaw) * metres, z: p.z - exact.cos(yaw) * metres })
@@ -133,11 +138,12 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   const { breach: b, level } = act
   const base = nextBreachStep(act, skill, 'escape', 'firstTimer', mind.bot)
   const tick = b.tick as number
-  const plain = (input: FirstPersonInput): { input: FirstPersonInput; mind: SneakMind } => ({ input, mind: { bot: base.mind, input, at: tick, stoodSince: tick, heading: null } })
+  const stood = mind.stoodAt !== null && distance(mind.stoodAt, b.player.at) < SNEAK.gotOnMetres ? { stoodAt: mind.stoodAt, stoodSince: mind.stoodSince } : { stoodAt: b.player.at, stoodSince: tick }
+  const plain = (input: FirstPersonInput): { input: FirstPersonInput; mind: SneakMind } => ({ input, mind: { bot: base.mind, input, at: tick, ...stood, heading: null } })
   if (b.prowl === undefined || b.opening !== null || b.player.inside !== null || b.player.underground !== null) return plain(base.input)
   if (hunted(b)) {
     const away = breaks(act, mind)
-    return away === null ? plain(base.input) : { input: away.input, mind: { bot: base.mind, input: away.input, at: tick, stoodSince: tick, heading: away.heading } }
+    return away === null ? plain(base.input) : { input: away.input, mind: { bot: base.mind, input: away.input, at: tick, ...stood, heading: away.heading } }
   }
   // Between two decisions it does as it was doing, its look held.
   if (mind.at >= 0 && tick - mind.at < TICK_HZ / SNEAK.decides && mind.heading !== null) {
@@ -160,7 +166,8 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   const nav = levelNav(level)
   // What eats or sleeps there will still be there: waiting for it is no use after a look.
   const stays = near.length > 0 && near.every((a) => act.level.prowl!.rounds.some((r) => r.pack === a.pack && r.habit !== 'rounds'))
-  const waited = (tick - mind.stoodSince) / TICK_HZ + (stays ? SNEAK.patienceSeconds - 2 : 0)
+  const waited = (tick - stood.stoodSince) / TICK_HZ + (stays ? SNEAK.patienceSeconds - 2 : 0)
+  if (walks && hot === undefined && (tick - stood.stoodSince) / TICK_HZ > SNEAK.daresSeconds) return plain({ ...base.input, crouch: true, sprint: false })
   let best = { score: (walks ? 0.55 : 0) + (hot === undefined ? 0 : 1.1) + here * 3 + Math.max(0, waited - SNEAK.patienceSeconds) * 0.05, heading: null as number | null }
   if (walks || here > 0.6 || hot !== undefined) {
     for (let k = 0; k < 16; k++) {
@@ -175,9 +182,8 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
       if (score < best.score - 1e-9) best = { score, heading: yaw }
     }
   }
-  const going = best.heading !== null && walks && exact.cos(best.heading - want) > 0.3
   const face = best.heading ?? b.player.yaw
   // Leaving with nothing near enough to see it, it walks.
   const input: FirstPersonInput = { ...IDLE_INPUT, crouch: !(hot !== undefined && d > SNEAK.walksOffMetres), moveZ: best.heading === null ? 0 : 1, yawDelta: wrap(face - b.player.yaw) }
-  return { input, mind: { bot: base.mind, input, at: tick, stoodSince: going ? tick : mind.stoodSince, heading: face } }
+  return { input, mind: { bot: base.mind, input, at: tick, ...stood, heading: face } }
 }
