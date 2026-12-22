@@ -166,7 +166,7 @@ const corridor: Plan = {
     box(0.2, 13, 4.4, 13.5, 3, 'panel', { from: 1.25 }),
     dress('staffSign', 2.3, -0.15, PI, 2.45), dress('staffSign', 2.3, 64.15, 0, 2.45), dress('pipes', 0.3, 32, PI / 2, 2.8), dress('cables', 2.6, 13, 0.3, 2.9), dress('drip', 2, 36), dress('shards', 0.9, 16), dress('shards', 3.7, 44.8), dress('paper', 2, 27), dress('leaves', 1.4, 62),
   ],
-  lamps: [tube(2.3, 5, 2.85, false), redLamp(0.5, 32, 2.7), tube(2.3, 48, 2.85), tube(2.3, 26, 2.85, false)],
+  lamps: [tube(2.3, 5, 2.85, false), redLamp(1.2, -0.35, 2.6), redLamp(1.2, 64.35, 2.6), redLamp(0.5, 32, 2.7), tube(2.3, 48, 2.85), tube(2.3, 26, 2.85, false)],
 }
 
 /** The great house: the bones in their hall, galleries round it, an upper room on its east side and a ledge from it over the hall. */
