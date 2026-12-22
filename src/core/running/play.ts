@@ -28,9 +28,13 @@ export interface Pace {
   readonly letter: number
   /** Seconds between looks at whether the money is there yet, when there was nothing to do. */
   readonly look: number
+  /** The clock's speed he plays at, as a multiple of the first (RUN_CLOCK.speeds); the first when left out. */
+  readonly speed?: number
 }
 /** Strangers on the day by the button took 10 to 30 seconds over a click (docs/play); on a clock a person is quicker. [guess] */
 export const PERSON: Pace = { click: [9, 24], letter: 8, look: 4 }
+/** Two fresh players of 2026-12-22 (play-run-2, play-run-3): they paused to build and ran the rest at the fastest speed, a whole zoo in 5 to 7 minutes of running clock. */
+export const HURRIED: Pace = { click: [0, 1], letter: 0, look: 0.5, speed: 6 }
 
 /** The scripted builders of the zoo by the button, and one who never feeds, turns or moves anything and buys what he fancies. */
 export type Builder = PlayerName | 'careless'
@@ -53,7 +57,7 @@ const LEAVING: Readonly<Record<Builder, Leaving>> = {
 export interface Played {
   readonly run: Run
   readonly entries: readonly Entry[]
-  /** Seconds at the first speed at which each click was made. */
+  /** Seconds of play at which each click was made. */
   readonly clicks: readonly { readonly at: number; readonly action: Action }[]
   /** Each escape: the second it came at, and what it came to. */
   readonly escapes: readonly { readonly at: number; readonly result: EscapeResult }[]
@@ -91,7 +95,8 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   let quietFrom = run.tick
   const memo = newMemo()
   const rng = createRng(seed).fork(`pace:${player}`)
-  const S = RUN_CLOCK.ticksASecond
+  /** Ticks of the clock in a second of his. */
+  const S = RUN_CLOCK.ticksASecond * (pace.speed ?? 1)
   const decide = (park: FbPark): Action | null => {
     if (player === 'careless') return careless(park, rng)
     // In the closing year no party asks: whatever still brings more guests, and DinoTopia's animal when he wants it.
