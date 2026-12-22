@@ -99,6 +99,8 @@ export interface RoundStop {
 export interface WorldRound {
   readonly pack: PackId
   readonly round: readonly RoundStop[]
+  /** The stop it is found at as the night begins. */
+  readonly begins: number
   readonly after?: readonly RoundStop[]
 }
 

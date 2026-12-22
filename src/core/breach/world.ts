@@ -154,13 +154,13 @@ const middle = (c: Collider): Vec2 => {
 /** Whom each round is walked by: of its species, the pair nearest its `near` that no other round and no held pen has. */
 function roundsOf(level: BreachLevel): WorldRound[] {
   const taken = new Set((level.room?.hatches ?? []).flatMap((h) => (h.holder === undefined ? [] : [h.holder.pack as number])))
-  return ENCLOSURE.rounds.flatMap(({ species, near, round, after }) => {
+  return ENCLOSURE.rounds.flatMap(({ species, near, round, begins, after }) => {
     const pack = level.packs
       .filter((p) => p.species === species && !taken.has(p.id))
       .sort((a, b) => distance(cellCentreWorld(a.cell, level.cellWorldMetres), near) - distance(cellCentreWorld(b.cell, level.cellWorldMetres), near) || a.id - b.id)[0]
     if (pack === undefined) return []
     taken.add(pack.id)
-    return [{ pack: pack.id, round, ...(after === undefined ? {} : { after }) }]
+    return [{ pack: pack.id, round, begins, ...(after === undefined ? {} : { after }) }]
   })
 }
 
@@ -181,7 +181,7 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
   const packs = act.level.packs.map((p): LevelPack => {
     const round = world.rounds.find((r) => r.pack === p.id)
     if (round !== undefined) {
-      const at = round.round[0]!.at
+      const at = round.round[round.begins]!.at
       return { ...p, cell: cellOfWorld(at, m)!, at, behaviour: 'feeding' }
     }
     const held = act.level.room!.hatches.some((h) => h.holder?.pack === p.id)
@@ -218,10 +218,11 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
       const round = world.rounds.find((r) => r.pack === a.pack)
       const i = indexInPack(level, a)
       if (round === undefined) return { ...a, at: add(cellCentreWorld(pack.cell, m), { x: i * 2 - 1, z: 0 }) }
-      // Begun on its way to its second stop, the second of it behind the first.
-      const [from, to] = [round.round[0]!.at, round.round[1]!.at]
+      // Begun on its way to its next stop, the second of it behind the first.
+      const leg = (round.begins + 1) % round.round.length
+      const [from, to] = [round.round[round.begins]!.at, round.round[leg]!.at]
       const back = scale(sub(from, to), (i * 1.5) / distance(from, to))
-      return { ...a, at: add(from, back), prowl: { leg: 1, wait: 0 } }
+      return { ...a, at: add(from, back), prowl: { leg, wait: 0 } }
     }),
   })
   return { ...act, level, breach: { ...place(b), save: { ...b.save, snapshot: place(b.save.snapshot) } } }

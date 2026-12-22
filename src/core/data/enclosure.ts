@@ -596,7 +596,7 @@ export interface WorldPlan {
   /** The held pair's round inside its pen, and its seconds. */
   readonly heldRound: { readonly ring: readonly Vec2[]; readonly seconds: number }
   /** The rounds, by whose they are: the pair nearest `near` of that kind walks it. */
-  readonly rounds: readonly { readonly species: string; readonly near: Vec2; readonly round: readonly RoundStop[]; readonly after?: readonly RoundStop[] }[]
+  readonly rounds: readonly { readonly species: string; readonly near: Vec2; readonly round: readonly RoundStop[]; readonly begins: number; readonly after?: readonly RoundStop[] }[]
 }
 
 const box = (x0: number, z0: number, x1: number, z1: number): Bounds => ({ min: at(x0, z0), max: at(x1, z1) })
@@ -628,6 +628,7 @@ export const ENCLOSURE: WorldPlan = {
         { at: at(145, 212), stop: 3, face: W },
         { at: at(146, 191) },
       ],
+      begins: 2,
     },
     // Pen 18's dilophosaurus: out by the glass, they walk zoo control's yard.
     {
@@ -642,6 +643,7 @@ export const ENCLOSURE: WorldPlan = {
         { at: at(146, 373) },
         { at: at(156, 357), stop: 3, face: E },
       ],
+      begins: 0,
     },
     // The raptors of the promenade; the town's gate opens loud, and they go to it.
     {
@@ -661,6 +663,7 @@ export const ENCLOSURE: WorldPlan = {
         { at: at(184.6, 309) },
         { at: at(190, 302) },
       ],
+      begins: 5,
       after: [
         { at: at(182, 382), stop: 3, face: N },
         { at: at(184, 401) },

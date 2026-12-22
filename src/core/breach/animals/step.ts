@@ -550,6 +550,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const a: Actor = standoff === 0 && given.standoff === undefined ? given : { ...given, standoff }
   if (standoff < 0) {
     const pack = t.level.packs.find((p) => p.id === a.pack)
+    // home/world-enclosure: one that gave you up takes up its round.
+    const round = roundWalked(t.level, a.pack, t.input.roundDone === true)
+    if (round !== null) return { ...prowling(t, a, round), mode: 'feeding', timer: 0 }
     return pack ? { ...walkTo(t, a, feedingNow(t.level, pack, a, t.input.tick), speedOf(a.kind)), mode: 'feeding', timer: 0 } : { ...a, mode: 'feeding', timer: 0 }
   }
   const noise = t.scatter.get(a.id)

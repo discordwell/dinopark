@@ -76,7 +76,12 @@ export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r))
   const half = ROOM.tunnelWidthMetres / 2 - r
-  return room.hatches.some((h) => toSegment(p, h.mouth, h.at) <= half)
+  // home/world-enclosure, 2026-12-22: the tunnel's floor runs on into the room by your own breadth. Ended at the wall's line, it and the
+  // room (drawn in by that breadth) did not meet at the mouth's two corners, and a walk cutting one stood there held.
+  return room.hatches.some((h) => {
+    const run = distance(h.at, h.mouth)
+    return toSegment(p, run === 0 ? h.mouth : add(h.mouth, scale(sub(h.mouth, h.at), (2 * r) / run)), h.at) <= half
+  })
 }
 
 /** The floor the lever's panel stands on: against its wall, ROOM.panel across and out from it. */
