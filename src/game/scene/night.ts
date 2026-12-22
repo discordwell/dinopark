@@ -49,6 +49,8 @@ export interface NightFrame {
   readonly interior?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
+  /** home/world-enclosure: the light of the low cloud on what stands under it (WORLD_LIGHT), where walls stand close and most of them face no lamp. Absent: the night's own. */
+  readonly sky?: { readonly ambient: number; readonly lambert: number }
 }
 
 /** Look round eighteen (MUZZLE_FLASH): the eye's light and the fog's near edge with the flash at `k`, 0 the night's own. */
@@ -165,7 +167,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0, sky } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -178,7 +180,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      shop.setLights({ ...P.lighting, ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
+      shop.setLights({ ...P.lighting, ...(sky === undefined || interior ? {} : sky), ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
     },
     dispose() {
       for (const m of clones) m.dispose()

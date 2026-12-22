@@ -30,6 +30,9 @@ export const WORLD_WALK = {
   crouchSeconds: 0.22,
 } as const
 
+/** What the low cloud gives a wall that faces no lamp (the night's own: 0.012 and 0.024): enough to tell boards from rock at 10 m. */
+export const WORLD_LIGHT = { ambient: 0.03, lambert: 0.075 } as const
+
 /** How a pair prowls (step.ts `prowling`). [guess] */
 export const PROWL = {
   /** Metres a second along its round; the second of it this far behind, and as fast as `catchUp` when it has fallen back. */
@@ -40,6 +43,8 @@ export const PROWL = {
   arrivedMetres: 0.6,
   /** Come back from a hunt farther than this from its next stop, it takes up its round at the stop nearest it. */
   farMetres: 26,
+  /** Its call at a stop is heard this far. */
+  calledMetres: 48,
 } as const
 
 interface RunSpec {
@@ -141,7 +146,7 @@ function prop(kind: PropKind, x: number, z: number, facing = N, variant = 0): vo
 /** A lamp on a post, or on a wall over a door, and the pool it throws. */
 function lamp(x: number, z: number, facing = N, on: 'yardLamp' | 'wallLamp' = 'yardLamp'): void {
   prop(on, x, z, facing)
-  lamps.push({ at: at(x, z), radius: on === 'yardLamp' ? 6 : 4.5 })
+  lamps.push({ at: at(x, z), radius: on === 'yardLamp' ? 7 : 4.5 })
 }
 function floor(kind: WorldGround['kind'], x0: number, z0: number, x1: number, z1: number): void {
   ground.push({ kind, area: { min: at(x0, z0), max: at(x1, z1) } })
@@ -221,7 +226,7 @@ prop('counter', 201.6, 157, 1.3)
 prop('sign', 203, 166.4, N, 4)
 prop('log', 183.4, 147.2, 1.4)
 line('hedge', [[179, 149.4], [179, 157]], 1)
-lamp(186.4, 166.6, N)
+lamp(172.4, 166.2, N)
 prop('bench', 208, 165.6, N)
 // The staff side begins: a shut gate, and beside it the keepers' slip.
 line('board', [[168, 143.5], [168, 150]])

@@ -11,7 +11,7 @@ import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../cor
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { PLAYER } from '../../core/data/breach.ts'
-import { WORLD_WALK } from '../../core/data/enclosure.ts'
+import { WORLD_LIGHT, WORLD_WALK } from '../../core/data/enclosure.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
@@ -341,6 +341,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         // R102: the opening's room and tunnel keep their paper print.
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
           // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
+          ...(scenery.walled === undefined ? {} : { sky: WORLD_LIGHT }),
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),

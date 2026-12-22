@@ -13,6 +13,7 @@ import type { PropKind, RunKind, WorldRun } from '../../contract/world.ts'
 import { inWorldRegion, propFacing } from '../breach/world.ts'
 import { holderOf } from '../breach/roomPlace.ts'
 import { roundWalked } from '../breach/animals/step.ts'
+import { PROWL } from '../data/enclosure.ts'
 import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { entity, v3 } from './parkPlan.ts'
@@ -145,11 +146,11 @@ export function prowlClip(level: BreachLevel, b: Pick<BreachState, 'actors'>, a:
 }
 
 /** The call a pair gives as it comes to each of its stops: once a stop, where the first of it stands. */
-export function prowlCalls(level: BreachLevel, b: Pick<BreachState, 'actors' | 'tick'>): OpeningMoment[] {
+export function prowlCalls(level: BreachLevel, b: Pick<BreachState, 'actors' | 'tick' | 'player'>): OpeningMoment[] {
   return (level.world?.rounds ?? []).flatMap((r) => {
     const lead = b.actors.find((x) => x.pack === r.pack && x.mode === 'feeding')
     const wait = lead?.prowl?.wait ?? 0
-    if (lead === undefined || wait === 0) return []
+    if (lead === undefined || wait === 0 || distance(lead.at, b.player.at) > PROWL.calledMetres) return []
     return [{ key: `prowl:${r.pack}:${(b.tick as number) + wait}`, cue: { sound: 'animal.call' as const, at: v3(lead.at.x, 0, lead.at.z), volume: 0.55 } }]
   })
 }

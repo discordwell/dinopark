@@ -107,7 +107,7 @@ const slip = define('world.slip', (press) => {
   m.surface = tile.enamel
   m.box('#7f857e', 0, 0.03, 0, 3, 0.06, 0.8)
   m.surface = tile.wicket
-  for (const x of [-1.42, -0.71, 0, 0.71, 1.42]) {
+  for (const x of [-1.43, -0.86, -0.29, 0.29, 0.86, 1.43]) {
     m.post('#8d9a94', x, 1.35, 0, 0.09, 2.7, 0.09, 6)
     for (const y of [0.9, 1.5]) m.post(YELLOW, x, y, 0, 0.1, 0.2, 0.1, 6)
   }
@@ -278,7 +278,7 @@ const bulb = define('world.lamp.bulb', (press) => {
   m.surface = tile.lit
   m.post('#ffd68a', 0, 2.4, 0, 0.07, 0.16, 0.05, 6)
   return instance(m.finish(false))
-}, () => [[0, 2.36, 0, 3.4, undefined, 'sodium']])
+}, () => [[0, 2.36, 0, 3.4, 'walk', 'sodium']])
 
 /** A garden's arch: three pairs of ribs, taller than a hedge, met in at the top. */
 const ribs = define('world.ribs', (press) => {
@@ -458,7 +458,7 @@ const yardLamp = define('world.lamp.yard', (press) => {
   m.surface = tile.lit
   m.post(paper, 0, 3.96, 0.62, 0.19, 0.12, 0.24, 8)
   return instance(m.finish(false))
-}, () => [[0, 3.86, 0.62, 8]])
+}, () => [[0, 3.86, 0.62, 8, 'walk']])
 
 const wallLamp = define('world.lamp.wall', (press) => {
   const m = new Cut(press)
@@ -469,7 +469,7 @@ const wallLamp = define('world.lamp.wall', (press) => {
   m.surface = tile.lit
   m.box('#ffd68a', 0, 3.02, 0.34, 0.34, 0.16, 0.24)
   return instance(m.finish(false))
-}, () => [[0, 2.9, 0.55, 5, undefined, 'sodium']])
+}, () => [[0, 2.9, 0.55, 5, 'walk', 'sodium']])
 
 /** A souvenir barrow left where the crowd ran. */
 const counter = define('world.barrow', (press, variant) => {
