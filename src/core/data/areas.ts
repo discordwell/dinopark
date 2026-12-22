@@ -166,7 +166,7 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     lanes: [],
     ride: null,
     jeepGate: null,
-    pens: [{ species: 'stegosaurus', x: 18, y: 2, turn: 'west' }],
+    pens: [{ species: 'stegosaurus', x: 18, y: 2, turn: 'north' }],
   },
 }
 
