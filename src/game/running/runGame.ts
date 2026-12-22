@@ -128,6 +128,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
   /** The advisor's lines that wait for the post to be read; one that no longer `holds` by then is not said. */
   const chat: { readonly text: string; readonly holds?: () => boolean }[] = []
+  let saying: (typeof chat)[number] | null = null
   /** Money that came or went with the post and is still to be said, the first of it up until `sumTo`. */
   const sums: { readonly m: string; readonly for: string; readonly good: boolean }[] = []
   let sumTo = 0
@@ -734,9 +735,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (sums.length && sumTo === 0) sumTo = clock + SUM_SECONDS
     else if (sums.length && clock >= sumTo) { sums.shift(); sumTo = 0 }
     while (chat.length && chat[0]!.holds?.() === false) chat.shift()
-    if (chat.length && hud.empty() && clock >= chatTo) {
+    if (saying?.holds?.() === false && clock < chatTo) {
+      screen.react('', 0)
+      chatTo = clock
+    }
+    if (clock >= chatTo) saying = null
+    if (chat.length && hud.empty() && clock >= chatTo && !screen.speaks()) {
       chatTo = clock + CHAT_SECONDS
-      screen.react(chat.shift()!.text, CHAT_SECONDS)
+      saying = chat.shift()!
+      screen.react(saying.text, CHAT_SECONDS)
     }
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     if (run.park.day > 0 && ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 1) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)

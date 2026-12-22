@@ -70,6 +70,12 @@ export function saleComes(run: Run, month: number): Offer | null {
   return sale
 }
 
+/** There is room where there was none: DinoTopia's next comes at once. */
+export function roomMade(run: Run): void {
+  const next = run.move && run.move.month > 0 && !run.park.sale ? saleComes(run, run.move.month) : null
+  if (next) tell(run, { kind: 'sale', species: next.species })
+}
+
 /**
  * The month's offer comes with its dawn; the goodbye, once the island is named, stands beside it until it is said. The
  * first sale is the month's offer itself.
@@ -97,6 +103,7 @@ export function answerOffer(run: Run, take: boolean): boolean {
       const sold = act(now, { type: 'sell', id: pen.id })
       if (!sold.ok) return false
       setPark(run, { ...sold.park, cashM: sold.park.cashM + offer.m - FB_SPECIES[pen.species].priceM * MOVE.sellShare })
+      roomMade(run)
       break
     }
     case 'film': {

@@ -157,6 +157,8 @@ export interface FbScreen {
   lostOpen(): boolean
   /** The advisor says `text` for a few seconds (a star earned). */
   react(text: string, seconds: number): void
+  /** One of the owner's long lines is on screen: what can wait, waits. */
+  speaks(): boolean
   /**
    * A day's end: the advisor says its line for a few seconds, and the cash panel keeps it under the day's
    * button until the next day's (round sixteen: "Mended: Tansy." gave way to the advisor's next need before
@@ -1400,6 +1402,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
   let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; shownAt?: number; readFor: number } | null = null
+  let speaking = false
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
   return {
@@ -1506,7 +1509,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // line covered the map while the player worked), and waits while a part is in hand.
       // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
-      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) { ownerSaid.add(owner.moment); owner = null }
+      if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) {
+        // On the running clock hands are seldom empty for long: one hardly begun waits and is said again whole.
+        if (m.running && owner.readFor < FB_VIEW.ownerBegunSeconds) owner = { ...owner, shown: false, readFor: 0 }
+        else { ownerSaid.add(owner.moment); owner = null }
+      }
       // Round twenty-four (round twenty-three's dull list: his "Personally I recommend..." stood over the advisor's tower
       // move until a part went down): his line first, kept word for word, then the move's line after it.
       if (owner?.shown && f.towerMove && clock - (owner.shownAt ?? clock) >= FB_VIEW.ownerThenMoveSeconds) { ownerSaid.add(owner.moment); owner = null }
@@ -1525,7 +1532,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         owner = { ...owner, shown: true, shownAt: clock, pens: m.park.pens.length, day: m.park.day }
         advisor.hush()
       }
-      if (ownerNow && owner) owner.readFor += seconds
+      if (ownerNow && owner && !advisor.reacting()) owner.readFor += seconds
+      speaking = ownerNow !== null
       // Nowhere this way round: said only when no other way round fits either (stranger I, 227, 261, 266: "No room
       // for a tyrannosaurus" stood while a spot fitted, turned).
       const nowhere = m.phase.kind === 'build' && m.held !== null && fitsNow(m).length === 0
@@ -1747,6 +1755,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     react(text, secs) {
       advisor.react(text, secs)
     },
+    speaks: () => speaking,
     dayEnd(text, secs) {
       advisor.react(text, secs)
       dayLine = text.trim()

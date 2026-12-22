@@ -68,8 +68,12 @@ export function threatNow(run: Resting & Pick<Run, 'buses'>, quiet: number): num
   return Math.min(1, Math.max(sum, sure ? RUN_ESCAPE.dueThreat : 0)) * rested(run, quiet)
 }
 
-/** The hour the first and the second come at when nothing is left to chance, its own in every zoo. */
-const hourOf = (run: Run): number => RUN_ESCAPE.from + 0.5 + createRng(run.seed).fork(run.met.length ? 'second out' : 'first out').next() * (RUN_ESCAPE.to - RUN_ESCAPE.from - 1.5)
+/**
+ * The hour the first and the second come at when nothing is left to chance, its own in every zoo. A first of the closing
+ * year comes before one o'clock, so that a hurried player's second falls in the third month, the emptiest there was.
+ */
+const hourOf = (run: Run): number =>
+  RUN_ESCAPE.from + 0.5 + createRng(run.seed).fork(run.met.length ? 'second out' : 'first out').next() * (run.met.length === 0 && run.stage === 'closing' ? 2 : RUN_ESCAPE.to - RUN_ESCAPE.from - 1.5)
 
 /** Whether an animal gets out at this tick, and how, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. */
 export function dueEscape(run: Run, quiet: number): Case | null {

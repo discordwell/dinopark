@@ -15,7 +15,7 @@ import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
-import { offerComes, saleComes } from './offers.ts'
+import { offerComes, roomMade, saleComes } from './offers.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
@@ -179,12 +179,10 @@ export function actNow(run: Run, action: Action): Outcome {
   const out = act(settled(run), action)
   if (!out.ok) return out
   setPark(run, out.park)
-  if (before && !out.park.sale && run.offer?.kind === 'sale') run.offer = null
-  // DinoTopia's next, once one is bought; and one again when an act made the room that was wanting.
-  if (run.move && run.move.month > 0 && !out.park.sale && (before || MAKES_ROOM.has(action.type))) {
-    const next = saleComes(run, run.move.month)
-    if (before || next) tell(run, { kind: 'sale', species: next?.species ?? null })
-  }
+  if (before && !out.park.sale) {
+    if (run.offer?.kind === 'sale') run.offer = null
+    tell(run, { kind: 'sale', species: saleComes(run, run.move?.month ?? 0)?.species ?? null })
+  } else if (MAKES_ROOM.has(action.type)) roomMade(run)
   if (nightAhead(run.park)) cutNow(run)
   return out
 }
