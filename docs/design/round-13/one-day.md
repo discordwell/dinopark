@@ -83,7 +83,7 @@ money is gone either way.
 
 **One more animal to want (R285).** From the second month on one of DinoTopia's animals is in the list at half its price, a
 kind there is room for, the kinds the zoo has fewest of first. As soon as it is bought the next is on sale. With no room the
-assistant says so, and the land next door has a use.
+assistant says so and what would make some: the land next door, or one of the zoo's own sold.
 
 Beside it each month's dawn brings one offer, open till the month is out (the first is the sale itself):
 

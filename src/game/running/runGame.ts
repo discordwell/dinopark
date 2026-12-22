@@ -25,7 +25,7 @@ import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
-import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -478,7 +478,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'sale':
         // That there is no room is said once, and again only after something was for sale.
-        if (e.species || !noRoomSaid) chat.push({ text: e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL, holds: () => (run.park.sale?.species ?? null) === e.species })
+        if (e.species || !noRoomSaid) chat.push({ text: e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL(saleSign(run.park) !== null), holds: () => (run.park.sale?.species ?? null) === e.species })
         noRoomSaid = e.species === null
         break
       case 'stamp': {

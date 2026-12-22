@@ -28,7 +28,7 @@ for (const [pace, how] of PACES) for (const player of players) {
     const { run, escapes } = playRunning(seed, player, {
       leaves: true, pace: how,
       onTick(r) {
-        if (r.stage === 'closing' && ofDay(r.tick) === 1) {
+        if (r.stage === 'closing' && ofDay(r.tick) === 1 && !r.move!.said.includes('lease')) {
           months++
           if (r.park.sale) sales++
           if (r.park.sale && cashOf(r) >= r.park.sale.priceM + 3) paid++
@@ -57,7 +57,7 @@ for (const [pace, how] of PACES) for (const player of players) {
   for (const k of ['out', 'now', 'today', 'before'] as const) all[k] += named[k]
   console.log(`${player}, ${pace}, seeds ${first} to ${first + seeds - 1}: ${Math.round(seconds / seeds)} s of running clock; escapes before the move ${[0, 1, 2, 3].map((n) => `${n}${n === 3 ? '+' : ''}: ${counts.filter((c) => (n === 3 ? c >= 3 : c === n)).length}`).join(', ')}; two kinds or more in ${pc(second, seeds)}; least seconds apart ${Number.isFinite(least) ? Math.round(least) : '-'}`)
   console.log(`  kinds ${[...kinds].map(([k, n]) => `${k} ${n}`).join(', ')}`)
-  console.log(`  months of the closing year after the first ${months}: DinoTopia had an animal with room for it in ${pc(sales, months)}, and the purse held its price and $3M for the way in ${pc(paid, months)}`)
+  console.log(`  months of the closing year after the first, till the island is named ${months}: DinoTopia had an animal with room for it in ${pc(sales, months)}, and the purse held its price and $3M for the way in ${pc(paid, months)}`)
   console.log(`  THREAT had named it at the last tick ${pc(named.now, named.out)}, that morning ${pc(named.today, named.out)}, the morning before ${pc(named.before, named.out)}`)
 }
 console.log(`\nall: THREAT had named it at the last tick ${pc(all.now, all.out)}, that morning ${pc(all.today, all.out)}, the morning before ${pc(all.before, all.out)}; a day is ${DAY_TICKS} ticks`)
