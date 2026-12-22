@@ -1,6 +1,7 @@
 # One day: the zoo that runs, and the screen you turn to
 
-Behind `?day=run` (`home/one-day`, 2026-12-22; rulings R268, R269, R270). It joins the running zoo
+Behind `?day=run` (`home/one-day`, 2026-12-22; rulings R268, R269, R270; `home/zoo-true`, the same day, R283 to R285, after
+two fresh players played it from the first morning to the island). It joins the running zoo
 ([round-12/running-days.md](../round-12/running-days.md)) and the control screen
 ([round-12/control-screen.md](../round-12/control-screen.md)), mends what four fresh players found in the zoo
 (`docs/play/whole-1` to `whole-4`), and gives the closing year something to decide.
@@ -34,16 +35,22 @@ minutes of play. After that an escape can come once four minutes have been playe
 player's minutes, not the zoo's clock, so somebody who plays at the fastest speed meets no more of them. From then on each
 half hour has a chance, larger the higher THREAT stands.
 
+In the closing year the first two are not left to that (R284). A first that has not come yet comes in its first month. The
+second comes 2,400 ticks after the first was over, four minutes at the first speed and forty seconds at the fastest, so that
+even a zoo hurried through in five minutes meets two of different kinds before the island is named.
+
 **Which.** The first is one quiet animal that keepers lead home. Then each kind the zoo has the animals for comes once
 before any comes twice, two next in line in either order: a hunter, a runner, a pair, one in the rain (it rains in the
 builder too), two at once. No kind follows itself. A zoo with nothing that hunts has the quiet one in the rain and two quiet
-ones far apart. The pen is drawn by its own chance to break out, so a hungry animal is twice as likely.
+ones far apart. Of the pens that can give the kind, the one likeliest to break out goes: an animal that hunts before one that does
+not, a hungry one before a fed one, one behind wire before one behind an electric fence.
 
 **THREAT.** The owner's meter: "The game will lie to you and give you a threat meter but in reality the threat is basically
-minimal!" Four players could not say what it promised. It now reads the pens' real chances added up, and nothing just after
-an escape, so it is how near the next one is. A click names the likeliest animal and why ("Likeliest to get out next: Rook.
-A hungry one tries the fence."), and an electric fence can be bought on that animal's card. It speaks of the small thing
-only. That it is no word about the big one is the lie he asked for.
+minimal!" Four players could not say what it promised. It now reads the pens' real chances added up, nothing before the first
+can come or just after an escape, and high while one of the first two is due, so it is how near the next one is. A click
+names the animal that would go next as the zoo stands, and why ("Next to try the fence: Quill. Only wire holds it."). It is the
+one that goes (R283): two players had been told one animal and met another. An electric fence or a meal for it changes the
+name with what would go. It speaks of the small thing only. That it is no word about the big one is the lie he asked for.
 
 When an escape is due is asked by the page (`dueEscape`, `src/core/running/escapes.ts`), since no rule knows how long
 somebody has played; what comes is written in the log with its result, so the same log still gives the same zoo.
@@ -61,18 +68,27 @@ somebody has played; what comes is written in the log with its result, so the sa
 - **An animal clicked is looked at.** A window in its card shows it living in its pen; under it what it is about, who is at
   its rail, what one of them says; its name, its coats. A click on the window takes the view in to it and stays with it; Esc
   brings the view back.
+- **What a picture means.** Pointing at a thought over a guest's head, at the coin and arrow on a tower, or at the lab in its
+  purple light says it in a few words.
 - **It lives.** It grazes, drinks at its pool, rests by its trees, comes over when a crowd stands at its platform and calls to
   them (they wave, and take pictures), runs to its rack when the keepers bring the feed, walks up and down its back fence
   when nobody does, sleeps at night. No rule reads any of it (`src/game/running/life.ts`).
 
 ## 3. The closing year
 
-His script stands: the news, the lobbyists, "no dice", "nothing great", the island six months later. Each month's dawn now
-brings one offer, open till the month is out:
+His script stands: the news, the lobbyists, "no dice", "nothing great", the island six months later. The notice says why the
+year is worth playing ("The animals and the money go with us. The pens stay."), the strip counts what goes ("9 animals and the
+money go with us."), and the investors' $26M comes with it. The lobbyists' button says that it is a long shot and that the
+money is gone either way.
+
+**One more animal to want (R285).** From the second month on one of DinoTopia's animals is in the list at half its price, a
+kind there is room for, the kinds the zoo has fewest of first. As soon as it is bought the next is on sale. With no room the
+assistant says so, and the land next door has a use.
+
+Beside it each month's dawn brings one offer, open till the month is out (the first is the sale itself):
 
 | Offer | What it asks |
 |---|---|
-| DinoTopia sells an animal at half its price | Is there room, and will it earn what it costs before we go? |
 | A ranch pays half as much again as it cost for the animal the player has done most with | Money, or the one with the name and the coat |
 | A film crew wants one platform for the month, $2M | Its guests now, for 40% more to see the star after |
 | Buses from the city, $2M | A third more guests, and THREAT up with them |
@@ -80,8 +96,10 @@ brings one offer, open till the month is out:
 Once the island is named: go now, stay while 15% fewer come each month, or tell the town goodbye: 60% more that month and 35%
 fewer each month after it. It can be said once, in a month of the player's choosing.
 
+The ranch's button asks twice. A question's card is put aside while something is in hand.
+
 **Care is worth more than waiting.** An animal nobody feeds costs $0.4M a day for the vet, what a missed ask had been lent is
-wanted back, and the letter after a missed ask brings 30% of its money (it was 50%).
+wanted back, and a missed ask pays 30% of its money (it was 50%).
 
 ## 4. Measured
 
@@ -89,24 +107,39 @@ wanted back, and the letter after a missed ask brings 30% of its money (it was 5
 24 s a click), at the first speed, on seeds 101 to 124, their escapes answered by the scripted first-timer of
 `src/core/control/commanders.ts`; the careless one buys what he fancies, never feeds, turns or moves anything, and leaves the
 control screen to itself. The numbers were set on seeds 1 to 16. They are scripts: they say the clock, the money and the
-spacing work, not that it is fun.
+spacing work, not that it is fun. Measured again on `home/zoo-true` (eec65bc36), with the money of R283 and the sale of R285.
 
 | | follower | optimiser | careful | careless |
 |---|---|---|---|---|
-| The three asks met on day (median) | 2, 4, 7 | 2, 4, 6 | 2, 4, 8 | 2, never, never |
+| The three asks met on day (median) | 2, 4, 7 | 2, 4, 7 | 2, 4, 9 | 2, never, never |
 | The third ask missed, of 24 | 1 | 1 | 5 | 24 |
-| Minutes to the news | 12.6 | 10.8 | 16.2 | 27.0 |
-| The longest with nothing to do: median, worst | 70 s, 100 s | 60 s, 105 s | 60 s, 80 s | |
-| Escapes come at minute (median) | 6.3, 11.6, 18.6 | 6.3, 11.7, 18.8, 24.4, 29.5 | 6.3, 13.0, 18.8, 27.4 | 6.4, 15.2, 26.0, 33.4, 38.4, 46.0 |
+| Minutes to the news | 12.6 | 12.6 | 16.2 | 27.0 |
+| The longest with nothing to do: median, worst | 65 s, 105 s | 60 s, 105 s | 60 s, 80 s | |
+| Escapes come at minute (median) | 6.3, 11.7, 18.6 | 6.3, 11.6, 18.5, 24.0, 29.7 | 6.3, 11.8, 18.8, 24.0 | 6.4, 15.2, 26.0, 33.4, 38.4, 46.0 |
 | Two of one kind running, in 96 games | 0 | 0 | 0 | 0 |
-| An escape: median seconds, $M, guests hurt (mean) | 48, 0.2, 1.3 | 53, 1.7, 2.3 | 48, 0.1, 1.5 | 146, 3.7, 4.8 |
-| At the news: $M and animals | 8.2 and 7 | 21.6 and 8 | 12.2 and 9 | 45.9 and 3 |
-| Left in month, with $M, animals | 5, 77.6, 7 | 9, 19.1, 14 | 5, 4.6, 12 | 12, 72.1, 3 |
-| The same, the animals at their price | $158M | $177M | $126M | $94M |
+| An escape: median seconds, $M, guests hurt (mean) | 48, 1.0, 2.4 | 67, 2.3, 4.2 | 55, 1.6, 3.1 | 146, 4.2, 4.9 |
+| At the news: $M and animals | 36.0 and 7 | 47.7 and 8 | 34.0 and 9 | 53.8 and 3 |
+| Left in month, with $M, animals | 5, 97.5, 10 | 9, 86.7, 16 | 5, 9.5, 13 | 12, 78.2, 3 |
+| The same, the animals at their price | $204M | $266M | $152M | $100M |
 
-The follower stops building at the news and saves; the optimiser and the careful one go on building all year, so their money
-goes to the island as animals. Before this branch the careless zoo came to the news with $65M; it still has the most cash
-there, having waited twice as long, and leaves last and poorest.
+The follower stops building at the news but for one bargain a month, and saves; the optimiser and the careful one go on
+building all year, so their money goes to the island as animals, till the land is full. The careless zoo has the most cash at
+the news, having waited twice as long, and leaves last and poorest. The investors' $26M is in every number from the news on,
+and the second escape is nearly always a hunter now, which hurts more people than a runner did.
+
+**Escapes and THREAT.** `node tools/play/escapes.ts 24 101`: the same four builders, once at a person's pace and once hurried
+(building while paused, the rest at the fastest speed, a whole zoo in 3 to 8 minutes of running clock), 192 games in all.
+
+| | before (3423c1563) | after |
+|---|---|---|
+| Hurried games of the three who care that met two kinds before the move | 0 of 72 | 72 of 72 |
+| All 192 games that met two kinds | 114 | 192 |
+| Least seconds of play between two escapes at a person's pace; hurried | 244; 249 | 244; 41 |
+| THREAT had named the animal that got out: at the last tick | 182 of 478 (38%) | 576 of 576 |
+| on that morning at eight | 173 (36%) | 497 (86%) |
+| on the morning before | 159 (33%) | 409 (71%) |
+
+What is left between the morning and the escape is the player's own building, fences and feeding, and the animals a sale brings.
 
 A crash was found by these runs and mended: a pen shut off from the paths by another pen and a ridge let its animal out where
 nobody could come to it, and the page stopped (seed 109). Such a pen is not opened now.
@@ -156,8 +189,9 @@ What playing changed, beside small things on the panels:
 
 ## 7. Not done, or not known
 
-- No fresh player has played it. Whether it is fun, whether pause and fast are used by choice, and whether anybody reads the
-  chair as "I am a person" is not known.
+- Two fresh players played it from the first morning to the island (2026-12-22, candidate 91, 308 and 394 seconds of running
+  clock). Both would play on tomorrow, and for both the best was the first escape and the room behind the screen. What they
+  were told falsely or left without is mended by `home/zoo-true` (R283 to R285); no fresh player has played that yet.
 - It was played in step mode only. Whether a person keeps up with an escape in real time is not known.
 - Frames a second on a graphics card were not measured: the rented machines have none.
 - That waiting for a hunter beats chasing it is still not shown (`control-screen.md`); these rules were taken as they are.
