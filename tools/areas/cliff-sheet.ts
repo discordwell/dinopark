@@ -1,4 +1,5 @@
 // Pictures of the cliffs' pieces (look-cliffs.html), several from one build: node tools/areas/cliff-sheet.ts <outDir> 'view=heart' 'view=gorge&half=30' ...
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -11,6 +12,7 @@ await new Promise((r) => setTimeout(r, 2500))
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await page.addInitScript(keepPointerInPage)
   page.setDefaultTimeout(180_000)
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
