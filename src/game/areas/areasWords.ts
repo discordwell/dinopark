@@ -1,0 +1,137 @@
+/** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
+import type { AreaRefusal } from '../../core/areas/acts.ts'
+import type { IsleReading } from '../../core/areas/reading.ts'
+import type { Sight } from '../../core/areas/ride.ts'
+import type { AreaId, HeartId, LetterId, WishId } from '../../core/data/areas.ts'
+import type { Tag } from '../../core/data/frontBack.ts'
+import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
+import { animalName } from '../../core/view/fbWords.ts'
+import { money } from '../builder/panels.ts'
+
+export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors', airline: 'The airline' }
+
+/** What each party says as its letter opens, under its ask. */
+export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
+  council: 'Show us the island can fill its beds.',
+  tourism: 'People must have a reason to come this far.',
+  investors: 'We were told this would be big.',
+  airline: 'Fill our planes and we send larger ones.',
+}
+
+/** Who speaks for a heart, and what each asks for. */
+export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide' }
+export const WISH_SAYS: Readonly<Record<WishId, string>> = {
+  quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
+  roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
+  threeStars: "Three animals with three stars, right where they land, and they'll stay the week.",
+  tower: 'Put up a tower that sees three kinds that go together. Three kinds of hunter. Three big ones. Click an animal to see what a tower there would look at.',
+  threeViews: 'One resort with three things out of its windows. They will fight over the rooms.',
+  sixStars: 'Six animals here with three stars, and nobody will ask how long the flight was.',
+  manySaddles: 'Fifty riders a month want saddles. The long necks carry whole families.',
+  grandLoop: 'One great loop with seven things to see. They will come for that alone.',
+  station: 'With hunters loose, people look for a station before they look at the view. Safety five of ten, please.',
+  greatRange: 'A hundred and fifty squares, and a drive that takes the morning.',
+  loop: 'My riders have nowhere to ride. Draw them a long loop, out by the red arch and home by the blue.',
+  saddles: 'Three animals my grooms can walk to. Anything that eats plants will take a saddle.',
+  loopWater: 'Take the loop past water. They all want the photograph.',
+  loopClear: 'A loop with four things to see, and no path or lane across it. People will step in front of a triceratops.',
+  loopHunter: 'Somebody always asks to ride past a hunter. Behind a fence. A good one.',
+  range: 'I need open ground, fenced, right up to the jeep gate. Forty squares would do.',
+  prey: 'Two dozen plant-eaters before anything with teeth. Give them time to breed.',
+  hunters: 'Now raptors. Then open the range for hunting.',
+  breeding: "They'll be shot faster than they breed. Fence a second range against this one and breed them there.",
+  lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
+}
+/** What a tower sees three of. */
+export const KIND_SEEN: Readonly<Record<Tag, string>> = {
+  jurassic: 'three kinds from the Jurassic', cretaceous: 'three kinds from the Cretaceous', large: 'three big kinds', colossal: 'three giant kinds', hunter: 'three kinds of hunter', grazer: 'three kinds of plant-eater',
+}
+/** A wish in the few words of its card. */
+export const WISH_SHORT: Readonly<Record<WishId, string>> = {
+  quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
+  tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
+  loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
+  range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
+}
+
+export const HELD_BY = (r: IsleReading): string => {
+  const want = Math.round(r.wanted)
+  if (r.heldBy === 'beds') return r.rooms < r.beds ? `${want} want to come. ${r.rooms} rooms let, of ${r.beds}.` : `${want} want to come. The ${r.rooms} rooms are full.`
+  if (r.heldBy === 'seats') return `${want} want to come. The planes seat ${r.seats}.`
+  return `${want} want to come, and there are rooms for ${r.rooms}.`
+}
+
+/** What a refusal says at the pointer: two or three words. `site` names what is in the way. */
+export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
+  if (site && r.code === 'ground') { const t = site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }
+  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands here' }
+  switch (r.code) {
+    case 'cash': return `Needs ${money(r.priceM)}`
+    case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Something stands here' : 'Too near a pen'
+    case 'ground': return 'Not on this ground'
+    case 'front-blocked': return 'Its front is shut in'
+    case 'back-blocked': return 'Its back is shut in'
+    case 'door-blocked': return 'Its door is shut in'
+    case 'no-path': return 'No path can reach it'
+    case 'no-lane': return 'No keeper can reach it'
+    case 'off-site': case 'parcel-closed': return 'Not our land'
+    case 'ride': return 'On the riding loop'
+    case 'gate': return 'In front of a gate'
+    case 'small': return `${r.have} of ${r.least} squares`
+    case 'most': return 'No more here'
+    case 'bank': return 'The bank says no'
+    case 'other': return `${animalName(r.kind)} live here`
+    case 'open-loop': return 'Bring it home to the blue arch'
+    case 'no-jeeps': return 'Only at the jeep gate'
+    case 'not-for-sale': return 'Not for sale yet'
+    case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
+    case 'fixed': return 'It came with the land'
+    default: return 'Not here'
+  }
+}
+
+export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
+  gallimimus: 'gallimimus', stegosaurus: 'stegosaurus', triceratops: 'triceratops', diplodocus: 'diplodocus', dilophosaurus: 'dilophosaurus', velociraptor: 'velociraptor', tyrannosaurus: 'tyrannosaur',
+  herd: 'a herd', hunt: 'hunters loose', water: 'water', woods: 'woods', rocks: 'rocks',
+} as Readonly<Record<Sight, string>>
+export const VIEW_NAME = (v: string): string => (v === 'herd' ? 'a herd' : v === 'water' ? 'water' : `a ${v}`)
+
+/** What stands in each heart, for the card of an area for sale. */
+export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
+  landing: 'The runway, the hotel, the command center.',
+  stables: 'Two barns, a riding yard, a treat store and one gallimimus. It wants animals to saddle and a long way round.',
+  safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
+}
+/** The areas nobody has built a heart in yet. */
+export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
+  aviary: 'Wild.', high: 'Wild.', woods: 'Wild.', hatchery: 'Wild.', lake: 'Wild.', townroad: 'Wild.',
+}
+
+export const SAY = {
+  landed: 'This is us. The animals came over in crates: put each one where you want it.',
+  crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
+  firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
+  buy: 'We can afford the next piece of the island. Zoom out and have a look.',
+  out: (name: string, steps: number, bill: string): string => `${name} got out. ${steps} squares for the team to run: ${bill}.`,
+  outFar: (name: string, bill: string): string => `${name} got out, and no team could get there: ${bill}. A station near by would help.`,
+  starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
+  tooMany: (what: string, months: number): string => (months <= 0 ? `Too many ${what} for this herd: some starve this month.` : `Too many ${what} for this herd: some starve in ${months} months.`),
+  shot: (n: number, paid: string): string => `${n} shot this month: ${paid}.`,
+  met: (from: string, paid: string): string => `${from}: done. ${paid}.`,
+  more: (from: string): string => `${from} give us three more months.`,
+  missed: (from: string): string => `${from} stopped waiting.`,
+  wish: (paid: string): string => `Thank you. ${paid}.`,
+  noKeepers: 'No keeper yard feeds it here',
+  farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry food ${reach}`,
+  farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
+  missesGate: 'The jeeps cannot get in: take in their gate',
+  noRooms: 'No rooms for them yet',
+  noSeats: 'No seats on the planes for them',
+  feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
+  loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
+  range: 'Drag over the ground to fence it in. Drag again beside it for more.',
+  give: 'Drag over what the range should give back.',
+  debt: 'We owe money. Nothing can be built until the month pays it back.',
+} as const
+
+export const ANIMAL_PLURAL: Readonly<Record<string, string>> = { velociraptor: 'raptors', dilophosaurus: 'dilophosaurs', tyrannosaurus: 'tyrannosaurs', gallimimus: 'gallimimus', triceratops: 'triceratops', stegosaurus: 'stegosaurs', diplodocus: 'diplodocus' }

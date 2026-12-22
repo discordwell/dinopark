@@ -198,6 +198,7 @@ export const ASSETS = [
   // Breach helicopter nose +Z, open starboard side -X. The three heli clips loop in place for four seconds.
   { name: 'vehicle.helicopter', size: [11.7, 4, 13], pivot: 'base', clips: ['idle', 'takeoff', 'heliFar', 'heliNear', 'heliWait'], what: 'The escape helicopter on the strongpoint pad in the escape ending.' },
   { name: 'building.yard', size: [24, 12, 24], pivot: 'base', clips: [], what: 'Fenced feed store, truck and loading dock. One cell with a lane gate on +Z.' },
+  { name: 'building.heart', size: [72, 36, 72], pivot: 'base', clips: [], what: "What stands at the heart of an island area (hotel, barns, lodge, yards), by variant; registered only with the island of areas." },
   { name: 'building.lab', size: [30, 9, 24], pivot: 'base', clips: [], what: 'The research lab: vet care in the builder, the compy hatchery and keeper tunnel root in the breach.' },
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
