@@ -31,11 +31,13 @@ await page.addInitScript(installStepClock, TICK_SECONDS * 1000)
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
 await page.goto(`${base}?park=${park}&attack=door&way=map&paper=${paper}${more}`)
 await page.waitForLoadState('networkidle')
-// The night is made after its page has loaded; a click before that meets nothing (tools/proof/hand.ts `made`).
-await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())))
-await page.mouse.click(width / 2, height / 2)
-await page.evaluate(() => window.__handClock!.settle())
-if (!(await page.evaluate(() => document.pointerLockElement !== null))) throw new Error('the view did not take the pointer')
+// The night is made after its page has loaded, and a click before that meets nothing: click until the view has the pointer.
+for (let i = 0; !(await page.evaluate(() => document.pointerLockElement !== null)); i++) {
+  if (i > 60) throw new Error('the view did not take the pointer')
+  await page.waitForTimeout(500)
+  await page.mouse.click(width / 2, height / 2, { delay: 60 })
+  await page.evaluate(() => window.__handClock!.settle())
+}
 const run = (ticks: number): Promise<void> => page.evaluate(([n, unseen]) => window.__handClock!.run(n!, unseen), [ticks, ticks - 1])
 await run(Number(flag('ticks', '600')))
 await page.waitForFunction(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined)
