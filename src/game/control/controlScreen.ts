@@ -56,6 +56,8 @@ export interface ControlView {
 const BILL = { counts: 1.1, stands: 2.9 } as const
 /** Pixels a unit or an animal is taken from. */
 const GRAB = 30
+/** And an animal, which does not stand still for the hand. */
+const GRAB_BEAST = 46
 /** No nearer than this, in pixels a metre at 720 high. */
 const NEAREST = 2.75
 
@@ -177,7 +179,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const usable = (id: number): boolean => { const x = e.units[id]; return x !== undefined && !x.grounded && armed(x) }
   const beastNear = (p: { x: number; y: number }): number | null => {
     const b = e.beasts.filter((x) => x.fate === null).map((x) => ({ x, at: picture.beastAt(e, x, 1) })).map((q) => ({ id: q.x.id, d: Math.hypot(q.at.x - p.x, q.at.y - 10 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
-    return b && b.d < GRAB * u * 1.15 ? b.id : null
+    return b && b.d < GRAB_BEAST * u ? b.id : null
   }
   const unitNear = (p: { x: number; y: number }): number | null => {
     const q = e.units.filter((x) => usable(x.id)).map((x) => ({ id: x.id, at: picture.unitAt(e, x, 1) })).map((x) => ({ id: x.id, d: Math.hypot(x.at.x - p.x, x.at.y - 8 * u - p.y) })).sort((m, n) => m.d - n.d)[0]
