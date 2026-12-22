@@ -9,6 +9,7 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { horrorAsked } from './asked.ts'
+import { CHOMP } from '../../core/data/opening.ts'
 import { BONE } from './body.ts'
 import { makeHorror } from './index.ts'
 
@@ -95,5 +96,37 @@ describe('the horror look', () => {
     expect(slid).toBeLessThan(0.01)
     horror.dispose()
     a.dispose()
+  })
+
+  /** How far a hunter's face is turned from the way its body lies, in radians, over ten seconds. */
+  const faceOff = (e: (seconds: number) => EntityView, seen: (seconds: number) => FirstPersonView, seconds: number): number => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    let most = 0
+    for (let i = 0; i < seconds * 30; i++) {
+      const now = i / 30
+      horror.begin(seen(now), now)
+      put(a, e(now))
+      horror.animal(e(now), a)
+      const body = bodyIn(root)
+      const way = new T.Vector3(0, 0, 1).transformDirection(body.skeleton.bones[BONE.head]!.matrixWorld)
+      most = Math.max(most, Math.abs(Math.atan2(way.x, way.z)))
+    }
+    horror.dispose()
+    a.dispose()
+    return most
+  }
+
+  it('watches you from side on without turning its face round over its own back', () => {
+    for (const side of [1, -1])
+      expect(faceOff((s) => animal('animal.velociraptor', 8, 'watch', s, (side * Math.PI) / 2), () => ({ ...view(), glints: [{ key: 'actor:1', kind: 'watching' }] }) as unknown as FirstPersonView, 10)).toBeLessThan(Math.PI / 2)
+  })
+
+  it("keeps its face to the small one while its jaws are shut on it, in the opening's kill", () => {
+    const from = CHOMP.biteSeconds + 0.1
+    const killing = (s: number) => ({ ...view(), opening: { beat: 'outside', bite: { seconds: from + s } } }) as unknown as FirstPersonView
+    const large = (s: number): EntityView => ({ ...animal('animal.velociraptor', 8, 'attack', s, -Math.PI / 2), key: 'opening:large' })
+    expect(faceOff(large, killing, 0.8)).toBeLessThan(0.6)
   })
 })

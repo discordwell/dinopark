@@ -245,8 +245,17 @@ export const makeHorror: MakeHorror = (stage) => {
     },
   }
 
+  /** The opening's kill, where a hunter makes it: with the day's rig while its jaws are shut on the small one, then a look at you, then its food. */
+  function killing(e: EntityView): EntityView {
+    const bite = e.key === 'opening:large' ? view?.opening?.bite : undefined
+    if (!bite) return e
+    const t = bite.seconds - CHOMP.biteSeconds
+    return { ...e, clip: t < 0 ? 'run' : t < CHOMP.lookAfterSeconds + 0.1 ? 'seize' : t < CHOMP.lookAfterSeconds + CHOMP.lookSeconds ? 'watch' : 'eat' }
+  }
+
   /** A hunter on its own two feet: the day's rig read, then put out of sight, and the night's body posed from it. */
-  function hunt(e: EntityView, instance: AssetInstance, build: Build, seen: boolean): void {
+  function hunt(entity: EntityView, instance: AssetInstance, build: Build, seen: boolean): void {
+    const e = killing(entity)
     const r = instance.root
     const d = hunterOf(instance, e.asset)
     let h = held.get(e.key)
@@ -261,7 +270,7 @@ export const makeHorror: MakeHorror = (stage) => {
     const puppet = puppetOf(instance, d, build)
     r.visible = false
     stand(e, r, h, build)
-    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || e.key === 'opening:raptor', now)
+    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now)
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
     d.mesh.visible = d.head.visible = true

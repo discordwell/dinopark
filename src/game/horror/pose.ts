@@ -280,12 +280,15 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     hinge.x += 0.05 * k * pull * Math.sin(now * 17)
   }
   const aim = q[1]!
+  /** How far round from the way its body lies you are. */
+  let toYou = 0
   if (gazeYou && !follows) {
     const at = v[6]!.copy(hinge).applyMatrix4(root.matrixWorld)
     const dx = you.x - at.x
     const dz = you.z - at.z
     const dy = you.y - 0.12 - at.y
-    const turned = clamp(wrap(Math.atan2(dx, dz) - yaw), -2.4, 2.4)
+    toYou = wrap(Math.atan2(dx, dz) - yaw)
+    const turned = clamp(toYou, -2, 2)
     aim.setFromEuler(euler.set(-clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.7, 0.8), yaw + turned, 0, 'YXZ'))
   } else {
     // Where the day's rig looks, with its nods taken out.
@@ -296,7 +299,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   }
   // It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you.
   const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((e.clipTime - 0.12) / 0.3) : 0
-  const other = Math.sin(now / 3.1 + held.seed * 40) > 0 ? 1 : -1
+  // Off to its side you have the near eye: the far one would turn its face round over its own back.
+  const other = Math.abs(toYou) > 0.7 ? -Math.sign(toYou) : Math.sin(now / 3.1 + held.seed * 40) > 0 ? 1 : -1
   if (gazeYou && !follows && eyed > 0) aim.multiply(q[2]!.setFromAxisAngle(UP, eyed * other))
   // It cocks its head, seldom, and holds it so.
   const c = (now / 7.3 + held.seed * 5) % 1
