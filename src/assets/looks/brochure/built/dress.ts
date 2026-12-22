@@ -13,7 +13,9 @@ function board(m: Cut, text: string, w: number, h: number, back = deep, size = 0
   m.box(back, 0, h / 2, 0.02, w, h, 0.17)
   const was = m.surface
   m.surface = m.night ? tile.leaflet : tile.enamel
-  lettering(m, text, 0, h / 2, 0.112, w * 0.82, h * size, paper, 0.12)
+  // A stroke no thicker than a third of its letter: thicker, a long word on a narrow board runs together at the night's rows.
+  const wide = w * (text.length > 4 ? 0.9 : 0.82)
+  lettering(m, text, 0, h / 2, 0.112, wide, h * size, paper, Math.min(0.12, (wide / text.length) * 0.3))
   m.surface = was
 }
 
@@ -158,7 +160,7 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
     }, size)
   },
   staffSign(m) {
-    board(m, 'STAFF', 1.5, 0.42, ink, 0.6)
+    board(m, 'STAFF', 1.9, 0.48, ink, 0.72)
   },
   arrowsSign(m, seed) {
     m.post(ink, 0, 1.35, 0, 0.07, 2.7, 0.06, 6)
