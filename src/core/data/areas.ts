@@ -43,9 +43,9 @@ export const AREAS: readonly AreaSpec[] = [
   { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: null, roads: ['aviary', 'stables', 'woods'], land: 'high' },
   { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: null, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
-  { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 26, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
+  { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
   { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: null, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
-  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 32, roads: ['landing', 'lake'], land: 'plain' },
+  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 54, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
   { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
@@ -190,7 +190,7 @@ export const PEN = { per: 20, feeM: 0.035, upkeepM: { small: 0.1, large: 0.2, re
  * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
  */
-export const DEARER = { animal: 0.3, resortM: 2 } as const
+export const DEARER = { animal: 0.35, resortM: 3 } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {
@@ -291,10 +291,10 @@ export const CLOCK = {
 /** The letters: guests in beds a month, within `months` of the day it is opened. [07 rule 9, dates from the last letter] */
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly months: number; readonly paysM: number }[] = [
-  { id: 'council', ask: 30, months: 5, paysM: 14 },
-  { id: 'tourism', ask: 80, months: 12, paysM: 24 },
-  { id: 'investors', ask: 140, months: 16, paysM: 30 },
-  { id: 'airline', ask: 220, months: 20, paysM: 40 },
+  { id: 'council', ask: 40, months: 5, paysM: 14 },
+  { id: 'tourism', ask: 100, months: 12, paysM: 24 },
+  { id: 'investors', ask: 180, months: 16, paysM: 30 },
+  { id: 'airline', ask: 270, months: 20, paysM: 40 },
 ]
 /** A letter's date missed: more months once, and less money when it is met. [zoo] */
 export const LATE = { months: 3, share: 0.6 } as const

@@ -16,7 +16,7 @@ import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits
 import { afterAct, passDay } from '../../core/areas/month.ts'
 import { groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
-import { rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
+import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { areaOf, type Happened, type Isle } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
@@ -328,16 +328,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const done = (h: Partial<HandNow>): void => { hand = { ...NONE, washes, ...h, key } }
 
     if (tool.kind === 'range') {
-      const own = tool.id === null ? [] : groundOf(area, tool.id)?.cells ?? []
+      const toolId = tool.id
+      const own = toolId === null ? [] : groundOf(area, toolId)?.cells ?? []
       const a0 = from ?? hover
       if (hover === null || a0 === null) return done({ lines: [], held: null })
       const rect = rectCells(a0, hover), act: AreaAct = { do: 'range', area: active, range: tool.id, from: a0, to: hover, ...(tool.give ? { give: true as const } : {}) }
       const cells = tool.give ? reshaped(area, tool.id, [], rect) : reshaped(area, tool.id, rect)
       const t = tryAct(isle, act)
       const land = rangeLand(area, cells)
-      washes.push({ cells: tool.give ? rect.filter((c) => own.includes(c)) : cells, colour: t.ok ? '#ffd23f' : '#ed4034', opacity: 0.34, size: 1 })
+      washes.push({ cells: tool.give ? rect.filter((c) => own.includes(c)) : cells, colour: t.ok || from === null ? '#ffd23f' : '#ed4034', opacity: from === null ? 0.18 : 0.34, size: 1 })
+      // The jeeps' gate is lit while no range has reached it, and a range that would miss it says so.
+      const gate = jeepGateCells(active), driven = area.ranges.some((r) => r.id !== toolId && atJeepGate(area, groundOf(area, r.id)!))
+      if (gate.length && !driven && !cells.some((c) => gate.includes(c))) washes.push({ cells: gate, colour: '#1fb6e0', opacity: 0.8, size: 1 })
       if (from === null && !tool.give) return done({ lines: ['Drag to fence'], act: null })
-      const lines = [`<span class="n">${land.cells} squares, feeds ${land.feeds}${land.water ? ', water' : ''}</span>`, ...(t.ok ? [money2(t)] : [`<span class="bad">${REFUSED(t.refusal)}</span>`])]
+      const misses = gate.length > 0 && !driven && !cells.some((c) => gate.includes(c))
+      const lines = [`<span class="n">${land.cells} squares, feeds ${land.feeds}${land.water ? ', water' : ''}</span>`, ...(misses ? [`<span class="bad">${SAY.missesGate}</span>`] : []), ...(t.ok ? [money2(t)] : [`<span class="bad">${REFUSED(t.refusal)}</span>`])]
       return done({ act, tried: t, lines, bad: !t.ok, held: { entities: ghost(rangeFence({ id: 999, cells, front: -1 }, active), t.ok), pieces: [] } })
     }
     if (tool.kind === 'loop') {
@@ -439,10 +444,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!doAct(hand.act, at)) return
     sound(t.kind === 'resort' ? 'build.resort' : t.kind === 'building' ? (t.what === 'yard' ? 'build.yard' : 'build.station') : t.kind === 'crate' ? 'island.crate' : 'build.pen')
     putDown()
-    const area = areaOf(isle, active)!
-    if (t.kind === 'crate' && isle.crates.length === 0) once('beds', 'landing', WISH_SAYS.quietBeds, 9)
     if (t.kind === 'crate' && isle.crates.length) tool = { kind: 'crate', key: isle.crates[0]!.key }
-    void area
   }
   const pick = (c: number): Inspect | null => {
     const area = areaOf(isle, active)
@@ -504,7 +506,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (p.moved || from !== c) {
         updateHand()
         const t = tool
-        if (hand?.act && doAct(hand.act, c ?? undefined)) { sound('ui.place'); const made = areaOf(isle, active)!.ranges.at(-1)!; if (t.id === null) tool = { kind: 'range', id: made.id, give: false }; if (t.give) putDown() }
+        if (hand?.act && doAct(hand.act, c ?? undefined)) { sound('ui.place'); if (t.id === null || t.give) putDown() }
         from = null
         said.delete('corner')
       }
