@@ -7,7 +7,6 @@ export const eventPower = {
   relay: NIGHT_LIGHTS.relayLantern.power,
   flare: NIGHT_LIGHTS.flare.power,
   muzzle: NIGHT_LIGHTS.muzzle.power,
-  alarm: NIGHT_LIGHTS.alarm.power,
   reset: NIGHT_LIGHTS.relayOn.power,
 }
 export const resetSeconds = NIGHT_LIGHTS.relayOn.seconds

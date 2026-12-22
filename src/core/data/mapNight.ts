@@ -437,6 +437,11 @@ export const boardHalf = (name: string): number => (name.length * PLACE_SIGNS.bo
  * and the walk lamps (but one the cut leaves burning all night). What the park built stays: its buildings, stations,
  * platforms, pens and what grows inside them, its forests. `on: false` undoes it.
  *
+ * R227 (the coordinating session's, 2026-12-22; night-step-52's 635.jpg): the lamp left burning is the one nearest the
+ * sensor's box, so its banner stood before the very name it lights the way to ("The banner on a lamp hides the sign. I had
+ * been within a few steps of it for a minute"). A lamp that stays where its banner can hide a name, and a station's own
+ * lamp there, stands with no banner (WALK_LAMP.bare); `prop.lamp bare` is what is left of it.
+ *
  * `parts`: what of each thing can hide a word, per unit of its scale, as discs round its foot: [half wide, foot, top],
  * metres, read from its art (src/assets/looks/brochure/assets; tools/sign-height.ts HIDES). A thing whose part rises from
  * the ground hides a word from anyone just behind it, as far out as the word is read; a raised part (a crown, a canopy,
@@ -457,6 +462,7 @@ export const WORDS_CLEAR = {
     'prop.sign.pip': [[0.75, 2.5, 3.5]],
     // A lamp's or a banner's post: its banner and its lantern.
     'prop.lamp': [[0.82, 2.75, 5.14], [0.3, 5.5, 7]],
+    'prop.lamp bare': [[0.3, 5.5, 7]],
   } as Readonly<Record<string, readonly (readonly [number, number, number])[]>>,
 } as const
 

@@ -42,11 +42,17 @@ describe('the marks are given every light by its kind', () => {
     expect(kinds(thing('building:closed:1', 'building.bunker', 'closed'))).toEqual(['shelter'])
   })
 
-  // Regression (2026-12-17, Astra's packet): a still span laid as whole bays copied only four fields
-  // per bay, so a broken fence longer than one bay lost its kind and showed no breathing dashes.
-  test('a broken fence laid as three bays keeps its kind on every bay', () => {
+  // Regression (R227, the coordinating session's, 2026-12-22; night-step-51's 243.jpg: "The red lamp I took for the Sensor.
+  // It is a fence post beside a hut"; night-step-52 the same): of what stands outdoors on posts, only a sensor's mast is
+  // lit red. A broken fence, a pen's gate, a live fence and a feeding deck each carried a red lamp, breathing, seen 30 m off.
+  test("a red lamp on a post is the sensor's alone: no fence, pen gate or feeding deck carries one", () => {
+    const red = (e: EntityView) => entityLights(e).filter((l) => l[3] < 0 || l[4] === 'fence').length
     const width = assetSpec('fence.broken').size[0]
-    expect(kinds(thing('broken:1', 'fence.broken', null, width * 3))).toEqual(['fence', 'fence', 'fence'])
+    expect(red(thing('broken:1', 'fence.broken', null, width * 3))).toBe(0)
+    for (const clip of ['open', 'closed'] as const) expect(red(thing('gate:1', 'gate.pen', clip)), clip).toBe(0)
+    for (const clip of ['on', 'dead'] as const) expect(red(thing('live:1', 'fence.electric', clip)), clip).toBe(0)
+    expect(red(thing('deck:1', 'platform.deck', null))).toBe(0)
+    expect(red(thing('mast:1', 'marker.relay', 'dead'))).toBe(1)
   })
 
   test('spill with no kind has no mark: the console lights the dome and shows nothing far off', () => {

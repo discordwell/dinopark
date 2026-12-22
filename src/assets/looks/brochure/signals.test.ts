@@ -42,8 +42,9 @@ it('preserves the one bearing through yaw and seeks and never advertises local s
     ['building.bunker', 'breached', 'command'], ['building.visitor-center', '', 'visitor'],
     ['building.strongpoint', 'closed', 'rescue'], ['building.strongpoint', 'open', 'rescue'],
     ['marker.relay', 'on', 'live'], ['marker.relay', 'hold', 'holding'], ['marker.relay', 'dead', 'fault'],
-    ['fence.electric', 'on', 'fence'], ['fence.electric', 'dead', undefined],
-    ['fence.broken', '', 'fence'], ['relay.box', 'on', undefined], ['platform.viewing', '', undefined],
+    // R227: no fence and no pen's gate carries a red mark; a red lamp on a post is the sensor's alone.
+    ['fence.electric', 'on', undefined], ['fence.electric', 'dead', undefined],
+    ['fence.broken', '', undefined], ['relay.box', 'on', undefined], ['platform.viewing', '', undefined],
   ] as const
   for (const [name, clip, expected] of cases) {
     const a = getAsset(name, assetSpec(name).size, 0, 'breach')
@@ -61,7 +62,7 @@ it('preserves the one bearing through yaw and seeks and never advertises local s
   // Look, round fourteen: a station without power gives no light at all (it was the shelter lamp over its door).
   expect(assetLights('station.security', 'empty')).toEqual([])
   expect(assetLights('relay.box', 'dead')).toEqual([])
-  expect(assetLights('gate.pen', 'open').filter(l => l[4] === 'fence')).toHaveLength(2)
+  expect(assetLights('gate.pen', 'open').filter(l => l[4] === 'fence')).toEqual([])
 })
 
 it('grows continuously through both old cutoffs with unchanged end sizes and one clear window gap', () => {

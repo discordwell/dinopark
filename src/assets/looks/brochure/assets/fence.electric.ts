@@ -39,8 +39,9 @@ export default define('fence.electric', (press) => {
   })
   const root = m.finish()
   const lamp = new Cut(press)
-  lamp.surface = press.night ? tile.stop : tile.lit
-  lamp.panel(lemon, -3.52, 2.99, 0.4, 0.43, 0.4)
+  // R227 (the coordinating session's, 2026-12-22): the live fence's pilot flickers with its current; red is the sensor's.
+  lamp.surface = press.night ? tile.conduit : tile.lit
+  lamp.panel(press.night ? '#422951' : lemon, -3.52, 2.99, 0.4, 0.43, 0.4)
   if (press.night) {
     lamp.surface = tile.conduit
     lamp.panel('#422951',0,1.33,.058,7.15,.063)
@@ -51,4 +52,4 @@ export default define('fence.electric', (press) => {
   return instance(root, { on: 1, dead: 1 }, (clip) => {
     indicator.visible = clip === 'on'
   })
-}, clip => clip === 'on' ? [[-3.52, 2.99, 0.4, -0.18, 'fence'], [0,1.33,.13,.77,undefined,'arc']] : [])
+}, clip => clip === 'on' ? [[0,1.33,.13,.77,undefined,'arc']] : [])

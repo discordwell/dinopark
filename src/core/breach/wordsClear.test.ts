@@ -9,7 +9,8 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { NIGHT_BODIES } from '../data/level.ts'
 import { distance } from '../geom/vec2.ts'
 import { referenceWayPark, wayParks } from '../testing/wayParks.ts'
-import { breachScenery, walkLampPosts } from '../view/firstPersonView.ts'
+import { WALK_LAMP } from '../data/look.ts'
+import { breachScenery, breachView } from '../view/firstPersonView.ts'
 import { hidesAName, signRead } from './ringSight.ts'
 
 const PALM = { x: 351.7, z: 27.8 }
@@ -25,7 +26,7 @@ describe("nothing drawn for the look hides a place's name (WORDS_CLEAR)", () => 
     expect(near).toEqual([])
   })
 
-  it("over the way parks' map nights, no plant of the verges or the meadow, piece of the walk's life, banner or walk lamp but one burning all night stands where it can hide a name", () => {
+  it("over the way parks' map nights, no plant of the verges or the meadow, piece of the walk's life, banner or lamp with a banner stands where it can hide a name", () => {
     const found = wayParks().flatMap(({ name, act }) => {
       const way = act.level.way!
       const scenery = breachScenery(act.level, act.park, act.risk)
@@ -33,8 +34,10 @@ describe("nothing drawn for the look hides a place's name (WORDS_CLEAR)", () => 
         ...scenery.entities.filter((e) => (e.asset.startsWith('plant.') && !e.key.startsWith('tree:') && !e.key.startsWith('under:')) || e.key.startsWith('banner:')),
         ...(scenery.life?.laid ?? []),
       ].filter((e) => hidesAName(way, e.asset, e.at, e.scale))
-      const burning = new Set((way.lamps ?? []).map((cell) => `lamp:${cell}`))
-      const lamps = walkLampPosts(act.level, act.park).filter((l) => !burning.has(l.key) && hidesAName(way, 'prop.lamp', l.at))
+      // R227 (the coordinating session's, 2026-12-22; night-step-52's 635.jpg): the lamp left burning at a sensor, the one
+      // nearest its box, stood with its banner across the sensor's name, let through by this very test; a lamp that must
+      // burn there, and a station's own, stands with no banner.
+      const lamps = breachView(act, []).entities.filter((e) => e.asset === 'prop.lamp' && e.variant !== WALK_LAMP.bare && hidesAName(way, 'prop.lamp', e.at))
       return [...things.map((e) => `${name}: ${e.key}`), ...lamps.map((l) => `${name}: ${l.key}`)]
     })
     expect(found).toEqual([])

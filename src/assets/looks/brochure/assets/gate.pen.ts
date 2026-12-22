@@ -36,8 +36,9 @@ export default define('gate.pen', (press, variant) => {
     m.box(structure, x, 0.62, 0, 1.39, 1.24, 1.64)
     m.box(gold, x, 4.94, 0, 1.4, 0.35, 1.57)
     m.box(structure, x, 5.36, 0, 1.4, 0.51, 1.63)
-    m.surface = tile.stop
-    m.post(red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
+    // R227 (the coordinating session's, 2026-12-22): dark at night; a red lamp on a post is the sensor's alone.
+    m.surface = m.night ? tile.enamel : tile.stop
+    m.post(m.night ? ink : red, x, 5.77, 0.26, 0.24, 0.32, 0.19, 6)
     m.surface = tile.enamel
     if (m.night) for (const sign of [-1, 1]) {
       m.at([x*(reinforced ? .952 : .972),3.44,sign*.77], sign < 0 ? PI : 0, () => {
@@ -110,8 +111,6 @@ export default define('gate.pen', (press, variant) => {
     }
   })
 }, () => [
-  [-3.36, 5.78, 0.87, -6, 'fence'],
-  [3.36, 5.78, 0.87, -6, 'fence'],
   [1.89, 5.32, 1.89, 4.27],
 ])
 
