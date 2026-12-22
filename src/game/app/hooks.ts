@@ -12,6 +12,7 @@ import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { faced } from '../../core/breach/nightFace.ts'
+import { postsOf } from '../../core/breach/posts.ts'
 import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
@@ -104,6 +105,8 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
       return attempt(() => typed('card', mountCard(host, morning)), missing)
     case 'firstPerson': {
       const scenery = attempt(() => {
+        // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
+        if (game.act === 'breach') postsOf(game)
         if (game.act === 'breach') return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}) }
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)

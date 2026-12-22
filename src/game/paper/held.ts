@@ -399,6 +399,11 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     camera.updateProjectionMatrix()
   }
 
+  // Drawn once as it is made, unseen: its big pictures are on the graphics card and its programs are ready before he first asks for it, or the
+  // frame in which it comes up waits for all of that.
+  fit()
+  renderer.render(scene, camera)
+
   return {
     get lean() {
       return lean
