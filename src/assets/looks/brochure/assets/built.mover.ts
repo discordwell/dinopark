@@ -1,9 +1,9 @@
 import { Cut, define, instance } from '../kit.ts'
 import { suitcase } from '../built/hearts.ts'
-import { drawDress } from '../built/dress.ts'
+import { drawDress, litGlass } from '../built/dress.ts'
 import { drawProp } from '../built/props.ts'
 
-/** What moves in a house by the clock (contract/houses.ts Mover), by variant: 0 and 1 a lift's two leaves, 2 to 7 cases, 8 a thing hung from its rail, 9 a stall's half door on its hinge. */
+/** What moves in a house by the clock (contract/houses.ts Mover), by variant: 0 and 1 a lift's two leaves, 2 to 7 cases, 8 a thing hung from its rail, 9 a stall's half door on its hinge, 10 and 11 the lit glass of a bulb and of a tube that come and go. */
 export default define('built.mover', (press, variant) => {
   const m = new Cut(press)
   if (variant < 2) {
@@ -14,6 +14,7 @@ export default define('built.mover', (press, variant) => {
     m.box('#4b514d', variant === 0 ? 0.4 : -0.4, 0.3, 0.095, 0.14, 0.5, 0.02)
   } else if (variant < 8) m.at([0, 0, 0], 0, () => suitcase(m, 0.78, 0.34 + (variant % 3) * 0.1, 0.44, variant * 7))
   else if (variant === 8) m.at([0, -2.4, 0], 0, () => drawProp(m, 'carcass', 1))
-  else m.at([0.9, 0, 0], 0, () => drawDress(m, 'halfDoor', 0, 1))
+  else if (variant === 9) m.at([0.9, 0, 0], 0, () => drawDress(m, 'halfDoor', 0, 1))
+  else litGlass(m, variant === 10 ? 'bulb' : 'tube')
   return instance(m.finish(false))
 })

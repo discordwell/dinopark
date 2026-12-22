@@ -177,10 +177,19 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
 
 export const drawDress = (m: Cut, what: DressName, seed: number, size: number): void => DRAW[what](m, seed, size)
 
-/** A lamp's fitting, lit or dead. */
+/** The glass of a bulb or a tube with light in it. */
+export const litGlass = (m: Cut, kind: 'bulb' | 'tube'): void => {
+  const was = m.surface
+  m.surface = tile.lit
+  if (kind === 'bulb') m.box('#ffe9b0', 0, 0, 0, 0.2, 0.2, 0.2)
+  else m.box('#ffffff', 0, 0, 0, 1.42, 0.12, 0.18)
+  m.surface = was
+}
+
+/** A lamp's fitting, lit or dead. One that comes and goes hangs dead here; its lit glass is there while it burns (builtView.ts houseMovers). */
 export function fitting(m: Cut, l: PlanLamp): void {
   if (l.kind === 'glow' || l.kind === 'lit' || l.kind === 'ember') return
-  const lit = m.night ? l.on : true
+  const lit = m.night ? l.on && l.beat === undefined : true
   const was = m.surface
   const glow = (colour: string, draw: () => void) => {
     m.surface = lit && m.night ? tile.lit : tile.enamel
