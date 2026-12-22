@@ -1661,7 +1661,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         opening: host.room ? fbBuilt(m.park) : fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
         // Round twenty-three: a page over the watched zoo (the move's chat) keeps the window's left for itself.
-        roomTop: host.room ? host.room().top : 0,
+        roomTop: host.room ? host.room().top : m.running ? topRoom() : 0,
         paletteRight: host.room ? host.room().left : pal.el.hidden ? 0 : Math.max(0, pal.el.getBoundingClientRect().right - overlay.getBoundingClientRect().left),
         // Round twenty-four: the watched zoo (the move's) is fitted whole in the room beside and below the page over it, so no sign is under that page.
         whole: m.morning || host.room !== undefined,
