@@ -121,6 +121,9 @@ export const ROOM_LOOK = {
   seenMetres: 64,
   gateKeyMetres: 1.25,
   mastLampMetres: 27.5,
+  /** home/rooms: the heat lamp over a pen's bed: its height, and its warm light. */
+  bedLampMetres: 2.3,
+  bedLampColour: 0xffa25a,
   lampsAcross: 3,
   lampsDown: 2,
   tunnelEveryMetres: 7,
@@ -223,4 +226,4 @@ export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } 
 export const HATCH_PEEK = { eyeMetres: 0.5 } as const
 
 /** R234: what the paper calls a zone's ring, and the plate on its keeper's gates: the thing itself. [mine] */
-export const ZONE_NAME = 'Keeper room'
+export const ZONE_NAME = 'Keepers'

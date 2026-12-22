@@ -160,6 +160,11 @@ export interface ZoneHatch extends RoomHatch {
    * a large animal's that got out: walked into anywhere, no keeper's gate stands.
    */
   readonly fence: 'whole' | 'broken'
+  /**
+   * Where its animals sleep and are fed, past the hatch from the keeper's gate: straw under a heat lamp on its own battery, as by
+   * day, in every whole pen whatever its night: what is under it is seen from outside the fence. Absent: a broken pen's is down.
+   */
+  readonly bed?: Vec2
   /** What spends the night in it, for a pen held, asleep or feeding. Absent: nothing that minds you. */
   readonly keeps?: PenKept
 }

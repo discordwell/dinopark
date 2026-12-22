@@ -63,6 +63,8 @@ const hatch = standIn('standin.room.hatch', (root) => {
   root.add(hinge)
   box(hinge, grey(0.55), [1.9, 0.12, 1.9], [0, 0.06, 1])
   box(hinge, grey(0.3), [0.12, 0.7, 0.12], [0, 0.45, 1])
+  // The small lit window in its lid.
+  box(hinge, light(0xb8d8b0), [0.34, 0.02, 0.34], [0, 0.13, 1.6])
   const wheel = new T.Mesh(new T.TorusGeometry(0.45, 0.06, 6, 16), grey(0.7))
   wheel.rotation.x = -Math.PI / 2
   wheel.position.set(0, 0.8, 1)
@@ -85,18 +87,37 @@ const wicket = standIn('standin.room.wicket', (root) => {
   const post = grey(0.35)
   box(root, post, [0.2, 2.6, 0.2], [-0.9, 1.3, 0])
   box(root, post, [0.2, 2.6, 0.2], [0.9, 1.3, 0])
-  box(root, grey(0.45), [3, 2.2, 0.1], [-2.5, 1.1, 0])
-  box(root, grey(0.45), [3, 2.2, 0.1], [2.5, 1.1, 0])
+  // Bars, not a wall (home/rooms): what is in the pen is seen from outside it.
+  const bars = (parent: T.Object3D, shade: number, from: number, to: number, y: number, high: number): void => {
+    for (let x = from; x <= to + 1e-6; x += 0.25) box(parent, grey(shade), [0.05, high, 0.05], [x, y + high / 2, 0])
+    for (const at of [y + 0.05, y + high]) box(parent, grey(shade), [to - from + 0.08, 0.08, 0.08], [(from + to) / 2, at, 0])
+  }
+  bars(root, 0.45, -4, -1, 0.05, 2.2)
+  bars(root, 0.45, 1, 4, 0.05, 2.2)
   const hinge = new T.Group()
   hinge.position.set(-0.8, 0, 0)
   root.add(hinge)
-  box(hinge, grey(0.6), [1.6, 2, 0.08], [0.8, 1.1, 0])
+  bars(hinge, 0.6, 0.05, 1.55, 0.1, 2)
+  // Its plate: a keepers' gate is known for one by day.
+  box(hinge, grey(0.75), [0.7, 0.35, 0.06], [0.8, 1.45, 0.05])
   return (clip, t) => {
     hinge.rotation.set(0, 0, 0)
     if (clip === 'open') hinge.rotation.y = -1.3 * clamp01(t)
     // Forced outward (+Z) and hanging off its top hinge.
     if (clip === 'bent') hinge.rotation.set(0.25, -1.1, 0.35)
   }
+})
+
+/** Straw, a post on the far side and an arm over it with the lamp's hood and its warm glass. */
+const bed = standIn('standin.room.bed', (root) => {
+  const straw = new T.MeshStandardMaterial({ color: 0x8a7440, roughness: 1, metalness: 0, side: T.DoubleSide })
+  const m = new T.Mesh(new T.CylinderGeometry(1.9, 2.2, 0.12, 9), straw)
+  m.position.y = 0.06
+  root.add(m)
+  box(root, grey(0.3), [0.12, 2.6, 0.12], [0, 1.3, -2])
+  box(root, grey(0.3), [0.08, 0.08, 1.9], [0, 2.55, -1.05])
+  box(root, grey(0.25), [0.5, 0.22, 0.5], [0, 2.45, -0.1])
+  box(root, light(0xffb070), [0.36, 0.06, 0.36], [0, 2.32, -0.1])
 })
 
 /** A grey lattice mast with a white lamp at its top. */
@@ -176,4 +197,4 @@ const glass = standIn('standin.room.glass', (root, variant) => {
   }
 })
 
-export const assets: AssetDef[] = [hatch, wicket, mast, floor, wall, tunnel, corner, cap, ladder, panel, glass]
+export const assets: AssetDef[] = [hatch, wicket, bed, mast, floor, wall, tunnel, corner, cap, ladder, panel, glass]

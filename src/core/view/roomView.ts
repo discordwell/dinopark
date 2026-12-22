@@ -32,6 +32,7 @@ const STAND_IN = {
   panel: 'standin.room.panel',
   mast: 'standin.room.mast',
   corner: 'standin.room.corner',
+  bed: 'standin.room.bed',
   glass: 'standin.room.glass',
 } as const satisfies Record<string, AssetName>
 
@@ -121,6 +122,8 @@ function zonesEntities(level: BreachLevel, b: BreachState): EntityView[] {
       return below ? m[1] !== 'wicket' : distance(m[1] === 'wicket' ? h.gate.at : h.at, b.player.at) <= ROOM_LOOK.seenMetres
     })
     out.push(...named(z, moving))
+    // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
+    if (!below) room.hatches.forEach((h, i) => { if (h.bed !== undefined && distance(h.bed, b.player.at) <= ROOM_LOOK.seenMetres) out.push(entity(`zone${z}:bed:${i}`, STAND_IN.bed, at3(h.bed, 0), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) })) })
     if (!below && distance(room.mast.at, b.player.at) <= ROOM_LOOK.seenMetres) out.push(entity(`zone${z}:mast`, STAND_IN.mast, at3(room.mast.at, 0), { variant: b.rooms!.zones[z]!.thrownAt === undefined ? 1 : 0 }))
     return out
   })
@@ -241,8 +244,9 @@ export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'r
   if (level.rooms !== undefined) {
     const under = belowRoom(level, b) ? hatchOfPen(level, b.player.underground) : null
     if (under !== null) return roomLamps(asOne(level, under.zone), b).map((l) => ({ ...l, key: `${l.key}:zone${under.zone}` }))
+    const beds = level.rooms.flatMap((r, z) => r.hatches.flatMap((h, i): LampView[] => (h.bed === undefined || distance(h.bed, b.player.at) > ROOM_LOOK.seenMetres ? [] : [{ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true }])))
     // Signalled, the mast's lamp burns white over the zone, as the park's do by day.
-    return level.rooms.flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? [] : [{ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true }]))
+    return beds.concat(level.rooms.flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? [] : [{ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true }])))
   }
   const room = level.room
   if (room === undefined || !belowRoom(level, b)) return []

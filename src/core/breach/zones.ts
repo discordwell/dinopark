@@ -114,7 +114,7 @@ function nightsOf(p: PenChoice): readonly PenHold[] {
     const kept: PenHold[] = p.own.length > 0 || animal.state === 'held' ? ['held', 'asleep'] : []
     return [...kept, ...(animal.state === 'held' ? [] : ['out' as const]), ...(p.near.length > 0 && p.own.length === 0 ? ['feeding' as const] : [])]
   }
-  if (role === 'gentle') return ['kept']
+  if (role === 'gentle') return ['kept', 'held', 'asleep']
   if (role === 'flock') return p.near.length > 0 ? ['kept', 'feeding'] : ['kept']
   // A large animal that got out broke its fence, and roams; one held today cannot be out.
   return animal.state === 'held' ? ['held', 'asleep'] : ['held', 'asleep', 'out']
@@ -391,12 +391,13 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         moved.add(pack.id)
       }
       const { patrol: _p, night: _n, ...own } = animal
-      if (role === 'large' && (hold === 'held' || hold === 'asleep')) animals.set(animal.pen, { ...own, state: 'held' })
+      if ((role === 'large' || role === 'gentle') && (hold === 'held' || hold === 'asleep')) animals.set(animal.pen, { ...own, state: 'held' })
       else if (isHunter(animal.species) && animal.state === 'held') animals.set(animal.pen, { ...own, state: 'loose' })
       else if (hold === 'feeding' && role === 'flock') animals.set(animal.pen, { ...own, state: 'loose', night: 'den' })
       else if (hold === 'kept') animals.set(animal.pen, { ...own, state: 'loose' })
       return {
         pen: animal.pen, hold, at: hatch, facing: yawTo(hatch, gate.at), mouth: hatch, gate, fence: broken ? 'broken' : 'whole',
+        ...(broken ? {} : { bed: keeps?.at ?? keptIn(sq, hatch, gate.at, null, 'asleep').at }),
         ...(keeps === undefined ? {} : { keeps }),
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }
