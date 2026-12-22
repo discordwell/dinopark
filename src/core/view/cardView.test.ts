@@ -9,6 +9,7 @@ import { FUNDING } from '../data/economy.ts'
 import { actorId, memberId, packId, penId, relayId, seedOf, tickOf } from '../ids.ts'
 import { pending } from '../../testing/pending.ts'
 import { buildPark, cell, PLANS, riskOf } from '../../testing/parks.ts'
+import { cards as prints } from '../../assets/looks/brochure/ui/cards.ts'
 import { cardView } from './cardView.ts'
 import { IDLE_UI, screenOf, viewOf } from './screen.ts'
 import { soundsFor } from './sounds.ts'
@@ -46,6 +47,15 @@ describe('cards', () => {
     expect(v.score).toContain('25%')
     expect(v.deaths.join(' ')).toContain('Okafor')
     expect(viewOf(ending, IDLE_UI, [])).toEqual({ screen: 'card', view: v })
+  })
+
+  // R223 (night-step-51 to -53: "a picture of a helicopter flying", where they had left on foot and seen only wrecks).
+  test("the card of a night left by the town's gate says so to its picture, with a morning after it or none; another's does not", () => {
+    for (const morning of [true, false]) {
+      expect(cardView({ ...ending, card: { ...ending.card, out: 'town' } }, morning)).toMatchObject({ card: 'ending', ending: 'escape', out: 'town' })
+      expect(cardView(ending, morning)).not.toHaveProperty('out')
+    }
+    expect(new Set([prints.ending.town, prints.ending.escape, prints.ending.contain]).size).toBe(3)
   })
 
   test('a relay turning on and a station save make their sounds', () => {

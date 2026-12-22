@@ -1023,7 +1023,8 @@ export type CardView =
    * twenty-three: `faces`, beside `deaths` line for line, the man each line names (his face from the night's row), null
    * for the line that counts the dead out of view.
    */
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
+  /** `out`: how an escape was made, for the card's picture (R223): 'town', on foot through the town's gate; absent, the helicopter. */
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {
