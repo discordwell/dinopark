@@ -66,7 +66,8 @@ describe('the move: his lines', () => {
       }
     }
     walk(dir)
-    expect(users).toEqual([])
+    // What the running clock's own screen reads of that year (`?day=run`).
+    expect(users).toEqual(['runView.ts'])
   })
 })
 
