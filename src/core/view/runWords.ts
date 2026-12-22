@@ -83,6 +83,9 @@ export const LONG_WALK = (turnBack: number): string => (turnBack > 0.85 ? 'Hardl
 /** The advisor when the ask is not in reach and no click he knows would bring it: the draw, and the one pen that loses most. */
 export const SHORT_DRAW = (draws: number, ask: number, why: string): string => `We draw ${draws} a day of the ${ask} they ask.${why ? ` ${why}.` : ''}`
 
+/** The advisor as an animal that was out is home, however it was brought back, with what it cost (three strangers looked for a stun's price in the day's sum). */
+export const BACK_HOME = (pen: string, billM: number): string => `${pen} is home again. That cost $${billM.toFixed(1)}M.`
+
 /** The strip while no party asks. */
 export const RUN_STRIP = {
   today: 'today',
