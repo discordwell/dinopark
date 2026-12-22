@@ -94,22 +94,25 @@ export const flyer: CliffHand['flyer'] = (press, ink) => {
     const stand = clip === 'stand', hang = clip === 'hang', dive = clip === 'dive', flap = clip === 'flap'
     const beat = t * tau, lift = Math.cos(beat), idle = Math.sin(beat / (stand || hang ? 3 : 4))
     body.position.y = stand ? .46 : hang ? 2.12 : flap ? -.077 * lift : 0
+    // Roll onto the back to grip the wall. Turn the head out from under the folded wings.
     body.rotation.z = hang ? Math.PI : 0
     body.rotation.x = stand ? -.18 : hang ? 1.58 : dive ? .12 : flap ? .066 * Math.sin(beat) : -.046
     feet.rotation.x = stand ? -1.83 : hang ? 1.11 : -.082
-    head.rotation.set(stand ? .23 + idle * .09 : hang ? .85 : dive ? -.21 : flap ? .04 * lift : .047 * idle,
-      stand ? .98 * Math.sin(beat / 2 + .87) : hang ? -1.29 + .3 * idle : flap || dive ? 0 : .087 * idle, stand ? idle * .09 : 0, 'YXZ')
+    if (hang) head.position.set(-.37, .046, .98)
+    else head.position.set(0, .38, .38)
+    head.rotation.set(stand ? .23 + idle * .09 : hang ? .87 : dive ? -.21 : flap ? .04 * lift : .047 * idle,
+      stand ? .98 * Math.sin(beat / 2 + .87) : hang ? -1.18 + .20 * idle : flap || dive ? 0 : .087 * idle, stand ? idle * .09 : hang ? -.44 : 0, 'YXZ')
     for (const { s, upper, tip, joint } of wings) {
       // The wrist leads the change of direction at either end of the stroke.
       const roll = stand ? -.99 : hang ? -.64 : dive ? -.04 : flap ? .09 + lift * .83 : .105 + idle * .027
       const sweep = stand ? -.09 : hang ? .77 : dive ? .67 : flap ? .1 - lift * .1 : 0
-      upper.scale.set(stand ? .667 : hang ? .6 : 1, 1, stand ? .69 : hang ? .71 : dive ? .69 : 1)
+      upper.scale.set(stand ? .667 : hang ? .6 : 1, 1, hang ? .71 : stand || dive ? .69 : 1)
       upper.rotation.set(0, s * sweep, s * roll, 'YXZ')
       tip.position.copy(joint).multiply(upper.scale).applyQuaternion(upper.quaternion).add(upper.position)
       const bend = stand ? 2.29 : hang ? -2.84 : dive ? -.17 : flap ? .92 * Math.cos(beat - .83) - .13 : -.079 + .038 * idle
-      const back = stand ? -1.17 : hang ? 1.53 : sweep
+      const back = stand ? -1.17 : hang ? 1.475 : sweep
       tip.rotation.set(stand ? .14 : 0, s * back, s * bend, 'YXZ')
-      tip.scale.set(hang ? .78 : 1, 1, stand ? .45 : hang ? .605 : dive ? .69 : 1)
+      tip.scale.set(hang ? .764 : 1, 1, stand ? .45 : hang ? .645 : dive ? .69 : 1)
     }
   }
   pose('glide', 0)
