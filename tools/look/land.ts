@@ -53,7 +53,10 @@ await driveBuild(3600, async (page, url) => {
       }
       const ms = n > 0 ? (performance.now() - t0) / n : null
       const c = (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.()
-      return { calls: c?.calls, triangles: c?.triangles, ms }
+      const game = window.__dino!.state().game
+      // Which animals stand within 40 m, how far off and at what yaw, to aim the next look by.
+      const near = game.act !== 'breach' ? [] : game.breach.actors.filter((a) => a.mode !== 'dead' && Math.hypot(a.at.x - e.x, a.at.z - e.z) < 40).map((a) => `${a.kind} ${Math.round(Math.hypot(a.at.x - e.x, a.at.z - e.z))} m at ${Math.round((Math.atan2(-(a.at.x - e.x), -(a.at.z - e.z)) * 180) / Math.PI)}`)
+      return { calls: c?.calls, triangles: c?.triangles, ms, tick: game.act === 'breach' ? game.breach.tick : null, near }
     }, [eye, timed] as const)
     await page.screenshot({ path: join(resolve(out), `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
     console.log(name, JSON.stringify(cost))
