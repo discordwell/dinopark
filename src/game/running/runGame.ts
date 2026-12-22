@@ -154,7 +154,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return true
   }
   const look = (id: number | null): void => {
-    if (id !== null && run.park.pens.some((p) => p.id === id)) doAct({ type: 'look', id })
+    // Kept for the night's order of who was cared for (R150); a park that takes no acts any more refuses it, and nobody need hear that.
+    if (id !== null && run.park.pens.some((p) => p.id === id)) take({ tick: run.tick, kind: 'act', action: { type: 'look', id } })
   }
   /** Anything lifted is the core's pickUp (04 8.4), sent only where it does something. */
   const lift = (): boolean => {

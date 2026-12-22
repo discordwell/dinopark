@@ -54,7 +54,7 @@ export function createDusk(scene: Scene): Dusk {
       // Rain: short slanting strokes that fall, two depths of them, a little darker than what they fall before.
       fragmentShader: `uniform vec3 wash;uniform float wet;uniform float t;
 float strokes(vec2 p,float s){p.x+=p.y*.24;float c=floor(p.x/s),r=fract(sin(c*127.1)*43758.5),y=fract(p.y/(s*34.)+t*(1.5+r)+r*7.);return smoothstep(0.,.04,y)*smoothstep(.2,.08,y)*step(.5,r);}
-void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.xy,5.)+strokes(gl_FragCoord.xy*1.35+40.,6.))*wet*.2:0.;gl_FragColor=vec4(w*(1.-s),1.);}`,
+void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.xy,5.)+strokes(gl_FragCoord.xy*1.35+40.,6.))*wet*.15:0.;gl_FragColor=vec4(w*(1.-s),1.);}`,
       blending: MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
     }),
   )
