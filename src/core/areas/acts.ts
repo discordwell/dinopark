@@ -3,18 +3,19 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, CLOCK, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
-import { FB_SPECIES } from '../data/frontBack.ts'
+import { AREAS, CLOCK, DEARER, HEART, LETTERS, LOAN, LOTS, MOVE_IN, NET, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
+import { FB_SPECIES, NAME_MAX } from '../data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
 import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
 import type { ZooAtTheMove } from '../island/state.ts'
+import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } from './net.ts'
 import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { dropGround, freeName, fromDraft, groundOf, layPath, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
-import { areaOf, withArea, type Area, type Isle, type Range, type Resort } from './state.ts'
+import { areaOf, withArea, type Area, type Flyer, type Isle, type Range, type Resort } from './state.ts'
 
 export type AreaAct =
   | { readonly do: 'buy'; readonly area: AreaId }
@@ -36,6 +37,12 @@ export type AreaAct =
   /** The riding loop, whole, from gate to gate; null takes it up. */
   | { readonly do: 'ride'; readonly area: HeartId; readonly line: readonly number[] | null }
   | { readonly do: 'planes' }
+  /** The cliffs' net (R275): a mast on a rock or off it, a pteranodon bought, sold, named or painted, a lookout set or moved. */
+  | { readonly do: 'mast'; readonly area: HeartId; readonly cell: number; readonly down?: true }
+  | { readonly do: 'flyer'; readonly area: HeartId }
+  | { readonly do: 'dressFlyer'; readonly area: HeartId; readonly flyer: number; readonly name?: string; readonly coat?: string }
+  | { readonly do: 'sellFlyer'; readonly area: HeartId; readonly flyer: number }
+  | { readonly do: 'lookout'; readonly area: HeartId; readonly corner: number; readonly turn: Turn; readonly moving?: number }
   /** A step of LOAN taken from the bank, or paid back. */
   | { readonly do: 'loan'; readonly take: boolean }
 
@@ -55,6 +62,13 @@ export type AreaRefusal =
   | { readonly code: 'bank' }
   /** Hunting only where the jeeps go. */
   | { readonly code: 'no-jeeps' }
+  /** Under the cliffs' net, where it may not stand; a mast off the rocks, or past the rope's reach of every other. */
+  | { readonly code: 'net'; readonly cell: number }
+  | { readonly code: 'rock' }
+  | { readonly code: 'rope'; readonly squares: number }
+  /** The net would come down over a resort or a range, or be too small for who flies in it. */
+  | { readonly code: 'covers'; readonly what: 'resort' | 'range' }
+  | { readonly code: 'room'; readonly room: number; readonly have: number }
 
 export type AreaOutcome =
   | { readonly ok: true; readonly isle: Isle; readonly priceM: number; readonly laid: Laid }
@@ -78,7 +92,7 @@ export function landIsle(seed: number, zoo: Pick<ZooAtTheMove, 'cashM' | 'crates
 export const loanMostM = (isle: Isle): number => LOAN.mostM[Math.min(LOAN.mostM.length - 1, isle.letter.decided.filter((d) => d.how !== 'missed').length)]!
 
 /** Every name an animal on the island wears, in its pen or its crate. */
-export const namesWorn = (isle: Isle): Set<string> => new Set([...isle.areas.flatMap((a) => a.site.pens.map((p) => p.name)), ...isle.crates.map((c) => c.name)])
+export const namesWorn = (isle: Isle): Set<string> => new Set([...isle.areas.flatMap((a) => a.site.pens.map((p) => p.name)), ...isle.areas.flatMap((a) => a.sky?.flyers.map((f) => f.name) ?? []), ...isle.crates.map((c) => c.name)])
 
 /** What a lot costs: the egg's price a head. */
 export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) => l.kind === kind)!.heads * (isHunterKind(kind) ? HUNTER[kind].eggM : PREY[kind].eggM)
@@ -87,6 +101,9 @@ export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) 
 export const animalPriceM = (isle: Isle, species: SpeciesId): number =>
   Math.round(FB_SPECIES[species].priceM * (1 + DEARER.animal * (isle.areas.reduce((n, a) => n + a.site.pens.filter((p) => p.species === species).length, 0) + isle.crates.filter((c) => c.species === species).length)))
 export const resortPriceM = (isle: Isle): number => RESORT.priceM + DEARER.resortM * isle.areas.reduce((n, a) => n + a.resorts.filter((r) => !r.given).length, 0)
+
+/** What the next pteranodon costs: dearer for each there is (NET.flyerDearer). */
+export const flyerPriceM = (isle: Isle): number => Math.round(NET.flyerM * (1 + NET.flyerDearer * isle.areas.reduce((n, a) => n + (a.sky?.flyers.length ?? 0), 0)))
 
 const NO_CASH = (priceM: number, cashM: number): AreaRefusal => ({ code: 'cash', priceM, cashM })
 
@@ -110,6 +127,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     // The animals that come with it are named as no other on the island is.
     const worn = namesWorn(isle)
     area = { ...area, site: { ...area.site, pens: area.site.pens.map((p, i) => { const name = freeName(worn, isle.seed + i * 7 + 11); worn.add(name); return { ...p, name } }) } }
+    if (area.sky) area = { ...area, sky: { ...area.sky, flyers: area.sky.flyers.map((f, i) => { const name = freeName(worn, isle.seed + i * 5 + 17); worn.add(name); return { ...f, name } }) } }
     return pay({ ...isle, areas: [...isle.areas, area], wishes: { ...isle.wishes, [id]: 0 } }, spec.priceM)
   }
   const area = areaOf(isle, a.area)
@@ -147,7 +165,34 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'resort': return resort(area, a, resortPriceM(isle), done)
+    case 'mast': return mast(area, a, done)
+    case 'lookout': return lookout(area, a, done)
+    case 'flyer': {
+      if (!area.sky) return no({ code: 'unknown', id: -1 })
+      const room = roomOf(area.sky.masts), have = area.sky.flyers.length
+      if (have >= room) return no({ code: 'room', room, have })
+      const flyer: Flyer = { id: area.site.nextId, name: freeName(namesWorn(isle), isle.seed + area.site.nextId * 3) }
+      return done({ ...area, site: { ...area.site, nextId: area.site.nextId + 1 }, sky: { ...area.sky, flyers: [...area.sky.flyers, flyer] } }, flyerPriceM(isle))
+    }
+    case 'dressFlyer': {
+      const was = area.sky?.flyers.find((f) => f.id === a.flyer)
+      if (!was) return no({ code: 'unknown', id: a.flyer })
+      // A name as the zoo takes one (frontback/actions.ts): its letters, cut to what a sign holds.
+      const name = a.name?.trim().slice(0, NAME_MAX).trim() || was.name, coat = a.coat ?? was.coat
+      if (name === was.name && coat === was.coat) return no({ code: 'same' })
+      return done({ ...area, sky: { ...area.sky!, flyers: area.sky!.flyers.map((f) => (f.id === was.id ? { ...f, name, ...(coat ? { coat } : {}) } : f)) } }, 0)
+    }
+    case 'sellFlyer': {
+      if (!area.sky?.flyers.some((f) => f.id === a.flyer)) return no({ code: 'unknown', id: a.flyer })
+      return done({ ...area, sky: { ...area.sky, flyers: area.sky.flyers.filter((f) => f.id !== a.flyer) } }, -NET.flyerM * NET.flyerBack)
+    }
     case 'pullDown': {
+      const deck = area.sky?.lookouts.find((l) => l.id === a.resort)
+      if (deck) {
+        const draft = siteDraft(area)
+        dropGround(draft, deck.id)
+        return done({ ...area, site: fromDraft(area, draft), sky: { ...area.sky!, lookouts: area.sky!.lookouts.filter((l) => l.id !== deck.id) } }, -NET.lookoutM / 2)
+      }
       const r = area.resorts.find((x) => x.id === a.resort)
       if (!r) return no({ code: 'unknown', id: a.resort })
       if (r.given) return no({ code: 'fixed' })
@@ -214,6 +259,7 @@ function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: numbe
   for (const c of cells) {
     if (ridden.has(c)) return no({ code: 'ride', cell: c })
     if (gates.has(c)) return no({ code: 'gate', cell: c })
+    if (area.sky && shadeOf(area)[c]) return no({ code: 'net', cell: c })
     if (draft.terrain[c] !== 'open') return no({ code: 'ground', cell: c })
     if (draft.kind[c] !== KIND.free) return no({ code: 'occupied', cell: c })
   }
@@ -227,6 +273,62 @@ function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: numbe
   draft.grounds.push({ id, use: 'safari', species: 'gallimimus', head: 0, name: 'resort', cells, fence: 'wire', front: door, back: -1 })
   const resorts = was ? area.resorts.map((x) => (x.id === id ? r : x)) : [...area.resorts, r]
   return done({ ...area, site: fromDraft(area, draft), resorts }, (was ? 1 : buildM) + way.priceM, { path: way.cells, lane: [], pathM: way.priceM, laneM: 0 })
+}
+
+/** A mast set on a rock, or taken off one: the net is let out over what the new outline takes in, or drawn back. */
+function mast(area: Area, a: Extract<AreaAct, { do: 'mast' }>, done: (next: Area, priceM: number, laid?: Laid) => AreaOutcome): AreaOutcome {
+  const { sky, site } = area
+  if (!sky) return no({ code: 'unknown', id: -1 })
+  if (a.cell < 0) return no({ code: 'off-site' })
+  const before = coveredBy(sky.masts)
+  if (a.down) {
+    if (!sky.masts.includes(a.cell)) return no({ code: 'unknown', id: a.cell })
+    if (givenMasts(area.id).includes(a.cell)) return no({ code: 'fixed' })
+    const masts = sky.masts.filter((m) => m !== a.cell), room = roomOf(masts)
+    // A mast that held a further one within its rope's reach cannot go before it.
+    if (masts.some((m) => masts.length > 1 && ropeTo(masts.filter((x) => x !== m), m) > NET.reach)) return no({ code: 'rope', squares: NET.reach })
+    if (room < sky.flyers.length) return no({ code: 'room', room, have: sky.flyers.length })
+    return done({ ...area, sky: { ...sky, masts } }, -NET.mastM * NET.mastBack)
+  }
+  if (sky.masts.length >= NET.mastsMost) return no({ code: 'most' })
+  if (site.terrain[a.cell] !== 'ridge') return no({ code: 'rock' })
+  if (!takesMast(area, a.cell)) return no({ code: 'occupied', cell: a.cell })
+  const rope = ropeTo(sky.masts, a.cell)
+  if (rope > NET.reach) return no({ code: 'rope', squares: Math.ceil(rope) })
+  const masts = [...sky.masts, a.cell], after = coveredBy(masts)
+  // It is let down over open ground, woods, water, paths and pens; a resort's windows and a range's herd want the sky.
+  const under = new Set(after)
+  if (area.resorts.some((r) => squareCells(r.corner, r.side)!.some((c) => under.has(c)))) return no({ code: 'covers', what: 'resort' })
+  if (area.ranges.some((r) => groundOf(area, r.id)!.cells.some((c) => under.has(c)))) return no({ code: 'covers', what: 'range' })
+  return done({ ...area, sky: { ...sky, masts } }, NET.mastM + (after.length - before.length) * NET.cellM)
+}
+
+/** A lookout set on open ground beside the net, or moved: guests come up its stairs, which are behind it. */
+function lookout(area: Area, a: Extract<AreaAct, { do: 'lookout' }>, done: (next: Area, priceM: number, laid?: Laid) => AreaOutcome): AreaOutcome {
+  if (!area.sky) return no({ code: 'unknown', id: -1 })
+  const was = a.moving === undefined ? null : area.sky.lookouts.find((l) => l.id === a.moving) ?? null
+  if (a.moving !== undefined && !was) return no({ code: 'unknown', id: a.moving })
+  if (!was && area.sky.lookouts.length >= NET.lookoutsMost) return no({ code: 'most' })
+  const draft = siteDraft(area)
+  if (was) dropGround(draft, was.id)
+  const cells = a.corner < 0 ? null : squareCells(a.corner, NET.lookoutSide)
+  const ridden = new Set(area.ride ?? []), gates = new Set(gateCells(area)), shade = shadeOf(area)
+  if (!cells) return no({ code: 'off-site' })
+  for (const c of cells) {
+    if (ridden.has(c)) return no({ code: 'ride', cell: c })
+    if (gates.has(c)) return no({ code: 'gate', cell: c })
+    if (shade[c]) return no({ code: 'net', cell: c })
+    if (draft.terrain[c] !== 'open') return no({ code: 'ground', cell: c })
+    if (draft.kind[c] !== KIND.free) return no({ code: 'occupied', cell: c })
+  }
+  const id = was?.id ?? draft.nextId++, l = { id, corner: a.corner, turn: a.turn }, stair = stairOf(l)
+  if (stair < 0 || !inParcel(draft, stair) || draft.terrain[stair] === 'ridge' || isSolid(draft.kind[stair]!) || ridden.has(stair)) return no({ code: 'door-blocked', cell: stair })
+  for (const c of cells) { draft.kind[c] = KIND.building; draft.owner[c] = id }
+  const way = layPath(draft, stair)
+  if (!way) return no({ code: 'no-path', cell: stair })
+  draft.grounds.push({ id, use: 'safari', species: 'gallimimus', head: 0, name: 'lookout', cells, fence: 'wire', front: stair, back: -1 })
+  const lookouts = was ? area.sky.lookouts.map((x) => (x.id === id ? l : x)) : [...area.sky.lookouts, l]
+  return done({ ...area, site: fromDraft(area, draft), sky: { ...area.sky, lookouts } }, (was ? 1 : NET.lookoutM) + way.priceM, { path: way.cells, lane: [], pathM: way.priceM, laneM: 0 })
 }
 
 function fence(area: Area, a: Extract<AreaAct, { do: 'range' }>, done: (next: Area, priceM: number, laid?: Laid) => AreaOutcome): AreaOutcome {

@@ -8,6 +8,7 @@ import { HEART, RANGE, areaSpec, type HeartId } from '../data/areas.ts'
 import { OPEN_GROUND } from '../data/frontBack.ts'
 import { HUNTER, PREY, type HunterKind, type PreyKind } from '../data/island.ts'
 import { H, KIND, N, W, cellOf, ringOf, sideOf, xOf, yOf, type FbGround } from '../frontback/park.ts'
+import { shadeOf } from './net.ts'
 import { groundOf, gateCells } from './site.ts'
 import type { Area, Head, Range } from './state.ts'
 
@@ -36,7 +37,8 @@ export function rangeTakes(area: Area): (c: number) => boolean {
   // The jeeps' gate is what a range is for; the riders' are not.
   const jeeps = new Set(HEART[area.id].jeepGate?.flatMap(([x, y]) => [cellOf(x, y), cellOf(x, y + 1)]) ?? [])
   const shut = new Set([...(area.ride ?? []), ...gateCells(area).filter((c) => !jeeps.has(c))])
-  return (c) => c >= 0 && site.kind[c] === KIND.free && site.terrain[c] !== 'ridge' && !nearPens.has(c) && !shut.has(c)
+  const shade = area.sky ? shadeOf(area) : null
+  return (c) => c >= 0 && !shade?.[c] && site.kind[c] === KIND.free && site.terrain[c] !== 'ridge' && !nearPens.has(c) && !shut.has(c)
 }
 
 /** The joined part of `cells` that holds the most of them (of equals, the one with the first cell). */

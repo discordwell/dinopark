@@ -525,7 +525,7 @@ export const OVERHEAD = {
 
 /**
  * R178 (1): the radio at the airstrip answers a press with one of his two lines: with an aviary, the first; on a storm
- * night, the second. No park has an aviary yet, so every night built now is a storm night.
+ * night, the second. The island of areas has an aviary once the cliffs are ours (R275); every other night is a storm night.
  */
 export const RADIO = {
   // The owner, 2026-12-19 22:45Z (docs/owner-notes.md, "The way out is the town"; R178 (1)): his two lines, kept as he wrote them.

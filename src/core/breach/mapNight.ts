@@ -73,7 +73,7 @@ export function wayLevelOf(act: Pick<BreachAct, 'park' | 'level'>): WayLevel {
   const town = { cell: door.outside, at: add(townAt, scale(forward(gate.yaw), WAY_BODIES.gateFrontMetres)), gate }
   // R194 (A): the airfield's sign on the apron's middle line, facing the way you come, where nothing stops a walk round
   // it (the wrecks' bodies counted); the town's name on its gate.
-  const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio }, town }
+  const things = { checkpoint, airfield: { cell: level.strongpoint, at: pad, wrecks, radio, ...(park.aviary ? { met: true as const } : {}) }, town }
   // R212 (ruling S): placed on the park's layout, as without the night's bodies: a walk lamp's post on the straight walk
   // from the radio moved optimiser 1's sign 3 m and its ring's reading under its floor; what has a body gives way to the
   // sign's words instead (WORDS_CLEAR).
@@ -549,8 +549,8 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
 
 // ---------------------------------------------------------------- the lie (08 section 4, R175 (3), R178)
 
-/** R178 (1): which of his two lines the radio answers with: with an aviary, the rescuers turned back; else the storm. No park has an aviary yet. */
-export const radioWhy = (): 'storm' | 'aviary' => 'storm'
+/** R178 (1): which of his two lines the radio answers with: with an aviary, the rescuers turned back; else the storm. The island's cliffs are the one place that has one (R275). */
+export const radioWhy = (way: Pick<WayLevel, 'airfield'>): 'storm' | 'aviary' => (way.airfield.met ? 'aviary' : 'storm')
 
 const ticksOf = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
 
@@ -609,7 +609,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   // lane/no-screen (R237): with your own hands, when the free hand is out to it.
   const atRadio = b.hands === undefined ? b.player.underground === null && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres : usableOf(level, b)?.kind === 'radio'
   if (pressedUse && !answering && atRadio) {
-    events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
+    events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy(way) })
     n = { ...n, radioAt: tick }
   }
   // R200 (G): the town's gate, locked, on its name read from its front or on standing at it, not once it has begun to open.
@@ -629,7 +629,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
     // R200 (G): only at the airfield, after the wrecks.
     const calls = n.radioAt === undefined && n.wrecksFound !== undefined && tick - n.wrecksFound >= ticksOf(MAP_LIE.lockdownAfterSeconds)
     if (calls) {
-      events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy() })
+      events.push({ kind: 'radio', at: way.airfield.radio, why: radioWhy(way) })
       n = { ...n, radioAt: tick }
     }
     // R196 (C): his words cross the airstrip's ring: the ride out is gone.

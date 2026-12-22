@@ -131,6 +131,8 @@ export type SoundName =
   // Sound fourteen (the island's day heard, src/game/sound/islandSound.ts): arriving, money coming in at a month's end, young
   // born, a building going up, a setting switched (each its own), animals let loose into a zone.
   | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
+  // home/heart-cliffs (R275): a pteranodon's cry over the net, and one going into the water after a fish.
+  | 'sky.cry' | 'sky.plunge'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),

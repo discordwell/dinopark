@@ -126,7 +126,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
     : {}
   // R196 (C): his words come from the radio, where it stands, pressed or calling by itself.
   const answer = night.radioAt !== undefined && secondsSince(b.tick, night.radioAt) <= RADIO.answerSeconds
-    ? { answer: { line: RADIO[radioWhy()], seconds: secondsSince(b.tick, night.radioAt), of: RADIO.answerSeconds, by: 'radio' as const, from: xz(way.airfield.radio) } }
+    ? { answer: { line: RADIO[radioWhy(way)], seconds: secondsSince(b.tick, night.radioAt), of: RADIO.answerSeconds, by: 'radio' as const, from: xz(way.airfield.radio) } }
     : {}
   return {
     checkpoint: { at: xz(way.checkpoint.desk), facing: way.checkpoint.facing },

@@ -21,6 +21,7 @@ export function heartCells(heart: HeartId): number[] {
   for (const run of [...h.paths, ...h.lanes]) for (const [x, y] of run) out.add(cellOf(x, y))
   for (const [x, y] of [...(h.ride ? [h.ride.out, h.ride.in] : []), ...(h.jeepGate ?? [])]) out.add(cellOf(x, y))
   for (const p of h.pens) box(p.x, p.y, 3, 3)
+  for (const [x, y] of h.net?.rocks ?? []) out.add(cellOf(x, y))
   out.delete(-1)
   return [...out].sort((a, b) => a - b)
 }
@@ -70,6 +71,9 @@ export function areaLand(seed: number, heart: HeartId): Terrain[] {
       }
     }
   }
+  // The cliffs' rocks stand before the rest of the land is laid, so that pools and woods come round them.
+  for (const [x, y] of HEART[heart].net?.rocks ?? []) out[cellOf(x, y)] = 'ridge'
+  if (land.crags) crags(root.fork('crags'), between(root.fork('crags:n'), land.crags), out, near, heart)
   const pools = root.fork('pools')
   for (let i = between(pools, land.pools); i > 0; i--) blob(pools, 'water', 1.4 + pools.next() * 1.1, 1.3, ['open'])
   const ridges = root.fork('ridges')
@@ -81,4 +85,29 @@ export function areaLand(seed: number, heart: HeartId): Terrain[] {
   const woods = root.fork('woods')
   for (let i = between(woods, land.woods); i > 0; i--) blob(woods, 'forest', 1.5 + woods.next() * 1.5, 1, ['open'])
   return out
+}
+
+/**
+ * Rocks for masts (R275): one to three squares each, spread over the site so that from any mast there are others within
+ * the rope's reach on several sides, and none so near another that the two are one choice.
+ */
+function crags(rng: Rng, n: number, out: Terrain[], near: ReadonlySet<number>, heart: HeartId): void {
+  const at: number[] = (HEART[heart].net?.rocks ?? []).map(([x, y]) => cellOf(x, y))
+  for (let i = 0; i < n; i++) {
+    // Of a handful of places, the one that stands furthest from the rocks there are already.
+    let best = -1, far = 3.9
+    for (let k = 0; k < 14; k++) {
+      const c = cellOf(1 + rng.int(W - 2), 1 + rng.int(H - 2))
+      if (near.has(c) || out[c] !== 'open') continue
+      const d = Math.min(...at.map((a) => exact.hypot2(xOf(a) - xOf(c), yOf(a) - yOf(c))))
+      if (d > far && (best < 0 || d < 8)) { best = c; far = d }
+    }
+    if (best < 0) continue
+    at.push(best)
+    out[best] = 'ridge'
+    for (let m = rng.int(3); m > 0; m--) {
+      const c = cellOf(xOf(best) + (rng.next() < 0.5 ? 1 : 0), yOf(best) + (rng.next() < 0.5 ? 1 : 0))
+      if (c >= 0 && !near.has(c) && out[c] === 'open') out[c] = 'ridge'
+    }
+  }
 }
