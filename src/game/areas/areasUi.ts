@@ -442,8 +442,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!html || !at) return
     set(card, html)
     const p = at as { x: number; y: number }
-    card.style.left = `${Math.max(230, Math.min(innerWidth - 256, p.x + 10))}px`
-    card.style.top = `${Math.max(66, Math.min(innerHeight - card.offsetHeight - 10, p.y - 30))}px`
+    const left = Math.max(248, Math.min(innerWidth - 256, p.x + 10))
+    card.style.left = `${left}px`
+    // Clear of the calendar, which hangs from the middle of the window's top (running/hud.ts).
+    const highest = Math.abs(left + 123 - innerWidth / 2) < 293 + 130 ? 172 : 66
+    card.style.top = `${Math.max(highest, Math.min(innerHeight - card.offsetHeight - 10, p.y - 30))}px`
   }
 
   return {
