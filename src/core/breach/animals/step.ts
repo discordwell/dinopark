@@ -1303,7 +1303,7 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   if (!bigOneWalks(h, t.input.tick as number)) return h
   const goal = h.goal!
   const next = hunt.leg === 'crosses' || hunt.leg === 'leaves' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
-  return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg) * (h.damaged === true ? SAVE.damagedPace : 1)) }
+  return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }
 
 /** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */

@@ -90,8 +90,8 @@ function errand(h: HeadlineState, b: BreachState, leg: HuntLeg, goal: Vec2, more
   return { ...rest, phase: 'called', goal, unseenFor: 0, hunt: { leg, since: b.tick, sets: tickOf(setsOut), by: tickOf(setsOut + ticks(seconds)), ...more } }
 }
 
-/** Its pace on an errand, metres a second. */
-export const errandPace = (leg: HuntLeg): number => (leg === 'leaves' ? N.pace.leaves : leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
+/** Its pace on an errand with `left` metres of it to go, metres a second. */
+export const errandPace = (leg: HuntLeg, left = 0): number => (leg === 'comes' && left > N.hunts.farMetres ? N.pace.cuts : leg === 'leaves' ? N.pace.leaves : leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
 
 /** What an errand keeps of the last. */
 const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }) })
