@@ -54,6 +54,8 @@ export const SENSES = {
   prey: 65,
   men: 52,
   covered: 13,
+  /** Metres it hears men running, whatever stands between. */
+  steps: 36,
   /** Seconds between two thoughts. */
   thinks: 0.4,
   /** Rain: how much of a sight or a sound is left. */
@@ -83,6 +85,8 @@ export const HUNTER = {
   guardM: 20,
   /** A truck coming this near, or the helicopter, does too. */
   truckM: 34,
+  /** One coming straight at it, much sooner. */
+  straightM: 78,
   rotorM: 62,
   /** What has just sent it running does so again only from this share of the way, for this many seconds: it learns what it can outrun. */
   usedTo: 0.42,

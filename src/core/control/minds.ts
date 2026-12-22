@@ -32,7 +32,8 @@ function threatsTo(e: Escape, b: Beast): Threat[] {
     }
     if (!onFoot(u) || !armed(u)) continue
     const shown = (b.knows.get(u.id)?.tick ?? -1e9) > e.tick - ticks(4)
-    if (sees(e, b.at, u.at, u.covered && !shown ? SENSES.covered : SENSES.men)) out.push({ unit: u, at: u.at, d, kind: 'men' })
+    // Men who run are heard, behind whatever they are; men who lie still are not.
+    if (sees(e, b.at, u.at, u.covered && !shown ? SENSES.covered : SENSES.men) || (b.wild.nature === 'hunter' && u.moved > 2 && d < SENSES.steps * weather(e))) out.push({ unit: u, at: u.at, d, kind: 'men' })
   }
   for (const t of out) b.knows.set(t.unit.id, { at: t.at, tick: e.tick })
   return out.sort((p, q) => p.d - q.d)
@@ -300,7 +301,7 @@ function hunter(e: Escape, b: Beast): void {
       const near = threatsTo(e, b).filter((t) => {
         if (t.kind === 'men') return t.d < (armedMost(t.unit) ? HUNTER.menM * b.nerve : 14)
         const used = (b.bored.get(USED - t.unit.id) ?? -1) > e.tick ? HUNTER.usedTo : 1
-        return t.d < used * (t.kind === 'truck' ? HUNTER.truckM : HUNTER.rotorM * (underTrees(e.ground, b.at) ? 0.35 : 1))
+        return t.d < used * (t.kind === 'truck' ? (comesAt(t.unit, b) ? HUNTER.straightM : HUNTER.truckM) : HUNTER.rotorM * (underTrees(e.ground, b.at) ? 0.35 : 1))
       })
       // A pack's one that shows itself lets them come nearer before it goes.
       if (near.length && !(b.mood === 'show' && near[0]!.d > 34 && near[0]!.kind === 'men')) return hide(e, b, near)
@@ -395,6 +396,11 @@ function hunter(e: Escape, b: Beast): void {
       if (goTo(e, b, b.goal, w.walk * (people ? 1.05 : 1.25), people ? 'creep' : 'small', 6, shuns(e, b, 60, 5))) setMood(e, b, 'search', 2.4)
     }
   }
+}
+/** Whether a truck is coming straight at it: it does not wait to see why. */
+const comesAt = (u: Unit, b: Beast): boolean => {
+  const d = Math.max(1, far(u.at, b.at))
+  return ((b.at.x - u.at.x) * u.face.x + (b.at.y - u.at.y) * u.face.y) / d > 0.86
 }
 /** Keys in `bored` for what it has got used to running from: apart from the engines it has been to look at. */
 const USED = -100

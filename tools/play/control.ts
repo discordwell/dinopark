@@ -2,15 +2,21 @@
 // first-timer, one who has understood it, and each of them giving one order otherwise. No browser and no picture: it says
 // whether orders matter, never whether the screen reads (tools/proof/hand.ts is for that).
 //
-//   node tools/play/control.ts [--seeds=6] [--kinds=first,hunter,...] [--parks=young,late] [--bents]
+//   node tools/play/control.ts [--seeds=6] [--kinds=first,hunter,...] [--parks=young,late] [--bents] [--best]
+//
+// --best adds what the best hand could have done: at each of eight moments every order worth giving is tried to the end and the
+// cheapest kept. It sees what will come, so it is a ceiling and not a player: how far it lies below the others says how much there
+// is to be good at. Slow (seconds a play).
 //
 // young: ten zoos of a scripted follower, their first keepers just come and a round on; late: the three test parks.
 import { REFERENCE_PARK_NAMES, referencePark } from '../../src/core/testing/referenceParks.ts'
 import { ORDER, caseOf } from '../../src/core/control/cases.ts'
 import { commander, type Bent, type CommanderName } from '../../src/core/control/commanders.ts'
-import { playEscape } from '../../src/core/control/escape.ts'
+import { giveOrder, playEscape, startEscape, stepEscape } from '../../src/core/control/escape.ts'
+import { along, far, lengthOf, wayTo, type Spot } from '../../src/core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../src/core/control/result.ts'
-import type { CaseKind } from '../../src/core/control/state.ts'
+import { about, type Case, type CaseKind, type Order, type TimedOrder } from '../../src/core/control/state.ts'
+import { ticks } from '../../src/core/data/control.ts'
 import type { FbPark } from '../../src/core/frontback/park.ts'
 import { parkAtRound } from '../../src/core/frontback/play.ts'
 
@@ -34,12 +40,47 @@ const PLAYERS: readonly (readonly [string, CommanderName, Bent])[] = process.arg
       ['  no helicopter', 'good', { without: 'helicopter' }],
       ['  no keepers', 'good', { without: 'keepers' }],
     ]
-  : [['nobody', 'idle', {}], ['first-timer', 'first-timer', {}], ['good', 'good', {}]]
+  : [['nobody', 'idle', {}], ['first-timer', 'first-timer', {}], ['good', 'good', {}], ...(process.argv.includes('--best') ? [['the best hand', 'good', {}] as const] : [])]
+
+/** The orders kept by trying each at its moment and playing on to the end without another. */
+function bestHand(park: FbPark, c: Case): EscapeResult {
+  let kept: TimedOrder[] = []
+  const cost = (orders: readonly TimedOrder[]): number => { const r = resultOf(playEscape(park, c, orders)); return r.billM + r.hurt * 0.4 + r.menHurt * 0.2 }
+  let least = cost(kept)
+  for (const seconds of [2.5, 7, 12, 18, 25, 33, 43, 56]) for (let more = 0; more < 2; more++) {
+    const tick = ticks(seconds)
+    const e = startEscape(park, c)
+    let next = 0
+    while (!e.over && e.tick < tick) { while (next < kept.length && kept[next]!.tick <= e.tick) giveOrder(e, kept[next++]!.order); stepEscape(e) }
+    if (e.over) break
+    const out = e.guests.filter(about), b = e.beasts.filter((x) => x.fate === null)
+    const spots: Spot[] = []
+    for (const x of b) {
+      const people = out.length ? out.reduce((n, g) => (far(g.at, x.shown) < far(n.at, x.shown) ? g : n)).at : e.doors[0]!
+      const way = wayTo(e.ground, 'small', x.shown, people), long = lengthOf(x.shown, way)
+      for (const share of [0.25, 0.55, 0.85]) spots.push(along(x.shown, [...way], long * share))
+      spots.push(x.out)
+    }
+    spots.push(e.crowd, e.doors[0]!)
+    const tries: Order[] = e.evacuated ? [] : [{ kind: 'evacuate' }]
+    if (e.arms === 'stun' && tick > 0) tries.push({ kind: 'arms', arms: 'lethal' })
+    for (const u of e.units) {
+      if (u.grounded) continue
+      for (const x of b) tries.push({ kind: 'send', unit: u.id, aim: { beast: x.id } })
+      if (u.kind === 'team') for (const s of spots) tries.push({ kind: 'send', unit: u.id, aim: { spot: s } })
+    }
+    let best: TimedOrder | null = null
+    for (const order of tries) { const n = cost([...kept, { tick, order }]); if (n < least - 0.02) { least = n; best = { tick, order } } }
+    if (!best) break
+    kept = [...kept, best]
+  }
+  return resultOf(playEscape(park, c, kept))
+}
 
 console.log('escape  park   commander            plays  guests hurt  men hurt  bill $M   seconds 10/50/90%   animals')
 for (const kind of kinds) for (const group of groups) for (const [label, who, bent] of PLAYERS) {
   const parks = PARKS[group] ?? []
-  const rs: EscapeResult[] = parks.flatMap((park) => Array.from({ length: group === 'late' ? seeds * 2 : seeds }, (_, s) => caseOf(park, kind, (s + 1) * 7919)).flatMap((c) => (c ? [resultOf(playEscape(park, c, commander(who, bent)))] : [])))
+  const rs: EscapeResult[] = parks.flatMap((park) => Array.from({ length: group === 'late' ? seeds * 2 : seeds }, (_, s) => caseOf(park, kind, (s + 1) * 7919)).flatMap((c) => (c ? [label === 'the best hand' ? bestHand(park, c) : resultOf(playEscape(park, c, commander(who, bent)))] : [])))
   if (!rs.length) continue
   const mean = (f: (r: EscapeResult) => number): number => rs.reduce((n, r) => n + f(r), 0) / rs.length
   const secs = rs.map((r) => r.seconds).sort((a, b) => a - b)
