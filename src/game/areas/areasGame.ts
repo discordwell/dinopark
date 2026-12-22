@@ -87,7 +87,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let from: number | null = null
   let line: number[] = []
   let line$: { who: HeartId | null; text: string; since: number; until: number } | null = start.isle ? null : { who: null, text: SAY.landed, since: 0, until: 14 }
-  const waiting: { who: HeartId | null; text: string; seconds: number }[] = []
+  const waiting: { who: HeartId | null; text: string; seconds: number; wish?: number }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0, dayDue = 0, cashShown = isle.cashM
   const said = new Set<string>()
@@ -106,15 +106,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   })
 
   // ---------------------------------------------------------------- saying things
-  const say = (who: HeartId | null, text: string, seconds = 6): void => {
+  const say = (who: HeartId | null, text: string, seconds = 6, wish?: number): void => {
     // A line stands long enough to be read before another takes its place.
-    if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + READ)) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds }); return }
+    if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + READ)) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds, ...(wish === undefined ? {} : { wish }) }); return }
     line$ = { who, text, since: clock, until: clock + seconds }
     sound('advisor.say', 0.8)
   }
   const once = (key: string, who: HeartId | null, text: string, seconds = 7): void => { if (!said.has(key)) { said.add(key); say(who, text, seconds) } }
   const wishSaid = new Map<HeartId, number>()
-  const sayWish = (h: HeartId): void => { const w = wishNow(isle, h); if (w) say(h, WISH_SAYS[w.id], 9) }
+  const sayWish = (h: HeartId): void => { const w = wishNow(isle, h); if (w) say(h, WISH_SAYS[w.id], 9, isle.wishes[h] ?? 0) }
 
   const localOf = (id: HeartId, cell: number): { x: number; z: number } => { const s = areaSpec(id), p = mid(cell); return { x: s.x + p.x, z: s.z + p.z } }
   const float = (at: { x: number; z: number }, text: string, good: boolean): void => { floats = [...floats, { ...at, text, good, age: 0 }].slice(-8) }
@@ -193,20 +193,28 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (wishSaid.get(id) !== seen) { wishSaid.set(id, seen); sayWish(id) }
   }
 
+  const hold = (t: Tool | null): void => {
+    const same = JSON.stringify(t) === JSON.stringify(tool)
+    putDown()
+    inspect = null
+    if (!same && t) {
+      tool = t
+      if (t.kind === 'loop') { const g = rideGates(active); line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
+      if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
+      if (t.kind === 'crate') once('crates', null, SAY.crates, 9)
+    }
+    sound('ui.pick', 0.7)
+  }
+
   const ui = mountAreasUi(document.body, {
-    tab(t) { tab = t; putDown(); sound('ui.click', 0.6) },
-    hold(t) {
-      const same = JSON.stringify(t) === JSON.stringify(tool)
+    tab(t) {
+      tab = t
       putDown()
-      inspect = null
-      if (!same && t) {
-        tool = t
-        if (t.kind === 'loop') { const g = rideGates(active); line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
-        if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
-        if (t.kind === 'crate') once('crates', null, SAY.crates, 9)
-      }
-      sound('ui.pick', 0.7)
+      sound('ui.click', 0.6)
+      // The riders' tab has one thing to do while there is no loop.
+      if (t === 'loop' && !areaOf(isle, active)?.ride) hold({ kind: 'loop' })
     },
+    hold,
     speed(n) { speed = n; sound('ui.click', 0.6) },
     whole() { glideTo(scene.whole(aspect())); putDown(); inspect = null; sound('ui.click', 0.6) },
     enter,
@@ -289,7 +297,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const worth = (t: Extract<Tried, { ok: true }>): string[] => {
     const out: string[] = []
     const w = Math.round(t.wanted)
-    if (w !== 0) out.push(`<span class="n ${w > 0 ? 'good' : 'bad'}">${w > 0 ? '+' : ''}${w} guests want to come</span>`)
+    if (w !== 0) out.push(`<span class="n ${w > 0 ? 'good' : 'bad'}">${w > 0 ? '+' : ''}${w} ${Math.abs(w) === 1 ? 'guest wants' : 'guests want'} to come</span>`)
+    if (w > 1 && t.guests < w * 0.4 && t.after.heldBy !== 'wanted') out.push(`<span class="bad">${t.after.heldBy === 'beds' ? SAY.noRooms : SAY.noSeats}</span>`)
     if (Math.abs(t.rooms) >= 1) out.push(`<span class="n ${t.rooms > 0 ? 'good' : 'bad'}">${t.rooms > 0 ? '+' : ''}${t.rooms} rooms</span>`)
     if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${moneyDelta(t.netM)} a month</span>`)
     return out
@@ -398,7 +407,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       } else if ('resort' in p.part) {
         const r = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!
         lines.push(money2(t), `<span class="n ${r.loud ? 'bad' : 'good'}">${r.rooms} rooms${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}</span>`, r.views.length ? `<span class="good">Looks out on ${r.views.map(VIEW_NAME).join(', ')}</span>` : '<span class="dim">Looks out on nothing</span>', ...worth(t).filter((l) => !l.includes('rooms')))
-      } else lines.push(money2(t), ...worth(t))
+      } else {
+        lines.push(money2(t), ...worth(t))
+        if (tool.kind === 'building' && tool.what === 'yard') {
+          const was = readIsle(isle).areas.find((q) => q.area.id === active)!.site.pens
+          lines.push(SAY.feeds(read.site.pens.filter((q) => q.kept && !was.find((o) => o.pen.id === q.pen.id)?.kept).map((q) => q.pen.name)))
+        }
+        if (tool.kind === 'building' && tool.what === 'station') lines.push(`<span class="n">Safety here ${readIsle(isle).areas.find((q) => q.area.id === active)!.rating} to ${read.rating}, of 10</span>`)
+      }
     }
     done({ act, tried: t, lines, bad: !t.ok, three, held: { entities, pieces } })
   }
@@ -570,6 +586,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     scene.frame({ seconds, areas: r.areas, forSale: forSale(), active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, crates: isle.crates })
     // Lines wait for one another.
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
+    // A wish done while its line waited is not said.
+    while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== (isle.wishes[waiting[0]!.who!] ?? 0)) waiting.shift()
     if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds }; sound('advisor.say', 0.8) }
     if (!line$) quiet(r)
     floats = floats.map((f) => ({ ...f, age: f.age + seconds })).filter((f) => f.age < 2.6)

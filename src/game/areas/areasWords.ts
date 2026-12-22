@@ -22,6 +22,13 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
   threeStars: "Three animals with three stars, right where they land, and they'll stay the week.",
+  tower: 'Three of a kind in sight of one platform, and I can sell a themed tower. Three hunters. Three big ones.',
+  threeViews: 'One resort with three things out of its windows. They will fight over the rooms.',
+  sixStars: 'Six animals here with three stars, and nobody will ask how long the flight was.',
+  manySaddles: 'Fifty riders a month want saddles. The long necks carry whole families.',
+  grandLoop: 'One great loop with seven things to see. They will come for that alone.',
+  station: 'With hunters loose, people look for a station before they look at the view. Safety five of ten, please.',
+  greatRange: 'A hundred and ten squares, and a drive that takes the morning.',
   loop: 'My riders have nowhere to ride. Draw them a long loop, out by the red arch and home by the blue.',
   saddles: 'Three animals my grooms can walk to. Anything that eats plants will take a saddle.',
   loopWater: 'Take the loop past water. They all want the photograph.',
@@ -36,6 +43,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
 /** A wish in the few words of its card. */
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
+  tower: 'A themed tower here', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop no path crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
 }
@@ -104,6 +112,9 @@ export const SAY = {
   more: (from: string): string => `${from} give us three more months.`,
   missed: (from: string): string => `${from} stopped waiting.`,
   wish: (paid: string): string => `Thank you. ${paid}.`,
+  noRooms: 'No rooms for them yet',
+  noSeats: 'No seats on the planes for them',
+  feeds: (names: readonly string[]): string => (names.length ? `Feeds ${names.join(', ')}` : 'Feeds no one yet'),
   loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',

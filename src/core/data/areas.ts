@@ -301,28 +301,35 @@ export const LATE = { months: 3, share: 0.6 } as const
 
 /** What the people who run each heart ask for, one thing at a time, each a thing to place (wishes.ts). $M when it is done. */
 export type WishId =
-  | 'quietBeds' | 'roomView' | 'threeStars'
-  | 'saddles' | 'loop' | 'loopWater' | 'loopHunter' | 'loopClear'
-  | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds'
+  | 'quietBeds' | 'roomView' | 'threeStars' | 'tower' | 'threeViews' | 'sixStars'
+  | 'saddles' | 'loop' | 'loopWater' | 'loopHunter' | 'loopClear' | 'manySaddles' | 'grandLoop'
+  | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange'
 export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
     { id: 'quietBeds', paysM: 6 },
     { id: 'roomView', paysM: 7 },
     { id: 'threeStars', paysM: 7 },
+    { id: 'tower', paysM: 8 },
+    { id: 'threeViews', paysM: 10 },
+    { id: 'sixStars', paysM: 14 },
   ],
   stables: [
     { id: 'loop', paysM: 6 },
     { id: 'saddles', paysM: 6 },
     { id: 'loopWater', paysM: 6 },
-    { id: 'loopClear', paysM: 7 },
+    { id: 'loopClear', paysM: 8 },
     { id: 'loopHunter', paysM: 8 },
+    { id: 'manySaddles', paysM: 12 },
+    { id: 'grandLoop', paysM: 16 },
   ],
   safari: [
     { id: 'range', paysM: 6 },
     { id: 'prey', paysM: 6 },
     { id: 'hunters', paysM: 6 },
-    { id: 'breeding', paysM: 8 },
-    { id: 'lodgeBeds', paysM: 8 },
+    { id: 'breeding', paysM: 10 },
+    { id: 'lodgeBeds', paysM: 10 },
+    { id: 'station', paysM: 10 },
+    { id: 'greatRange', paysM: 16 },
   ],
 }
-export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3 } as const
+export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 110 } as const

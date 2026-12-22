@@ -4,7 +4,7 @@
  * on their own branch (home/running-days); its clock calls this once a day in place of the screen's (clock in
  * src/game/areas/areasGame.ts), and nothing else here knows how long a day is.
  */
-import { BREAKOUT, CLOCK, HEARTS, LATE, LETTERS, RANGE, WISHES, type HeartId } from '../data/areas.ts'
+import { BREAKOUT, CLOCK, HEARTS, LATE, LETTERS, RANGE, type HeartId } from '../data/areas.ts'
 import { DAY, FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER } from '../data/island.ts'
 import { breakoutChance } from '../frontback/day.ts'
@@ -150,11 +150,11 @@ function wishes(isle: Isle, happened: Happened[]): Isle {
   let next = isle
   for (const heart of HEARTS as readonly HeartId[]) {
     if (!areaOf(isle, heart)) continue
-    const w = wishNow(next, heart)
-    if (!w || !w.done) continue
-    const paysM = WISHES[heart].find((x) => x.id === w.id)!.paysM
-    happened.push({ kind: 'wish', heart, id: w.id, paidM: paysM })
-    next = { ...next, cashM: next.cashM + paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 } }
+    // Every wish that already stands is paid at once, in the order they are asked.
+    for (let w = wishNow(next, heart); w?.done; w = wishNow(next, heart)) {
+      happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
+      next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 } }
+    }
   }
   return next
 }
