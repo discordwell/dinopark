@@ -266,6 +266,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       sayWish(h)
     },
     close() { inspect = null },
+    wheel(e) { onWheel(e) },
     line() { if (line$) line$ = { ...line$, until: clock } },
     act(name, d) {
       const id = Number(d.id ?? d.pen ?? d.range), area = active
