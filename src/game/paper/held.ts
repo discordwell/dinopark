@@ -8,9 +8,8 @@
  * down when it is let go. While it is nearer than arm's length the mouse moves the eyes over the paper and not the head.
  * It comes up where the eyes last were on it, never where the player is: finding that is his.
  */
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Vector2, WebGLRenderer, type Texture } from 'three'
-import { lookStock } from '../../assets/looks/brochure/index.ts'
-import { Cut, flesh, red, thumb } from '../../assets/looks/brochure/kit.ts'
+import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, type Texture } from 'three'
+import { createHand, handFrame, lookStock, sleeve } from '../../assets/looks/brochure/index.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
@@ -36,10 +35,26 @@ export const HOLD = {
   pan: 1.25,
   /** How far a fold stands from flat, radians: opened, and shut as it comes up. */
   fold: { open: 0.075, near: 0.02, shut: 1.42 },
-  /** The torch on it: its least light at the window's edges, and the warmth of its middle. */
-  light: { least: 0.52 },
+  /**
+   * The light on it (R265): the night's own, cold, a little more of it where the eyes are, and a lamp's when one stands within `lampMetres`.
+   * It is never lit as a screen is: at its brightest the paper gives back `most` of what it was printed at, at its least `least`, and
+   * its lines keep their place in that, black on it. `atFace`, held close, where the eyes have only it. `colour`: how much of a print's colour is left on it wet.
+   */
+  light: { least: 0.34, most: 0.66, atFace: 0.8, lamp: 0.42, lampMetres: 11, colour: 0.62 },
   fov: 26,
 } as const
+
+/** What the night leaves of an ink on the paper, or of a hand: the light at `p` (window heights from the eyes' place) and the lamp's. */
+const NIGHTLY = `
+  uniform vec2 uView, uPool;
+  uniform vec3 uLight;
+  uniform vec3 uLamp;
+  vec3 nightly(vec3 ink, float more) {
+    vec2 p = gl_FragCoord.xy / uView.y - uPool;
+    float pool = smoothstep(1.02, .1, length(p * vec2(.82, 1.)));
+    ink = mix(vec3(dot(ink, vec3(.30, .59, .11))), ink, uLight.z);
+    return ink * (mix(vec3(.86, 1.02, 1.08) * uLight.x, vec3(.97, 1., .98) * uLight.y, pool) * more + uLamp * (.4 + .6 * pool));
+  }`
 
 const VERTEX = `
   attribute vec2 at;
@@ -72,11 +87,12 @@ const VERTEX = `
 
 const FRAGMENT = `
   uniform sampler2D uSheet, uMarks, uGuess, uWet;
-  uniform vec2 uSize, uView, uPool;
+  uniform vec2 uSize;
   uniform vec4 uGuessAt;
-  uniform float uLeast, uSharp, uDim;
+  uniform float uSharp, uDim;
   varying vec2 vAt;
   varying vec3 vNormal2;
+  ${NIGHTLY}
   // Ballpoint on a printed sheet: what is under a stroke shows a little through it, and the stroke stays blue on any print.
   vec3 inked(vec3 under, vec3 mark) {
     float laid = clamp((1. - mark.r) / .86, 0., 1.);
@@ -90,38 +106,43 @@ const FRAGMENT = `
     vec2 g = (vAt - uGuessAt.xy) / uGuessAt.z;
     vec3 guess = texture2D(uGuess, vec2(g.x, -g.y) * .5 + .5).rgb;
     colour = inked(colour, mix(vec3(1.), guess, uGuessAt.w * step(max(abs(g.x), abs(g.y)), .995)));
-    colour *= texture2D(uWet, uv).rgb;
-    // The torch: a warm pool a little over the paper's middle, the night's own blue at its edges, never less than uLeast.
-    vec2 p = gl_FragCoord.xy / uView.y - uPool;
-    float pool = smoothstep(1.02, .1, length(p * vec2(.82, 1.)));
-    vec3 light = mix(vec3(.80, .92, 1.06) * uLeast, vec3(1.02, .965, .85), pool);
+    vec3 water = texture2D(uWet, uv).rgb;
+    colour *= water;
     float relief = dot(normalize(vNormal2), normalize(vec3(-.5, .42, .8))) / .776;
-    colour *= light * mix(1., relief, .85) * uDim;
-    // Its edges are thumbed: never quite straight, and clear past them.
+    colour = nightly(colour, mix(1., relief, .85)) * uDim;
+    // Rain has gone in at its edges and down its folds, and lies on it in drops that take the sky on one side.
     vec2 in2 = min(vAt, uSize - vAt);
+    float fold = min(abs(mod(vAt.x + uSize.x * .125, uSize.x * .25) - uSize.x * .125), abs(vAt.y - uSize.y * .5));
+    float ragged = 9. * grain(vAt / 23.) + 6. * grain(vAt.yx / 11.);
+    colour *= 1. - .34 * smoothstep(26. + ragged, 4., min(in2.x, in2.y)) - .12 * smoothstep(9. + .5 * ragged, 1., fold);
+    float drop = 1. - water.g;
+    vec2 slope = vec2(dFdx(drop), dFdy(drop));
+    colour += (vec3(.52, .70, .80) + uLamp) * min(.5, 3.2 * max(0., dot(slope, vec2(.62, -.78)))) * smoothstep(0., .02, drop);
+    // Its edges are thumbed: never quite straight, and clear past them.
     float edge = min(in2.x, in2.y) - .5 - .9 * grain(vAt / 3.) * grain(vAt.yx / 7.);
     float corner = in2.x + in2.y - 4.5;
     float alpha = clamp(min(edge, corner * .7) / max(fwidth(vAt.x), .0001) + .5, 0., 1.);
     gl_FragColor = vec4(colour * alpha, alpha);
   }`
 
-/** Any hand the kit cuts, lit by the same torch, in the paper's own light. */
+/** The player's own hands (ownhands/hand.ts), in the paper's own light and as wet. */
 const HAND_VERTEX = `
   attribute vec4 paint;
   varying vec3 vPaint, vN;
   void main() { vPaint = paint.rgb; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`
 const HAND_FRAGMENT = `
   varying vec3 vPaint, vN;
-  uniform vec2 uView, uPool;
-  uniform float uLeast, uDim;
+  uniform float uDim;
+  ${NIGHTLY}
   void main() {
-    vec2 p = gl_FragCoord.xy / uView.y - uPool;
-    float pool = smoothstep(1.02, .1, length(p * vec2(.82, 1.)));
-    float lit = dot(normalize(vN), normalize(vec3(-.35, .5, .8)));
-    // Three flat tones, as the kit prints a body.
-    float tone = lit > .62 ? 1. : lit > .2 ? .74 : .46;
-    vec3 light = mix(vec3(.62, .76, .95) * uLeast, vec3(1., .93, .8), pool * .85);
-    gl_FragColor = vec4(vPaint * tone * light * uDim * .92, 1.);
+    vec3 n = normalize(vN);
+    float lit = dot(n, normalize(vec3(-.35, .6, .7)));
+    vec3 colour = nightly(vPaint, .3 + .62 * max(0., lit)) * uDim;
+    // Wet: the sky along what turns away, a lamp in the round of a knuckle.
+    float side = 1. - max(0., n.z);
+    colour += vec3(.52, .70, .80) * (.2 * side * side * (.3 + max(0., n.y)) + .07 * max(0., n.y));
+    colour += uLamp * pow(max(0., dot(n, normalize(vec3(-.3, .7, .6)))), 14.) * .5;
+    gl_FragColor = vec4(colour, 1.);
   }`
 
 /** One sheet a park in a page's life: a night begun again does not print it again. */
@@ -191,6 +212,8 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   const view2 = new Vector2(1, 1)
   const pool = new Vector2(0.9, 0.5)
   const dim = { value: 1 }
+  const light = { value: new Vector3(HOLD.light.least, HOLD.light.most, HOLD.light.colour) }
+  const lamp = { value: new Vector3() }
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -199,7 +222,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     uniforms: {
       uSheet: { value: sheetTexture }, uMarks: { value: marksTexture }, uGuess: { value: guessTexture }, uWet: { value: wetTexture },
       uSize: { value: new Vector2(W, H) }, uView: { value: view2 }, uPool: { value: pool }, uGuessAt: { value: [0, 0, 1, 0] },
-      uFold: { value: 0 }, uWave: { value: 0 }, uTime: { value: 0 }, uLeast: { value: HOLD.light.least }, uSharp: { value: -0.7 }, uDim: dim,
+      uFold: { value: 0 }, uWave: { value: 0 }, uTime: { value: 0 }, uLight: light, uLamp: lamp, uSharp: { value: -0.7 }, uDim: dim,
     },
   })
   const u = material.uniforms as Record<string, { value: unknown }>
@@ -207,12 +230,14 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   sheet.frustumCulled = false
   const held = new Group()
   held.add(sheet)
-  const handInk = new ShaderMaterial({ vertexShader: HAND_VERTEX, fragmentShader: HAND_FRAGMENT, uniforms: { uView: { value: view2 }, uPool: { value: pool }, uLeast: { value: HOLD.light.least }, uDim: dim } })
+  const handInk = new ShaderMaterial({ vertexShader: HAND_VERTEX, fragmentShader: HAND_FRAGMENT, uniforms: { uView: { value: view2 }, uPool: { value: pool }, uLight: light, uLamp: lamp, uDim: dim } })
   const grips = [-1, 1].map((side) => {
-    const m = new Mesh(gripOf(side), handInk)
-    m.frustumCulled = false
-    held.add(m)
-    return m
+    const grip = gripOf(side as 1 | -1)
+    grip.traverse((o) => {
+      if (o instanceof Mesh) [o.material, o.frustumCulled] = [handInk, false]
+    })
+    held.add(grip)
+    return grip
   })
   const scene = new Scene()
   scene.add(held)
@@ -345,9 +370,9 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       const strength = Math.min(1, (i + 6) / 24)
       wet.beginPath()
       wet.ellipse(d.x, d.y, d.r, d.r * 0.9, i, 0, Math.PI * 2)
-      wet.fillStyle = `rgba(150,132,104,${(0.17 * strength).toFixed(3)})`
+      wet.fillStyle = `rgba(104,112,110,${(0.26 * strength).toFixed(3)})`
       wet.fill()
-      wet.strokeStyle = `rgba(120,98,66,${(0.18 * strength).toFixed(3)})`
+      wet.strokeStyle = `rgba(84,90,90,${(0.24 * strength).toFixed(3)})`
       wet.lineWidth = 1
       wet.stroke()
     }
@@ -424,14 +449,22 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       u.uTime!.value = time
       u.uSharp!.value = -0.75 + 0.55 * near
       dim.value = 0.985 + 0.015 * Math.sin(time * 11.3) * Math.sin(time * 3.7)
+      light.value.y = HOLD.light.most + (HOLD.light.atFace - HOLD.light.most) * near
       pool.set((window.innerWidth / vh) * 0.5 + 0.02 * Math.sin(time * 0.8), 0.5 - 0.1 * (1 - near) + 0.015 * Math.sin(time * 1.1))
       // The hands keep to its edges, and slide back off the corners as it comes to the face.
       const reach = (W / 2) * Math.cos(u.uFold!.value as number)
       grips.forEach((g, i) => {
         const side = i === 0 ? -1 : 1
-        g.position.set(side * (reach - 10 + near * 34), -H * 0.23 - near * 40, 6)
-        g.rotation.set(0.12, side * -0.16, side * 0.05)
+        g.position.set(side * (reach + near * 34), -H * 0.2 - near * 40, 0)
+        g.rotation.set(0, 0, side * 0.03)
       })
+
+      // The nearest lamp still lit, as far as its light goes.
+      const eye = view.camera.at
+      let nearest = Infinity
+      for (const l of view.lamps) if (l.on) nearest = Math.min(nearest, Math.hypot(l.at.x - eye.x, l.at.z - eye.z))
+      const lit = HOLD.light.lamp * clamp(1 - nearest / HOLD.light.lampMetres, 0, 1) ** 1.5
+      lamp.value.set(1, 0.7, 0.4).multiplyScalar(lit)
 
       ink(view)
       if (view.rain && view.room?.below !== true) rain(seconds)
@@ -447,7 +480,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       window.removeEventListener('blur', away)
       for (const t of [sheetTexture, marksTexture, guessTexture, wetTexture]) t.dispose()
       sheet.geometry.dispose()
-      for (const g of grips) g.geometry.dispose()
+      for (const g of grips) g.traverse((o) => void (o instanceof Mesh && o.geometry.dispose()))
       material.dispose()
       handInk.dispose()
       renderer.dispose()
@@ -480,25 +513,21 @@ function gridOf(W: number, H: number): BufferGeometry {
 /** Sheet units to a metre of the kit's hands: the sheet is a metre less a hand across. */
 const HAND = 1180
 
-/** One of the player's hands on the sheet's edge, the kit's own cut (fp.map's grip): the forearm, its cuff, and the thumb over the paper. */
-function gripOf(side: number): BufferGeometry {
-  const m = new Cut(lookStock('builder'))
-  m.lathe(
-    flesh,
-    [
-      [-0.34, 0.034, 0.033, side * 0.012, 0],
-      [-0.21, 0.031, 0.03, side * 0.009, 0],
-      [-0.121, 0.033, 0.031, side * 0.008, 0],
-      [-0.07, 0.03, 0.031, side * 0.006, -0.002],
-      [-0.03, 0.02, 0.021, side * 0.002, 0.004],
-    ],
-    8,
-  )
-  m.post(red, side * 0.01, -0.215, 0, 0.036, 0.02, 0.036, 8)
-  m.at([side * -0.012, 0.004, 0.012], -side * 0.18, () => thumb(m, side), 1, side * 0.43)
-  const geometry = m.finish(false).geometry.toNonIndexed()
-  geometry.scale(HAND, HAND, HAND)
-  geometry.computeVertexNormals()
-  return geometry
+/**
+ * One of the player's own hands with the sheet's edge in it (the edge at x 0, the paper on its inner side at z 0): the fingers flat behind
+ * the paper, the thumb over its front, the coat's cuff coming up from below.
+ */
+function gripOf(side: 1 | -1): Group {
+  const press = lookStock('breach')
+  const { mesh, write } = createHand(press, side)
+  write({ index: [0.12, -0.1, 0.04, 0.02], middle: [0.02, -0.1, 0.04, 0.02], ring: [-0.08, -0.08, 0.05, 0.02], little: [-0.2, -0.04, 0.08, 0.04], thumb: [0.62, 0.86, 0.3, 0.12] })
+  const wrist = new Vector3(side * 0.062, -0.03, -0.026)
+  const along = new Vector3(-side * 0.93, 0.36, 0)
+  const grip = new Group()
+  mesh.applyMatrix4(handFrame(wrist, along, new Vector3(-side * 0.12, 0, 1)))
+  const cuff = sleeve(press)
+  cuff.applyMatrix4(handFrame(wrist, new Vector3(side * 0.5, -0.86, -0.06), new Vector3(0, 0, 1)))
+  grip.add(mesh, cuff)
+  grip.scale.setScalar(HAND)
+  return grip
 }
-

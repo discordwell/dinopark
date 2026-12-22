@@ -64,7 +64,8 @@ const DOWN = held(v(-0.24, -0.42, -0.2), v(0.25, 0.55, -0.8), v(0.8, 0.1, 0.3), 
 
 const JACKET = { cloth: '#17242b', fold: '#0d161b', cuff: '#24363e', edge: '#3b4f57' } as const
 
-function sleeve(press: Press): Mesh {
+/** Your coat's arm, its wrist at the origin and the elbow along +Y. */
+export function sleeve(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.enamel
   // Wrist at y 0, elbow at 0.36: a turned-back cuff, wet folds, wider toward the elbow.

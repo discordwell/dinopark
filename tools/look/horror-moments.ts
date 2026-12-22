@@ -25,8 +25,8 @@ import { forward } from '../../src/core/geom/vec2.ts'
 import { actorId, packId } from '../../src/core/ids.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { cutAt } from '../../src/core/testing/cut.ts'
-import { breachView } from '../../src/core/view/firstPersonView.ts'
-import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
+import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
+import { referencePark, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { driveBuild, root } from '../drive.ts'
 import { buildReferencePark } from '../test-door/parks.ts'
 
@@ -70,7 +70,7 @@ interface Moment {
 /** One scripted night: its states tick by tick to the end of the opening, and one in the field with control back. */
 function night(look: Look): { opening: BreachAct[]; field: BreachAct } {
   const cut = withWay(cutAt(buildReferencePark(park)).act, 'map')
-  let s = look === 'face' ? withFace(cut) : cut
+  let s = look === 'face' ? withFace(cut, referencePark(park).park) : cut
   let mind: BotMind = FRESH_MIND
   const opening: BreachAct[] = []
   for (let tick = 0; tick < 1200; tick++) {
@@ -191,13 +191,27 @@ function more(field: BreachAct, lamp: Place, cover: Place): Moment[] {
       { name: `open${where}`, state: staged(field, at, []), run: 0.9, hold: { open: true } },
       { name: `hip${where}`, state: staged(field, at, []), run: 0.6 },
     ]),
+    ...plated(field),
     { name: 'large', state: large(staged(field, lamp, []), lamp, 17, -9), run: 1 },
   ]
 }
 
+/** A pen's board and its gate, each from where a player reads it: whose pen it is, and what he called what lived there (R257). */
+function plated(field: BreachAct): Moment[] {
+  const scenery = breachScenery(field.level, field.park, field.risk).entities
+  const at = (name: string, key: RegExp, metres: number, aside: number): Moment[] => {
+    const e = scenery.find((x) => key.test(x.key) && (x.asset === 'prop.sign.exhibit' || x.asset === 'gate.pen'))
+    if (!e) return []
+    const out = { x: Math.sin(e.facing), z: Math.cos(e.facing) }
+    const eye = { x: e.at.x + out.x * metres + out.z * aside, z: e.at.z + out.z * metres - out.x * aside }
+    return [{ name, state: staged(field, { ...eye, yaw: Math.atan2(-(e.at.x - eye.x), -(e.at.z - eye.z)) }, []), run: 0.6 }]
+  }
+  return [...at('board', /:sign$/, 4.5, 0.8), ...at('boardBack', /:sign$/, -4.5, 0.8), ...at('gate', /^pen:\d+:gate$/, 11, 2)]
+}
+
 /** His own painted plant-eaters (R257): by a lamp in the rain, and off in the dark, at three distances. */
 function painted(field: BreachAct, near: Place): Moment[] {
-  const lamps = breachView(field, []).lamps.filter((l) => l.at.y > 3).sort((a, b) => Math.hypot(a.at.x - near.x, a.at.z - near.z) - Math.hypot(b.at.x - near.x, b.at.z - near.z))
+  const lamps = breachView(field, []).lamps.filter((l) => l.on && l.at.y > 3).sort((a, b) => Math.hypot(a.at.x - near.x, a.at.z - near.z) - Math.hypot(b.at.x - near.x, b.at.z - near.z))
   const at = lamps[0]!.at
   const f = forward(near.yaw)
   const out: Moment[] = []
@@ -207,7 +221,7 @@ function painted(field: BreachAct, near: Place): Moment[] {
         // Under the lamp it stands a step to one side of the post; in the dark, as far off with no lamp in 30 m.
         const spot = place === 'Lamp' ? { x: at.x - f.x * 1.2 + f.z * 1.4, z: at.z - f.z * 1.2 - f.x * 1.4 } : { x: DARK[park].x, z: DARK[park].z }
         const eye: Place = { x: spot.x - f.x * metres, z: spot.z - f.z * metres, yaw: near.yaw }
-        out.push({ name: `${name}${metres}${place}`, state: staged(field, eye, [{ kind, ...(coat === undefined ? {} : { coat }), metres, bearing: 0, facing: metres > 10 ? 'left' : { from: 0.9 }, mode: 'wander', state: 'ignoring' }]), run: 1 })
+        out.push({ name: `${name}${metres}${place}`, state: staged(field, eye, [{ kind, ...(coat === undefined ? {} : { coat }), metres, bearing: 0, facing: metres > 10 ? 'left' : { from: 0.9 }, mode: 'wander', state: 'ignoring' }]), run: kind === 'gallimimus' ? 0.2 : 1 })
       }
   return out
 }
@@ -256,7 +270,6 @@ await driveBuild(3600, async (page, url) => {
     if (look === 'face') await page.waitForFunction(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined, undefined, { timeout: 0 })
     if (args.includes('--lit')) await page.evaluate(() => ((window as unknown as { __fpLit?: boolean }).__fpLit = true))
     if (m.hold) await page.evaluate((hold) => window.__dino!.act({ hold }), m.hold)
-    if (m.face && look === 'face') await page.evaluate((cell) => (window as unknown as { __paperLook: (c: unknown) => void }).__paperLook(cell), m.face)
     await page.evaluate(() => window.__dino!.step(0))
     await step(m.run - (m.shot ?? 0))
     if (m.shot !== undefined) {
@@ -266,6 +279,10 @@ await driveBuild(3600, async (page, url) => {
         window.__dino!.act({ hold: {} })
       })
       await step(m.shot)
+    }
+    if (m.face && look === 'face') {
+      await page.evaluate((cell) => (window as unknown as { __paperLook: (c: unknown) => void }).__paperLook(cell), m.face)
+      await step(0.7)
     }
     const shoot = (tag: string) => page.screenshot({ path: join(out, `${m.name}-${look}${tag}.png`), timeout: 300_000 })
     await shoot('')

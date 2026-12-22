@@ -34,27 +34,17 @@ void wetHide(vec3 base, vec4 paint, float film, vec3 n, vec3 world, vec3 eye, fl
   float grain=mix(.71+.47*scale,1.,smoothstep(3.,11.,r));
   colour=smoothstep(.06,.59,light+length(bounce));
   torch=exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(2.,dp.eye.by,r));
-  float known=paint.a*max(smoothstep(.09,.5,light+length(bounce)),.9-.9*smoothstep(3.5,9.,r));
+  float near=1.-smoothstep(3.5,9.,r);
+  float known=paint.a*max(smoothstep(.09,.5,light+length(bounce)),.9*near);
   float value=luma(base);
-  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.9)*(.1+1.25*value);
+  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.86)*(.03+1.55*value);
   base=mix(mix(vec3(value),base,.19+.81*colour),his,known);
-  vec3 skylight=vec3(.52,.70,.80);
   c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
-  vec3 wet=skylight*(.295*side*side*(.24+sky)+.083*sky*sky);
-  wet+=vec3(.75,.91,1.)*pow(facing,39.)*.23*torch;
-  for(int i=0;i<min(5,lightCount(world.y));i++) {
-    vec3 delta=lamps[i].xyz-world;
-    float rr=dot(delta,delta);
-    float q=1.-rr*falloff[i].x;
-    if(q>0.){
-      float h=max(0.,dot(normalize(normalize(delta)-eye),n));
-      wet+=tint[i].rgb*(.25*pow(h,34.)+.38*pow(h,119.))*q*min(1.,falloff[i].y);
-    }
-  }
-  vec3 reflected=reflect(eye,n);
-  float strip=smoothstep(.3,.86,reflected.y);
-  float breakUp=smoothstep(.28,.86,scale);
-  wet+=skylight*(strip*(.101+.118*breakUp)+.035*sky);
+  // A few steps off, the eyes have got used to the dark.
+  c+=his*known*near*(.1+.1*facing)*grain;
+  vec3 wet=wetSheen(world,n,eye,torch,scale);
+  // Water on a painted coat is seen through to the coat, and keeps its own colour: tinted, it would be metal.
+  wet*=1.-.5*known;
   if(dp.interior){
     vec3 cameraN=mat3(viewMatrix)*n;
     float red=max(0.,dot(cameraN,vec3(-.93,.32,-.13)));

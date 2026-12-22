@@ -62,6 +62,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
       glow: { strength: interior ? 0.014 : 0.074, from: 6, by: 23 },
       wet: { strength: 0.56, exponent: 76 },
+      // Everything stands in the same rain, your own hands first; a lit inside is only damp.
+      rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
       eye: { power: (interior ? 0.19 : 0.61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
     }),
     frame({ interior, view }) {

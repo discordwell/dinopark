@@ -52,6 +52,9 @@ export interface Build {
   readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build) => void }
 }
 
+/** The `mark` of what is horn and not hide: a player's coat is not painted over it (hide.ts). */
+export const BARE = -1
+
 /** Collects the skin's triangles. `bones`: up to four of (bone, share). */
 export class Cutter {
   readonly position: number[] = []
@@ -127,7 +130,7 @@ export class Cutter {
     this.tube(rows.length, section.length, (i, j) => rows[i]![j]!)
   }
   /** A round thing that tapers along a line of points (x, y, z, half its thickness): a horn, a spike, a stalk. */
-  horn(points: readonly (readonly [x: number, y: number, z: number, r: number])[], bones: readonly (readonly [number, number])[], tone: (i: number) => Tone, corners = 5): void {
+  horn(points: readonly (readonly [x: number, y: number, z: number, r: number])[], bones: readonly (readonly [number, number])[], tone: (i: number) => Tone, corners = 5, marked = BARE): void {
     const rows = points.map(([x, y, z, r], i) => {
       const [a, b] = [points[Math.max(0, i - 1)]!, points[Math.min(points.length - 1, i + 1)]!]
       const way = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()
@@ -138,7 +141,7 @@ export class Cutter {
       return Array.from({ length: corners }, (_, j) => {
         const t = (j / corners) * Math.PI * 2
         const p = new T.Vector3(x, y, z).addScaledVector(up, r * Math.cos(t)).addScaledVector(across, r * Math.sin(t))
-        return this.vertex([p.x, p.y, p.z], bones, tone(i))
+        return this.vertex([p.x, p.y, p.z], bones, tone(i), marked)
       })
     })
     this.tube(rows.length, corners, (i, j) => rows[i]![j]!)
@@ -167,15 +170,15 @@ export function bead(c: Cutter, head: number, [x, y, z]: readonly [number, numbe
     const b = [[head, 1]] as const
     const ring = Array.from({ length: 6 }, (_, i) => {
       const t = (i / 6) * Math.PI * 2
-      return c.vertex([s * (x - 0.1 * r), y + 1.5 * r * Math.cos(t), z + 1.9 * r * Math.sin(t)], b, [0.05, 0.05, 0.05])
+      return c.vertex([s * (x - 0.1 * r), y + 1.5 * r * Math.cos(t), z + 1.9 * r * Math.sin(t)], b, [0.05, 0.05, 0.05], BARE)
     })
     const wet = c.wet
     c.wet = 2.4
     const bead = Array.from({ length: 6 }, (_, i) => {
       const t = (i / 6) * Math.PI * 2
-      return c.vertex([s * (x + 0.35 * r), y + 0.8 * r * Math.cos(t), z + 0.95 * r * Math.sin(t)], b, [0.035, 0.028, 0.02])
+      return c.vertex([s * (x + 0.35 * r), y + 0.8 * r * Math.cos(t), z + 0.95 * r * Math.sin(t)], b, [0.035, 0.028, 0.02], BARE)
     })
-    const tip = c.vertex([s * (x + 0.75 * r), y + 0.1 * r, z + 0.1 * r], b, [0.06, 0.05, 0.035])
+    const tip = c.vertex([s * (x + 0.75 * r), y + 0.1 * r, z + 0.1 * r], b, [0.06, 0.05, 0.035], BARE)
     c.wet = wet
     for (let i = 0; i < 6; i++) {
       const k = (i + 1) % 6

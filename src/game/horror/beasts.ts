@@ -4,7 +4,7 @@
  * coat the player painted keeps (hide.ts `dye`): bars over a painted triceratops are bars of his paint.
  */
 import type { Beast } from './beast.ts'
-import { bead, type Cutter, type Section, type Tone } from './body.ts'
+import { BARE, bead, type Cutter, type Section, type Tone } from './body.ts'
 
 type P = readonly [x: number, y: number, z: number]
 
@@ -154,7 +154,7 @@ export const HORNED: Beast = {
       [z + 1.26, y - 0.32, 0.26, 0.34],
       [z + 1.56, y - 0.42, 0.17, 0.27],
       [z + 1.78, y - 0.6, 0.06, 0.13],
-    ], H, (i, j) => (i > 4 ? [0.085, 0.08, 0.075] : j > 3 && j < 7 ? grey(0.36, 0.12) : i === 2 ? grey(0.17) : grey(0.26, 0.03)), SKULL)
+    ], H, (i, j) => (i > 4 ? [0.085, 0.08, 0.075] : j > 2 && j < 7 ? grey(0.34, 0.12) : i === 1 || i === 3 ? grey(0.085) : grey(0.25, 0.03)), SKULL)
     // The cheeks' own small horns.
     for (const s of [1, -1]) c.horn([[0.5 * s, y - 0.3, z + 0.22, 0.13], [0.74 * s, y - 0.5, z + 0.1, 0.06], [0.84 * s, y - 0.64, z + 0.02, 0.012]], H, () => grey(0.3, 0.1), 5)
     bead(c, head, [0.5, y + 0.12, z + 0.52], 0.05)
@@ -168,8 +168,8 @@ export const HORNED: Beast = {
     const chipped = 11
     const row = (r: (i: number) => number, off: number, tone: (i: number) => Tone, mark: (i: number) => number = () => 0): number[] => Array.from({ length: places }, (_, i) => c.vertex(at(i, r(i), off), H, tone(i), mark(i)))
     const spot = (i: number): number => (i === 3 || i === 4 || i === 10 || i === 11 ? 1 : 0)
-    const inner = row(() => 0.42, 0.02, () => grey(0.17))
-    const mid = row(() => 0.76, 0, (i) => (spot(i) ? [0.2, 0.16, 0.12] : i % 2 ? grey(0.12) : grey(0.24)), spot)
+    const inner = row(() => 0.42, 0.02, () => grey(0.1))
+    const mid = row(() => 0.76, 0, (i) => (spot(i) ? [0.2, 0.16, 0.12] : i % 2 ? grey(0.085) : grey(0.27)), spot)
     const rim = row((i) => (i === chipped ? 0.8 : 0.98), 0, () => grey(0.1))
     const behind = row((i) => (i === chipped ? 0.78 : 0.96), -0.09, () => grey(0.1))
     const nape = row(() => 0.4, -0.22, () => grey(0.12))
@@ -179,7 +179,7 @@ export const HORNED: Beast = {
         c.tri(p[i + 1]!, o[i]!, o[i + 1]!)
       }
       if (i !== chipped && i !== chipped - 1) {
-        const tip = c.vertex(at(i + 0.5, 1.13, -0.05), H, grey(0.42, 0.2))
+        const tip = c.vertex(at(i + 0.5, 1.13, -0.05), H, grey(0.42, 0.2), BARE)
         c.tri(rim[i]!, tip, rim[i + 1]!)
         c.tri(behind[i + 1]!, tip, behind[i]!)
       }

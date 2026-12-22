@@ -9,6 +9,7 @@
 import type { Camera, Object3D, Vector2 } from 'three'
 import type { Gaze, Light, LightControls } from '../../assets/looks/brochure/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
+import type { ParkPaper } from '../../contract/paper.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 
 export interface HorrorStage {
@@ -19,6 +20,8 @@ export interface HorrorStage {
   readonly viewport: Vector2
   /** The scenery as the night draws it (exhibits, wrecks, walk life). */
   readonly still: readonly EntityView[]
+  /** The park's pens as the printed map has them, with the names the player gave (R257). */
+  readonly pens?: ParkPaper['pens']
 }
 
 export interface HorrorFrame {

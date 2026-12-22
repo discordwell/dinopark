@@ -659,6 +659,13 @@ function printShop(night: boolean) {
           #endif
           if(timber) low*=.12;
           vec3 surface=paint+bounce*max(.121,stock)+shine+low;
+          // R265: the same rain on everything (illumination.ts wetSheen); the ground's own wet is its highlights' and the print's.
+          #ifdef LOOK_HELD
+          if(dp.rain.held>0.) surface+=wetSheen(world,n,eye,.4,dirt)*dp.rain.held+base*skylight*dp.rain.fill*(.45+.55*max(0.,n.y));
+          #else
+          if(dp.rain.film>0. && !animal && !water && world.y>.14 && distanceToEye<18.)
+            surface+=wetSheen(world,n,eye,0.,dirt)*dp.rain.film*(1.-smoothstep(9.,18.,distanceToEye))*(1.-smoothstep(.9,1.5,light));
+          #endif
           ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.

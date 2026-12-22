@@ -3,7 +3,7 @@
  * one animal. What it adds: the mark a kind is known by, seen where a light falls; and where a round has met it.
  *
  * `flesh`, per vertex: rgb the coat (display values), a how wet it lies (0 a claw, 1 hide, more a new wound's own shine).
- * `mark`, per vertex: how much of the kind's one mark is on it.
+ * `mark`, per vertex: how much of the kind's one mark is on it; below 0, bare horn, which no coat is painted over.
  */
 import * as T from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
@@ -79,9 +79,14 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         float scale=texture2D(scales,st*.61).r;
         float blot=texture2D(scales,st*.13).r;
         vec3 coat=vFlesh.rgb*(.78+.4*blot);
-        coat=mix(coat,markInk*(.75+.4*scale),vMark);
+        coat=mix(coat,markInk*(.75+.4*scale),max(0.,vMark));
         float film=vFlesh.a;
+        // Horn, beak and eyes are nobody's to paint (mark below 0).
         vec4 paint=dye;
+        paint.a*=smoothstep(-.6,-.1,vMark);
+        // A night in the open: mud has dried on it in places and run in others.
+        float mud=smoothstep(.5,.85,blot);
+        paint.rgb=mix(paint.rgb,vec3(.42,.36,.27),.4*mud);
         // A round's place: a dark wet hole that has run down from where it is.
         for(int i=0;i<3;i++) if(wounds[i].w>0.) {
           vec3 d=vBind-wounds[i].xyz;
