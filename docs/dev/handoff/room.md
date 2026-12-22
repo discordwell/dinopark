@@ -35,11 +35,10 @@ Three things that are not obvious:
 
 ## For whoever merges
 
-- **home/room-art** edits `roomView.ts`, `standins.ts` and the room's sounds for `&room=1`. Here: a tunnel may turn once
-  (`RoomHatch.bend`; use `tunnelLegs(h)`, never `mouth` to `at`), so it needs a corner piece where the stand-in has `corner`; a pen has a
-  `bed` with a heat lamp (stand-in `bed`); the mast has a dark variant and carries the siren; the keeper's gate and its fence must be seen
-  through. The all-clear sends `leverHold` with its share and `leverThrown`, as the prototype's lever does, beside its own siren
-  (`clearSiren`, `clearFalls`, `allClear`). Its room events are wired to the voices sound sixteen made, in `sounds.ts`' marked block.
+- **home/room-art** is merged with this branch (at 44778b1a1) and draws every zone through `roomPieces.ts`: the corner where a tunnel turns, the
+  bed and its heat lamp, the mast's dark lamp and horns, and a machine whose little gate has a bolt for each room
+  (`boltsOf`). It adds furniture that stands in the walk (`roomFurniture.ts`), doors (`roomDoors.ts`, one line in `stepRooms`)
+  and moves the all-clear's hold place from 2.2 to 3 m off its wall, worked from within 1.7 m (`ROOM.machineReachMetres`).
 - **home/prowl** edits `step.ts` too. A pen's animals are stepped before anything it adds (`keptStep`, `stepKept`) and are never sent,
   called or given a round of its own: ask `holderOf` or `keptPenOf`. Its sight by the eyes should hold for `pennedSight` and
   `largeMinds` as well.
@@ -99,12 +98,8 @@ design is `docs/design/09-zones-and-screens.md` sections 3 to 6; what the protot
 
 ## What is half done
 
-- **Astra's art for the rooms is merged and not drawn.** The prototype draws ten grey stand-ins. The one swap
-  point is `STAND_IN` in `src/core/view/roomView.ts`. The art's room differs in layout (ladders at the room's
-  edge, no long tunnels; the view up through the hatch's glass is a picture set of its own; the key picture is
-  drawn on the plate), so the swap is a step, not a rename.
-- **No sound.** The room's eight events are silent in `src/core/view/sounds.ts` (a marked block); the sound lane
-  has their cues named (`ROOM_SOUND`).
+- **The art is drawn since 2026-12-22** (branch home/room-art; docs/dev/handoff/look.md, "The keepers' way down and their room"):
+  `src/core/view/roomPieces.ts` lays it, `ART` there names every piece, and the room and its ways are heard.
 - **Step 4 of its brief, the dart gun and its rack:** not built.
 - **No cold player has played it** (R188 holds).
 - Left out of 09's rules, by name: flares; the sick animal behind glass; the watched exit; hearing a wheel or a
@@ -113,7 +108,7 @@ design is `docs/design/09-zones-and-screens.md` sections 3 to 6; what the protot
 
 ## The next three steps
 
-1. Swap the stand-ins for the accepted art and wire the sound lane's cues. Until then a player cannot tell from
+1. (Done, home/room-art.) Swap the stand-ins for the accepted art and wire the sound lane's cues. Until then a player cannot tell from
    below whether an animal waits at the hatch (`16-glass-from-below.jpg` is white glare) or that the lever is a
    lever (`11-lever-keycap.jpg`).
 2. Make the way in findable: the room's ring is centred on the mast, and the ways in are keeper's gates 12, 56 and
