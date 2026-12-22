@@ -2,7 +2,8 @@
 // Round eleven, the built world (docs/design/round-11/world-levels.md): opens a night at the test door, lets it run
 // `seconds` (default 16: past the guard's post's scene), and photographs it from each eye given on stdin, one a line:
 // `name x z yaw [y] [pitch] [wait seconds first]` (yaw 0 faces north, a quarter turn left is 1.571; y 1.65 standing).
-// Hands and gun are left out. Prints each frame's draw calls and triangles.
+// Hands and gun are left out. Prints each frame's draw calls and triangles; with BUILT_TIME=20 also the milliseconds a
+// frame takes to draw, over that many, so two nights drawn on one machine compare.
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
@@ -47,6 +48,13 @@ for (const { name, eye, wait } of eyes) {
   await run(Math.max(2, Math.round(wait * TICK_HZ)))
   await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 86 })
   const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null)
-  console.log(`${name} ${cost?.calls} draws ${cost?.triangles} triangles`)
+  const frames = Number(process.env.BUILT_TIME ?? 0)
+  let ms = ''
+  if (frames > 0) {
+    const began = performance.now()
+    await page.evaluate((n) => window.__handClock!.run(n, 0), frames)
+    ms = ` ${((performance.now() - began) / frames).toFixed(0)} ms a frame`
+  }
+  console.log(`${name} ${cost?.calls} draws ${cost?.triangles} triangles${ms}`)
 }
 await browser.close()
