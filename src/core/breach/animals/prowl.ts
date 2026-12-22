@@ -272,13 +272,14 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     }
     case 'searching': {
       if (heard !== null && (tick as number) - (m.since as number) > ticks(P.search.againSeconds) && (m.sensed === undefined || distance(m.sensed, heard.s.at) > 2.5)) return searching(tick, at, heard.s.at, pair, events)
-      const idle = pair.every((a) => a.prowl !== undefined && a.prowl.does === 'listens' && (a.prowl.spots?.length ?? 0) === 0 && a.prowl.since > m.since)
-      if ((m.until !== undefined && tick >= m.until) || idle) {
+      const until = best === null || m.until === undefined ? m.until : tickOf(Math.max(m.until as number, tick + ticks(P.search.glimpseSeconds)))
+      const idle = best === null && pair.every((a) => a.prowl !== undefined && a.prowl.does === 'listens' && (a.prowl.spots?.length ?? 0) === 0 && a.prowl.since > m.since)
+      if ((until !== undefined && tick >= until) || idle) {
         const caller = pair[0]!
         say(events, m, caller, 'givesUp')
         return { ...calmed(at), knows: 'givingUp', since: tick, senser: caller.id, wary: after(tick, P.curious.warySeconds) }
       }
-      return at
+      return until === undefined ? at : { ...at, until }
     }
     default:
       return at
@@ -562,7 +563,11 @@ export function searchSpots(level: BreachLevel, at: Vec2, heading: Vec2 | undefi
 function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begun: boolean, events: BreachEvent[]): Actor {
   const S = P.search
   const at = mind.sensed ?? a.at
-  if (mind.hadYou === tick) return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, at), P.turn.quick) }, { ...(a.prowl ?? { since: tick }), does: 'looks', since: a.prowl?.does === 'looks' ? a.prowl.since : tick })
+  if (mind.hadYou === tick) {
+    // A glimpse: it stands and stares, and keeps what it still had to look behind.
+    const { until: _u, ...had } = a.prowl ?? { since: tick }
+    return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, at), P.turn.quick) }, { ...had, does: 'looks', since: a.prowl?.does === 'looks' ? a.prowl.since : tick })
+  }
   if (begun || a.prowl === undefined || (a.prowl.spots === undefined && a.prowl.does !== 'listens')) {
     // The nearer goes to the place itself; the two share out what lies round it.
     const first = a.id === mind.senser
@@ -571,6 +576,11 @@ function searchOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, begu
     return go(level, { ...a, facing: turned(a.facing, yawOf(a.at, at), P.turn.quick) }, spots, tick, S.pace)
   }
   const was = a.prowl
+  if (was.does === 'looks' && was.until === undefined) {
+    // The glimpse is over: the nearer goes to where that was, the other on to where it was going.
+    const to = a.id === mind.senser ? { at: openNear(level, at, 3, a.at) ?? at, toward: add(at, mind.heading ?? { x: 0, z: 0 }) } : was.way === undefined || was.way.length === 0 ? null : { at: was.way.at(-1)!, toward: was.toward ?? at }
+    return go(level, a, [...(to === null ? [] : [to]), ...(was.spots ?? [])], tick, S.pace)
+  }
   if (was.does === 'goes') {
     const on = down(level, a, was.way ?? [], S.pace, P.turn.quick)
     if (on.way.length > 0) return inMode(on.a, { ...was, way: on.way })

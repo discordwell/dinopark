@@ -78,7 +78,7 @@ export const PROWLERS = {
    * Searching: how it goes, how long it stands at each spot, how far round it looks behind things and then where it widens
    * to, how many spots each of the two takes, and the seconds it searches at most.
    */
-  search: { pace: 3, sniffSeconds: 2.2, looksSeconds: 1.5, nearMetres: 13, widerMetres: [13, 20], spotsEach: 4, seconds: 26, againSeconds: 1.5 },
+  search: { pace: 3, sniffSeconds: 2.2, looksSeconds: 1.5, nearMetres: 13, widerMetres: [13, 20], spotsEach: 4, seconds: 26, againSeconds: 1.5, glimpseSeconds: 12 },
   /** Coming: how far off it can still see you as it hunts you, by what you do; and the seconds out of its senses that lose you. */
   hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 12 },
   /** Giving up: the long call's seconds. */

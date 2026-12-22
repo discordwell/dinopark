@@ -151,6 +151,31 @@ describe('R232: what it knows', () => {
     expect(all).toContain('sniff')
     expect(nearest).toBeLessThan(5)
   })
+  it('a glimpse of you while it looks for you keeps it looking: it does not call the search off', () => {
+    const { act, pack, spot } = watched('compact', 8)
+    let a = put(act, spot, false)
+    for (let i = 0; i < 12 * TICK_HZ && mindOf(a, pack).knows !== 'coming'; i++) a = step(a).act
+    const away = act.breach.player.at
+    a = put(a, away, false)
+    for (let i = 0; i < 12 * TICK_HZ && mindOf(a, pack).knows !== 'searching'; i++) a = step(a).act
+    expect(mindOf(a, pack).knows).toBe('searching')
+    // Ten times seen for a tick, in the dark at the edge of what it sees, and gone again.
+    let glimpses = 0
+    let had = mindOf(a, pack).hadYou
+    for (let i = 0; i < 6 * TICK_HZ && glimpses < 10; i++) {
+      const first = pairOf(a, pack)[0]!
+      const edge = { x: first.at.x - Math.sin(first.facing) * 13, z: first.at.z - Math.cos(first.facing) * 13 }
+      a = step(put(a, i % 4 === 0 ? edge : away, false)).act
+      const saw = mindOf(a, pack).hadYou
+      if (saw !== had) glimpses++
+      had = saw
+    }
+    expect(glimpses).toBeGreaterThanOrEqual(8)
+    for (let i = 0; i < 5 * TICK_HZ; i++) {
+      a = step(put(a, away, false)).act
+      expect(mindOf(a, pack).knows).toBe('searching')
+    }
+  })
   it('your feet walking behind it are heard, crouched they are not', () => {
     const { act, pack } = watched('compact', 12)
     const [first, second] = pairOf(act, pack)
