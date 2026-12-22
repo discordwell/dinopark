@@ -11,7 +11,7 @@ import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochur
 import type { Look } from '../../contract/assets.ts'
 import type { LandCrossing, LandRun, LandStand, LandWay } from '../../contract/land.ts'
 import { LAND } from '../../core/data/land.ts'
-import { alongWay, groundOf, noise, sampleAt, surfaceAt, type Ground } from '../../core/land/ground.ts'
+import { alongWay, groundOf, noise, sampleAt, sidesOf, surfaceAt, type Ground } from '../../core/land/ground.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -96,7 +96,7 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
   }
   for (const e of g.edges) put((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2, (m) => wall(m, g, e))
   for (const s of land.stands) put(s.at.x, s.at.z, (m) => stand(m, g, s))
-  for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, c) : culvert(m, c)))
+  for (const c of land.crossings) put((c.a.x + c.b.x) / 2, (c.a.z + c.b.z) / 2, (m) => (c.kind === 'deck' ? footbridge(m, g, c) : culvert(m, c)))
   for (const r of land.runs) put((r.a.x + r.b.x) / 2, (r.a.z + r.b.z) / 2, (m) => run(m, g, r))
   for (const r of land.ramps) if (r.fallen === true) put(r.head[0], r.head[1], (m) => {
     const [dx, dz] = [r.foot[0] - r.head[0], r.foot[1] - r.head[1]]
@@ -529,7 +529,7 @@ function shed(m: Cut, s: LandStand, y: number): void {
 }
 
 /** A guests' footbridge: planks on two beams, posts and two rails a side, its trestles down in the cut. */
-function footbridge(m: Cut, c: LandCrossing): void {
+function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = Math.hypot(ux, uz)
   const yaw = Math.atan2(ux, uz)
@@ -540,12 +540,21 @@ function footbridge(m: Cut, c: LandCrossing): void {
       const z = -l / 2 + ((i + 0.5) * l) / planks
       m.box(INK.timber[(i * 7) % 3]!, 0.03 * ((i * 5) % 3 - 1), 0.0, z, c.half * 2 + 0.36, 0.09, l / planks - 0.05)
     }
-    for (const s of [-1, 1]) {
-      m.box(INK.timber[1], s * (c.half - 0.1), -0.22, 0, 0.22, 0.32, l)
-      const posts = Math.max(2, Math.round(l / 2.3))
-      for (let i = 0; i <= posts; i++) m.box(INK.timber[0], s * (c.half + 0.12), 0.5, -l / 2 + (i * l) / posts, 0.13, 1.16, 0.13)
-      m.box(INK.timber[2], s * (c.half + 0.12), 1.06, 0, 0.16, 0.09, l + 0.1)
-      m.box(INK.timber[2], s * (c.half + 0.12), 0.58, 0, 0.07, 0.12, l)
+    for (const s of [-1, 1]) m.box(INK.timber[1], s * (c.half - 0.1), -0.22, 0, 0.22, 0.32, l)
+    for (const { s, from, to, boarded } of sidesOf(g.land, c)) {
+      // The rule's right hand, seen along the bridge, is this frame's left.
+      const x = -s * (c.half + 0.12)
+      const [z0, z1] = [-l / 2 + from * l, -l / 2 + to * l]
+      const long = z1 - z0
+      const posts = Math.max(1, Math.round(long / 2.3))
+      for (let i = 0; i <= posts; i++) m.box(INK.timber[0], x, 0.5, z0 + (i * long) / posts, 0.13, 1.16, 0.13)
+      m.box(INK.timber[2], x, 1.06, (z0 + z1) / 2, 0.16, 0.09, long + 0.1)
+      if (!boarded) {
+        m.box(INK.timber[2], x, 0.58, (z0 + z1) / 2, 0.07, 0.12, long)
+        continue
+      }
+      const boards = Math.max(2, Math.round(long / 0.34))
+      for (let i = 0; i < boards; i++) m.box(INK.timber[(i * 5 + 1) % 3]!, x, 0.54, z0 + ((i + 0.5) * long) / boards, 0.05, 0.98 - 0.05 * (i % 3), long / boards - 0.03)
     }
     const trestles = Math.max(1, Math.floor(l / 7))
     for (let i = 1; i <= trestles; i++) {

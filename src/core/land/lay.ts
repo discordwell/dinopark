@@ -48,7 +48,7 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   const digging = new Tiles(site.bounds)
   digging.clear.set(tiles.clear)
   digging.laid.set(tiles.laid)
-  for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - s.radius + 1.5)
+  for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
   const cuts = dig(site, digging)
   for (const w of cuts.ways) tiles.line(w.at, w.half + 1.2, LAND.price.road)
   for (const y of cuts.yards) if (y !== null) tiles.over(y, 1, (k) => { tiles.laid[k] = LAND.price.road })

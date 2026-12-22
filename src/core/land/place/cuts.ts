@@ -189,7 +189,8 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
   const court = [add(gate.at, scale(side, -3.4)), add(add(gate.at, scale(side, 3.4)), scale(out, 6))]
   const box = { min: { x: Math.min(court[0]!.x, court[1]!.x), z: Math.min(court[0]!.z, court[1]!.z) }, max: { x: Math.max(court[0]!.x, court[1]!.x), z: Math.max(court[0]!.z, court[1]!.z) } }
   cuts.pits.push({ id: `court:${p.id}`, box, y, round: 0 })
-  flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`)
+  // It is left somehow, however tight.
+  if (flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`) === null) flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`, 0.4)
 }
 
 /** How a yard is left: a ramp a truck takes, toward a walk or a road, and steps well away from it; steps out of a long road too. */
@@ -208,7 +209,7 @@ function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
 }
 
 /** A ramp or a flight of steps up out of a box's side, on ground nothing else has; its head, or null where none goes. */
-function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds, y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string): Vec2 | null {
+function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds, y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string, room = 1.1): Vec2 | null {
   const F = LAND.flight[kind]
   const paved = (p: Vec2): boolean => {
     const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
@@ -225,7 +226,7 @@ function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds,
         for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-F.half - 0.9, 0, F.half + 0.9]) {
           const q = add(add(at, scale(out, s)), scale(across, o))
           const k = tiles.at(q)
-          if (!inside(site.bounds, q, -4) || tiles.clear[k]! < 1.1 || tiles.laid[k]! > 1.5 || outOfCuts(cuts, q) < 0.4) { clear = false; break }
+          if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || outOfCuts(cuts, q) < 0.4) { clear = false; break }
         }
         if (!clear) continue
         const head = add(at, scale(out, metres))
