@@ -8,7 +8,9 @@ import { createRng } from '../rng.ts'
 import type { Action } from '../frontback/actions.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { PLAYER, TOUCH, newMemo, type PlayerName } from '../frontback/players.ts'
-import { answersNow, resultOf } from './rounds.ts'
+import { moreDraw } from './advice.ts'
+import { answersNow, askOf, resultOf } from './rounds.ts'
+import { drawsOf } from './sights.ts'
 import { enter, runs, startRun, tickRun, type Entry } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
@@ -66,7 +68,9 @@ export function playRunning(seed: number, player: PlayerName, options: PlayRunni
     }
     if (run.tick >= due) {
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
-      const action = decide(park, memo)
+      // Nothing he would do, and the day still short of the ask: what the walk kept away is made up for.
+      const ask = askOf(run)
+      const action = decide(park, memo) ?? (ask !== null && drawsOf(park) < ask ? moreDraw(park)?.action ?? null : null)
       if (action && enterNow({ tick: run.tick, kind: 'act', action })) {
         clicks.push({ at: run.tick / S, action })
         for (const touch of TOUCH[player](park, action, run.park)) enterNow({ tick: run.tick, kind: 'act', action: touch })

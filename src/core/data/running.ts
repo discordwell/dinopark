@@ -38,7 +38,7 @@ export const RUN_GUESTS = {
   ticksACell: 13,
   hurryTicks: 9,
   /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
-  legs: [44, 80],
+  legs: [48, 84],
   /** Ticks a party stands at a platform, by the pen's stars. */
   lookTicks: [12, 28, 46, 70],
   /** Parties a platform holds at once: plain, a tower of three, of five. [measured] */

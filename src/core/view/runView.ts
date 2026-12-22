@@ -11,11 +11,12 @@ import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { drawNow, staysOn } from '../running/guests.ts'
+import type { More } from '../running/advice.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type DayTally, type GaveUp, type Party, type Run } from '../running/state.ts'
 import { animalName } from './fbWords.ts'
-import { GUEST_SAYS, HELD_BY, LEAVING, PATH_SAYS, PEN_SAYS, SHORT_DRAW, WHY_LINE, namesOf } from './runWords.ts'
+import { GUEST_SAYS, HELD_BY, LEAVING, PATH_SAYS, PEN_SAYS, SHORT_DRAW, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -142,10 +143,11 @@ export function whyToday(run: Run): Why {
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
-export function shortOf(run: Run): string | null {
+export function shortOf(run: Run, more: More | null): string | null {
   const ask = askOf(run)
   const draws = Math.round(drawsOf(run.park))
   if (ask === null || draws >= ask) return null
+  if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
   return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen)) : '')
 }

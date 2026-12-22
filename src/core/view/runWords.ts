@@ -87,6 +87,8 @@ export const LONG_WALK = (turnBack: number): string => (turnBack > 0.85 ? 'Hardl
 
 /** The advisor when the ask is not in reach and no click he knows would bring it: the draw, and the one pen that loses most. */
 export const SHORT_DRAW = (draws: number, ask: number, why: string): string => `We draw ${draws} a day of the ${ask} they ask.${why ? ` ${why}.` : ''}`
+/** After it, the animal that would make it up (running/advice.ts). */
+export const WOULD_BRING = (kind: string, gain: number): string => `A ${kind} would bring ${gain} more`
 
 /** The advisor at every escape after the first. */
 export const IS_OUT = (pen: string): string => `${pen}’s out!`

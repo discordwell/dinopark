@@ -9,11 +9,12 @@ import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import type { Answer } from '../../core/frontback/day.ts'
-import { TURNS, buildingsOf, isPath, penById, penEnds, sideOf, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { TURNS, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette } from '../../core/frontback/view.ts'
 import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
-import { answersNow, resultOf } from '../../core/running/rounds.ts'
+import { moreDraw, type More } from '../../core/running/advice.ts'
+import { answersNow, askOf, resultOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Result, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
@@ -156,6 +157,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return read.park
   }
 
+  /** The animal that would make up what the walk keeps away, while the advisor has nothing else to ask for and the day falls short. */
+  const moreNow = (park: FbPark, need: string): More | null => {
+    const ask = askOf(run)
+    return need === 'open' && ask !== null && drawsOf(park) < ask ? moreDraw(park) : null
+  }
+
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
   const sound = createRunSound(options.headless ?? false)
@@ -229,7 +236,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       turn = towerTurn(parkNow(), held, turn)
       // The advisor's good spot is a place and a way round: the part he names comes turned as he means it (whole-4: the
       // gold square cost 72 guests as it came to hand and brought 114 turned once).
-      const named = screenAdvice(parkNow()).click
+      const says = screenAdvice(parkNow())
+      const named = says.click ?? moreNow(parkNow(), says.need.kind)?.action ?? null
       if (named && ((named.type === 'pen' && tile.part.type === 'pen' && named.species === tile.part.species) || (named.type === 'building' && tile.part.type === 'building' && named.kind === tile.part.kind))) turn = named.turn
     },
     stake() {
@@ -473,7 +481,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // The pen in hand where few could walk to it: said while it is there, before the click.
     const pr = base.hand?.preview
     const walk = pr?.ok && pr.stars !== null ? walkTo(pr.after, held?.kind === 'moving' ? held.id : park.nextId) : 1
-    const frame: FbFrame = { ...base, line: walk < 0.9 ? LONG_WALK(1 - walk) : run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run) : null) ?? RUN_NEED[base.need.kind] ?? base.line }
+    const more = moreNow(park, base.need.kind)
+    const named = more && held?.kind === 'part' && held.part.type === 'pen' && held.part.species === more.species ? squareCells(more.action.corner, sideOf(more.species)) : null
+    const frame: FbFrame = {
+      ...base,
+      ...(more ? { palette: base.palette.map((p) => (p.part.type === 'pen' && p.part.species === more.species ? { ...p, hinted: true } : p)) } : {}),
+      ...(named ? { suggested: named } : {}),
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+    }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life)
