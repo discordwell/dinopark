@@ -14,6 +14,7 @@ import type { Collider } from '../geom/shapes.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { corridorBreachState, corridorLevel } from '../../testing/levels.ts'
 import { oneNight } from '../testing/oneNight.ts'
+import { yawOf } from '../breach/animals/prowlRounds.ts'
 import { builtColliders } from '../../level/built.ts'
 import { animalSeesYou, clear, eyeOf, lineReach, seenShare, topOfYou, yourEye } from './sight.ts'
 import { aimFor, HUNTER, isReached, netOf, onwardTo, openNear, PERSON, reached, stepToward, walksStraight, wayBetween } from './ways.ts'
@@ -104,9 +105,12 @@ describe('feet', () => {
         if (way === null || !way.there || way.metres > 60) continue
         asked++
         let p: Spot = from
+        let facing = 0
         for (let t = 0; t < way.metres / 4 + 3 && distance(p, goal) > 1; t += TICK_SECONDS) {
-          const on = stepToward(l, g, p, goal, 4 * TICK_SECONDS, TICK_SECONDS)
-          if (on !== null) p = at(on.at.x, on.at.z, on.feet)
+          const on = stepToward(l, g, p, goal, 4 * TICK_SECONDS, TICK_SECONDS, facing)
+          if (on === null) continue
+          facing = yawOf(p, on.aim)
+          p = at(on.at.x, on.at.z, on.feet)
         }
         if (distance(p, goal) > 1) held.push(`${from.x.toFixed(1)},${from.z.toFixed(1)} for ${goal.x},${goal.z} at ${p.x.toFixed(1)},${p.z.toFixed(1)},${p.y.toFixed(2)}`)
       }

@@ -1733,7 +1733,7 @@ function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
     const minds = attentionOf(t, a).state !== 'ignoring' || a.mode === 'search'
     const y = minds ? floorAt(worldOf(t.level), to, feetOf(t.level, t.player)) : groundAt(t.level, to)
     const from = spotOf(t.level, a)
-    const on = stepToward(t.level, HUNTER(a.kind), from, { x: to.x, z: to.z, y }, speed * TICK_SECONDS, TICK_SECONDS)
+    const on = stepToward(t.level, HUNTER(a.kind), from, { x: to.x, z: to.z, y }, speed * TICK_SECONDS, TICK_SECONDS, a.facing)
     return on === null ? a : { ...a, at: { x: on.at.x, z: on.at.z }, facing: yawTo(from, on.aim) }
   }
   const w = walkPoint(t, a.at, to, speed)

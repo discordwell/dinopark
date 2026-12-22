@@ -9,6 +9,7 @@ import type { Actor } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { LandCrossing, LandLevel } from '../../contract/land.ts'
 import { HEIGHTS } from '../data/ground.ts'
+import * as exact from '../geom/exactMath.ts'
 import { SITE } from '../data/scale.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
@@ -582,12 +583,14 @@ export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot 
   return way.nodes.length < 2 ? nodeCentre(net, start) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
 }
 
-/** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. */
-export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, metres: number, dt: number): { readonly at: Vec2; readonly feet: number; readonly aim: Spot } | null {
+/** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. `facing`: the way it went a tick ago, which it keeps in the air. */
+export function stepToward(level: BreachLevel, g: Gait, from: Spot, to: Spot, metres: number, dt: number, facing: number): { readonly at: Vec2; readonly feet: number; readonly aim: Spot } | null {
   if (distance(from, to) <= 1e-6 && Math.abs(from.y - to.y) <= HEIGHTS.step) return null
-  const aim = aimFor(level, g, from, to)
-  const left = distance(from, aim)
   const w = worldOf(level)
+  // Off an edge it goes on the way it leapt until it lands: thinking again in the air it hung there, half in each of two ways.
+  const leaps = g.bounds && Math.abs(floorAt(w, from, from.y) - from.y) > 0.6
+  const aim = leaps ? { x: from.x - exact.sin(facing), z: from.z - exact.cos(facing), y: to.y } : aimFor(level, g, from, to)
+  const left = distance(from, aim)
   if (left <= 1e-6) return { at: from, feet: landed(w, from, from.y, dt), aim: to }
   const by = Math.min(metres, left) / left
   const delta = { x: (aim.x - from.x) * by, z: (aim.z - from.z) * by }

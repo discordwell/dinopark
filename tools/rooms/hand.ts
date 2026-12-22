@@ -3,13 +3,16 @@
 // instrument, not a player: nothing about time, reaction or finding the way comes from what it does.
 //
 //   node tools/rooms/hand.ts PORT PLACE 'walk X,Z' 'line X,Z' 'face X,Z' 'gate Z.H' 'hatch Z.H' 'below Z.H' 'room Z' 'step QUERY' ...
-//     walk: over the walking grid; line: straight; face: turns toward; gate, hatch: to that hatch's gate outside, to the
+//     walk: by the walking net, bent double where it must; creep: the same, crouched all the way; line: straight; face: turns toward; gate, hatch: to that hatch's gate outside, to the
 //     hatch itself; below: along its tunnel to the room's middle; out: from the room to that ladder; room: to the machine;
 //     step: one op=step as given; say: where it stands and what each animal within 60 m is doing
 import { readFileSync } from 'node:fs'
 import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
-import { fieldTo, nextPoint } from '../../src/core/breach/way.ts'
+import { PLAYER } from '../../src/core/data/breach.ts'
+import { HEIGHTS } from '../../src/core/data/ground.ts'
 import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { onwardTo } from '../../src/core/ground/ways.ts'
+import { fitsAt, floorAt, groundAt, worldOf } from '../../src/core/ground/world.ts'
 import { nightAtTheDoor } from '../play/night.ts'
 
 const [port, place, ...verbs] = process.argv.slice(2) as [string, string, ...string[]]
@@ -27,8 +30,18 @@ const PX = 0.0025
 const turnTo = (yaw: number, want: number): number => Math.round(-wrap(want - yaw) / PX)
 const yawTo = (a: Vec2, b: Vec2): number => Math.atan2(-(b.x - a.x), -(b.z - a.z))
 
-async function go(goal: Vec2, within: number, grid: boolean, most = 400): Promise<void> {
-  const field = grid ? fieldTo(level, goal, 1) : null
+/** Its feet: the record has none, so they are followed from the ground it was first seen on. */
+let feet: number | null = null
+let was: Vec2 | null = null
+function onFeet(at: Vec2): number {
+  const w = worldOf(level)
+  if (feet === null || was === null || distance(was, at) > 6) feet = groundAt(level, at)
+  else for (let k = 1; k <= 8; k++) feet = floorAt(w, { x: was.x + ((at.x - was.x) * k) / 8, z: was.z + ((at.z - was.z) * k) / 8 }, feet)
+  was = at
+  return feet
+}
+
+async function go(goal: Vec2, within: number, net: boolean, crouched = false, most = 400): Promise<void> {
   let still = 0
   let last = -1
   for (let i = 0; i < most; i++) {
@@ -39,8 +52,12 @@ async function go(goal: Vec2, within: number, grid: boolean, most = 400): Promis
     const at = { x: r.p[0]!, z: r.p[1]! }
     const d = distance(at, goal)
     if (d <= within) return
-    const aim = field === null ? goal : nextPoint(level, field, at, goal)
-    await op(`op=step&ms=${Math.round(Math.min(700, Math.max(280, (Math.min(d, distance(at, aim) + 1) / 3) * 1000)))}&k=w&dx=${turnTo(r.p[2]!, yawTo(at, aim))}`)
+    const y = onFeet(at)
+    const aim = net ? (onwardTo(level, { ...at, y }, { ...goal, y: groundAt(level, goal) })?.aim ?? goal) : goal
+    const gap = Math.max(0.01, distance(at, aim))
+    const next = { x: at.x + ((aim.x - at.x) * Math.min(0.8, gap)) / gap, z: at.z + ((aim.z - at.z) * Math.min(0.8, gap)) / gap }
+    const low = crouched || (r.p[3] === 0 && !fitsAt(worldOf(level), next, floorAt(worldOf(level), next, y), PLAYER.radius, HEIGHTS.you.stand))
+    await op(`op=step&ms=${Math.round(Math.min(700, Math.max(280, (Math.min(d, distance(at, aim) + 1) / (low ? 1.6 : 3)) * 1000)))}&k=w${low ? ',c' : ''}&dx=${turnTo(r.p[2]!, yawTo(at, aim))}`)
   }
   console.log('gave up')
 }
@@ -69,6 +86,7 @@ async function say(): Promise<void> {
 for (const v of verbs) {
   const [verb, arg = ''] = [v.split(' ')[0], v.split(' ').slice(1).join(' ')]
   if (verb === 'walk') await go(point(arg), 1, true)
+  else if (verb === 'creep') await go(point(arg), 1, true, true)
   else if (verb === 'line') await go(point(arg), 0.5, false)
   else if (verb === 'face') await face(point(arg))
   else if (verb === 'gate') { const { h } = hatchOf(arg); const out = { x: h.gate.at.x + (h.gate.outside.x - h.gate.at.x) * 1.6, z: h.gate.at.z + (h.gate.outside.z - h.gate.at.z) * 1.6 }; await go(h.fence === 'broken' ? h.at : out, h.fence === 'broken' ? 2.6 : 0.8, true); await face(h.gate.at) }
