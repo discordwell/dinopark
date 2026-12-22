@@ -58,6 +58,14 @@ describe('the plain address', () => {
     expect(main).toMatch(/islandDay && [^\n]*\) \{\s*\/\/[^\n]*\n\s*const \{ playIslandDay \} = await import\('\.\/app\/islandDay\.ts'\)/)
   })
 
+  // home/running-days, 2026-12-22 (R245): the zoo on one clock is `?day=run`'s alone until it is chosen, and the closing year with it.
+  it('reaches none of the running zoo, and opens it only by its dynamic import behind ?day=run', () => {
+    expect([...graph].filter((f) => /^src\/(?:core|game)\/running\/|^src\/core\/data\/running\b|^src\/core\/view\/run(?:View|Words)\b/.test(f))).toEqual([])
+    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
+    expect(main).toMatch(/^const runningDay = params\.get\('day'\) === 'run' && /m)
+    expect(main).toMatch(/\} else if \(runningDay\) \{\s*\/\/[^\n]*\n\s*const \{ playRunDay \} = await import\('\.\/running\/runDay\.ts'\)/)
+  })
+
   it("carries none of the move's words in what the plain page loads", () => {
     const words = /Tuvalu|DinoTopia|lobbyist|regulatory clock|island is not built|top-rated dinosaur park/i
     expect([...graph].filter((f) => words.test(readFileSync(join(root, f), 'utf8')))).toEqual([])
