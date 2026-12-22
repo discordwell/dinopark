@@ -99,7 +99,7 @@ what its animals should look with.
 The yard is the crossing without cover that 10 asks to be rare and seen to be so. On its own floor a man on his feet is hidden
 from half the directions at only 38% of places.
 
-A scripted hand that does not look (`src/core/testing/landWays.ts`), walking upright, started at six moments of the rounds:
+A scripted hand that does not look, walking upright, set out at six moments of the rounds (`node tools/land-nights.ts`):
 
 | Way | Bites, by when it set out (0, 20, 40, 60, 80, 100 s) |
 |---|---|
@@ -113,7 +113,8 @@ two ways he can see from the post, a run saves him nothing, and the way that onl
 waits for the pairs to pass pays none (section 5).
 
 `src/core/land/land.test.ts` holds what the rules promise: edges, crossings, sight, the rounds clear of what stands, each
-way walked through, and the night ended at the gate. From every place a player can reach he can reach the gate.
+way walked through, and the night ended at the gate. Searched once on a half-metre grid, a player can reach the gate from
+every place he can reach, but for 22 of 147,000 squares, each in the corner of a wall.
 
 **A frame.** On the rented machine, which draws in software, at the game's 320 by 200, eight places, the flat night's zone
 against the land:
@@ -124,8 +125,7 @@ against the land:
 | Draw calls | 37 to 109 | 47 to 116 |
 | Milliseconds a frame, software | 53 to 100 (one at 149) | 109 to 154 (one at 202) |
 
-So half as fast again to twice as slow where the processor draws. A graphics card has not been measured; draw calls, which
-usually bound it, are the same. The grids take about 0.3 s to build when a night opens, in the page and in the rules.
+So the land takes about 1.6 times as long a frame where the processor draws. No graphics card has been measured.
 
 ## 5. Played on the real screen
 
@@ -143,8 +143,8 @@ players.
 
 ## 6. What was tried and changed
 
-- **Height alone was not cover.** The first ground, banks and cuts and nothing on them, hid a hunter in half the directions
-  from 63% of places on your feet and 76% crouched, and left stretches of 135 m on the walk with nothing to duck behind.
+- **Height alone was not cover.** The first ground, banks and cuts with rock and planting only up on the banks, hid a hunter
+  in half the directions from 63% of places on your feet and 76% crouched, and left stretches of 135 m on the walk with nothing to duck behind.
   Banks break sight at 30 m; at 18 m, on the path, a person needs a thing at hand. Something to get behind every 6 m along
   every way, its long side across the way as a planter narrows a path, brought the longest down to 18 m.
 - **Black pits.** From the edge of a sunk pen its floor printed solid black. The night's low mist now lies at the height of
@@ -162,8 +162,8 @@ players.
 ## 7. Every zone of every park
 
 What is general now: the ground's rule (banks from ways and pits), the walls, water, bridges, culverts, steps, planting and
-what stands beside a way, the walk, the sight, the picture and the sheet. What was written by hand for this zone: 26 lines of
-points for the ways, the yard's box, the rim, about 90 stands and things, two rounds. To lay it from what the player placed:
+what stands beside a way, the walk, the sight, the picture and the sheet. What was written by hand for this zone: 22 ways as
+lines of points, the yard's box, the rim, 54 of the 698 rocks, clumps and seats, 20 pieces of the park's own, two rounds. To lay it from what the player placed:
 
 1. **Ways from the park's own cells.** The walk's cells joined into lines and bent a few metres off the grid; the river's
    cells into a stream. A view platform lifts the walk to a lookout. A path over water is a footbridge, or a culvert where the
