@@ -43,7 +43,11 @@ for (let i = 0; !(await page.evaluate(() => document.pointerLockElement !== null
 }
 const run = (ticks: number): Promise<void> => page.evaluate(([n, unseen]) => window.__handClock!.run(n!, unseen), [ticks, ticks - 1])
 await run(Number(flag('ticks', moment === '' ? '600' : '30')))
-await page.waitForFunction(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined)
+// The sheet is printed between frames, and the step clock holds the page's frames: asked from here, not by the page's own polling.
+for (let i = 0; !(await page.evaluate(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined)); i++) {
+  if (i > 600) throw new Error('the sheet was not printed')
+  await page.waitForTimeout(500)
+}
 await page.keyboard.down('m')
 await run(2)
 await page.keyboard.up('m')
