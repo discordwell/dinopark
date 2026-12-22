@@ -17,7 +17,7 @@ import type { ParkState, PenState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
-import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
@@ -790,12 +790,16 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
-function footfalls(entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
   const out: OpeningMoment[] = []
+  // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
+  // (its warning's clip has no footfall of its own). One that has seen you stands still.
+  const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
-    if (!steps || e.clip !== 'walk' || !e.key.startsWith('actor:')) continue
-    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > steps.metres) continue
+    const sent = searching.has(e.key)
+    if (!steps || (e.clip !== 'walk' && !sent) || !e.key.startsWith('actor:')) continue
+    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > (sent ? QUIET_SENDS.stepsHeardMetres : steps.metres)) continue
     const k = Math.floor(seconds / steps.everySeconds)
     if (seconds - k * steps.everySeconds < WARNING.momentWindow) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
   }
@@ -1946,7 +1950,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds)],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),

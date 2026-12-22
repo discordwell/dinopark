@@ -24,7 +24,7 @@ import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
-import { localNextPoint } from '../way.ts'
+import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
@@ -456,6 +456,7 @@ function searchRound(t: Tick, a: Actor, relay: Vec2): Actor {
   const pack = t.level.packs.find((p) => p.id === a.pack)
   const share = pack === undefined ? 0 : indexInPack(t.level, a) / pack.count
   const turn = ((t.input.tick as number) / TICK_HZ) * ((RELAY_SEARCH.turnDegreesPerSecond * Math.PI) / 180) + share * 2 * Math.PI
+  if (a.sent !== undefined && farOver(t, a.at, relay)) return walkOver(t, a, a.sent)
   const spot = { x: relay.x + exact.sin(turn) * RELAY_SEARCH.circleMetres, z: relay.z + exact.cos(turn) * RELAY_SEARCH.circleMetres }
   return walkTo(t, a, spot, speedOf(a.kind))
 }
@@ -554,7 +555,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const relay = t.search.get(a.id)
   if (relay !== undefined) {
     const timer = RELAY_SEARCH.seconds + (RELAY_SEARCH.travelSlack * distance(a.at, relay)) / speedOf(a.kind)
-    return { ...a, mode: 'search', timer, searchAt: relay, facing: yawTo(a.at, relay) }
+    const { sent: _called, ...rest } = a
+    return { ...rest, mode: 'search', timer, searchAt: relay, facing: yawTo(a.at, relay) }
   }
   switch (a.mode) {
     case 'search': {
@@ -579,6 +581,12 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (attentionOf(t, a).noticed > EPSILON) return { ...a, facing: yawTo(a.at, t.player.at) }
       const pack = t.level.packs.find((p) => p.id === a.pack)
       if (!pack) return a
+      if (a.sent !== undefined) {
+        const home = sentHome(t.level, pack)
+        if (farOver(t, a.at, home)) return walkOver(t, a, home)
+        const { sent: _back, ...rest } = a
+        return rest
+      }
       const spot = feedingNow(t.level, pack, a, t.input.tick)
       return walkTo(t, a, spot, speedOf(a.kind))
     }
@@ -1537,6 +1545,21 @@ function withoutPlanted(a: Actor): Actor {
 function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
   const w = walkPoint(t, a.at, to, speed)
   return w ? { ...a, ...w } : a
+}
+
+/** R215: where a pair the quiet sent goes home to: its food. */
+export const sentHome = (level: BreachLevel, pack: BreachLevel['packs'][number]): Vec2 => pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres)
+
+/** R215: farther than an animal finds its way over the nav cells round where it goes (`localNextPoint`). */
+const farOver = (t: Tick, from: Vec2, to: Vec2): boolean => distance(from, to) > ANIMAL_WAY.localMetres - t.level.cellWorldMetres
+
+/**
+ * R215: one tick of a long walk to `to`, over the level's whole nav grid. By site cells' middles (`nextCellToward`) a pair
+ * sent 100 m and more walked at what stood between two of them and stood there (compact, night-step-41's steps: two of
+ * four). The fields are built ahead (quiet.ts), so no tick pays for one whole.
+ */
+function walkOver(t: Tick, a: Actor, to: Vec2): Actor {
+  return walkTo(t, a, nextPoint(t.level, fieldTo(t.level, to, 1), a.at, to), speedOf(a.kind))
 }
 
 /**

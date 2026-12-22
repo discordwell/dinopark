@@ -138,6 +138,8 @@ export interface NightPlayOptions {
   readonly reactionMs?: number
   /** A folder for transcript.jsonl and the summary; null writes nothing. */
   readonly out: string | null
+  /** Each tick stepped: the state after it and its events (tools/play/quiet.ts hears the night through the sound engine). */
+  readonly onTick?: (state: GameState, events: readonly GameEvent[], tick: number) => void
 }
 
 /** What the harness knows of the night at a look: the frame, what it lets you perceive, and what came since the last look. */
@@ -356,7 +358,9 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
     while (queue.length > 0 && queue[0]!.at <= tick) for (const a of queue.shift()!.actions) apply(a)
     session.tick()
     tick++
-    record(session.game, session.takeEvents())
+    const events = session.takeEvents()
+    record(session.game, events)
+    o.onTick?.(session.game, events, tick)
   }
 
   const summary = (): Summary =>

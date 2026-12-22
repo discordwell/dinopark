@@ -123,6 +123,12 @@ export interface Actor {
    */
   readonly feedsAt?: Vec2
   /**
+   * R215 (`QUIET_SENDS`): sent across the park by the quiet, toward here (where you stood; `searchAt` is short of it on the
+   * way). There, and home to its food after, it finds its way over the whole nav grid (step.ts `walkOver`), not from site
+   * cell to site cell. Gone once it is home, or a shot or a horn calls it. Absent: not sent.
+   */
+  readonly sent?: Vec2
+  /**
    * Round nine (the standoff): seconds a fodder animal has hunted you without reaching you, counting up;
    * past FODDER.standoffSeconds it gives up and goes back to its food, and the count runs from minus
    * FODDER.standoffCooldownSeconds back to 0, while it lets you be. Absent: 0.
@@ -557,6 +563,12 @@ export interface BreachState extends BreachSnapshot {
   readonly mapNight?: MapNight
   /** lane/room, 2026-12-20 (src/contract/room.ts): the room's own state, present exactly when `BreachLevel.room` is. */
   readonly room?: RoomNight
+  /**
+   * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
+   * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
+   * is sent, where you stood as they began: where it will be sent. Absent while `QUIET_SENDS` is off for the night.
+   */
+  readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2 }
 }
 
 /**

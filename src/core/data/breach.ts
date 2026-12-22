@@ -508,6 +508,44 @@ export const JOB = {
 } as const
 
 /**
+ * R215 (the coordinating session's, 2026-12-21, reversible; docs/design/round-9/quiet.md): the quiet sends a pair. Three
+ * agent playtesters lost on the map's night heard nothing for 19 and 11 minutes on two parks ("After 358 nothing made a
+ * sound"): the pairs feed where they fed all night, and nothing brings one to a player off the short way. Now, once
+ * `afterSeconds` have gone with no hunter within `nearMetres` of you, nothing awake to you or searching and the big one
+ * not coming (the clock stands still in a station or below), the nearest sleeping pair (every one of it feeding, ignoring
+ * you, not turned, not a held pen's; nearest by the way it must walk) is roused as a shot rouses one: it hisses where it
+ * stands (heard far, with its side), walks toward where you stood as far as `shortMetres` short of it, searches round
+ * there for `searchSeconds`, its eyes on you when it faces you, and goes back to its food. It finds you only by its own sight (R59:
+ * its warning first; R182: its growl before any bite). Each pair the quiet sends searches nearer you than the last. No
+ * animal is added. One number per night, today's and the map's (as `JOB.wakes`): 0 sends nothing and the state carries no
+ * clock. Undo: `afterSeconds: { today: 0, map: 0 }`. Not `as const`, so a tool can turn it for a run (as `FLARE`).
+ */
+export const QUIET_SENDS = {
+  afterSeconds: { today: 0, map: 100 },
+  /** A pack hunter this near is heard (an animal eating is heard to 48 m: FEED.metres, src/core/data/sound.ts). */
+  nearMetres: 48,
+  /**
+   * How far short of you each pair searches, the first the quiet sends, then the next, the last for every one after: each
+   * nearer than the last, and none inside a hunter's sight of you in the dark (HUNTER_SIGHT.darkMetres, 18 m), so it finds
+   * you when one of you goes to the other. With 18 and 12 m at the end a lost player lost three men in one night of 30 and
+   * died in one, and the first-timer took 58 blows in 30 nights for 51 (docs/design/round-9/quiet.md).
+   */
+  shortMetres: [30, 26, 22, 20] as readonly number[],
+  /** As a horn's search (RELAY_SEARCH.seconds), with its walk there `RELAY_SEARCH.travelSlack` times the straight line. */
+  searchSeconds: 20,
+  /** With no sleeping pair that can walk to you, it looks again this many seconds later. */
+  againSeconds: 5,
+  /**
+   * The way to you over the nav grid takes about 80 ms to find whole (measured, one core of a loaded laptop), a hitch as the
+   * pair is sent: so where it will be sent is fixed this long before, and its field built `JOB.warmUnitsPerTick` a tick
+   * (way.ts `warmField`); its way home likewise while it searches.
+   */
+  aheadSeconds: 3,
+  /** Searching, its feet are heard this far off, past the fog's sight of about 30 m, where a raptor's own carry 12 (FOOTFALLS, look.ts). [guess] */
+  stepsHeardMetres: 40,
+}
+
+/**
  * R157 (1) and (2), mine, 2026-12-19, reversible: the way is shown in the world. The lead carries the path lamps
  * along its way (`Lead.lamps`: look burns those and darkens the rest, and raises a light over each job not yet done)
  * and its way keeps off squeezes (`JOB.leadNarrow`). Undo: false (every lamp lit, the way as round sixteen had it).

@@ -12,6 +12,7 @@ import type { Advance, BreachAct, EndingAct, GameEvent } from '../../contract/ga
 import { levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
+import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -262,6 +263,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     // 09 rule 10, step 1: every job done short of the last the night needs wakes the pairs nearest the jobs left.
     else if (e.done < e.needed) b = { ...b, actors: jobWakes(level, b.actors, b.attention, jobsLeft(level, b.relaysOn), b.player.at, wayOut(level), JOB.wakes[level.way === undefined ? 'today' : 'map']) }
   }
+
+  // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
+  b = stepQuiet(level, b)
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)

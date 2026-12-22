@@ -12,7 +12,7 @@ import type { Actor, ActorAttention } from '../../contract/breach.ts'
 import type { CellKind } from '../../contract/level.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { SITE } from '../data/scale.ts'
-import { AMMO, COMPANION, HOLDS, PLAYER } from '../data/breach.ts'
+import { AMMO, COMPANION, HOLDS, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { HELD_05 } from '../data/held.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { BRASS, BREACH_HUD, GROWL_BODY, GUARD_SCENE, EYES, HURT_HELD, SHOT_READ, FOOTFALLS, HANDS, KEYCAP_AT, LEVER, MAP_FACE, MEND_SIGN, NIGHT_PLANTS, NIGHT_RAIL, PEN_GATE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, WARNING, WITNESS, RUN_EYES } from '../data/look.ts'
@@ -881,6 +881,19 @@ describe('the truce on screen', () => {
     const at = (tick: number) => keyed(breachView(withBreach({ tick: tickOf(tick), actors: [rex], attention: [hostile] }), []), 'actor:0')!
     expect(at(3000).clip).toBe('run')
     expect(at(3010).clipTime - at(3000).clipTime).toBeCloseTo(10 / TICK_HZ)
+  })
+
+  test('R215: one of a pair the quiet sent is heard on its feet to stepsHeardMetres, and not once it has seen you; one a shot woke is not', () => {
+    const at = (metres: number) => ({ x: act.breach.player.at.x + metres, z: act.breach.player.at.z })
+    const steps = (metres: number, sent: boolean, by: 'shot' | 'sight' = 'shot') => {
+      const raptor = { id: actorId(0), kind: 'velociraptor' as const, at: at(metres), facing: 0, mode: 'search' as const, timer: 20, searchAt: at(metres), rounds: 1, pack: null, pen: null, cause: null, ...(sent ? { sent: at(0) } : {}) }
+      const v = breachView(withBreach({ actors: [raptor], attention: [{ state: 'warning', seconds: 0, by, noticed: 0 }]}), [])
+      return v.moments.filter((m) => m.cue.sound === 'animal.step').length
+    }
+    expect(steps(QUIET_SENDS.stepsHeardMetres - 1, true)).toBeGreaterThan(0)
+    expect(steps(QUIET_SENDS.stepsHeardMetres + 1, true)).toBe(0)
+    expect(steps(QUIET_SENDS.stepsHeardMetres - 1, true, 'sight')).toBe(0)
+    expect(steps(QUIET_SENDS.stepsHeardMetres - 1, false)).toBe(0)
   })
 
   test('R50: the diplodocus stamps as its swing ends, and its footfalls are heard near it', () => {

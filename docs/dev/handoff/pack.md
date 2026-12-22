@@ -74,3 +74,22 @@ written (gate asked); `fff508b9`, the second fight's last round, is on `main`.
   62 m from the shelter's step, and they are the skilled player's whole last third there: a rule that moves sleeping
   pairs must spare them (`JOB.wakeSparesOutMetres`).
 - `JOB` is not in a level's hash, so `tools/level-pins.test.ts` does not move with `JOB.wakes`.
+
+## R215: the quiet sends a pair (the map's night, 2026-12-21)
+
+Laid by the coordinating session's quiet lane on `home/quiet`, after this page's lane ended. `QUIET_SENDS`
+(`src/core/data/breach.ts`) and `src/core/breach/animals/quiet.ts` (`stepQuiet`, called once a tick from the breach act
+after the jobs); the night's clock and count are `BreachState.quiet`, absent on today's night. After 100 s with no hunter
+near, the sleeping pair with the shortest walk searches short of where the player stood, by the same `search` mode a shot
+or a horn uses, then goes back to its food. `JOB.wakes` is still 0 on both nights: it answers a job, and a lost player does none.
+
+- Measure any change with `node tools/play/quiet.ts` (`tools/play/README.md`): the lost player for the silence, the replays
+  of a step-mode record for what it costs a person. The scripted players leave when anything searches near them (R87),
+  so their blows read low and their nights read long.
+- **Animals jam on long walks.** `walkPoint` routes from site cell to site cell past 16 m; over a whole park 51 of 807 walks
+  stood jammed. A sent pair (`Actor.sent`) uses `walkOver`, the nav grid's own fields; nothing else does. `jobWakes` and
+  `sirenWakes` still walk pairs the old way, so expect some of theirs never to arrive.
+- A pair that ate where it had searched (`feedsAt`) cost the first-timer 59 to 73 blows in 30 nights in place of 48.
+- A warned animal is drawn in its warning, whose clip has no footfall: a searching one is heard on its feet only because
+  `footfalls` (`src/core/view/firstPersonView.ts`) asks for it, and only on a night this rule is on.
+- Numbers and what was tried: `docs/design/round-9/quiet.md`. Undo: `QUIET_SENDS.afterSeconds.map` 0.
