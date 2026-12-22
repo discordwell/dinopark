@@ -1,8 +1,9 @@
 import type { AssetName } from '../../../contract/asset-names.ts'
 import { assetSpec } from '../../../contract/asset-names.ts'
+import { emblem } from '../../../assets/looks/brochure/ui/emblem.ts'
 import type { PaperBuilding, PaperLine, PaperPen, PaperPlace } from '../../../contract/paper.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
-import { around, placeWords, roomsIn, type Ground, type Wish } from '../labels.ts'
+import { around, grown, overlap, placeWords, roomsIn, type Ground, type Wish } from '../labels.ts'
 import { FONT } from '../fonts/faces.ts'
 import type { Box, PaperHand, Printed, PrintedThing, PrintedWord, SheetContext } from '../sheet.ts'
 import { scatter } from '../sheet.ts'
@@ -12,7 +13,7 @@ import { scatter } from '../sheet.ts'
  * the rest of the sheet is a large, north-up site plan. The map is deliberately calm so that the
  * things a keeper follows, especially the two sorts of way, stay visible at arm's length.
  */
-const map = { x: 145, y: 55, w: 830, h: 553 }
+const map = { x: 145, y: 55, w: 875, h: 553 }
 const PAPER_PIXELS = 4096 / 1060
 const PAPER = '#f7f0d8'
 const INK = '#173c48'
@@ -115,6 +116,44 @@ const cellBoundary = (group: readonly GridCell[]): XY[][] => {
   return edges
 }
 
+const boundaryChains = (group: readonly GridCell[]): XY[][] => {
+  const edges = cellBoundary(group)
+  const unused = new Set(edges.map((_, i) => i))
+  const key = (p: XY): string => `${p[0]},${p[1]}`
+  const chains: XY[][] = []
+  while (unused.size > 0) {
+    const first = [...unused][0]!
+    unused.delete(first)
+    const edge = edges[first]!
+    const chain: XY[] = [edge[0]!, edge[1]!]
+    while (key(chain[chain.length - 1]!) !== key(chain[0]!)) {
+      const last = chain[chain.length - 1]!
+      const nextIndex = [...unused].find((i) => {
+        const next = edges[i]!
+        return key(next[0]!) === key(last) || key(next[1]!) === key(last)
+      })
+      if (nextIndex === undefined) break
+      unused.delete(nextIndex)
+      const next = edges[nextIndex]!
+      chain.push(key(next[0]!) === key(last) ? next[1]! : next[0]!)
+    }
+    chains.push(chain)
+  }
+  return chains
+}
+
+const mapGridPoint = (c: SheetContext, p: XY): XY => {
+  const [x, y] = c.at({ x: p[0] * c.paper.site.cell, z: p[1] * c.paper.site.cell })
+  return [x, y]
+}
+
+const insetChain = (chain: readonly XY[], toward: XY, amount: number): XY[] => chain.map((p) => {
+  const dx = toward[0] - p[0]
+  const dy = toward[1] - p[1]
+  const d = Math.hypot(dx, dy) || 1
+  return [p[0] + (dx / d) * amount, p[1] + (dy / d) * amount]
+})
+
 const screenCell = (c: SheetContext, cell: GridCell): { readonly x: number; readonly y: number; readonly size: number } => {
   const [x, y] = c.at({ x: cell.x * c.paper.site.cell, z: cell.y * c.paper.site.cell })
   return { x, y, size: c.paper.site.cell * c.k }
@@ -127,43 +166,17 @@ const drawTerrainMass = (c: SheetContext, group: readonly GridCell[], fill: stri
     ctx.fillStyle = fill
     ctx.fillRect(screen.x, screen.y, screen.size + 0.4, screen.size + 0.4)
   }
-  for (const edgeSegment of cellBoundary(group)) {
-    const [a, b] = edgeSegment
-    if (!a || !b) continue
-    drawLine(ctx, [
-      [map.x + (a[0] / (c.paper.site.width / c.paper.site.cell)) * map.w, map.y + (a[1] / (c.paper.site.height / c.paper.site.cell)) * map.h],
-      [map.x + (b[0] / (c.paper.site.width / c.paper.site.cell)) * map.w, map.y + (b[1] / (c.paper.site.height / c.paper.site.cell)) * map.h],
-    ], edge, 1.8)
-  }
-  if (!wave) return
-  const rows = new Map<number, GridCell[]>()
-  for (const cell of group) rows.set(cell.y, [...(rows.get(cell.y) ?? []), cell])
-  for (const [row, cells] of rows) {
-    cells.sort((a, b) => a.x - b.x)
-    let start = cells[0]!
-    let end = start
-    for (let i = 1; i <= cells.length; i++) {
-      const next = cells[i]
-      if (next !== undefined && next.x === end.x + 1) {
-        end = next
-        continue
-      }
-      const left = screenCell(c, start)
-      const right = screenCell(c, end)
-      ctx.save()
-      ctx.strokeStyle = 'rgba(36,123,134,.72)'
-      ctx.lineWidth = 0.8
-      ctx.beginPath()
-      ctx.moveTo(left.x + 4, left.y + left.size * 0.34)
-      ctx.quadraticCurveTo((left.x + right.x + right.size) / 2, left.y + left.size * 0.17, right.x + right.size - 4, left.y + left.size * 0.34)
-      ctx.stroke()
-      ctx.restore()
-      if (next !== undefined) {
-        start = next
-        end = next
+  const chains = boundaryChains(group)
+  const center: XY = [group.reduce((sum, cell) => sum + cell.x + 0.5, 0) / group.length, group.reduce((sum, cell) => sum + cell.y + 0.5, 0) / group.length]
+  for (const chain of chains) {
+    const screenChain = chain.map((point) => mapGridPoint(c, point))
+    drawLine(ctx, screenChain, edge, wave ? 2.1 : 1.8)
+    if (wave) {
+      for (const amount of [0.1, 0.2]) {
+        const ruling = insetChain(chain, center, amount).map((point) => mapGridPoint(c, point))
+        drawLine(ctx, ruling, 'rgba(36,123,134,.58)', 0.65)
       }
     }
-    void row
   }
 }
 
@@ -207,6 +220,78 @@ const drawRock = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.strokeStyle = '#56636a'
   ctx.lineWidth = 1.1
   ctx.stroke()
+  ctx.restore()
+}
+
+const drawRockOutcrop = (c: SheetContext, group: readonly GridCell[]): void => {
+  const { ctx } = c
+  const minX = Math.min(...group.map((cell) => cell.x))
+  const maxX = Math.max(...group.map((cell) => cell.x + 1))
+  const minY = Math.min(...group.map((cell) => cell.y))
+  const maxY = Math.max(...group.map((cell) => cell.y + 1))
+  const corners = [
+    mapGridPoint(c, [minX + 0.15, minY + 0.48]),
+    mapGridPoint(c, [minX + 0.38, minY + 0.12]),
+    mapGridPoint(c, [minX + (maxX - minX) * 0.58, minY + 0.18]),
+    mapGridPoint(c, [maxX - 0.12, minY + (maxY - minY) * 0.36]),
+    mapGridPoint(c, [maxX - 0.28, maxY - 0.13]),
+    mapGridPoint(c, [minX + (maxX - minX) * 0.44, maxY - 0.06]),
+    mapGridPoint(c, [minX + 0.08, maxY - 0.28]),
+  ]
+  ctx.save()
+  ctx.beginPath()
+  corners.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])))
+  ctx.closePath()
+  ctx.fillStyle = '#c9b989'
+  ctx.fill()
+  ctx.strokeStyle = '#6c6655'
+  ctx.lineWidth = 1.1
+  ctx.stroke()
+  ctx.clip()
+  const left = Math.min(...corners.map((p) => p[0]))
+  const right = Math.max(...corners.map((p) => p[0]))
+  const top = Math.min(...corners.map((p) => p[1]))
+  const bottom = Math.max(...corners.map((p) => p[1]))
+  ctx.fillStyle = '#8d846e'
+  ctx.beginPath()
+  ctx.moveTo(left, bottom)
+  ctx.lineTo(left + (right - left) * 0.38, top + (bottom - top) * 0.25)
+  ctx.lineTo(left + (right - left) * 0.62, top + (bottom - top) * 0.44)
+  ctx.lineTo(left + (right - left) * 0.82, bottom)
+  ctx.closePath()
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(74,70,59,.6)'
+  ctx.lineWidth = 0.65
+  for (let x = left - 10; x < right + 10; x += 5) {
+    ctx.beginPath()
+    ctx.moveTo(x, bottom + 4)
+    ctx.lineTo(x + 13, top - 4)
+    ctx.stroke()
+  }
+  ctx.restore()
+}
+
+const drawRelief = (ctx: CanvasRenderingContext2D): void => {
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(map.x + 1, map.y + 1, map.w - 2, map.h - 2)
+  ctx.clip()
+  ctx.strokeStyle = 'rgba(42,76,74,.13)'
+  ctx.lineWidth = 0.48
+  for (let i = 0; i < 10; i++) {
+    const y = map.y + 30 + i * 53
+    ctx.beginPath()
+    ctx.moveTo(map.x - 20, y)
+    ctx.bezierCurveTo(map.x + map.w * 0.24, y - 17 + (i % 3) * 6, map.x + map.w * 0.48, y + 22 - (i % 4) * 5, map.x + map.w * 0.74, y - 6)
+    ctx.bezierCurveTo(map.x + map.w * 0.86, y - 14, map.x + map.w + 10, y + 7, map.x + map.w + 20, y - 2)
+    ctx.stroke()
+    if (i % 2 === 0) {
+      ctx.beginPath()
+      ctx.moveTo(map.x + 18, y + 13)
+      ctx.bezierCurveTo(map.x + map.w * 0.28, y - 1, map.x + map.w * 0.58, y + 33, map.x + map.w * 0.93, y + 11)
+      ctx.stroke()
+    }
+  }
   ctx.restore()
 }
 
@@ -294,7 +379,7 @@ const drawGate = (ctx: CanvasRenderingContext2D, x: number, y: number, horizonta
     ctx.stroke()
   }
   ctx.restore()
-  return { x: x - Math.max(w, h) / 2 - 1, y: y - Math.max(w, h) / 2 - 1, w: Math.max(w, h) + 2, h: Math.max(w, h) + 2 }
+  return { x: x - Math.max(w, h) / 2, y: y - Math.max(w, h) / 2, w: Math.max(w, h), h: Math.max(w, h) }
 }
 
 const drawHatch = (ctx: CanvasRenderingContext2D, x: number, y: number): Box => {
@@ -369,21 +454,24 @@ const labelSize = (ctx: CanvasRenderingContext2D, text: string, font: string): {
   return { w, h: lines.length === 1 ? 15 : 30 }
 }
 
-const drawInkLine = (ctx: CanvasRenderingContext2D, text: string, x: number, baseline: number, font: string, colour = INK): Box => {
+const drawInkLine = (ctx: CanvasRenderingContext2D, text: string, x: number, baseline: number, font: string, colour = INK, halo = false): Box => {
   ctx.save()
   ctx.font = font
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
   const width = ctx.measureText(text).width
-  ctx.strokeStyle = PAPER
   const size = Number(font.match(/(\d+)px/)?.[1] ?? 10)
-  ctx.lineWidth = size <= 8 ? 2.2 : 3
-  ctx.strokeText(text, x, baseline)
+  if (halo) {
+    ctx.strokeStyle = PAPER
+    ctx.lineWidth = size <= 8 ? 2.2 : 3
+    ctx.strokeText(text, x, baseline)
+  }
   ctx.fillStyle = colour
   ctx.fillText(text, x, baseline)
   ctx.restore()
   const height = size + 2
-  return { x: x - width / 2 - 1, y: baseline - height / 2 - 1, w: width + 2, h: height + 2 }
+  return { x: x - width / 2, y: baseline - height / 2, w: width, h: height }
 }
 
 const penTitleLines = (ctx: CanvasRenderingContext2D, room: Box, pen: PaperPen, font = '700 14px Bitter'): string[] => {
@@ -409,24 +497,49 @@ const penDetailLines = (ctx: CanvasRenderingContext2D, room: Box, pen: PaperPen,
   return fits || pen.kind !== 'ground' ? [combined] : [pen.species, `${pen.head ?? 0} animals`]
 }
 
-const drawPenLabel = (ctx: CanvasRenderingContext2D, room: Box, pen: PaperPen): PrintedWord[] => {
+type PenLabelLayout = {
+  readonly title: readonly string[]
+  readonly detailLines: readonly string[]
+  readonly titleHeight: number
+  readonly detailHeight: number
+  readonly titleBoxHeight: number
+  readonly detailBoxHeight: number
+  readonly gap: number
+  readonly total: number
+  readonly contentTop: number
+}
+
+const penLabelLayout = (ctx: CanvasRenderingContext2D, room: Box, pen: PaperPen): PenLabelLayout => {
   const compact = room.w < 110 || room.h < 65
   const titleFont = compact ? '700 12px Bitter' : '700 14px Bitter'
   const detailFont = compact ? '600 7px Archivo' : '600 8px Archivo'
   const detailLines = penDetailLines(ctx, room, pen, detailFont)
   const title = penTitleLines(ctx, room, pen, titleFont)
-  const titleHeight = compact ? 15 : 18
-  const detailHeight = compact ? 10 : 13
-  const total = title.length * titleHeight + detailLines.length * detailHeight
-  const titleStart = room.y + Math.max(0, (room.h - total) / 2) + 8
+  const titleHeight = compact ? 17 : 18
+  const detailHeight = compact ? 12 : 13
+  const titleBoxHeight = compact ? 16 : 18
+  const detailBoxHeight = compact ? 11 : 12
+  const gap = title.length > 0 && detailLines.length > 0 ? 3 : 0
+  const total = title.length * titleHeight + detailLines.length * detailHeight + gap
+  const centredTop = room.y + Math.max(0, (room.h - total) / 2) - 2
+  const contentTop = Math.max(map.y + 2, Math.min(centredTop, map.y + map.h - 2 - total))
+  return { title, detailLines, titleHeight, detailHeight, titleBoxHeight, detailBoxHeight, gap, total, contentTop }
+}
+
+const drawPenLabel = (ctx: CanvasRenderingContext2D, room: Box, pen: PaperPen): PrintedWord[] => {
+  const layout = penLabelLayout(ctx, room, pen)
+  const { title, detailLines, titleHeight, detailHeight, titleBoxHeight, detailBoxHeight, gap, contentTop } = layout
+  const compact = room.w < 110 || room.h < 65
+  const titleFont = compact ? '700 12px Bitter' : '700 14px Bitter'
+  const detailFont = compact ? '600 7px Archivo' : '600 8px Archivo'
   const words: PrintedWord[] = []
-  let y = titleStart
+  let y = contentTop + titleBoxHeight / 2
   for (const line of title) {
     const box = drawInkLine(ctx, line, room.x + room.w / 2, y, titleFont)
     words.push({ text: line, of: `pen:${pen.id}`, box })
     y += titleHeight
   }
-  y = title.length === 0 ? room.y + Math.max(0, (room.h - total) / 2) + detailHeight / 2 : y + 3
+  y = title.length === 0 ? contentTop + detailBoxHeight / 2 : y - titleHeight + titleBoxHeight / 2 + gap + detailBoxHeight / 2
   for (const detail of detailLines) {
     const detailBox = drawInkLine(ctx, detail, room.x + room.w / 2, y, detailFont, SOFT_INK)
     words.push({ text: detail, of: `pen:${pen.id}`, box: detailBox })
@@ -437,11 +550,12 @@ const drawPenLabel = (ctx: CanvasRenderingContext2D, room: Box, pen: PaperPen): 
 
 const drawLabel = (ctx: CanvasRenderingContext2D, box: Box, text: string): void => {
   const lines = text.split('\n')
-  const compact = text === 'Security'
+  const compact = text === 'Security' || text === 'Laboratory' || text === 'Labora\ntory' || text === 'Lab\noratory'
   ctx.save()
   ctx.fillStyle = INK
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
   ctx.font = compact ? '650 10px Signika Negative' : '650 14px Signika Negative'
   if (lines.length === 1) {
     ctx.strokeStyle = PAPER
@@ -475,7 +589,7 @@ const drawLegend = (c: SheetContext): PrintedWord[] => {
   ctx.fillStyle = '#e7d8ab'
   ctx.strokeStyle = '#c4a86e'
   ctx.lineWidth = 1
-  ctx.roundRect(x - 6, y - 12, 130, 525, 5)
+  ctx.roundRect(x - 6, y - 12, 118, 525, 5)
   ctx.fill()
   ctx.stroke()
   ctx.fillStyle = INK
@@ -564,7 +678,7 @@ const drawLegend = (c: SheetContext): PrintedWord[] => {
 }
 
 const drawNorth = (ctx: CanvasRenderingContext2D): PrintedWord => {
-  const x = 921
+  const x = map.x + map.w - 34
   const y = 92
   ctx.save()
   ctx.fillStyle = PAPER
@@ -598,7 +712,7 @@ const drawScale = (ctx: CanvasRenderingContext2D, lines: readonly PaperLine[]): 
   const x = 28
   void lines
   const y = 555
-  const w = map.w / 720 * 100
+  const w = 98
   ctx.save()
   ctx.fillStyle = INK
   ctx.font = '600 9px Archivo'
@@ -611,15 +725,16 @@ const drawScale = (ctx: CanvasRenderingContext2D, lines: readonly PaperLine[]): 
   ctx.strokeStyle = INK
   ctx.lineWidth = 1
   ctx.strokeRect(x, y, w, 3)
+  ctx.fillStyle = INK
   ctx.font = '500 8px Archivo'
   ctx.fillText('0', x - 2, y + 14)
-  ctx.fillText('50 m', x + w / 2 - 8, y + 14)
-  ctx.fillText('100 m', x + w - 13, y + 14)
+  ctx.fillText('50', x + w / 2 - 4, y + 14)
+  ctx.fillText('100 meters', x + w - 41, y + 14)
   ctx.restore()
-  return [legendWord('SCALE', x, y - 24, 50, 11), legendWord('0 50 m 100 m', x, y + 5, 114, 11)]
+  return [legendWord('SCALE', x, y - 24, 50, 11), legendWord('0 50 100 meters', x, y + 5, 114, 11)]
 }
 
-const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly anchors: readonly Anchor[]; readonly words: readonly PrintedWord[] } => {
+const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly anchors: readonly Anchor[]; readonly words: readonly PrintedWord[]; readonly blocked: readonly Box[] } => {
   const { ctx, paper, at, k } = c
   const things: PrintedThing[] = []
   const anchors: Anchor[] = []
@@ -645,32 +760,54 @@ const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly 
     ctx.beginPath(); ctx.moveTo(map.x, sy); ctx.lineTo(map.x + map.w, sy); ctx.stroke()
   }
 
+  drawRelief(ctx)
+
   for (const group of cellGroups(paper.water, paper.site.cell)) drawTerrainMass(c, group, WATER, WATER_DARK, true)
   const penCellKeys = new Set(paper.pens.flatMap((pen) => pen.cells.map((cell) => `${Math.round(cell.x / paper.site.cell)},${Math.round(cell.z / paper.site.cell)}`)))
   for (const group of cellGroups(paper.trees, paper.site.cell)) {
-    drawTerrainMass(c, group, '#6ca46d', '#367457')
+    drawTerrainMass(c, group, '#a7c58e', '#4b815f')
+    ctx.save()
+    ctx.fillStyle = 'rgba(61,108,76,.16)'
+    for (const chain of boundaryChains(group)) {
+      for (const point of chain) {
+        const [sx, sy] = mapGridPoint(c, point)
+        ctx.beginPath()
+        ctx.arc(sx, sy, 2.2 + rand() * 2.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    ctx.restore()
     const visible = group.filter((cell) => !penCellKeys.has(`${cell.x},${cell.y}`))
-    const chosen = visible[Math.floor(rand() * Math.max(1, visible.length))]
-    if (chosen !== undefined) {
-      const center = mapPoint(at, { x: (chosen.x + 0.5) * paper.site.cell, z: (chosen.y + 0.5) * paper.site.cell })
-      picture(c, rand() > 0.5 ? 'plant.areca' : 'plant.sea-almond', center[0], center[1], Math.min(18, paper.site.cell * k * 0.72), 0, 0, 0, 22)
+    const crowns = Math.min(5, Math.max(1, Math.ceil(visible.length / 3)))
+    for (let i = 0; i < crowns; i++) {
+      const chosen = visible[Math.floor(rand() * Math.max(1, visible.length))]
+      if (chosen === undefined) continue
+      const center = mapPoint(at, { x: (chosen.x + 0.5 + (rand() - 0.5) * 0.25) * paper.site.cell, z: (chosen.y + 0.5 + (rand() - 0.5) * 0.25) * paper.site.cell })
+      picture(c, rand() > 0.5 ? 'plant.areca' : 'plant.sea-almond', center[0], center[1], Math.min(20, paper.site.cell * k * 0.72), 0, 0, i % 2, 24)
     }
   }
   for (const group of cellGroups(paper.rock, paper.site.cell)) {
-    drawTerrainMass(c, group, '#b6a77b', '#706750')
+    drawTerrainMass(c, group, '#d6c898', '#7d735b')
+    drawRockOutcrop(c, group)
     const minX = Math.min(...group.map((cell) => cell.x))
     const maxX = Math.max(...group.map((cell) => cell.x + 1))
     const minY = Math.min(...group.map((cell) => cell.y))
     const maxY = Math.max(...group.map((cell) => cell.y + 1))
     const [x, y] = mapPoint(at, { x: ((minX + maxX) / 2) * paper.site.cell, z: ((minY + maxY) / 2) * paper.site.cell })
-    drawRock(ctx, x - 3, y + 2, Math.min(12, paper.site.cell * k * 0.38), 0)
-    drawRock(ctx, x + 5, y - 3, Math.min(8, paper.site.cell * k * 0.27), 0.25)
+    drawRock(ctx, x - 3, y + 2, Math.min(10, paper.site.cell * k * 0.33), 0)
+    drawRock(ctx, x + 5, y - 3, Math.min(7, paper.site.cell * k * 0.24), 0.25)
   }
 
   for (const run of paper.paths) {
     const points = [mapPoint(at, run.a), mapPoint(at, run.b)]
     drawLine(ctx, points, '#fff3cf', 9.2)
-    drawLine(ctx, points, '#59493f', 1.45)
+    const dx = points[1]![0] - points[0]![0]
+    const dy = points[1]![1] - points[0]![1]
+    const length = Math.hypot(dx, dy) || 1
+    const nx = -dy / length
+    const ny = dx / length
+    drawLine(ctx, points.map((p) => [p[0] + nx * 4.05, p[1] + ny * 4.05] as const), '#59493f', 1.05)
+    drawLine(ctx, points.map((p) => [p[0] - nx * 4.05, p[1] - ny * 4.05] as const), '#59493f', 1.05)
     if (run.bridge) drawBridge(ctx, points)
     things.push({ key: `guest-path:${run.a.x},${run.a.z}:${run.b.x},${run.b.z}`, what: 'line', box: boxFromPoints(points, 4) })
   }
@@ -684,34 +821,47 @@ const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly 
 
   for (const line of paper.lines) drawLineFeature(c, line, things)
 
+  const buildingFootprints = paper.buildings.map((building) => {
+    const [x, y] = mapPoint(at, building.at)
+    const width = building.kind === 'station' ? 25 : building.kind === 'visitorCenter' ? 42 : building.kind === 'laboratory' ? 36 : building.kind === 'controlRoom' ? 32 : 30
+    return { x: x - width / 2 - 3, y: y - width / 2 - 3, w: width + 6, h: width + 6 }
+  })
+  const placeFootprints = paper.places.map((place) => {
+    const [x, y] = mapPoint(at, place.at)
+    const width = place.kind === 'airfield' ? 32 : place.kind === 'townGate' ? 34 : 22
+    return { x: x - width / 2 - 3, y: y - width / 2 - 3, w: width + 6, h: width + 6 }
+  })
+  const wayBoxes = things.filter((thing) => thing.what === 'line').map((thing) => grown(thing.box, 4))
+  const siteObstacles = [...wayBoxes, ...buildingFootprints.map((box) => grown(box, 8)), ...placeFootprints.map((box) => grown(box, 8))]
+
   for (const pen of paper.pens) {
     const outline = pen.outline.map((p) => mapPoint(at, p))
     const fill = pen.kind === 'ground' ? '#d7e8a7' : herbivore(pen.species) ? '#f1ecc0' : '#f1c7b5'
     drawPolygon(ctx, outline, fill, '#35545b', 1.2)
     drawFence(ctx, outline, pen.fence)
     const penBox = allPenBoxes.find((item) => item.id === pen.id)!.box
-    const keepOff: Box[] = allPenBoxes.filter((item) => item.id !== pen.id).map((item) => item.box)
+    const keepOff: Box[] = [...allPenBoxes.filter((item) => item.id !== pen.id).map((item) => item.box), ...siteObstacles.filter((obstacle) => overlap(obstacle, penBox) > 0)]
     if (pen.front) {
       const deckAt = { x: pen.front.at.x + pen.front.to.x * 5, z: pen.front.at.z + pen.front.to.z * 5 }
       const [x, y] = mapPoint(at, deckAt)
       const deck = drawDeck(ctx, x, y, pen.front.tower)
-      things.push({ key: `pen:${pen.id}:front`, what: 'front', box: deck })
-      keepOff.push(deck)
+      things.push({ key: `pen:${pen.id}`, what: 'front', box: deck })
+      keepOff.push(grown(deck, 8))
     }
     for (let i = 0; i < pen.gates.length; i++) {
       const gate = pen.gates[i]!
       const [x, y] = mapPoint(at, gate.at)
       const horizontal = Math.abs(gate.out.x) > Math.abs(gate.out.z)
       const gateBox = drawGate(ctx, x, y, horizontal, gate.for === 'animals')
-      things.push({ key: `pen:${pen.id}:gate:${i}`, what: 'gate', box: gateBox })
-      keepOff.push(gateBox)
+      things.push({ key: `pen:${pen.id}`, what: 'gate', box: gateBox })
+      keepOff.push(grown(gateBox, 8))
       if (gate.for === 'keepers') anchors.push({ kind: 'keeperGate', id: `pen:${pen.id}:gate:${i}`, pen, box: gateBox })
     }
     if (pen.hatch) {
       const [x, y] = mapPoint(at, pen.hatch)
       const hatch = drawHatch(ctx, x, y)
-      things.push({ key: `pen:${pen.id}:hatch`, what: 'hatch', box: hatch })
-      keepOff.push(hatch)
+      things.push({ key: `pen:${pen.id}`, what: 'hatch', box: hatch })
+      keepOff.push(grown(hatch, 8))
     }
     const cellBoxes = pen.cells.map((cell) => {
       const [x, y] = mapPoint(at, cell)
@@ -721,16 +871,15 @@ const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly 
     const wrappedName = pen.name === 'the Raptor Safari'
     const room = roomsIn(cellBoxes, keepOff, { w: 12, h: wrappedName ? 18 : 12 })[0] ?? { x: penBox.x + 4, y: penBox.y + 4, w: Math.max(12, penBox.w - 8), h: Math.max(12, penBox.h - 8) }
     const inner = { x: room.x + 2, y: room.y + 2, w: Math.max(12, room.w - 4), h: Math.max(12, room.h - 4) }
-    const horizontal = inner.h < 72 && inner.w > 90
-    const animalRoom = horizontal ? { x: inner.x, y: inner.y, w: inner.w * 0.45, h: inner.h } : { x: inner.x, y: inner.y, w: inner.w, h: inner.h * 0.46 }
-    const labelRoom = horizontal ? { x: inner.x + inner.w * 0.47, y: inner.y, w: inner.w * 0.53, h: inner.h } : { x: inner.x, y: inner.y + animalRoom.h + 2, w: inner.w, h: Math.max(12, inner.h - animalRoom.h - 2) }
-    const animalWidth = Math.min(animalRoom.w * 0.9, animalRoom.h * 0.94, pen.species === 'diplodocus' ? 100 : 82)
-    const animal = picture(c, speciesAsset(pen.species), animalRoom.x + animalRoom.w * 0.5, animalRoom.y + animalRoom.h, animalWidth, 90, 0, 0, animalRoom.h)
-    things.push({ key: `pen:${pen.id}:animal`, what: 'animal', box: { ...animal.box, x: animal.box.x - 1, y: animal.box.y - 1, w: animal.box.w + 2, h: animal.box.h + 2 } })
-    const markX = Math.min(animalRoom.x + animalRoom.w - 5, animal.box.x + animal.box.w - 2)
-    const markY = Math.max(animalRoom.y + 5, animal.box.y + 5)
-    if (herbivore(pen.species)) drawLeaf(ctx, markX, markY, 3.5)
-    else drawTooth(ctx, markX, markY, 3.6)
+    const animalRoom = { x: inner.x, y: inner.y, w: inner.w, h: inner.h * 0.25 }
+    const labelRoom = { x: inner.x, y: inner.y + animalRoom.h + 2, w: inner.w, h: Math.max(12, inner.h - animalRoom.h - 2) }
+    const animalWidth = Math.min(penBox.w - 10, pen.species === 'diplodocus' ? 112 : pen.species === 'velociraptor' ? 72 : 100)
+    const labelLayout = penLabelLayout(ctx, labelRoom, pen)
+    const currentFoot = animalRoom.y + animalRoom.h * 0.55
+    const animalFoot = Math.min(currentFoot, labelLayout.contentTop - 2)
+    const animalX = penBox.x + penBox.w * 0.5
+    const animal = picture(c, speciesAsset(pen.species), animalX, animalFoot, animalWidth, 90, 0, 0, animalRoom.h * 1.8)
+    things.push({ key: `pen:${pen.id}`, what: 'animal', box: { ...animal.box, x: animal.box.x - 1, y: animal.box.y - 1, w: animal.box.w + 2, h: animal.box.h + 2 } })
     const directWords = drawPenLabel(ctx, labelRoom, pen)
     words.push(...directWords)
   }
@@ -738,12 +887,12 @@ const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly 
   for (const building of paper.buildings) {
     const [x, y] = mapPoint(at, building.at)
     const asset = buildingAsset(building.kind)
-    const width = building.kind === 'station' ? 17 : building.kind === 'visitorCenter' ? 34 : building.kind === 'laboratory' ? 30 : 25
+    const width = building.kind === 'station' ? 25 : building.kind === 'visitorCenter' ? 42 : building.kind === 'laboratory' ? 36 : building.kind === 'controlRoom' ? 32 : 30
     const art = picture(c, asset, x, y, width, 0, 40)
     const box = { ...art.box, x: art.box.x - 2, y: art.box.y - 2, w: art.box.w + 4, h: art.box.h + 4 }
-    things.push({ key: `building:${building.key}`, what: 'building', box })
+    things.push({ key: building.key, what: 'building', box })
     anchors.push({ kind: 'building', id: `building:${building.key}`, building, box })
-    if (building.kind === 'station') drawFirstAid(ctx, x + width * 0.18, y - width * 0.18, 5)
+    if (building.kind === 'station') drawFirstAid(ctx, x + width * 0.18, y - width * 0.18, 8)
   }
   for (const place of paper.places) {
     const [x, y] = mapPoint(at, place.at)
@@ -751,11 +900,11 @@ const drawSite = (c: SheetContext): { readonly things: PrintedThing[]; readonly 
     const width = place.kind === 'airfield' ? 32 : place.kind === 'townGate' ? 34 : 22
     const art = picture(c, asset, x, y, width, 0, 40)
     const box = { ...art.box, x: art.box.x - 2, y: art.box.y - 2, w: art.box.w + 4, h: art.box.h + 4 }
-    things.push({ key: `place:${place.kind}`, what: 'place', box })
+    things.push({ key: place.kind, what: 'place', box })
     anchors.push({ kind: 'place', id: `place:${place.kind}`, place, box })
   }
   ctx.restore()
-  return { things, anchors, words }
+  return { things, anchors, words, blocked: allPenBoxes.map((item) => item.box) }
 }
 
 const drawBridge = (ctx: CanvasRenderingContext2D, points: readonly XY[]): void => {
@@ -798,7 +947,6 @@ const drawFence = (ctx: CanvasRenderingContext2D, outline: readonly XY[], fence:
 
 const drawLineFeature = (c: SheetContext, line: PaperLine, things: PrintedThing[]): void => {
   const points = line.at.map((p) => mapPoint(c.at, p))
-  const box = boxFromPoints(points, Math.max(1.5, line.width * c.k * 0.7))
   const colours: Record<PaperLine['kind'], string> = {
     parkWall: INK,
     wall: '#586a6e',
@@ -813,7 +961,11 @@ const drawLineFeature = (c: SheetContext, line: PaperLine, things: PrintedThing[
   }
   drawLine(c.ctx, points, colours[line.kind], Math.max(1.3, line.width * c.k * 0.7), dashes[line.kind])
   if (line.kind === 'steps') for (let i = 0; i < points.length - 1; i++) drawLine(c.ctx, [points[i]!, points[i + 1]!], '#ead4a3', 0.7)
-  things.push({ key: `line:${line.kind}:${points[0]?.[0] ?? 0}:${points[0]?.[1] ?? 0}`, what: 'line', box })
+  const pad = Math.max(1.5, line.width * c.k * 0.7)
+  for (let i = 0; i < points.length - 1; i++) {
+    const segment = [points[i]!, points[i + 1]!]
+    things.push({ key: `line:${line.kind}:${i}:${points[i]?.[0] ?? 0}:${points[i]?.[1] ?? 0}`, what: 'line', box: boxFromPoints(segment, pad) })
+  }
 }
 
 type Anchor =
@@ -830,21 +982,50 @@ const buildingAsset = (kind: PaperBuilding['kind']): AssetName => ({
   shelter: 'building.strongpoint',
 }[kind] as AssetName)
 
-const placeLabel = (kind: PaperPlace['kind']): string => ({ townGate: 'Town gate', airfield: 'Airfield', guardPost: 'Guard post' }[kind])
-const buildingLabel = (kind: PaperBuilding['kind']): string => ({
-  visitorCenter: 'Visitor center',
-  laboratory: 'Laboratory',
-  controlRoom: 'Control room',
+const placeDisplayLabel = (kind: PaperPlace['kind']): string => ({ townGate: 'Town\ngate', airfield: 'Airfield', guardPost: 'Guard\npost' }[kind])
+const buildingDisplayLabel = (kind: PaperBuilding['kind']): string => ({
+  visitorCenter: 'Visitor\ncenter',
+  laboratory: 'Labora\ntory',
+  controlRoom: 'Control\nroom',
   station: 'Security',
-  shelter: 'Staff shelter',
+  shelter: 'Staff\nshelter',
 }[kind])
 
 const makeLabel = (ctx: CanvasRenderingContext2D, text: string, font = '650 14px Signika Negative'): { readonly w: number; readonly h: number } => {
   const measured = labelSize(ctx, text, font)
-  return { w: measured.w + 8, h: measured.h + 5 }
+  return { w: measured.w + 8, h: measured.h + (text.includes('\n') ? 1 : 5) }
 }
 
-const drawPlacedLabels = (c: SheetContext, things: readonly PrintedThing[], anchors: readonly Anchor[], fixed: readonly Box[]): PrintedWord[] => {
+const boxGap = (a: Box, b: Box): number => Math.hypot(Math.max(0, Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w))), Math.max(0, Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h))))
+
+const nearestClearSpot = (anchor: Box, ownKey: string, wish: Wish, field: Box, obstacles: readonly Box[], used: readonly Box[], named: readonly PrintedThing[]): Box | null => {
+  let best: Box | null = null
+  let bestDistance = Infinity
+  let nearest: Box | null = null
+  let nearestDistance = Infinity
+  const target = { x: anchor.x + anchor.w / 2, y: anchor.y + anchor.h / 2 }
+  for (let y = field.y; y <= field.y + field.h - wish.h + 0.01; y += 2) {
+    for (let x = field.x; x <= field.x + field.w - wish.w + 0.01; x += 2) {
+      const candidate = { x, y, w: wish.w, h: wish.h }
+      if (obstacles.some((obstacle) => overlap(candidate, obstacle) > 0.05) || used.some((box) => overlap(candidate, box) > 0.05)) continue
+      const distance = Math.hypot(x + wish.w / 2 - target.x, y + wish.h / 2 - target.y)
+      if (distance < bestDistance) {
+        best = candidate
+        bestDistance = distance
+      }
+      const own = named.find((thing) => thing.key === ownKey)
+      const ownGap = own === undefined ? Infinity : boxGap(candidate, own.box)
+      const isNearest = own !== undefined && named.filter((thing) => thing.key !== ownKey).every((thing) => ownGap <= boxGap(candidate, thing.box) - 2)
+      if (isNearest && distance < nearestDistance) {
+        nearest = candidate
+        nearestDistance = distance
+      }
+    }
+  }
+  return nearest ?? best
+}
+
+const drawPlacedLabels = (c: SheetContext, things: readonly PrintedThing[], anchors: readonly Anchor[], fixed: readonly Box[], blocked: readonly Box[]): PrintedWord[] => {
   const wishes: Wish[] = []
   for (const anchor of anchors) {
     if (anchor.kind === 'pen') {
@@ -854,37 +1035,62 @@ const drawPlacedLabels = (c: SheetContext, things: readonly PrintedThing[], anch
       const size = makeLabel(c.ctx, text)
       wishes.push({ id: anchor.id, w: size.w, h: size.h, spots: around(anchor.box, size.w, size.h, 4, { rings: 10, step: 3, order: 'below' }) })
     } else if (anchor.kind === 'building') {
-      const text = buildingLabel(anchor.building.kind)
-      const size = makeLabel(c.ctx, text, anchor.building.kind === 'station' ? '650 10px Signika Negative' : '650 14px Signika Negative')
-      wishes.push({ id: anchor.id, w: size.w, h: size.h, spots: around(anchor.box, size.w, size.h, 4, { rings: 9, step: 3, order: 'below' }) })
+      const text = buildingDisplayLabel(anchor.building.kind)
+      const size = makeLabel(c.ctx, text, anchor.building.kind === 'station' || anchor.building.kind === 'laboratory' ? '650 10px Signika Negative' : '650 14px Signika Negative')
+      const order = anchor.building.kind === 'station' || anchor.building.kind === 'laboratory' ? 'right' : anchor.box.y > map.y + map.h * 0.54 ? 'above' : 'below'
+      wishes.push({ id: anchor.id, w: size.w, h: size.h, spots: around(anchor.box, size.w, size.h, 4, { rings: 150, step: 3, order }) })
     } else if (anchor.kind === 'place') {
-      const size = makeLabel(c.ctx, placeLabel(anchor.place.kind))
-      wishes.push({ id: anchor.id, w: size.w, h: size.h, spots: around(anchor.box, size.w, size.h, 4, { rings: 9, step: 3, order: 'below' }) })
+      const size = makeLabel(c.ctx, placeDisplayLabel(anchor.place.kind))
+      const order = anchor.place.kind === 'guardPost' || anchor.box.y > map.y + map.h * 0.54 ? 'above' : 'below'
+      wishes.push({ id: anchor.id, w: size.w, h: size.h, spots: around(anchor.box, size.w, size.h, 4, { rings: 150, step: 3, order }) })
     }
   }
-  const field = { x: 144, y: 64, w: 826, h: 540 }
+  const field = { x: map.x + 4, y: map.y + 4, w: map.w - 8, h: map.h - 8 }
   const ground: Ground[] = [
     ...things.map((thing) => ({ box: thing.box, cost: Infinity })),
+    ...blocked.map((box) => ({ box, cost: Infinity })),
     ...fixed.map((box) => ({ box, cost: Infinity })),
   ]
   const placed = placeWords(wishes, ground, field, 1.5)
   const words: PrintedWord[] = []
+  const usedLabels: Box[] = []
   for (const wish of wishes) {
-    const location = placed.get(wish.id)
-    if (!location) continue
+    const original = placed.get(wish.id)
     const anchor = anchors.find((a) => a.id === wish.id)
-    if (!anchor) continue
+    if (!original || !anchor) continue
+    const fieldObstacles = [
+      ...things.map((thing) => thing.box),
+      ...blocked,
+      ...fixed,
+    ]
+    const locationBox = anchor.kind === 'building' || anchor.kind === 'place'
+      ? nearestClearSpot(anchor.box, anchor.kind === 'building' ? anchor.building.key : anchor.place.kind, wish, field, fieldObstacles, usedLabels, things.filter((thing) => thing.what === 'building' || thing.what === 'place')) ?? original.box
+      : original.box
     if (anchor.kind === 'keeperGate') continue
     const text = anchor.kind === 'pen'
       ? (anchor.pen.name ? `${anchor.pen.name}\n${anchor.pen.kind === 'ground' ? `${anchor.pen.species} · ${anchor.pen.head ?? 0} animals` : anchor.pen.species}` : anchor.pen.species)
-      : anchor.kind === 'building' ? buildingLabel(anchor.building.kind) : placeLabel(anchor.place.kind)
-    drawLabel(c.ctx, location.box, text)
-    const of = anchor.kind === 'pen' ? anchor.id : anchor.kind === 'building' ? anchor.building.key : anchor.place.kind
+      : anchor.kind === 'building' ? buildingDisplayLabel(anchor.building.kind) : placeDisplayLabel(anchor.place.kind)
+    let labelBox = locationBox
+    if (anchor.kind === 'building' && (anchor.building.kind === 'laboratory' || anchor.building.kind === 'visitorCenter')) {
+      const preferredY = anchor.box.y > map.y + map.h * 0.6 ? map.y + map.h - wish.h - 2 : anchor.box.y - wish.h - 8
+      const preferred = anchor.building.kind === 'laboratory'
+        ? { x: anchor.box.x + (anchor.box.w - wish.w) / 2 - 12, y: preferredY, w: wish.w, h: wish.h }
+        : { x: anchor.box.x + anchor.box.w + 8, y: anchor.box.y - wish.h - 8, w: wish.w, h: wish.h }
+      const clear = overlap(preferred, field) >= preferred.w * preferred.h - 0.05 &&
+        !things.some((thing) => overlap(preferred, thing.box) > 0.05) &&
+        !blocked.some((box) => overlap(preferred, box) > 0.05) &&
+        !fixed.some((box) => overlap(preferred, box) > 0.05) &&
+        !usedLabels.some((box) => overlap(preferred, box) > 0.05)
+      if (clear) labelBox = preferred
+    }
+    drawLabel(c.ctx, labelBox, text)
+    const of = anchor.kind === 'pen' ? `pen:${anchor.pen.id}` : anchor.kind === 'building' ? anchor.building.key : anchor.place.kind
     if (anchor.kind === 'pen' && anchor.pen.name) {
-      const split = location.box.h / 2
-      words.push({ text: anchor.pen.name, of, box: { x: location.box.x, y: location.box.y, w: location.box.w, h: split } })
-      words.push({ text: anchor.pen.kind === 'ground' ? `${anchor.pen.species} · ${anchor.pen.head ?? 0} animals` : anchor.pen.species, of, box: { x: location.box.x, y: location.box.y + split, w: location.box.w, h: split } })
-    } else words.push({ text, of, box: location.box })
+      const split = labelBox.h / 2
+      words.push({ text: anchor.pen.name, of, box: { x: labelBox.x, y: labelBox.y, w: labelBox.w, h: split } })
+      words.push({ text: anchor.pen.kind === 'ground' ? `${anchor.pen.species} · ${anchor.pen.head ?? 0} animals` : anchor.pen.species, of, box: { x: labelBox.x, y: labelBox.y + split, w: labelBox.w, h: split } })
+    } else words.push({ text, of, box: labelBox })
+    usedLabels.push(labelBox)
   }
   return words
 }
@@ -930,29 +1136,59 @@ export const handB: PaperHand = {
     const scaleWords = drawScale(ctx, c.paper.lines)
     const northWord = drawNorth(ctx)
     const site = drawSite(c)
-    const labels = drawPlacedLabels(c, site.things, site.anchors, [...fixedWords.map((word) => word.box), ...site.words.map((word) => word.box), ...legendWords.map((word) => word.box), ...scaleWords.map((word) => word.box), northWord.box])
-    return { words: [...fixedWords, ...legendWords, ...scaleWords, northWord, ...site.words, ...labels], things: site.things }
+    const labels = drawPlacedLabels(c, site.things, site.anchors, [...fixedWords.map((word) => word.box), ...site.words.map((word) => word.box), ...legendWords.map((word) => word.box), ...scaleWords.map((word) => word.box), northWord.box], site.blocked)
+    return { words: [...site.words, ...labels], things: site.things }
   },
 }
 
 const drawEmblem = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
-  drawCircle(ctx, x, y, r, '#f3cf59', INK, 1.2)
-  ctx.fillStyle = '#2b9aa2'
-  ctx.beginPath()
-  ctx.moveTo(x - r * 0.7, y + r * 0.35)
-  ctx.quadraticCurveTo(x - r * 0.75, y - r * 0.65, x - r * 0.08, y - r * 0.35)
-  ctx.quadraticCurveTo(x + r * 0.42, y - r * 0.5, x + r * 0.72, y - r * 0.05)
-  ctx.quadraticCurveTo(x + r * 0.52, y + r * 0.28, x + r * 0.1, y + r * 0.18)
-  ctx.lineTo(x + r * 0.38, y + r * 0.68)
-  ctx.lineTo(x - r * 0.05, y + r * 0.48)
-  ctx.lineTo(x - r * 0.28, y + r * 0.7)
-  ctx.closePath()
-  ctx.fill()
-  ctx.strokeStyle = INK
-  ctx.lineWidth = 1
-  ctx.stroke()
-  ctx.fillStyle = PAPER
-  ctx.beginPath(); ctx.arc(x + r * 0.35, y - r * 0.06, r * 0.11, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = INK
-  ctx.beginPath(); ctx.arc(x + r * 0.35, y - r * 0.06, r * 0.045, 0, Math.PI * 2); ctx.fill()
+  const colours: Record<string, string> = {
+    '#fff5d5': PAPER,
+    '#ffb928': '#b47735',
+    '#2ec4c7': WATER_DARK,
+    '#123849': INK,
+    '#ed4034': RED,
+    '#94ebe3': '#739d7c',
+    '#136372': '#4f817b',
+  }
+  const parsed = new DOMParser().parseFromString(emblem[96], 'image/svg+xml')
+  ctx.save()
+  ctx.translate(x - r, y - r)
+  ctx.scale((2 * r) / 96, (2 * r) / 96)
+  for (const element of parsed.querySelectorAll('path, circle')) {
+    const rawFill = element.getAttribute('fill') ?? 'none'
+    const fill = rawFill === 'none' ? 'none' : colours[rawFill] ?? INK
+    const stroke = colours[element.getAttribute('stroke') ?? ''] ?? INK
+    const weight = Number(element.getAttribute('stroke-width') ?? 0)
+    const path = new Path2D()
+    if (element.tagName.toLowerCase() === 'circle') {
+      const cx = Number(element.getAttribute('cx') ?? 0)
+      const cy = Number(element.getAttribute('cy') ?? 0)
+      const radius = Number(element.getAttribute('r') ?? 0)
+      path.arc(cx, cy, radius, 0, Math.PI * 2)
+    }
+    else {
+      const d = element.getAttribute('d')
+      if (d === null) continue
+      const shape = new Path2D(d)
+      ctx.fillStyle = fill
+      if (fill !== 'none') ctx.fill(shape)
+      if (weight > 0) {
+        ctx.strokeStyle = stroke
+        ctx.lineWidth = weight
+        ctx.lineJoin = 'round'
+        ctx.stroke(shape)
+      }
+      continue
+    }
+    ctx.fillStyle = fill
+    if (fill !== 'none') ctx.fill(path)
+    if (weight > 0) {
+      ctx.strokeStyle = stroke
+      ctx.lineWidth = weight
+      ctx.lineJoin = 'round'
+      ctx.stroke(path)
+    }
+  }
+  ctx.restore()
 }
