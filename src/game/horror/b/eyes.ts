@@ -10,6 +10,8 @@ export interface EyePair {
   /** 0 to 1, how much of your light they send back. */
   readonly light: number
   readonly ink: T.Color
+  /** Metres across. */
+  readonly size: number
 }
 
 const MOST = 48
@@ -61,7 +63,7 @@ export function createEyes(viewport: T.Vector2): { readonly object: T.Object3D; 
           const at = i * 2 + k
           middle.setXYZ(at, (a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
           half.setXYZ(at, (a.x - b.x) / 2, (a.y - b.y) / 2, (a.z - b.z) / 2)
-          ink.setXYZW(at, p.ink.r * p.light, p.ink.g * p.light, p.ink.b * p.light, p.light > 0.03 ? a.distanceTo(b) * 0.2 : 0)
+          ink.setXYZW(at, p.ink.r * p.light, p.ink.g * p.light, p.ink.b * p.light, p.light > 0.03 ? p.size : 0)
         }
       }
       g.setDrawRange(0, n * 2)

@@ -286,7 +286,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
     const spread = Math.exp(-(1 - beam) * EYESHINE.spread)
     const light = EYESHINE.least + (1 - EYESHINE.least) * spread
     const far = 1 - 0.72 * Math.min(1, Math.max(0, (metres - 8) / (EYESHINE.metres - 8)))
-    pairs.push({ left, right, light: light * far * Math.min(1, (facing - 0.35) / 0.3), ink: build === GILTJAW ? EYESHINE.big : EYESHINE.ink })
+    pairs.push({ left, right, light: light * far * Math.min(1, (facing - 0.35) / 0.3), ink: build === GILTJAW ? EYESHINE.big : EYESHINE.ink, size: build.eye[3] * 2.2 })
   }
   return look
 }

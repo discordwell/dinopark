@@ -6,20 +6,28 @@ import { BONE, type Build, type Cutter } from './body.ts'
 
 type P = readonly [number, number, number]
 
-/** Wet quills lying back along the nape, clumped, a few lifted: the raptor's crest by day is this at night. */
-const quills = (c: Cutter, rows: readonly { readonly bones: readonly (readonly [number, number])[]; readonly root: P; readonly tip: P; readonly w: number }[]): void => {
-  for (const r of rows) {
-    c.marked = 1
-    c.blade(r.bones, r.root, r.tip, [r.w, 0, 0], undefined, 0.55)
-    c.blade(r.bones, r.root, r.tip, [0, r.w * 0.8, r.w * 0.4], undefined, 0.55)
-  }
-  c.marked = 0
+/**
+ * A ridge lying along the back of the neck, plastered down with rain, its edge ragged: what the day's crest is at night. Each
+ * station is a place on the midline, the bones that carry it, half its width and how far its edge stands off the skin.
+ */
+const mane = (c: Cutter, stations: readonly { readonly bones: readonly (readonly [number, number])[]; readonly at: P; readonly w: number; readonly h: number }[], tone: readonly [number, number, number]): void => {
+  const rows = stations.map(({ bones, at: [x, y, z], w, h }) => [
+    c.vertex([x + w, y - 0.45 * w, z], bones, tone, 0.35),
+    c.vertex([x, y + h, z - 0.9 * h], bones, tone, 1),
+    c.vertex([x - w, y - 0.45 * w, z], bones, tone, 0.35),
+  ])
+  for (let i = 1; i < rows.length; i++)
+    for (const k of [0, 1]) {
+      const [a, b, d, e] = [rows[i - 1]![k]!, rows[i - 1]![k + 1]!, rows[i]![k]!, rows[i]![k + 1]!]
+      c.tri(a, b, d)
+      c.tri(b, e, d)
+    }
 }
 
 export const RAPTOR: Build = {
   hip: 0.88,
   hipX: 0.115,
-  leg: { thigh: 0.37, shin: 0.43, meta: 0.27, toes: 0.17, thick: 0.135 },
+  leg: { thigh: 0.37, shin: 0.43, meta: 0.27, toes: 0.17, thick: 0.15 },
   spine: [
     [-1.98, 0.05, 0.008, 0.01],
     [-1.56, 0.03, 0.024, 0.028],
@@ -58,22 +66,26 @@ export const RAPTOR: Build = {
   teeth: { count: 8, length: 0.03, from: 0.12, to: 0.385 },
   eye: [0.058, 0.03, 0.085, 0.013],
   arm: { at: [0.105, -0.16, 0.6], upper: 0.19, fore: 0.19, thick: 0.045, claw: 0.075 },
-  coat: { back: [0.105, 0.095, 0.085], flank: [0.2, 0.175, 0.145], belly: [0.3, 0.265, 0.215] },
+  coat: { back: [0.13, 0.118, 0.105], flank: [0.26, 0.225, 0.185], belly: [0.36, 0.32, 0.26], face: [0.42, 0.375, 0.31] },
   mark: {
     ink: 0x7a1d12,
     cut(c) {
-      const n1 = [[BONE.neck2, 1]] as const
-      const n0 = [[BONE.neck1, 0.6], [BONE.neck2, 0.4]] as const
       const h = [[BONE.head, 1]] as const
-      quills(c, [
-        { bones: h, root: [0, 0.4, 1.03], tip: [0.012, 0.475, 0.8], w: 0.022 },
-        { bones: h, root: [0.02, 0.385, 0.99], tip: [0.04, 0.42, 0.76], w: 0.02 },
-        { bones: h, root: [-0.02, 0.385, 0.99], tip: [-0.045, 0.44, 0.77], w: 0.02 },
-        { bones: n1, root: [0, 0.35, 0.95], tip: [-0.012, 0.37, 0.7], w: 0.022 },
-        { bones: n1, root: [0.02, 0.31, 0.9], tip: [0.035, 0.29, 0.66], w: 0.02 },
-        { bones: n0, root: [0, 0.27, 0.83], tip: [0.01, 0.235, 0.57], w: 0.022 },
-        { bones: n0, root: [-0.015, 0.225, 0.78], tip: [-0.03, 0.175, 0.52], w: 0.018 },
-      ])
+      const n2 = [[BONE.neck2, 0.6], [BONE.head, 0.4]] as const
+      const n1 = [[BONE.neck1, 0.3], [BONE.neck2, 0.7]] as const
+      const n0 = [[BONE.chest, 0.25], [BONE.neck1, 0.75]] as const
+      mane(c, [
+        { bones: h, at: [0, 0.405, 1.07], w: 0.012, h: 0.004 },
+        { bones: h, at: [0, 0.408, 1.02], w: 0.03, h: 0.03 },
+        { bones: h, at: [0, 0.4, 0.97], w: 0.034, h: 0.05 },
+        { bones: n2, at: [0, 0.372, 0.93], w: 0.034, h: 0.028 },
+        { bones: n2, at: [0, 0.335, 0.885], w: 0.036, h: 0.052 },
+        { bones: n1, at: [0, 0.29, 0.84], w: 0.036, h: 0.03 },
+        { bones: n1, at: [0, 0.24, 0.79], w: 0.036, h: 0.05 },
+        { bones: n0, at: [0, 0.195, 0.73], w: 0.034, h: 0.026 },
+        { bones: n0, at: [0, 0.17, 0.66], w: 0.026, h: 0.034 },
+        { bones: n0, at: [0, 0.155, 0.58], w: 0.012, h: 0.004 },
+      ], [0.12, 0.1, 0.09])
       // The arm's wet fringe and the tail's, no colour in them.
       c.tone = [0.09, 0.08, 0.072]
       for (const [F, s] of [[BONE.foreL, 1], [BONE.foreR, -1]] as const)
@@ -128,7 +140,7 @@ export const FRILL: Build = {
   teeth: { count: 9, length: 0.052, from: 0.18, to: 0.62 },
   eye: [0.09, 0.05, 0.135, 0.019],
   arm: { at: [0.15, -0.24, 0.98], upper: 0.3, fore: 0.27, thick: 0.062, claw: 0.1 },
-  coat: { back: [0.09, 0.1, 0.09], flank: [0.16, 0.17, 0.145], belly: [0.27, 0.255, 0.2] },
+  coat: { back: [0.11, 0.12, 0.11], flank: [0.2, 0.21, 0.18], belly: [0.33, 0.31, 0.25], face: [0.34, 0.33, 0.27] },
   mark: {
     // Two thin blades along the skull, and the frill: folded, hanging like wet cloth against the neck.
     ink: 0x6d2a14,
@@ -199,7 +211,7 @@ export const GILTJAW: Build = {
   teeth: { count: 10, length: 0.21, from: 0.34, to: 1.5 },
   eye: [0.36, 0.32, 0.5, 0.05],
   arm: { at: [0.5, -0.72, 2.2], upper: 0.42, fore: 0.36, thick: 0.12, claw: 0.14 },
-  coat: { back: [0.1, 0.082, 0.07], flank: [0.18, 0.145, 0.115], belly: [0.25, 0.215, 0.17] },
+  coat: { back: [0.13, 0.105, 0.09], flank: [0.24, 0.195, 0.155], belly: [0.33, 0.28, 0.225], face: [0.3, 0.25, 0.2] },
   mark: {
     // The torn fins down its nape, flat with rain.
     ink: 0x6a2415,
@@ -250,6 +262,6 @@ export const PREY: Build = {
   teeth: null,
   eye: [0.055, 0.025, 0.06, 0.016],
   arm: { at: [0.13, -0.16, 0.84], upper: 0.26, fore: 0.28, thick: 0.035, claw: 0.05 },
-  coat: { back: [0.17, 0.135, 0.095], flank: [0.27, 0.225, 0.16], belly: [0.42, 0.38, 0.3] },
+  coat: { back: [0.2, 0.16, 0.115], flank: [0.32, 0.27, 0.2], belly: [0.5, 0.45, 0.36], face: [0.42, 0.37, 0.29] },
   mark: { ink: 0x5a4a30, cut() {} },
 }

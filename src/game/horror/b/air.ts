@@ -13,7 +13,7 @@ export const AIR = {
     /** The light you carry: a narrow pool that reaches a room's length. */
     eye: { power: 0.92, spread: 10, from: 2, by: 17 },
     /** A shape at 15 m, nothing at 25. */
-    fog: { near: 5, far: 25, bank: 0.17, sharpness: 3.1, at: 0.03, colour: [0.008, 0.011, 0.011] as [number, number, number] },
+    fog: { near: 5, far: 25, bank: 0.21, sharpness: 3.1, at: 0.03, colour: [0.008, 0.011, 0.011] as [number, number, number] },
     glow: { strength: 0.085, by: 34 },
     wet: { exponent: 40, strength: 0.75, within: 22 },
     mist: { strength: 0.05 },
@@ -42,7 +42,7 @@ const sag = (now: number, seed: number): number => {
   return t < 0.25 ? 0.25 : t < 0.4 ? 0.8 : t < 0.7 ? 0.12 : 0.55
 }
 
-export function airAt({ interior, seconds, flash }: HorrorFrame): { readonly light: LightControls; lamps(lights: readonly Light[], eye: { x: number; y: number; z: number }): readonly Light[] } {
+export function airAt({ interior, seconds, flash, view }: HorrorFrame): { readonly light: LightControls; lamps(lights: readonly Light[], eye: { x: number; y: number; z: number }): readonly Light[] } {
   const A = interior ? AIR.inside : AIR.outside
   const light: LightControls = {
     ...A,
@@ -55,18 +55,22 @@ export function airAt({ interior, seconds, flash }: HorrorFrame): { readonly lig
     light,
     lamps(lights, eye) {
       const gap = (l: Light) => Math.hypot(l[0] - eye.x, l[2] - eye.z)
-      if (interior) return lights.map((l): Light => inside(l, eye, seconds))
+      if (interior) return lights.flatMap((l): Light[] => inside(l, eye, seconds))
       // The banners' own torches are out: a banner is wet cloth till your light finds it.
       lights = lights.filter((l) => !(l[5] === 'torch' && l[4] === undefined))
       const white = lights.filter((l) => l[3] > 0)
+      // The kill's own post while it lasts; else the lamp nearest you.
+      const mark = view.opening?.bite?.mark
+      const from = (l: Light) => (mark ? Math.hypot(l[0] - mark.x, l[2] - mark.z) : gap(l))
       let one: Light | null = null
-      for (const l of white) if (l[3] > 2 && (!one || gap(l) < gap(one))) one = l
-      return lights.map((l): Light => {
+      for (const l of white) if (l[3] > 2 && (!one || from(l) < from(one))) one = l
+      return lights.flatMap((l): Light[] => {
         const [x, y, z, power, kind] = l
-        if (power <= 0) return l
+        if (power <= 0) return [l]
         const s = sag(seconds, ((x * 0.37 + z * 0.71) % 1 + 1) % 1)
         // One lamp by you, warm; the others only as far as it takes to know they are there.
-        return l === one ? [x, y, z, power * s, kind, 'sodium'] : [x, y, z, power * AIR.rest * s, kind, l[5]] as Light
+        if (l !== one) return [[x, y, z, power * AIR.rest * s, kind, l[5]] as Light]
+        return s < 0.3 ? [[x, y, z, power * s, kind, 'sodium']] : [[x, y, z, power, kind, 'sodium'], [x, y, z, power, kind, 'sodium'], [x, y, z, 4.5, kind]]
       })
     },
   }
@@ -76,11 +80,12 @@ export function airAt({ interior, seconds, flash }: HorrorFrame): { readonly lig
  * The control room is lit by its own screens; the tunnel by the lamp at its far end, so what comes down it comes out of a
  * light, black, and is in the dark by the time it is near.
  */
-function inside(l: Light, eye: { x: number; z: number }, seconds: number): Light {
+function inside(l: Light, eye: { x: number; z: number }, seconds: number): Light[] {
   const [x, y, z, power, kind] = l
-  if (power <= 0) return l
+  if (power <= 0) return [l]
   const gap = Math.hypot(x - eye.x, z - eye.z)
-  return [x, y, z, power * (gap > 14 ? 1.5 : gap > 9 ? 0.16 * sag(seconds * 3, 0.4) : 0.05), kind, gap > 14 ? 'sodium' : l[5]] as Light
+  if (gap > 14) return [[x, y, z, power, kind, 'sodium'], [x, y, z, power, kind, 'sodium']]
+  return [[x, y, z, power * (gap > 9 ? 0.16 * sag(seconds * 3, 0.4) : 0.05), kind, l[5]] as Light]
 }
 
 export const grade: NonNullable<HorrorLook['grade']> = {
@@ -94,7 +99,7 @@ export const grade: NonNullable<HorrorLook['grade']> = {
       vec3 lampy=mix(vec3(l),c,.72)*vec3(1.05,.96,.80);
       c=mix(cold,lampy,warm);
       // What stands lit beyond the fog is a long way off.
-      c*=1.-.45*smoothstep(28.,33.,metres);
+      c/=1.+2.4*l*smoothstep(28.,33.,metres);
       return c*(1.-.35*smoothstep(.35,1.,length(spot)));
     }`,
 }

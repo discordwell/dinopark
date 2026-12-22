@@ -35,7 +35,7 @@ export interface Build {
   readonly eye: readonly [x: number, y: number, z: number, r: number]
   /** The shoulder and the two lengths of the arm; none for one whose arms are lost in its breast. */
   readonly arm: { readonly at: readonly [x: number, y: number, z: number]; readonly upper: number; readonly fore: number; readonly thick: number; readonly claw: number } | null
-  readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone }
+  readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone; readonly face: Tone }
   /** What the kind is known by in a light, drawn over the body. */
   readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build) => void }
 }
@@ -184,8 +184,8 @@ export function cutBody(build: Build): Body {
     c.tube(ids.length, SECTION.length, (i, j) => ids[i]![j]!)
   }
   c.origin = [0, build.hinge[0], build.hinge[1]]
-  head(build.skull, BONE.head, [coat.back, coat.flank, coat.flank], true)
-  head(build.jaw, BONE.jaw, [coat.flank, coat.flank, coat.belly], false)
+  head(build.skull, BONE.head, [coat.flank, coat.face, coat.face], true)
+  head(build.jaw, BONE.jaw, [coat.face, coat.face, coat.belly], false)
   if (build.teeth) {
     const { count, length, from, to } = build.teeth
     const bone: Tone = [0.33, 0.29, 0.2]

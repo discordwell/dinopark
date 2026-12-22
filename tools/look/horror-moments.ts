@@ -120,7 +120,10 @@ function moments(): Moment[] {
   const o = quick.breach.opening!
   const shut: BreachAct = { ...quick, breach: { ...quick.breach, opening: { ...o, raptor: { ...o.raptor!, at: openingPoint(quick.level, { u: 0.2, v: 7 }) } } } }
   const outside = opening.find((s) => s.breach.opening!.beat === 'outside')!
-  const { lamp, cover } = FIELD[park]
+  const { lamp: found, cover } = FIELD[park]
+  // `--lamp x,z,degrees` tries another place for the moments by a lamp.
+  const other = flag('--lamp')?.split(',').map(Number)
+  const lamp = other ? { x: other[0]!, z: other[1]!, yaw: (other[2]! * Math.PI) / 180 } : found
   /** Walking off ahead of you, to a place well past the frame. */
   const off = { x: cover.x + forward(cover.yaw).x * 60, z: cover.z + forward(cover.yaw).z * 60 }
   return [
