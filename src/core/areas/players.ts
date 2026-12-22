@@ -9,7 +9,7 @@ import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
-import { nextPen, seeOff } from './breeder.ts'
+import { nestsWorth, nextPen, seeOff } from './breeder.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
@@ -48,6 +48,8 @@ function look(isle: Isle, rng: Rng, n: number, make: (corner: number, turn: (typ
 }
 
 const penWorth = (t: Ok): number => t.wanted / (t.priceM + 2)
+/** The same with what it does to the nests of the area it stands in. */
+const penWorthIn = (id: HeartId) => (t: Ok): number => (t.wanted + nestsWorth(t, id)) / (t.priceM + 2)
 
 /** The pen, the crate or the yard that brings most guests for the money, over the areas we have. */
 function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false): Choice | null {
@@ -56,15 +58,15 @@ function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = f
     const id = a.id
     // The ground in front of the jeep yard is the range's before it is a pen's.
     if (HEART[id].jeepGate && !a.ranges.length) continue
-    for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorth(t) * 3))
+    for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorthIn(id)(t) * 3))
     const here = new Set(a.site.pens.map((p) => p.species))
     for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => animalPriceM(isle, x) <= isle.cashM - spare && here.has(x) === again)) {
-      out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), penWorth))
+      out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), penWorthIn(id)))
     }
     if (a.site.pens.length >= 2 && FB_BUILDING.yard.priceM <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }), penWorth))
   }
   const top = best(out)
-  return top && top.tried.wanted > 1 ? top : null
+  return top && top.tried.wanted > 1 && top.worth > 0 ? top : null
 }
 
 /** A resort where the most rooms are let, with the most to look at. */

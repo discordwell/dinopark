@@ -3,7 +3,7 @@
  * will lay, and see to each young one as it is grown. Read by players.ts.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { HATCHERY, PEN } from '../data/areas.ts'
+import { HATCHERY, PEN, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { TURNS, cellOf } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
@@ -17,6 +17,12 @@ export interface Bred { readonly act: AreaAct; readonly worth: number; readonly 
 /** What a laying pair is worth a month, in guests: its young in the yard, and what they fetch grown. */
 export const pairWorth = (s: SpeciesId): number =>
   (FB_SPECIES[s].crowd / PEN.per) * HATCHERY.draw * (HATCHERY.growDays / HATCHERY.seasonDays) * 0.7 + (FB_SPECIES[s].priceM * HATCHERY.sellShare[isHunter(s) ? 'hunter' : 'grazer'] * 0.65 * 30) / HATCHERY.seasonDays / 0.2
+
+/** What an act does to the pairs that lay in an area, in guests a month: a person does not stand a raptor before a nest. */
+export function nestsWorth(t: Ok, id: HeartId): number {
+  const sum = (r: Ok['after']): number => r.areas.find((a) => a.area.id === id)?.brood?.pairs.reduce((n, p) => n + (p.lays ? pairWorth(p.species) : 0), 0) ?? 0
+  return sum(t.after) - sum(t.before)
+}
 
 /**
  * The best pen for the hatchery among the kinds it may keep: the second of a kind where the hand says the two will lay,
