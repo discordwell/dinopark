@@ -132,7 +132,7 @@ const CSS = `
 .ar .chip{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;background:var(--stock);border:2px solid var(--ink);border-radius:6px;padding:1px 7px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:1px 2px 0 #0326334d;pointer-events:auto;cursor:pointer}
 .ar .chip .ic{width:20px;height:20px}
 .ar .chip.warn{border-color:var(--bad);color:var(--bad)}
-.ar .area{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;cursor:pointer;text-align:center}
+.ar .area{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;cursor:pointer;text-align:center}
 .ar .area .nm{background:var(--stock);border:2px solid var(--ink);border-radius:8px;padding:2px 11px 3px;font:700 16px Georgia,serif;box-shadow:2px 3px 0 #0326334d}
 .ar .area .nm small{display:block;font:700 13px system-ui;line-height:1.25}
 .ar .area.wild .nm{background:#ffffffb8;border-color:#12384966;color:#123849b0;font-size:13px;padding:0 8px;box-shadow:none}
@@ -292,14 +292,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const at = m.toScreen(a.x + 360, a.z + 240)
         const ours = m.reading.areas.find((x) => x.area.id === a.id)
         const sale = a.priceM !== null && !ours
-        // Its words stay while the pointer is on its label or its button: they must not jump away from a click.
+        // Its words stay while the pointer is on its label or its button, and open upward: a button must not move from under a click.
         const over = m.hoverArea === a.id || (live.get(`area:${a.id}`)?.matches(':hover') ?? false)
         const net = ours ? ours.takesM - ours.costsM : 0
         const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : sale && over ? `<small style="max-width:230px">${esc(HEART_SAYS[a.id as HeartId])}</small>` : ''
-        pin(`area:${a.id}`, `area${!ours && !sale ? ' wild' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${a.priceM! > m.isle.cashM ? 'disabled' : ''}>Buy it, $${a.priceM}M</button>` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y - (sale ? 0 : 6) })
+        pin(`area:${a.id}`, `area${!ours && !sale ? ' wild' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${a.priceM! > m.isle.cashM ? 'disabled' : ''}>Buy it, $${a.priceM}M</button>` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale || ours ? 30 : 13) })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
-      pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + 34 })
+      pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })
     } else {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)
