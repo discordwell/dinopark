@@ -410,6 +410,20 @@ Then, whole and as written:
 >
 > the survival horror aspect... the world feels flat. Like it's a big plain with a few structures and shit on top. my concept was that you're going to be doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs, until you can find a pen that will let you get into the keeper area (to open the town gate you need to manually make all them signal all-clear)
 
+## No screen in first person, the revolver, the map, the island's areas, days that run, 2026-12-22
+
+Sent about 08:25Z, in answer to the plan in `docs/design/10-release-quality.md`. A first paragraph about build machines is not about the game and is not kept. Whole and as written:
+
+> The night... it's too goofy and not horror enough. In one of my design docs I described a (small) RTS-like for dealing with smaller breakouts where your character has to switch their focus from the builder screen to the control screen and back; this acts as foreshadowning.
+>
+> You don't ever get a GUI when you're in 1st person mode as the park founder. Yes this means you have to count bullets. I'm inclined to say that your pistol is a dirty harry magnum revolver. The map needs to be more detailed (the low-poly aesthetics are fine but it absolutely *must* be readable and should be ultra-clear when you look closely.
+>
+> And the island is much larger, ofc, since the big escape only happens after you switch locations. A lot of it is going to be, like, the dinosaur stables, the hunting safari jumping-off point... basically the precon zone + built zoo per area is intended to inentivize the player to build their own future levels
+
+A few minutes later:
+
+> It's not just, like, click through each day. The days should happen kinda like roller coaster tycoon until they're interrupted by either a small escape (RTS mode) or the big one
+
 ## Build instructions
 
 From 2026-12-16:
