@@ -120,11 +120,12 @@ export function readBrood(area: Area, site: ParkReading): BroodReading | null {
     return { pens: ids, species: at.get(a)!.pen.species, lays: why === null, why, nest: why === null ? nest++ : null, inDays: HATCHERY.seasonDays - days }
   })
 
-  const count = new Map<SpeciesId, number>()
+  // Guests see the small ones first: one that is grown takes no guests from a younger of its kind.
+  const count = new Map<SpeciesId, number>(), place = new Map<number, number>()
+  for (const y of [...brood.young].sort((a, b) => Number(isGrown(a)) - Number(isGrown(b)) || a.key - b.key)) { const n = count.get(y.species) ?? 0; place.set(y.key, n); count.set(y.species, n + 1) }
   const young = brood.young.map((y): YoungReading => {
     const age = Math.min(1, y.days / HATCHERY.growDays), grown = age >= 1
-    const nth = count.get(y.species) ?? 0
-    count.set(y.species, nth + 1)
+    const nth = place.get(y.key)!
     const hides = watchers.some((h) => h.species !== y.species)
     const calls = hides ? null : parents.find((p) => p.seesYard && at.get(p.pen)!.pen.species === y.species)?.pen ?? null
     const guests = hides ? 0 : (FB_SPECIES[y.species].crowd / PEN.per) * HATCHERY.draw * HATCHERY.sameKind[Math.min(nth, HATCHERY.sameKind.length - 1)]! * (grown ? HATCHERY.grownDraw : 1) * (calls !== null ? HATCHERY.calls : 1)

@@ -145,6 +145,11 @@ describe('the young', () => {
     expect(read(pen(withYoung(hatchery(), [{ species: 'velociraptor' }]), 'velociraptor', 7, 6, 'south')).brood!.young[0]).toMatchObject({ hides: false })
   })
 
+  it('that are grown take no guests from a younger one of their kind', () => {
+    const alone = read(withYoung(hatchery(), [{ days: 3 }])).brood!.young[0]!.guests
+    expect(read(withYoung(hatchery(), [{ days: HATCHERY.growDays }, { days: 3 }])).brood!.young[1]!.guests).toBeCloseTo(alone, 6)
+  })
+
   it('leave only when grown: to a buyer, for less with each of the kind in a year, or in a crate with name and coat', () => {
     let isle = withYoung(hatchery(), [{ days: 5 }, { days: HATCHERY.growDays, name: 'Pip', coat: 'moss+rust' }, { days: HATCHERY.growDays }, { days: HATCHERY.growDays }])
     const small = areaAct(isle, { do: 'young', area: 'hatchery', key: 100, to: 'sell' })

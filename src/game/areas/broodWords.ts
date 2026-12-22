@@ -14,9 +14,13 @@ export const whoIs = (a: AreaReading, id: number): string => a.area.site.pens.fi
 const both = (a: AreaReading, p: PairReading): string => p.pens.map((id) => whoIs(a, id)).join(' and ')
 const kindOf = (a: AreaReading, id: number): SpeciesId | undefined => a.area.site.pens.find((p) => p.id === id)?.species
 
-/** 'moss, with rust down its back'; empty for an animal with no paint on it. */
+/** The six paints by the colour a person sees. */
+const PAINT: Readonly<Record<string, string>> = { sand: 'sandy', rust: 'red', moss: 'green', slate: 'violet', ochre: 'yellow', ash: 'white' }
+const seen = (coat: string | undefined): { readonly body: string | null; readonly back: string | null } => { const p = coatParts(coat), w = (c: string | null): string | null => (c === null ? null : PAINT[c] ?? c); return { body: w(p.body), back: w(p.back) } }
+
+/** 'green, with red down its back'; empty for an animal with no paint on it. */
 export const coatSays = (coat: string | undefined): string => {
-  const p = coatParts(coat)
+  const p = seen(coat)
   return !isMixed(coat) ? p.body ?? '' : p.body && p.back ? `${p.body}, with ${p.back} down its back` : p.back ? `${p.back} down its back` : `${p.body} all but its back`
 }
 
@@ -88,7 +92,7 @@ export const YARD_SAYS = (b: BroodReading): string => `${b.young.length} young, 
 export const SAY_BROOD = {
   laid: (a: string, b: string, species: SpeciesId): string => `${a} and ${b} have laid. A ${animalName(species)}, if I keep it warm.`,
   hatched: (name: string, species: SpeciesId, coat: string | undefined, from: readonly [string, string]): string => {
-    const p = coatParts(coat)
+    const p = seen(coat)
     const from2 = p.body && p.back && p.body !== p.back ? `${cap(p.body)} like ${from[0]}, with ${from[1]}'s ${p.back} down its back.` : p.back && !p.body ? `It has ${from[1]}'s ${p.back} down its back.` : p.body && !p.back ? `${cap(p.body)} like ${from[0]}.` : p.body ? `${cap(p.body)}, like them both.` : `${from[0]} and ${from[1]} can be proud.`
     return `${name} is out! ${from2}`
   },
