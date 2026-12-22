@@ -70,6 +70,21 @@ export function commander(name: CommanderName, bent: Bent = {}): Commander {
         if (keepers && keepers !== first && b.seen && b.mood === 'look' && since(keepers) > ticks(7)) give(keepers, { beast: b.id })
         continue
       }
+      if (n === 'tyrant' && !bent.wait) {
+        // It cannot be stopped, so it is led: a truck near enough to be heard, on to its own gate, and away before it is there.
+        const lead = [...teams].sort((p, q) => (q.used ? 1 : 0) - (p.used ? 1 : 0) || far(p.at, b.shown) - far(q.at, b.shown))[0]
+        if (!lead) continue
+        const aim = lead.aim && 'spot' in lead.aim ? lead.aim.spot : null
+        const go = (spot: Spot, near = 12): void => { if (!aim || far(aim, spot) > near) give(lead, { spot }) }
+        const gate = footing(e.ground, 'truck', b.out)
+        const gap = far(lead.at, b.shown)
+        // The far end of the road from it, seen from the gate.
+        const aside = [lead.post, ...e.doors, ...e.units.map((u) => u.post)].filter((s) => far(s, b.out) > 110).sort((p, q) => far(q, b.shown) - far(p, b.shown))[0] ?? lead.post
+        if (far(b.shown, b.out) < 34) go(aside)
+        else if (gap > 75) go(footing(e.ground, 'truck', stop(b.shown, lead.at, 52)), 25)
+        else if (gap < 42 || far(lead.at, gate) > 14) go(gate)
+        continue
+      }
       const people = where(e)
       teams.forEach((u, i) => {
         const near = [...u.aim && 'spot' in u.aim ? [u.aim.spot] : []][0]

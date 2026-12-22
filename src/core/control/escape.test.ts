@@ -1,0 +1,110 @@
+/**
+ * The control screen's rules (R248 to R250): an escape is the same every time from the same orders, it ends by itself in
+ * its time whatever is done, nobody is put where they cannot stand or where an animal has them before a hand can move,
+ * and orders matter. The balance itself is tools/play/control.ts's to measure; the bounds here are wide.
+ */
+import { describe, expect, it } from 'vitest'
+import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
+import { parkAtRound } from '../frontback/play.ts'
+import type { FbPark } from '../frontback/park.ts'
+import { LASTS } from '../data/control.ts'
+import { ORDER, caseOf, nextCase } from './cases.ts'
+import { commander, type Bent, type CommanderName } from './commanders.ts'
+import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
+import { GROUND, far, squareAt } from './ground.ts'
+import { resultOf, type EscapeResult } from './result.ts'
+import { about, type CaseKind } from './state.ts'
+
+const LATE = REFERENCE_PARK_NAMES.map((n) => referencePark(n).park)
+/** A zoo with its first keepers, and one a round on. */
+const YOUNG = [3, 16].flatMap((seed) => [2, 3].map((round) => parkAtRound(seed, 'follower', round)))
+const PARKS = [...YOUNG, ...LATE]
+
+const each = (kinds: readonly CaseKind[], parks: readonly FbPark[], seeds: readonly number[]) =>
+  kinds.flatMap((kind) => parks.flatMap((park) => seeds.flatMap((seed) => { const c = caseOf(park, kind, seed); return c ? [{ park, c }] : [] })))
+const played = (who: CommanderName, kinds: readonly CaseKind[], parks: readonly FbPark[], seeds: readonly number[], bent: Bent = {}): EscapeResult[] =>
+  each(kinds, parks, seeds).map(({ park, c }) => resultOf(playEscape(park, c, commander(who, bent))))
+const mean = (rs: readonly EscapeResult[], f: (r: EscapeResult) => number): number => rs.reduce((n, r) => n + f(r), 0) / rs.length
+
+describe('a small escape', () => {
+  it('is the same from the same orders', () => {
+    for (const { park, c } of each(['first', 'pair', 'rain', 'two'], LATE.slice(0, 2), [11])) {
+      const once = playEscape(park, c, commander('good'))
+      const again = playEscape(park, c, once.orders)
+      expect(resultOf(again)).toEqual(resultOf(once))
+      expect(again.beasts.map((b) => b.at)).toEqual(once.beasts.map((b) => b.at))
+    }
+  })
+
+  it('is over by itself when nobody touches anything, and never runs past its time', () => {
+    for (const r of played('idle', ORDER, PARKS, [5])) expect(r.seconds).toBeLessThanOrEqual(LASTS.most + 2)
+  })
+
+  it('begins with time to move a hand: no guest near what hunts, everyone on ground they can stand on', () => {
+    for (const { park, c } of each(ORDER, PARKS, [5, 6])) {
+      const e = startEscape(park, c)
+      for (const g of e.guests) {
+        expect([GROUND.open, GROUND.road, GROUND.trees]).toContain(e.ground.kind[squareAt(g.at)])
+        for (const b of e.beasts) if (b.wild.nature === 'hunter' || b.wild.nature === 'tyrant') expect(far(g.at, b.at), `${c.kind}: a guest by ${b.name}`).toBeGreaterThan(55)
+      }
+      // Six seconds in, with nobody at the screen, nobody has been hurt.
+      for (let i = 0; i < 60; i++) stepEscape(e)
+      expect(e.guestsHurt).toBe(0)
+    }
+  })
+
+  it('keeps animals and people out of walls, fences and buildings', () => {
+    for (const { park, c } of each(['hunter', 'pair', 'large', 'runner'], LATE, [3])) {
+      const e = startEscape(park, c)
+      const orders = commander('first-timer')
+      while (!e.over) {
+        for (const o of orders(e)) giveOrder(e, o)
+        stepEscape(e)
+        for (const b of e.beasts) if (b.mood !== 'in' && b.fate === null && b.mood !== 'follow') expect([GROUND.building, GROUND.rock], `${b.name} ${b.mood}`).not.toContain(e.ground.kind[squareAt(b.at)])
+        for (const g of e.guests) if (about(g)) expect(e.ground.kind[squareAt(g.at)]).not.toBe(GROUND.building)
+      }
+    }
+  })
+
+  it('answers whoever is at the screen: far fewer are hurt than when nobody is', () => {
+    for (const kind of ['hunter', 'pair', 'rain'] as const) {
+      const nobody = played('idle', [kind], LATE, [1, 2]), first = played('first-timer', [kind], LATE, [1, 2])
+      expect(mean(first, (r) => r.hurt), kind).toBeLessThan(mean(nobody, (r) => r.hurt) * 0.6)
+    }
+  })
+
+  it('makes rounds quicker and dearer than darts', () => {
+    const darts = played('first-timer', ['hunter'], LATE, [1, 2, 3]), rounds = played('first-timer', ['hunter'], LATE, [1, 2, 3], { arms: 'lethal' })
+    expect(mean(rounds, (r) => r.seconds)).toBeLessThan(mean(darts, (r) => r.seconds) * 0.75)
+    expect(mean(rounds, (r) => r.billM)).toBeGreaterThan(mean(darts, (r) => r.billM) + 1)
+    expect(rounds.some((r) => r.animals[0]!.fate === 'dead')).toBe(true)
+  })
+
+  it('never kills a large animal', () => {
+    for (const r of played('first-timer', ['first', 'large'], PARKS, [1, 2], { arms: 'lethal' })) for (const a of r.animals) expect(a.fate).not.toBe('dead')
+  })
+
+  it('keeps the helicopter on its pad in the rain', () => {
+    const { park, c } = each(['rain'], LATE, [1])[0]!
+    const e = startEscape(park, c)
+    const heli = e.units.find((u) => u.kind === 'helicopter')!
+    expect(takes(e, { kind: 'send', unit: heli.id, aim: { beast: 0 } })).toBe(false)
+  })
+})
+
+describe('which escape comes next', () => {
+  it('is a quiet one first, then each kind the park has the animals for, and none twice before all have come', () => {
+    for (const park of PARKS) {
+      const kinds: CaseKind[] = []
+      let p: FbPark = { ...park, breakouts: [] }
+      for (let i = 0; i < 7; i++) {
+        const c = nextCase(p)!
+        kinds.push(c.kind)
+        p = { ...p, breakouts: [...p.breakouts, { day: p.day, round: p.round, pen: c.pens[0]!, team: -1, rounds: 'stun', steps: 0, billM: 0 }] }
+      }
+      expect(kinds[0]).toBe('first')
+      const kindsHere = ORDER.filter((k) => caseOf(park, k, 1) !== null)
+      expect(new Set(kinds.slice(0, kindsHere.length)).size).toBe(kindsHere.length)
+    }
+  })
+})

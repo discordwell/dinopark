@@ -56,8 +56,8 @@ export function send(e: Escape, u: Unit, aim: Aim): void {
     return
   }
   const to = aimAt(e, aim)
-  if (u.mode === 'post' || u.mode === 'ride') return go(u, 'ride')
-  if (u.mode === 'down') return
+  // Half out of the truck they are in it again at a word.
+  if (u.mode === 'post' || u.mode === 'ride' || u.mode === 'down') return go(u, 'ride')
   const feet = lengthOf(u.at, wayTo(e.ground, 'foot', u.at, to))
   if (feet <= TEAM.walks) go(u, 'walk')
   else go(u, 'board', e.tick + ticks(TEAM.aboard))

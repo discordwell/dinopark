@@ -113,7 +113,7 @@ export function comeIn(e: Escape): void {
   if (e.beasts.some((b) => loose(b) && far(b.at, e.doors[0]!) < 95)) return
   if (e.guests.filter(about).length >= GUESTS.most || e.tick > ticks(120)) return
   for (let i = 0; i < GUESTS.comes; i++) {
-    const at = inSite({ x: e.doors[0]!.x + (e.rng.next() - 0.5) * 8, y: e.doors[0]!.y + (e.rng.next() - 0.5) * 8 })
+    const at = footing(e.ground, 'foot', inSite({ x: e.doors[0]!.x + (e.rng.next() - 0.5) * 8, y: e.doors[0]!.y + (e.rng.next() - 0.5) * 8 }))
     e.guests.push(newGuest(e.guests.length, at, e.crowd))
     const g = e.guests.at(-1)!
     g.way = wayTo(e.ground, 'foot', at, footing(e.ground, 'foot', { x: e.crowd.x + (e.rng.next() - 0.5) * 20, y: e.crowd.y + (e.rng.next() - 0.5) * 20 }))

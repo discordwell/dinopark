@@ -243,7 +243,7 @@ export function footing(g: Ground, who: Walker, s: Spot, own = -1): Spot {
 /** Whether `who` can go straight from `a` to `b` at no more than `most` a metre of its own costs. */
 function straight(g: Ground, who: Walker, a: Spot, b: Spot, own: number, most: number, shun: readonly Shun[]): boolean {
   const d = far(a, b)
-  const steps = Math.ceil(d / (FINE / 3))
+  const steps = Math.ceil(d)
   for (let i = 0; i <= steps; i++) {
     const s = steps === 0 ? a : { x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps }
     const at = squareAt(s)
