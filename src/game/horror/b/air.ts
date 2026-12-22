@@ -1,0 +1,84 @@
+/**
+ * The night's light and air. Three rules: it is dark; one thing is lit, and it is warm; the fog takes everything else. All
+ * of it is today's own light with other numbers (illumination.ts), and one last word on the picture's colours.
+ */
+import * as T from 'three'
+import type { Light, LightControls } from '../../../assets/looks/brochure/index.ts'
+import type { HorrorFrame, HorrorLook } from '../look.ts'
+
+export const AIR = {
+  outside: {
+    ambient: 0.007,
+    lambert: 0.013,
+    /** The light you carry: a narrow pool that reaches a room's length. */
+    eye: { power: 0.6, spread: 10, from: 1.5, by: 17 },
+    /** A shape at 15 m, nothing at 25. */
+    fog: { near: 5, far: 25, bank: 0.12, sharpness: 3.1, at: 0.03, colour: [0.008, 0.011, 0.011] as [number, number, number] },
+    glow: { strength: 0.085, by: 34 },
+    wet: { exponent: 40, strength: 0.75, within: 22 },
+    mist: { strength: 0.05 },
+  },
+  /** The control room and the tunnel: the power is going. */
+  inside: {
+    ambient: 0.006,
+    lambert: 0.012,
+    eye: { power: 0.3, spread: 5, from: 1, by: 11 },
+    fog: { near: 9, far: 30, bank: 0.0, sharpness: 3, at: 0, colour: [0.004, 0.005, 0.005] as [number, number, number] },
+    glow: { strength: 0.05, by: 30 },
+    wet: { exponent: 40, strength: 0.4, within: 14 },
+    mist: { strength: 0 },
+  },
+  /** The one lamp: warm, whole; every other gives this share of itself. */
+  rest: 0.3,
+} as const
+
+export const EYESHINE = { metres: 34, spread: 60, least: 0.1, ink: new T.Color(0.62, 0.74, 0.44), big: new T.Color(0.78, 0.52, 0.26) } as const
+
+/** A lamp on a failing line: whole, and every so often a sag and a catch. */
+const sag = (now: number, seed: number): number => {
+  const c = (now / 19 + seed) % 1
+  if (c > 0.035) return 1
+  const t = c / 0.035
+  return t < 0.25 ? 0.25 : t < 0.4 ? 0.8 : t < 0.7 ? 0.12 : 0.55
+}
+
+export function airAt({ interior, seconds, flash }: HorrorFrame): { readonly light: LightControls; lamps(lights: readonly Light[], eye: { x: number; y: number; z: number }): readonly Light[] } {
+  const A = interior ? AIR.inside : AIR.outside
+  const light: LightControls = {
+    ...A,
+    interior: false,
+    // The shot shows the whole place for its instant.
+    eye: { ...A.eye, power: A.eye.power + 2 * flash, spread: A.eye.spread + (1.6 - A.eye.spread) * flash, by: A.eye.by + 34 * flash },
+    fog: { ...A.fog, near: A.fog.near + 12 * flash },
+  }
+  return {
+    light,
+    lamps(lights, eye) {
+      const gap = (l: Light) => Math.hypot(l[0] - eye.x, l[2] - eye.z)
+      const white = lights.filter((l) => l[3] > 0)
+      let one: Light | null = null
+      for (const l of white) if (l[3] > 2 && (!one || gap(l) < gap(one))) one = l
+      return lights.map((l): Light => {
+        const [x, y, z, power, kind] = l
+        if (power <= 0) return l
+        const s = sag(seconds, ((x * 0.37 + z * 0.71) % 1 + 1) % 1)
+        // One lamp by you, warm; the others only as far as it takes to know they are there.
+        return l === one ? [x, y, z, power * s, kind, 'sodium'] : [x, y, z, power * AIR.rest * s, kind, l[5]] as Light
+      })
+    },
+  }
+}
+
+export const grade: NonNullable<HorrorLook['grade']> = {
+  uniforms: {},
+  glsl: `
+    vec3 grade(vec3 c, vec2 uv, vec2 spot, float metres) {
+      float l=dot(c,vec3(.30,.56,.14));
+      float warm=smoothstep(.02,.22,(c.r-c.b)/max(.02,l+.05));
+      // Cold and nearly without colour, but for what a warm lamp is on.
+      vec3 cold=mix(vec3(l),c,.38)*vec3(.88,1.02,1.06);
+      vec3 lampy=mix(vec3(l),c,.72)*vec3(1.05,.96,.80);
+      c=mix(cold,lampy,warm);
+      return c*(1.-.35*smoothstep(.35,1.,length(spot)));
+    }`,
+}

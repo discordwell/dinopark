@@ -34,6 +34,8 @@ export interface HorrorFrame {
 }
 
 export interface HorrorLook {
+  /** The frame's moving things as they are to be drawn: a direction may leave one out (today's red spray) or add its own. */
+  entities?(all: readonly EntityView[]): readonly EntityView[]
   /** Before any entity of the frame is placed. */
   begin(view: FirstPersonView, seconds: number): void
   /** An animal posed and placed by everything that poses it today, the opening's too; drawn last by this. */
