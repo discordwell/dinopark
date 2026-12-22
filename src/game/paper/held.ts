@@ -230,6 +230,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   let lean = 0
   let dragging = false
   const wanted = (): number => (pressed ? 1 : step)
+  const leaned = (): number => Math.max(wanted(), lean)
   const locked = (): boolean => document.pointerLockElement === night
   const onWheel = (e: WheelEvent): void => {
     if (!up) return
@@ -258,9 +259,8 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     if (!up || wanted() < HOLD.reads || !(locked() || dragging)) return
     e.stopImmediatePropagation()
     const zoom = zoomAt(Math.max(lean, 0.5))
-    eyes.x += (e.movementX * HOLD.pan) / zoom
-    eyes.y += (e.movementY * HOLD.pan) / zoom
-    keep()
+    const from = onPaper(eyes, leaned())
+    Object.assign(eyes, onPaper({ x: from.x + (e.movementX * HOLD.pan) / zoom, y: from.y + (e.movementY * HOLD.pan) / zoom }, leaned()))
   }
   const away = (): void => void (pressed = false)
   // The other button is the map's while it is up, not the page's own menu.
@@ -273,8 +273,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     step = lean = cell === null ? 0 : (cell.lean ?? 1)
     if (cell === null) return
     Object.assign(eyes, { x: shape.map.x + (cell.x * shape.map.w) / 30, y: shape.map.y + (cell.y * shape.map.h) / 20 })
-    keep()
-    Object.assign(at, eyes)
+    Object.assign(at, onPaper(eyes, leaned()))
   }
   window.addEventListener('wheel', onWheel, { passive: false, capture: true })
   window.addEventListener('mousedown', onDown, true)
@@ -287,12 +286,11 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   const nearZoom = (): number => (window.innerHeight / HOLD.near.cellsDown) / (shape.map.w / 30)
   /** Window pixels to a sheet unit at a lean: even steps in size look even. */
   const zoomAt = (l: number): number => farZoom() * (nearZoom() / farZoom()) ** l
-  /** The eyes kept on the paper: at the face its edge never comes far into the window. */
-  const keep = (): void => {
-    const z = zoomAt(Math.max(wanted(), lean))
+  /** A point of the sheet as near `p` as the eyes go at a lean: the paper's edge never comes far into the window. */
+  const onPaper = (p: { readonly x: number; readonly y: number }, l: number): { x: number; y: number } => {
+    const z = zoomAt(l)
     const [hx, hy] = [Math.max(0, W / 2 - window.innerWidth / (2 * z) + 26), Math.max(0, H / 2 - window.innerHeight / (2 * z) + 26)]
-    eyes.x = clamp(eyes.x, W / 2 - hx, W / 2 + hx)
-    eyes.y = clamp(eyes.y, H / 2 - hy, H / 2 + hy)
+    return { x: clamp(p.x, W / 2 - hx, W / 2 + hx), y: clamp(p.y, H / 2 - hy, H / 2 + hy) }
   }
 
   // ---------------------------------------------------------------- what is on it
@@ -399,11 +397,13 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       time += seconds
       lean += (wanted() - lean) * (1 - Math.exp(-seconds / HOLD.seconds.lean))
       if (Math.abs(wanted() - lean) < 0.004) lean = wanted()
-      keep()
+      // Let down, the sheet shows its middle; the place his eyes were on is kept for the next time it comes to his face.
+      const to = onPaper(eyes, leaned())
       const follow = 1 - Math.exp(-seconds / 0.045)
-      at.x += (eyes.x - at.x) * follow
-      at.y += (eyes.y - at.y) * follow
-      if (Math.abs(eyes.x - at.x) + Math.abs(eyes.y - at.y) < 0.05) Object.assign(at, eyes)
+      at.x += (to.x - at.x) * follow
+      at.y += (to.y - at.y) * follow
+      const there = Math.abs(to.x - at.x) + Math.abs(to.y - at.y) < 0.05
+      if (there) Object.assign(at, to)
 
       const zoom = zoomAt(lean)
       const near = smooth(lean / 0.75)
@@ -416,7 +416,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       const x = near * (W / 2 - at.x) * zoom + sway * Math.sin(time * 0.9) * 2.2
       const y = farY * (1 - near) + near * (at.y - H / 2) * zoom + sway * Math.sin(time * 1.35) * 1.8
       // At the face, and still, it lies on whole pixels.
-      const still = lean === 1 && at.x === eyes.x
+      const still = lean === 1 && there
       held.position.set(still ? Math.round(x) : x, still ? Math.round(y) : y, 0)
       held.scale.setScalar(zoom)
       held.rotation.set(-(HOLD.far.tilt + hung * 0.75) * (1 - near), 0, sway * 0.006 * Math.sin(time * 0.6))
