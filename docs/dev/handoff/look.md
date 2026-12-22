@@ -251,3 +251,23 @@ screen in step mode, the frames kept with the session that ran the round.
 
 Not done: a pen's own fence can hide a word and is not counted; from behind a feeding deck a sensor's word is still
 hidden (counted now); no cold player has seen this round.
+
+## What you look at tells the truth (R225 to R227; 2026-12-22, branch `home/look-7`)
+
+After `night-step-51` to `-53` and the cold check of candidate 84. `node tools/look/truth-states.ts` stages every place below.
+
+- **Words over the map (R225).** `lineLow` and `paperUp` in `hud.ts`: low only with no map in the frame.
+- **Far looks (R226).** `selectFrontage` draws the near building and its far faces together from 14 m until the near one is
+  lost in the fog; the faces' own pixels come in by `FAR_FRONT` against the print's 4x4 threshold (`bayer`). A quarter over a
+  vertex's `paint.w` means "a station's own wall, cuts the fog" (`cutsTheFog`): read kinds with `Math.floor`. `SHUT` paints
+  a station dark but for its shield; `WALL` is the shelter's walls by rule, not from the sheet.
+- **The ground past 34 m (R226).** `air` in `illumination.ts` in place of `horizon` for the sky pass and every fogged
+  surface, night.ts's too. A thing drawn past the far plane needs nothing of its own to stand on it.
+- **Lights by variant.** An asset's lights take the variant drawn (`Fixtures`, `assetLights`): the empty station, the deck with
+  no boom. `createMovingLights` keys on it, so a rack taken puts its station's lamps out.
+- **Red (R227).** No fence, pen gate or deck carries a red light or the `fence` mark; the kit still has the mark (`signals.ts`).
+- **Before a name (R227).** `WALK_LAMP.bare`, `noBoomAt`; `tools/way-rings.ts --lamps [--banners]` measures what a lamp hides.
+
+Not done: SENSOR past a ground fence's solid top band a few metres ahead (exposed's sensor 4, from 292.5 degrees). A trunk or a
+post 30 to 34 m off prints as mist over a far building behind it (night-step-52's 480.jpg, a pale strip down the shelter).
+The far ground has no test but the frames.
