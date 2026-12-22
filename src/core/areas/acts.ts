@@ -142,7 +142,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       // Its animal is ours already: only the pen's ways and the crate's opening are paid for.
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM + MOVE_IN.crateM
       // The hatchery keeps count of those it raised that stand in another area.
-      const home = crate.at && crate.at !== a.area ? areaOf(isle, crate.at) : undefined
+      const home = crate.raised && crate.at && crate.at !== a.area ? areaOf(isle, crate.at) : undefined
       const placed = withArea(home?.brood ? withArea(isle, { ...home, brood: { ...home.brood, away: home.brood.away + 1 } }) : isle, next)
       return pay({ ...placed, crates: isle.crates.filter((c) => c.key !== crate.key) }, priceM, out.laid)
     }
@@ -151,7 +151,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!pen) return no({ code: 'unknown', id: a.pen })
       const out = onSite(area, { type: 'sell', id: pen.id })
       if (!out.ok) return no(out.refusal)
-      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) }
+      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'young': {
@@ -165,7 +165,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!isGrown(y)) return no({ code: 'young' })
       const brood = area.brood!, left = { ...brood, young: brood.young.filter((q) => q !== y) }
       if (a.to === 'sell') return done({ ...area, brood: { ...left, sold: [...brood.sold, { species: y.species, days: 0 }] } }, -youngPriceM(brood, y.species))
-      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), at: area.id }
+      const crate = { key: isle.nextCrate, species: y.species, name: y.name, ...(y.coat ? { coat: y.coat } : {}), at: area.id, raised: true as const }
       return pay({ ...withArea(isle, { ...area, brood: left }), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, 0)
     }
     case 'resort': return resort(area, a, resortPriceM(isle), done)

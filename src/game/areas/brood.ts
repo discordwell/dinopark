@@ -5,14 +5,7 @@
  */
 import { Group, type Object3D } from 'three'
 import { batchCopies, lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
-import * as mine from '../../assets/looks/brochure/areas/hatchery.ts'
-import * as theirs from '../../assets/looks/brochure/areas/hatchery-astra.ts'
-import type { SpeciesId } from '../../contract/park.ts'
-import { EGG_TABLES, TABLE_HIGH } from '../../assets/looks/brochure/areas/hatchery.ts'
-// TRIAL: both artists' young until one is chosen.
-const ASTRA = globalThis.location?.search.includes('art=astra')
-const egg = ASTRA ? theirs.egg : mine.egg
-const hatchling = (s: SpeciesId): AssetInstance => (ASTRA ? theirs.hatchling(lookStock('builder'), s) : mine.hatchling(s))
+import { EGG_TABLES, TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -29,7 +22,7 @@ const CALL = { every: 21, walk: 3.5, calls: 5.5 }
 /** The ring the keeper walks, metres from the yard's middle. */
 const RING = { x: 37, z: 25 }
 
-interface Spot { readonly x: number; readonly z: number; readonly facing: number; readonly clip: 'walk' | 'idle' | 'call' | 'eat' }
+interface Spot { readonly x: number; readonly z: number; readonly facing: number; readonly clip: 'walk' | 'idle' | 'call' }
 
 /** How far into its call a pen's animal is, seconds; less than nothing between calls. */
 export const callAt = (pen: number, seconds: number): number => {
@@ -88,7 +81,7 @@ export function createYard(parent: Object3D): Yard {
     const mid = pieceMid(a, 'nursery')!
     keeper = getAsset('person.keeper', assetSpec('person.keeper').size, 0, 'builder')
     young = b.young.filter((y) => !y.hides).map((y, i) => {
-      const asset = hatchling(y.young.species)
+      const asset = hatchling(lookStock('builder'), y.young.species)
       setCoat(asset, y.young.coat ?? null)
       const old = was.find((w) => w.k === String(y.young.key))
       return { key: String(y.young.key), asset, x: old?.x ?? mid.x - 34 + i * 3, z: old?.z ?? mid.z - 12, facing: old?.facing ?? 0 }
@@ -97,7 +90,7 @@ export function createYard(parent: Object3D): Yard {
     const hall = pieceMid(a, 'incubator')!
     eggs = b.eggs.slice(0, EGG_TABLES.length).map((e, i) => {
       const m = new Cut(lookStock('builder')), [x, z] = EGG_TABLES[i]!
-      egg(m, e.egg.species, e.egg.coat)
+      egg(m, e.egg.species)
       const asset = instance(m.finish(false))
       asset.root.position.set(hall.x + x, TABLE_HIGH, hall.z + z)
       root.add(asset.root)
@@ -143,7 +136,7 @@ export function createYard(parent: Object3D): Yard {
           to = { x: at.x + Math.sin(clock * 1.3 + i * 1.9) * 2, z: at.z + Math.cos(clock * 1.1 + i * 2.3) * 2, facing: at.facing, clip: 'walk' }
         } else {
           // Let go: bowls, pond, logs and ball, each to its own.
-          const n = Number(y.key) + lap, places = [[-38, 31, 0, 'eat'], [22, 9, 0.4, 'eat'], [4, 8, 2.4, 'idle'], [30, -16, 0.8, 'idle'], [-24, 31, 0, 'eat'], [-24, -10, 2.2, 'idle'], [-6, -16, 3.2, 'idle']] as const
+          const n = Number(y.key) + lap, places = [[42, -10, 1.57, 'idle'], [27, 6, -1.2, 'idle'], [-34, 22, 0.4, 'call'], [42, 6, 1.57, 'idle'], [4, 14, 0.5, 'idle'], [-34, -20, 0.9, 'idle'], [10, -22, 3, 'call']] as const
           const [x, z, facing, clip] = places[n % places.length]!
           to = { x: x + (i % 2) * 4, z: z - (i % 3) * 2, facing, clip }
         }

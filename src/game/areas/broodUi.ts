@@ -28,8 +28,13 @@ export function youngTab(a: AreaReading): string {
   })
   const eggs = b.eggs.map((e) => `<div class="brood"><div class="ic">${animalHead(e.egg.species, e.egg.coat)}</div><span>An egg<small class="dim">${e.warm >= 1 ? 'Waiting for room in the yard' : `Hatches in ${months((1 - e.warm) * HATCHERY.hatchDays)}`}</small>${bar(e.warm)}</span></div>`)
   const young = b.young.map((y) => { const s = youngSays(y, b.watched === null ? '' : whoIs(a, b.watched)); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
+  // Two of a kind that have nobody because they cannot see each other: said once for the two.
+  const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
+    const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
+    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat)}</div><div class="ic">${animalHead(y.species, y.coat)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
+  })
   const laying = b.pairs.filter((p) => p.lays).length
-  return `<div class="sub">Pairs, ${laying} of ${HATCHERY.nests} houses</div>${pairs.join('') || '<div class="dim">Two of a kind that see each other lay eggs here.</div>'}` +
+  return `<div class="sub">Pairs, ${laying} of ${HATCHERY.nests} houses</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}` +
     (eggs.length ? `<div class="sub">Under the lamps</div>${eggs.join('')}` : '') +
     `<div class="sub">In the yard, ${b.young.length} of ${HATCHERY.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}`
 }

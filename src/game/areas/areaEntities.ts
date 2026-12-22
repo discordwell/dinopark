@@ -35,6 +35,8 @@ const entity = (key: string, asset: EntityView['asset'], x: number, z: number, e
   key, asset, at: { x, y: 0, z }, facing: 0, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', ...extra,
 })
 
+export const cratesAt = (id: HeartId, crates: readonly Crate[]): Crate[] => crates.filter((c) => (c.at ?? 'landing') === id)
+
 /** The heart's pieces, the resorts and the gates. `full`: the beds are taken (the resorts' lights and parasols). */
 export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] = []): PlacedPiece[] {
   const h = HEART[area.id]
@@ -45,7 +47,8 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
   if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
   // The zoo's animals wait by the plane, each crate with its name on it.
-  if (area.id === 'landing') crates.slice(0, 11).forEach((c, i) => out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name }, x: 2.72 * M, z: (4.1 + i * 1.12) * M, turn: Math.PI / 2, scale: 0.92 }))
+  // One crated up in another area stands beside its road until it is sent for.
+  cratesAt(area.id, crates).slice(0, 11).forEach((c, i) => out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name }, turn: Math.PI / 2, scale: 0.92, ...(area.id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (h.halt.x + (h.halt.turn === 'east' ? 0.6 : 3) + i * 1.1) * M, z: (h.halt.y + (h.halt.turn === 'east' ? 2.7 : 0.6)) * M }) }))
   const gates = rideGates(area.id)
   if (gates) for (const [c, home] of [[gates.out, false], [gates.home, true]] as const) out.push({ key: `ride:${home}`, name: 'rideGate', variant: { home }, x: mid(c).x, z: yOf(c) * M + 2, turn: 0, scale: 1 })
   if (h.jeepGate) {

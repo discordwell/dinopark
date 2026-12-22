@@ -156,7 +156,7 @@ describe('the young', () => {
     expect(sold(days(isle, HATCHERY.sellMonths * 30), 103)).toBeCloseTo(first, 6)
     isle = done(isle, { do: 'young', area: 'hatchery', key: 101, to: 'crate' })
     const crate = isle.crates.at(-1)!
-    expect(crate).toMatchObject({ name: 'Pip', coat: 'moss+rust', at: 'hatchery' })
+    expect(crate).toMatchObject({ name: 'Pip', coat: 'moss+rust', at: 'hatchery', raised: true })
     isle = done(isle, { do: 'uncrate', area: 'landing', crate: crate.key, corner: cellOf(14, 8), turn: 'south' })
     expect(areaOf(isle, 'landing')!.site.pens.at(-1)).toMatchObject({ name: 'Pip', coat: 'moss+rust', species: 'stegosaurus' })
     expect(area(isle).brood!.away).toBe(1)

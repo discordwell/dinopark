@@ -69,8 +69,10 @@ export interface Crate {
   readonly species: SpeciesId
   readonly name: string
   readonly coat?: string
-  /** Where it stands in its crate: by the plane, or at the road of the area it was raised in. */
+  /** The area whose road it stands beside in its crate; absent: by the plane. */
   readonly at?: HeartId
+  /** The hatchery raised it. */
+  readonly raised?: true
 }
 
 export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'met' | 'late' | 'missed' }

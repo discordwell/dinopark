@@ -227,7 +227,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       tool = t
       if (t.kind === 'loop') { const g = rideGates(active); line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
-      if (t.kind === 'crate' && isle.crates.every((c) => !c.at)) once('crates', null, SAY.crates, 9)
+      if (t.kind === 'crate' && isle.crates.every((c) => !c.raised)) once('crates', null, SAY.crates, 9)
     }
     sound('ui.pick', 0.7)
   }
