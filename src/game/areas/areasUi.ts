@@ -120,7 +120,7 @@ const CSS = `
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
 .ar .wish .w em{font-style:normal;font-weight:800;color:var(--good);white-space:nowrap}
-.ar .ours{display:flex;gap:2px;justify-content:center;pointer-events:auto}
+.ar .ours{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:200px;pointer-events:auto}
 .ar .ours button{display:block;width:26px;height:24px;padding:1px 2px;background:#fff5d5;border:1.5px solid var(--ink);border-radius:6px;box-shadow:none}
 .isle-foot{display:flex;flex-direction:column;gap:5px;border-top:1.5px solid #12384929;padding-top:6px}
 .isle-foot .net{font-size:13px;width:100%}.isle-foot .net.good{color:#007b4f}.isle-foot .net.bad{color:#b3261e}
@@ -150,6 +150,8 @@ const CSS = `
 .ar .area .nm small{display:block;font:700 13px system-ui;line-height:1.25}
 .ar .area.wild .nm{background:#ffffffb8;border-color:#12384966;color:#123849b0;font-size:13px;padding:0 8px;box-shadow:none}
 .ar .area:hover .nm{border-color:var(--gold)}
+.ar .area.sale{transform:translate(-50%,0)}.ar .area.sale:hover{z-index:3}
+.ar .area .about{font:600 13.5px/1.3 system-ui;width:250px;padding:5px 10px 6px;text-wrap:balance}.ar .area .about .dim{display:block;margin-top:3px;font-size:12.5px}
 .ar .area button{background:var(--gold);border:2px solid var(--ink);box-shadow:1px 2px 0 #0326334d;font-size:15px}
 .ar .float{position:absolute;transform:translate(-50%,-50%);font:900 18px system-ui;color:#fff;background:var(--bad);border-radius:7px;padding:1px 9px;white-space:nowrap}
 .ar .float.good{background:var(--good)}
@@ -334,11 +336,12 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const priceM = areaPriceM(m.isle, a.id), sale = priceM !== null
         // Every heart stands in the north of its site: the words lie below the middle, and cover none.
         const low = ours || sale ? 110 : 0, at = m.toScreen(a.x + 360 + low, a.z + 240 + low)
-        // Its words stay while the pointer is on its label or its button, and open upward: a button must not move from under a click.
+        // What it is stands under its button while the pointer is on any of it: a button must not move from under a click, nor the words go up behind the calendar.
         const over = m.hoverArea === a.id || (live.get(`area:${a.id}`)?.matches(':hover') ?? false)
         const net = ours ? ours.takesM - ours.costsM : 0
-        const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : sale && over ? `<small style="max-width:230px">${esc(HEART_SAYS[a.id as HeartId])}</small>${m.isle.areas.length < HEARTS.length - 1 ? `<small class="dim" style="max-width:230px">${esc(SAY.dearer(DEARER.areaM))}</small>` : ''}` : ''
-        pin(`area:${a.id}`, `area${!ours && !sale ? ' wild' : ''}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale || ours ? 30 : 13) })
+        const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : ''
+        const about = sale && over ? `<div class="nm about">${esc(HEART_SAYS[a.id as HeartId])}${m.isle.areas.length < HEARTS.length - 1 ? `<span class="dim">${esc(SAY.dearer(DEARER.areaM))}</span>` : ''}</div>` : ''
+        pin(`area:${a.id}`, `area${sale ? ' sale' : ours ? '' : ' wild'}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS]}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>${about}` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale ? -32 : ours ? 30 : 13) })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })

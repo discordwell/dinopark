@@ -275,6 +275,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         once('grown', h.area, SAY_BROOD.grown(h.name), 9)
         break
       case 'wish':
+        // What was asked for is done: the asking gives way.
+        if (line$?.by === h.id) line$ = null
         say(h.heart, SAY.wish(WISH_SHORT[h.id], moneyDelta(h.paidM)), 5, undefined, h.id)
         sound('island.coin')
         break
