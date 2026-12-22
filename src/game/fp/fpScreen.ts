@@ -205,7 +205,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     prepare?.(root, asset)
     if (asset === 'fp.map') mapFace.attach(root)
   }
-  const moving = createEntityLayer(movingGroup, { prepare: movingPrepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
+  // Branch home/room-art: the keeper room under you comes among the moving things; its bays and lamps share one built piece each,
+  // so going down builds a few dozen pieces and not some hundreds, and a wall is laid in bays, not stretched.
+  const moving = createEntityLayer(movingGroup, { shareStill: (asset) => asset.startsWith('keeper.'), prepare: movingPrepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
   // Look round twenty (05 rule 3): the shot of the man who saves you flashes at his muzzle (manFlash.ts).
   const manFlash = createManFlash(movingGroup, look, prepare)
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
