@@ -42,7 +42,7 @@ export interface HorrorLook {
   /** An animal posed and placed by everything that poses it today, the opening's too; drawn last by this. */
   animal(e: EntityView, instance: AssetInstance): void
   /** Someone of the park, and the mark under him once he is down, placed and posed; drawn in the same rain as the animals. */
-  person(instance: AssetInstance): void
+  person(e: EntityView, instance: AssetInstance): void
   /** A round has met it: true when the look shows that itself, so today's pale flash is not drawn. */
   struck(e: EntityView, instance: AssetInstance): boolean
   /** The frame's eyes, from today's pairs. */

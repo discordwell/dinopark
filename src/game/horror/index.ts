@@ -76,7 +76,7 @@ export const makeHorror: MakeHorror = (stage) => {
   root.add(world)
   const weather = storm(stage)
   const press = { night: true, stock: wetSkin() }
-  const cloth = wetSkin(true)
+  const [cloth, spilt] = [wetSkin('cloth'), wetSkin('blood')]
   const eyes = createEyes(viewport)
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
@@ -192,12 +192,10 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   /** A day's mesh in the wet hide. The fog's far silhouettes swap materials in and out, so it is put on every frame. */
-  const dress = (o: T.Object3D): void => {
-    if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = press.stock
+  const dressed = (stock: T.Material) => (o: T.Object3D): void => {
+    if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = stock
   }
-  const clothe = (o: T.Object3D): void => {
-    if (o instanceof T.Mesh && o.geometry.hasAttribute('paint')) o.material = cloth
-  }
+  const [dress, clothe, bleed] = [dressed(press.stock), dressed(cloth), dressed(spilt)]
 
   /** A round's place on the hide, from where you stood when it met it, and what falls from it. */
   const wound = (e: EntityView, instance: AssetInstance, k: number, hip: number, beast: Beast | undefined): void => {
@@ -275,7 +273,7 @@ export const makeHorror: MakeHorror = (stage) => {
       if (seen && metres < 16 && r.position.y < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
       trail(e, r, hip, seen)
     },
-    person: (instance) => instance.root.traverseVisible(clothe),
+    person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),
     struck: () => true,
     gazes: () => [],
     lamps: weather.lamps,
@@ -295,6 +293,7 @@ export const makeHorror: MakeHorror = (stage) => {
       stainHide.material.dispose()
       press.stock.dispose()
       cloth.dispose()
+      spilt.dispose()
       for (const d of all) {
         d.material.dispose()
         d.mesh.skeleton.dispose()

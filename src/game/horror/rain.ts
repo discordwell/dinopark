@@ -4,15 +4,20 @@ import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 
-/** What on the walk has a roof and an inside you stand in; the guard post's scene has no rain of its own. */
-const ROOFED = 'station.security'
+/** What has a roof and an inside you stand in: a station, and the desk at the tunnel's mouth. Both are drawn from the frame's view, not its scenery. */
+const ROOFED: ReadonlySet<string> = new Set(['station.security', 'station.checkpoint'])
+
+/** The roof nearest you, whether you stand under it or look in. */
+export function roofBy(entities: readonly EntityView[], eye: { readonly x: number; readonly z: number }): EntityView | null {
+  const away = (e: EntityView): number => (e.at.x - eye.x) ** 2 + (e.at.z - eye.z) ** 2
+  return entities.reduce<EntityView | null>((best, e) => (ROOFED.has(e.asset) && (best === null || away(e) < away(best)) ? e : best), null)
+}
 
 // Sparse, long near streaks interleave with much shorter rain over the walk.
 // Both ends wrap together in world space. The game clock also stops the wind.
-export function squall(still: readonly EntityView[] = []) {
-  /** The roof nearest you: its middle and the sine and cosine of its turn; half its width, its height and half its depth. */
+export function squall() {
+  /** Its middle and the sine and cosine of its turn; half its width, its height and half its depth. */
   const roof = { at: { value: new T.Vector4(0, 0, 0, 1) }, half: { value: new T.Vector3() } }
-  const roofs = still.filter((e) => e.asset === ROOFED)
   const next = random(74531)
   const points: number[] = [],
     tips: number[] = []
@@ -66,12 +71,10 @@ export function squall(still: readonly EntityView[] = []) {
   drops.frustumCulled = false
   return {
     drops,
-    /** Each frame: no drop falls under the roof nearest you, whether you stand under it or look in. */
-    shelter(eye: { readonly x: number; readonly z: number }): void {
-      const away = (e: EntityView): number => (e.at.x - eye.x) ** 2 + (e.at.z - eye.z) ** 2
-      const near = roofs.reduce<EntityView | null>((best, e) => (best === null || away(e) < away(best) ? e : best), null)
-      if (near === null) return
-      const [width, height, depth] = assetSpec(ROOFED).size
+    /** Each frame: no drop falls under this. */
+    shelter(near: EntityView | null): void {
+      if (near === null) return void roof.half.value.set(0, 0, 0)
+      const [width, height, depth] = assetSpec(near.asset).size
       roof.at.value.set(near.at.x, near.at.z, Math.sin(near.facing), Math.cos(near.facing))
       roof.half.value.set((width * near.scale) / 2, height * near.scale, (depth * near.scale) / 2)
     },

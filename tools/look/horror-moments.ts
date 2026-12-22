@@ -138,6 +138,13 @@ function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, ani
   }
 }
 
+function lying(act: BreachAct, at: Place, metres: number, pitch: number): BreachAct {
+  const [b, f] = [act.breach, forward(at.yaw + 0.1)]
+  const fell = { at: { x: at.x + f.x * metres, z: at.z + f.z * metres }, yaw: at.yaw + 1.1 }
+  const hit = { takenBy: 4, died: true, tick: (b.tick as number) - 600, cause: { kind: 'pack' }, fell } as unknown as BreachAct['breach']['hits'][number]
+  return { ...act, breach: { ...b, hits: [hit], player: { ...b.player, pitch } } }
+}
+
 function moments(look: Look): Moment[] {
   const { opening, field } = night(look)
   // The scripted runner is quick to the door; a person's raptor is five metres behind (his film's 0066).
@@ -180,6 +187,8 @@ function more(field: BreachAct, lamp: Place, cover: Place, opening?: readonly Br
     { name: 'spring', state: staged(field, cover, [{ kind: 'velociraptor', metres: 4, bearing: 2, facing: 'you', mode: 'leap', state: 'hostile', timer: 0.4 }]), run: 0.12 },
     { name: 'springNear', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.4, bearing: 2, facing: 'you', mode: 'leap', state: 'hostile', timer: 0.24 }]), run: 0.07 },
     { name: 'dead', state: staged(field, lamp, [side('velociraptor', 5, -8, 'left', 'dead')]), run: 1.6 },
+    // A man who died for you, four metres off, at your feet, and away from any lamp.
+    ...([['man', lamp, 4.2, -0.12], ['manAtFeet', lamp, 1.9, -0.62], ['manDark', { ...DARK[park], yaw: 0 }, 2.3, -0.5]] as const).map(([name, at, metres, pitch]) => ({ name, state: lying(staged(field, at, []), at, metres, pitch), run: 0.4 })),
     { name: 'compys', state: staged(field, lamp, [-14, -10, -7, -3, 1, 4].map((b, i) => side('compy', 4 + (i % 3), b, i % 2 ? 'you' : 'left', 'wander'))), run: 0.7 },
     { name: 'horned', state: staged(field, lamp, [side('triceratops', 11, -10, 'left', 'wander')]), run: 1 },
     { name: 'plated', state: staged(field, lamp, [side('stegosaurus', 12, -10, 'left', 'wander')]), run: 1 },

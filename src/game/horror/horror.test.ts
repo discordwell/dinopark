@@ -10,13 +10,15 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { coatInk } from '../../assets/looks/brochure/index.ts'
-import { breachScenery } from '../../core/view/firstPersonView.ts'
+import { cellCentreWorld } from '../../core/ids.ts'
+import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
 import { nightAtTheDoor } from '../../../tools/play/night.ts'
 import { beastBones } from './beast.ts'
 import { HORNED } from './beasts.ts'
 import { BONE } from './body.ts'
 import { makeHorror } from './index.ts'
 import { plateSpots } from './namePlates.ts'
+import { roofBy } from './rain.ts'
 
 const animal = (asset: AssetName, z: number, clip: EntityView['clip'], clipTime: number, facing = Math.PI): EntityView =>
   ({ key: 'actor:1', asset, at: { x: 0, y: 0, z }, facing, clip, clipTime, scale: 1, length: null, tint: 'none' })
@@ -219,4 +221,17 @@ describe('the horror look', () => {
     horror.dispose()
     a.dispose()
   })
+})
+
+it('finds the roof you stand under among what the night draws, so no rain falls inside a station', () => {
+  // Seen in play on compact: streaks in front of a station's inside wall.
+  const { act } = nightAtTheDoor('compact', undefined, { way: 'map', face: 'one' })
+  expect(act.level.stations.length).toBeGreaterThan(0)
+  for (const { cell } of act.level.stations) {
+    const { x, z } = cellCentreWorld(cell, act.level.cellWorldMetres)
+    const inside = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: { x, z } } } }
+    const roof = roofBy(breachView(inside, []).entities, { x, z })
+    expect(roof, `station:${cell}`).not.toBeNull()
+    expect(Math.hypot(roof!.at.x - x, roof!.at.z - z)).toBeLessThan(assetSpec(roof!.asset).size[2] / 2)
+  }
 })
