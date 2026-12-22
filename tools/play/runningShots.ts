@@ -72,6 +72,24 @@ await driveBuild(3000, async (page, url) => {
       })
       console.log(`${m.name}: ${r.ms.toFixed(2)} ms a frame with ${r.parties} parties inside`)
       await page.setViewportSize(size)
+      // And whole, the picture drawn to its end, with a pen's card shut and open: its window draws the zoo once more.
+      const whole = (): Promise<number> => page.evaluate(() => {
+        const h = window.__run!, gl = document.querySelector('canvas')!.getContext('webgl2') as WebGL2RenderingContext, px = new Uint8Array(4)
+        const frame = (): void => { h.step(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) }
+        frame()
+        const from = performance.now()
+        for (let k = 0; k < 12; k++) frame()
+        return (performance.now() - from) / 12
+      })
+      const shut = await whole()
+      const pen = await page.evaluate(() => { const h = window.__run!, p = h.run().park.pens[0]!; return h.screenAt(p.corner + 31) })
+      if (pen) {
+        await page.mouse.click(pen.x, pen.y)
+        const open = await whole()
+        const card = await page.evaluate(() => { const el = document.querySelector<HTMLElement>('.run-animal'); return el !== null && !el.hidden })
+        console.log(`  at ${size.width} by ${size.height}, drawn in software: ${shut.toFixed(0)} ms, with a card open ${card ? open.toFixed(0) : '(no card came)'} ms`)
+        await page.keyboard.press('Escape')
+      }
     }
   }
   // The closing year: its news, a month or two, the lease, and the way out.

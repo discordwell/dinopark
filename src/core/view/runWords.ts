@@ -252,7 +252,7 @@ export const RUN_STRIP = {
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number) => string>> = {
   met: () => 'More post in the morning.',
   late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
-  bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}. Less money next time.`,
+  bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}.`,
   missed: () => `They want their $${BRIDGE.loanM}M back.`,
 }
 
