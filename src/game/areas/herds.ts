@@ -141,7 +141,7 @@ export function createHerds(parent: Object3D): Herds {
             // Round water, not over it.
             if (f.cells.includes(cellOfPoint(nx, nz))) { m.x = nx; m.z = nz; walking = true } else place(f, m)
           }
-          const s = m.kind === 'jeep' ? 0.42 * Math.max(1.2, grow * 0.8) : grow * (long > 8 ? 0.75 : 1)
+          const s = m.kind === 'jeep' ? 0.21 * Math.max(1.2, grow) : grow * (long > 8 ? 0.75 : 1)
           m.asset.root.position.set(m.x, 0.05, m.z)
           m.asset.root.rotation.y = m.facing
           m.asset.root.scale.setScalar(s)

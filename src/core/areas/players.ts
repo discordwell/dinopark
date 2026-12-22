@@ -4,11 +4,11 @@
  * screen's hand shows (`tryAct`). Deterministic: the seed, the player and the month give the same clicks.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEART, LOTS, PLANES, RANGE, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { AREAS, HEART, PLANES, RANGE, type HeartId } from '../data/areas.ts'
 import { FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
-import { N, TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
+import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { areaAct, lotPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
+import { animalPriceM, areaAct, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
@@ -57,7 +57,7 @@ function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = f
     if (HEART[id].jeepGate && !a.ranges.length) continue
     for (const c of isle.crates.slice(0, 2)) out.push(look(isle, rng, tries, (corner, turn) => ({ do: 'uncrate', area: id, crate: c.key, corner, turn }), (t) => penWorth(t) * 3))
     const here = new Set(a.site.pens.map((p) => p.species))
-    for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => FB_SPECIES[x].priceM <= isle.cashM - spare && here.has(x) === again)) {
+    for (const s of (Object.keys(FB_SPECIES) as SpeciesId[]).filter((x) => animalPriceM(isle, x) <= isle.cashM - spare && here.has(x) === again)) {
       out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), penWorth))
     }
     if (a.site.pens.length >= 2 && FB_BUILDING.yard.priceM <= isle.cashM - spare) out.push(look(isle, rng, tries >> 1, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }), penWorth))
@@ -154,7 +154,7 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
     const c = moreToSee(isle, rng, tries, 0)
     if (c?.act.do === 'uncrate') return pays(c)
   }
-  if (r.heldBy === 'beds') return isle.cashM >= RESORT.priceM + 1 ? pays(beds(isle, rng, tries)) : null
+  if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     for (const a of isle.areas) {
@@ -166,7 +166,7 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
           if (c && c.tried.after.areas.find((x) => x.area.id === a.id)!.ride!.wanted > old + 2) return pays(c)
         }
         if (w.id === 'saddles' || w.id === 'loopHunter') {
-          const c = best((['triceratops', 'gallimimus', 'stegosaurus', ...(w.id === 'loopHunter' ? ['velociraptor'] as const : [])] as const).filter((s) => FB_SPECIES[s].priceM <= isle.cashM).map((s) =>
+          const c = best((['triceratops', 'gallimimus', 'stegosaurus', ...(w.id === 'loopHunter' ? ['velociraptor'] as const : [])] as const).filter((s) => animalPriceM(isle, s) <= isle.cashM).map((s) =>
             look(isle, rng, tries, (corner, turn) => ({ do: 'site', area: a.id, action: { type: 'pen', species: s, corner, turn, fence: 'wire' } }), (t) => {
               const was = r.areas.find((x) => x.area.id === a.id)!.ride?.saddles ?? 0, is = t.after.areas.find((x) => x.area.id === a.id)!.ride?.saddles ?? 0
               return penWorth(t) + (is - was) * 0.2
@@ -175,7 +175,7 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
         }
         if (w.id === 'quietBeds' || w.id === 'roomView' || w.id === 'lodgeBeds') {
           const views = (t: Ok): number => { const x = t.after.areas.find((q) => q.area.id === a.id)!.resorts.at(-1)!; return (x.loud ? -20 : 0) + x.views.length * 6 }
-          if (r.rooms < r.wanted * 1.2 && isle.cashM >= RESORT.priceM + 2) { const c = look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: a.id, corner, turn }), (t) => views(t) - t.priceM * 0.3); if (c) return pays(c) }
+          if (r.rooms < r.wanted * 1.2 && isle.cashM >= resortPriceM(isle) + 2) { const c = look(isle, rng, tries, (corner, turn) => ({ do: 'resort', area: a.id, corner, turn }), (t) => views(t) - t.priceM * 0.3); if (c) return pays(c) }
         }
         if (w.id === 'breeding') { const act = breeding(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
       }
@@ -197,5 +197,3 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
   if (player === 'zookeeper' && isle.cashM > 60) { const next = AREAS.find((s) => s.priceM !== null && !areaOf(isle, s.id)); if (next) return { do: 'buy', area: next.id } }
   return null
 }
-export const CELLS = N
-export { LOTS, RIDE }

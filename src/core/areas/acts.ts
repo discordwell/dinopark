@@ -3,7 +3,7 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, CLOCK, HEART, LETTERS, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
+import { AREAS, CLOCK, DEARER, HEART, LETTERS, LOTS, MOVE_IN, PLANES, RANGE, RESORT, RIDE, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
@@ -76,6 +76,11 @@ export const namesWorn = (isle: Isle): Set<string> => new Set([...isle.areas.fla
 /** What a lot costs: the egg's price a head. */
 export const lotPriceM = (kind: PreyKind | HunterKind): number => LOTS.find((l) => l.kind === kind)!.heads * (isHunterKind(kind) ? HUNTER[kind].eggM : PREY[kind].eggM)
 
+/** What an animal costs now, and a resort: dearer for each the island has (DEARER). */
+export const animalPriceM = (isle: Isle, species: SpeciesId): number =>
+  Math.round(FB_SPECIES[species].priceM * (1 + DEARER.animal * (isle.areas.reduce((n, a) => n + a.site.pens.filter((p) => p.species === species).length, 0) + isle.crates.filter((c) => c.species === species).length)))
+export const resortPriceM = (isle: Isle): number => RESORT.priceM + DEARER.resortM * isle.areas.reduce((n, a) => n + a.resorts.filter((r) => !r.given).length, 0)
+
 const NO_CASH = (priceM: number, cashM: number): AreaRefusal => ({ code: 'cash', priceM, cashM })
 
 export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
@@ -109,7 +114,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
         const id = area.site.nextId, name = freeName(namesWorn(isle), isle.seed + id * 3 + a.area.length)
         next = { ...next, site: { ...next.site, pens: next.site.pens.map((p) => (p.id === id ? { ...p, name } : p)) } }
       }
-      return done(next, out.priceM, out.laid)
+      return done(next, out.priceM + (a.action.type === 'pen' ? animalPriceM(isle, a.action.species) - FB_SPECIES[a.action.species].priceM : 0), out.laid)
     }
     case 'uncrate': {
       const crate = isle.crates.find((c) => c.key === a.crate)
@@ -130,7 +135,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
-    case 'resort': return resort(area, a, done)
+    case 'resort': return resort(area, a, resortPriceM(isle), done)
     case 'pullDown': {
       const r = area.resorts.find((x) => x.id === a.resort)
       if (!r) return no({ code: 'unknown', id: a.resort })
@@ -186,7 +191,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
 
 const withRange = (area: Area, r: Range): Area => ({ ...area, ranges: area.ranges.map((x) => (x.id === r.id ? r : x)) })
 
-function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, done: (next: Area, priceM: number, laid?: Laid) => AreaOutcome): AreaOutcome {
+function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, buildM: number, done: (next: Area, priceM: number, laid?: Laid) => AreaOutcome): AreaOutcome {
   const was = a.moving === undefined ? null : area.resorts.find((r) => r.id === a.moving) ?? null
   if (a.moving !== undefined && !was) return no({ code: 'unknown', id: a.moving })
   if (was?.given) return no({ code: 'fixed' })
@@ -210,7 +215,7 @@ function resort(area: Area, a: Extract<AreaAct, { do: 'resort' }>, done: (next: 
   if (!way) return no({ code: 'no-path', cell: door })
   draft.grounds.push({ id, use: 'safari', species: 'gallimimus', head: 0, name: 'resort', cells, fence: 'wire', front: door, back: -1 })
   const resorts = was ? area.resorts.map((x) => (x.id === id ? r : x)) : [...area.resorts, r]
-  return done({ ...area, site: fromDraft(area, draft), resorts }, (was ? 1 : RESORT.priceM) + way.priceM, { path: way.cells, lane: [], pathM: way.priceM, laneM: 0 })
+  return done({ ...area, site: fromDraft(area, draft), resorts }, (was ? 1 : buildM) + way.priceM, { path: way.cells, lane: [], pathM: way.priceM, laneM: 0 })
 }
 
 function fence(area: Area, a: Extract<AreaAct, { do: 'range' }>, done: (next: Area, priceM: number, laid?: Laid) => AreaOutcome): AreaOutcome {

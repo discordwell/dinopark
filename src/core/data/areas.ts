@@ -43,9 +43,9 @@ export const AREAS: readonly AreaSpec[] = [
   { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: null, roads: ['aviary', 'stables', 'woods'], land: 'high' },
   { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: null, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
-  { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 24, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
+  { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 26, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
   { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: null, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
-  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 28, roads: ['landing', 'lake'], land: 'plain' },
+  { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 36, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
   { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
@@ -183,7 +183,14 @@ export const HOTEL = { beds: 40 } as const
 export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }] } as const
 
 /** Pens: guests a month at the zoo's guests a day over `per`; what a guest pays to look, $M. */
-export const PEN = { per: 18, feeM: 0.035, upkeepM: { small: 0.08, large: 0.16, rex: 0.5 } } as const
+export const PEN = { per: 20, feeM: 0.035, upkeepM: { small: 0.1, large: 0.2, rex: 0.7 } } as const
+
+/**
+ * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
+ * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
+ * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
+ */
+export const DEARER = { animal: 0.3, resortM: 2 } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {
@@ -264,7 +271,7 @@ export const RATING = {
 } as const
 
 /** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
-export const HOLD = { leaseM: 1.5, areaM: 0.7, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4 } as const
+export const HOLD = { leaseM: 1, areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4 } as const
 
 /** What the landing takes from the zoo's money, and the crate's opening. [07: $35M] */
 export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const
@@ -284,8 +291,8 @@ export const CLOCK = {
 /** The letters: guests in beds a month, within `months` of the day it is opened. [07 rule 9, dates from the last letter] */
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly months: number; readonly paysM: number }[] = [
-  { id: 'council', ask: 30, months: 5, paysM: 12 },
-  { id: 'tourism', ask: 80, months: 12, paysM: 20 },
+  { id: 'council', ask: 30, months: 5, paysM: 14 },
+  { id: 'tourism', ask: 80, months: 12, paysM: 24 },
   { id: 'investors', ask: 140, months: 16, paysM: 30 },
   { id: 'airline', ask: 220, months: 20, paysM: 40 },
 ]
@@ -299,20 +306,20 @@ export type WishId =
   | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds'
 export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
-    { id: 'quietBeds', paysM: 4 },
-    { id: 'roomView', paysM: 5 },
-    { id: 'threeStars', paysM: 6 },
+    { id: 'quietBeds', paysM: 6 },
+    { id: 'roomView', paysM: 7 },
+    { id: 'threeStars', paysM: 7 },
   ],
   stables: [
-    { id: 'loop', paysM: 4 },
-    { id: 'saddles', paysM: 4 },
-    { id: 'loopWater', paysM: 5 },
-    { id: 'loopClear', paysM: 5 },
+    { id: 'loop', paysM: 6 },
+    { id: 'saddles', paysM: 6 },
+    { id: 'loopWater', paysM: 6 },
+    { id: 'loopClear', paysM: 7 },
     { id: 'loopHunter', paysM: 8 },
   ],
   safari: [
-    { id: 'range', paysM: 4 },
-    { id: 'prey', paysM: 4 },
+    { id: 'range', paysM: 6 },
+    { id: 'prey', paysM: 6 },
     { id: 'hunters', paysM: 6 },
     { id: 'breeding', paysM: 8 },
     { id: 'lodgeBeds', paysM: 8 },

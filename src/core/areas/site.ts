@@ -8,9 +8,9 @@
  * when others are pruned; and while the zoo's rules act, a riding loop's cells read as water, which no pen stands on
  * and a path crosses only at a bridge's price.
  */
-import type { SpeciesId, Terrain } from '../../contract/park.ts'
+import type { Terrain } from '../../contract/park.ts'
 import { HEART, RESORT, type HeartId } from '../data/areas.ts'
-import { ANIMAL_NAMES, BUILDING_SIDE, FB_SPECIES, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
+import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
 import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
 import { fieldOf, layRoute, prune, routeTo } from '../frontback/ways.ts'
@@ -136,5 +136,3 @@ export function freeName(worn: ReadonlySet<string>, from: number): string {
     }
   }
 }
-
-export const animalPriceM = (species: SpeciesId): number => FB_SPECIES[species].priceM
