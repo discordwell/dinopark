@@ -128,6 +128,8 @@ export interface Unit {
   mode: UnitMode
   until: number
   aim: Aim | null
+  /** Where its truck stops for the place it is sent to; null until it has worked that out. */
+  stop: Spot | null
   way: Spot[]
   wayFor: Spot | null
   wayAt: number

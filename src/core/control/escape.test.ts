@@ -11,7 +11,8 @@ import { LASTS } from '../data/control.ts'
 import { ORDER, caseFrom, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
-import { GROUND, far, squareAt } from './ground.ts'
+import { stopFor } from './crew.ts'
+import { GROUND, far, footing, lengthOf, squareAt, wayTo } from './ground.ts'
 import { resultOf, type EscapeResult } from './result.ts'
 import { about, type CaseKind } from './state.ts'
 
@@ -98,6 +99,18 @@ describe('a small escape', () => {
     expect(mean(rounds, (r) => r.seconds)).toBeLessThan(mean(darts, (r) => r.seconds) * 0.75)
     expect(mean(rounds, (r) => r.billM)).toBeGreaterThan(mean(darts, (r) => r.billM) + 1)
     expect(rounds.some((r) => r.animals[0]!.fate === 'dead')).toBe(true)
+  })
+
+  it('drives a team to the near side of what it is sent to (exposed: a wood by the crowd was reached round half the park)', () => {
+    const { park, c } = each(['two'], [LATE[2]!], [LATE[2]!.mapSeed * 31 + 10 + LATE[2]!.breakouts.length])[0]!
+    const e = startEscape(park, c)
+    for (const u of e.units.filter((x) => x.kind === 'team')) for (let y = 150; y < 420; y += 30) for (let x = 60; x < 480; x += 30) {
+      const spot = { x, y }
+      if (e.ground.kind[squareAt(spot)] !== GROUND.trees) continue
+      const stop = stopFor(e.ground, u.at, spot)
+      const seconds = (s: { x: number; y: number }): number => lengthOf(u.at, wayTo(e.ground, 'truck', u.at, s)) / 24 + lengthOf(s, wayTo(e.ground, 'foot', s, spot)) / 5.2
+      expect(seconds(stop)).toBeLessThanOrEqual(seconds(footing(e.ground, 'truck', spot)) + 0.5)
+    }
   })
 
   it('never kills a large animal', () => {

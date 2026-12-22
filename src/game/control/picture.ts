@@ -4,8 +4,8 @@
  * the park cannot see is a ring about where it was last seen or heard, opening as time passes.
  */
 import { ARMS, CONTROL_TICKS, DRUG, HELI, KEEPERS, NOISE, TEAM, ticks } from '../../core/data/control.ts'
-import { coverFor } from '../../core/control/crew.ts'
-import { far, footing, underTrees, wayTo, type Spot } from '../../core/control/ground.ts'
+import { coverFor, stopFor } from '../../core/control/crew.ts'
+import { far, footing, squareAt, underTrees, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, inAir, loose, onFoot, weather, type Aim, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
@@ -59,6 +59,13 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
   const strideOf = new Map<string, number>()
   let screamed = -1
 
+  /** Worked out once for a square the hand is over, not once a frame. */
+  let stopped = { key: '', at: { x: 0, y: 0 } as Spot }
+  const stopOf = (e: Escape, u: Unit, to: Spot): Spot => {
+    const key = `${u.id}|${squareAt(u.at)}|${squareAt(to)}`
+    if (stopped.key !== key) stopped = { key, at: stopFor(e.ground, u.at, to) }
+    return stopped.at
+  }
   const ring = (c: Ctx, v: Lens, s: Spot, metres: number): void => {
     const p = onScreen(v, s)
     c.beginPath()
@@ -174,7 +181,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         const from = unitSpot(e, u, k)
         const air = u.kind === 'helicopter'
         const drives = u.mode === 'post' || u.mode === 'ride' || far(u.at, to) > 58
-        const place = air ? to : beast ? to : footing(e.ground, drives ? 'truck' : 'foot', to)
+        const place = air || beast ? to : drives ? stopOf(e, u, to) : footing(e.ground, 'foot', to)
         const way = air ? [from, to] : [from, ...wayTo(e.ground, drives ? 'truck' : 'foot', from, place)]
         line(c, v, way)
         c.strokeStyle = LOOK.crew
@@ -182,7 +189,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.stroke()
         if (beast) { ring(c, v, to, 11); c.lineWidth = 3 * ui; c.stroke() }
         else {
-          const stand = u.kind === 'team' ? coverFor(e, place) : place
+          const stand = u.kind === 'team' ? coverFor(e, footing(e.ground, 'foot', to)) : footing(e.ground, 'foot', to)
           const arms = u.kind === 'keepers' ? 'stun' : e.arms
           const reach = air ? ARMS.door[arms].metres : ARMS[arms].metres
           ring(c, v, stand, reach)

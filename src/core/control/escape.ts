@@ -87,7 +87,7 @@ function unitsFor(park: FbPark, from: Spot, rain: boolean): Unit[] {
     const post = cellMiddle(doorOf(b))
     units.push({
       id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : kind === 'keepers' ? KEEPERS.men : 1, down: 0,
-      mode: 'post', until: 0, aim: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, noiseAt: 0, moved: 0, used: false,
+      mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, noiseAt: 0, moved: 0, used: false,
     })
   }
   const byDist = (kind: 'yard' | 'lab' | 'station' | 'shelter') => buildingsOf(park, kind).map((b) => ({ id: b.id, d: far(cellMiddle(doorOf(b)), from) })).sort((p, q) => p.d - q.d || p.id - q.id).map((x) => x.id)

@@ -30,6 +30,30 @@ export function coverFor(e: Escape, at: Spot): Spot {
   return best
 }
 
+/**
+ * Where a truck at `from` stops to set its men down at `spot`: of the places a truck can stand near it, the one they are
+ * there from soonest, driving and walking. (The nearest by the ruler can be across a fence, and half the park round.)
+ */
+export function stopFor(g: Escape['ground'], from: Spot, spot: Spot): Spot {
+  if (goes(g, 'truck', squareAt(spot))) return spot
+  const near: Spot[] = []
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    const p = { x: spot.x + dx * FINE, y: spot.y + dy * FINE }
+    if (p.x > 3 && p.y > 3 && p.x < SITE_X - 3 && p.y < SITE_Y - 3 && goes(g, 'truck', squareAt(p))) near.push(p)
+  }
+  near.sort((a, b) => far(a, spot) - far(b, spot))
+  let best: Spot | null = null, least = Infinity
+  for (const p of near.slice(0, 16)) {
+    const way = wayTo(g, 'truck', from, p)
+    if (!way.length) continue
+    const on = wayTo(g, 'foot', p, spot)
+    if (!on.length) continue
+    const seconds = lengthOf(from, way) / TEAM.truck + lengthOf(p, on) / TEAM.foot
+    if (seconds < least) { least = seconds; best = p }
+  }
+  return best ?? footing(g, 'truck', spot)
+}
+
 const go = (u: Unit, mode: Unit['mode'], until = 0): void => {
   u.mode = mode
   u.until = until
@@ -40,6 +64,7 @@ const go = (u: Unit, mode: Unit['mode'], until = 0): void => {
 /** The order as the unit takes it: it moves off on this tick. */
 export function send(e: Escape, u: Unit, aim: Aim): void {
   u.aim = aim
+  u.stop = null
   if (!u.used) {
     u.used = true
     e.billM += BILL[u.kind]
@@ -108,7 +133,7 @@ export function crew(e: Escape, u: Unit): void {
         if (u.kind === 'team') makeNoise(e, 'engine', u.at, u.id, (b, h, d) => hear(e, b, h, d))
         u.noiseAt = e.tick + ticks(NOISE.engine.every)
       }
-      const to = footing(e.ground, 'truck', aimAt(e, aim))
+      const to = 'spot' in aim ? (u.stop ??= stopFor(e.ground, u.at, aim.spot)) : footing(e.ground, 'truck', aimAt(e, aim))
       const b = 'beast' in aim ? e.beasts[aim.beast]! : null
       const stop = b ? (b.mood === 'asleep' || b.mood === 'slowed' ? 7 : u.kind === 'keepers' ? KEEPERS_STOP : b.seen ? TEAM.stops : 10) : 2
       const close = b && b.seen && far(u.at, b.at) <= stop && clear(e.ground, u.at, b.at)
