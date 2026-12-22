@@ -92,7 +92,9 @@ function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, ani
     const p = { x: at.x + f.x * a.metres, z: at.z + f.z * a.metres }
     const toYou = Math.atan2(-(at.x - p.x), -(at.z - p.z))
     const facing = toYou + { you: 0, away: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[a.facing]
-    actors.push({ id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: packId(0), pen: null, cause: null, ...(a.to ? { searchAt: a.to } : {}) } as Actor)
+    // One of the park's own where it has one: a large animal needs its pen.
+    const own = field.breach.actors.find((o) => o.kind === a.kind && o.pen !== null)
+    actors.push({ ...own, id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: packId(0), pen: own?.pen ?? null, cause: null, ...(a.to ? { searchAt: a.to } : {}) } as Actor)
     attention.push(a.state === 'ignoring' ? { state: 'ignoring', seconds: 0, by: null, noticed: 0 } : ({ state: a.state, seconds: a.state === 'hostile' ? HUNTER_SIGHT.hostileForSeconds : 0, by: 'companion', noticed: 0 } as ActorAttention))
   })
   const b = field.breach
