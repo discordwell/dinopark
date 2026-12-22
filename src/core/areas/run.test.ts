@@ -1,6 +1,6 @@
 /** The island on the zoo's clock (R272 to R274): its guests on their feet, its money, its escapes, the big one, and what a save plays again. */
 import { describe, expect, it } from 'vitest'
-import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, type HeartId } from '../data/areas.ts'
+import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, WISHES, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { ORDER } from '../control/cases.ts'
@@ -16,9 +16,11 @@ import { dueOut, nextOut, roadTo } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
+import { rideGates, rideOn } from './ride.ts'
 import { actOn, enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from './run.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { areaOf, type Isle, type ZooLeft } from './state.ts'
+import { wishNow } from './wishes.ts'
 
 const crate = (species: SpeciesId, name: string, coat?: string): ZooLeft['crates'][number] => ({ species, name, ...(coat ? { coat } : {}) })
 const ZOO: ZooLeft = { cashM: 435, crates: [crate('triceratops', 'Marigold', 'ochre'), crate('velociraptor', 'Rook'), crate('gallimimus', 'Basil')], met: ['first', 'hunter'] }
@@ -91,6 +93,25 @@ describe("the island's day", () => {
     let better = 0
     for (let y = 8; y < 17; y++) for (let x = 14; x < 24; x++) { const t = tryAct(r.isle, { do: 'resort', area: 'landing', corner: cellOf(x, y), turn: 'south' }); if (t.ok) better = Math.max(better, t.after.areas[0]!.pens.find((p) => p.pen === far.id)!.guests) }
     expect(better).toBeGreaterThan(before.guests * 1.2)
+  })
+})
+
+describe('what is asked for', () => {
+  it('is one thing a day from each heart, though a click may stand for more, and what stands already is paid for once it has been asked', () => {
+    const r = landed()
+    rich(r)
+    does(r, { do: 'buy', area: 'stables' })
+    r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === 'stables' ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === cellOf(16, 12) ? 'water' as const : t === 'water' ? 'open' as const : t)) } } : a)) }
+    const area = areaOf(r.isle, 'stables')!, g = rideGates('stables')!
+    const line = [cellOf(3, 16), cellOf(15, 15), cellOf(15, 11), g.home].reduce((l, to) => [...l, ...rideOn(area, l, to)!], [g.out])
+    does(r, { do: 'ride', area: 'stables', line })
+    // The loop is long enough and goes by water; only the first of the two is paid today.
+    const met = (): string[] => r.events.flatMap((e) => (e.kind === 'wish' && e.heart === 'stables' ? [e.id] : []))
+    expect(met()).toEqual(['loop'])
+    expect(wishNow(r.isle, 'stables')).toBeNull()
+    until(r, DAY_TICKS)
+    expect(wishNow(r.isle, 'stables')?.id).toBe(WISHES.stables[1]!.id)
+    expect(met()).toEqual(['loop'])
   })
 })
 

@@ -3,7 +3,7 @@
  * the hand shows. `wide` gives the net all the ground it can pay for; `close` keeps the net small over what it wants
  * most and leaves the ground to animals, resorts and the view; `even` weighs each by its guests for the money.
  */
-import { NET } from '../data/areas.ts'
+import { NET, WISH } from '../data/areas.ts'
 import { TURNS, cellOf, xOf, yOf, N } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import { flyerPriceM, tryAct, type AreaAct } from './acts.ts'
@@ -40,18 +40,19 @@ export function skyClick(isle: Isle, area: Area, rng: Rng, style: CliffStyle = '
     const act: AreaAct = { do: 'flyer', area: area.id }, t = tryAct(isle, act)
     if (t.ok) offer(act, (read(t.after).sky!.wanted - now.wanted) / (t.priceM + 1) + (wish === 'flock' ? 0.7 : 0) + (now.seen > 0 ? 0.1 : 0))
   }
+  const span = Math.max(SPAN[style], wish === 'greatNet' ? WISH.netCells + 20 : 0)
   // More net: what it would bring filled and seen, less what it puts in the dark, for all that filling it costs.
-  if (now.cells.length < SPAN[style]) {
+  if (now.cells.length < span) {
     const had = promise(area, sky.masts)
     for (let c = 0; c < N; c++) {
       if (!takesMast(area, c) || ropeTo(sky.masts, c) > NET.reach) continue
       const masts = [...sky.masts, c], cells = coveredBy(masts)
-      if (cells.length > SPAN[style] || cells.length <= now.cells.length) continue
+      if (cells.length > span || cells.length <= now.cells.length) continue
       const act: AreaAct = { do: 'mast', area: area.id, cell: c }, t = tryAct(isle, act)
       if (!t.ok) continue
       const after = read(t.after), was = read(t.before), dark = was.pens.reduce((n, p) => n + p.guests, 0) - after.pens.reduce((n, p) => n + p.guests, 0)
       const fill = (after.sky!.room - now.room) * NET.flyerM * 1.6 + after.sky!.lookouts.filter((l) => l.under).length * 3 + 2
-      offer(act, ((promise(area, masts) - had) * (style === 'wide' ? 1.5 : 1) - dark * (style === 'wide' ? 0.6 : 1.2)) / (t.priceM + fill) + (wish === 'dive' ? nearer(area, now.cells, cells) : 0))
+      offer(act, ((promise(area, masts) - had) * (style === 'wide' ? 1.5 : 1) - dark * (style === 'wide' ? 0.6 : 1.2)) / (t.priceM + fill) + (wish === 'dive' ? nearer(area, now.cells, cells) : wish === 'greatNet' ? 0.4 : 0))
     }
   }
   return (top as { act: AreaAct } | null)?.act ?? null

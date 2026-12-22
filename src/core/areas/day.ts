@@ -107,17 +107,19 @@ export function letterDue(isle: Isle): Passed {
   return { isle: { ...isle, letter: { ...isle.letter, late: true, by: isle.letter.by + LATE.days } }, happened }
 }
 
-/** Each heart's wish, once what it asks for stands: paid, and the next one asked. */
+/**
+ * Each heart's wish, once what it asks for stands: paid, and the next one asked in the morning. One a day from each heart: a
+ * loop drawn well stood for four of the groom's at once, and they were over before one was read (R281).
+ */
 export function wishesMet(isle: Isle): Passed {
   const happened: Happened[] = []
   let next = isle
   for (const heart of HEARTS as readonly HeartId[]) {
     if (!areaOf(isle, heart)) continue
-    // Every wish that already stands is paid at once, in the order they are asked.
-    for (let w = wishNow(next, heart); w?.done; w = wishNow(next, heart)) {
-      happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
-      next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 } }
-    }
+    const w = wishNow(next, heart)
+    if (!w?.done) continue
+    happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
+    next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 }, asks: { ...next.asks, [heart]: next.day + 1 } }
   }
   return { isle: next, happened }
 }

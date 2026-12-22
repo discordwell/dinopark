@@ -44,7 +44,7 @@ function pairOf(isle: Isle, species: SpeciesId): Isle {
 }
 const area = (isle: Isle) => areaOf(isle, 'hatchery')!
 const read = (isle: Isle) => readIsle(isle).areas.find((a) => a.area.id === 'hatchery')!
-const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i = 0; i < n * HATCHERY.hours.length; i++) { const p = broods(isle); isle = { ...wishesMet(p.isle).isle, cashM: 900 }; seen.push(...p.happened.map((h) => h.kind)) } return isle }
+const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i = 0; i < n * HATCHERY.hours.length; i++) { const p = broods(isle); isle = { ...wishesMet(p.isle).isle, cashM: 900 }; if (i % HATCHERY.hours.length === HATCHERY.hours.length - 1) isle = { ...isle, day: isle.day + 1 }; seen.push(...p.happened.map((h) => h.kind)) } return isle }
 /** The heart's own stegosaurus stands north-east of the yard; its mate beside it, in sight and fed. */
 const paired = (): Isle => pen(hatchery(), 'stegosaurus', 24, 2, 'north')
 const withYoung = (isle: Isle, young: readonly Partial<Young>[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: young.map((y, i) => ({ key: 100 + i, species: 'stegosaurus' as const, name: `Y${i}`, parents: ['A', 'B'] as const, days: 0, ...y })) } } : a)) })
@@ -212,7 +212,7 @@ describe('a coat of two', () => {
 describe('its nurse and its save', () => {
   it('asks for one new thing at a time, each to be had', () => {
     let isle = hatchery()
-    expect(WISHES.hatchery.map((w) => w.id)).toEqual(['pair', 'calls', 'teeth', 'away'])
+    expect(WISHES.hatchery.map((w) => w.id)).toEqual(['pair', 'calls', 'teeth', 'away', 'fullYard', 'rexEgg'])
     expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'pair', done: false })
     isle = days(pen(isle, 'stegosaurus', 24, 2, 'north'), 1)
     expect(wishNow(isle, 'hatchery')).toMatchObject({ id: 'calls', have: 0, need: 2 })
@@ -229,7 +229,7 @@ describe('its nurse and its save', () => {
       isle = done(isle, { do: 'uncrate', area: 'landing', crate: isle.crates.at(-1)!.key, corner: cellOf(x, 8), turn: 'south' })
     }
     isle = days(isle, 1)
-    expect(wishNow(isle, 'hatchery')).toBeNull()
+    expect(isle.wishes.hatchery).toBe(4)
   })
 
   it('comes back from a save with every egg and young one, and plays on the same', () => {

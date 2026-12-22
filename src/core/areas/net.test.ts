@@ -163,16 +163,16 @@ describe('the cliffs on every seed', () => {
     }
   })
 
-  it("can give the falconer all four of his wishes, one after another", () => {
+  it("can give the falconer all of his wishes, one after another", () => {
     for (const seed of [1, 2, 3]) {
       let isle: Isle = { ...landIsle(seed, { cashM: M, crates: [] }), cashM: M }
       isle = done(isle, { do: 'buy', area: 'aviary' })
       const asked: string[] = []
-      for (let i = 0; i < 90 && (isle.wishes.aviary ?? 0) < WISHES.aviary.length; i++) {
+      for (let i = 0; i < 160 && (isle.wishes.aviary ?? 0) < WISHES.aviary.length; i++) {
         const rng = createRng(seed).fork(`${i}`), area = at(isle)
         let act = skyClick(isle, area, rng, 'even')
         if ((isle.wishes.aviary ?? 0) === 3) {
-          // The last wants a resort with its front to the net: the first place that has one.
+          // This one wants a resort with its front to the net: the first place that has one.
           for (let k = 0; k < 4000 && act?.do !== 'resort'; k++) {
             const a: AreaAct = { do: 'resort', area: 'aviary', corner: cellOf(rng.int(27), rng.int(17)), turn: (['north', 'east', 'south', 'west'] as const)[rng.int(4)]! }
             const t = tryAct(isle, a)
@@ -182,9 +182,10 @@ describe('the cliffs on every seed', () => {
         if (!act) break
         const after = wishesMet(done(isle, act))
         asked.push(...after.happened.flatMap((h) => (h.kind === 'wish' && h.heart === 'aviary' ? [h.id] : [])))
-        isle = { ...after.isle, cashM: M }
+        // The next is asked for in the morning.
+        isle = { ...after.isle, cashM: M, day: after.isle.day + 1 }
       }
-      expect(asked, `seed ${seed}`).toEqual(['lookout', 'dive', 'flock', 'cliffBeds'])
+      expect(asked, `seed ${seed}`).toEqual(WISHES.aviary.map((w) => w.id))
     }
   })
 })

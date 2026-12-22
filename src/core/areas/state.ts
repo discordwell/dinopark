@@ -122,6 +122,8 @@ export interface Isle {
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
+  /** The day each heart's next wish is asked on: the morning after its last was met (day.ts wishesMet). */
+  readonly asks: Readonly<Partial<Record<HeartId, number>>>
   /** The days gone by, the newest last, for the calendar. */
   readonly nights: readonly Night[]
   /** Pens shut until a tick of the island's clock, after an escape led home. */

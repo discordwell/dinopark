@@ -61,8 +61,9 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
   }
 }
 
-/** The heart's open wish, or null when all of them are done or the heart is not ours. */
+/** The heart's open wish; null when all of them are done, the heart is not ours, or its last was met today and the next comes with the morning. */
 export function wishNow(isle: Isle, heart: HeartId): Wish | null {
+  if ((isle.asks[heart] ?? 0) > isle.day) return null
   const w = WISHES[heart][isle.wishes[heart] ?? 0]
   const a = readIsle(isle).areas.find((x) => x.area.id === heart)
   return w && a ? { ...w, heart, ...progress(a, w.id) } : null

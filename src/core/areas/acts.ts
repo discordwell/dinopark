@@ -30,6 +30,8 @@ export type AreaAct =
   /** Open range: the rectangle from cell `from` to `to` fenced in (or given back), to a range or as a new one. */
   | { readonly do: 'range'; readonly area: HeartId; readonly range: number | null; readonly from: number; readonly to: number; readonly give?: true }
   | { readonly do: 'openUp'; readonly area: HeartId; readonly range: number }
+  /** What lives on a range sold off it, for half its price: another kind can then be let loose there. */
+  | { readonly do: 'clear'; readonly area: HeartId; readonly range: number; readonly what: 'prey' | 'pack' }
   /** A lot of animals let loose on a range. */
   | { readonly do: 'lot'; readonly area: HeartId; readonly range: number; readonly kind: PreyKind | HunterKind }
   | { readonly do: 'keep'; readonly area: HeartId; readonly range: number; readonly n: number | null }
@@ -93,7 +95,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
     crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, zoo: true, ...(c.coat ? { coat: c.coat } : {}), ...(c.care ? { care: c.care } : {}) })),
     nextCrate: zoo.crates.length + 1,
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
-    wishes: { landing: 0 }, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null,
+    wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null,
   }
 }
 
@@ -248,6 +250,11 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const n = (lives?.n ?? 0) + heads
       const next: Range = isHunterKind(a.kind) ? { ...r, pack: { kind: a.kind, n } } : { ...r, prey: { kind: a.kind, n } }
       return done(withRange(area, next), lotPriceM(a.kind))
+    }
+    case 'clear': {
+      const r = area.ranges.find((x) => x.id === a.range), lives = r?.[a.what]
+      if (!r || !lives) return no({ code: 'unknown', id: a.range })
+      return done(withRange(area, { ...r, [a.what]: null }), -(lives.n * (isHunterKind(lives.kind) ? HUNTER[lives.kind] : PREY[lives.kind]).eggM) / 2)
     }
     case 'keep': {
       const r = area.ranges.find((x) => x.id === a.range)

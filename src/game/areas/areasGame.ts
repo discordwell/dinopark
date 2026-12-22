@@ -376,7 +376,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else if (tab === 'net' && !cliffs) tab = 'animals'
     if (!areaOf(r.isle, id)) return
     const seen = r.isle.wishes[id] ?? 0
-    if (wishSaid.get(id) !== seen) { wishSaid.set(id, seen); sayWish(id) }
+    if (wishNow(r.isle, id) && wishSaid.get(id) !== seen) { wishSaid.set(id, seen); sayWish(id) }
   }
   /** The view goes to an animal of the player's, and its card opens. */
   const find = (area: HeartId, pen: number): void => {
@@ -477,6 +477,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'moveResort': { tool = { kind: 'resort', moving: id }; const s = areaOf(r.isle, area)?.resorts.find((q) => q.id === id); if (s) turn = s.turn; inspect = null; sound('ui.pick'); break }
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'keep': doAct({ do: 'keep', area, range: id, n: Number(d.v) }); sound('ui.click', 0.5); break
+        case 'clear': if (doAct({ do: 'clear', area, range: id, what: d.v as 'prey' | 'pack' })) sound('island.coin'); break
         case 'hunt': if (doAct({ do: 'hunt', area, range: id, on: d.v === '1' })) sound('ui.click'); break
         case 'give': tool = { kind: 'range', id, give: true }; inspect = null; once('give', null, SAY.give, 7); break
         case 'openUp': if (doAct({ do: 'openUp', area, range: id })) { inspect = null; sound('ui.place') } break
@@ -1133,7 +1134,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const { isle } = r
     const h = view.half > WHOLE_FROM ? null : active
     const seen = h && areaOf(isle, h) ? isle.wishes[h] ?? 0 : null
-    if (h && seen !== null && wishSaid.get(h) !== seen && !(h === 'landing' && isle.crates.length)) { wishSaid.set(h, seen); sayWish(h); return }
+    if (h && seen !== null && wishNow(isle, h) && wishSaid.get(h) !== seen && !(h === 'landing' && isle.crates.length)) { wishSaid.set(h, seen); sayWish(h); return }
     if (read.heldBy === 'beds' && read.wanted > read.rooms + 6 && ofDay(r.tick) > OPEN_TICKS / 3) {
       once('firstBeds', null, SAY.firstBeds(read.rooms), 8)
       if (isle.cashM < resortPriceM(isle) && isle.loanM < loanMostM(isle)) once(`bank:${isle.day}`, null, SAY.bank, 8)

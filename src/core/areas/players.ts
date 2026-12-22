@@ -10,6 +10,7 @@ import { TURNS, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng, type Rng } from '../rng.ts'
 import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
+import { isHunter } from './hatchery.ts'
 import { skyClick } from './cliffPlayers.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
@@ -207,8 +208,12 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
     if (next && ready && isle.cashM >= next.priceM + 3) return { do: 'buy', area: next.id }
     // Pairs for the hatchery's three houses before a pen anywhere else.
-    if (nursery && readIsle(isle).areas.find((a) => a.area.id === nursery.id)!.brood!.pairs.filter((p) => p.lays).length < 3) {
-      const c = nextPen(isle, nursery, rng, tries >> 1, 0)
+    const lays = nursery ? r.areas.find((a) => a.area.id === nursery.id)!.brood!.pairs.filter((p) => p.lays) : []
+    if (nursery && lays.length < 3) {
+      // The third house is for whichever of the two sorts has none yet: the nurse asks for both.
+      const all = Object.keys(FB_SPECIES) as SpeciesId[], only = [false, true].map((h) => lays.some((p) => isHunter(p.species) === h))
+      const kinds = lays.length === 2 && only[0] !== only[1] ? all.filter((s) => isHunter(s) === only[0]) : lays.length < 2 ? all.filter((s) => !isHunter(s)) : all
+      const c = nextPen(isle, nursery, rng, tries >> 1, 0, kinds, (isle.wishes.hatchery ?? 0) < 2)
       if (c) return pays(c)
     }
     for (const a of isle.areas) {

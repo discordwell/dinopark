@@ -143,6 +143,8 @@ function plane(r: IsleRun): void {
   r.isle = { ...r.isle, guests: r.isle.guests + n }
   tell(r, { kind: 'plane', n })
   take(r, lettersMet(r.isle))
+  // What the night's herds did, or stood already when it was asked for this morning.
+  take(r, wishesMet(r.isle))
 }
 
 /** Nightfall: the letter's date is judged, the night's beds go on the calendar. */
@@ -166,8 +168,6 @@ function dawn(r: IsleRun): void {
     for (const pen of up) tell(r, { kind: 'mended', area: a.id, pen })
   }
   r.isle = bigSettled(r.isle)
-  // A herd's night can have done what a heart's people asked for.
-  take(r, wishesMet(r.isle))
   for (const { run } of r.walks.values()) {
     run.past.push(run.today)
     run.today = emptyDay(r.isle.day + 1)

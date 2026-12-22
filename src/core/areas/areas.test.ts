@@ -1,7 +1,7 @@
 /** The island of areas as rules (docs/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
-import { HEART, HEARTS, LOUD, RANGE, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { DEARER, HEART, HEARTS, LOUD, RANGE, RESORT, RIDE, areaSpec, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { N, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
 import { stepsFrom } from '../frontback/ways.ts'
@@ -14,7 +14,7 @@ import { readIsle } from './reading.ts'
 import { isLoop, readRide, rideGates, rideOn } from './ride.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { groundOf, newArea } from './site.ts'
-import { areaOf, type Isle, type ZooLeft } from './state.ts'
+import { areaOf, areaPriceM, nextArea, type Isle, type ZooLeft } from './state.ts'
 
 const crate = (species: SpeciesId, name: string): ZooLeft['crates'][number] => ({ species, name })
 const ZOO = { cashM: 400, crates: [crate('triceratops', 'Bramble'), crate('velociraptor', 'Rook'), crate('gallimimus', 'Basil')] }
@@ -44,6 +44,17 @@ describe('an area as it is bought', () => {
       if (gates) expect(rideOn(area, [gates.out], gates.home)).not.toBeNull()
       for (const [x, y] of h.jeepGate ?? []) for (const dy of [0, 1]) expect(area.site.terrain[cellOf(x, y + dy)]).toBe('open')
     }
+  })
+
+  it('costs more for each area bought before it, and which comes next is still the player\'s', () => {
+    const start: Isle = { ...landIsle(1, ZOO), cashM: 400 }
+    for (const h of HEARTS) expect(areaPriceM(start, h)).toBe(h === 'landing' ? null : areaSpec(h).priceM)
+    const bought = areaAct(start, { do: 'buy', area: 'safari' })
+    expect(bought.ok && bought.priceM).toBe(areaSpec('safari').priceM)
+    const two = done(start, { do: 'buy', area: 'safari' })
+    expect(areaPriceM(two, 'safari')).toBeNull()
+    expect(nextArea(two)).toEqual({ id: 'stables', priceM: areaSpec('stables').priceM! + DEARER.areaM })
+    expect(code({ ...two, cashM: areaSpec('stables').priceM! }, { do: 'buy', area: 'stables' })).toBe('cash')
   })
 
   it('draws two islands of different seeds apart, and one seed the same', () => {
@@ -155,6 +166,23 @@ describe('open range', () => {
     const seen = new Set([...night(i).happened, ...guns(night(i).isle).happened].map((h) => h.kind))
     expect(seen).toContain('moved')
     expect(seen).toContain('shot')
+  })
+
+  it('has room for one tyrannosaur, at the jeep gate and among big game, and keeps count of what was shot', () => {
+    const two = done(jeeps, fence(jeeps, 16, 8, 21, 13)), [gate, far] = areaOf(two, 'safari')!.ranges.map((r) => r.id) as [number, number]
+    const rex = (r: number): AreaAct => ({ do: 'lot', area: 'safari', range: r, kind: 'tyrannosaurus' })
+    expect(code(two, rex(far))).toBe('no-jeeps')
+    // The small herd is sold off for half its price before another kind comes.
+    let i = done(two, { do: 'lot', area: 'safari', range: gate, kind: 'gallimimus' })
+    expect(code(i, { do: 'lot', area: 'safari', range: gate, kind: 'triceratops' })).toBe('other')
+    const cleared = areaAct(i, { do: 'clear', area: 'safari', range: gate, what: 'prey' })
+    expect(cleared.ok && cleared.priceM).toBe(-6)
+    i = done(i, { do: 'clear', area: 'safari', range: gate, what: 'prey' })
+    for (let k = 0; k < 2; k++) i = done(i, { do: 'lot', area: 'safari', range: gate, kind: 'triceratops' })
+    i = done(i, rex(gate))
+    expect(night(i).happened.some((h) => h.kind === 'starved')).toBe(false)
+    i = done(done(i, { do: 'keep', area: 'safari', range: gate, n: 0 }), { do: 'hunt', area: 'safari', range: gate, on: true })
+    expect(areaOf(guns(i).isle, 'safari')!.shot).toEqual({ tyrannosaurus: 1 })
   })
 })
 
