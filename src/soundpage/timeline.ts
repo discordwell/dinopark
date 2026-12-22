@@ -5,11 +5,14 @@
  */
 import type { SoundCue } from '../contract/view.ts'
 import { createEngine, type Engine, type Listener } from '../game/sound/engine.ts'
+import { HUSHED, SPOKEN } from '../game/sound/hush.ts'
 import type { EarsMode } from '../game/sound/out.ts'
 import type { SoundScene } from '../game/sound/scene.ts'
 
 export interface Timeline {
   readonly seconds: number
+  /** Heard under the night's horror look (hush.ts HUSHED). */
+  readonly hushed?: boolean
   /** The scene and listener from `t` on, until the next slice; in time order. */
   readonly slices: readonly { readonly t: number; readonly scene: SoundScene; readonly listener: Listener | null }[]
   /** Each cue's start; in time order. */
@@ -43,7 +46,7 @@ export type Played = {
 }[]
 
 function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start: number, ears?: EarsMode): { step: (t: number) => void; engine: Engine; played: Played } {
-  const engine = createEngine(ctx, ctx.destination, seed)
+  const engine = createEngine(ctx, ctx.destination, seed, timeline.hushed ? HUSHED : SPOKEN)
   if (ears) engine.setEars(ears)
   const played: Played = []
   let next = 0

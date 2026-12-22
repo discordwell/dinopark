@@ -46,6 +46,8 @@ import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
+import { horrorAsked } from '../horror/asked.ts'
+import { makeHorror } from '../horror/index.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
@@ -81,7 +83,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const stillViews = breach
     ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
-  const printer = breach ? createNightPrint(renderer) : null
+  // R242: `&look=horror`, the night's look over everything drawn (src/game/horror).
+  const horrorSize = new T.Vector2(1, 1)
+  const horror = breach && horrorAsked() ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews }) : null
+  const printer = breach ? createNightPrint(renderer, horror?.grade) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
   const marks = printer ? createMarks(printer) : null
@@ -156,7 +161,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const points = printer ? createFarPoints(printer.viewport, printer.depth) : null
   // art/night-life: the eyes on you are a level pair read from each animal's own posed head (actors.ts).
   const eyes = printer ? eyePairs(printer.viewport, printer.depth) : null
-  const actors = createActors(scenery.animals)
+  const actors = createActors(scenery.animals, horror)
   // A member drawn for a hit he lived stays put, and is not taken away while you look at him (figures.ts, round six).
   const figures = createFigures()
   const movingLights = createMovingLights()
@@ -319,7 +324,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
       const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera, view.boarding !== undefined)
-      for (const e of entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
+      for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
       inWorld.push(...shelf)
       eyeGroup.visible = !unheld
       actors.begin(view, time)
@@ -335,13 +340,19 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const lamps = view.lamps.filter((l) => !l.key.startsWith('handlamp:'))
       if (night) {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
+        const interior = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true
+        const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities)
+        const at = { view, seconds: time, interior, flash: shotLight }
+        horrorSize.copy(printer!.viewport)
         // R102: the opening's room and tunnel keep their paper print.
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
           // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
-          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true,
+          interior,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
-          flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
+          flash: shotLight,
+          ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
         })
+        horror?.frame(at)
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
         const unmarked = (window as unknown as { __fpNoMarks?: boolean }).__fpNoMarks === true
         // A look tool may draw the frame without the jobs' lights, to find them by difference (tools/look/job-light-frames.ts); play never sets it.
@@ -351,7 +362,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
         marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
         points?.set(heliPoints(entities, camera.position), time)
-        eyes?.set(actors.pairs())
+        eyes?.set(horror ? horror.gazes(actors.pairs()) : actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused)
       // Look round twenty-two (R152): the first time the map is up, its jobs pulse one by one with the door's sockets.
@@ -392,6 +403,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           ;(o.material as T.Material).dispose()
         })
       }
+      horror?.dispose()
       moving.dispose()
       manFlash.dispose()
       held.dispose()
