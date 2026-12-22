@@ -20,7 +20,7 @@ export default define('built.house', (press, variant) => {
       case 'stair': return stair(m, p)
       case 'rail': return rail(m, p)
       case 'gable': return gable(m, p, i)
-      case 'prop': return m.at([p.at.x, p.base ?? 0, p.at.z], p.turn, () => drawProp(m, p.what, i))
+      case 'prop': return m.at([p.at.x, p.base ?? 0, p.at.z], p.turn, () => drawProp(m, p.what, i, (plan.lamps ?? []).some((l) => l.kind === 'glow' && Math.hypot(l.at.x - p.at.x, l.at.z - p.at.z) < 1)))
       case 'dress': return m.at([p.at.x, p.base ?? 0, p.at.z], p.turn, () => drawDress(m, p.what, i, p.size ?? 1))
     }
   })

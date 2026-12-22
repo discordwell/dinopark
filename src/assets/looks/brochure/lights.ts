@@ -40,7 +40,8 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
 
 /** Camera-only and local colours have no far mark. The optional sixth field
  * survives placement, and the first five fields remain the signal API. */
-export type Pool = 'sodium' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault'
+// Round eleven, the built world (src/contract/levels.ts): `street`, a lantern over paving; `hall`, a shaded bulb high in a room.
+export type Pool = 'sodium' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault' | 'street' | 'hall'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
@@ -51,6 +52,8 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   if (pool === 'runway') return [5.4, .98, .086, 1.15]
   if (pool === 'flare') return [7.1, 2.12, .048, .18]
   if (pool === 'sodium') return [6.6, 1.29, .076, 1.65]
+  if (pool === 'street') return [11.5, 1.9, .016, 1.9]
+  if (pool === 'hall') return [10, 1.7, .022, 1.25]
   // Round nine (look, 2026-12-18): a torch lights the same ground at any height, about 6.5 m round its
   // foot. The packet's 3.5 m reach from a banner's 3 m lit under 2 m of ground, so no banner's pool
   // showed from the next post (near-black between pools 85.5%, the photograph 65.7%).

@@ -172,6 +172,7 @@ export const drawDress = (m: Cut, what: DressName, seed: number, size: number): 
 
 /** A lamp's fitting, lit or dead. */
 export function fitting(m: Cut, l: PlanLamp): void {
+  if (l.kind === 'glow') return
   const lit = m.night ? l.on : true
   const was = m.surface
   const glow = (colour: string, draw: () => void) => {

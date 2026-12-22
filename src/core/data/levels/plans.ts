@@ -4,7 +4,7 @@
  * (src/assets/looks/brochure/assets/built.house.ts), so a plan is the one place a house is written down.
  */
 import type { Part, Plan } from '../../../contract/levels.ts'
-import { H, box, bulb, deck, door, dress, gable, ground, lantern, legs, pane, panes, post, prop, rail, redLamp, roof, stair, tube, wall } from './build.ts'
+import { H, box, bulb, deck, door, dress, gable, glow, ground, lantern, legs, pane, panes, post, prop, rail, redLamp, roof, stair, tube, wall } from './build.ts'
 
 const PI = Math.PI
 const G = 3.6
@@ -190,7 +190,7 @@ const greatHouse: Plan = {
     dress('reptileSign', 23, -0.3, PI, H.floor + 0.3, 1.4), dress('poster', 8, 14.8, PI, 0.9), dress('poster', 41, 0.3, 0, H.floor + 0.6),
     dress('shards', 9, 1.2), dress('shards', 32, 1.4), dress('shards', 23, 11), dress('shards', 23, 25.2), dress('shards', 34.4, 18), dress('leaves', 1.6, 5.4), dress('leaves', 24, 10), dress('paper', 21, 27), dress('paper', 36, 7), dress('cables', 28, 15, 0.4, 6), dress('drip', 25, 20),
   ],
-  lamps: [bulb(23, 15, 6), tube(8, 4, 2.85, false), tube(38, 8, 2.85, false), bulb(40, 9, 5.9), tube(12, 27.6, 2.85), tube(38, 27, 2.85, false)],
+  lamps: [glow(28.6, 1.6), bulb(23, 15, 6), tube(8, 4, 2.85, false), tube(38, 8, 2.85, false), bulb(40, 9, 5.9), tube(12, 27.6, 2.85), tube(38, 27, 2.85, false)],
 }
 
 /** The viewing deck: out over a pen's fence, its middle over the keepers' gate; the space under it is the way in from the street. */
@@ -260,7 +260,7 @@ const riverWalk: Plan = {
     prop('lampPost', 20, 9.6), prop('lampPost', -20, 9.6), prop('lampPost', 62, 7),
     dress('paper', 10, 16), dress('leaves', 0, 8), dress('leaves', 44, 9), dress('poster', 2, 5, PI, 1.4), dress('poster', -26, 5, PI, 1.4), dress('streamer', 26, 10),
   ],
-  lamps: [lantern(20, 9.6), lantern(-20, 9.6, 4.2, false), lantern(62, 7), tube(-40, 3, 2.9), tube(8, 3, 2.9, false)],
+  lamps: [lantern(20, 9.6), lantern(-20, 9.6, 4.2, false), lantern(62, 7), tube(-40, 3, 2.9), tube(8, 3, 2.9, false), glow(34.1, 2.2)],
 }
 
 /** The ground between the food court and the back lane. Its frame is the world's from (120, 166). */
@@ -278,7 +278,7 @@ const courtYard: Plan = {
     wall(46, 97, 50, 97, 'tile', { to: 1.2 }), prop('turnstile', 51.4, 97), prop('turnstile', 54.2, 97), wall(55.6, 97, 60, 97, 'tile', { to: 1.2 }),
     dress('paper', 50, 40), dress('leaves', 30, 48), dress('leaves', 58, 50), dress('streamer', 36, 50), dress('paper', 12, 70), dress('poster', 58, 97.2, 0, 0.1),
   ],
-  lamps: [lantern(50, 30), lantern(57, 76), lantern(14, 50, 4.2, false), lantern(24, 93, 4.2, false)],
+  lamps: [glow(48.9, 34), lantern(50, 30, 4.2, false), lantern(57, 76), lantern(14, 50, 4.2, false), lantern(24, 93, 4.2, false)],
 }
 
 /** The back lane's east side: the staff's clutter against the fence. Its frame is the world's from (168, 264). */
@@ -311,7 +311,7 @@ const heart: Plan = {
     prop('lampPost', 16, 16), prop('lampPost', 66, 16), prop('lampPost', 18, 48), prop('lampPost', 70, 52), prop('lampPost', 24, 72), prop('lampPost', 60, 72),
     dress('paper', 40, 6), dress('leaves', 16, 12), dress('leaves', 60, 8), dress('streamer', 50, 10), dress('paper', 74, 26), dress('leaves', 10, 40), dress('drip', 60, 60), dress('paper', 30, 66), dress('leaves', 14, 78),
   ],
-  lamps: [lantern(16, 16, 4.2, false), lantern(66, 16), lantern(18, 48), lantern(70, 52, 4.2, false), lantern(24, 72), lantern(60, 72, 4.2, false)],
+  lamps: [glow(20.3, 37), lantern(16, 16, 4.2, false), lantern(66, 16), lantern(18, 48), lantern(70, 52, 4.2, false), lantern(24, 72), lantern(60, 72, 4.2, false)],
 }
 
 /** A zone's wall: each plan a stretch of it, in the world's own frame. */

@@ -63,7 +63,8 @@ export type DressName =
 export interface PlanLamp {
   readonly at: Vec2
   readonly y: number
-  readonly kind: 'tube' | 'bulb' | 'lantern' | 'red'
+  /** `glow`: a machine's or a sign's own front, no fitting. */
+  readonly kind: 'tube' | 'bulb' | 'lantern' | 'red' | 'glow'
   /** Metres round it that count as lit. */
   readonly reach: number
   readonly on: boolean

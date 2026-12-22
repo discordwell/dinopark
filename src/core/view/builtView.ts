@@ -34,10 +34,11 @@ export function houseLamps(level: BreachLevel): LampView[] {
 }
 /** Each kind's light as the look takes it: its power (below 0: red) and the shape of its pool. */
 const LIGHT = {
-  tube: { power: 6 },
-  bulb: { power: 5, pool: 'sodium' },
-  lantern: { power: 11, pool: 'sodium' },
-  red: { power: -2.4 },
+  tube: { power: 7.5 },
+  bulb: { power: 7, pool: 'hall' },
+  lantern: { power: 11, pool: 'street' },
+  red: { power: -3 },
+  glow: { power: 2.6 },
 } as const
 
 /** Whether something keeps the rain off a person's head: a roof or a floor over his eyes, not a glasshouse's ribs. */

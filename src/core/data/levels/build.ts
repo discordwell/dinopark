@@ -68,4 +68,6 @@ export const dress = (what: DressName, x: number, z: number, turn = 0, base = 0,
 export const tube = (x: number, z: number, y: number = H.floor - 0.35, on = true): PlanLamp => ({ at: p2(x, z), y, kind: 'tube', reach: 5, on })
 export const bulb = (x: number, z: number, y: number = H.floor - 0.4, on = true): PlanLamp => ({ at: p2(x, z), y, kind: 'bulb', reach: 4, on })
 export const lantern = (x: number, z: number, y = 4.2, on = true): PlanLamp => ({ at: p2(x, z), y, kind: 'lantern', reach: 6.5, on })
+/** The light of a machine's front. */
+export const glow = (x: number, z: number, y = 1.4): PlanLamp => ({ at: p2(x, z), y, kind: 'glow', reach: 2.5, on: true })
 export const redLamp = (x: number, z: number, y = 2.7): PlanLamp => ({ at: p2(x, z), y, kind: 'red', reach: 0, on: true })

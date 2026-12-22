@@ -1,6 +1,6 @@
 /** Round eleven, the built world: the props of a plan, each drawn to the solid the rules give it (src/core/data/levels/props.ts), its front +Z. */
 import type { PropName } from '../../../../contract/levels.ts'
-import { gold, ink, paper, type Cut, type V } from '../ink.ts'
+import { gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
 import { clump } from './boxes.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 
@@ -101,7 +101,7 @@ function wheels(m: Cut, w: number, d: number, r = 0.16): void {
   for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) m.box(ink, x, r, z, 0.09, r * 2, r * 2)
 }
 
-const DRAW: Readonly<Record<PropName, (m: Cut, seed: number) => void>> = {
+const DRAW: Readonly<Record<PropName, (m: Cut, seed: number, lit: boolean) => void>> = {
   table(m, seed) {
     m.box(ink, 0, 0.36, 0, 0.1, 0.72, 0.1)
     m.lathe(ink, [[0, 0.3, 0.3], [0.05, 0.28, 0.28]], 8)
@@ -204,11 +204,15 @@ const DRAW: Readonly<Record<PropName, (m: Cut, seed: number) => void>> = {
     m.box(gold, 0, 1.06, 0, 0.2, 0.12, 0.2)
     m.box(ink, 0, 4.22, 0, 0.3, 0.1, 0.3)
   },
-  vending(m, seed) {
+  vending(m, seed, lit) {
     m.box(seed % 2 === 0 ? rust : teal, 0, 0.98, 0, 1.28, 1.94, 0.76)
     m.box(ink, 0, 0.09, 0, 1.3, 0.18, 0.78)
-    m.box('#10201f', -0.16, 1.2, 0.385, 0.8, 1.2, 0.03)
+    const was = m.surface
+    // One still on its battery: its front is the only light on its street.
+    if (lit && m.night) m.surface = tile.lens
+    m.box(lit ? '#9fd6c6' : '#10201f', -0.16, 1.2, 0.385, 0.8, 1.2, 0.03)
     for (let k = 0; k < 4; k++) for (let i = 0; i < 4; i++) if ((k * 3 + i * 5 + seed) % 4 !== 0) m.box([gold, rust, '#58853c', cream][(k + i) % 4]!, -0.46 + i * 0.2, 0.74 + k * 0.28, 0.405, 0.12, 0.18, 0.03)
+    m.surface = was
     for (const s of [0.2, 0.56]) m.quad('#5d8f8c', [-0.16 - s, 0.64, 0.42], [-0.08 - s + 0.02, 0.64, 0.42], [0.3 - s + 0.1, 1.76, 0.42], [0.2 - s + 0.1, 1.76, 0.42])
     m.box(paper, 0.44, 1.24, 0.39, 0.22, 0.5, 0.03)
     m.box(ink, -0.14, 0.38, 0.39, 0.7, 0.2, 0.03)
@@ -242,4 +246,5 @@ const DRAW: Readonly<Record<PropName, (m: Cut, seed: number) => void>> = {
   },
 }
 
-export const drawProp = (m: Cut, what: PropName, seed: number): void => DRAW[what](m, seed)
+/** `lit`: a machine whose front still glows (a `glow` lamp of the plan beside it). */
+export const drawProp = (m: Cut, what: PropName, seed: number, lit = false): void => DRAW[what](m, seed, lit)
