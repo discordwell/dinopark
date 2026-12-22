@@ -3,6 +3,7 @@
  * through the checkpoint's booth, the wrecked helicopters and the town's gate. Their colliders, laid by `withWay` with
  * the rest of the night's things, from WAY_BODIES (the accepted art's footprints).
  */
+import { openBetween } from '../ground/sight.ts'
 import type { PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { WayLevel, WaySign } from '../../contract/way.ts'
@@ -79,6 +80,7 @@ export function inView(level: BreachLevel, way: WayLevel, player: Pick<PlayerSta
     const d = distance(player.at, p)
     if (d < 1e-6) return true
     if (d > seen.metres || !inFrame(player.at, player.yaw, p)) return false
+    if (level.heights !== undefined) return openBetween(level, player.at, p, 1.6, t.prefix)
     return raycast(set, player.at, sub(p, player.at), d, (c) => c.blocksSight && !c.id.startsWith(t.prefix)) === null
   }))
 }
@@ -114,6 +116,7 @@ export function clearToWords(level: BreachLevel, from: Vec2, to: Vec2, own: stri
   if (d < 1e-6) return true
   const set = levelColliders(level)
   if (underACrown(set, from, to, d, foot) || underOverhead(level, from, to, foot, foot + PLACE_SIGNS.board.capMetres)) return false
+  if (level.heights !== undefined) return openBetween(level, from, to, foot, own)
   const passed = new Set<string>()
   for (;;) {
     const hit = raycast(set, from, sub(to, from), d, (c) => c.blocksSight && !c.id.startsWith(own) && !passed.has(c.id))

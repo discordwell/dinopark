@@ -31,6 +31,9 @@ import { tickOf } from '../ids.ts'
 import { doorSnapshot } from './start.ts'
 import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
+import { youSee } from '../ground/sight.ts'
+import { netOf, PERSON, walksStraight } from '../ground/ways.ts'
+import { floorAt, spotOf, worldOf } from '../ground/world.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
 import { prowlersMind, startMinds } from './animals/prowl.ts'
 import { atTheRoomAgain } from './rooms.ts'
@@ -239,13 +242,16 @@ const rightOf = (dir: Vec2): Vec2 => ({ x: -dir.z, z: dir.x })
 
 /** Metres open from where you stand, to SAVE.clearCapMetres, each way as you look (05 rule 3: the staging chooses by the ground). */
 function groundOf(level: BreachLevel, b: BreachState): { readonly left: number; readonly right: number; readonly ahead: number; readonly behind: number } {
-  const nav = levelNav(level)
   const you = b.player.at
+  const from = spotOf(level, b.player)
+  const free = level.heights === undefined
+    ? (to: Vec2): boolean => clearLine(levelNav(level), you, to)
+    : (to: Vec2): boolean => walksStraight(netOf(level), PERSON, from, { x: to.x, z: to.z, y: floorAt(worldOf(level), to, from.y) })
   const ahead = forward(b.player.yaw)
   const right = rightOf(ahead)
   const open = (dir: Vec2): number => {
     let m = 0
-    while (m < SAVE.clearCapMetres && clearLine(nav, you, add(you, scale(dir, m + SAVE.clearStepMetres)))) m += SAVE.clearStepMetres
+    while (m < SAVE.clearCapMetres && free(add(you, scale(dir, m + SAVE.clearStepMetres)))) m += SAVE.clearStepMetres
     return m
   }
   return { left: open(scale(right, -1)), right: open(right), ahead: open(ahead), behind: open(scale(ahead, -1)) }
@@ -322,7 +328,7 @@ export function seeTheFallen(b: BreachState, level: BreachLevel): BreachState {
   const inFrame = (at: Vec2): boolean => {
     const to = sub(at, p.at)
     if (exact.hypot2(to.x, to.z) <= 1e-9) return true
-    return Math.abs(exact.atan2(dot(to, rightOf(look)), dot(to, look))) <= half + 1e-9 && lineOfSight(levelColliders(level), p.at, at)
+    return Math.abs(exact.atan2(dot(to, rightOf(look)), dot(to, look))) <= half + 1e-9 && (level.heights === undefined ? lineOfSight(levelColliders(level), p.at, at) : youSee(level, p, { at }, 0.4))
   }
   let changed = false
   const hits = b.hits.map((h) => {

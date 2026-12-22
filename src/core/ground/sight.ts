@@ -19,7 +19,7 @@ import type { Bounds, Spot, Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { onCrossing, sampleAt, type Ground } from '../land/ground.ts'
 import { levelColliders } from '../../level/geometry.ts'
-import { feetOf, worldOf, type World } from './world.ts'
+import { feetOf, groundAt, worldOf, type World } from './world.ts'
 
 // ---------------------------------------------------------------- eyes
 
@@ -86,16 +86,16 @@ function across(c: Collider, a: Spot, d: Vec2, rise: number): boolean {
   return !(Math.max(y0, y1) <= c.band.from || Math.min(y0, y1) >= c.band.to)
 }
 
-/** Whether nothing breaks the line between two points of a world. */
-export function clearIn(w: World, a: Spot, b: Spot): boolean {
+/** Whether nothing breaks the line between two points of a world. `own`: what is looked at, by the start of its colliders' ids, which hides nothing of itself. */
+export function clearIn(w: World, a: Spot, b: Spot, own?: string): boolean {
   const d = { x: b.x - a.x, z: b.z - a.z }
   const flat = exact.hypot2(d.x, d.z)
-  if (collidersIn(w.set, areaOf(a, b), (c) => c.blocksSight && (c.soft === undefined || flat > c.soft)).some((c) => across(c, a, d, b.y - a.y))) return false
+  if (collidersIn(w.set, areaOf(a, b), (c) => c.blocksSight && (c.soft === undefined || flat > c.soft) && (own === undefined || !c.id.startsWith(own))).some((c) => across(c, a, d, b.y - a.y))) return false
   return overGround(w.land, a, b, flat) === 1
 }
 
 /** Whether nothing stands between two points. */
-export const clear = (level: BreachLevel, a: Spot, b: Spot): boolean => clearIn(worldOf(level), a, b)
+export const clear = (level: BreachLevel, a: Spot, b: Spot, own?: string): boolean => clearIn(worldOf(level), a, b, own)
 
 /** The share of a person at `at` (`y` the top of him), twice `halfWidth` wide, that an eye has in view: 0, a third, two thirds or 1. */
 export function seenShare(level: BreachLevel, eye: Spot, at: Spot, halfWidth: number): number {
@@ -117,6 +117,12 @@ export const animalSeesYou = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' |
 /** Whether you see a place, `over` metres over what stands there (an animal's middle, a board), with nothing between. */
 export const youSee = (level: BreachLevel, player: PlayerState, body: Pick<Actor, 'at' | 'feet'>, over = 1): boolean =>
   level.heights === undefined ? lineOfSight(levelColliders(level), player.at, body.at) : clear(level, yourEye(level, player), { x: body.at.x, z: body.at.z, y: feetOf(level, body) + over })
+
+/** Whether nothing stands between two places on the ground: from a standing person's eye at one to `over` metres up at the other. */
+export function openBetween(level: BreachLevel, from: Vec2, to: Vec2, over = 1, own?: string): boolean {
+  if (level.heights === undefined) return lineOfSight(levelColliders(level), from, to)
+  return clear(level, { x: from.x, z: from.z, y: groundAt(level, from) + PLAYER.eyeHeight }, { x: to.x, z: to.z, y: groundAt(level, to) + over }, own)
+}
 
 /** A round goes through what one walks through (leaves, a bed of flowers) and stops at anything solid that blocks sight. */
 const stopsARound = (c: Collider): boolean => c.blocksSight && c.blocksMove
