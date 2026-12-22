@@ -53,10 +53,66 @@ either side of its nose, knows you within 3 m, and hears you walking upright wit
 `node tools/night-cover.ts --world none|levels` (the measures of home/world-enclosure's tool, asked on every floor): from every
 standing place 3 m apart, a hunter 30 m off in 16 directions.
 
-NUMBERS
+| | Today's zone | The built world |
+|---|---|---|
+| Hunter 30 m off hidden in half the directions or more, on your feet | 1% of places | 85% on the ground, 91% on decks and upper floors |
+| The same, crouched | 1% | 92% and 96% |
+| Longest stretch with no cover within 3 m, straight on to pen 18 | 272 m | 11 m (the post's own yard, before the first door) |
+| ... by the staff's side to pen 2 | | 11 m (the same) |
+| ... over, by the terrace and the overwalk | | 19 m (the bridge to the deck, a floor up) |
+| ... from the lever to the town's gate | 89 m | 7 m |
+
+10 section 6 asks four places of five and 12 m. The open pen itself (72 m of paddock) is left out of the first two rows: 1% in
+both, as it is a paddock; its hatch stands 9 m inside the fence, in the dark under the deck.
+
+`node tools/built-walk.ts` walks it in the rules alone, begun at eight moments ten seconds apart, and never fires. `straight`
+walks on whatever is near. `watcher` gets out of a near hunter's sight, waits and goes on; it is a poor watcher (it hides beside
+the way the pair walks) and no person.
+
+WALKS
+
+## Played on the real screen
+
+PLAYED
 
 ## What it would take for every zone of every park
 
+1. **The day's pieces.** The builder has walks, pens, decks, keeper lanes, stations and kiosks. It would gain the houses above
+   (glasshouse, food court, carousel, museum, shop, washrooms, raised walks): `built.house` already draws each by day and by
+   night from the one plan, so a card and a rule for where it may stand is what is missing.
+2. **A placer.** From what the player placed to houses on the ground, by rule: a deck becomes the viewing deck over its pen's
+   fence; a keeper lane the corridor along it; a bridge the river house; a walk square kiosks and beds; the building where a zone's
+   pens meet the great house; a long walk beside a pen the feeding walk. The four street plans here (`riverWalk`, `courtYard`,
+   `backLane`, `heart`) are placed by hand for compact and are what the placer must learn: they would be cut into one-cell pieces
+   (24 m, straight, corner, crossing, dead end), each checked by the tool to break sight every 10 to 15 m.
+3. **Rounds by rule.** `walked` (src/core/breach/levels.ts) already joins any stops by the way an animal walks. The stops would come
+   from the zone: a water's edge, a pen's front, a stair's head, a door. A lap of 90 to 130 s; longer is not learned in one watch.
+4. **A check that nothing is shut off**, run when a night is laid: from the zone's way in to each pen's gate, to the way out, on the
+   person's grid. It is the test here (`levels.test.ts`), asked of a level.
+5. **The zone's wall and its two gates** with every zone's control room.
+
 COST
 
-Status: being played; the numbers below are filled in from the last run of the tools.
+## What is not done
+
+- One zone, one park. No zone has its state (lamps out, pens emptied) change while you are below.
+- What saw you go down does not wait at that hatch. A pair that lost you walks back to its round without searching the houses
+  (home/prowl's work).
+- The keeper's gates, hatches, tunnel and room are the prototype's grey stand-ins (home/room-art's work), and now stand inside houses.
+- Rain is not drawn under a roof, but is heard the same there. Walls do not muffle what is behind them.
+- A lamp's light goes through a wall in the picture (the look's lamps cast no shadow); in the rules it does not.
+- The big animal never comes into the zone.
+- A man who steps in for you is drawn on your floor; his scene was not staged for a stair.
+
+## Where it meets the other branches
+
+- `src/core/breach/animals/step.ts` (home/prowl): sight in `sightClocks` and `sees`, the round in `onItsRound`, the walk in `walkTo`, a leap
+  in `leapTo` and `openTo`. Each is one call behind `level.levels`. If the prowlers' rounds win, `rounds.ts` keeps only its eyes.
+- `src/core/breach/player.ts`, `sight.ts`, `shot.ts`, `src/core/view/firstPersonView.ts`, `src/game/app/testDoor.ts` (home/world-land and
+  home/world-enclosure): all three give a person a height or a crouch. `Collider.band` and `clearSight` would carry a hedge or a
+  wall as they stand; ground with real height would become more surfaces under `floorUnder`.
+- `src/core/breach/room.ts` (home/rooms): `withRoom` takes a function that moves the gates and hatches; they are refused from a deck above.
+
+## Undo
+
+Drop `&world=levels` from `src/game/app/testDoor.ts` and `src/core/breach/levels.ts`; every other change is read only under `BreachLevel.levels`.
