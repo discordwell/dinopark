@@ -1,0 +1,40 @@
+# notes enclosure-3 (step-mode hand.ts through the boat)
+- 002-005 (0:00) opens on a T-rex-like striped thing biting a small ostrich dino by a lamp. No sound at all for the first 4 s. Shows teeth at camera. Then a hand, then cut to inside a hut: map on wall, hand takes pistol, takes map. I just watched. Great picture, odd silence.
+- 014 (0:07) I have a pistol, map prompt M. Radio voices, words not shown.
+- 017 (0:11) map: "You built this park... remember how to find your way?" Town gate at far left. Three pencil rings drawn near it. I am upper middle, facing down-right. Guess: go to the ringed places / gate.
+- 030-038 (0:18) STAFF hatch with red wheel beside the hut; window shows a lit yellow-striped corridor inside. E did nothing, no key picture, no sound. Wanted in badly. Guess it opens later.
+- 043-046 (0:26) behind the staff hatch a nook: rail over dark water, rock wall. Dead end.
+- 056-063 (0:36) long rock wall W/N of hut. Three-toed wet footprints on the paving. Very dark; I steer by the wall.
+- 065 (0:44) first far animal sound: tearing and chewing, ahead, far. Open lawn.
+- 072-080 (0:50) west and north are all rock wall. Map does not show a wall there. So only way on seems a bridge over the canal by the lamp. Chewing was off by a tree to the N; kept away.
+- 081-100 (0:57-1:15) crouched past bottle-game cart, lamp, bin with fish/arrow sign; onto a wide wooden bridge with stacks of crates on it.
+- 106-109 (1:24) got stuck between pallet stack and rail: gap looks open, is not; bumping made SPLASH sounds though I am on planks. Had to back out.
+- 116 (1:37) the chewing far behind me STOPPED. It is finished eating. Do not like that. Hurry off the bridge.
+- 121-131 (1:42) over the bridge: low stone walls (waist high) round planters, a stall with striped roof, lights far off, rib arches. Good place to hide in theory.
+- 133-152 (1:50-2:17) chose the narrow strip between wall and canal rail to stay out of sight. Looks open for metres ahead; an invisible thing stops me at the wall corner, over and over, splash splash splash. 25 seconds lost. Annoyed, and scared the splashes would call it.
+- 157-164 (2:22-2:32) went round the wall. Stall, bench with a red cap and a spilled drink cup, claw prints. A big viewing window into a rock-walled pen, sign: "Diplodocus RESERVE". A call and heavy steps inside, ahead. Lovely sight, first time I want to go look at something.
+- 165-176 (2:35-2:44) looked through the glass standing: dark pool of green grass, palms, a white barred gate on the far side. Heard big steps, could not see the diplodocus. One pane cracked but nothing I can do with it. No key picture.
+- 185-188 (2:52-2:57) west along paving: rib arches, hedge, one lamp, a white barred gate, and a big dried blood smear before it. Best picture so far. Crouching up to it.
+- 190-198 (3:00-3:07) blood is dragged under the bars. STAFF sign to the right on the same fence. Pressed E at bars, nothing; then just walked between them: I fit, a big animal would not. Felt clever. Inside: service road, stacked boxes, jeep, lamp over a door. But the blood went IN here.
+- 199-216 (3:08-3:24) staff yard: STAFF door from inside, sacks, pallets, dark silo, notices I cannot read, plank fence with a missing board to peep through. Fence corner is a gate that rattles LOUD when I brush it. Animal call from left far.
+- 220-229 (3:29-3:40) lit FEED shed, open both ends, crates. Nothing to take. Read the map there. Felt safe for the first time. Will go west toward town gate.
+- 235-257 (3:43-4:16) service road west between plank fence and rock wall, chicane of crates, sacks, spilled cabbages/leaves (big flat green diamonds, look unfinished). Brushing the plank fence makes a loud gate rattle each step.
+- 258-260 (4:17) second, wider barred gate on my left: looks into the diplodocus pen, it is the white gate I saw through the window. A lamp. Nothing alive seen in 4 minutes except the opening and far sounds.
+- 267-271 (4:28-4:34) two heavy walkers on my left behind the fence, step by step LOUDER (0.18 to 0.36), keeping pace. Do not know if they are fenced in or coming for me. Crouch at the box stack and look. First real fear.
+- 272-286 (4:34-4:49) hid still by box stack about 14 s. Steps peaked about 0.49, never "near", then faded; they walk to and fro behind the planks. Probably the penned diplodocus. Never saw them. I noticed my gun is held higher while they are about. West: jeep, puddle, way out.
+- 291-306 (4:55-5:12) out between two hedges to a new public path. Another glass-fronted pen; its glass has a burst hole with white shards. Another bottle cart, lamp, and a STAFF gate that stands OPEN. This is near the ringed places on my map. Going in.
+- 311-320 (5:18-5:31) through the open STAFF gate into a second service road. Empty, dark, quiet. The words "Town gate" on the map lie on top of the places I need to read. Ringed pen should be the one with the burst glass, on my left. Follow its rock wall.
+- 322-339 (5:33-5:55) long dark service yard, jeep, logs, bamboo, sheds. A lot of walking in near black with nothing happening.
+- 338-343 (5:54-6:01) a low hatch in the fence marked FEED, under a lamp, blood dragged THROUGH it into the pen. Same blood as the first bars: I start to read blood as "someone went this way / you fit here". Dread. I crouch and will crawl in.
+- 344-352 (6:02-6:10) through rubber strips of the feed hatch into the pen, all wet grass, a big tree, boulder, lights of the town far off. And THERE: a two-legged shape, small and far in the fog, running, no sound. First animal I have really seen since the start. Stay low with the hatch behind me and watch.
+- 355-369 (6:11-6:21) the shape is long-necked, head up, head down: an ostrich dino grazing, not hunting. It floats a little above the ground line. Relief. Map: I am inside the middle ring. No keeper door in sight. Over the bushes I see a big pale gate with a blue arch, far: the town gate I think. Crossing the pen toward it, bushes for cover.
+- 370-384 (6:21-6:43) crossed the pen along the bushes. Herd of ostrich dinos head up / head down by the fallen log. A mast on the skyline and a white/orange/teal tower: a building, not the town gate. Two heavy walkers again, ahead behind the rock, getting louder. Want indoors.
+- 385-395 (6:43-6:50) backed behind the rock by the pen's barred gate and kept still. Through the gap between post and rock, two big feathered heads with red tops and shining eyes walked past outside, left to right, a few metres of bars between us. I chose to hide and saw them because I hid. BEST MOMENT. Crosshair had spread wide and gun was up: my hands shake.
+- 396-405 (6:50-6:58) one stopped in the gap, called, stood with its eye toward me for about 3 s, then walked on. Steps now NEAR, on the far side of my rock. I did not move. Did not know if it had seen me.
+- 406-411 (6:58-7:06) both passed on the other side of the rock, right by me, and went off right. I had not been noticed, or not that I could tell.
+- 412-415 (7:07-7:11) crept to the big barred gate, held E without seeing a key picture, and in one jump I was OUTSIDE on the road. Did not see a gate open. Unsettling and a bit of a cheat.
+- 417 (7:12) the tails of the two going away behind boxes to my right. Block building with a mast in front of me. That must be the keepers'. Circling it left, crouched.
+- 420-427 (7:15-7:26) round the block; blood pool, hanging hooks?; the two turned back toward me, steps growing, then a double HISS very loud. I think it saw my light at the corner or heard me; not sure.
+- 428-433 (7:26-7:28) turned about, lost my bearings, looked back: a pale horned face with lit eyes right round the edge of the block, staring. Worst fright. Running the other way.
+- 434-442 (7:28-7:32) ran back, saw the gate, sprinted, held E, again one jump and I am inside. No gate movement or sound.
+- 444-450 (7:33-7:41) yelps answering far off. A shining eye behind the bars, then both of them, staring in at me. They stay outside. I back off low. Stopped here at 450 steps, 7:41, alive, unhurt, 7 rounds unfired, no keeper room entered.

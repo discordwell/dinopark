@@ -5,7 +5,8 @@ through each day. The days should happen kinda like roller coaster tycoon until 
 escape (RTS mode) or the big one".
 
 `&seed=N` picks the site. `&park=compact` (or `sprawling`, `exposed`) opens a test park on the same clock, to its cut and
-the night. `&desk=1` sends each small escape to the response screen's prototype.
+the night. Its small escapes are played on the control screen since `home/one-day`:
+[round-13/one-day.md](../round-13/one-day.md) says when they come and what they leave, and overtakes sections 4 and 7 here.
 
 ## 1. What a player meets
 
@@ -57,16 +58,10 @@ speeds are not in it.
   came to look today and yesterday. A pen says one thing, the worst.
 - **Thoughts** over a few heads, in the gate signs' own pictures: the bowl, the crossed eye, a boot for too far.
 
-## 4. Small escapes: the one place they go out and come back
+## 4. Small escapes
 
-`src/game/running/escape.ts`. A screen that takes escapes is a `TakesEscape`: it is given the park, the pen, the hour and
-the guests inside, holds the zoo still while it says so, and calls `done` once with a `Result` (pen, bill, stun or lethal,
-the team's building, guests hurt). The log keeps the result alone. `endEscape` in `rounds.ts` is the only place a result
-touches the park.
-
-`home/control-screen`'s `EscapeResult` has a `Result`'s fields by the same names, read from its branch and not run
-together. Its `afterEscape` belongs in `endEscape`. The prototype of `&desk=1` was played through this place once, out and
-back.
+They go to the control screen and come back in `src/core/running/escapes.ts` (`breakOut`, `endEscape`), the only place one
+touches the park. The log keeps the escape and its result, never the orders.
 
 ## 5. Measured
 

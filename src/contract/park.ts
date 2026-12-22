@@ -102,6 +102,26 @@ export interface IpoRecord {
 
 // ---------------------------------------------------------------- the park
 
+/**
+ * home/areas (R253): a thing made by hand that stands on whole cells of a site: where, which way its front faces, how it
+ * stands ('solid': a block; 'rooms': a building with rooms; 'open': a floor; 'rail': a floor with a rail round it), its
+ * floors, its height and what is inside. The night as it is reads only where it stands and whether it is walked into.
+ */
+export interface ParkStand {
+  readonly key: string
+  readonly what: string
+  readonly cells: readonly number[]
+  readonly x: number
+  readonly y: number
+  readonly w: number
+  readonly d: number
+  readonly turn: 'north' | 'east' | 'south' | 'west'
+  readonly walls: 'solid' | 'rooms' | 'open' | 'rail'
+  readonly storeys: number
+  readonly highM: number
+  readonly inside: string
+}
+
 export interface ParkState {
   readonly version: 1
   readonly rulesVersion: string
@@ -157,6 +177,13 @@ export interface ParkState {
    * the band to read; absent on a park that has none to give (the old core's parks).
    */
   readonly grounds?: readonly ParkGround[]
+  /**
+   * home/areas (2026-12-22, R253): what stands on an island area's site at the cut besides its pens and the zoo's own
+   * buildings: the pieces of its heart and its resorts (src/core/areas/night.ts). Absent on every other park.
+   */
+  readonly stands?: readonly ParkStand[]
+  /** home/heart-cliffs (R275): pteranodons are kept somewhere on the island at the cut, whichever area the night is on. Absent on every other park. */
+  readonly aviary?: true
   /**
    * R150 (core round eleven): the exhibit animal the player gave most attention by day (named, painted, moved,
    * looked at, a tower built on it; core's `leaderOf`), for the night to make its big one; null when the player did
