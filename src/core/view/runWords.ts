@@ -80,7 +80,7 @@ export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
 /** The strip while no party asks. */
 export const RUN_STRIP = {
   today: 'today',
-  between: { title: 'The post comes in the morning', says: 'The park is yours till then.' },
+  between: 'More post in the morning.',
 } as const
 
 /** A stamp's few words under it, on the note that comes with it. */

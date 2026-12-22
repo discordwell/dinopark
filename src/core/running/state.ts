@@ -95,8 +95,8 @@ export interface DayTally {
   /** Guests through the gate, and those of them the party counts (none while the Act shuts the park). */
   guests: number
   counted: number
-  /** Guests in by each hour of the open day, from the first. */
-  readonly byHour: number[]
+  /** Guests in by each half hour of the open day, from the first. */
+  readonly byHalf: number[]
   /** Taken at the gate and the stalls; paid to keepers and stations; paid for animals that got out. */
   takenM: number
   keptM: number
@@ -198,7 +198,7 @@ export interface Run {
 export const cashOf = (run: Run): number => run.park.cashM + run.flowM
 
 export const emptyDay = (day: number): DayTally => ({
-  day, guests: 0, counted: 0, byHour: [], takenM: 0, keptM: 0, escapesM: 0, pens: new Map(), thoughts: {},
+  day, guests: 0, counted: 0, byHalf: [], takenM: 0, keptM: 0, escapesM: 0, pens: new Map(), thoughts: {},
 })
 
 export function penDay(tally: DayTally, pen: number): PenDay {

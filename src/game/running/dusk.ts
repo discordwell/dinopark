@@ -65,9 +65,9 @@ export function createDusk(scene: Scene): Dusk {
   const g = glow.getContext('2d')
   if (g) {
     const fade = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-    fade.addColorStop(0, 'rgba(255,214,140,1)')
-    fade.addColorStop(0.35, 'rgba(255,190,105,.5)')
-    fade.addColorStop(1, 'rgba(255,170,80,0)')
+    fade.addColorStop(0, 'rgba(255,176,84,1)')
+    fade.addColorStop(0.35, 'rgba(255,150,60,.42)')
+    fade.addColorStop(1, 'rgba(255,130,40,0)')
     g.fillStyle = fade
     g.fillRect(0, 0, 64, 64)
   }
@@ -98,7 +98,7 @@ export function createDusk(scene: Scene): Dusk {
       quad.visible = wash.r < 0.995 || wash.g < 0.995 || wash.b < 0.995
       const lit = lampsAt(hour)
       if (lit > 0) lay(lights)
-      material.opacity = lit * 0.62
+      material.opacity = lit * 0.5
       if (pools) pools.visible = lit > 0
     },
     dispose() {

@@ -24,9 +24,9 @@ export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?
 
 /** Guests in today by the time it is, had the day before gone the same way: that day's count at this hour. */
 export function byNow(day: DayTally, tick: number): number {
-  const t = ofDay(tick) / RUN_CLOCK.hourTicks
+  const t = (ofDay(tick) * 2) / RUN_CLOCK.hourTicks
   let n = 0
-  day.byHour.forEach((guests, hour) => { n += (guests ?? 0) * Math.min(1, Math.max(0, t - hour)) })
+  day.byHalf.forEach((guests, half) => { n += (guests ?? 0) * Math.min(1, Math.max(0, t - half)) })
   return n
 }
 
@@ -97,7 +97,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | GaveUp
 
 export interface Why {
-  /** Guests so far today less yesterday's by this hour; null on the first day. */
+  /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
   readonly ahead: number | null
   /** The one pen that did most of it, and how. */
   readonly pen: number | null
@@ -112,17 +112,18 @@ export function whyToday(run: Run): Why {
   const t = ofDay(run.tick) + 1
   let top: { pen: number; kind: WhyKind; by: number } | null = null
   const put = (pen: number, kind: WhyKind, by: number): void => { if (Math.abs(by) >= 5 && (!top || Math.abs(by) > Math.abs(top.by))) top = { pen, kind, by } }
-  const ahead = was ? Math.round(today.guests - byNow(was, run.tick)) : null
+  const by = was && ofDay(run.tick) > GATE_FROM + 2 * RUN_CLOCK.hourTicks ? Math.round(today.guests - byNow(was, run.tick)) : 0
+  const ahead = Math.abs(by) >= 5 ? by : null
   if (was) {
     for (const [pen, now] of today.pens) {
       const before = was.pens.get(pen)
       const mean = now.promised / t
       if (!before || before.promised === 0) { put(pen, 'new', mean); continue }
-      const by = mean - before.promised / DAY_TICKS
-      const kind: WhyKind | null = by > 0
+      const more = mean - before.promised / DAY_TICKS
+      const kind: WhyKind | null = more > 0
         ? (now.tower ?? 0) > (before.tower ?? 0) ? 'tower' : now.stars === 3 && before.stars < 3 ? 'clear' : now.stars > before.stars ? 'fed' : before.promised < DAY_TICKS * mean * 0.9 ? 'new' : null
         : now.lack === 'bowl' && before.lack !== 'bowl' ? 'hungry' : now.lack === 'eye' && before.lack !== 'eye' ? 'works' : null
-      if (kind) put(pen, kind, by)
+      if (kind) put(pen, kind, more)
     }
     for (const [pen, before] of was.pens) if (!today.pens.has(pen) && before.promised > 0) put(pen, 'gone', -before.promised / DAY_TICKS)
   }

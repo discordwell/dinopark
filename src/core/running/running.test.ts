@@ -52,8 +52,9 @@ describe('the clock', () => {
     const run = zoo()
     put(run, 'triceratops')
     toDay(run, 1, tickAt(17.5))
-    const { byHour } = run.today
-    const early = (byHour[0] ?? 0) + (byHour[1] ?? 0), late = (byHour[4] ?? 0) + (byHour[5] ?? 0)
+    const { byHalf } = run.today
+    const of = (from: number): number => [0, 1, 2, 3].reduce((n, i) => n + (byHalf[from + i] ?? 0), 0)
+    const early = of(0), late = of(8)
     expect(late).toBeGreaterThan(early * 2)
     expect(run.parties.length).toBeGreaterThan(0)
     toDay(run, 2, 1)

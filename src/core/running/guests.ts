@@ -81,9 +81,9 @@ function comeIn(run: Run, size: number): void {
     wants: RUN_GUESTS.wants[rng.int(RUN_GUESTS.wants.length)]!, legs: least + rng.int(most - least + 1), spentM: 0, thought: null, thoughtAt: 0,
   }
   run.parties.push(p)
-  const hour = Math.floor(ofDay(run.tick) / RUN_CLOCK.hourTicks)
+  const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
   run.today.guests += size
-  run.today.byHour[hour] = (run.today.byHour[hour] ?? 0) + size
+  run.today.byHalf[half] = (run.today.byHalf[half] ?? 0) + size
   if (reading(run.park).breaches.length === 0) run.today.counted += size
   p.spentM += size * RUN_MONEY.gateM
   pay(run, size * RUN_MONEY.gateM, gate)

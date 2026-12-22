@@ -35,7 +35,7 @@ const CSS = `
 .run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
 .run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:17px;top:10px}
 @keyframes run-stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
-.run-cal{display:block;width:586px;height:70px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
+.run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
 .run-why{display:flex;justify-content:center;margin-top:3px}
 .run-why button{pointer-events:auto;font:700 13px Arial,sans-serif;color:#123849;background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:1px 11px;cursor:pointer;box-shadow:1px 2px 0 #03263355}
 .run-why .up{color:#0b6b3a}.run-why .down{color:#c0341f}
@@ -133,7 +133,7 @@ export interface Hud {
   dispose(): void
 }
 
-const CAL_W = 586, CAL_H = 70
+const CAL_W = 586, CAL_H = 76
 function calendarSvg(v: HudView): string {
   const days = v.calendar
   const w = CAL_W / days.length
@@ -157,8 +157,8 @@ function calendarSvg(v: HudView): string {
       const y = base - h(v.byNow)
       parts.push(`<path d="M${(mid - bw / 2 - 5).toFixed(1)} ${y.toFixed(1)}H${(mid + bw / 2 + 5).toFixed(1)}" stroke="#123849" stroke-width="2"/><path d="M${(mid - bw / 2 - 11).toFixed(1)} ${(y - 4).toFixed(1)}l6 4l-6 4z" fill="#123849"/>`)
     }
-    if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800">${d.guests}</text>`)
-    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 7}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today ? 'Today' : `Day ${d.day}`}</text>`)
+    if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" stroke="${today ? '#ffe2ad' : '#fff5d5'}" stroke-width="3.5" paint-order="stroke">${d.guests}</text>`)
+    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today ? 'Today' : `Day ${d.day}`}</text>`)
     const mark = d.stamp?.party ?? d.due
     if (mark) parts.push(seal(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
@@ -259,7 +259,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     panels: [ask, cash, post],
     frame(v, seconds) {
       const party = v.closing ? 'ministry' : v.ask?.party ?? null
-      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureSays } : party ? LETTER[party] : { from: RUN_STRIP.between.title, says: RUN_STRIP.between.says }
+      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureSays } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
       const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const paper = v.stampedNow?.party ?? party ?? 'founders'

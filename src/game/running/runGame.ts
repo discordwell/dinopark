@@ -20,7 +20,8 @@ import { gateOf } from '../../core/running/sights.ts'
 import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, whyToday, type Says } from '../../core/view/runView.ts'
 import { RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
-import { nearMissNeeds } from '../../core/view/fbWords.ts'
+import { reading } from '../../core/frontback/hand.ts'
+import { FIRST_STAR, MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -105,11 +106,21 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return true
   }
   const doAct = (action: Action): boolean => {
+    const before = run.park
     if (!take({ tick: run.tick, kind: 'act', action })) {
       sound?.play('ui.refuse')
       return false
     }
     acted = true
+    // What the click earned, said once as the builder says it (fbFlow.ts flowAct): a star more on a standing pen, or the first pen's.
+    const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
+    const now = reading(run.park).pens
+    const earned = now.find((r) => was.has(r.pen.id) && r.stars > was.get(r.pen.id)!)
+    const first = before.pens.length === 0 ? now.find((r) => r.stars > 0) : undefined
+    const said = earned && earned.stars > 0
+      ? action.type === 'mend' && action.id === earned.pen.id ? MENDED_NOW(earned.pen.name, earned.stars) : STAR_EARNED[earned.stars as 1 | 2 | 3](earned.pen.name)
+      : first ? FIRST_STAR(first.pen.name, run.park.round) : null
+    if (said) screen.react(said, FB_VIEW.reactSeconds)
     return true
   }
   const look = (id: number | null): void => {
