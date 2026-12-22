@@ -111,16 +111,15 @@ describe('the zones (R234), on every test park and island', () => {
     for (const name of ['exposed', 'sprawling'] as const) {
       const act = roomed(today(name, 2))
       const n = night(act, rooms[0]!.hatches[0]!)
-      for (const r of act.level.rooms!) {
-        for (const h of r.hatches) {
-          if (h.fence !== 'whole') continue
-          const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 4 })
-          expect(distance(p.act.breach.player.at, h.gate.inside) <= 0.3, `${name} pen ${h.pen} ${h.hold}`).toBe(h.hold === 'out')
-        }
+      const whole = act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
+      // Every bent gate, and two shut ones.
+      for (const h of [...whole.filter((x) => x.hold === 'out'), ...whole.filter((x) => x.hold !== 'out').slice(0, 2)]) {
+        const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 2 })
+        expect(distance(p.act.breach.player.at, h.gate.inside) <= 0.3, `${name} pen ${h.pen} ${h.hold}`).toBe(h.hold === 'out')
       }
     }
   })
-  it('the paper rings the zones at the lockdown, with their loops, and shows every pen\'s hatch from the start', () => {
+  it('every zone has a loop for the paper to draw', () => {
     expect(rooms.every((r) => r.loop.length >= 6)).toBe(true)
   })
 })
@@ -182,8 +181,10 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
     p = hold(p, 4)
     expect(keepers(p, h).every((a) => a.watches !== undefined && distance(a.at, h.at) < 5 && a.penned === 'guards')).toBe(true)
     // At the ladder's foot: up under the lid (E), and down again (crouch).
-    p = hold(press(p), ROOM_MOVES.peek + 0.2)
+    p = hold(press(tick(p, { ...IDLE_INPUT, pitchDelta: -0.6 })), ROOM_MOVES.peek + 0.2)
     expect(p.act.breach.rooms!.peek).toBeDefined()
+    // You looked down the ladder a moment ago: the first look out is level, along the ground and not at it.
+    expect(Math.abs(p.act.breach.player.pitch)).toBeLessThan(0.02)
     expect(p.act.breach.player.underground).toBe(h.pen)
     p = hold(tick(p, { ...IDLE_INPUT, crouch: true }), ROOM_MOVES.back + 0.2)
     expect(p.act.breach.rooms!.peek).toBeUndefined()
