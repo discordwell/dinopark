@@ -109,7 +109,7 @@ if (args.includes('--states')) {
   const out = flag('--out') ?? join(root, '.audit', 'room-frames')
   await mkdir(out, { recursive: true })
   // `--art mine`: the builder's own set in the places of the design model's.
-  const pairs = flag('--art') === 'mine' ? ['hatch', 'tunnel', 'lamp', 'shaft', 'clear'].map((p) => `zone.${p}=keeper.${p}`).join(',') : (flag('--art') ?? '')
+  const pairs = flag('--art') === 'mine' ? [...['hatch', 'tunnel', 'lamp', 'shaft', 'clear', 'wall'].map((p) => `zone.${p}=keeper.${p}`), 'zone.floor=keeper.hall'].join(',') : (flag('--art') ?? '')
   const swap = Object.fromEntries(pairs.split(',').filter(Boolean).map((p) => p.split('=') as [string, string]))
   const [width, height] = (flag('--size') ?? '1280x800').split('x').map(Number) as [number, number]
   await driveBuild(3600, async (page, url) => {
