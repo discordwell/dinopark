@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
@@ -67,7 +67,7 @@ describe('the clock', () => {
     // The clicks' own prices, off a run of the same log that earns nothing between them.
     let spent = 0
     const shadow = startRun({ seed: 3, endsAt: 3 })
-    let grants = RUN_ROUNDS[0]!.grantM
+    let grants = RUN_START_M
     let round = 0
     for (const e of entries) {
       while (shadow.tick < e.tick) {
@@ -216,6 +216,9 @@ describe('an escape', () => {
     const run = outAtNoon()
     go(run, 500)
     enter(run, { tick: run.tick, kind: 'result', result: led(run.park.pens[0]!.id, 'x') })
+    // None can come before the round with keepers, and the needle says so.
+    expect(threatNow(run, RUN_ESCAPE.restSeconds)).toBe(0)
+    run.park = { ...run.park, round: 1 }
     let came = 0
     for (let i = 0; i < 3 * DAY_TICKS; i++) { tickRun(run); if (dueEscape(run, RUN_ESCAPE.restSeconds - 1)) came++ }
     expect(came).toBe(0)

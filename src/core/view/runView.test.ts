@@ -6,6 +6,7 @@ import { preview } from '../frontback/hand.ts'
 import { TURNS } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
+import { threatNow } from '../running/escapes.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
 import { animalView, crossedOut, handSays, threatView } from './runView.ts'
@@ -79,7 +80,7 @@ it('offers a tower for the cash the clock has earned, not the cash of the last c
 it('names the animal the THREAT needle means', () => {
   const run = open(3, 3)
   const t = threatView(run, 1000)!
-  expect(t.needle).toBeGreaterThan(0)
   expect(t.says).toContain(run.park.pens.find((p) => p.id === t.pen)!.name)
-  expect(threatView(run, 0)!.needle).toBe(0)
+  expect(threatNow(run, 1000)).toBeGreaterThan(0)
+  expect(threatNow(run, 0)).toBe(0)
 })
