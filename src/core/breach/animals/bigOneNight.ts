@@ -51,6 +51,8 @@ export const PASSING: readonly HuntLeg[] = ['leaves', 'about', 'waits', 'crosses
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
 /** A way over the grid is about this much longer than the straight line, as the errands' times are judged. */
 const DETOUR = 1.25
+/** About, it looks at where to be next this often, ticks: what it asks (a way to a sensor, to the gate) is not free. */
+const THINKS = 6
 /** The seconds a goal's way is found in before it sets out (`warmField`'s share a tick; the whole field is about 0.67 million units). */
 const FINDS = 1.2
 
@@ -123,6 +125,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       return there || distance(h.at, you) >= N.about.closerMetres ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'about': {
       if (last) return comesForYou(level, b, h, hunt)
+      if (tick % THINKS !== 0) return h
       const crossing = hunt.sensors >= N.crosses.fromSensor && hunt.crossed < hunt.sensors
       if (crossing && (hunt.retry === undefined || tick >= hunt.retry)) {
         const over = crossingAhead(level, b, h)
@@ -293,7 +296,8 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
 /** The fields the errands read, built a little a tick before they are wanted: where it goes now, then the gate's and each sensor's left. */
 function warmWays(level: BreachLevel, b: BreachState): void {
   let left: number = JOB.warmUnitsPerTick
-  const goal = b.headline.phase === 'called' ? b.headline.goal : undefined
+  const leg = b.headline.hunt?.leg
+  const goal = b.headline.phase === 'called' && leg !== 'leaves' && leg !== 'crosses' ? b.headline.goal : undefined
   if (goal !== undefined && distance(goal, b.headline.at) > ARRIVED) left = warmField(level, goal, 1, undefined, left)
   for (const at of [wayOut(level), ...jobsLeft(level, b.relaysOn)]) {
     if (left <= 0) return
