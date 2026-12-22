@@ -19,11 +19,11 @@ const INK = {
   turf: '#ffffff',
   paving: '#fff5d5',
   kerb: '#da8856',
-  earth: '#7d6242',
-  mud: '#6a5539',
-  gravel: '#9a9484',
-  bed: '#4b4a3c',
-  scree: '#7c6a54',
+  earth: '#93724c',
+  mud: '#7d6748',
+  gravel: '#b3ac9a',
+  bed: '#5a5a48',
+  scree: '#8d7a60',
   rock: ['#a08a6c', '#8c775c', '#b59d7a', '#7b6a55'],
   moss: '#5f7a45',
   wall: ['#9c8f7a', '#8a7e6b', '#a89a83', '#94876f'],
@@ -31,7 +31,7 @@ const INK = {
   timber: ['#8a6440', '#76532f', '#9a7450'],
   bale: ['#d3ae5c', '#c39d4c', '#dfbd70'],
   tin: '#7f9a94',
-  water: '#24555c',
+  water: '#2f6d74',
 } as const
 
 /** A corner of a piece of ground: place, how far out of the cut, out of each surface, and both layers' heights. */
@@ -173,23 +173,23 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     const [paved, rest] = split(top, PAVE)
     lay(paved, TOP, tile.walk, INK.paving)
     const [trod, wild] = split(rest, EARTH)
-    lay(trod, TOP, tile.paddock, INK.earth)
+    lay(trod, TOP, tile.land, INK.earth)
     const [bed, dry] = split(wild, BED)
-    lay(bed, TOP, tile.paddock, INK.bed)
+    lay(bed, TOP, tile.land, INK.bed)
     if (dry.length > 0) {
       const [a, b, c] = dry.map((q): V => [q[0], q[TOP], q[1]]) as [V, V, V]
       const up = steep(a, b, c)
       if (up > 0.8) lay(dry, TOP, tile.lawn, INK.turf)
-      else if (up > 0.68) lay(dry, TOP, tile.paddock, jitter > 0.5 ? INK.moss : INK.scree)
-      else lay(dry, TOP, tile.paddock, INK.rock[Math.floor(jitter * 4) % 4]!)
+      else if (up > 0.68) lay(dry, TOP, tile.land, jitter > 0.5 ? INK.moss : INK.scree)
+      else lay(dry, TOP, tile.land, INK.rock[Math.floor(jitter * 4) % 4]!)
     }
   }
   if (cut.length > 0) {
     const [bed, dry] = split(cut, BED)
-    lay(bed, FLOOR, tile.paddock, INK.bed)
+    lay(bed, FLOOR, tile.land, INK.bed)
     const [road, floor] = split(dry, GRAVEL)
-    lay(road, FLOOR, tile.paddock, INK.gravel)
-    lay(floor, FLOOR, tile.paddock, jitter > 0.72 ? INK.moss : INK.mud)
+    lay(road, FLOOR, tile.land, INK.gravel)
+    lay(floor, FLOOR, tile.land, jitter > 0.72 ? INK.moss : INK.mud)
   }
 }
 
@@ -238,34 +238,40 @@ const across = (c: LandCrossing, p: { x: number; z: number }): number => {
 function stand(m: Cut, g: Ground, s: LandStand): void {
   const y = surfaceAt(g, s.at.x, s.at.z)
   const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
+  if (s.kind === 'tree' || s.kind === 'thicket') return
   if (s.kind === 'rock') return boulder(m, s, y, r)
   if (s.kind === 'stack') return bales(m, s, y, r)
   if (s.kind === 'shed') return shed(m, s, y)
 }
 
-/** A boulder: a broken prism in three rings, its top worn pale and a little mossed. */
+/** A boulder: a sheared block with a broken top, a smaller one leaning on it. */
 function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
-  const sides = 7
-  const rings: [number, number][] = [[-0.5, 1.02], [0.42, 1.06], [0.82, 0.74], [1, 0.34]]
-  const turn = Array.from({ length: sides }, () => 0.8 + 0.36 * r())
-  const lift = Array.from({ length: sides }, () => 0.84 + 0.3 * r())
   m.surface = tile.outcrop
+  const block = (radius: number, high: number, sides: number): void => {
+    const lean = { x: (r() - 0.5) * 0.55 * radius, z: (r() - 0.5) * 0.55 * radius }
+    const wide = Array.from({ length: sides }, () => 0.78 + 0.34 * r())
+    const shoulder = Array.from({ length: sides }, () => 0.62 + 0.3 * r())
+    const turn = r()
+    const loop = (h: (i: number) => number, w: (i: number) => number, share: number): V[] => Array.from({ length: sides }, (_, i): V => {
+      const a = ((i + turn) / sides) * 2 * Math.PI
+      return [Math.sin(a) * radius * w(i) + lean.x * share, h(i), Math.cos(a) * radius * w(i) + lean.z * share]
+    })
+    const foot = loop(() => -0.7, (i) => wide[i]! * 1.08, 0)
+    const waist = loop((i) => high * shoulder[i]!, (i) => wide[i]! * 0.98, 0.7)
+    const top = loop((i) => high * (0.9 + 0.12 * shoulder[(i + 2) % sides]!), (i) => wide[i]! * 0.55, 1)
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides
+      const ink = INK.rock[Math.floor(r() * 4)]!
+      m.quad(ink, foot[i]!, foot[j]!, waist[j]!, waist[i]!)
+      m.tri(INK.rock[Math.floor(r() * 4)]!, waist[i]!, waist[j]!, top[j]!)
+      m.tri(r() > 0.55 ? INK.moss : INK.rock[2], waist[i]!, top[j]!, top[i]!)
+    }
+    for (let i = 1; i < sides - 1; i++) m.tri(i % 2 ? INK.moss : INK.rock[2], top[0]!, top[i]!, top[i + 1]!)
+  }
   m.at([s.at.x, y, s.at.z], s.yaw, () => {
-    const loop = rings.map(([h, w], k) => Array.from({ length: sides }, (_, i): V => {
-      const a = (i / sides) * 2 * Math.PI + k * 0.21
-      const wide = s.radius * w * turn[i]!
-      return [Math.sin(a) * wide, h <= 0 ? -0.6 : h * s.top * (k === 3 ? 1 : lift[i]!), Math.cos(a) * wide]
-    }))
-    for (let k = 1; k < loop.length; k++)
-      for (let i = 0; i < sides; i++) {
-        const j = (i + 1) % sides
-        const [a, b, c, d] = [loop[k - 1]![i]!, loop[k - 1]![j]!, loop[k]![j]!, loop[k]![i]!]
-        const ink = k === 3 && r() > 0.4 ? INK.moss : INK.rock[Math.floor(r() * 4)]!
-        m.tri(ink, a, b, c)
-        m.tri(INK.rock[Math.floor(r() * 4)]!, a, c, d)
-      }
-    const crown = loop[3]!
-    for (let i = 1; i < sides - 1; i++) m.tri(i % 2 ? INK.moss : INK.rock[2], crown[0]!, crown[i]!, crown[i + 1]!)
+    block(s.radius * 0.9, s.top, 5 + Math.floor(r() * 2))
+    const a = r() * 6.28
+    m.at([Math.sin(a) * s.radius * 0.72, 0, Math.cos(a) * s.radius * 0.72], r() * 6, () => block(s.radius * 0.5, s.top * (0.35 + 0.25 * r()), 4), 1, 0.12)
   })
 }
 
@@ -378,7 +384,7 @@ function culvert(m: Cut, c: LandCrossing): void {
 
 /** The water: a dark strip that catches the sky, lying in its bed. */
 function water(m: Cut, w: LandWay): void {
-  m.surface = tile.moat
+  m.surface = tile.pond
   const wide = w.half + LAND.waterMetres / LAND.streamSlope
   const left: V[] = []
   const right: V[] = []

@@ -34,7 +34,9 @@ import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
-import { heldHome, penCentre } from '../breach/animals/spawn.ts'
+import { heldHome, indexInPack, penCentre } from '../breach/animals/spawn.ts'
+import { holderOf } from '../breach/roomPlace.ts'
+import { onRound, roundOf } from '../land/rounds.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY } from '../ids.ts'
@@ -714,6 +716,13 @@ function homeward(level: BreachLevel, a: Actor): boolean {
   return distance(a.at, home) > LARGE.wanderSpeed / TICK_HZ
 }
 
+/** The land world (LandLevel.rounds): a pair on its round walks it, and stopped there stands listening; null for any other. */
+function roundClip(level: BreachLevel, a: Actor, seconds: number, asset: AssetName): ClipName | null {
+  const round = a.mode === 'feeding' && a.busy === undefined ? roundOf(level, a.pack) : undefined
+  if (round === undefined) return a.mode === 'feeding' && level.land !== undefined && holderOf(level, a.pack) !== undefined ? clipOf(asset, 'walk') : null
+  return onRound(round, indexInPack(level, a), Math.round(seconds * TICK_HZ)).looks === undefined ? clipOf(asset, 'walk') : clipOf(asset, 'listen', 'idle')
+}
+
 /** Round twelve, step 4 (R150, WARY): your rifle is on it: you armed, it within `WARY.aimDegrees` of your aim. */
 function underTheGun(a: Actor, player: BreachState['player'], armed: boolean): boolean {
   if (!armed) return false
@@ -734,7 +743,7 @@ function standsWarned(level: BreachLevel, a: Actor, attention: ActorAttention, p
 
 function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: ActorAttention | undefined, player: BreachState['player'], armed: boolean, companion: number): EntityView {
   const asset = actorAsset(a)
-  let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
+  let clip = (homeward(level, a) ? clipOf(asset, 'walk') : null) ?? roundClip(level, a, seconds, asset) ?? clipOf(asset, ...MODE_CLIPS[a.mode]) ?? clipOf(asset, 'idle')
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
   let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
   const warning = attention?.state === 'warning' && !ATTACKS.has(a.mode)

@@ -13,8 +13,7 @@ import { LAND } from '../data/land.ts'
 import { ROOM } from '../data/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { groundOf, noise, sideOf, surfaceAt, type Ground } from '../land/ground.ts'
-import { insideRim } from '../land/lay.ts'
+import { groundOf, insideRim, noise, sideOf, surfaceAt, type Ground } from '../land/ground.ts'
 import { eyeOf } from '../land/sight.ts'
 import { entity, v3 } from './parkPlan.ts'
 
@@ -47,7 +46,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     }
     if (within(land, e.at) && !STAYS.test(e.key) && !e.asset.startsWith('opening.') && !e.asset.startsWith('bunker.')) continue
     // The keepers' room lies under the yard's floor, as deep below it as the flat night's below its ground.
-    entities.push(e.key.startsWith('room:') ? { ...e, at: { ...e.at, y: e.at.y - LAND.cutMetres } } : e)
+    entities.push(e.key.startsWith('room:') ? { ...e, at: { ...e.at, y: e.at.y - LAND.cutMetres }, ...(e.asset === 'standin.room.mast' ? { asset: 'prop.mast' as const } : {}) } : e)
   }
   entities.push(...planting(land, g))
   return {
@@ -103,6 +102,7 @@ function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
 /** The planting of each thicket: rosettes round a taller clump, turned and sized each its own way. */
 function planting(land: LandLevel, g: Ground): EntityView[] {
   return land.stands.flatMap((s) => {
+    if (s.kind === 'tree') return [entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) })]
     if (s.kind !== 'thicket') return []
     const r = (k: number): number => noise(s.at.x * 3.1 + k * 7.7, s.at.z * 2.3 + k * 5.3)
     const put = (k: number, asset: 'plant.rosette' | 'plant.heliconia', x: number, z: number, scale: number): EntityView =>
@@ -123,6 +123,21 @@ export const liftAt = (level: BreachLevel, p: { readonly x: number; readonly z: 
 
 const up = (p: Vec3, by: number): Vec3 => (by === 0 ? p : { x: p.x, y: p.y + by, z: p.z })
 
+const hatchOf = (level: BreachLevel, key: string) => level.room!.hatches[Number(key.split(':')[2])]!
+
+/**
+ * The room's pieces above ground in the accepted art in place of the prototype's grey ones (docs/art/looks/brochure.md "Rooms
+ * and hatches"): the hatch, whose lid stands ajar by the kit's own share, and the keepers' gate with its pen's portrait.
+ */
+const ART = {
+  'standin.room.hatch': (_: BreachLevel, e: EntityView): EntityView => ({ ...e, asset: 'zone.hatch', ...(e.clip === 'open' ? { clip: 'open', clipTime: 0.05 } : { clip: 'turn', clipTime: e.clipTime }) }),
+  'standin.room.wicket': (level: BreachLevel, e: EntityView): EntityView => {
+    const species = level.animals.find((a) => a.pen === hatchOf(level, e.key).pen)!.species
+    return { ...e, asset: 'gate.wicket', variant: PORTRAITS[species] ?? 200, ...(e.clip === 'open' ? { clipTime: Math.min(0.6, (1 - Math.abs(2 * e.clipTime - 1)) * 1.2) } : {}) }
+  },
+} as const
+const PORTRAITS: Readonly<Partial<Record<string, number>>> = { gallimimus: 200, stegosaurus: 201, triceratops: 202, diplodocus: 203, dilophosaurus: 204, velociraptor: 205, tyrannosaurus: 206 }
+
 /** Where the eye's own effects are reckoned from the eye already, so the ground lifts nothing. */
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
@@ -140,9 +155,10 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   const entities = flat.entities.flatMap((e): EntityView[] => {
     if (assetSpec(e.asset).pivot === 'eye' || e.key.startsWith('actor:') || e.key === 'headline' || FROM_EYE.test(e.key)) return [e]
     if (e.key.startsWith('room:')) {
+      const drawn = ART[e.asset as keyof typeof ART]
+      if (drawn !== undefined) return [drawn(level, { ...e, at: up(e.at, here(e.key.startsWith('room:wicket') ? hatchOf(level, e.key).gate.inside : e.at)) })]
       if (e.at.y < -ROOM.floorDepthMetres / 4) return [{ ...e, at: up(e.at, -LAND.cutMetres) }]
-      const hatch = level.room?.hatches[Number(e.key.split(':')[2])]
-      return [{ ...e, at: up(e.at, hatch === undefined ? here(e.at) : here(e.key.startsWith('room:wicket') ? hatch.gate.inside : hatch.at)) }]
+      return [{ ...e, at: up(e.at, here(e.at)) }]
     }
     if (!within(land, e.at)) return [e]
     // The lamps are the land's own; a station stands where the rim takes it in.

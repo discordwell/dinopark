@@ -82,20 +82,70 @@ function outOfBox(box: Bounds, round: number, x: number, z: number): number {
   return sqrt(ox * ox + oz * oz) + min(max(qx, qz), 0) - round
 }
 
-/** Whether a point is inside a closed line of points, and how far it is from that line. */
-function rimAt(rim: readonly Vec2[], x: number, z: number): { inside: boolean; d: number } {
-  let inside = false
-  let best = Infinity
-  for (let i = 0, j = rim.length - 1; i < rim.length; j = i++) {
-    const [a, b] = [rim[i]!, rim[j]!]
-    if (a.z > z !== b.z > z && x < ((b.x - a.x) * (z - a.z)) / (b.z - a.z) + a.x) inside = !inside
-    const [ux, uz] = [b.x - a.x, b.z - a.z]
-    const l2 = ux * ux + uz * uz
-    const t = l2 === 0 ? 0 : clamp(((x - a.x) * ux + (z - a.z) * uz) / l2, 0, 1)
-    const [ex, ez] = [x - a.x - ux * t, z - a.z - uz * t]
-    best = min(best, ex * ex + ez * ez)
+/**
+ * A line of points laid out for the grids' loops (a hundred lines asked at a hundred thousand nodes): four numbers a segment,
+ * and the squared distance to the nearest with nothing made on the way.
+ */
+class Line {
+  private readonly s: Float64Array
+  /** The square of the last asked point's distance, the segment it is nearest and how far along it, 0 to 1. */
+  d2 = 0
+  segment = 0
+  t = 0
+  constructor(points: readonly { readonly x: number; readonly z: number }[], closed: boolean) {
+    const n = closed ? points.length : points.length - 1
+    this.s = new Float64Array(n * 4)
+    for (let i = 0; i < n; i++) {
+      const a = points[i]!
+      const b = points[(i + 1) % points.length]!
+      this.s.set([a.x, a.z, b.x - a.x, b.z - a.z], i * 4)
+    }
   }
-  return { inside, d: sqrt(best) }
+  ask(x: number, z: number): number {
+    const { s } = this
+    this.d2 = Infinity
+    for (let i = 0; i < s.length; i += 4) {
+      const px = x - s[i]!
+      const pz = z - s[i + 1]!
+      const ux = s[i + 2]!
+      const uz = s[i + 3]!
+      const l2 = ux * ux + uz * uz
+      let t = l2 === 0 ? 0 : (px * ux + pz * uz) / l2
+      t = t < 0 ? 0 : t > 1 ? 1 : t
+      const ex = px - ux * t
+      const ez = pz - uz * t
+      const d2 = ex * ex + ez * ez
+      if (d2 < this.d2) {
+        this.d2 = d2
+        this.segment = i / 4
+        this.t = t
+      }
+    }
+    return sqrt(this.d2)
+  }
+}
+
+/** A way with its line, asked for its distance and its height there. */
+interface Laid {
+  readonly way: LandWay
+  readonly line: Line
+}
+const lineOf = (way: LandWay): Laid => ({ way, line: new Line(way.at.map(([x, z]) => ({ x, z })), false) })
+/** The way's height at the point of it the line was last asked for. */
+const heightAt = ({ way, line }: Laid): number => {
+  const a = way.at[line.segment]![2]
+  return a + (way.at[line.segment + 1]![2] - a) * line.t
+}
+
+/** Whether a point is inside a closed line of points. */
+export function insideRim(rim: readonly Vec2[], p: { readonly x: number; readonly z: number }): boolean {
+  let inside = false
+  for (let i = 0, j = rim.length - 1; i < rim.length; j = i++) {
+    const a = rim[i]!
+    const b = rim[j]!
+    if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside
+  }
+  return inside
 }
 
 /** The ways cut down between walls. */
@@ -104,15 +154,22 @@ const walled = (w: LandWay): boolean => w.kind === 'road' || w.kind === 'steps'
 const inPit = (land: LandLevel, w: LandWay): boolean => w.kind === 'stream' && w.at.every(([x, z]) => land.pits.some((p) => outOfBox(p.box, p.round, x, z) < 1))
 
 const memo = new WeakMap<LandLevel, Ground>()
+/** What stands on the ground does not shape it, so lands that differ in that alone share their grids. */
+const shaped = new WeakMap<LandLevel['ways'], Ground>()
 
 export function groundOf(land: LandLevel): Ground {
   let g = memo.get(land)
   if (g === undefined) {
-    g = build(land)
+    const same = shaped.get(land.ways)
+    g = same !== undefined && same.land.pits === land.pits && same.land.mounds === land.mounds ? { ...same, land } : build(land)
+    shaped.set(land.ways, g)
     memo.set(land, g)
   }
   return g
 }
+
+/** Metres past the rim nothing of the ground is ever seen. */
+const UNSEEN = 44
 
 function build(land: LandLevel): Ground {
   const { bounds } = land
@@ -121,11 +178,14 @@ function build(land: LandLevel): Ground {
   const top = new Float32Array(cols * rows)
   const floor = new Float32Array(cols * rows)
   const out = new Float32Array(cols * rows)
-  const cuts = land.ways.filter(walled)
-  const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track')
+  const cuts = land.ways.filter(walled).map(lineOf)
+  const flat = land.ways.filter((w) => w.kind === 'walk' || w.kind === 'track').map(lineOf)
   const streams = land.ways.filter((w) => w.kind === 'stream')
-  const open = streams.filter((w) => !inPit(land, w))
-  const sunk = streams.filter((w) => inPit(land, w))
+  const open = streams.filter((w) => !inPit(land, w)).map(lineOf)
+  const sunk = streams.filter((w) => inPit(land, w)).map(lineOf)
+  const rimLine = new Line(land.rim, true)
+  const swell = swells(land)
+  const at = { x: 0, z: 0 }
   const B = LAND.bank
   const C = LAND.cliff
   for (let j = 0; j < rows; j++) {
@@ -133,67 +193,108 @@ function build(land: LandLevel): Ground {
       const k = j * cols + i
       const x = bounds.min.x + i * LAND.step
       const z = bounds.min.z + j * LAND.step
+      at.x = x
+      at.z = z
+      const inside = insideRim(land.rim, at)
+      const past = inside ? 0 : rimLine.ask(x, z)
+      if (past > UNSEEN) {
+        out[k] = 99
+        top[k] = C.high
+        continue
+      }
 
       // The cut: the nearest thing dug, how far out of it, and its floor there.
       let nearest = Infinity
       let bed = -LAND.cutMetres
-      const dug = (d: number, y: number): void => {
-        if (d < nearest) [nearest, bed] = [d, y]
+      let pen = false
+      for (const p of land.pits) {
+        const d = outOfBox(p.box, p.round, x, z)
+        if (d >= nearest) continue
+        nearest = d
+        bed = p.y
+        pen = p.pen !== undefined && p.y < 0
       }
-      for (const p of land.pits) dug(outOfBox(p.box, p.round, x, z), p.y)
       const pitOnly = nearest
       for (const w of cuts) {
-        const at = alongWay(w, x, z)
+        const d = w.line.ask(x, z) - w.way.half
         // Inside a pit its floor holds; a road that runs into it only opens its wall.
-        if (pitOnly >= 0 || at.d - w.half < pitOnly) dug(at.d - w.half, at.y)
+        if (d < nearest) {
+          nearest = d
+          bed = heightAt(w)
+        }
       }
-      for (const w of sunk) {
-        const at = alongWay(w, x, z)
-        bed = min(bed, at.y + max(0, at.d - w.half) * 0.35)
-      }
+      if (pitOnly < 0) for (const w of sunk) bed = min(bed, w.line.ask(x, z) * 0.35 + heightAt(w) - w.way.half * 0.35)
+      if (pen && pitOnly < 0) bed += swell(x, z, pitOnly)
       out[k] = nearest
-      floor[k] = bed
+      floor[k] = bed + (nearest < 0 ? moundsAt(land, x, z, true) : 0)
 
       // The top: level at each way (at the way's own height), the spoil between them, the streams' beds, the rock past the rim.
       let toOpen = max(0, nearest)
       let weight = 0
       let level = 0
-      const flatAt = (d: number, y: number): void => {
-        const near = 0.35 + max(0, d)
-        const w = 1 / (near * near * near)
-        weight += w
-        level += w * y
-        toOpen = min(toOpen, max(0, d))
+      if (nearest < 12) {
+        const near = 0.35 + max(0, nearest)
+        weight = 1 / (near * near * near)
+        level = weight * max(0, bed)
       }
-      if (nearest < 12) flatAt(max(0, nearest), max(0, bed))
       for (const w of flat) {
-        const at = alongWay(w, x, z)
-        if (at.d < 40) flatAt(at.d - w.half, at.y)
+        const d = max(0, w.line.ask(x, z) - w.way.half)
+        if (d > 40) continue
+        const near = 1 / ((0.35 + d) * (0.35 + d) * (0.35 + d))
+        weight += near
+        level += near * heightAt(w)
+        toOpen = min(toOpen, d)
       }
-      for (const c of land.clearings) {
-        const [dx, dz] = [x - c.at.x, z - c.at.z]
-        toOpen = min(toOpen, max(0, sqrt(dx * dx + dz * dz) - c.radius))
-      }
+      for (const c of land.clearings) toOpen = min(toOpen, max(0, sqrt(square(x - c.at.x) + square(z - c.at.z)) - c.radius))
       let valley = Infinity
       for (const w of open) {
-        const at = alongWay(w, x, z)
-        const slope = at.y + max(0, at.d - w.half) * LAND.streamSlope
-        valley = min(valley, slope)
-        toOpen = min(toOpen, max(0, at.d - w.half + at.y / LAND.streamSlope))
+        const d = w.line.ask(x, z) - w.way.half
+        const y = heightAt(w)
+        valley = min(valley, y + max(0, d) * LAND.streamSlope)
+        toOpen = min(toOpen, max(0, d + y / LAND.streamSlope))
       }
       const base = weight === 0 ? 0 : level / weight
       const crest = B.crest + B.more * noise(x / B.every, z / B.every)
       // Rounded at its crest, so its top is walked over and not along a ridge line.
       const rise = (max(0, toOpen - B.shoulder) * B.slope) / crest
       let h = base + crest * (1 - 1 / (1 + rise + rise * rise * 1.4))
-      const rim = rimAt(land.rim, x, z)
-      if (!rim.inside) h += min(C.high, min(rim.d, max(0, toOpen)) * C.slope) * (0.75 + 0.25 * C.rough * noise(x / C.every, z / C.every + 31))
+      h += moundsAt(land, x, z, false)
+      if (!inside) h += min(C.high, min(past, max(0, toOpen)) * C.slope) * (0.75 + 0.25 * C.rough * noise(x / C.every, z / C.every + 31))
       top[k] = min(h, valley)
     }
   }
   const edges = edgesOf(bounds, cols, rows, top, floor, out)
   const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false }))
   return { land, cols, rows, top, floor, out, edges, stops: [...walls, ...land.crossings.flatMap(sidesOf)] }
+}
+
+const inAPit = (land: LandLevel, p: Vec2): boolean => land.pits.some((q) => outOfBox(q.box, q.round, p.x, p.z) < 0)
+
+/** The earth heaped here, on the floor of a cut or on the top. */
+function moundsAt(land: LandLevel, x: number, z: number, cut: boolean): number {
+  let h = 0
+  for (const m of land.mounds) {
+    const d2 = (square(x - m.at.x) + square(z - m.at.z)) / square(m.radius)
+    if (d2 >= 1 || inAPit(land, m.at) !== cut) continue
+    h = max(h, m.rise * square(1 - d2))
+  }
+  return h
+}
+
+/** The swell of a pen's floor, asked at a point `out` metres out of its wall (negative inside): none by the wall, on a round, at a place kept level, or in its stream's bed. */
+function swells(land: LandLevel): (x: number, z: number, out: number) => number {
+  const W = LAND.swell
+  const rounds = land.rounds.map((r) => new Line(r.ring, true))
+  const ways = land.ways.filter((w) => w.kind === 'stream' || w.kind === 'road').map(lineOf)
+  return (x, z, out) => {
+    let clear = -out - 0.8
+    for (const p of land.level) clear = min(clear, sqrt(square(x - p.x) + square(z - p.z)) - W.level)
+    for (const r of rounds) clear = min(clear, r.ask(x, z) - 1.2)
+    for (const w of ways) clear = min(clear, w.line.ask(x, z) - w.way.half - 0.8)
+    if (clear <= 0) return 0
+    const bump = max(0, noise(x / W.every + 40, z / W.every + 9) - 0.32) / 0.68
+    return W.rise * bump * min(1, clear / 3.5)
+  }
 }
 
 /** A crossing's two sides as walls a body cannot pass: a footbridge's rails (`deck:<id>:`), a culvert's walls (`pipe:<id>:`). */

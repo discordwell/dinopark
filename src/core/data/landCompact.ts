@@ -17,7 +17,7 @@ export const PENS = { gallimimus: 2, diplodocus: 4, raptors: 6, dilophosaurus: 1
 /** The pairs of the park's own that walk here: the dilophosaurus pen's (it stands open), and raptors of the open ground beside the valley. */
 export const PROWLERS = { dilophosaurus: 1, raptors: 7 } as const
 
-type Ground = Pick<LandLevel, 'bounds' | 'rim' | 'ways' | 'crossings' | 'clearings' | 'lamps'>
+type Ground = Pick<LandLevel, 'bounds' | 'rim' | 'ways' | 'crossings' | 'clearings' | 'mounds' | 'lamps'>
 export const COMPACT_GROUND: Ground = {
   bounds: box(8, 70, 330, 476),
   rim: [
@@ -76,7 +76,20 @@ export const COMPACT_GROUND: Ground = {
     // Past the gate: the visitor center's forecourt.
     { at: at(118, 448), radius: 27 },
   ],
+  mounds: [
+    // The dilophosaurus's hill, its den under it; the gallimimus's look-out; the bank by the raptors' trough.
+    { at: at(218, 349), radius: 15, rise: 2.3 },
+    { at: at(240, 332), radius: 10, rise: 1.6 },
+    { at: at(112, 290), radius: 13, rise: 1.9 },
+    { at: at(152, 288), radius: 10, rise: 1.5 },
+    { at: at(110, 318), radius: 10, rise: 1.5 },
+    { at: at(60, 421), radius: 14, rise: 1.7 },
+  ],
   lamps: [
+    // The yard's two and the pen's one, on posts down in the cut: what crosses them is seen from the walk above.
+    { at: at(157.5, 349), on: true },
+    { at: at(118, 368.5), on: true },
+    { at: at(207, 345.5), on: false },
     { at: at(203.6, 116.5), on: true },
     { at: at(191.2, 148.5), on: true },
     { at: at(175.4, 178), on: false },
@@ -97,6 +110,9 @@ export const COMPACT_GROUND: Ground = {
 
 /** The land's pits, from the pens' own squares: each sunk to the cut's floor. The yard lies between them, over the keepers' room. */
 export const YARD = { box: box(104, 336, 172, 378), y: CUT, round: 3 } as const
+
+/** Where the stream goes under the walk: a stone mouth to the culvert. */
+export const MOUTH = { box: box(128.4, 240.5, 133.8, 248.6), y: -2.6, round: 0 } as const
 
 /** The sides the guests look in from: a ha-ha, the wall alone; the rest keep their fence on the wall's top. */
 export const HAHA: LandLevel['haha'] = [

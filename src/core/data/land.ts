@@ -9,6 +9,8 @@ export const LAND = {
   cutMetres: 2.4,
   /** Spoil: level ground this far out from a way or a cut, then up at `slope` (29 degrees: walked, not run) to its crest. */
   bank: { shoulder: 0.9, slope: 0.56, crest: 2.3, more: 1.1, every: 19 },
+  /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */
+  swell: { rise: 1.25, every: 10, level: 4 },
   /** The rock past the rim: it starts at the rim and goes up at `slope` to `high`. */
   cliff: { slope: 2.1, high: 6.5, every: 5, rough: 1.3 },
   /** The stream's banks: up from its bed at this slope. */
@@ -41,4 +43,15 @@ export const LAND = {
   pipeHigh: 1.35,
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
   flockMetres: 13,
+} as const
+
+/** How the night's print takes the land (src/game/scene/night.ts): what is not the flat night's. [guess], judged on the screen. */
+export const LAND_LOOK = {
+  /** The low mist lies at the feet's own height and fills every cut below them (`pool`: 1 all of it), so a pit's floor is seen from its edge. */
+  mist: { over: 0.2, strength: 0.085, from: 5, by: 18, pool: 1 },
+  /** The sky's own light, and what a slope turned to it takes more than one turned away: the ground's shape without a lamp. */
+  ambient: 0.016,
+  lambert: 0.075,
+  /** A walk lamp's power where the land puts it. */
+  lampPower: 11,
 } as const

@@ -65,8 +65,8 @@ export interface LandCrossing {
 /** A thing that stands on the land and hides what is behind it up to `top` metres over the ground at its foot. */
 export interface LandStand {
   readonly id: string
-  /** `rock`: a boulder. `thicket`: planting you can creep into. `stack`: the yard's bales and crates. `shed`: the yard's store. */
-  readonly kind: 'rock' | 'thicket' | 'stack' | 'shed'
+  /** `rock`: a boulder. `thicket`: planting you can creep into. `tree`: its trunk. `stack`: the yard's bales. `shed`: the yard's store. */
+  readonly kind: 'rock' | 'thicket' | 'tree' | 'stack' | 'shed'
   readonly at: Vec2
   readonly radius: number
   readonly top: number
@@ -98,6 +98,10 @@ export interface LandLevel {
   readonly crossings: readonly LandCrossing[]
   /** Where no spoil was thrown: level ground at a place guests stand, a building's pad. */
   readonly clearings: readonly { readonly at: Vec2; readonly radius: number }[]
+  /** Places in a pen its floor is kept level: its hatch, its keepers' gate. */
+  readonly level: readonly Vec2[]
+  /** Earth heaped on the ground it lies on (a cut's floor where that is a cut): a mound in a pen, a bank thrown up by hand. */
+  readonly mounds: readonly { readonly at: Vec2; readonly radius: number; readonly rise: number }[]
   readonly stands: readonly LandStand[]
   readonly lamps: readonly LandLamp[]
   readonly rounds: readonly LandRound[]

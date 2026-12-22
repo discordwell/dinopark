@@ -22,6 +22,7 @@ import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand } from '../scene/land.ts'
+import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
@@ -341,6 +342,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         // R102: the opening's room and tunnel keep their paper print.
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
           // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
+          ...(scenery.land === undefined || view.room?.below === true ? {} : { feet: surfaceAt(groundOf(scenery.land), camera.position.x, camera.position.z) }),
           interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),

@@ -7,7 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel, LandPit, LandStand } from '../../contract/land.ts'
 import type { BreachLevel, LevelPack } from '../../contract/level.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { COMPACT_GROUND, COMPACT_ROUNDS, COMPACT_STANDS, HAHA, PENS, YARD } from '../data/landCompact.ts'
+import { COMPACT_GROUND, COMPACT_ROUNDS, COMPACT_STANDS, HAHA, MOUTH, PENS, YARD } from '../data/landCompact.ts'
 import { LAND } from '../data/land.ts'
 import { SITE } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -16,17 +16,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { feedingSpot, indexInPack } from '../breach/animals/spawn.ts'
 import { penSquare } from '../breach/roomPlace.ts'
 import { standing } from './walk.ts'
-import { alongWay, groundOf, noise, sampleAt, sideOf } from './ground.ts'
-
-/** Whether a point lies inside the closed line `rim`. */
-export function insideRim(rim: readonly Vec2[], p: Vec2): boolean {
-  let inside = false
-  for (let i = 0, j = rim.length - 1; i < rim.length; j = i++) {
-    const [a, b] = [rim[i]!, rim[j]!]
-    if (a.z > p.z !== b.z > p.z && p.x < ((b.x - a.x) * (p.z - a.z)) / (b.z - a.z) + a.x) inside = !inside
-  }
-  return inside
-}
+import { alongWay, groundOf, insideRim, noise, sampleAt, sideOf } from './ground.ts'
 
 /** The land of the reference park `compact`, or null for a level it was not drawn for. */
 export function landOf(level: BreachLevel): LandLevel | null {
@@ -37,10 +27,12 @@ export function landOf(level: BreachLevel): LandLevel | null {
   const pits: LandPit[] = [
     ...drawn.map((p) => ({ id: `pen:${p.id}`, box: penSquare(p.cells!, m), y: -LAND.cutMetres, round: 0, pen: p.id as never })),
     { id: 'yard', ...YARD },
+    { id: 'mouth', ...MOUTH },
     // The diplodocus's paddock stands level: guests look over its fence.
     { id: `pen:${PENS.diplodocus}`, box: penSquare(cells(PENS.diplodocus)!, m), y: 0, round: 0, pen: PENS.diplodocus as never },
   ]
-  const bare: LandLevel = { ...COMPACT_GROUND, pits, stands: COMPACT_STANDS, rounds: COMPACT_ROUNDS, haha: HAHA }
+  const flat = level.room.hatches.flatMap((h) => [h.at, h.gate.inside])
+  const bare: LandLevel = { ...COMPACT_GROUND, pits, level: flat, stands: COMPACT_STANDS, rounds: COMPACT_ROUNDS, haha: HAHA }
   return { ...bare, stands: [...COMPACT_STANDS, ...scattered(bare)] }
 }
 
@@ -69,7 +61,8 @@ function scattered(land: LandLevel): LandStand[] {
       if (land.lamps.some((l) => distance(l.at, p) < radius + 1.2) || land.crossings.some((c) => distance(c.a, p) < 4 || distance(c.b, p) < 4)) continue
       if ([...land.stands, ...out].some((s) => distance(s.at, p) < s.radius + radius + 0.7)) continue
       const yaw = noise(i * 3.3, j * 6.1) * 6.28
-      if (pick < 0.62) out.push({ id: `thicket:${i}:${j}`, kind: 'thicket', at: p, radius: radius + 0.2, top: 1.5, yaw })
+      if (pick > 0.9 && top > 0.7) out.push({ id: `tree:${i}:${j}`, kind: 'tree', at: p, radius: 0.34, top: 9, yaw })
+      else if (pick < 0.62) out.push({ id: `thicket:${i}:${j}`, kind: 'thicket', at: p, radius: radius + 0.2, top: 1.5, yaw })
       else if (pick < 0.86) out.push({ id: `rock:${i}:${j}`, kind: 'rock', at: p, radius, top: 1 + radius * 0.75, yaw })
     }
   }
