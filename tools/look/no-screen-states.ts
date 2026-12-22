@@ -58,6 +58,7 @@ const hands = base.breach.hands!
 const relay = level.relays.find((r) => r.id === doorRelaysOf(level)[0])!
 const rack = level.stations.filter((s) => s.rounds > 0)[0]!
 const locker = rackPoint(level, rack.cell)
+const bareLocker = rackPoint(level, level.stations.filter((s) => s.rounds === 0)[0]!.cell)
 const radio = level.way!.airfield.radio
 const loose = level.loose!
 const box = loose.find((r) => r.what === 'box')!
@@ -68,6 +69,9 @@ const states: Record<string, readonly [BreachAct, readonly Shot[]]> = {
   lever: [stood(leverStand(relay), relay.box, -0.14), [[0.7, {}], [0.5, { use: true }], [0.6, { use: true }], [0.5, { use: true }], [0.8, { use: true }], [0.8, { use: true }], [0.6, { use: true }], [0.5, {}]]],
   leverfar: [stood({ x: leverStand(relay).x + 3 * Math.sin(relay.facing ?? 0), z: leverStand(relay).z + 3 * Math.cos(relay.facing ?? 0) }, relay.box, -0.05), [[0.6, {}]]],
   rack: [stood(by(locker, 0.1, 1.45), by(locker, 0, 0.4), -0.35), [[0.7, {}], [0.3, { use: true }], [0.4, {}], [0.6, {}]]],
+  bare: [stood(by(bareLocker, 0.1, 1.45), by(bareLocker, 0, 0.4), -0.35), [[0.7, {}], [0.3, { use: true }]]],
+  barefar: [stood(by(bareLocker, 0.6, 3), bareLocker, -0.2), [[0.6, {}]]],
+  rackon: [stood(by(locker, 0.1, 0.5), by(locker, 0, -1), -0.5), [[0.7, {}], [0.3, { use: true }], [0.4, {}]]],
   rackfar: [stood(by(locker, 1, 6), locker, -0.05), [[0.6, {}]]],
   radio: [stood(by(radio, 0.2, 1.4), radio, -0.3), [[0.7, {}], [0.3, { use: true }]]],
   rounds: [stood(by(few.at, 0.3, 1.3), few.at, -0.75), [[0.7, {}], [0.3, { use: true }], [0.3, {}], [0.4, {}]]],

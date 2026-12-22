@@ -229,6 +229,17 @@ describe('the frame has nothing over the world', () => {
     expect(again.hands!.taken).toEqual([])
   })
 
+  it('a locker looks as it is: its rounds in it, or open and bare; never shut with rounds painted on its door', () => {
+    const lockers = breachView(out, []).entities.filter((e) => e.asset === 'station.ammo')
+    for (const s of out.level.stations) {
+      const drawn = lockers.find((e) => e.key === `station:${s.cell}:ammo`)
+      if (drawn === undefined) continue
+      const holds = rackAt(out.level, out.breach, s.cell)
+      expect([drawn.clip, drawn.variant]).toEqual(['open', holds > 0 ? holds : 15])
+    }
+    expect(lockers.some((e) => e.variant === 15) && lockers.some((e) => e.variant !== 15)).toBe(true)
+  })
+
   it('without the switch no night has hands of its own, and withNoScreen does nothing off the map\'s night', () => {
     const plain = night('compact')
     expect(plain.breach.hands).toBeUndefined()

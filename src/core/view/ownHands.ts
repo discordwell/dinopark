@@ -93,6 +93,13 @@ const OLD_HELD = new Set(['held:hands', 'held:pistol', 'held:rifle'])
 const overTheWorld = (e: EntityView): boolean => OLD_HELD.has(e.key) || e.asset === 'fx.tracer' || e.asset === 'fx.muzzle'
 
 /** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
+/**
+ * An empty locker stands open with its shelves bare. Shut, it wears three painted rounds on its door, and with nothing written they
+ * were read as three rounds in it (the play of 2026-12-22: two in three lockers are empty).
+ */
+const LOCKER_BARE = 15
+const shownAsItIs = (e: EntityView): EntityView => (e.asset === 'station.ammo' && e.clip === 'closed' ? { ...e, clip: 'open', variant: LOCKER_BARE } : e)
+
 export function withoutScreen(act: BreachAct, view: FirstPersonView, events: readonly GameEvent[]): FirstPersonView {
   const hands = ownHandsOf(act, view)
   if (hands === null) return view
@@ -101,5 +108,5 @@ export function withoutScreen(act: BreachAct, view: FirstPersonView, events: rea
   const loose = (act.level.loose ?? []).filter((r) => !taken.includes(r.id)).map((r): EntityView => ({
     key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: 0, z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
   }))
-  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)), ...loose], sounds: spoken(act, events, view.sounds), hands }
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs), ...loose], sounds: spoken(act, events, view.sounds), hands }
 }

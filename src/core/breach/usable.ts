@@ -92,8 +92,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   for (const s of level.stations) {
     if (refugeDark(level, b.relaysOn, s.cell) || rackAt(level, b, s.cell) === 0) continue
     const p = rackPoint(level, s.cell)
-    // Its lid, from any side, at the edge nearest you; stood against it or over it, the lid just before you. (It stops nobody, and a hand that
-    // wanted its front alone found it empty with its rounds in plain sight: the play of 2026-12-22.)
+    // Its lid, from any side, at the edge nearest you; stood against it or over it (it stops nobody), the lid just before you.
     const edge = { x: Math.max(p.x - lockerWide / 2, Math.min(p.x + lockerWide / 2, at.x)), z: Math.max(p.z - lockerDeep / 2, Math.min(p.z + lockerDeep / 2, at.z)) }
     const lid = gap(at, edge) < LID_NEAR ? { x: at.x - exact.sin(yaw) * LID_NEAR, z: at.z - exact.cos(yaw) * LID_NEAR } : edge
     add({ kind: 'rack', station: s.cell, at: { x: lid.x, y: lockerHigh, z: lid.z } }, ARM.metres.rack)
