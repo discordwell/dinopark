@@ -210,7 +210,7 @@ function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
   if (yard.max.x - yard.min.x + yard.max.z - yard.min.z > 74) flight(site, tiles, cuts, z, yard, FLOOR, 'steps', [first, second].filter((p) => p !== null), `yard:${z}:b`)
   for (const w of cuts.ways.filter((x) => x.kind === 'road' && x.id.startsWith(`road:${z}:`))) {
     const mid = w.at[Math.floor(w.at.length * 0.55)]!
-    const metres = w.at.reduce((s, q, i) => (i === 0 ? 0 : s + Math.sqrt((q[0] - w.at[i - 1]![0]) ** 2 + (q[1] - w.at[i - 1]![1]) ** 2)), 0)
+    const metres = w.at.reduce((s, q, i) => (i === 0 ? 0 : s + distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
     if (metres < 38) continue
     const box = { min: { x: mid[0] - w.half, z: mid[1] - w.half }, max: { x: mid[0] + w.half, z: mid[1] + w.half } }
     flight(site, tiles, cuts, z, box, mid[2], 'steps', cuts.heads.filter((h) => h.zone === z).map((h) => h.at), `${w.id}:up`)
