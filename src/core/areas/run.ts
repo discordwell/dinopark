@@ -8,7 +8,7 @@
  * island at its last dawn and of what was done since, each with its tick, so a save is those two: nobody is on their feet
  * at dawn, and an hour of play is one short text.
  */
-import { ISLE_DAY } from '../data/areas.ts'
+import { ISLE_DAY, LOAN } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case } from '../control/state.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -69,7 +69,8 @@ export function moves(r: IsleRun, m: number): void {
   const lease = m > 0 ? m * leaseTakes(r.isle, r.inM) : 0
   if (m > 0) r.inM += m
   r.outM += lease - Math.min(0, m)
-  r.isle = { ...r.isle, cashM: r.isle.cashM + m - lease }
+  const { cashM } = r.isle
+  r.isle = { ...r.isle, cashM: m < 0 ? Math.max(cashM + m, Math.min(cashM, -LOAN.owedMostM)) : cashM + m - lease }
 }
 
 /** Every area's walkers given what it offers now; one bought since has its own. */

@@ -163,7 +163,11 @@ function breeding(isle: Isle, area: Area, rng: Rng): AreaAct | null {
  * lend in their hand, borrow for what they chose, and pay back when money lies idle.
  */
 export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
-  if (player === 'zookeeper') return choose(isle, player)
+  if (player === 'zookeeper') {
+    // He borrows for beds alone, as the assistant says.
+    const short = readIsle(isle).heldBy === 'beds' && isle.cashM < resortPriceM(isle) + 1 && isle.loanM + LOAN.stepM <= loanMostM(isle)
+    return short ? { do: 'loan', take: true } : choose(isle, player)
+  }
   const act = choose({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, player)
   if (!act) return isle.loanM > 0 && isle.cashM > LOAN.stepM + IDLE ? { do: 'loan', take: false } : null
   const out = areaAct(isle, act)

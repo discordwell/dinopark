@@ -289,9 +289,10 @@ export const HOLD = {
 
 /**
  * The bank: it lends in steps, more once each letter is met, for a share a day of what is owed. So a player who sees a
- * place builds it now and pays for the hurry, in place of watching the money come in.
+ * place builds it now and pays for the hurry, in place of watching the money come in. Bills never take the cash more than
+ * `owedMostM` under nothing: what is over that nobody is paid, so a poor day is never the end (the bank, or an animal sold, brings it back).
  */
-export const LOAN = { stepM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
+export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
 
 /**
  * What the island council sends with its letter, as every party's letter brought money in the zoo, and the crate's opening.

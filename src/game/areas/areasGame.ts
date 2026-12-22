@@ -14,7 +14,7 @@ import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
-import { landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
+import { landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
@@ -987,7 +987,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const h = view.half > WHOLE_FROM ? null : active
     const seen = h && areaOf(isle, h) ? isle.wishes[h] ?? 0 : null
     if (h && seen !== null && wishSaid.get(h) !== seen && !(h === 'landing' && isle.crates.length)) { wishSaid.set(h, seen); sayWish(h); return }
-    if (read.heldBy === 'beds' && read.wanted > read.rooms + 6 && ofDay(r.tick) > OPEN_TICKS / 3) return once('firstBeds', null, SAY.firstBeds(read.rooms), 8)
+    if (read.heldBy === 'beds' && read.wanted > read.rooms + 6 && ofDay(r.tick) > OPEN_TICKS / 3) {
+      once('firstBeds', null, SAY.firstBeds(read.rooms), 8)
+      if (isle.cashM < resortPriceM(isle) && isle.loanM < loanMostM(isle)) once(`bank:${isle.day}`, null, SAY.bank, 8)
+      return
+    }
     const next = HEARTS.find((x) => !areaOf(isle, x))
     if (next && isle.cashM > areaSpec(next).priceM! + 4 && isle.crates.length === 0) once(`buy:${next}`, null, SAY.buy, 8)
   }
