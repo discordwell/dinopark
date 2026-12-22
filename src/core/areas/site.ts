@@ -1,0 +1,140 @@
+/**
+ * An area's site: the zoo's own park value with the heart standing in it, and the zoo's acts done on it (R251). A site
+ * is always at the zoo's last round, so every animal, building and star is open; the island's cash is lent to it for
+ * the length of an act.
+ *
+ * What an area has that the zoo had not is kept out of the zoo's rules by what the zoo already knows: a heart's piece
+ * is ground a building stands on; a resort and a range are grounds of its own kind (FbGround), so a path to one is kept
+ * when others are pruned; and while the zoo's rules act, a riding loop's cells read as water, which no pen stands on
+ * and a path crosses only at a bridge's price.
+ */
+import type { SpeciesId, Terrain } from '../../contract/park.ts'
+import { HEART, RESORT, type HeartId } from '../data/areas.ts'
+import { ANIMAL_NAMES, BUILDING_SIDE, FB_SPECIES, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
+import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
+import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
+import { fieldOf, layRoute, prune, routeTo } from '../frontback/ways.ts'
+import { areaLand } from './land.ts'
+import type { Area, Resort } from './state.ts'
+
+/** The ids heart pieces stand under in a site's `owner`: far above any the player's things take. */
+export const PIECE_ID = 9000
+export const pieceCells = (p: { readonly x: number; readonly y: number; readonly w: number; readonly d: number }): number[] =>
+  Array.from({ length: p.w * p.d }, (_, i) => cellOf(p.x + (i % p.w), p.y + Math.floor(i / p.w)))
+
+/** Money an act on a site may never run out of: the island's cash is checked by the island (acts.ts). */
+export const LENT_M = 1e6
+
+/** An area as it is bought: its land by the seed, its heart standing, its paths laid, its own animals in their pens. */
+export function newArea(seed: number, id: HeartId, since: number): Area {
+  const h = HEART[id]
+  const terrain: Terrain[] = areaLand(seed, id)
+  const kind = new Uint8Array(N)
+  const owner = new Int16Array(N).fill(-1)
+  const pathParent = new Int16Array(N).fill(-2)
+  const laneParent = new Int16Array(N).fill(-2)
+  const stand = (cells: readonly number[], owned: number): void => { for (const c of cells) { kind[c] = KIND.building; owner[c] = owned } }
+  const building = (bid: number, what: FbBuilding['kind'], at: { readonly x: number; readonly y: number; readonly turn: Turn }): FbBuilding => {
+    const b: FbBuilding = { id: bid, kind: what, corner: cellOf(at.x, at.y), turn: at.turn, armoury: false, weapons: 0 }
+    stand(squareCells(b.corner, BUILDING_SIDE)!, bid)
+    return b
+  }
+  const buildings = [building(0, 'visitorCenter', h.halt), building(1, 'lab', h.keepers), ...(h.control ? [building(2, 'control', h.control)] : [])]
+  h.pieces.forEach((p, i) => stand(pieceCells(p), PIECE_ID + i))
+  // The heart's paths are the roots of its path: nothing the player takes away takes them with it.
+  const path = (c: number): void => { kind[c] = KIND.path; pathParent[c] = -1 }
+  path(doorOf(buildings[0]!))
+  for (const run of h.paths) for (const [x, y] of run) path(cellOf(x, y))
+  const lane = (c: number): void => { kind[c] = KIND.lane; laneParent[c] = -1 }
+  for (const b of buildings.slice(1)) lane(doorOf(b))
+  for (const run of h.lanes) for (const [x, y] of run) lane(cellOf(x, y))
+  let site: FbPark = {
+    mapSeed: seed, terrain, pens: [], buildings, kind, owner, pathParent, laneParent, cashM: LENT_M, day: 0,
+    round: ROUNDS.length - 1, deadline: Number.MAX_SAFE_INTEGER, bridged: false, late: false, grantShare: 1, nextId: 3,
+    record: [], breakouts: [], over: false, project: false, letter: null, herd: null, nearSpot: null, bought: 0, landNamed: null,
+    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [],
+  }
+  for (const p of h.pens) {
+    const out = act(lent({ id, site, ride: null }), { type: 'pen', species: p.species, corner: cellOf(p.x, p.y), turn: p.turn, fence: 'wire' })
+    if (!out.ok) throw new Error(`the ${id}'s own ${p.species} has no place: ${out.refusal.code}`)
+    site = { ...out.park, terrain }
+  }
+  const resorts: Resort[] = h.pieces.filter((p) => p.what === 'hotel').map((p) => ({ id: -1, corner: cellOf(p.x, p.y), side: p.w, turn: p.turn, given: true }))
+  return { id, site: { ...site, cashM: 0 }, resorts, ranges: [], ride: null, since }
+}
+
+/** The cells of an area's own grounds (its resorts and ranges) and of its loop, which no other thing may stand on. */
+export const groundOf = (area: Area, id: number): FbGround | undefined => area.site.grounds.find((g) => g.id === id)
+
+/** The cells in front of a heart's gates that nothing may shut: the riders' two before a loop is drawn, the jeeps' until a range takes them in. */
+export function gateCells(area: Pick<Area, 'id' | 'ride' | 'site'>): readonly number[] {
+  const { ride, jeepGate } = HEART[area.id]
+  const cells = [...(ride && !area.ride ? [ride.out, ride.in] : []), ...(jeepGate ?? [])].flatMap(([x, y]) => [cellOf(x, y), cellOf(x, y + 1)])
+  return cells.filter((c) => area.site.kind[c] === KIND.free)
+}
+
+/** The site as the zoo's rules act on it: rich, a gate's cells as rock no way crosses, the loop's as water one crosses at a bridge's price. */
+function lent(area: Pick<Area, 'id' | 'ride' | 'site'>): FbPark {
+  const ride = new Set(area.ride ?? []), gates = new Set(gateCells(area))
+  return { ...area.site, cashM: LENT_M, terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
+}
+
+export type SiteOutcome =
+  | { readonly ok: true; readonly area: Area; readonly priceM: number; readonly laid: Laid }
+  | { readonly ok: false; readonly refusal: Refusal | { readonly code: 'ride' | 'gate'; readonly cell: number } }
+
+/** One of the zoo's acts on an area's site: what it costs, and the area after it. The island's cash is the caller's to check. */
+export function onSite(area: Area, action: Action): SiteOutcome {
+  const out = act(lent(area), action)
+  if (!out.ok) {
+    const r = out.refusal
+    if ('cell' in r && area.ride?.includes(r.cell)) return { ok: false, refusal: { code: 'ride', cell: r.cell } }
+    if ('cell' in r && gateCells(area).includes(r.cell)) return { ok: false, refusal: { code: 'gate', cell: r.cell } }
+    return { ok: false, refusal: r }
+  }
+  // The project of the zoo's last round is no part of an area.
+  return { ok: true, area: { ...area, site: { ...out.park, cashM: 0, terrain: area.site.terrain, project: false, letter: null } }, priceM: out.priceM, laid: out.laid }
+}
+
+const NO_LAID: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
+export const noneLaid = NO_LAID
+
+/** A draft of the site for the area's own acts (a resort, a range), the loop's cells as water while a way is laid. */
+export const siteDraft = (area: Area): Draft => draftOf(lent(area))
+export const fromDraft = (area: Area, draft: Draft): FbPark => ({ ...draft, cashM: 0, terrain: area.site.terrain, project: false, letter: null })
+
+/** Lays the path to `target` on the draft; null when none can reach it. */
+export function layPath(draft: Draft, target: number): { cells: number[]; priceM: number } | null {
+  const field = fieldOf(draft, 'path')
+  const route = routeTo(draft, 'path', field, target)
+  if (!route) return null
+  layRoute(draft, 'path', field, route.cells)
+  return route
+}
+
+/** Takes a ground of the area's off the draft with the path only it used. */
+export function dropGround(draft: Draft, id: number): void {
+  for (let c = 0; c < N; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
+  draft.grounds = draft.grounds.filter((g) => g.id !== id)
+  prune(draft)
+}
+
+export const resortDoor = (r: Pick<Resort, 'corner' | 'side' | 'turn'>): number => endsOf(r.corner, r.side, r.turn).front
+export const resortSide = RESORT.side
+
+/** The first of the zoo's names no animal on the island wears. */
+export function freeName(worn: ReadonlySet<string>, from: number): string {
+  for (let i = 0; i < ANIMAL_NAMES.length; i++) {
+    const name = ANIMAL_NAMES[(from + i) % ANIMAL_NAMES.length]!
+    if (!worn.has(name)) return name
+  }
+  // Past the zoo's thirty, a name again with its number, cut to what a sign takes.
+  for (let k = 2; ; k++) {
+    for (const base of ANIMAL_NAMES) {
+      const name = `${base.slice(0, NAME_MAX - 1)}${k}`
+      if (!worn.has(name)) return name
+    }
+  }
+}
+
+export const animalPriceM = (species: SpeciesId): number => FB_SPECIES[species].priceM
