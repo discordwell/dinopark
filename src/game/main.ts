@@ -12,6 +12,8 @@
 // `?island=1` opens the island's first screen at the landing (island/islandScreen.ts, listed at public/test/), loaded only then.
 // `?day=island` plays the zoo, the move and the island as one game (app/islandDay.ts, listed at public/test/): 07 step 10's
 // switch below, on for that page only.
+// `?day=run` plays the zoo on one running clock, the year it has to close on it, and the island after (running/runDay.ts,
+// docs/design/round-12/running-days.md); `&park=<name>` a test park on that clock, to its cut. Loaded only then.
 // `?desk=1` beside a zoo address (the plain one, or `?park=`) answers each siren on the response screen, the chair's move
 // there and back (desk/deskScreen.ts, docs/design/09 section 7, listed at public/test/), loaded only then; it saves nothing.
 import type { GameState } from '../contract/game.ts'
@@ -45,6 +47,7 @@ const desk = params.get('desk') === '1'
  */
 const ISLAND_REPLACES_ROUNDS_4_TO_6 = false
 const islandDay = (ISLAND_REPLACES_ROUNDS_4_TO_6 || params.get('day') === 'island') && !testing
+const runningDay = params.get('day') === 'run' && params.get('state') === null && params.get('fixture') === null
 // A person's new run gets a site of its own, so "Play again" is not the same map. Scripted pages
 // (`?headless=1`, `?state=`, `?fixture=`) stay on seed 1 unless `?seed=N` says otherwise. The range
 // is the seeds the scripted players and the placement tests cover.
@@ -194,6 +197,10 @@ try {
     const { playIslandDay } = await import('./app/islandDay.ts')
     // The test page's ?day=island copies a six rounds' save and leaves it; the plain address, once switched, moves it.
     await playIslandDay(stage, { seed, headless, save: plain, tellNoSave, takesTheSixRounds: params.get('day') !== 'island' })
+  } else if (runningDay) {
+    // The zoo on one running clock (R245, docs/design/round-12/running-days.md), from the test page only: loaded here and nowhere else.
+    const { playRunDay } = await import('./running/runDay.ts')
+    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), desk: desk ? (await import('./desk/deskScreen.ts')).openDesk : undefined })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))

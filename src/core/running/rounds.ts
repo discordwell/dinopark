@@ -125,7 +125,7 @@ function month(run: Run): void {
   const out = stepMove({ ...run.move!, park: settled(run) }, { type: 'month' })
   if (!out.ok) return
   run.move = carried(run, out.state)
-  for (const line of out.heard) if (line === 'noDice' || line === 'nothingGreat' || line === 'lease') tell(run, { kind: 'news', news: line })
+  for (const line of out.heard) if (line === 'noDice' || line === 'nothingGreat' || line === 'lease' || line === 'resorts') tell(run, { kind: 'news', news: line })
   if (run.move.moved) run.stage = 'moved'
 }
 /** The move's state with the clock's money in place of the month it would have added. */

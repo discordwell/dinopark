@@ -468,7 +468,7 @@ const BUILT: Readonly<Record<FbBuilding['kind'], SoundName | null>> = { yard: 'b
 const laid = (parents: Int16Array): number => parents.reduce((n, p) => (p !== -2 ? n + 1 : n), 0)
 
 /** What one or more clicks built, moved or certified, park against park: each answered by its kind, where it stands. */
-function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
+export function builtSounds(before: FbPark, after: FbPark): SoundCue[] {
   const cues: SoundCue[] = []
   const pens = new Map(before.pens.map((p) => [p.id, p]))
   for (const p of after.pens) {
@@ -523,7 +523,7 @@ function landedSounds(park: FbPark): SoundCue[] {
 }
 
 /** Stars won or lost by the pens that already stood, as one bright cue and one falling one. */
-function starSounds(before: FbPark, after: FbPark): SoundCue[] {
+export function starSounds(before: FbPark, after: FbPark): SoundCue[] {
   const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
   let up = 0
   let down = 0

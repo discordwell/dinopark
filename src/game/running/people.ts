@@ -1,0 +1,182 @@
+/**
+ * The running zoo's people as the plan draws them: each party of src/core/running as one to three figures where the
+ * rules have it, walking between the cells it walks between, at the rail of the platform it looks from or in the line
+ * for it; and the keepers on their lanes. A figure keeps one copy of the crowd's from the gate to the gate, and a copy
+ * nobody wears stands unseen, so people who come and go never make the crowd again (crowd.ts).
+ */
+import { PLAN_LOOK } from '../../core/data/planLook.ts'
+import { RUN_KEEPERS } from '../../core/data/running.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { penById, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { gateOf, nextCell, sightsOf, stepsTo } from '../../core/running/sights.ts'
+import type { Party, Run } from '../../core/running/state.ts'
+import type { GuestView } from '../../contract/view.ts'
+import { cellCentre } from '../builder/fbScene.ts'
+import type { Walker } from '../builder/crowd.ts'
+
+const M = CELL_WORLD_METRES
+/** The crowd's copies, taken in this many at a time as the zoo fills; never more than the plan draws. */
+const POOL_STEP = 40
+/** Figures a party is drawn as, by how many parties are inside when it comes: a full zoo is drawn a figure a party. */
+const figuresOf = (size: number, inside: number): number => Math.min(size, inside < 45 ? 3 : inside < 90 ? 2 : 1)
+/** How fast a drawn figure closes on its place, a second of play at the first speed: corners are rounded, not turned on a point. */
+const CLOSES = 5
+
+/** Places on a platform's floor, metres from its middle, and the floor's height (art's platform.viewing). */
+const DECK = [-3.6, 3.6, -5.2, 2]
+const DECK_Y = 2.83
+/** Metres from the platform's middle toward the pen of each row that stands at its fence, then behind the platform. */
+const ROWS = [9.6, 6.4, -5, -8]
+
+interface Figure {
+  readonly slot: number
+  x: number
+  y: number
+  z: number
+  facing: number
+}
+interface Drawn {
+  readonly figures: readonly Figure[]
+}
+
+export interface PartyAt {
+  readonly party: Party
+  readonly x: number
+  readonly z: number
+}
+
+export interface People {
+  /** Everyone `frac` of a tick past the run's own, `seconds` of the zoo's life after the last frame. */
+  frame(run: Run, frac: number, seconds: number): { readonly guests: readonly Walker[]; readonly keepers: readonly GuestView[] }
+  /** Where each party stands as last drawn, its first figure. */
+  at(): readonly PartyAt[]
+}
+
+const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
+
+export function createPeople(): People {
+  const drawn = new Map<number, Drawn>()
+  const free: number[] = []
+  let pool = 0
+  let places: PartyAt[] = []
+  const slot = (): number | null => {
+    if (!free.length) {
+      if (pool >= PLAN_LOOK.maxGuests) return null
+      for (let i = 0; i < POOL_STEP; i++) free.push(pool + POOL_STEP - 1 - i)
+      pool += POOL_STEP
+    }
+    return free.pop()!
+  }
+
+  /** Where a party's figure `k` should be, and which way it looks. */
+  const aim = (run: Run, p: Party, k: number, frac: number): { x: number; y: number; z: number; facing: number | null } => {
+    const { park } = run
+    if (p.doing === 'walk') {
+      const a = cellCentre(p.at), b = cellCentre(p.to)
+      const t = p.of > 0 ? Math.min(1, (p.step + (p.at === p.to ? 0 : frac)) / p.of) : 0
+      const dx = Math.sign(b.x - a.x), dz = Math.sign(b.z - a.z)
+      // They keep to the right of the way they go, each party on a line of its own, its people one after another.
+      const side = 2 + (p.id % 5) * 1.15 + (k === 1 ? 1.6 : 0)
+      const back = k * 1.9
+      return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
+    }
+    const s = sightsOf(park).find((x) => x.pen === p.pen)
+    const front = cellCentre(s ? s.front : p.at)
+    const to = towards(park, p.pen, front)
+    // Across the rail: along the fence, left and right of the middle.
+    const ax = -to.z, az = to.x
+    if (p.doing === 'look') {
+      const facing = Math.atan2(to.x, to.z)
+      // The first four on the platform itself; the rest at the fence before it, in rows, and last behind it.
+      if (p.slot < DECK.length) {
+        const across = DECK[p.slot]! + (k - 0.5) * 1.1
+        return { x: front.x + ax * across + to.x * 1.2, y: DECK_Y, z: front.z + az * across + to.z * 1.2, facing }
+      }
+      const n = p.slot - DECK.length
+      const row = Math.floor(n / 7), col = n % 7
+      const across = (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 3 + (k - 0.5) * 1.3
+      const in_ = ROWS[Math.min(row, ROWS.length - 1)]! - (k === 2 ? 1.4 : 0)
+      return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
+    }
+    // The line: back along the way they came, two by two.
+    let cell = s ? s.front : p.at
+    const home = stepsTo(park, gateOf(park))
+    let metres = 12 + Math.floor(p.slot / 2) * 3
+    while (metres > M * 0.5) {
+      const next = nextCell(home, cell, 0)
+      if (next < 0) break
+      cell = next
+      metres -= M
+    }
+    const c = cellCentre(cell)
+    const on = nextCell(home, cell, 0)
+    const n = on < 0 ? c : cellCentre(on)
+    const len = Math.hypot(n.x - c.x, n.z - c.z) || 1
+    const ux = (n.x - c.x) / len, uz = (n.z - c.z) / len
+    const across = (p.slot % 2 ? 1 : -1) * 1.8 + k * 0.9
+    return { x: c.x + ux * metres - uz * across, y: 0, z: c.z + uz * metres + ux * across, facing: Math.atan2(-ux, -uz) }
+  }
+
+  return {
+    frame(run, frac, seconds) {
+      const live = new Set(run.parties.map((p) => p.id))
+      for (const [id, d] of drawn) {
+        if (live.has(id)) continue
+        for (const f of d.figures) free.push(f.slot)
+        drawn.delete(id)
+      }
+      const close = 1 - Math.exp(-seconds * CLOSES)
+      const people: Walker[] = Array.from({ length: pool }, () => HIDDEN)
+      places = []
+      for (const p of run.parties) {
+        let d = drawn.get(p.id)
+        if (!d) {
+          const figures: Figure[] = []
+          for (let k = 0; k < figuresOf(p.size, run.parties.length); k++) {
+            const at = slot()
+            if (at === null) break
+            const to = aim(run, p, k, frac)
+            figures.push({ slot: at, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0 })
+          }
+          drawn.set(p.id, (d = { figures }))
+          while (people.length < pool) people.push(HIDDEN)
+        }
+        d.figures.forEach((f, k) => {
+          const to = aim(run, p, k, frac)
+          const dx = (to.x - f.x) * close, dz = (to.z - f.z) * close
+          f.x += dx
+          f.y += (to.y - f.y) * close
+          f.z += dz
+          const moving = Math.hypot(dx, dz) > seconds * 1.5
+          if (moving) f.facing = Math.atan2(dx, dz)
+          else if (to.facing !== null) f.facing = to.facing
+          const waving = p.doing === 'look' && (p.id + k) % 3 === 0 && p.until - run.tick < 30
+          people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(moving || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
+        })
+        const first = d.figures[0]
+        if (first) places.push({ party: p, x: first.x, z: first.z })
+      }
+      for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
+      const keepers = run.keepers.map((k): GuestView => {
+        const a = cellCentre(k.route[k.i]!.cell), b = cellCentre(k.route[Math.min(k.i + 1, k.route.length - 1)]!.cell)
+        const t = Math.min(1, (k.step + frac) / RUN_KEEPERS.ticksACell)
+        const feeding = run.tick < k.feedUntil
+        const pen = feeding ? penById(run.park, k.route[k.i]!.feeds) : undefined
+        const to = pen ? towards(run.park, pen.id, a) : null
+        return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z), variant: k.id % 2, ...(feeding ? { clip: 'idle' as const } : {}) }
+      })
+      return { guests: people, keepers }
+    },
+    at: () => places,
+  }
+}
+
+/** The way from a place on the ground to the middle of a pen, a metre long. */
+function towards(park: FbPark, pen: number, from: { x: number; z: number }): { x: number; z: number } {
+  const p = penById(park, pen)
+  if (!p) return { x: 0, z: -1 }
+  const side = sideOf(p.species)
+  const dx = (xOf(p.corner) + side / 2) * M - from.x, dz = (yOf(p.corner) + side / 2) * M - from.z
+  // Straight at the fence: the nearer of the two ways.
+  return Math.abs(dx) > Math.abs(dz) ? { x: Math.sign(dx), z: 0 } : { x: 0, z: Math.sign(dz) }
+}

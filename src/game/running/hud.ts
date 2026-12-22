@@ -1,0 +1,313 @@
+/**
+ * The running zoo's panels (R245 to R247): the ask with the calendar under it, whose days are bars of the guests they
+ * brought and whose last is the date asked for; the money and the clock with its pause and three speeds; and the post,
+ * a letter or a stamp that comes in at the side, slows the game while it is read, and goes by itself. It draws what
+ * src/core/view/runView.ts reads and decides nothing.
+ */
+import { dater, guestsMark, seal, stationery, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
+import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
+import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
+import { CLOCK_WORDS, RUN_STRIP, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
+import type { AskView, CalendarDay, ClosingView, Why } from '../../core/view/runView.ts'
+import { MOVE_WORDS } from '../move/moveWords.ts'
+import { esc, money } from '../builder/panels.ts'
+
+const CSS = `
+.run-ask{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:586px;color:#123849;font:15px Arial,sans-serif;pointer-events:none}
+.run-ask .strip{position:relative;height:52px;box-shadow:1px 4px 0 #03263355;pointer-events:auto;cursor:pointer}
+.run-ask .strip>svg{position:absolute;inset:0;width:100%;height:100%}
+.run-ask .strip>*{position:absolute;white-space:nowrap}
+.run-ask .seal{left:10px;top:5px;width:42px;height:42px}
+.run-ask .seal svg{width:100%;height:100%;display:block}
+.run-ask strong{left:60px;top:6px;font:700 16px Georgia,serif}
+.run-ask .says{left:60px;top:27px;font-size:15px}
+.run-ask .says.shut{color:#b3261e;font-weight:700;font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
+.run-ask .guests{left:351px;top:11px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
+.run-ask .guests svg{width:24px;height:22px}
+.run-ask .guests span{font-size:75%;color:#45616a;font-weight:600}
+.run-ask .guests i{position:absolute;left:30px;top:24px;font:italic 600 11px Arial,sans-serif;color:#45616a}
+.run-ask .date{left:517px;top:3px;width:59px;height:45px}
+.run-ask .date svg{position:absolute;inset:0;width:100%;height:100%}
+.run-ask .date b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff5d5;font-size:8px;letter-spacing:.06em}
+.run-ask .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
+.run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
+.run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:17px;top:10px}
+@keyframes run-stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
+.run-cal{display:block;width:586px;height:70px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
+.run-why{display:flex;justify-content:center;margin-top:3px}
+.run-why button{pointer-events:auto;font:700 13px Arial,sans-serif;color:#123849;background:#fff5d5;border:2px solid #123849;border-radius:12px;padding:1px 11px;cursor:pointer;box-shadow:1px 2px 0 #03263355}
+.run-why .up{color:#0b6b3a}.run-why .down{color:#c0341f}
+.run-money{top:8px;right:8px;width:206px;padding:8px 12px 10px;display:flex;flex-direction:column;gap:5px}
+.run-money .m{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.run-money .m.low{color:#c0341f}
+.run-money .t{font-size:12px;text-align:right;color:#45616a;font-variant-numeric:tabular-nums}
+.run-money .threat{width:150px;height:56px;align-self:flex-end}
+.run-money .threat svg{display:block;width:100%;height:100%}
+.run-money .now{display:flex;align-items:baseline;justify-content:space-between;font-weight:800;font-size:15px;border-top:1.5px solid var(--rule);padding-top:5px}
+.run-money .now span{font-variant-numeric:tabular-nums;font-weight:600;color:#45616a}
+.run-money .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.run-money .keys button{height:32px;padding:0;display:flex;align-items:center;justify-content:center}
+.run-money .keys button svg{height:15px;width:auto;display:block}
+.run-money .act{display:flex;flex-direction:column;gap:2px}
+.run-money .act button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;padding:5px 8px;background:var(--gold);border-color:var(--ink)}
+.run-money .act button svg{width:24px;height:24px}
+.run-money .act small{font-size:12px;color:#45616a;text-align:center;line-height:1.2}
+.run-money.paused .now::after{content:''}
+.run-post{position:absolute;right:8px;width:352px;pointer-events:none}
+.run-post .fb-letter{position:relative;left:auto;top:auto;transform:none;pointer-events:auto;margin-left:auto;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
+.run-post .fb-letter button.go{right:10px;bottom:-16px}
+.run-post .fb-letter .secs{position:relative;left:0;right:0;top:178px;margin:0 6px}
+.run-post .fb-letter .stamp{left:210px}
+.run-post.going .fb-letter,.run-post.going .run-card{opacity:0;transform:translateX(60px);transition:.3s ease-in}
+.run-post .run-card{pointer-events:auto;background:#fff8e0;border:3px solid #123849;border-radius:12px;padding:12px 14px 14px;box-shadow:3px 5px 0 #03263366;color:#123849;font:15px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
+.run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:190px;border-radius:8px}
+.run-post .run-card p{margin:0}
+.run-post .run-card b{font:700 17px Georgia,serif;margin-right:.3em}
+.run-post .run-card button{align-self:flex-end;font:700 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;padding:4px 14px;cursor:pointer}
+.run-post .left{position:absolute;left:10px;right:110px;bottom:-9px;height:5px;border-radius:3px;background:#12384922;overflow:hidden}
+.run-post .left i{display:block;height:100%;background:#123849;transform-origin:left}
+.run-post .run-card .left{position:static;height:4px}
+@keyframes run-post{from{transform:translateX(90px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:1100px){.run-ask{transform:translateX(-50%) scale(.8);transform-origin:top center}.run-money{width:184px}.run-post{transform:scale(.85);transform-origin:top right}}
+@media (max-width:820px){.run-ask{left:214px;transform:scale(.62);transform-origin:top left}}
+`
+
+const PLAY = (n: number): string => `<svg viewBox="0 0 ${8 + n * 11} 16" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<path d="M${3 + i * 11} 1.5L${14 + i * 11} 8L${3 + i * 11} 14.5Z" fill="#123849"/>`).join('')}</svg>`
+const PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h3.6v13H3zM9.4 1.5H13v13H9.4z" fill="#123849"/></svg>'
+
+/** One thing the post brings: how long it stays by itself, and whether the game slows while it does. */
+export interface Note {
+  readonly html: string
+  readonly seconds: number
+  readonly slows: boolean
+  /** Called as it comes up. */
+  readonly shown?: () => void
+}
+
+export interface HudView {
+  readonly ask: AskView | null
+  /** What shuts the park, in the Act's red, or null. */
+  readonly shut: string | null
+  readonly calendar: readonly CalendarDay[]
+  /** Share of today gone, and yesterday's count at this hour. */
+  readonly today: number
+  readonly hour: number
+  readonly byNow: number | null
+  readonly why: Why
+  readonly counted: number
+  readonly cashM: number
+  readonly inM: number
+  readonly outM: number
+  readonly threat: number | null
+  readonly day: number
+  /** -1 paused, else the speed's place. */
+  readonly speed: number
+  readonly closing: ClosingView | null
+  /** What the landing leaves of the cash, said under the move's button. */
+  readonly landing: string | null
+  readonly stampedNow: { readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly party: Seal } | null
+}
+
+export interface HudHandlers {
+  pause(): void
+  speed(i: number): void
+  why(pen: number): void
+  /** The ask's strip clicked: its letter again. */
+  letter(): void
+  lobby(): void
+  move(): void
+}
+
+export interface Hud {
+  readonly panels: readonly HTMLElement[]
+  frame(view: HudView, seconds: number): void
+  post(note: Note): void
+  /** The note up now slows the game. */
+  slows(): boolean
+  /** Nothing waits in the post. */
+  empty(): boolean
+  putAway(): void
+  dispose(): void
+}
+
+const CAL_W = 586, CAL_H = 70
+function calendarSvg(v: HudView): string {
+  const days = v.calendar
+  const w = CAL_W / days.length
+  const base = 53, tall = 34
+  const ask = v.ask?.ask ?? 0
+  const most = Math.max(20, ask, ...days.map((d) => Math.max(d.guests ?? 0, d.expected ?? 0)))
+  const h = (n: number): number => (n / most) * tall
+  const parts: string[] = [`<rect x="1" y="1" width="${CAL_W - 2}" height="${CAL_H - 3}" rx="7" fill="#fff5d5" stroke="#123849" stroke-width="2"/>`]
+  days.forEach((d, i) => {
+    const x = i * w, mid = x + w / 2
+    const today = d.expected !== null
+    if (i > 0) parts.push(`<path d="M${x.toFixed(1)} 7V${CAL_H - 8}" stroke="#123849" stroke-opacity=".14" stroke-width="1.5"/>`)
+    if (today) parts.push(`<rect x="${(x + 2).toFixed(1)}" y="3" width="${(w - 4).toFixed(1)}" height="${CAL_H - 7}" rx="5" fill="#ffe2ad"/>`)
+    const bw = w * 0.42
+    if (today && d.expected! > (d.guests ?? 0)) parts.push(`<rect x="${(mid - bw / 2).toFixed(1)}" y="${(base - h(d.expected!)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(d.expected!).toFixed(1)}" fill="#123849" fill-opacity=".07" stroke="#123849" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 3"/>`)
+    if (d.guests !== null && d.guests > 0) {
+      const ahead = !today || v.byNow === null || d.guests >= v.byNow
+      parts.push(`<rect x="${(mid - bw / 2).toFixed(1)}" y="${(base - h(d.guests)).toFixed(1)}" width="${bw.toFixed(1)}" height="${h(d.guests).toFixed(1)}" fill="${today ? (ahead ? '#2f9e6b' : '#e0803a') : '#8fb9b4'}"/>`)
+    }
+    if (today && v.byNow !== null && v.byNow > 0) {
+      const y = base - h(v.byNow)
+      parts.push(`<path d="M${(mid - bw / 2 - 5).toFixed(1)} ${y.toFixed(1)}H${(mid + bw / 2 + 5).toFixed(1)}" stroke="#123849" stroke-width="2"/><path d="M${(mid - bw / 2 - 11).toFixed(1)} ${(y - 4).toFixed(1)}l6 4l-6 4z" fill="#123849"/>`)
+    }
+    if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800">${d.guests}</text>`)
+    parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 7}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today ? 'Today' : `Day ${d.day}`}</text>`)
+    const mark = d.stamp?.party ?? d.due
+    if (mark) parts.push(seal(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
+    if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
+  })
+  // The ask, a line from now to the day it falls due.
+  const at = days.findIndex((d) => d.expected !== null), due = days.findIndex((d) => d.due !== null)
+  if (ask > 0 && at >= 0) {
+    const y = base - h(ask), end = (due >= 0 ? due + 1 : days.length) * w - 4
+    parts.push(`<path d="M${(at * w + 4).toFixed(1)} ${y.toFixed(1)}H${end.toFixed(1)}" stroke="#ed4034" stroke-width="2.4" stroke-dasharray="7 4"/>`)
+  }
+  // Now: the sun or the moon along the day's foot.
+  if (at >= 0) {
+    const x = at * w + 6 + v.today * (w - 12)
+    const night = v.hour >= 20.5 || v.hour < 6.5
+    parts.push(`<path d="M${(at * w + 6).toFixed(1)} ${base + 1.5}H${((at + 1) * w - 6).toFixed(1)}" stroke="#123849" stroke-opacity=".35" stroke-width="2"/>`)
+    parts.push(night ? `<circle cx="${x.toFixed(1)}" cy="${base + 1.5}" r="5.5" fill="#dfe6ff" stroke="#123849" stroke-width="1.8"/>` : `<circle cx="${x.toFixed(1)}" cy="${base + 1.5}" r="5.5" fill="#ffb928" stroke="#123849" stroke-width="1.8"/>`)
+  }
+  return `<svg class="run-cal" viewBox="0 0 ${CAL_W} ${CAL_H}" font-family="Arial,sans-serif" fill="#123849" role="img" aria-label="The days">${parts.join('')}</svg>`
+}
+
+const clockText = (hour: number): string => {
+  // By five minutes: a clock that can be read while it runs.
+  const m = Math.floor((hour * 60) / 5) * 5
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  const ask = Object.assign(document.createElement('div'), { className: 'run-ask' })
+  const strip = Object.assign(document.createElement('div'), { className: 'strip' })
+  strip.setAttribute('role', 'status')
+  const cal = document.createElement('div')
+  const why = Object.assign(document.createElement('div'), { className: 'run-why' })
+  ask.append(strip, cal, why)
+  const cash = Object.assign(document.createElement('div'), { className: 'dp-panel run-money' })
+  const post = Object.assign(document.createElement('div'), { className: 'run-post' })
+  overlay.append(style, ask, cash, post)
+
+  strip.addEventListener('click', () => on.letter())
+  why.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null
+    if (b?.dataset.pen) on.why(Number(b.dataset.pen))
+  })
+  cash.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null
+    if (!b) return
+    if (b.dataset.do === 'pause') on.pause()
+    else if (b.dataset.do === 'speed') on.speed(Number(b.dataset.i))
+    else if (b.dataset.do === 'lobby') on.lobby()
+    else if (b.dataset.do === 'move') on.move()
+  })
+  post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
+
+  const set = (el: HTMLElement, html: string): void => {
+    if (el.dataset.html === html) return
+    el.dataset.html = html
+    el.innerHTML = html
+  }
+
+  const queue: Note[] = []
+  let up: { note: Note; left: number } | null = null
+  let goingFor = 0
+  const putAway = (): void => {
+    if (!up || goingFor > 0) return
+    goingFor = 0.3
+    post.classList.add('going')
+  }
+  const fitLines = (): void => {
+    for (const [line, right] of [['strong', 326], ['.says', 334]] as const) {
+      const el = post.querySelector<HTMLElement>(`.fb-letter ${line}`)
+      if (!el) continue
+      const room = right - el.offsetLeft
+      if (el.offsetWidth > room) el.style.fontSize = `${Math.floor(((parseFloat(getComputedStyle(el).fontSize) * room) / el.offsetWidth) * 10) / 10}px`
+    }
+  }
+  const postFrame = (seconds: number): void => {
+    if (goingFor > 0 && (goingFor -= seconds) <= 0) {
+      up = null
+      post.innerHTML = ''
+      post.classList.remove('going')
+    }
+    if (!up && queue.length) {
+      const note = queue.shift()!
+      up = { note, left: note.seconds }
+      post.innerHTML = note.html
+      fitLines()
+      note.shown?.()
+    }
+    if (!up || goingFor > 0) return
+    up.left -= seconds
+    const bar = post.querySelector<HTMLElement>('.left i')
+    if (bar) bar.style.transform = `scaleX(${Math.max(0, up.left / up.note.seconds).toFixed(3)})`
+    if (up.left <= 0) putAway()
+  }
+
+  return {
+    panels: [ask, cash, post],
+    frame(v, seconds) {
+      const party = v.closing ? 'ministry' : v.ask?.party ?? null
+      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureSays } : party ? LETTER[party] : { from: RUN_STRIP.between.title, says: RUN_STRIP.between.says }
+      const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
+      const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
+      const paper = v.stampedNow?.party ?? party ?? 'founders'
+      set(strip, `${stationery(paper, true)}<div class="seal">${v.stampedNow || party ? seal(paper) : guestsMark}</div><strong>${esc(L.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? L.says)}</div>` +
+        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(RUN_STRIP.today)}</i></div>${tile}${stamped}`)
+      set(cal, calendarSvg(v))
+      const n = v.why.ahead
+      const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
+      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
+      const threat = v.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_NAME)}">${threatMeter(v.threat)}</div>`
+      const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
+      const c = v.closing
+      const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
+      const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${move}<div class="now"><b>${esc(CLOCK_WORDS.day(v.day))}</b><span>${clockText(v.hour)}</span></div>${keys}`)
+      postFrame(seconds)
+      post.style.top = `${cash.offsetTop + cash.offsetHeight + 14}px`
+    },
+    post: (note) => void queue.push(note),
+    slows: () => up !== null && up.note.slows,
+    empty: () => up === null && queue.length === 0,
+    putAway,
+    dispose() {
+      for (const el of [style, ask, cash, post]) el.remove()
+    },
+  }
+}
+
+// ---------------------------------------------------------------- what the post brings
+
+const LEFT = '<div class="left"><i></i></div>'
+
+/** A party's letter, on art's sheet as the round's letter always was. */
+export function letterNote(party: Seal, guests: number, byDay: number, grantM: number, note: string | null, sections: readonly SectionId[]): string {
+  const L = LETTER[party]
+  const long = note !== null
+  const act = sections.map((id) => `<div class="sec"><b>s.${id.slice(1)}</b><span>${esc(SECTIONS[id].text)}</span></div>`).join('')
+  return `<div class="dp-panel fb-letter${long ? ' tall' : ''}">${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+    `<div class="note">+${money(grantM)}</div>${note ? `<div class="note long">${esc(note)}</div>` : ''}` +
+    `<div class="guests">${guestsMark}${guests} <em>${esc(PER_DAY)}</em></div><div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
+}
+
+/** A stamp on a party's sheet: how many came of how many asked, and what follows. */
+export function stampNote(party: Seal, stamp: 'met' | 'late' | 'bridge' | 'missed', counted: number, demand: number, under: string): string {
+  const L = LETTER[party]
+  return `<div class="dp-panel fb-letter">${stationery(party, false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(under)}</div>` +
+    `<div class="guests" style="font-size:24px">${guestsMark}${counted} <span>/ ${demand}</span></div><div class="stamp ${stamp}">${STAMP[stamp]}</div><button class="go">OK</button>${LEFT}</div>`
+}
+
+/** One of the move's own cards (src/game/move), with its print. */
+export const newsNote = (print: MovePrint, month: number, head: string | null, text: string): string =>
+  `<div class="run-card"><div class="print">${movePicture(print, month)}</div><p>${head ? `<b>${esc(head)}</b>` : ''}${esc(text)}</p>${LEFT}<button>${esc(MOVE_WORDS.goOn)}</button></div>`

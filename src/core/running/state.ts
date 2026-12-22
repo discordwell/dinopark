@@ -8,6 +8,7 @@
  */
 import type { MoveState } from '../frontback/move.ts'
 import type { FbPark } from '../frontback/park.ts'
+import type { Lack } from '../frontback/rules.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
 export type Thought =
@@ -82,6 +83,10 @@ export interface PenDay {
   earnedM: number
   /** Its guests a day by its stars, summed over the day's ticks (divided by them: the day's mean promise). */
   promised: number
+  /** Its stars, what it lacks and its platform's tower as the day last had them. */
+  stars: 0 | 1 | 2 | 3
+  lack: Lack
+  tower: 3 | 5 | null
 }
 
 /** One day's count. */
@@ -138,7 +143,7 @@ export type RunEvent =
   | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
   | { readonly kind: 'out'; readonly pen: number }
   | { readonly kind: 'back'; readonly pen: number; readonly billM: number }
-  | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' }
+  | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }
@@ -185,6 +190,8 @@ export interface Run {
   /** The cut has come (04 8.3): the night is ahead and the clock is over. */
   cut: boolean
   readonly events: Timed<RunEvent>[]
+  /** How many events there have been: a reader who has seen `n` reads the last `told - n`. */
+  told: number
 }
 
 /** The cash at this tick. */
@@ -196,7 +203,7 @@ export const emptyDay = (day: number): DayTally => ({
 
 export function penDay(tally: DayTally, pen: number): PenDay {
   let p = tally.pens.get(pen)
-  if (!p) tally.pens.set(pen, (p = { looked: 0, gaveUp: { far: 0, full: 0, shut: 0 }, earnedM: 0, promised: 0 }))
+  if (!p) tally.pens.set(pen, (p = { looked: 0, gaveUp: { far: 0, full: 0, shut: 0 }, earnedM: 0, promised: 0, stars: 0, lack: null, tower: null }))
   return p
 }
 
@@ -204,6 +211,7 @@ export function penDay(tally: DayTally, pen: number): PenDay {
 const EVENTS_KEPT = 400
 export function tell(run: Run, event: RunEvent): void {
   run.events.push({ ...event, tick: run.tick })
+  run.told++
   if (run.events.length > EVENTS_KEPT * 2) run.events.splice(0, run.events.length - EVENTS_KEPT)
 }
 

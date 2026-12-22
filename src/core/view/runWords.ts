@@ -1,0 +1,111 @@
+/**
+ * The running zoo's words (R245 to R247), each a table of the values the core names. Few, and plain: what a guest
+ * thinks is what a guest would say; what a pen or a path lacks names the thing and nothing else.
+ */
+import { BRIDGE, NEAR_MISS } from '../data/frontBack.ts'
+import type { Need } from '../frontback/players.ts'
+import type { GaveUp } from '../running/state.ts'
+import type { WhyKind } from './runView.ts'
+
+const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
+
+/** "Rook", "Rook and Tansy", "Rook, Tansy and 3 more". */
+export const namesOf = (names: readonly string[]): string =>
+  names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
+
+/** The one thing that made today what it is, beside the sign of better or worse. */
+export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
+  new: (p) => `${p} is new`,
+  fed: (p) => `${p} is fed`,
+  clear: (p) => `${p}’s view is clear`,
+  tower: (p) => `${p}’s new tower`,
+  hungry: (p) => `${p} is hungry`,
+  works: (p) => `Lanes in ${p}’s view`,
+  gone: (p) => `${p} is gone`,
+  far: (p) => `${p} is too far to walk to`,
+  full: (p) => `No room to see ${p}`,
+  shut: (p) => `${p}’s pen was shut`,
+}
+
+/** What a guest thinks. */
+export const GUEST_SAYS = {
+  came: (pen: string): string => `We came to see ${pen}.`,
+  next: (pen: string): string => `${pen} next!`,
+  lovely: (pen: string): string => `Look at ${pen}!`,
+  hungry: (pen: string): string => `${pen} won’t come out. Hungry, I think.`,
+  works: 'All I can see is the works.',
+  same: (kind: string): string => `Another ${kind}?`,
+  waiting: (pen: string): string => `Is there room to see ${pen} yet?`,
+  far: (pen: string): string => `${pen} is too far. My feet hurt.`,
+  full: (pen: string): string => `We never got near ${pen}.`,
+  shut: (pen: string): string => (pen ? `${pen}’s pen is shut.` : 'The pen we came for is gone.'),
+  scared: 'It’s out! Run!',
+  home: (seen: number): string => (seen === 0 ? 'Home, then.' : seen === 1 ? 'Home now. Worth it.' : `Home now. We saw ${seen}!`),
+} as const
+
+/** What sent guests away, with how many. */
+export const HELD_BY: Readonly<Record<GaveUp, (n: number) => string>> = {
+  far: (n) => `${count(n, 'guest')} turned back today: too far to walk.`,
+  full: (n) => `${count(n, 'guest')} gave up today: no room on the platform.`,
+  shut: (n) => `${count(n, 'guest')} found it shut today.`,
+}
+
+/** What a pen's card says of its day. */
+export const PEN_SAYS = {
+  looked: (today: number, yesterday: number | null): string => (yesterday === null ? `${today} came to look today.` : `${today} came to look today, ${yesterday} yesterday.`),
+  shut: 'Shut while its keepers settle it.',
+  path: 'No path to its front.',
+  bowl: 'Hungry: no keeper reaches its back gate.',
+  eye: 'Guests can see lanes or yards from its front.',
+  rising: (now: number, promise: number): string => `Word is getting round: ${now} a day now, ${promise} to come.`,
+  same: (kind: string, share: number): string => `We have another ${kind}, so it draws ${Math.round(share * 100)}%.`,
+  nothing: 'Nothing holds it back.',
+} as const
+
+/** What a path or the gate says. */
+export const PATH_SAYS = {
+  passed: (n: number, to: string): string => (to ? `${count(n, 'guest')} this way today, to ${to}.` : `${count(n, 'guest')} this way today.`),
+  far: (n: number, pen: string): string => `${count(n, 'guest')} turned back here today: ${pen} is too far.`,
+  gate: (today: number, inside: number): string => `${count(today, 'guest')} in today, ${inside} here now.`,
+  closed: 'Closed for the night.',
+} as const
+
+/** The advisor's needs that spoke of the day's button, on a clock that runs. The rest are fbWords.ts's. */
+export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
+  save: 'Save up: the gate pays as they come in.',
+  open: 'That should do. Now let them come.',
+  'no-room': 'No room left here. Move a pen, or buy land.',
+}
+
+/** The strip while no party asks. */
+export const RUN_STRIP = {
+  today: 'today',
+  between: { title: 'The post comes in the morning', says: 'The park is yours till then.' },
+} as const
+
+/** A stamp's few words under it, on the note that comes with it. */
+export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number) => string>> = {
+  met: () => 'More post in the morning.',
+  late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
+  bridge: (day) => `${BRIDGE.days} more days: by day ${day}. The next grant is smaller.`,
+  missed: () => 'More post in the morning.',
+}
+
+/** The clock's buttons, read aloud and on hover. */
+export const CLOCK_WORDS = { pause: 'Pause (Space)', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, month: (left: number): string => `${left} months left` } as const
+
+/** The day's money, under the cash. */
+export const TODAY_MONEY = (inM: number, outM: number): string => `Today +$${inM.toFixed(1)}M${outM >= 0.05 ? ` −$${outM.toFixed(1)}M` : ''}`
+
+/** The advisor, once each: what the clock changes for a player, when they first meet it. */
+export const RUN_FIRST = {
+  gate: 'The gate is open. They come for what we build.',
+  night: 'Closing time. The gate opens again at dawn.',
+  click: 'Click a guest, a pen or a path to hear what they think.',
+} as const
+
+/** The first screen's Continue card for a run saved on this clock. */
+export const WHERE_RUN = {
+  zoo: (day: number, animals: number): string => `The zoo, day ${day}, with ${count(animals, 'animal')}.`,
+  island: 'The island.',
+} as const

@@ -16,7 +16,8 @@ export interface Sight {
   readonly guests: number
   /** Which of its kind it is, from 1. */
   readonly nth: number
-  /** Parties its platform holds. */
+  /** Its platform's tower (R148), and the parties it holds. */
+  readonly tower: 3 | 5 | null
   readonly room: number
 }
 
@@ -27,9 +28,9 @@ export function sightsOf(park: FbPark): readonly Sight[] {
   if (!out) {
     const r = reading(park)
     const pens = r.pens.filter((p) => p.seen && p.stars > 0).map((p): Sight => ({
-      pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'],
+      pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'],
     }))
-    if (park.herd && r.herd && r.herd.seen) pens.push({ pen: park.herd.id, front: park.herd.front, stars: r.herd.stars, lack: r.herd.lack, guests: r.herd.guests, nth: 1, room: RUN_GUESTS.room[5] })
+    if (park.herd && r.herd && r.herd.seen) pens.push({ pen: park.herd.id, front: park.herd.front, stars: r.herd.stars, lack: r.herd.lack, guests: r.herd.guests, nth: 1, tower: null, room: RUN_GUESTS.room[5] })
     kept.set(park, (out = pens))
   }
   return out

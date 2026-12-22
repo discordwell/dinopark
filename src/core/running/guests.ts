@@ -10,7 +10,7 @@ import { reading } from '../frontback/hand.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, ofDay } from './clock.ts'
 import { gateOf, nextCell, sightsOf, stepsTo, type Sight } from './sights.ts'
-import { pay, penDay, type GaveUp, type Party, type Run, type Thought } from './state.ts'
+import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
 
@@ -26,7 +26,11 @@ export function drawTick(run: Run): void {
     const want = s.guests * wordShare(d.word)
     if (d.now < want) d.now = Math.min(want, d.now + s.guests / RUN_DRAW.riseTicks)
     else if (d.now > want) d.now = Math.max(want, d.now - Math.max(s.guests, d.now) / RUN_DRAW.fallTicks)
-    penDay(run.today, s.pen).promised += s.guests
+    const day = penDay(run.today, s.pen)
+    day.promised += s.guests
+    day.stars = s.stars
+    day.lack = s.lack
+    day.tower = s.tower
   }
   if (run.draw.size > sights.length) for (const id of [...run.draw.keys()]) if (!sights.some((s) => s.pen === id)) run.draw.delete(id)
 }
@@ -116,7 +120,7 @@ function giveUp(run: Run, p: Party, why: GaveUp): void {
   if (pen === p.came) {
     penDay(run.today, pen).gaveUp[why] += p.size
     answer(run, p, false)
-    run.events.push({ kind: 'gaveUp', pen, why, tick: run.tick })
+    tell(run, { kind: 'gaveUp', pen, why })
   }
   // One pen missed is not the day lost, unless their legs are gone.
   const next = why === 'far' ? null : nextSight(run, p, pen)

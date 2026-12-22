@@ -1,0 +1,562 @@
+/**
+ * The zoo that runs, as a game in the page (R245 to R247, `?day=run`): one clock (src/core/running) under the builder's
+ * own screen (../builder/fbScreen.ts), whose hands, palette and advisor it keeps; the hand builds while guests walk.
+ * This holds what is in hand, the pause and the speed, and what was clicked; the rules are the core's.
+ */
+import { FB_VIEW } from '../../core/data/fbLook.ts'
+import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/frontBack.ts'
+import { MOVE_LINES } from '../../core/data/theMove.ts'
+import { RUN_CLOCK } from '../../core/data/running.ts'
+import { act, type Action } from '../../core/frontback/actions.ts'
+import type { Answer } from '../../core/frontback/day.ts'
+import { TURNS, buildingsOf, isPath, penById, penEnds, sideOf, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
+import { palette } from '../../core/frontback/view.ts'
+import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
+import { answersNow, resultOf } from '../../core/running/rounds.ts'
+import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
+import { cashOf, type Result, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
+import { gateOf } from '../../core/running/sights.ts'
+import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, whyToday, type Says } from '../../core/view/runView.ts'
+import { RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
+import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
+import { nearMissNeeds } from '../../core/view/fbWords.ts'
+import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { cellCentre } from '../builder/fbScene.ts'
+import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
+import { esc } from '../builder/panels.ts'
+import { landingOf, saidInOrder } from '../move/moveView.ts'
+import { MOVE_WORDS } from '../move/moveWords.ts'
+import { createDusk, type Light } from './dusk.ts'
+import type { EscapeScreen, TakesEscape } from './escape.ts'
+import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
+import { createOverheads, picture } from './overheads.ts'
+import { createPeople } from './people.ts'
+import { createRunSound } from './runSound.ts'
+
+export interface RunGameOptions {
+  readonly start: RunStart
+  /** A reload: the log run again. */
+  readonly log?: RunLog
+  readonly headless?: boolean
+  /** Hears the log after each act and each dawn, for the save. */
+  readonly onLog?: (log: RunLog) => void
+  /** The cut has come (04 8.3): the night is ahead on this park. */
+  readonly onCut?: (run: Run) => void
+  /** The player has left the zoo, or the year ran out: the island is next. */
+  readonly onMoved?: (run: Run) => void
+  /** The screen that takes a small escape; absent, the present card stands there (escape.ts). */
+  readonly escape?: TakesEscape
+}
+
+export interface RunHooks {
+  run(): Run
+  log(): RunLog
+  /** Moves the page's clock on, for a headless check. */
+  step(seconds: number): void
+  act(action: Action): boolean
+  speed(i: number): void
+  screenAt(cell: number): { x: number; y: number } | null
+}
+
+export interface RunGame {
+  readonly hooks: RunHooks
+  dispose(): void
+}
+
+type Asked = { readonly kind: 'guest'; readonly id: number } | { readonly kind: 'path'; readonly cell: number } | { readonly kind: 'gate' }
+const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${turn}`
+/** CSS pixels round a guest's feet inside which a click is on them. */
+const GUEST_PICK = 13
+const M = CELL_WORLD_METRES
+
+export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
+  const run = options.log ? replay(options.log, options.start) : startRun(options.start)
+  const entries: Entry[] = [...(options.log?.entries ?? [])]
+  let speed = 0
+  let paused = false
+  /** Ticks owed to the clock: the part of one between two. */
+  let owed = 0
+  let clock = 0
+  let held: Held | null = null
+  let turn: Turn = FB_IDLE.turn
+  let inspecting: number | null = null
+  let naming: number | null = null
+  let builtUnder: number | null = null
+  let asked: Asked | null = null
+  let desk: EscapeScreen | null = null
+  let acted = false
+  let over = false
+  /** How many of the clock's events this page has shown. */
+  let heardTo = run.told
+  const saidOnce = new Set<string>()
+  /** The closing year shows on the strip once its notice has been read out, not before the good news (four fresh players saw the joke spoiled). */
+  let closingShown = run.stage !== 'rounds'
+  let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
+  /** The advisor's lines that wait for the post to be read. */
+  const chat: string[] = []
+
+  const logOf = (): RunLog => ({ seed: options.start.seed, endsAt: options.start.endsAt, entries, tick: run.tick })
+  const take = (e: Entry): boolean => {
+    if (!enter(run, e)) return false
+    entries.push(e)
+    options.onLog?.(logOf())
+    return true
+  }
+  const doAct = (action: Action): boolean => {
+    if (!take({ tick: run.tick, kind: 'act', action })) {
+      sound?.play('ui.refuse')
+      return false
+    }
+    acted = true
+    return true
+  }
+  const look = (id: number | null): void => {
+    if (id !== null && run.park.pens.some((p) => p.id === id)) doAct({ type: 'look', id })
+  }
+  /** Anything lifted is the core's pickUp (04 8.4), sent only where it does something. */
+  const lift = (): boolean => {
+    const out = act({ ...run.park, cashM: cashOf(run) }, { type: 'pickUp' })
+    if (!out.ok || !out.park.attack || run.park.attack) return false
+    doAct({ type: 'pickUp' })
+    return run.cut
+  }
+
+  // ---------------------------------------------------------------- the park as the screen reads it
+
+  /** What the cash decides on this screen: a price it passes makes the hand and the advisor read the park again. */
+  const prices = (park: FbPark): number[] => [...new Set([...palette(park).filter((p) => p.ready).map((p) => p.priceM), ...TOWER.priceM, ...LAND.plots.map((p) => p.priceM), ICE_AGE.stakeM])]
+  let read: { of: FbPark; key: string; park: FbPark } | null = null
+  /**
+   * The park with the cash as it was when it last mattered. The rules' readings are kept by the park's own value, so a
+   * park made again with every guest's ticket would work the advisor and the lit ground out thirty times a second.
+   */
+  const parkNow = (): FbPark => {
+    const cash = cashOf(run)
+    const key = `${prices(run.park).filter((p) => p <= cash).length}:${Math.floor(cash / 3)}`
+    if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
+    return read.park
+  }
+
+  const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
+  document.body.append(overlay)
+  const sound = createRunSound(options.headless ?? false)
+  const pointer = { x: 0, y: 0 }
+  const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY }
+  window.addEventListener('pointermove', onPointer, { capture: true })
+  window.addEventListener('pointerdown', onPointer, { capture: true })
+
+  /** The guest under the pointer, or null. */
+  const guestAt = (): number | null => {
+    let best: number | null = null, near = GUEST_PICK
+    for (const p of people.at()) {
+      const at = screen.screenOf(p.x, p.z, 2)
+      const d = at ? Math.hypot(at.x - pointer.x, at.y - pointer.y) : Infinity
+      if (d < near) { near = d; best = p.party.id }
+    }
+    return best
+  }
+
+  const building = (): boolean => !run.escape && !run.cut && !desk
+  const screen = mountFbScreen({ stage, overlay }, {
+    pick(cell) {
+      if (!building()) return
+      if (!held) {
+        naming = null
+        asked = null
+        const guest = guestAt()
+        if (guest !== null) {
+          asked = { kind: 'guest', id: guest }
+          inspecting = null
+          sound?.play('ui.click', 0.6)
+          return
+        }
+        const { park } = run
+        const owner = park.owner[cell] ?? -1
+        const platformOf = park.pens.find((p) => penEnds(p).front === cell)?.id
+        const gate = buildingsOf(park, 'visitorCenter')[0]
+        inspecting = park.pens.some((p) => p.id === owner) || park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : platformOf ?? null
+        if (inspecting === null && (owner === gate?.id || cell === gateOf(park))) asked = { kind: 'gate' }
+        else if (inspecting === null && isPath(park.kind[cell]!)) asked = { kind: 'path', cell }
+        if (asked) sound?.play('ui.click', 0.6)
+        look(inspecting)
+        return
+      }
+      // What is built is what the picture on screen shows (stranger N): the drawn ghost's corner, or, with none drawn of
+      // what is in hand, the one the click itself would show.
+      const park = parkNow()
+      const drawn = shown !== null && shown.hand === handKey(held, turn) ? shown.corner : heldCorner(park, held, cell, turn)
+      const action = heldAction(held, drawn, turn)
+      const through = penClickedThrough({ ...run.park, cashM: cashOf(run) }, held, action, cell)
+      if (through !== null) {
+        held = null
+        inspecting = through
+        naming = null
+        look(through)
+        return
+      }
+      if (!doAct(action)) return
+      // Everything leaves the hand once it stands: with the clock running, a second yard nobody meant is $6M gone
+      // (whole-3: "yard tool stays in the hand after placing, pens do not").
+      held = null
+      builtUnder = cell
+    },
+    hold(tile) {
+      inspecting = null
+      asked = null
+      const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
+      if (!same && lift()) return
+      held = same ? null : { kind: 'part', part: tile.part }
+      if (!held) return
+      turn = towerTurn(parkNow(), held, turn)
+      // The advisor's good spot is a place and a way round: the part he names comes turned as he means it (whole-4: the
+      // gold square cost 72 guests as it came to hand and brought 114 turned once).
+      const named = screenAdvice(parkNow()).click
+      if (named && ((named.type === 'pen' && tile.part.type === 'pen' && named.species === tile.part.species) || (named.type === 'building' && tile.part.type === 'building' && named.kind === tile.part.kind))) turn = named.turn
+    },
+    stake() {
+      inspecting = null
+      if (held?.kind === 'stake') held = null
+      else if (!lift()) held = { kind: 'stake' }
+    },
+    turn() {
+      turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
+    },
+    putDown() {
+      held = null
+      inspecting = null
+      asked = null
+    },
+    runDay() {},
+    answer(a: Answer) {
+      if (run.escape) finishEscape(resultOf(run.escape.pen, a))
+    },
+    closeLetter() {},
+    closeVerdict() {},
+    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name }),
+    nameSign(pen) {
+      if (!building() || held) return
+      inspecting = pen
+      naming = pen
+      asked = null
+      look(pen)
+    },
+    move(id) {
+      inspecting = null
+      if (lift()) return
+      held = { kind: 'moving', id }
+      const placed = run.park.pens.find((p) => p.id === id) ?? run.park.buildings.find((b) => b.id === id)
+      if (placed) turn = placed.turn
+      const named = building() ? screenAdvice(parkNow()).click : null
+      if (named?.type === 'move' && named.id === id) turn = named.turn
+    },
+    sell(id) {
+      inspecting = null
+      doAct({ type: 'sell', id })
+    },
+    certify: (id) => void doAct({ type: 'certify', id, weapons: Math.max(0, weaponsNeeded(run.park) - weaponsHeld(run.park)) }),
+    closeCard() {
+      inspecting = null
+      naming = null
+    },
+    mend: (id) => void doAct({ type: 'mend', id }),
+    tower: (id) => void doAct({ type: 'tower', id }),
+    paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
+    // whole-2: a click on the sale sign with a pen in hand dropped the pen there.
+    buy() {
+      held = null
+      doAct({ type: 'land' })
+    },
+  })
+
+  const people = createPeople()
+  const dusk = createDusk(stage.scene)
+  const over_ = createOverheads(overlay, screen.screenOf)
+  const setSpeed = (i: number): void => {
+    paused = false
+    speed = i
+    sound?.play('ui.click', 0.7)
+  }
+  const pause = (): void => {
+    paused = !paused
+    sound?.play('ui.click', 0.7)
+  }
+  const letterAgain = (): void => {
+    if (!hud.empty() || run.stage !== 'rounds' || run.letterAt !== null || run.park.over) return
+    postLetter(run.park.round, null)
+  }
+  const hud = createHud(overlay, {
+    pause,
+    speed: setSpeed,
+    why(pen) {
+      const p = penById(run.park, pen)
+      if (!p) return
+      const side = sideOf(p.species)
+      screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
+      if (building() && !held) inspecting = pen
+    },
+    letter: letterAgain,
+    lobby() {
+      if (take({ tick: run.tick, kind: 'lobby' })) sound?.play('ui.place')
+      else sound?.play('ui.refuse')
+    },
+    move: () => void take({ tick: run.tick, kind: 'move' }),
+  })
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.target instanceof HTMLInputElement || e.repeat) return
+    if (e.code === 'Space') { e.preventDefault(); pause() }
+    const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
+    if (i >= 0) setSpeed(i)
+  }
+  window.addEventListener('keydown', onKey)
+
+  // ---------------------------------------------------------------- the clock's news
+
+  function postLetter(round: number, grantM: number | null): void {
+    const spec = ROUNDS[round]!
+    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, grantM ?? 0, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true })
+  }
+  const once = (key: string, text: string, seconds: number): void => {
+    if (saidOnce.has(key)) return
+    saidOnce.add(key)
+    screen.react(text, seconds)
+  }
+  const says = (heard: Parameters<typeof saidInOrder>[0]): void => {
+    for (const s of saidInOrder(heard)) {
+      if ('chat' in s) chat.push(s.chat.text)
+      else {
+        const { card } = s
+        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.text), seconds: 14, slows: true, shown: () => { if (card.id === 'clock') closingShown = true } })
+      }
+    }
+  }
+  const hear = (e: Timed<RunEvent>): void => {
+    switch (e.kind) {
+      case 'letter':
+        stamped = null
+        postLetter(e.round, e.grantM)
+        break
+      case 'stamp': {
+        const party = ROUNDS[e.round]!.partyId
+        stamped = { stamp: e.stamp, party, until: e.stamp === 'met' || e.stamp === 'missed' ? Infinity : clock + 9 }
+        hud.post({ html: stampNote(party, e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand))), seconds: 8, slows: false })
+        break
+      }
+      case 'night':
+        if (e.day === 1) once('night', RUN_FIRST.night, FB_VIEW.reactSeconds)
+        break
+      case 'morning':
+        options.onLog?.(logOf())
+        if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
+        break
+      case 'pay':
+      case 'spend': {
+        const at = cellCentre(e.cell)
+        over_.money(String(e.cell), at.x, at.z, e.kind === 'pay' ? e.m : -e.m)
+        break
+      }
+      case 'back': {
+        const p = penById(run.park, e.pen)
+        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M, -e.billM)
+        break
+      }
+      case 'out':
+        held = null
+        inspecting = null
+        asked = null
+        break
+      case 'news':
+        if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
+        else if (e.news === 'resorts') says(['resorts'])
+        else if (e.news === 'lease') hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true })
+        else chat.push(MOVE_LINES[e.news].text)
+        break
+      case 'cut':
+      case 'gaveUp':
+        break
+    }
+  }
+
+  // ---------------------------------------------------------------- an escape goes out, a result comes back
+
+  function finishEscape(result: Result): void {
+    if (take({ tick: run.tick, kind: 'result', result })) sound?.play(result.rounds === 'lethal' ? 'day.lethal' : 'day.stun')
+  }
+  const giveEscape = (): void => {
+    if (!run.escape || desk || !options.escape) return
+    const inside = run.parties.reduce((n, p) => n + p.size, 0)
+    desk = options.escape({ stage, overlay, screenAt: (c) => screen.screenAt(c), park: { ...run.park, cashM: cashOf(run) }, pen: run.escape.pen, seed: run.seed, hour: hourAt(run.tick), guests: inside }, finishEscape)
+  }
+
+  // ---------------------------------------------------------------- a frame
+
+  const gl = options.headless ? null : stage.renderer.getContext()
+  let drawing: WebGLSync | null = null
+  const gpuBehind = (): boolean => {
+    if (!(gl instanceof WebGL2RenderingContext) || drawing === null) return false
+    if (gl.clientWaitSync(drawing, 0, 0) === gl.TIMEOUT_EXPIRED) return true
+    gl.deleteSync(drawing)
+    drawing = null
+    return false
+  }
+  let sent: { hand: string; corner: number } | null = null
+  let shown: { hand: string; corner: number } | null = null
+
+  const lightsKept = new WeakMap<FbPark, readonly Light[]>()
+  const lightsOf = (park: FbPark): readonly Light[] => {
+    let out = lightsKept.get(park)
+    if (!out) {
+      const lights: Light[] = []
+      for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15 })
+      for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
+      for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
+      lightsKept.set(park, (out = lights))
+    }
+    return out
+  }
+
+  const penRow = (pen: number): string => {
+    const s = penSays(run, pen)
+    return s ? `<div class="run-count">${esc(s.count)}</div><div class="run-held">${picture(s.held.icon)}<span>${esc(s.held.text)}</span></div>` : ''
+  }
+  /** What the thing clicked says now, and where it stands. */
+  const saidNow = (): { says: Says; at: { x: number; z: number; y?: number } } | null => {
+    if (!asked) return null
+    if (asked.kind === 'guest') {
+      const { id } = asked
+      const p = people.at().find((x) => x.party.id === id)
+      return p ? { says: guestSays(run, p.party), at: { x: p.x, z: p.z, y: 5 } } : null
+    }
+    if (asked.kind === 'gate') {
+      const b = buildingsOf(run.park, 'visitorCenter')[0]!
+      return { says: gateSays(run), at: { x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, y: 14 } }
+    }
+    const s = pathSays(run, asked.cell)
+    return s ? { says: s, at: cellCentre(asked.cell) } : null
+  }
+
+  const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
+    const own = desk?.holds() ? 0 : seconds
+    const free = building()
+    const at = screen.hover()
+    if (at !== builtUnder) builtUnder = null
+    const hover = builtUnder === null ? at : null
+    const park = parkNow()
+    const base = fbFrame(park, { held: free ? held : null, turn, hover })
+    const frame: FbFrame = { ...base, line: RUN_NEED[base.need.kind] ?? base.line }
+    const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
+    const t = ofDay(run.tick)
+    const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life)
+    // With a screen of its own the siren's view is still drawn under it: the picture it draws back from.
+    const phase: FbPhase = run.escape ? { kind: 'siren', siren: { pen: run.escape.pen, answers: answersNow(run) }, t: 0 } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
+    screen.draw({
+      park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, penRows: penRow },
+    }, own)
+    if (stamped && clock > stamped.until) stamped = null
+    const closing = closingShown ? closingView(run) : null
+    const shut = shutOf(park)
+    const yesterday = run.past.at(-1)
+    hud.frame({
+      ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
+      byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
+      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: frame.threat, day: run.park.day + 1, speed: paused ? -1 : speed,
+      closing, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(run.seed, cashOf(run)).priceM, landingOf(run.seed, cashOf(run)).leftM) : null, stampedNow: stamped,
+    }, seconds)
+    for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
+      thought.add(p.party.id * 100 + p.party.seen.length)
+      over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
+    }
+    const said = saidNow()
+    if (!said) asked = null
+    over_.say(said?.says ?? null)
+    const where = new Map(people.at().map((p) => [p.party.id, p]))
+    over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }))
+    dusk.frame(hourAt(run.tick + owed), lightsOf(run.park))
+    sound?.frame({
+      park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
+      hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
+    })
+    acted = false
+    if (gpuBehind()) return
+    shown = sent
+    stage.render()
+    desk?.rendered()
+    sent = ghost
+    if (gl instanceof WebGL2RenderingContext) {
+      drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+      gl.flush()
+    } else shown = sent
+  }
+  const thought = new Set<number>()
+
+  /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
+  const rate = (): number => {
+    if (paused || desk?.holds()) return 0
+    const chosen = RUN_CLOCK.speeds[speed]!
+    return (hud.slows() ? (chosen > 1 ? 1 : RUN_CLOCK.letterSpeed) : chosen) * RUN_CLOCK.ticksASecond
+  }
+  const advance = (seconds: number): void => {
+    clock += seconds
+    if (desk && desk.frame(seconds) === 'closed') {
+      desk.dispose()
+      desk = null
+    }
+    const ticks = rate()
+    if (runs(run)) {
+      owed += seconds * ticks
+      while (owed >= 1 && runs(run)) { tickRun(run); owed-- }
+      if (!runs(run)) owed = 0
+    } else owed = 0
+    const news = run.told > heardTo ? run.events.slice(heardTo - run.told) : []
+    heardTo = run.told
+    for (const e of news) hear(e)
+    giveEscape()
+    if (chat.length && hud.empty()) screen.react(chat.shift()!, FB_VIEW.reactSeconds * 2)
+    if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
+    draw(seconds, paused || run.escape ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
+    if (over) return
+    if (run.cut) { over = true; options.onCut?.(run) }
+    else if (run.stage === 'moved') { over = true; options.onMoved?.(run) }
+  }
+  let raf = 0
+  let last = performance.now()
+  const loop = (now: number): void => {
+    const dt = Math.min(0.1, (now - last) / 1000)
+    last = now
+    if (!over) advance(dt)
+    if (!over) raf = requestAnimationFrame(loop)
+  }
+  if (!options.headless) raf = requestAnimationFrame(loop)
+  else draw(0, 0, [])
+  const onHide = (): void => options.onLog?.(logOf())
+  window.addEventListener('pagehide', onHide)
+
+  const hooks: RunHooks = {
+    run: () => run,
+    log: logOf,
+    step: advance,
+    act: doAct,
+    speed: setSpeed,
+    screenAt: screen.screenAt,
+  }
+  return {
+    hooks,
+    dispose() {
+      cancelAnimationFrame(raf)
+      desk?.dispose()
+      if (drawing && gl instanceof WebGL2RenderingContext) gl.deleteSync(drawing)
+      window.removeEventListener('pointermove', onPointer, { capture: true })
+      window.removeEventListener('pointerdown', onPointer, { capture: true })
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pagehide', onHide)
+      sound?.dispose()
+      dusk.dispose()
+      over_.dispose()
+      hud.dispose()
+      screen.dispose()
+      overlay.remove()
+    },
+  }
+}

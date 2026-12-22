@@ -43,6 +43,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
+import type { Walker } from './crowd.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -68,7 +69,7 @@ export interface FbModel {
   /** A pen whose card is open (its name, stars and lack, its move). */
   readonly inspecting: number | null
   /** The day's guests walking in, while a day runs. */
-  readonly guests: readonly GuestView[]
+  readonly guests: readonly Walker[]
   /** What is in hand, and which way it is turned, whether or not the pointer is over the site. */
   readonly held: Held | null
   readonly turn: Turn
@@ -76,6 +77,22 @@ export interface FbModel {
   readonly naming: number | null
   /** The first frames of the morning after: nothing done since the night (round fourteen). */
   readonly morning: boolean
+  /** The zoo that runs (src/game/running, R245): the build never stops, and its own panels say the ask, the day and the money. */
+  readonly running?: RunningPart
+}
+
+/** What the running zoo gives this screen beside the park. */
+export interface RunningPart {
+  /** Its panels on the page, which a ticket on the land keeps clear of as it does of this screen's own. */
+  readonly panels: readonly HTMLElement[]
+  /** The keepers on their rounds. */
+  readonly keepers: readonly GuestView[]
+  /** Seconds of the zoo's life this frame: none while it is paused. */
+  readonly life: number
+  /** Guests step off the shuttle: the gate is open. */
+  readonly arriving: boolean
+  /** The rows a pen's card adds of its day (who looked, what holds it back), as HTML. */
+  penRows(pen: number): string
 }
 
 export interface FbHandlers {
@@ -115,6 +132,10 @@ export interface FbScreen {
   hover(): number | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
   screenAt(cell: number): { x: number; y: number } | null
+  /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
+  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
+  look(x: number, z: number, step?: number): void
   /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them). */
   signs(): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
@@ -355,7 +376,7 @@ function ringOf(corner: number): number[] {
 const stationRings = (park: FbPark, kind: 'station' | 'control' = 'station'): number[] => buildingsOf(park, kind).flatMap((b) => ringOf(b.corner))
 
 /** R146 (2): the strip's line for what shuts the park. */
-function shutLine(park: FbPark, shut: Shut): string {
+export function shutLine(park: FbPark, shut: Shut): string {
   const pen = shut.pen === null ? null : penById(park, shut.pen)?.name ?? null
   return SHUT_LINE[shut.section](pen, { short: Math.max(0, weaponsNeeded(park) - weaponsHeld(park)), shelter: buildingsOf(park, 'shelter').length > 0, armouryM: armouryOutOfReachM(park) })
 }
@@ -571,6 +592,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
 
   // ---------------------------------------------------------------- art/signs' hand before the click
 
+  /** The running zoo's own panels, while it draws (RunningPart.panels). */
+  let running: readonly HTMLElement[] = []
   let handShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The words lane's lines said once each at their moment: the first red line, the first lit ground, the first breakout, the threat meter's first move. */
   const firstSaid = new Set<'red' | 'lit' | 'siren' | 'threat' | 'land' | 'repeat'>()
@@ -606,7 +629,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   }
   /** Whether a screen point lies within `pad` pixels of a panel that is showing (the strip, the cash, the palette, the advisor, a card). */
   const covered = (x: number, y: number, pad: number): boolean => {
-    for (const el of [strip, cash.el, pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor')]) {
+    for (const el of [strip, cash.el, pal.el, card.el, overlay.querySelector<HTMLElement>('.dp-advisor'), ...running]) {
       if (!el || el.hidden) continue
       const r = el.getBoundingClientRect()
       if (r.width > 0 && x + pad > r.left && x - pad < r.right && y + pad > r.top && y - pad < r.bottom) return true
@@ -1033,12 +1056,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       ? `<div class="row tower">${tc.sees ? `<span class="sees">${esc(tc.sees)}</span>` : ''}${tc.offer ? `<button class="${towerWanted ? 'wanted' : ''}" data-action="tower" data-id="${pen.id}" ${tc.offer.affordable ? '' : 'disabled'}>${esc(tc.offer.label)} ${money(tc.offer.priceM)}</button>` : ''}</div>`
       : ''
     const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${pen.coat === c ? ' on' : ''}" data-action="paint" data-id="${pen.id}" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${pen.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
-    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}:${pen.coat}`
+    const sure = `${pen.id}:${moveSure === pen.id}:${sellSure === pen.id}:${row?.days}:${row?.priceM}:${m.park.cashM}:${m.frame.need.kind}:${towerRow}:${pen.coat}:${m.running?.penRows(pen.id) ?? ''}`
     const sell = `<div class="row"><button data-action="sell" data-id="${pen.id}" class="${sellSure === pen.id ? 'sure' : ''}" style="margin-left:auto">${esc(sellSure === pen.id ? BUTTON.sellSure : BUTTON.sell)} +${money(FB_SPECIES[pen.species].priceM * MOVE.sellShare)}</button></div>`
     if (!focused || newlyNamed || card.el.dataset.sure !== sure) {
       card.el.dataset.sure = sure
       card.set(`<div class="row">${glyph({ tool: 'pen', species: pen.species })}<input data-pen="${pen.id}" maxlength="8" value="${esc(pen.name)}" aria-label="Name" spellcheck="false"><button class="x ghost" data-action="x" aria-label="Close">&#10005;</button></div>` +
-        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${broken && days !== null ? `<div class="row tower"><span class="sees">${esc(MENDS_IN(days))}</span></div>` : ''}${towerRow}${coats}${sell}`)
+        `<div class="row"><span class="stars" aria-label="${broken ? esc(BROKEN_LABEL) : `${stars} stars`}">${starRow}</span>${lack ? `<span title="${esc(LACK_FIRST[lack](pen.name))}" aria-label="${esc(LACK_LABEL[lack])}">${LACK_SVG[lack]}</span>` : ''}${mend || moveButton(pen.id)}</div>${broken && days !== null ? `<div class="row tower"><span class="sees">${esc(MENDS_IN(days))}</span></div>` : ''}${m.running?.penRows(pen.id) ?? ''}${towerRow}${coats}${sell}`)
       if (newlyNamed) {
         // One click on the sign's name and the keys type over it (R111).
         const input = card.el.querySelector('input')
@@ -1317,7 +1340,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let shutShown: string | null = null
   /** The parcel's east edge at the last frame, and the columns that became ours since the last day ran. */
   let lastParcel: number | null = null
-  let freshColumns: { from: number; to: number } | null = null
+  let freshColumns: { from: number; to: number; day: number } | null = null
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
@@ -1338,10 +1361,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     draw(m, seconds) {
       clock += seconds
       const f = m.frame
-      drawStrip(f, m.phase, m.park)
-      drawLetter(m)
+      running = m.running?.panels ?? []
+      // The running zoo says the ask, the letters, the money and the day in panels of its own (src/game/running/hud.ts).
+      if (m.running) strip.hidden = letter.el.hidden = cash.el.hidden = true
+      else {
+        drawStrip(f, m.phase, m.park)
+        drawLetter(m)
+        drawCash(m)
+      }
       drawPalette(m)
-      drawCash(m)
       drawSiren(m)
       drawCard(m)
       // A letter opens on a clean page: the last day's line has been said on the verdict, and would read as the new party's.
@@ -1543,8 +1571,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       for (let x = f.parcelMaxX + 1; x < W; x++) for (let y = 0; y < H; y++) if (!onSale || x < onSale.x || x >= onSale.x + onSale.columns) marks.push({ cell: (y * W + x) as never, colour: '#123849', opacity: 0.16 })
       // Columns that just became ours (a near miss's day, a new round) are washed gold until the next day runs:
       // stranger I (298) never found the "2 more columns" the advisor named.
-      if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX }
-      if (m.phase.kind === 'day') freshColumns = null
+      if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX, day: m.park.day }
+      if (m.phase.kind === 'day' || (m.running && freshColumns && m.park.day > freshColumns.day)) freshColumns = null
       lastParcel = f.parcelMaxX
       if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
@@ -1635,14 +1663,17 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         pointing: hand === null && m.phase.kind === 'build' && m.held !== null,
         // The way in frames the first letter; the build opens on the round's parcel (fbOpening), with a glide between.
         wayIn: m.park.pens.length === 0 && m.phase.kind === 'letter',
-        arriving: m.phase.kind === 'day',
+        arriving: m.running ? m.running.arriving : m.phase.kind === 'day',
         guests: m.guests,
+        ...(m.running ? { keepers: m.running.keepers, life: m.running.life } : {}),
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
         extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },
     hover: () => scene.hover() as number | null,
+    screenOf: (x, z, y) => scene.toScreen(x, z, y),
+    look: (x, z, step = Infinity) => scene.glide(x, z, step, FB_VIEW.glideSeconds),
     screenAt(cell) {
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null

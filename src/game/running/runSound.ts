@@ -1,0 +1,97 @@
+/**
+ * The running zoo heard (R245): the builder's own sounds for the hand and what is built (src/core/view/sounds.ts), the
+ * day's crowd as large as the people inside, the gate's chime as it opens, and the clock's news as they come.
+ */
+import type { SoundCue, SoundName } from '../../contract/view.ts'
+import { DAY_VOICES, FB_SOUND } from '../../core/data/sound.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
+import type { RunEvent, Timed } from '../../core/running/state.ts'
+import { builtSounds, fbHandSounds, starSounds, type FbHand } from '../../core/view/sounds.ts'
+import { fbSceneOf, framedBy, latticeCells, type Framed } from '../sound/dayScene.ts'
+import { mountMute, rememberedMute } from '../sound/mute.ts'
+import { createSoundPlayer } from '../sound/sound.ts'
+
+export interface RunHeard {
+  readonly park: FbPark
+  readonly hand: FbHand
+  /** A click was taken this frame. */
+  readonly acted: boolean
+  /** The clock's events since the last frame. */
+  readonly events: readonly Timed<RunEvent>[]
+  /** Guests inside now, and whether the gate is open. */
+  readonly inside: number
+  readonly open: boolean
+  readonly paused: boolean
+  readonly screenAt: (cell: number) => { x: number; y: number } | null
+}
+
+export interface RunSound {
+  frame(now: RunHeard): void
+  /** One sound of the page's own (a refusal, a button). */
+  play(sound: SoundName, volume?: number): void
+  dispose(): void
+}
+
+const CELLS = latticeCells(FB_SOUND.viewStride)
+/** The till is heard at most this often: money comes in all day. */
+const TILL_SECONDS = 9
+const cue = (sound: SoundName, volume = 1): SoundCue => ({ sound, at: null, volume })
+const STAMP = { met: 'verdict.met', late: 'verdict.late', bridge: 'verdict.bridge', missed: 'verdict.missed' } as const
+
+export function createRunSound(headless: boolean): RunSound | null {
+  if (headless) return null
+  const player = createSoundPlayer(rememberedMute())
+  const mute = mountMute(player)
+  let last: { park: FbPark; hand: FbHand } | null = null
+  let framed: Framed | null = null
+  let lookedAt = -Infinity, handAt = -Infinity, advisorAt = -Infinity, tillAt = -Infinity
+  const asked: SoundCue[] = []
+  const later: { cue: SoundCue; due: number }[] = []
+  return {
+    frame(n) {
+      const now = performance.now() / 1000
+      if (now - lookedAt >= FB_SOUND.viewSeconds) {
+        framed = framedBy(CELLS, n.screenAt, window.innerWidth, window.innerHeight) ?? framed
+        lookedAt = now
+      }
+      const cues: SoundCue[] = asked.splice(0)
+      if (last) {
+        if (n.acted) cues.push(...builtSounds(last.park, n.park), ...starSounds(last.park, n.park))
+        for (const c of fbHandSounds(last.hand, n.hand, n.acted)) {
+          if (c.sound === 'hand.ok' || c.sound === 'hand.no') {
+            if (now - handAt < FB_SOUND.handSeconds) continue
+            handAt = now
+          }
+          if (c.sound === 'advisor.say') {
+            if (now - advisorAt >= FB_SOUND.advisorSeconds) {
+              advisorAt = now
+              later.push({ cue: cue('advisor.say'), due: now + DAY_VOICES.advisor.delaySeconds })
+            }
+            continue
+          }
+          cues.push(c)
+        }
+      }
+      for (const e of n.events) {
+        if (e.kind === 'letter') cues.push(cue('ui.letter'))
+        else if (e.kind === 'stamp') cues.push(cue(STAMP[e.stamp]))
+        else if (e.kind === 'morning') cues.push(cue('park.chime', 0.7))
+        else if (e.kind === 'out') cues.push(cue('park.siren'), cue('park.gasp'))
+        else if (e.kind === 'spend') cues.push(cue('island.coin', 0.35))
+        else if (e.kind === 'pay' && now - tillAt > TILL_SECONDS) {
+          tillAt = now
+          cues.push(cue('ui.cash', 0.3))
+        }
+      }
+      while (later.length && later[0]!.due <= now) cues.push(later.shift()!.cue)
+      last = { park: n.park, hand: n.hand }
+      const scene = fbSceneOf({ park: n.park, dayShare: n.open ? 1 : null, card: false, morning: false, framed })
+      player.play(cues, null, { ...scene, guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
+    },
+    play: (sound, volume = 1) => void asked.push(cue(sound, volume)),
+    dispose() {
+      mute.remove()
+      player.dispose()
+    },
+  }
+}

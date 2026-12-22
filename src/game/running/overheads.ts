@@ -1,0 +1,167 @@
+/**
+ * What stands over the running zoo's people and places on the page (R246): the pictures of what guests think as they
+ * turn from a pen, a few at a time; the money that comes in at the gate and the stalls and goes out at the yards; and
+ * the one line said by the guest, the path or the gate the player clicked, which follows whoever says it.
+ */
+import type { SaysIcon } from '../../core/view/runView.ts'
+import type { Thought } from '../../core/running/state.ts'
+import { esc } from '../builder/panels.ts'
+
+const CSS = `
+.run-over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.run-thought{position:absolute;left:0;top:0;width:30px;height:34px;margin:-38px 0 0 -15px;filter:drop-shadow(1px 2px 0 #03263355);animation:run-pop .25s cubic-bezier(.3,1.7,.5,1) both}
+.run-thought svg{display:block;width:100%;height:100%}
+@keyframes run-pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
+.run-float{position:absolute;left:0;top:0;font:800 14px Arial,sans-serif;white-space:nowrap;text-shadow:0 1px 0 #fff8e0,0 -1px 0 #fff8e0,1px 0 0 #fff8e0,-1px 0 0 #fff8e0}
+.run-float.in{color:#0b6b3a}.run-float.out{color:#c0341f}
+.run-said{position:absolute;left:0;top:0;max-width:250px;display:flex;align-items:center;gap:8px;background:#fff5d5;color:#123849;border:2px solid #123849;border-radius:12px;padding:6px 11px;font:700 14px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355}
+.run-said[hidden]{display:none}
+.run-said svg{width:28px;height:28px;flex:none}
+.run-said::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-bottom-width:0;border-top-color:#123849}
+.run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
+.run-held svg{width:24px;height:24px;flex:none}
+.run-count{font-size:12px;color:#45616a}
+`
+
+/** The few pictures: the gate sign's own three pennants, and what a guest has besides. */
+const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
+  path: '<rect width="30" height="30" rx="6" fill="#ffb928"/><path d="M5 14q10 9 20 0" fill="none" stroke="#123849" stroke-width="3"/><path d="M8 18l-2 4M15 20v4M22 18l2 4" stroke="#123849" stroke-width="2.5"/>',
+  bowl: '<rect width="30" height="30" rx="6" fill="#2aa5b5"/><path d="M5 13h20q-1 10-10 10T5 13z" fill="#123849"/><ellipse cx="15" cy="13" rx="10" ry="3.5" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
+  eye: '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4" fill="#123849"/><path d="M6 25L24 5" stroke="#123849" stroke-width="3"/>',
+  far: '<rect width="30" height="30" rx="6" fill="#e0803a"/><path d="M7 6h7v9l9 4q2 1 2 5H7z" fill="#fff5d5" stroke="#123849" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 25h20" stroke="#123849" stroke-width="3"/><path d="M8 9h4M8 12h4" stroke="#123849" stroke-width="1.8"/>',
+  full: '<rect width="30" height="30" rx="6" fill="#e0803a"/><g fill="#fff5d5" stroke="#123849" stroke-width="1.8"><circle cx="8" cy="11" r="3.6"/><circle cx="22" cy="11" r="3.6"/><path d="M2.5 24q0-8 5.500-8t5.500 8zM16.500 24q0-8 5.500-8t5.500 8z"/><circle cx="15" cy="12" r="4.200"/><path d="M8 26q0-9 7-9t7 9z"/></g>',
+  shut: '<rect width="30" height="30" rx="6" fill="#ed4034"/><rect x="4.500" y="11" width="21" height="8" rx="1.500" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
+  same: '<rect width="30" height="30" rx="6" fill="#8a7bb0"/><path d="M5 9h12v12H5z" fill="none" stroke="#fff5d5" stroke-width="2.600"/><path d="M12 13h13v12H12z" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
+  heart: '<rect width="30" height="30" rx="6" fill="#2f9e6b"/><path d="M15 25C4 17 5 8 10.500 8c3 0 4.500 3 4.500 3s1.500-3 4.500-3C25 8 26 17 15 25z" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
+  out: '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M15 5v13" stroke="#fff5d5" stroke-width="5" stroke-linecap="round"/><circle cx="15" cy="24.500" r="2.800" fill="#fff5d5"/>',
+  walk: '<rect width="30" height="30" rx="6" fill="#fff8e0" stroke="#123849" stroke-width="2"/><circle cx="16" cy="7" r="3" fill="#123849"/><path d="M15 11l-2 7l4 3l1 5M13 18l-4 7M15 12l5 4M14 12l-5 4" stroke="#123849" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+}
+export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURE[icon]}</svg>`)
+
+const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
+const bubble = (t: Thought): string => {
+  const icon = THOUGHT_ICON[t]
+  return icon ? `<svg viewBox="-3 -3 36 42" aria-hidden="true"><path d="M11 30l4 8l4-8z" fill="#123849"/><rect x="-2.500" y="-2.500" width="35" height="35" rx="8" fill="#123849"/>${PICTURE[icon]}</svg>` : ''
+}
+
+/** A thought on its way out over a head: who has it, where they are and since when. */
+export interface ThoughtAt {
+  readonly id: number
+  readonly thought: Thought
+  readonly x: number
+  readonly z: number
+}
+
+/** At most this many thoughts at once, each up this long; the glad ones give way to the others. */
+const THOUGHTS = 7
+const THOUGHT_SECONDS = 2.2
+const FLOAT_SECONDS = 1.6
+/** Money at one place is gathered this long before it is shown as one sum. */
+const GATHER_SECONDS = 1.3
+
+export interface Overheads {
+  /** A party thought something just now. */
+  think(t: ThoughtAt): void
+  /** Money at a place (world metres), $M, in or out. */
+  money(key: string, x: number, z: number, m: number): void
+  say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
+  /** `seconds` of the page; `at` where a party stands, `said` where the line stands (world metres), or null. */
+  frame(seconds: number, at: (id: number) => { x: number; z: number } | null, said: { x: number; z: number; y?: number } | null, covered: (x: number, y: number) => boolean): void
+  dispose(): void
+}
+
+export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null): Overheads {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  const el = Object.assign(document.createElement('div'), { className: 'run-over' })
+  // Under every panel, over the land's own marks.
+  const marks = overlay.querySelector('.fb-marks')
+  overlay.insertBefore(style, overlay.firstChild)
+  if (marks) marks.after(el)
+  else overlay.append(el)
+  const saidEl = Object.assign(document.createElement('div'), { className: 'run-said', hidden: true })
+  overlay.append(saidEl)
+  let line: { readonly icon: SaysIcon; readonly text: string } | null = null
+
+  const thoughts: { el: HTMLElement; id: number; thought: Thought; x: number; z: number; left: number }[] = []
+  const floats: { el: HTMLElement; x: number; z: number; left: number }[] = []
+  const till = new Map<string, { x: number; z: number; m: number; left: number }>()
+  const place = (e: HTMLElement, p: { x: number; y: number } | null, dy: number): void => {
+    e.style.visibility = p ? 'visible' : 'hidden'
+    if (p) e.style.transform = `translate(${p.x.toFixed(0)}px, ${(p.y + dy).toFixed(0)}px)`
+  }
+
+  return {
+    think(t) {
+      if (!THOUGHT_ICON[t.thought]) return
+      const glad = t.thought === 'lovely'
+      if (glad && thoughts.filter((x) => x.thought === 'lovely').length >= 2) return
+      if (thoughts.length >= THOUGHTS) {
+        const i = thoughts.findIndex((x) => x.thought === 'lovely')
+        if (glad || i < 0) return
+        thoughts.splice(i, 1)[0]!.el.remove()
+      }
+      const e = Object.assign(document.createElement('div'), { className: 'run-thought' })
+      e.innerHTML = bubble(t.thought)
+      el.append(e)
+      thoughts.push({ el: e, ...t, left: THOUGHT_SECONDS })
+    },
+    money(key, x, z, m) {
+      const side = `${key}:${m < 0 ? 'out' : 'in'}`
+      const t = till.get(side)
+      if (t) t.m += m
+      else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
+    },
+    say(next) {
+      if (next?.text === line?.text && next?.icon === line?.icon) return
+      line = next
+      saidEl.hidden = next === null
+      saidEl.innerHTML = next ? `${picture(next.icon)}<span>${esc(next.text)}</span>` : ''
+    },
+    frame(seconds, at, said, covered) {
+      for (let i = thoughts.length - 1; i >= 0; i--) {
+        const t = thoughts[i]!
+        t.left -= seconds
+        const now = at(t.id)
+        if (now) { t.x = now.x; t.z = now.z }
+        if (t.left <= 0) { t.el.remove(); thoughts.splice(i, 1); continue }
+        const p = toScreen(t.x, t.z, 3)
+        place(t.el, p && !covered(p.x, p.y - 20) ? p : null, 0)
+      }
+      for (const [key, t] of till) {
+        t.left -= seconds
+        if (t.left > 0) continue
+        till.delete(key)
+        if (Math.abs(t.m) < 0.004) continue
+        const e = Object.assign(document.createElement('div'), { className: `run-float ${t.m < 0 ? 'out' : 'in'}` })
+        e.textContent = `${t.m < 0 ? '−' : '+'}$${(Math.abs(t.m) * 1000).toFixed(0)}k`
+        if (Math.abs(t.m) >= 1) e.textContent = `${t.m < 0 ? '−' : '+'}$${Math.abs(t.m).toFixed(1)}M`
+        el.append(e)
+        floats.push({ el: e, x: t.x, z: t.z, left: FLOAT_SECONDS })
+      }
+      for (let i = floats.length - 1; i >= 0; i--) {
+        const f = floats[i]!
+        f.left -= seconds
+        if (f.left <= 0) { f.el.remove(); floats.splice(i, 1); continue }
+        const gone = 1 - f.left / FLOAT_SECONDS
+        const p = toScreen(f.x, f.z, 6)
+        f.el.style.opacity = gone > 0.7 ? ((1 - gone) / 0.3).toFixed(2) : '1'
+        place(f.el, p && !covered(p.x, p.y - 30 * gone) ? { x: p.x - 18, y: p.y } : null, -8 - 30 * gone)
+      }
+      if (line && said) {
+        const p = toScreen(said.x, said.z, said.y ?? 4)
+        saidEl.style.visibility = p ? 'visible' : 'hidden'
+        if (p) {
+          const w = saidEl.offsetWidth, h = saidEl.offsetHeight
+          saidEl.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, p.x - w / 2)).toFixed(0)}px`
+          saidEl.style.top = `${Math.max(8, p.y - h - 16).toFixed(0)}px`
+        }
+      }
+    },
+    dispose() {
+      style.remove()
+      el.remove()
+      saidEl.remove()
+    },
+  }
+}

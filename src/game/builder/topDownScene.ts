@@ -58,7 +58,9 @@ export interface PlanFrame {
   readonly marks: readonly CellMark[]
   readonly labels?: readonly GroundLabel[]
   /** The small people walking the walk (R38). */
-  readonly guests?: readonly GuestView[]
+  readonly guests?: readonly Walker[]
+  /** Seconds of the zoo's own life this frame, where its clock is not the page's (the running day: none while paused, more when fast); absent, the frame's seconds. */
+  readonly life?: number
   /** The lab's keepers about the buildings, drawn only. */
   readonly keepers?: readonly GuestView[]
   /** R39: the command centers; the one the player occupies glows purple. */
@@ -329,7 +331,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
    */
   const grow = () => Math.min(PLAN_LOOK.guestScale, Math.max(1, halfHeight(pointer.view().step) / PLAN_LOOK.guestLifeSizeBelow))
   /** Draws the people; true when who is drawn changed, so the moving shadow pass is rebuilt. */
-  const drawPeople = (guests: readonly GuestView[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[]): boolean => {
+  const drawPeople = (guests: readonly Walker[], keepers: readonly GuestView[], arriving: readonly Walker[], entities: readonly EntityView[]): boolean => {
     const k = grow()
     // The walk's guests grow on their own curve (art/crowd): life size close in, a bright hat that reads from afar.
     // Up to four of those stopped by a feeding deck stand on it at the rail (art/day-pens' deckPlace).
@@ -482,14 +484,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds }) {
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
         extraShown?.removeFromParent()
         if (extra) root.add(extra)
         extraShown = extra
       }
-      time += seconds
+      time += life
       // The river's, the moat's and the sea's water moves on the screen's own clock (art/land).
       shop.setLights({ time })
       pointer.light(pointing)
