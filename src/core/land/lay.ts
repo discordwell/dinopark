@@ -20,7 +20,7 @@ import { groundOf, isThick, outOfBox, sampleAt, sideOf } from './ground.ts'
 import { dig, yardMiddle, type Cuts } from './place/cuts.ts'
 import { drainsOf } from './place/drains.ts'
 import { furnish, runsOf, scattered, zoneAt } from './place/dress.ts'
-import { layTracks, layWalks, rolled, streamsOf } from './place/paths.ts'
+import { layDoors, layTracks, layWalks, rolled, streamsOf } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
 import { siteOf, type Site } from './place/site.ts'
 import { waysAcross } from './place/across.ts'
@@ -48,11 +48,12 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   const digging = new Tiles(site.bounds)
   digging.clear.set(tiles.clear)
   digging.laid.set(tiles.laid)
-  for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - s.radius + 1.5)
+  for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
   const cuts = dig(site, digging)
   for (const w of cuts.ways) tiles.line(w.at, w.half + 1.2, LAND.price.road)
   for (const y of cuts.yards) if (y !== null) tiles.over(y, 1, (k) => { tiles.laid[k] = LAND.price.road })
   const walks = layWalks(site, tiles, cuts, streams)
+  layDoors(site, tiles, cuts, streams, walks)
   const tracks = layTracks(site, tiles, cuts, streams, walks)
   const drains = drainsOf(site, tiles, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits] }

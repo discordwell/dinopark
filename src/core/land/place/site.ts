@@ -61,8 +61,8 @@ export interface Site {
   readonly zones: readonly SiteZone[]
   /** Pairs of paved cells the guests' round walks between, one after the other. */
   readonly steps: ReadonlySet<number>
-  /** Level ground round a thing that stands. */
-  readonly spots: readonly { readonly at: Vec2; readonly radius: number }[]
+  /** Level ground round a thing that stands; nothing is dug within `keep` of it (absent: all of it but a metre and a half). */
+  readonly spots: readonly { readonly at: Vec2; readonly radius: number; readonly keep?: number }[]
   /** Level ground under a building. */
   readonly pads: readonly { readonly box: Bounds; readonly round: number }[]
   /** Ground something else lays (`BreachLevel.houses`), and the openings in its wall. */
@@ -169,8 +169,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
 
   // ---- what stands: level ground round it
   const way = level.way
-  const spots: { at: Vec2; radius: number }[] = [
-    ...level.stations.map((s) => ({ at: centre(s.cell), radius: 8 })),
+  const spots: { at: Vec2; radius: number; keep?: number }[] = [
+    ...level.stations.map((s) => ({ at: centre(s.cell), radius: 8, keep: 4.4 })),
     // The guard's post, the tunnel's door and the ground before it, where the night begins.
     { at: openingPoint(level, { u: 0, v: -6 }), radius: 12 },
     { at: openingPoint(level, { u: 0, v: -17 }), radius: 6 },

@@ -220,6 +220,7 @@ function bankAt(b: Banks, out: number, x: number, z: number): number {
 }
 
 function build(land: LandLevel): Ground {
+  const B = LAND.bank
   const { bounds } = land
   const cols = Math.round((bounds.max.x - bounds.min.x) / LAND.step) + 1
   const rows = Math.round((bounds.max.z - bounds.min.z) / LAND.step) + 1
@@ -298,13 +299,33 @@ function build(land: LandLevel): Ground {
     if (d < open[k]!) open[k] = d
   })
   const banks = banksOver(land, cols, rows)
+  /** The steepest each node may be under its neighbours: what a person walks up, a little more at the risers of a bank cut in steps. */
+  const steepest = new Float32Array(n)
   for (let j = 0, k = 0; j < rows; j++)
     for (let i = 0; i < cols; i++, k++) {
       const [x, z] = [bounds.min.x + i, bounds.min.z + j]
       const base = weight[k] === 0 ? 0 : level[k]! / weight[k]!
-      top[k] = min(base + bankAt(banks(k, x, z), open[k]!, x, z), valley[k]!)
+      const b = banks(k, x, z)
+      top[k] = min(base + bankAt(b, open[k]!, x, z), valley[k]!)
+      steepest[k] = B.steepest + b.steps * 0.1
     }
   for (const m of land.mounds) if (!inAPit(land, m.at)) heap(m, false)
+  const under = (k: number, o: number, far: number): void => {
+    const most = top[o]! + steepest[k]! * far
+    if (top[k]! > most) top[k] = most
+  }
+  for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) {
+    if (i > 0) under(k, k - 1, 1)
+    if (j > 0) under(k, k - cols, 1)
+    if (i > 0 && j > 0) under(k, k - cols - 1, Math.SQRT2)
+    if (i + 1 < cols && j > 0) under(k, k - cols + 1, Math.SQRT2)
+  }
+  for (let j = rows - 1, k = n - 1; j >= 0; j--) for (let i = cols - 1; i >= 0; i--, k--) {
+    if (i + 1 < cols) under(k, k + 1, 1)
+    if (j + 1 < rows) under(k, k + cols, 1)
+    if (i + 1 < cols && j + 1 < rows) under(k, k + cols + 1, Math.SQRT2)
+    if (i > 0 && j + 1 < rows) under(k, k + cols - 1, Math.SQRT2)
+  }
 
   // ---- the cuts' floors: a pen's ground swells, a stream runs in it, earth is heaped in it, a ramp goes up out of it
   const swell = swells(land)
@@ -341,7 +362,7 @@ function build(land: LandLevel): Ground {
 
   const edges = edgesOf(land, cols, rows, top, floor, out)
   const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }))
-  return { land, cols, rows, top, floor, out, edges, stops: [...walls, ...land.crossings.flatMap(sidesOf)] }
+  return { land, cols, rows, top, floor, out, edges, stops: [...walls, ...land.crossings.flatMap((c) => sideWalls(land, c))] }
 }
 
 const inAPit = (land: LandLevel, p: Vec2): boolean => land.pits.some((q) => q.y !== 0 && outOfBox(q.box, q.round, p.x, p.z) < 0)
@@ -365,16 +386,54 @@ function swells(land: LandLevel): (x: number, z: number, out: number) => number 
   }
 }
 
-/** A crossing's two sides as walls a body cannot pass: a footbridge's rails (`deck:<id>:`), a culvert's walls (`pipe:<id>:`). */
-function sidesOf(c: LandCrossing): Collider[] {
+/** One stretch of a crossing's side: from the share `from` to the share `to` along it, on its left (-1) or its right (1); `boarded`, closed with planks to its rail, so it hides who crouches behind it. */
+export interface Side {
+  readonly s: -1 | 1
+  readonly from: number
+  readonly to: number
+  readonly boarded: boolean
+}
+
+/** The sides of a crossing as they stand: whole for a culvert; a footbridge's open where another meets it, and on a long one boarded a stretch on one hand and then on the other. */
+export function sidesOf(land: Pick<LandLevel, 'crossings'>, c: LandCrossing): readonly Side[] {
+  if (c.kind === 'pipe') return [{ s: -1, from: 0, to: 1, boarded: false }, { s: 1, from: 0, to: 1, boarded: false }]
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const l = sqrt(ux * ux + uz * uz)
+  const meets = land.crossings.filter((o) => o !== c && o.kind === 'deck')
+  const B = LAND.boards
+  const n = max(1, Math.round(l / 0.4))
+  const out: Side[] = []
+  for (const s of [-1, 1] as const) {
+    const at = (t: number): { x: number; z: number } => ({ x: c.a.x + ux * t + (-uz / l) * c.half * s, z: c.a.z + uz * t + (ux / l) * c.half * s })
+    let from = -1
+    const kind = (i: number): 0 | 1 | 2 => {
+      const p = at((i + 0.5) / n)
+      if (meets.some((o) => onCrossing({ ...o, half: o.half - 0.1 }, p.x, p.z) !== null)) return 0
+      const along = ((i + 0.5) / n) * l
+      return l > B.from && (along + (s > 0 ? B.every / 2 : 0)) % B.every < B.long ? 2 : 1
+    }
+    for (let i = 0; i < n; i++) {
+      const k = kind(i)
+      if (from === -1) from = i
+      if (i + 1 < n && kind(i + 1) === k) continue
+      if (k !== 0) out.push({ s, from: from / n, to: (i + 1) / n, boarded: k === 2 })
+      from = -1
+    }
+  }
+  return out
+}
+
+/** Those sides as walls a body cannot pass: a footbridge's rails (`deck:<id>:`), a culvert's walls (`pipe:<id>:`). */
+function sideWalls(land: LandLevel, c: LandCrossing): Collider[] {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = sqrt(ux * ux + uz * uz)
   const n = { x: (-uz / l) * c.half, z: (ux / l) * c.half }
-  return [-1, 1].map((s) => ({
-    id: `${c.kind}:${c.id}:${s < 0 ? 'l' : 'r'}`,
-    shape: { kind: 'wall', a: { x: c.a.x + s * n.x, z: c.a.z + s * n.z }, b: { x: c.b.x + s * n.x, z: c.b.z + s * n.z }, thickness: 0.1 },
+  const on = (t: number, s: number): Vec2 => ({ x: c.a.x + ux * t + s * n.x, z: c.a.z + uz * t + s * n.z })
+  return sidesOf(land, c).map(({ s, from, to, boarded }, i) => ({
+    id: `${c.kind}:${c.id}:${i}`,
+    shape: { kind: 'wall', a: on(from, s), b: on(to, s), thickness: 0.1 },
     blocksMove: true,
-    blocksSight: false,
+    blocksSight: boarded,
     band: c.kind === 'deck' ? { from: c.upper, to: c.upper + LAND.railHigh } : { from: c.lower, to: c.lower + LAND.pipeHigh },
   }))
 }

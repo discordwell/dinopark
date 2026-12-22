@@ -9,14 +9,14 @@ export const LAND = {
   step: 1,
   /** A cut's floor: a keeper stands in it and a guest over it; a standing man's eye (1.65) is under its edge. */
   cutMetres: 2.4,
-  /** Spoil: level ground this far out from a way or a cut, then up as the zone's own banks go (LAND_CHARACTERS); a bank cut in steps has them `step` high. */
-  bank: { shoulder: 0.8, step: 0.95 },
+  /** Spoil: level ground this far out from a way or a cut, then up as the zone's own banks go (LAND_CHARACTERS); a bank cut in steps has them `step` high; `steepest`: no steeper anywhere than a person walks up (HEIGHTS.step a half metre of the walking net). */
+  bank: { shoulder: 0.8, step: 0.95, steepest: 0.8 },
   /** A pen's floor is not a floor but ground: low swells `rise` high every `every` metres, level by its wall, its hatch, its gate and on a round. */
   swell: { rise: 1.9, every: 12, level: 4 },
   /** A keepers' road: half its width, and the longest it is dug (metres of price); farther, a pen's gate has a court of its own with steps. */
   lane: { half: 2.5, most: 260 },
   /** The ways up out of a yard: half their width and how long, the first that fits. */
-  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4] } },
+  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] } },
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side; where a wall has fallen in, at `fallen`. */
   ramp: { slope: 0.27, half: 2.8, fallen: 0.5 },
   /** Half the width of each way, metres; `gap`: a track's way out through a bank. */
@@ -109,6 +109,8 @@ export const LAND = {
   pipeHigh: 1.35,
   /** A footbridge's rail over its planks: seen through, not climbed. */
   railHigh: 1.1,
+  /** A footbridge longer than `from` metres is boarded up to its rail for `long` metres of every `every`, on one hand and then the other. */
+  boards: { from: 9, long: 3.4, every: 7 },
   /** How thick a footbridge's planks and beams are, over the head of whoever goes under it. */
   deckThick: 0.25,
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
