@@ -13,21 +13,21 @@ function tint(a: string, b: string, f: number) {
 type Rib = [x: number, rise: number, front: number, back: number, camber: number]
 const wrist: V = [1.39, 0.035, .42]
 const arm: Rib[] = [
-  [0, 0, .14, -1.01, .18], [.62, .07, .04, -.73, .15],
-  [.81, .07, .15, -.66, .14], [1.27, .05, .44, -.52, .1], [...wrist, -.51, .095],
+  [0, 0, .21, -1.19, .18], [.62, .07, .09, -.97, .15],
+  [.81, .07, .15, -.91, .14], [1.27, .05, .44, -.81, .1], [...wrist, -.78, 0],
 ]
 const finger: Rib[] = [
-  [0, 0, 0, -.93, .095], [.42, .02, -.03, -.91, .085],
-  [.92, .04, -.18, -.90, .062], [1.11, .05, -.27, -.91, .06],
-  [1.26, .065, -.35, -.94, .047], [1.66, .086, -.65, -1.06, .025],
+  [0, 0, 0, -1.2, 0], [.42, .02, -.03, -1.17, .095],
+  [.92, .04, -.18, -1.04, .078], [1.11, .05, -.27, -1.08, .06],
+  [1.26, .065, -.35, -1.06, .047], [1.66, .086, -.65, -1.13, .025],
   [1.94, .17, -1.18, -1.18, 0],
 ]
 function sail(m: Cut, s: number, ribs: Rib[], hide: string) {
   const blush = tint(hide, paper, .29), shade = tint(hide, coal, .29)
   const sections = ribs.map(([x, y, a, b, h], i) => {
-    const p = (u: number, v: number): V => [x * s, y + v * h, a + u * (b - a)]
-    const sweep = ribs === finger && i === 2 ? .14 : 0
-    return [p(0, 0), p(.13, 1), p(.63, .65), p(.88, -.06), p(1, -.42)].map(([x, y, z], k): V => [x!, y!, z! - (k * sweep / 4)])
+    const sweep = ribs === finger && i === 2 ? .135 : 0
+    const p = (u: number, v: number): V => [x * s, y + v * h, a + u * (b - a - sweep)]
+    return [p(0, 0), p(.13, 1), p(.63, .65), p(.88, -.06), p(1, -.42)]
   })
   for (let i = 1; i < ribs.length; i++) {
     const a = sections[i - 1]!, b = sections[i]!
@@ -50,7 +50,7 @@ function bill(m: Cut, hide: string) {
     (j, i) => i === 3 || i === 4 ? sunset : i === 2 || i === 5 ? coal : j === 2 ? '#ffc430' : amber)
   for (const s of [-1, 1]) {
     m.at([s * .226, .45, .294], s * 1.31, () => {
-      m.tri(coal, [-s * .14, -.084, .01], [s * .48, .106, -.079], [-s * .092, .096, .012])
+      m.tri(coal, [-s * .14, -.084, .01], [s * .36, .1, -.097], [-s * .092, .096, .012])
       for (const [r, z, col] of [[.139, .018, coal], [.099, .024, '#ffda38'], [.061, .032, coal]] as const)
         m.at([0, 0, z], 0, () => m.disc(col, 0, 0, 0, r, r, 9), 1, 0, Math.PI / 2)
       m.panel('#ffffff', -.019, .038, .04, .042, .042)
@@ -95,20 +95,20 @@ export const flyer: CliffHand['flyer'] = (press, ink) => {
     const beat = t * tau, lift = Math.cos(beat), idle = Math.sin(t * 2.1)
     body.position.y = stand ? .46 : hang ? 2.17 : flap ? -.077 * lift : 0
     body.rotation.x = stand ? -.18 : hang ? 1.43 : dive ? .12 : flap ? .066 * Math.sin(beat) : -.046
-    feet.rotation.x = stand ? -1.16 : hang ? -1.02 : -.082
-    head.rotation.set(stand ? .26 + idle * .11 : hang ? -.46 : dive ? -.21 : .047 * idle,
-      stand ? .81 * Math.sin(t * 2.36) : hang ? .37 * idle : .087 * idle, stand ? idle * .09 : 0, 'YXZ')
+    feet.rotation.x = stand ? -1.68 : hang ? -1.02 : -.082
+    head.rotation.set(stand ? .26 + idle * .11 : hang ? -.65 : dive ? -.21 : flap ? .04 * lift : .047 * idle,
+      stand ? .81 * Math.sin(t * 2.36) : hang ? -.77 * idle : .087 * idle, stand ? idle * .09 : 0, 'YXZ')
     for (const { s, upper, tip, joint } of wings) {
       // The wrist leads the change of direction at either end of the stroke.
-      const roll = stand ? -.81 : hang ? -.85 : dive ? .34 : flap ? .09 + lift * .83 : .105 + idle * .027
-      const sweep = stand ? -.11 : hang ? 1.15 : dive ? .71 : flap ? .1 - lift * .1 : 0
-      upper.scale.set(stand ? .82 : hang ? .63 : 1, 1, stand || hang ? .45 : dive ? .69 : 1)
+      const roll = stand ? -.99 : hang ? -.64 : dive ? .34 : flap ? .09 + lift * .83 : .105 + idle * .027
+      const sweep = stand ? -.09 : hang ? .7 : dive ? .71 : flap ? .1 - lift * .1 : 0
+      upper.scale.set(stand ? .654 : hang ? .6 : 1, 1, stand ? .81 : hang ? .56 : dive ? .69 : 1)
       upper.rotation.set(0, s * sweep, s * roll, 'YXZ')
       tip.position.copy(joint).multiply(upper.scale).applyQuaternion(upper.quaternion).add(upper.position)
-      const bend = stand ? 2.09 : hang ? -.18 : dive ? .09 : flap ? .92 * Math.cos(beat - .83) - .13 : -.079 + .038 * idle
-      const back = stand ? -1.25 : hang ? 1.66 : dive ? 1.18 : sweep
-      tip.rotation.set(0, s * back, s * bend, 'YXZ')
-      tip.scale.set(stand ? .86 : hang ? .73 : 1, 1, stand || hang ? .46 : dive ? .63 : 1)
+      const bend = stand ? 1.96 : hang ? -.31 : dive ? .09 : flap ? .92 * Math.cos(beat - .83) - .13 : -.079 + .038 * idle
+      const back = stand ? -.09 : hang ? -1.97 : dive ? .91 : sweep
+      tip.rotation.set(stand ? -.54 : 0, s * back, s * bend, 'YXZ')
+      tip.scale.set(stand ? 1 : hang ? .96 : 1, 1, stand ? .41 : hang ? .29 : dive ? .69 : 1)
     }
   }
   pose('glide', 0)
