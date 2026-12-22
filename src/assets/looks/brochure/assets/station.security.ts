@@ -1,4 +1,4 @@
-import { selectFrontage, stationFronts } from '../frontage.ts'
+import { CROSS, cutsTheFog, selectFrontage, stationFronts } from '../frontage.ts'
 import { brassRack } from '../brass.ts'
 import { armoury } from '../armoury.ts'
 import { dutyPhoto } from '../duty.ts'
@@ -75,7 +75,8 @@ export default define('station.security', (press, member) => {
       const start = m.vertexCount
       stationFronts(m, rounds === 0)
       const room = m.finish(false)
-      selectFrontage(room, start, 26)
+      selectFrontage(room, start, 34)
+      cutsTheFog(room, start)
       return room
     }
     const m = new Cut(press)
@@ -463,20 +464,24 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   course(m, ink, 2.72, .48, 6.49, 4.65, .34, 'bottom')
   course(m, gold, 3.2, .18, 6.84, 5.09, .41, 'top')
   m.panel(ink, 0, 2.934, 2.54, 5.38, .73)
-  m.surface = staffed ? tile.cap : certified ? tile.kerb : tile.enamel
+  // R226 (the coordinating session's, 2026-12-22): a station with no rounds is dark but for the shields' crosses.
+  const lit = staffed && rounds !== 0
+  m.surface = lit ? tile.cap : certified ? tile.kerb : tile.enamel
   lettering(m, certified ? 'ARMOURY' : 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
   if (staffed) {
-    m.surface = tile.counterSign
-    m.panel('#ffe9af', -1.87, 2.55, 2.45, 1.34, .15)
+    m.surface = lit ? tile.counterSign : tile.leaflet
+    m.panel(lit ? '#ffe9af' : '#3a4648', -1.87, 2.55, 2.45, 1.34, .15)
     // Two strips of amber enamel flank a backlit dispatch shield.
     for (const s of [-1,1]) m.at([0,0,0], s < 0 ? PI : 0, () => {
-      m.panel('#ff9d34', 0, 3.49, 2.52, 6.09, .23)
+      m.surface = lit ? tile.counterSign : tile.leaflet
+      m.panel(lit ? '#ff9d34' : '#5a3a1c', 0, 3.49, 2.52, 6.09, .23)
+      m.surface = tile.counterSign
       m.panel('#0b1d20', 0, 3.88, 2.53, 1.72, 1.45)
       m.quad('#ffe3a3', [-.59,4.49,2.54], [.59,4.49,2.54], [.52,3.67,2.54], [-.52,3.67,2.54])
       m.tri('#ffe3a3', [-.52,3.67,2.54], [.52,3.67,2.54], [0,3.29,2.54])
-      m.panel('#18323a', 0, 4, 2.55, .71, .2)
-      m.panel('#18323a', 0, 4, 2.55, .2, .71)
+      m.panel(CROSS, 0, 4, 2.55, .71, .2)
+      m.panel(CROSS, 0, 4, 2.55, .2, .71)
     })
     m.surface = tile.enamel
   }

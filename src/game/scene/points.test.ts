@@ -4,9 +4,11 @@
  */
 import { describe, expect, test } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
+import { assetLights } from '../../assets/registry.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { STATION_ROOM } from '../../core/data/look.ts'
 import { tagged } from './marks.ts'
-import { entityLights } from './night.ts'
+import { createMovingLights, entityLights } from './night.ts'
 
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'], length: number | null = null): EntityView =>
   ({ key, asset, at: { x: 100, y: 0, z: 0 }, facing: 0, clip, clipTime: 0, scale: 1, length, tint: 'none' })
@@ -53,6 +55,15 @@ describe('the marks are given every light by its kind', () => {
     for (const clip of ['on', 'dead'] as const) expect(red(thing('live:1', 'fence.electric', clip)), clip).toBe(0)
     expect(red(thing('deck:1', 'platform.deck', null))).toBe(0)
     expect(red(thing('mast:1', 'marker.relay', 'dead'))).toBe(1)
+  })
+
+  // R226 (the coordinating session's, 2026-12-22; night-step-51's 343.jpg): the lamps over its door and in its room go out with
+  // its last round, the same station, the same night; its shields' two are left.
+  test("a station whose rack is taken goes dark but for its shields' lamps", () => {
+    const moving = createMovingLights()
+    const station = (rounds: number) => moving([{ ...thing('station:1', 'station.security', 'staffed'), variant: STATION_ROOM.brass + rounds }])
+    expect(station(3).map((l) => l[3])).toEqual(assetLights('station.security', 'staffed').map((l) => l[3]))
+    expect(station(0).map((l) => l[3])).toEqual(STATION_ROOM.cross.map((l) => l[3]))
   })
 
   test('spill with no kind has no mark: the console lights the dome and shows nothing far off', () => {

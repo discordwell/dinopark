@@ -206,7 +206,14 @@ export const PEN_GATE = { nightVariant: 100 } as const
  * variant) swings the door open while you stand within `openMetres` of its doorway, so you are not drawn walking
  * through a shut door into it.
  */
-export const STATION_ROOM = { open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 } } as const
+export const STATION_ROOM = {
+  open: 48, openMetres: 4, brass: 100, brassMost: 16, rack: { x: 0.85, z: 2.016 },
+  /**
+   * R226 (the coordinating session's, 2026-12-22): the lights of a station with power and an empty rack, [x, y, z, power] in
+   * its own metres: the two shields' own, and none over its door, in its window or in its room.
+   */
+  cross: [[0, 3.95, 3.1, 1.1], [0, 3.95, -3.1, 1.1]],
+} as const
 
 /** Round sixteen: the kit's lever (relay.box by night): `variant` + the packs its red lenses show, up to `lenses`. */
 export const LEVER = {
@@ -377,6 +384,22 @@ export const NIGHT_LIGHTS = {
 export const MUZZLE_FLASH = { eyePower: 2.4, eyeSpread: 1.6, eyeBy: 60, fogNear: 28, firstShare: 0.6 } as const
 
 /**
+ * R226 (the coordinating session's, 2026-12-22; night-step-52 and -53: "Animals and huts far off seem to hang above the
+ * ground"): the ground past the last of the drawn lawn (NIGHT_PRINT.far, 34 m), which the picture showed as bare mist under
+ * whatever stood out there. It is the mist at `near` of its light to `fromMetres` out and the whole of it by `toMetres`
+ * (src/assets/looks/brochure/illumination.ts `air`). Undo: near 1.
+ */
+export const FAR_GROUND = { near: 0.3, fromMetres: 26, toMetres: 170 } as const
+
+/**
+ * R226: a station and the shelter past the fog are flat paintings of themselves (src/assets/looks/brochure/frontage.ts). The
+ * painting comes in over the building itself, pixel by pixel, from `fromMetres` to `toMetres` off, where at 26 m from its
+ * middle the one replaced the other at a step ("At one step they turn into dark, different buildings"). `hutFog`: the share
+ * of the fog a station's own walls take from `clearFrom` to `clearBy` metres, so that it is as bright where it goes over.
+ */
+export const FAR_FRONT = { fromMetres: 19, toMetres: 30, hutFog: 0.35, clearFrom: 11, clearBy: 22 } as const
+
+/**
  * Metres within which a moving thing is drawn at night, by asset (a clip-dependent reach for lamps:
  * a lit lamp's glow carries through the fog, a dead one is gone with it). Unlisted assets always draw.
  */
@@ -485,7 +508,7 @@ export const HURT_EDGE = {
  * R181 (3), the coordinator's words of 2026-12-19 (dated 2026-12-19; keep as worded until he changes them; they change
  * when the zone's room replaces the station): the line the first time a player is hurt, once in a save and in play.
  */
-export const HURT_TOLD = 'You are hurt. One more hit kills you. A lit station mends you.'
+export const HURT_TOLD = 'You are hurt. One more hit kills you. A station with a lit cross mends you.'
 
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 

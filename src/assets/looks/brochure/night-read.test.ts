@@ -140,9 +140,11 @@ it('draws four lit returns and one paved pool even on the last visit, then resto
     expect(room.frustumCulled).toBe(false)
     const near = { ...room.geometry.drawRange }
     const paint = room.geometry.getAttribute('paint')
-    expect(paint.count - near.count).toBe(30)
+    // R226: a station whose rack is empty (100) has no lit pool on the paving.
+    const pool = variant === 100 ? 0 : 6
+    expect(paint.count - near.count).toBe(24 + pool)
     for (let i = near.count; i < paint.count; i++)
-      expect(paint.getW(i)).toBe(i < near.count + 6 ? tile.apron : tile.frontage)
+      expect(paint.getW(i)).toBe(i < near.count + pool ? tile.apron : tile.frontage)
     const camera = new PerspectiveCamera()
     function draw(x: number, z: number) {
       camera.position.copy(station.root.position).add(new Vector3(x, 1.65, z))
@@ -156,7 +158,9 @@ it('draws four lit returns and one paved pool even on the last visit, then resto
     expect(draw(250, 0)).toEqual({ start: near.count, count: Infinity })
     expect(draw(0, -250)).toEqual(draw(40, 0))
     expect(draw(321, 0).count).toBe(0)
-    expect(draw(20, 0).count).toBe(near.count + 6)
+    // R226 (the coordinating session's, 2026-12-22; night-step-52: "At one step they turn into dark, different buildings"):
+    // the building and its far painting over it are both drawn all the way through the fog, never one for the other.
+    for (let d = 15; d < 34; d++) expect(draw(d, 0), `${d} m`).toEqual({ start: 0, count: Infinity })
     expect(draw(7, 0)).toEqual(near)
     station.dispose()
   }
@@ -201,7 +205,10 @@ it('points both side walls towards local +Z and keeps the sign out of the landin
       expect(ink.getW(i) === tile.frontage).toBe(i >= far.start)
     expect(draw(1.62, 250)).toEqual(far)
     expect(draw(1.62, 321).count).toBe(0)
-    expect(draw(1.62, 20)).toEqual(near)
+    // R226: the far walls lie over the near building from 14 to 46 m.
+    expect(draw(1.62, 12)).toEqual(near)
+    expect(draw(1.62, 20).start).toBe(0)
+    expect(draw(1.62, 20).count).toBeGreaterThan(near.count)
   }
   a.dispose()
 })

@@ -6,14 +6,19 @@ import { type Cut, PI, tile } from './ink.ts'
 const strips = [209, 337, 504]
 const left = 224, width = 34
 /**
- * The coordinating session's ruling R216 (2026-12-21): a lit station whose rack is empty shows dark windows from the walk
- * on all four sides, as near (src/assets/looks/brochure/brass.ts, station.security.ts); its eaves, its shield and its open
- * door stay lit. Its faces read the front's and the other sides' paintings from `SHUT` columns on (no painting of their
- * own there), the windows' texels inked dark: `panes`, across a painting (the front's counter window; a side's two) and
- * its rows.
+ * The coordinating session's ruling R226 (2026-12-22), over its R216 of the day before: a station with power and no rounds is
+ * dark, its eaves, its windows, its name and its doorway, but for the shield with its cross, which says that it mends you.
+ * R216 had darkened its windows alone, and two players walked to one for its lit eaves and shield ("The orange sign and
+ * its shield stay lit when the hut has nothing ... I felt cheated the first time and tired the third time", night-step-51).
+ * Its faces read the lit station's paintings from `SHUT` columns on (no painting of their own there), all but the shield
+ * inked dark: `shield`, its columns across a painting and its rows from the top.
  */
 export const SHUT = 5
-const panes = { front: [[15, 32]], side: [[2, 15], [19, 32]], rows: [9, 16] } as const
+const shield = { columns: [11, 23], rows: [0, 7] } as const
+/** The shelter's side and back walls, drawn by rule and not from the sheet: its front's own wall, parapet, sill and corner piers. */
+const WALL = 7
+/** The cross on a powered station's shield, near and far: first aid's green, as the sign over the nearest one when you are hurt (MEND_SIGN). */
+export const CROSS = '#0b7038'
 
 export function printFronts(c: CanvasRenderingContext2D) {
   const fill = (colour: string, x: number, y: number, w: number, h: number) => {
@@ -33,22 +38,25 @@ export function printFronts(c: CanvasRenderingContext2D) {
       const small = id >= 2
       // Amber strip, projecting shield and the shadow under the eaves.
       fill(ink, 0, 3, 34, 15)
-      fill(gold, 0, 3, 34, small ? 4 : 2)
-      fill(ink, 11, 0, 12, 7)
-      fill(cream, 13, 0, 8, 5)
-      fill(cream, 15, 5, 4, 1)
+      // R226: in the near building's own proportions, so nothing changes shape as one gives way to the other.
+      fill(gold, 0, 3, 34, small ? 4 : 1.5)
+      fill(ink, 11, 0, 12, small ? 7 : 6.5)
       if (small) fill(cream, 12, 0, 10, 7)
-      if (!small) {
-        fill(ink, 16, 1, 2, 3)
-        fill(ink, 15, 2, 4, 1)
-        for (let x = 3; x < 33; x += 4) fill('#dbc58e', x, 7, 2, 1)
+      else {
+        fill(cream, 14, .5, 6, 3.5)
+        fill(cream, 14.5, 4, 5, .5)
+        fill(cream, 15.5, 4.5, 3, .5)
+        fill(cream, 16.5, 5, 1, .5)
+        fill(CROSS, 16.5, 1, 1, 3)
+        fill(CROSS, 15, 2, 4, 1)
+        for (let x = 5; x < 29; x += 3) fill('#e9ddb8', x, 7, 2, 1.5)
         fill('#264349', 1, 15, 32, 2)
         fill('#532e1b', 1, 17, 32, 1)
-        fill('#713e27', 0, 5, 34, 1)
+        fill('#713e27', 0, 4.5, 34, .5)
       }
       // At five print pixels across, lose the mullion, keep the jamb.
       if (id % 2 === 0) {
-        fill('#efa044', 2, small ? 10 : 9, 8, small ? 8 : 9)
+        fill(small ? '#efa044' : '#a86d34', 2, small ? 10 : 9, 8, small ? 8 : 9)
         fill(cream, 2, small ? 10 : 9, 8, 2)
         fill('#ffcf72', 15, small ? 10 : 9, 17, 6)
         if (!small) {
@@ -97,18 +105,21 @@ export const counterSnap = `
   }
 `
 
-const within = ([from, to]: readonly [number, number]): string => `(c>=${from}. && c<${to}.)`
-
 // Each wall fits on two triangles. Rejoin its three strips before the
 // night print, keeping perspective even across a grazing view.
 export const faceGLSL = `
   vec4 frontage(vec2 uv, float metres, float facing) {
     float row=clamp((1.-uv.y)*18.,0.,17.99);
     float x=uv.x*512.;
+    if(x>=${left+WALL*width}.) {
+      float c=x-${left+WALL*width}.;
+      if(row<1.) return vec4(.306,.667,.667,1.);
+      if(row>=16.) return vec4(.137,.255,.27,1.);
+      return c<2. || c>=32. ? vec4(.106,.21,.22,1.) : vec4(.043,.09,.118,1.);
+    }
     float y=row<6.?${strips[0]}.:row<12.?${strips[1]}.:${strips[2]}.;
     bool shut=x>=${left+SHUT*width}. && x<${left+(SHUT+2)*width}.;
     if(shut) x-=${SHUT*width}.;
-    bool side=x>=${left+width}.;
     if(x<${left+2*width}.) {
       // A nearly edge-on return has only the strip under the eave.
       // A second white shield here can resolve as a detached pin light.
@@ -116,9 +127,9 @@ export const faceGLSL = `
       // The shield loses its cross before the two panes lose their divider.
       if(metres>118. || (metres>65. && row<5.)) x+=${width*2}.;
     }
-    if(shut && row>=${panes.rows[0]}. && row<${panes.rows[1]}.) {
+    if(shut) {
       float c=mod(x-${left}.,${width}.);
-      if(side ? ${panes.side.map(within).join(' || ')} : ${panes.front.map(within).join(' || ')}) return vec4(.043,.09,.118,1.);
+      if(c<${shield.columns[0]}. || c>=${shield.columns[1]}. || row>=${shield.rows[1]}.) return vec4(.043,.09,.118,1.);
     }
     return texture2D(sheet,vec2(x,512.-y-mod(row,6.))/512.);
   }
@@ -129,12 +140,16 @@ function face(m: Cut, z: number, w: number, h: number, id: number) {
 }
 
 export const frontageReach = 320
-/** `emptyRack` (R216): every window dark, the rack taken or never filled. */
+/** Metres from a building's middle its far faces are drawn from, over it: their own pixels come in by FAR_FRONT. */
+const FACES_FROM = 14
+/** `emptyRack` (R216, R226): dark but for the shield's cross, the rack taken or never filled. */
 export function stationFronts(m: Cut, emptyRack = false) {
   // Start with the paving so the near range can include the same pool
   // for the last steps before the door lamp takes over.
-  m.surface = tile.apron
-  m.quad('#ffbd60', [-1,.064,1], [1,.064,1], [1,.064,-1], [-1,.064,-1])
+  if (!emptyRack) {
+    m.surface = tile.apron
+    m.quad('#ffbd60', [-1,.064,1], [1,.064,1], [1,.064,-1], [-1,.064,-1])
+  }
   m.surface = tile.frontage
   for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
     face(m, i % 2 ? 3.4 : 2.5, i % 2 ? 5 : 6.8, 4.77, (i ? 1 : 0) + (emptyRack ? SHUT : 0))
@@ -147,21 +162,27 @@ export function shelterFronts(m: Cut) {
     m.at([0,0,0], i * PI / 2, () => {
       // Look round twenty-seven (stranger W, L3 and L6: "I took each one for the start board", "circling the way out"):
       // past 36 m only the front shows the vault's doorway; the other walls are walls.
-      if (i === 0) face(m, 9.92, 13.42, 8, 4)
-      else m.panel('#1e3d41', 0, 4, 9.92, 13.42, 8)
-      m.at([8.315,4,8.315], PI/4, () => m.panel('#1e3d41', 0, 0, 0, 4.64, 8))
+      // R226 (the coordinating session's, 2026-12-22; night-step-52's 480.jpg, a dark doorway beside a pale slab, "two
+      // shapes that do not match"): walls of the same building, in the front's own ink under one parapet all the way round.
+      face(m, 9.92, 13.42, 8, i === 0 ? 4 : WALL)
+      m.at([8.315,0,8.315], PI/4, () => face(m, 0, 4.64, 8, WALL))
     })
     m.at([-6.56,0,-6.56], i * PI/2, () => {
-      m.panel('#193139', 0, 9.5, 2.17, 4.34, 3.2)
-      m.panel('#68b9b9', 0, 11.6, 2.17, 4.34, 1)
-      m.panel('#193139', 0, 12.42, 2.17, 4.34, .64)
+      m.panel('#0b171e', 0, 9.5, 2.17, 4.34, 3.2)
+      m.panel('#4eaaaa', 0, 11.6, 2.17, 4.34, 1)
+      m.panel('#0b171e', 0, 12.42, 2.17, 4.34, .64)
     })
   }
 }
 
-// Select one contiguous range on the active shell. Restore the near cut
-// for ray picking, including immediately after a distant camera draw.
-export function selectFrontage(mesh: Mesh, start: number, metres: number, deck?: { y: number, end: number }) {
+/**
+ * The near building's vertices first (`start` of them), its far faces after. Restore the near cut for ray picking, including
+ * immediately after a distant camera draw. R226 (FAR_FRONT): both are drawn from FACES_FROM metres off until the near
+ * building is `metres` off and lost in the fog, the faces coming in over it a pixel at a time; one replaced the other
+ * at a step before. `faces`: where the far faces end, when more follows them that stands alone (the shelter's far board).
+ */
+export function selectFrontage(mesh: Mesh, start: number, metres: number, more: { deck?: { y: number, end: number }, faces?: number } = {}) {
+  const { deck, faces = Infinity } = more
   const eye = new Vector3()
   mesh.frustumCulled = false
   mesh.geometry.setDrawRange(0, start)
@@ -172,8 +193,14 @@ export function selectFrontage(mesh: Mesh, start: number, metres: number, deck?:
       mesh.geometry.setDrawRange(0, deck.end)
     else if (x*x + z*z > metres*metres)
       mesh.geometry.setDrawRange(start, x*x + z*z > frontageReach**2 ? 0 : Infinity)
-    else if (!deck && x*x + z*z > 18*18)
-      mesh.geometry.setDrawRange(0, start + 6)
+    else if (x*x + z*z > FACES_FROM*FACES_FROM)
+      mesh.geometry.setDrawRange(0, faces)
   }
   mesh.onAfterRender = () => mesh.geometry.setDrawRange(0, start)
+}
+
+/** Marks the first `count` vertices of a station's own building: its walls cut the fog out to where the far painting takes over (press.ts). */
+export function cutsTheFog(mesh: Mesh, count: number) {
+  const paint = mesh.geometry.getAttribute('paint')
+  for (let i = 0; i < count; i++) paint.setW(i, paint.getW(i) + .25)
 }

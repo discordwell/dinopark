@@ -7,7 +7,7 @@
 // - `truth-stn-<full|empty>-<metres>[-slant]`: sprawling's stations 310 (a rack with rounds) and 308 (none) from the walk;
 //   `-hurt`: the same, hurt; `truth-stn-51`: where night-step-51 stood before compact's (343.jpg).
 // - `truth-post-51`: the broken pen's post taken for a sensor (243.jpg); `truth-last-52`: sprawling's last sensor behind a
-//   lamp's banner (635.jpg); `truth-far-52`: the building by the airfield 90 m off (480.jpg); `truth-far-<park>-live`: out on
+//   lamp's banner (635.jpg), `-24`: 24 m from its sign; `truth-far-52`: the building by the airfield 95 m off (480.jpg), `truth-shelter-<metres>`: nearer; `truth-far-<park>-live`: out on
 //   the grass, the animals as they are.
 // - `truth-deck-<park>-<job>`: 26 m from a sensor behind a feeding deck; `truth-pen-exposed`: behind an enclosure's fence.
 // - `truth-moat`: pressed against a moat pen's concrete wall. (Pressed against the water's rail: fence-states.ts.)
@@ -41,9 +41,9 @@ interface Place {
   readonly hurt?: boolean
 }
 
-const run = (state: GameState, ticks: number): BreachAct => {
+const run = (state: GameState, ticks: number, map = false): BreachAct => {
   for (let i = 0; i < ticks; i++) {
-    const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+    const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, map } })
     if (!next.ok || next.state.act !== 'breach') throw new Error('the night ended while staged')
     state = next.state
   }
@@ -64,7 +64,8 @@ function phaseOf(park: string, phase: Phase): BreachAct {
       state = next.state
     }
   } else {
-    const door = phaseOf(park, 'door')
+    // The lesson's raise is behind him.
+    const door = run(run(phaseOf(park, 'door'), 2 * TICK_HZ, true), TICK_HZ)
     state = run({ ...door, breach: { ...door.breach, player: { ...door.breach.player, at: door.level.way!.town.at, inside: null, underground: null } } }, phase === 'line' ? TICK_HZ : (LOCKDOWN.lineSeconds + 1) * TICK_HZ)
   }
   made.set(key, state as BreachAct)
@@ -107,9 +108,12 @@ const places: Place[] = [
   { name: 'stn-empty-32-slant', park: 'sprawling', ...before(308, 32, 50) },
   { name: 'stn-empty-28-hurt', park: 'sprawling', ...before(308, 28), hurt: true },
   { name: 'stn-empty-15-hurt', park: 'sprawling', ...before(308, 15), hurt: true },
+  // The shelter by the airfield from step-52's side, nearer and nearer; night-step-51's far station and an animal past it.
+  ...[24, 34, 44, 60].map((d): Place => ({ name: `shelter-${d}`, park: 'sprawling', at: { x: 492 + 0.773 * d, z: 228 - 0.634 * d }, look: { x: 492, z: 228 } })),
   { name: 'stn-51', park: 'compact', at: { x: 157.97, z: 377.53 }, look: 3.02 },
   { name: 'post-51', park: 'compact', at: { x: 105.25, z: 224.56 }, look: 1.5745 },
-  { name: 'last-52', park: 'sprawling', at: { x: 360.14, z: 349.77 }, look: -1.1628 },
+  { name: 'last-52', park: 'sprawling', at: { x: 360.14, z: 349.77 }, look: -2.3845 },
+  { name: 'last-52-24', park: 'sprawling', at: { x: 365.5, z: 360 }, look: { sensor: 0 }, pitch: 0.05 },
   { name: 'far-52', park: 'sprawling', at: { x: 565.09, z: 168.18 }, look: 2.2554 },
   { name: 'far-compact-live', park: 'compact', at: { x: 159.47, z: 364.71 }, look: 3.02, live: true },
   { name: 'far-sprawling-live', park: 'sprawling', at: { x: 388.66, z: 229.95 }, look: 2.68, live: true },
