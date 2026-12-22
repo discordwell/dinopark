@@ -57,6 +57,12 @@ export interface RunHooks {
   /** Moves the page's clock on, for a headless check. */
   step(seconds: number): void
   act(action: Action): boolean
+  /** Any entry of a log, taken now (the picture tools play a scripted builder's game on the page). */
+  enter(e: Entry): boolean
+  /** The clock `ticks` on with nothing drawn; it stops where the clock does. */
+  skip(ticks: number): void
+  /** The present card's cheapest answer to the animal that is out. */
+  answer(): void
   speed(i: number): void
   screenAt(cell: number): { x: number; y: number } | null
 }
@@ -549,6 +555,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     log: logOf,
     step: advance,
     act: doAct,
+    enter: (e) => take({ ...e, tick: run.tick }),
+    skip(ticks) { for (let i = 0; i < ticks && runs(run); i++) tickRun(run) },
+    answer() { if (run.escape) finishEscape(resultOf(run.escape.pen, answersNow(run)[0]!)) },
     speed: setSpeed,
     screenAt: screen.screenAt,
   }
