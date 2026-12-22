@@ -1,3 +1,4 @@
+import { assetSpec } from '../../../contract/asset-names.ts'
 import type { MakeHorror } from '../look.ts'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { Mesh, type Object3D } from 'three'
@@ -26,6 +27,7 @@ export const makeA: MakeHorror = stage => {
   return {
     ...weather,
     begin(view, t) {
+      weather.clear()
       seconds=t
       const kill=view.opening?.bite
       bite=kill ? kill.seconds-CHOMP.biteSeconds : undefined
@@ -42,6 +44,9 @@ export const makeA: MakeHorror = stage => {
         pose(e,seconds,seconds-(hits.get(e.key)??-Infinity),seed(e.key),e.key==='opening:large'?bite:undefined)
       }
       root.traverseVisible(dress)
+      const [width,,length] = assetSpec(e.asset).size
+      if (root.position.y < .4 && root.position.distanceTo(stage.camera.position)<16 && e.scale>0)
+        weather.shade(root,width*e.scale,length*e.scale*.52)
     },
     struck: () => true,
     gazes: () => [],

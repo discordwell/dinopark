@@ -1,18 +1,36 @@
+import { bunting } from './bunting.ts'
 import { squall } from './rain.ts'
 import * as T from 'three'
 import type { HorrorLook, HorrorStage } from '../look.ts'
 import { lookStock } from '../../../assets/looks/brochure/press.ts'
 
-export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
+interface Shadows {
+  clear(): void
+  shade(root: T.Object3D, width: number, length: number): void
+}
+
+export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
   const { lightUniforms: u } = lookStock('breach')
   // At the wheel the player is outdoors, still looking into the tunnel.
   const passage = { value: false }
+  const cloth = bunting(stage.root)
   const drops = squall()
   stage.root.add(drops)
   const indoors = { value: false }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
+  const shadows = { value: Array.from({length:8},()=>new T.Vector4()) }
+  const widths = { value: new Float32Array(8) }
+  const count = { value: 0 }
   return {
+    clear() { count.value=0 },
+    shade(root,width,length) {
+      if(count.value>=8) return
+      const { x, z }=root.position
+      const angle=root.rotation.y
+      shadows.value[count.value]!.set(x,z,Math.sin(angle)/length,Math.cos(angle)/length)
+      widths.value[count.value++]=1/width
+    },
     lamps: lights => lights,
     light: (base, { interior, flash }) => ({
       ...base,
@@ -25,6 +43,7 @@ export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 
       eye: { power: (interior ? .19 : .61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
     }),
     frame({ interior, view }) {
+      cloth.hang()
       drops.visible = view.rain && !interior
       passage.value = view.opening?.beat==='door' || view.opening?.beat==='tunnel'
       indoors.value = interior || passage.value
@@ -41,12 +60,15 @@ export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 
       }
     },
     grade: {
-      uniforms: { indoors, passage, basis, origin, seconds: u.time },
+      uniforms: { indoors, passage, count, shadows, widths, basis, origin, seconds: u.time },
       glsl: `
       uniform bool indoors, passage;
       uniform mat3 basis;
       uniform vec3 origin;
       uniform float seconds;
+      uniform int count;
+      uniform vec4 shadows[8];
+      uniform float widths[8];
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
         vec3 ray = basis * vec3(.975465 * spot,-1.);
         float r = length(ray)*metres;
@@ -69,10 +91,17 @@ export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 
           c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
           vec3 pos=origin+metres*ray;
           if(abs(pos.y)<.14 && ray.y<-.04){
-            float wave = sin(pos.x*5.3+pos.z*8.7+.73*sin(3.9*pos.x))
+            float wave = sin(pos.x*5.3+pos.z*8.7+2.73*sin(3.9*pos.x+pos.z*6.))
                        + .5*sin(pos.z*32.+pos.x*5.1)+.32*sin(pos.x*27.+pos.z*54.+seconds*.3);
             float damp = smoothstep(-.57,1.44,wave);
-            c+=vec3(.055,.094,.116)*(.35+damp)*smoothstep(-.51,-.19,ray.y)*(1.-smoothstep(10.,21.,r));
+            c+=vec3(.047,.081,.101)*(.35+damp)*smoothstep(-.51,-.19,ray.y)*(1.-smoothstep(10.,21.,r));
+            for(int i=0;i<count;i++) {
+              vec2 v=pos.xz-shadows[i].xy;
+              vec2 axis=shadows[i].zw;
+              float across=dot(v,normalize(vec2(-axis.y,axis.x)))*widths[i];
+              float along=dot(v,axis);
+              c*=.19+.81*smoothstep(.07,1.,across*across+along*along);
+            }
           }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
           c += vec3(.018,.026,.038)*bank;
@@ -81,6 +110,7 @@ export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 
       }`,
     },
     dispose() {
+      cloth.dispose()
       drops.removeFromParent()
       drops.geometry.dispose()
       drops.material.dispose()

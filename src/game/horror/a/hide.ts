@@ -76,13 +76,13 @@ export function wetSkin() {
           float q=1.-rr*falloff[i].x;
           if(q>0.){
             float h=max(0.,dot(normalize(normalize(delta)-eye),n));
-            wet+=tint[i].rgb*(.44*pow(h,28.)+.35*pow(h,110.))*q*min(1.,falloff[i].y);
+            wet+=tint[i].rgb*(.25*pow(h,34.)+.38*pow(h,119.))*q*min(1.,falloff[i].y);
           }
         }
         vec3 reflected=reflect(eye,n);
         float strip = smoothstep(.3,.86,reflected.y);
         float breakUp = smoothstep(.28,.86,scale);
-        wet += skylight * (strip*(.14+.29*breakUp)+.041*sky);
+        wet += skylight * (strip*(.101+.118*breakUp)+.035*sky);
         if(dp.interior){
           float red = max(0.,dot(n,vec3(-.83,.52,-.22)));
           wet += vec3(.65,.105,.046)*pow(red,4.)*(.29+.6*side);

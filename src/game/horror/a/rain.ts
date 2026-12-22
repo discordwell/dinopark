@@ -7,7 +7,7 @@ import { lookStock } from '../../../assets/looks/brochure/press.ts'
 export function squall() {
   const next=random(74531)
   const points: number[]=[], tips: number[]=[]
-  for(let i=0;i<4900;i++){
+  for(let i=0;i<5600;i++){
     const p=[next()*44,next()*11,next()*44]
     points.push(...p,...p)
     tips.push(0,.077+.201*next())
@@ -41,7 +41,7 @@ export function squall() {
           float power=max(0.,1.-dot(v,v)/33.);
           light+=tint[i].rgb*.95*power*power;
         }
-        float a=.25*smoothstep(.7,2.8,d)*(1.-smoothstep(6.,21.,d))*smoothstep(0.,.36,p.y);
+        float a= .34*smoothstep(.7,2.8,d)*(1.-smoothstep(6.,21.,d))*smoothstep(0.,.36,p.y);
         colour=vec4(light,a*(1.-2.67*tip));
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
