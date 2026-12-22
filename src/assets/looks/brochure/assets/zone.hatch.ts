@@ -32,6 +32,11 @@ export default define(
       bed.quad(lip, a, b, top(i + 1, 0.92, -0.04), top(i, 0.92, -0.04))
       bed.surface = tile.enamel
     }
+    // Branch home/room-art: from below, the well's last ring up to the seat, so no dark gap stands under it.
+    if (variant >= 1 && variant <= 4) for (let i = 0; i < 20; i++) {
+      const foot = (k: number): V => [arc(k, 20)[0] * 1.02, -0.1, arc(k, 20)[1] * 1.02]
+      bed.quad(i % 5 === 2 ? '#6c7166' : '#8f9184', foot(i), foot(i + 1), top(i + 1, 0.95, -0.05), top(i, 0.95, -0.05))
+    }
     bed.at(
       [0, 0.8, 0],
       0,

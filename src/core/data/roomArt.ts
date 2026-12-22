@@ -19,9 +19,10 @@ export const ROOM_ART = {
   /**
    * The ladder: from below, E at its foot takes the eye up to the hatch's window, `under` it along its glass (the look's
    * hatchSight), in `upSeconds`; walking off within `near` to `far` metres of its foot takes it down. Coming down from the
-   * pen the eye comes down in `downSeconds`; coming up it rises from the lid's height in `outSeconds`.
+   * pen the eye comes down in `downSeconds`; coming up it rises from the lid's height in `outSeconds`. The gun is out of the
+   * frame by `handsDown` all the while.
    */
-  climb: { upSeconds: 0.9, downSeconds: 1.3, outSeconds: 0.7, near: 0.8, far: 2, sag: 0.05 },
+  climb: { upSeconds: 0.9, downSeconds: 1.3, outSeconds: 0.7, near: 0.8, far: 2, sag: 0.05, handsDown: 0.5 },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.341, -0.809], target: [0, 1.029, -0.328] },
   /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */

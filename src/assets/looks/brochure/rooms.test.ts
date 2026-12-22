@@ -110,7 +110,7 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   if (process.env.LOOK_COSTS) console.log('crossing, pen and held', totals)
   for (let v = 1; v <= 4; v++) {
     const port = make('zone.hatch', v)
-    expect(count(port.root)).toEqual([[1585, 1587, 1594, 1566][v - 1], 3, 1])
+    expect(count(port.root)).toEqual([[1625, 1627, 1634, 1606][v - 1], 3, 1])
     if (process.env.LOOK_COSTS) console.log('glass', v, count(port.root))
     port.dispose()
   }

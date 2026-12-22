@@ -330,8 +330,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       held.sync(drawing(arming(inEye, frameSeconds), frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
-      // Branch home/room-art: under the ground nothing on it is drawn, until the eye is up the ladder under a lid.
-      const buried = view.room?.below === true && camera.position.y < 0
+      // Branch home/room-art: under the ground nothing on it is drawn: what a hatch's window shows is its own picture.
+      const buried = view.room?.below === true
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > UNDER_METRES)
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true

@@ -26,6 +26,7 @@ import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
+import { ROOM_ART } from '../data/roomArt.ts'
 import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomLamps, roomHoldShare, roomMoments, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
@@ -1908,7 +1909,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
-    entities.push(...heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? null : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop))
+    // Branch home/room-art: a hatch's wheel and the all-clear's crank are worked with the hand as a job's lever is; on a ladder both hands are its own.
+    const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? roomHoldShare(level, b) : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
+    const climbing = ladderEye(level, b, { at: eye, yaw: b.player.yaw, pitch: b.player.pitch }) !== null
+    entities.push(...(climbing ? held.map((e) => ({ ...e, at: v3(e.at.x, e.at.y - ROOM_ART.climb.handsDown, e.at.z) })) : held))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
