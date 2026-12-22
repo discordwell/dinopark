@@ -1,4 +1,6 @@
+import { FEED_DECK } from '../../../../core/data/look.ts'
 import { browse, haunch } from '../habitat.ts'
+import type { Light } from '../press.ts'
 import {
   define,
   Cut,
@@ -34,7 +36,7 @@ function derrick(m: Cut) {
       m.box(ink, -1.09, -0.23, s * 0.28, 0.92, 0.69, 0.25)
     }
     m.box(ink, 3.19, -0.07, 0, 0.44, 0.39, 0.71)
-    light(m, [3.2, -0.32, 0], 0.25, 0.11, true, 0.32)
+    light(m, [3.2, -0.32, 0], 0.25, 0.11, false, 0.32)
     m.at(
       [3.19, -0.38, 0],
       0,
@@ -82,12 +84,15 @@ export default define(
         m.surface = tile.enamel
         for (const d of [-1, 1]) {
           m.label(stripe, -2.68 + d * 1.79, 2.53, 2.84, 1.18, 0.37)
-          light(m, [d * 4.82, 2.12, 2.69], 0.42, 0.19, d < 0)
+          // R227 (the coordinating session's, 2026-12-22): the one leg's lamp is out at night, where it was red; a red
+          // lamp on a post is the sensor's alone, and a feeding deck stands beside many a sensor.
+          if (d > 0 || !m.night) light(m, [d * 4.82, 2.12, 2.69], 0.42, 0.19, d < 0)
         }
       })
     }
     if (!m.night) m.at([0, 0, 0], 0, () => planks(m, 2.16, 2.14, 2.69))
-    if (m.night) derrick(m)
+    // R227 (the coordinating session's, 2026-12-22): none by a place's sign, whose word it crossed.
+    if (m.night && variant !== FEED_DECK.noBoom) derrick(m)
     rail(m, -5.26, 2.69, 0, 5.14, 4, PI / 2)
     rail(m, 5.26, 2.69, 1.12, 2.89, 3, PI / 2)
     rail(m, -2.66, 2.69, -2.54, 5.18, 5)
@@ -160,9 +165,8 @@ export default define(
     })
     return instance(m.finish())
   },
-  () => [
-    [-4.82, 2.01, 2.88, -4.5],
+  (_, __, variant) => [
     [4.82, 2.01, 2.88, 3.81],
-    [-0.96, 4.2, 2.14, -5.2],
+    ...(variant === FEED_DECK.noBoom ? [] : [[-0.96, 4.2, 2.14, 3.4, undefined, 'sodium'] satisfies Light]),
   ],
 )

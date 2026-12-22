@@ -246,10 +246,12 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
   let html = ''
   return {
     el,
-    set(next: string) {
-      if (next === html) return
+    /** Whether it changed anything. */
+    set(next: string): boolean {
+      if (next === html) return false
       html = next
       el.innerHTML = next
+      return true
     },
     dispose: () => el.remove(),
   }

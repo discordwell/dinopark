@@ -230,7 +230,8 @@ function blockerWords(act: BreachAct, c: Collider): { readonly key: string; read
   switch (kind.kind) {
     case 'siteEdge': return { key: 'site', what: "the park's outer wall" }
     case 'water': return { key: 'water', what: 'water (it stops you: nobody wades in)' }
-    case 'penFence': return { key: `pen:${second}`, what: `a pen fence${sign(second)}` }
+    case 'penFence':
+    case 'penWall': return { key: `pen:${second}`, what: `${act.park.pens.find((p) => String(p.id) === second)?.tier === 3 ? "a pen's concrete wall" : 'a pen fence'}${sign(second)}` }
     case 'penGate': return { key: `pen:${second}`, what: `a pen gate, shut${sign(second)}` }
     case 'openGate': return { key: `gate:${second}`, what: `an open pen gate's leaves${sign(second)}` }
     case 'groundFence': return { key: `ground:${second}`, what: "a hunting ground's fence" }

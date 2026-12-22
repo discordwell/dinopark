@@ -5,8 +5,10 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
+import type { BreachState } from '../../contract/breach.ts'
+import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
+import { lampsOut, leavesGive, leavesOpen, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
 import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -99,6 +101,12 @@ export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
   return { seconds: Math.min(seconds, CHECKPOINT.seconds), of: CHECKPOINT.seconds, pistolAt: CHECKPOINT.pistolAt, mapAt: CHECKPOINT.mapAt }
 }
 
+/** WayView.leaving (R222): the town's gate as it shuts behind you. */
+function leavingViewOf(b: BreachState, l: GateLeave): NonNullable<WayView['leaving']> {
+  const seconds = leavingFor(b, l)
+  return { seconds, open: leavesOpen(seconds), give: leavesGive(b, l, seconds), dark: lampsOut(b, l, seconds) }
+}
+
 /** FirstPersonView.way: the things in the level, the prompt, the lowered gun and the gun, and the scene while it plays. */
 export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLevel): WayView | undefined {
   const { breach: b } = act
@@ -128,9 +136,10 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
       const name = signName(s.place)
       return name === null ? [] : [{ place: s.place, name, at: xz(s.at), facing: s.yaw, faces: signFaceYaws(way, s), readMetres: PLACE_SIGNS.readMetres, lit: s.place !== 'sensor' || night.lockdown !== undefined, ...(s.job === undefined ? {} : { job: s.job }), ...(s.beside === true ? { beside: true as const } : {}) }]
     }),
+    ...(b.leaving === undefined ? {} : { leaving: leavingViewOf(b, b.leaving) }),
     ...lockdown,
     ...answer,
-    prompt,
+    prompt: prompt && b.leaving === undefined,
     lowered: up,
     gun: night.gun,
     ...(night.holstered === undefined ? {} : { holstered: night.holstered }),

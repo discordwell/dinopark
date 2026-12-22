@@ -28,6 +28,10 @@ interface Box {
   readonly top: number
 }
 
+/** R227: whether the feeding deck standing at `at` carries no boom, being by a place's sign (OVERHEAD.boomClearMetres); for the picture and the sight both. */
+export const noBoomAt = (level: BreachLevel, at: Vec2): boolean =>
+  (level.way?.signs ?? []).some((s) => exact.hypot2(s.at.x - at.x, s.at.z - at.z) < OVERHEAD.boomClearMetres)
+
 const memo = new WeakMap<BreachLevel, readonly Box[]>()
 
 /** `boxes` of a thing standing at `at`, its local (x, z) laid as three.js turns it. */
@@ -49,7 +53,8 @@ function overheadOf(level: BreachLevel): readonly Box[] {
     else if (c.id.startsWith('groundFence:') && c.shape.kind === 'wall') {
       const { a, b } = c.shape
       const length = exact.hypot2(b.x - a.x, b.z - a.z)
-      if (length > 0) out.push({ at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, cos: (b.x - a.x) / length, sin: -(b.z - a.z) / length, halfWide: length / 2, halfDeep: OVERHEAD.groundFence.deep / 2, foot: OVERHEAD.groundFence.foot, top: OVERHEAD.groundFence.top })
+      if (length > 0) for (const [foot, top] of OVERHEAD.groundFence.rails)
+        out.push({ at: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, cos: (b.x - a.x) / length, sin: -(b.z - a.z) / length, halfWide: length / 2, halfDeep: OVERHEAD.groundFence.deep / 2, foot, top })
     }
   }
   for (const [p, q] of legs.values()) {
@@ -60,7 +65,7 @@ function overheadOf(level: BreachLevel): readonly Box[] {
     const [cos, sin] = [(lx * wx + lz * wz) / d2, (lz * wx - lx * wz) / d2]
     const at = { x: p.at.x - (p.local.x * cos + p.local.z * sin), z: p.at.z - (-p.local.x * sin + p.local.z * cos) }
     const viewing = LEVEL_WORLD.platforms.viewing.legXs.some((x) => x === Math.abs(p.local.x))
-    out.push(...laid(at, cos, sin, viewing ? OVERHEAD.viewing : OVERHEAD.deck))
+    out.push(...laid(at, cos, sin, viewing ? OVERHEAD.viewing : noBoomAt(level, at) ? OVERHEAD.deck.slice(0, 1) : OVERHEAD.deck))
   }
   memo.set(level, out)
   return out

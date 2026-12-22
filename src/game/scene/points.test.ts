@@ -5,8 +5,9 @@
 import { describe, expect, test } from 'vitest'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { STATION_ROOM } from '../../core/data/look.ts'
 import { tagged } from './marks.ts'
-import { entityLights } from './night.ts'
+import { createMovingLights, entityLights } from './night.ts'
 
 const thing = (key: string, asset: EntityView['asset'], clip: EntityView['clip'], length: number | null = null): EntityView =>
   ({ key, asset, at: { x: 100, y: 0, z: 0 }, facing: 0, clip, clipTime: 0, scale: 1, length, tint: 'none' })
@@ -42,11 +43,30 @@ describe('the marks are given every light by its kind', () => {
     expect(kinds(thing('building:closed:1', 'building.bunker', 'closed'))).toEqual(['shelter'])
   })
 
-  // Regression (2026-12-17, Astra's packet): a still span laid as whole bays copied only four fields
-  // per bay, so a broken fence longer than one bay lost its kind and showed no breathing dashes.
-  test('a broken fence laid as three bays keeps its kind on every bay', () => {
+  // Regression (R227, the coordinating session's, 2026-12-22; night-step-51's 243.jpg: "The red lamp I took for the Sensor.
+  // It is a fence post beside a hut"; night-step-52 the same): of what stands outdoors on posts, only a sensor's mast is
+  // lit red. A broken fence, a pen's gate, a live fence and a feeding deck each carried a red lamp, breathing, seen 30 m off.
+  test("a red lamp on a post is the sensor's alone: no fence, pen gate or feeding deck carries one", () => {
+    const red = (e: EntityView) => entityLights(e).filter((l) => l[3] < 0 || l[4] === 'fence').length
     const width = assetSpec('fence.broken').size[0]
-    expect(kinds(thing('broken:1', 'fence.broken', null, width * 3))).toEqual(['fence', 'fence', 'fence'])
+    expect(red(thing('broken:1', 'fence.broken', null, width * 3))).toBe(0)
+    for (const clip of ['open', 'closed'] as const) expect(red(thing('gate:1', 'gate.pen', clip)), clip).toBe(0)
+    for (const clip of ['on', 'dead'] as const) expect(red(thing('live:1', 'fence.electric', clip)), clip).toBe(0)
+    expect(red(thing('deck:1', 'platform.deck', null))).toBe(0)
+    expect(red(thing('mast:1', 'marker.relay', 'dead'))).toBe(1)
+  })
+
+  // R226 (the coordinating session's, 2026-12-22; night-step-51's 343.jpg): the lamps over its door and in its room go out with
+  // its last round, the same station, the same night; its shields' two are left.
+  test("a station whose rack is taken goes dark but for its shields' lamps", () => {
+    const moving = createMovingLights()
+    const station = (rounds: number) => moving([{ ...thing('station:1', 'station.security', 'staffed'), variant: STATION_ROOM.brass + rounds }])
+    const full = station(3)
+    expect(full).toHaveLength(3)
+    // Lamp glass, a front and a back shield, each a third as bright as the lamp over its door.
+    const empty = station(0)
+    expect(empty).toHaveLength(2)
+    expect(empty.every((l) => l[1] > 3.5 && l[3] < full[0]![3] / 3)).toBe(true)
   })
 
   test('spill with no kind has no mark: the console lights the dome and shows nothing far off', () => {

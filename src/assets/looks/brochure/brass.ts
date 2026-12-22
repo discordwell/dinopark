@@ -39,7 +39,8 @@ export function brassRack(m: Cut, rounds: number, group: number) {
     }
   }
   // The narrow returns of the service glass, and a pair of slanting
-  // reflections along its upper edge. Leave the view to the seats open.
+  // reflections along its upper edge. Leave the view to the seats open. R226: unlit behind an empty rack, as all of it is.
+  if (rounds === 0) m.surface = tile.leaflet
   for (const s of [-1, 1]) m.panel('#a4c6b3', 0.85 + s * 1.736, 1.894, 2.016, 0.039, 1.35)
   for (const x of [-0.811, 2.488]) m.at([x, 2.483, 2.023], 0, () => m.panel('#688e87', 0, 0, 0, 0.032, 0.136), 1, -0.61)
   m.panel('#bbd4ba', 0.85, 2.555, 2.044, 3.47, 0.044)

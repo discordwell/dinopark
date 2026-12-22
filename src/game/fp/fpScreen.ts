@@ -47,6 +47,7 @@ import { createDeathBeat } from './death.ts'
 import { createHud } from './hud.ts'
 import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
+import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 
@@ -266,7 +267,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     stage.setPrint(printer)
   }
 
-  const brief = createBriefLights(scenery.entities)
+  const brief = createBriefLights()
   // Look round eighteen (MUZZLE_FLASH): the shot lights the scene ahead for its instant.
   const flash = createMuzzleFlash()
   publishCost(printer?.cost ?? renderer.info.render, root)
@@ -304,6 +305,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // hurt already old does not flinch, and a man's scene never hurts you.
       hurtSince = view.hurt ? (hurtSince ?? time - view.hurt.seconds) : null
       flinchHeld(eyeGroup, Math.min(HURT_HELD.flinchSeconds, hurtSince === null ? Infinity : time - hurtSince))
+      // R224: and they heave with a breath run short; the paper is held still to be read.
+      heave(eyeGroup, (view.hud.map?.raisedSeconds ?? 0) > 0 ? undefined : view.breathing)
       if (lighting?.preset !== view.lighting) {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }

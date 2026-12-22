@@ -23,7 +23,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
   // The land world (src/contract/land.ts): the ground under your feet and its slope set your pace, in a culvert you are bent double.
   if (level.land !== undefined && player.underground === null) return stepOnLand(level, player, input, dt)
   const ground = player.underground === null ? groundSpeedAt(level, player.at) : GROUND.firm
-  const { yaw, pitch, dir, stance, sprintLeft, metres: flat } = stride(player, input, dt)
+  const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
   const metres = flat * ground
 
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
@@ -35,8 +35,10 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   const inside = moved.underground === null ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
+  const { winded: _was, ...body } = player
   const next: PlayerState = {
-    ...player,
+    ...body,
+    ...(winded ? { winded } : {}),
     at: moved.at,
     yaw,
     pitch,
@@ -54,22 +56,24 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 /**
  * One tick of looking and stepping on firm ground (r80): the new yaw and pitch, the unit direction of
  * the step, the stance, the sprint time left and the metres walked. Sprint spends sprint time, which
- * comes back only while you are not trying to sprint.
+ * comes back while you are not trying to sprint, or (R224) while you are winded and cannot.
  */
-export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly metres: number } {
+export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly winded: true | undefined; readonly metres: number } {
   const yaw = wrapAngle(player.yaw + input.yawDelta)
   const pitch = Math.max(-PLAYER.pitchLimit, Math.min(PLAYER.pitchLimit, player.pitch + input.pitchDelta))
   const wish = add(scale(right(yaw), input.moveX), scale(forward(yaw), input.moveZ))
   const push = Math.min(1, length(wish))
   const dir = push === 0 ? wish : scale(wish, push / length(wish))
-  const wantsSprint = input.sprint && !input.crouch && push > 0
+  const wantsSprint = input.sprint && !input.crouch && push > 0 && player.winded !== true
   const sprintTime = wantsSprint ? Math.min(dt, player.sprintLeft) : 0
   const sprintLeft = wantsSprint
     ? player.sprintLeft - sprintTime
     : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
+  const spent = PLAYER.secondWindSeconds > 0 && (player.winded === true ? sprintLeft < PLAYER.secondWindSeconds - 1e-9 : sprintLeft <= 1e-9)
+  const winded = spent ? true : undefined
   const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
   const pace = input.crouch ? PLAYER.crouch : PLAYER.walk
-  return { yaw, pitch, dir, stance, sprintLeft, metres: PLAYER.sprint * sprintTime + pace * (dt - sprintTime) }
+  return { yaw, pitch, dir, stance, sprintLeft, winded, metres: PLAYER.sprint * sprintTime + pace * (dt - sprintTime) }
 }
 
 /** The station or strongpoint the point is in, by the cell the rules name it by. */
@@ -291,7 +295,7 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
  * or out of a refuge or a tunnel), against the water's edge or anything solid. `stoppedMetres` counts the asked metres
  * stopped in a row, and `bump` is said once per PLAYER.strideMetres of them.
  */
-export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind } {
+export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind; /** Whose fence, where it was a pen's. */ readonly pen?: number } {
   // Sound's 12:30Z line (stranger T's step.bump four times a second standing still): the pace times the push, so no key down asks for no metres.
   const s = stride(before, input, dt)
   const asked = s.metres * length(s.dir)
@@ -307,5 +311,5 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
   const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind
-  return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }) }
+  return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }), ...(blocker === 'penFence' ? { pen: Number(nearest!.c.id.split(':')[1]) } : {}) }
 }

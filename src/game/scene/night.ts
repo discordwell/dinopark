@@ -213,7 +213,7 @@ const inked = new WeakSet<T.Material>()
 export function entityLights(e: EntityView): Light[] {
   // R39, R79: a command center nobody sits in is shut at night, its lamps out and no arch; it is a refuge
   // found from near by the dim bar over its door, as an empty station is. The torn one keeps its own.
-  const lights = e.asset === 'building.bunker' && e.clip === 'closed' ? [[...CLOSED_CENTER.shelter, 'shelter'] as Light] : assetLights(e.asset, e.clip, e.clipTime)
+  const lights = e.asset === 'building.bunker' && e.clip === 'closed' ? [[...CLOSED_CENTER.shelter, 'shelter'] as Light] : assetLights(e.asset, e.clip, e.clipTime, e.variant)
   if (!lights.length) return []
   const spec = assetSpec(e.asset)
   const span = spec.pivot === 'span' && e.clip === null && e.length !== null
@@ -242,7 +242,7 @@ export function createMovingLights(which: (asset: string) => boolean = (a) => MO
       if (!which(e.asset)) return []
       // A moving tail, and (R102) the hand-lamp walking behind an unpowered station's shutters.
       const timed = e.asset === 'vehicle.helicopter' || (e.asset === 'station.security' && e.clip === 'unpowered')
-      const state = [e.asset, e.clip, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0].join('|')
+      const state = [e.asset, e.clip, e.variant, e.at.x, e.at.y, e.at.z, e.facing, e.scale, e.length, timed ? e.clipTime : 0].join('|')
       const cached = memo.get(e.key)
       if (cached?.state === state) return cached.points
       const points = entityLights(e)
@@ -357,7 +357,7 @@ const LIGHT = `{
  * The look's ink, in place of three.js's output. A lit surface outside keeps the colour LIGHT gave it;
  * inside (the opening's room and tunnel), and for every unlit material, the copier's grey with signal red
  * kept. Then the stock's order (R102): the surface fades by the fog, the glow is added, the edge darkens,
- * and the air (the fog's colour and the moving horizon) comes in over the last metres, so a silhouette
+ * and the air (the fog's colour, the moving horizon, the far ground) comes in over the last metres, so a silhouette
  * holds against the mist until it is nearly gone. RGB555 at the nearest level.
  */
 const INK = `{
@@ -374,7 +374,7 @@ const INK = `{
   inked = (inked * (1. - fog) + lookGlow) * vignette(spot);
   #ifndef LOOK_ADDED
     float lookVeil = fog * smoothstep(dp.fog.near + ${f(P.veilFrom)} * (dp.fog.far - dp.fog.near), dp.fog.far, lookDistance);
-    inked += (dp.fog.colour + horizon(lookEye, time)) * lookVeil;
+    inked += (dp.fog.colour + air(lookEye, time)) * lookVeil;
   #endif
   gl_FragColor = vec4(screen(inked), diffuseColor.a);
 }`

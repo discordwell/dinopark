@@ -49,10 +49,12 @@ SENSOR signs and their boxes in the open go when the rooms stand (R228) [mine].
   boardwalk). Each has a use: below hides you and blinds you, above shows you the zone and shows you to it.
 - **A zone is known by its shape** in the dark, before any sign is read.
 
-How is not settled, so it is tried (R229): three builders each make one zone, playable, in their own way, on the same
-park, with the same pens and the same animals; fresh players play each; one is chosen, or a blend, on what they did and
-said. A: **land** (real height). B: **enclosure** (walls, hedges, rockwork, service yards on level ground). C:
-**buildings and levels** (rooms you pass through, decks, boardwalks, undercrofts).
+**Settled 2026-12-22 (R255), by six fresh players in two of the worlds that were tried.** Both. An area's ready-built heart is
+a place you go through, under and over, laid by hand from houses: halls, corridors, stairs, decks, crawl spaces. The
+player's own zoo round it is land with height, shaped by rule from what he placed: a pen is sunk behind its wall with a
+drop on the guests' side and a gate on the keepers' yard; a walk runs between banks; the river runs in a cut; tracks go
+through the leftover ground. From the third world come hedges, barred slips, a feed chute and a feed rail, as pieces of
+both. One system of heights carries them.
 
 ## 4. The night: the animals
 
@@ -62,16 +64,56 @@ said. A: **land** (real height). B: **enclosure** (walls, hedges, rockwork, serv
 - Losing it is a skill: break its sight, be quiet, be somewhere else.
 - The big animal is the zone's weather: heard through the night, met when it moves (branch home/big-one).
 
-## 5. The island: the zoo's hands on bigger land
+## 5. The night: nothing between you and it
 
-[mine, R230] The island is built with the hands the zoo taught: pens, paths, keeper lanes, stations, placed on the
-ground and turned. It adds what an island adds: parcels bought away from town, open ranges whose fence the player draws,
-herds that breed and are eaten, resorts, an airstrip, tours, riding and hunting as uses of a place and not as buttons on
-a square. Its ground is one site, drawn once, and the night is that site. Two ways are tried as with the night's world:
-the island as one site under the zoo's builder, and the squares kept with a real layout inside each. The zoo's three
-rounds stay a small start; the move (built) forces the change.
+His: "You don't ever get a GUI when you're in 1st person mode as the park founder. Yes this means you have to count
+bullets." And: "it's too goofy and not horror enough."
 
-## 6. Good enough
+- **No screen.** No faces, no rounds, no sight mark, no key pictures, no captions, no map button. What the player needs
+  is in the world: the hand goes out to what it can use; the wheel shows how far it has turned; the body says hurt (blood
+  at the edges and a heartbeat, his) and breathless. His own words at the guard post teach the map once ("Press M to
+  bring up the map."); they are the last words the night prints [mine: the one exception, his to strike].
+- **The revolver.** His: "I'm inclined to say that your pistol is a dirty harry magnum revolver." Six chambers, one
+  heavy double-action gun, long to reload, loud enough to be a decision. What is left is counted by the player; the
+  cylinder can be swung out and looked at, which takes both hands and time.
+- **Voices.** The radio and the player speak aloud; written lines are a setting, off by default.
+- **Horror.** The day may smile; the night may not. Animals are animals: low, still, wet, more often heard and half seen
+  than shown, never posing. Colour is spent on one thing at a time. What the day made cheerful is what frightens:
+  the mascot's face in the torch, the jingle on a dying speaker, a name the player gave.
+- **The map.** His: "it absolutely *must* be readable and should be ultra-clear when you look closely." A printed park
+  map, drawn from the player's own park, that rewards leaning in: every pen with its animal and the name it was given,
+  paths, doors, hatches, stairs, banks and water, in lines and type that hold when it fills the view. It is of the park
+  as it was, and it does not know where you are; the blue circle is still the player's guess.
+
+## 6. The day: time runs
+
+His: "The days should happen kinda like roller coaster tycoon until they're interrupted by either a small escape (RTS
+mode) or the big one".
+
+- One clock, from the zoo's first morning to the break: guests walk in and out, animals eat, money moves, parties'
+  dates come nearer, and the player builds all the while. Pause and three speeds. No button runs a day.
+- **A small escape interrupts.** The view pulls back from the builder: it was a monitor. The chair turns to the control
+  screen, a small real-time fight with keepers, a station's team and a helicopter (09 section 7; built as `?desk=1`),
+  and turns back. It foreshadows without telling.
+- **The big one** comes the same way and does not turn back.
+
+## 7. The island: areas, each with a heart that is given and a zoo that is yours
+
+His: "the island is much larger, ofc" and "basically the precon zone + built zoo per area is intended to inentivize the
+player to build their own future levels".
+
+- The island is several **areas**, each as large as the zoo's whole site, joined by roads. An area is bought; it comes
+  with its ready-built heart: the landing (airstrip, resort, command center), the dinosaur stables, the safari's
+  starting point, the hunting lodge, the aviary, the hatchery [the list from his notes; the order mine].
+- Around the heart the player builds with the zoo's hands: pens, paths, keeper lanes, stations, on that area's own
+  ground. The heart wants things near it (a stable wants a riding loop, a safari wants open range), so no two areas are
+  built alike.
+- The clock runs in all of them at once. The view goes from the whole island down into any area.
+- At night an area is a level: its heart is a place made by hand, with everything section 3 asks for; the rest is what
+  the player built. The road between is the way from one to the next, on foot or by jeep.
+- The zoo's site, builder, rules and night level are used once per area (R251) [mine]. The squares with four settings go.
+
+## 8. Good enough
 
 A part is ready when fresh players say so by what they do, not when a test is green. Nothing here holds a publish back.
 
@@ -79,10 +121,13 @@ A part is ready when fresh players say so by what they do, not when a test is gr
 |---|---|---|
 | Sneaking | three fresh players a zone, the record of the night | each says unprompted what an animal was doing before it noticed them; a third or more of the time near animals is spent crouched, in cover or waiting; no zone is best crossed by running through |
 | The world | the level, by tool; the same players | from 4 of 5 standing places a hunter 30 m off is hidden from in half the directions or more; no crossing over 12 m without cover on the way chosen; nobody calls it empty or flat; players name zones by their shape |
+| Horror | the same; and the owner's eye | nobody calls an animal funny or cute at night; asked what frightened them, players name things they heard or half saw before things that jumped |
+| No screen | the same | nobody asks what a key does twice; each knows about how many rounds are left without being told; each finds their next goal on the paper alone |
 | The way in | the same | each finds a way into a pen within 3 minutes of reaching a zone, and the three do not all use the same kind |
 | Fear | the same | asked what they will remember, each names a moment they chose |
 | The zoo | three fresh players from the first screen | nobody stops for a minute not knowing what to do; each can say what they would do better next time |
 | The move | the same | nobody is surprised by why; each says what they are looking forward to |
+| Running days | the same | building never waits on the clock and the clock never waits on building; each uses pause and fast at least once by choice; an escape is over in 1 to 3 minutes and wanted again |
 | The island | the same, 60 minutes | a decision of placement at least every 2 minutes to the end; each can say what holds their guests back; two islands do not look alike |
 | Both | a person at a normal screen | 60 frames a second, no wait over 1 s without something moving, nothing on screen that is a stand-in |
 | The whole | from the first screen to the ending | played through by fresh players with no address, no switch and no help |
@@ -90,11 +135,17 @@ A part is ready when fresh players say so by what they do, not when a test is gr
 Beyond play, a release needs a title screen, settings (sound, keys, look speed, text size), more than one saved game, and
 a page that says what it is. They come after the slices above are good, not before.
 
-## 7. Order
+## 9. Order
 
-1. Now, side by side: fresh players through zoo, move and island as they stand; the three night worlds; the prowling
-   animals; the keeper rooms for every zone, with their real look.
-2. The chosen world and the rooms and the prowlers on the three test parks, then fresh players. The signs go.
-3. The two island prototypes, with what the players of step 1 said; the chosen one; fresh players.
-4. The night on the island's own ground. The whole game from the first screen, in place of the six rounds.
-5. Release pages, settings, saves, speed.
+1. **Done, 2026-12-22:** four fresh players through the zoo, the move, the island and the night as they stood; two of the three
+   night worlds with three fresh players each; the keeper rooms' look; the look of horror; the paper map; the day that runs
+   (live at `?day=run`). Finishing: the third world, the prowlers, the rooms, the night with no screen, the control screen, the
+   areas.
+2. **One night.** Two joins side by side, then one: what the night is (prowlers, rooms, the ground) and what it looks like
+   (no screen, the revolver, the paper map, the horror look). Then four fresh players on it, and it takes the place of the
+   night the game has.
+3. **One day.** The running zoo with the control screen and the whole-day players' faults mended, then three fresh players, and
+   it takes the place of the first screen.
+4. **The island.** The areas on the running clock; each heart built from the houses and played at night; the player's own
+   zoo in each area, with names and coats (R258); the night over the areas he built. Then fresh players, 60 minutes each.
+5. The whole game from the first screen, in place of the six rounds. Title, settings, saves, speed, the page that sells it.

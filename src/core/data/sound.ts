@@ -338,6 +338,8 @@ export const PACK_WOUND = {
  *   four: the siren under the big one's call), step down by `db` and come back over `backSeconds` after.
  * - `hurt`, your breath and heart while hurt (sound seven): for every other sound of the night within `withinMetres` (or at
  *   your hand), your ears are for it now (`rest`: any night cue not named, but your own steps).
+ * - `breath` (R224), the breath of a run (winded.ts): for whatever `hurt` steps aside for, but only within `withinMetres`, less and for less
+ *   time: in a chase something is always calling, and it must still be heard to say you cannot run.
  * Before sound thirteen these were three ducks with their own holds (MIX.hornDuck 1 s, the siren's 2.4 s, HURT.duck 1.4 s,
  * the same levels as here) and the followers gave way to nothing.
  */
@@ -347,6 +349,7 @@ export const NIGHT_ORDER = {
     horn: { db: -16.5, downSeconds: 0.02, backSeconds: 0.8 },
     siren: { db: -12, downSeconds: 0.08, backSeconds: 1.2 },
     hurt: { db: -14, downSeconds: 0.03, backSeconds: 1, withinMetres: 40 },
+    breath: { db: -10, downSeconds: 0.03, backSeconds: 0.35, withinMetres: 25 },
   },
   holds: {
     // The mate's keen (0.97 s from PACK_HEARD.cryAfter), its display turning on you to 2.13 s, then its hiss.
@@ -369,6 +372,8 @@ export const NIGHT_ORDER = {
     'big.call': { before: 0, seconds: 2.4, gives: ['followers', 'horn', 'siren', 'hurt'] },
     'pack.chitter': { before: 0, seconds: 1.4, gives: ['horn', 'hurt'] },
     'animal.step': { before: 0, seconds: 1.4, gives: ['hurt'] },
+    // R224: one prowling near, over the breath of a run.
+    'animal.prowl': { before: 0, seconds: 0.8, gives: ['breath'] },
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
@@ -541,10 +546,19 @@ export const VOICES = {
     jitter: 0.12,
   },
   /**
-   * "you are not a disembodied mind you are a monkey": your own breath while you sprint, in and out
-   * through the mouth, building over the first `buildSeconds` and dying away over `easeSeconds` after.
+   * "you are not a disembodied mind you are a monkey": your own breath through the mouth, as you run and as you get it back
+   * (winded.ts, on BREATH_LEFT's clock). R224 (2026-12-22): it follows the breath you have left, no longer the seconds you have held the
+   * run key. `level` at its heaviest, `easyShare` of that at its easiest, not heard under `leastHeavy`. Under `lowpassHz` (`lowpasses` deep),
+   * so a hiss (3.4 kHz), a chitter (2.6 kHz) and claws (3.8 kHz) stay clear of it. Short of breath, the breath in rasps (`rasp`: a
+   * thin voice in the throat, `hz` bending by `bend`); spent, each breath out has a groan in it (`groan`). `choke`: the run giving out: the breath
+   * catches (`catch`) and is dragged back in with a wheeze.
    */
-  breath: { level: 0.25, cycleSeconds: 0.95, inShare: 0.42, formants: [620, 1250, 2600], formantQ: 3.5, buildSeconds: 4, easeSeconds: 3, fastest: 0.62, gapSeconds: 0.6 },
+  breath: {
+    level: 0.5, easyShare: 0.7, leastHeavy: 0.04, offSeconds: 0.3, formants: [480, 950, 1700], formantQ: 2.8, lowpassHz: 1900, lowpasses: 2,
+    rasp: { hz: 235, bend: 1.25, formants: [700, 1300], q: 6, gain: 0.5 },
+    groan: { hz: 122, bend: 0.8, formants: [430, 820], q: 5, gain: 0.7 },
+    choke: { catch: 1.6, catchHz: 900, catchSeconds: 0.09, dragAt: 0.13, dragSeconds: 0.5, drag: 1.7, wheezeHz: [260, 390], wheeze: 0.7 },
+  },
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
   /**
@@ -833,11 +847,11 @@ export const BUMP = {
     under: 0.45,
     cue: {
       penFence: 'step.bump.fence', groundFence: 'step.bump.fence', groundGate: 'step.bump.fence', openGate: 'step.bump.fence',
-      building: 'step.bump.wall', station: 'step.bump.wall', booth: 'step.bump.wall', relayCase: 'step.bump.wall', stall: 'step.bump.wall', townGate: 'step.bump.wall',
+      building: 'step.bump.wall', station: 'step.bump.wall', booth: 'step.bump.wall', penWall: 'step.bump.wall', relayCase: 'step.bump.wall', stall: 'step.bump.wall', townGate: 'step.bump.wall',
       post: 'step.bump.post', trunk: 'step.bump.post', signpost: 'step.bump.post', sign: 'step.bump.post', platform: 'step.bump.post',
       wreck: 'step.bump.metal', cover: 'step.bump.metal',
       glass: 'step.bump.glass', siteEdge: 'step.bump.rail', table: 'step.bump.table',
-    } as Partial<Record<'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station', 'step.bump.fence' | 'step.bump.wall' | 'step.bump.post' | 'step.bump.metal' | 'step.bump.glass' | 'step.bump.rail' | 'step.bump.table'>>,
+    } as Partial<Record<'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penWall' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station', 'step.bump.fence' | 'step.bump.wall' | 'step.bump.post' | 'step.bump.metal' | 'step.bump.glass' | 'step.bump.rail' | 'step.bump.table'>>,
     fence: { level: 0.1, mesh: { at: 0.03, hz: 2400, q: 1.8, seconds: 0.7, rateHz: 16, gain: 10 }, ting: { at: [0.05, 0.11, 0.19, 0.3], hz: [2900, 3400, 2600, 3100], gain: 1.5 } },
     wall: { level: 0.06, thud: { at: 0.02, hz: 150, toHz: 80, seconds: 0.2, gain: 3 }, slap: { at: 0.015, hz: 700, q: 1.3, seconds: 0.07, gain: 6 } },
     post: { level: 0.06, knock: { at: 0.02, hz: 540, toHz: 400, seconds: 0.12, gain: 3 } },
@@ -1807,6 +1821,23 @@ export const DESK_SOUND = {
   truck: { level: 0.5, seconds: 3.4, firingHz: [42, 26], lowpassHz: 320, tyreHz: 900, tyre: 0.3, brakeAt: 2.6, brakeHz: 5200, brakeSeconds: 0.5, brake: 0.25 },
   rotor: { level: 0.5, seconds: 4.5, slapHz: 5.5, bladeHz: 700, bladeQ: 2, whineHz: 2200, whine: 0.08 },
   gates: { level: 0.55, rollSeconds: 2.4, motorHz: [140, 112], motorBandHz: 700, motor: 0.6, rollHz: 260, roll: 1, clangHz: 620, clangQ: 14, clangSeconds: 1.2, clang: 1.2, thudHz: 95, thudSeconds: 0.25, thud: 0.4, chainHz: 3000, chainSeconds: 0.4, chain: 0.3, latchHz: 1500, latch: 0.8, stopHz: 200, stop: 0.4 },
+} as const
+
+/**
+ * R222 (GATE_LEAVE): the town's gate behind you, heard as what it weighs. Two leaves of steel 5 m wide and 6 m high.
+ * - `roll`: a leaf's wheels on its rail (`rumble`, their `clatter`) and its steel complaining, coming up over `seconds` to where they meet.
+ * - `slam`: they meet: a blow in the ground (`thud`), the plates ringing low (`ring`, partials of `ringHz`) and the bolts falling home after (`bolts`).
+ * - `hit`: a large animal's whole weight against the shut leaves: lower and longer than the slam, no bolts, the plates bowed (`plate`) and
+ *   shaking in their rail after (`shake`).
+ * - `claws`: a pack's: two bodies one after the other (`bodies`), and claws down the steel (`rake`).
+ * - `voice`: what hit it, behind the steel, `after` seconds on.
+ */
+export const TOWN_GATE_SOUND = {
+  roll: { level: 1, seconds: 1.15, rumbleHz: 420, rumble: 2.6, wheelHz: 13, clatterHz: 1150, clatter: 1.5, groanHz: [54, 78], groanBandHz: 640, groan: 2.2 },
+  slam: { level: 0.75, thudHz: [62, 30], thudSeconds: 0.5, thud: 0.75, crack: { hz: 900, q: 0.7, seconds: 0.07, gain: 3.2 }, ringHz: 176, ring: [[1, 1.5, 2.2], [2.76, 1.1, 1.8], [5.4, 0.6, 1.2]], bolts: [0.19, 0.27], boltHz: 1350, bolt: 2.4 },
+  hit: { level: 0.95, thudHz: [48, 24], thudSeconds: 0.7, thud: 0.85, crack: { hz: 420, q: 0.8, seconds: 0.12, gain: 3.4 }, ringHz: 118, plate: [[1, 1.4, 2.4], [1.83, 1.1, 2.4], [3.1, 0.8, 2.2], [5.9, 0.4, 1]], shake: { at: 0.12, seconds: 0.9, hz: 1700, q: 1.4, rattleHz: 15, gain: 1.6 } },
+  claws: { level: 0.7, bodies: [0, 0.21], thudHz: [120, 62], thudSeconds: 0.2, thud: 0.7, ringHz: 260, ring: 2, ringSeconds: 0.5, rake: { at: 0.34, seconds: 0.42, hz: [3400, 1900], q: 2.2, tinesHz: 41, gain: 2.4 } },
+  voice: { after: 0.5, heavy: 1.3, pack: 0.9 },
 } as const
 
 /**

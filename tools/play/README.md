@@ -114,6 +114,20 @@ What it cannot tell you: a sound counted as heard is over the tool's own line of
 rain. And the scripted players leave when an animal searches near them (R87), which a person does not know to do, so the
 `lost` and first-timer rows show fewer blows from a searching pair than a person takes; the replays do not leave.
 
+## The night's big one
+
+```sh
+node tools/play/bigOne.ts --policy=firstTimer --places=compact,sprawling,exposed,built --seeds=1-10 [--json]
+```
+
+What a player gets of the opening's animal through the map's night (R219 to R221), in three parts of it: before the second
+sensor, from it to the last, and after the last. A part's line says on how many nights it was heard (and its feet or voice
+near, not its far call alone), stood in view, charged and struck, and how its charges ended. The policies are `quiet.ts`'s.
+`node tools/big-one-parks.ts` says which large animals the scripted builders' parks have at the cut.
+
+The scripted players do not hear: they walk on into it, then shoot, run for a station or are bitten. A person who hears it
+has more ways out than they use, so their bites read high.
+
 ## The held map's circle and fan
 
 ```sh

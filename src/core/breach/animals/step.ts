@@ -5,10 +5,10 @@
  * Nothing attacks underground or inside a station or the strongpoint. Nothing here draws: every
  * difference between two ticks comes from the level and the input.
  */
-import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
+import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
-import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
+import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { LAND } from '../../data/land.ts'
 import { createRng } from '../../rng.ts'
@@ -29,6 +29,7 @@ import { footOnLand, nightEye } from '../../land/animals.ts'
 import { animalSees } from '../../land/sight.ts'
 import { onRound, roundOf } from '../../land/rounds.ts'
 import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
+import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
@@ -217,6 +218,9 @@ const isNoise = (by: ActorAttention['by']): by is NoiseKind => by === 'shot' || 
 function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorAttention[]; heard: Set<ActorId>; scatter: Map<ActorId, Noise>; search: Map<ActorId, Vec2> } {
   const clocks = sightClocks(level, input)
   const attention: ActorAttention[] = input.actors.map((a) => {
+    // The dead mind nothing. Theirs ran on: a pair killed by two shots turned on you three seconds after (`warnFirst`), and
+    // called from where it lay (night-step-52: "I heard two animals call from the very place where I had just killed two").
+    if (a.mode === 'dead') return IGNORING
     const noticed = clocks.get(groupOf(a)) ?? 0
     const was = input.attention[a.id] ?? IGNORING
     const left = was.state === 'hostile' ? was.seconds - TICK_SECONDS : 0
@@ -1292,6 +1296,8 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   if (h.phase === 'striking') return stepCharge(t, h)
   // The rifle kills nothing larger (05 rule 2): a round that hits it brings it on.
   if (t.input.shotBigOne === true) return startCharge(t, h, 1)
+  // R219: on the map's night, called, it goes about its errands (bigOneNight.ts).
+  if (h.phase === 'called' && h.hunt !== undefined) return stepHunt(t, h, h.hunt)
   const tick = t.input.tick as number
   const speed = headlineSpeed(t)
   if (h.phase === 'away') {
@@ -1324,6 +1330,24 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   return goHome(h, null)
 }
 
+/**
+ * R219, R220: one tick of an errand on the map's night: it charges when it sees you (passing by, only near), as a called one
+ * does; else it walks to the errand's goal over the park's whole walking grid, straight where it crosses your way, or stands.
+ */
+function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
+  const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
+  const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
+  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, h.at)
+  if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
+  if (!bigOneWalks(h, t.input.tick as number)) return h
+  const goal = h.goal!
+  const next = hunt.leg === 'crosses' || hunt.leg === 'leaves' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
+  return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
+}
+
+/** R220: whether you stand in the light, as the picture shows it where the input says so. */
+const inLight = (t: Tick): boolean => t.input.inLight?.() ?? t.input.lit
+
 /** It goes home, or with `until` feeds or rests first where it stands; after the siren it stays deaf to horns. */
 function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
   const { goal: _g, until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, ...rest } = h
@@ -1333,7 +1357,9 @@ function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
   const { until: _u, turnedAt: _limp, ...rest } = h
-  return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
+  // R220: on the map's night it rears first.
+  const hunt = h.hunt === undefined ? {} : { hunt: { ...h.hunt, rears: ticksAfter(t, BIG_ONE_NIGHT.rears.seconds) } }
+  return tellIfUnseen(t, 'headline', { ...rest, ...hunt, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
 }
 
 /**
@@ -1352,10 +1378,14 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   }
   if (p.underground !== null) return lostYou(t, h, 'underground')
   if (p.inside !== null) return lostYou(t, h, 'station')
-  const seen = sees(t, h.at)
+  // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
+  const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
+  const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
+  const seen = !far && sees(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
-  if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, h, 'lostSight')
+  if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
+  if (rearing) return withFramed({ ...h, hits, unseenFor, ...(seen ? { facing: yawTo(h.at, p.at) } : {}) }, framedNext(t, h.framed, h.at))
   // It runs at you while it sees you, and on along its line to where it last saw you when not. R154: come up on you
   // unseen, it does not stand at your back: it goes on past into your frame and comes from there.
   // That near, it keeps in front of you: in your frame, at the middle of its reach; out of it, `BIG_ONE.cutInMetres` on.
@@ -1384,6 +1414,11 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
 function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | 'station'): HeadlineState {
   t.events.push({ kind: 'strikeEnd', why })
   const { until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, ...rest } = h
+  // R220: on the map's night it looks round where it lost you, then goes on with its errands.
+  if (h.hunt !== undefined) {
+    const { sets: _x, by: _b, over: _o, rears: _r, ...hunt } = h.hunt
+    return { ...rest, phase: 'called', goal: h.at, unseenFor: 0, hunt: { ...hunt, leg: 'looks', heard: t.player.at, since: t.input.tick, until: ticksAfter(t, BIG_ONE_NIGHT.lostSeconds) } }
+  }
   const goal = h.siren === true ? cellCentreWorld(t.level.strongpointStep, t.level.cellWorldMetres) : h.at
   return { ...rest, phase: 'called', goal, unseenFor: 0 }
 }
@@ -1533,9 +1568,10 @@ function stepContain(t: Tick, stunnedOrNot: HeadlineState): HeadlineState {
   return { ...back, at: home }
 }
 
-/** The big one's own pace (05 rule 8), a share of it once damaged (05 rule 3, Addendum 15); in contain, the headline's. */
+/** The big one's own pace (05 rule 8), a share of it once damaged (05 rule 3, Addendum 15); in contain, the headline's; R220: on the map's night no kind's charge is quicker than `BIG_ONE_NIGHT.pace.strikes`. */
 function headlineSpeed(t: Tick): number {
-  return SPECIES[t.level.bigOne?.species ?? t.level.headline.species].breach.speedWorld * (t.input.headline.damaged === true ? SAVE.damagedPace : 1)
+  const own = SPECIES[t.level.bigOne?.species ?? t.level.headline.species].breach.speedWorld
+  return (huntsTheNight(t.level) ? Math.min(own, BIG_ONE_NIGHT.pace.strikes) : own) * (t.input.headline.damaged === true ? SAVE.damagedPace : 1)
 }
 
 // ---------------------------------------------------------------- movement and sight

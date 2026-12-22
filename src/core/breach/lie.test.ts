@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { advanceBreach } from '../acts/breach.ts'
-import { LOCKDOWN, MAP_LIE, RADIO } from '../data/mapNight.ts'
+import { GATE_LEAVE, LOCKDOWN, MAP_LIE, RADIO } from '../data/mapNight.ts'
 import { KEYCAP_AT } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -197,7 +197,8 @@ describe.each(REFERENCE_PARK_NAMES)('the lie on %s', (name) => {
     const opening = play(all, 1)
     expect(kinds(opening.events)).toContain('gateOpens')
     expect(kinds(opening.events)).not.toContain('lastSocket')
-    const out = play(opening.act, Math.round(MAP_LIE.gateOpenSeconds * TICK_HZ) + 2)
+    // R222: the night closes by itself behind you (gateLeave.test.ts), and then the card.
+    const out = play(opening.act, Math.round((MAP_LIE.gateOpenSeconds + GATE_LEAVE.seconds.struck) * TICK_HZ) + 2)
     expect(out.ended?.act).toBe('ending')
     expect(out.events.find((e) => e.kind === 'ended')).toEqual({ kind: 'ended', ending: 'escape' })
     expect(out.act.breach.boarding).toBeUndefined()

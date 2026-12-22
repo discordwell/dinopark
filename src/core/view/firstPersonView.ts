@@ -18,24 +18,29 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
-import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
-import { PACKS, SPECIES } from '../data/species.ts'
+import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
-import { placeVariant } from './placeName.ts'
+import { GATE_LEAF, placeVariant } from './placeName.ts'
+import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { fromGateFrame, leavingFor } from '../breach/gateLeave.ts'
+import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { eyeLift, landFrame, landScenery } from './landView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
+import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, indexInPack, penCentre } from '../breach/animals/spawn.ts'
 import { onItsFeet, stopOf } from '../land/rounds.ts'
+import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY } from '../ids.ts'
@@ -215,7 +220,8 @@ function siteGround(m: number): EntityView {
   return entity('ground:site', 'ground.park', v3((SITE.width * m) / 2, 0, (SITE.height * m) / 2), { length: SITE.width * m, scale: (SITE.height * m) / size[2] })
 }
 
-function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean): EntityView[] {
+/** `bare`: whether a feeding deck standing there carries no boom (overhead.ts noBoomAt). */
+function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean, bare: (at: Vec2) => boolean = () => false): EntityView[] {
   const out: EntityView[] = []
   for (const view of park.views) {
     const pen = park.pens.find((p) => p.id === view.pen)
@@ -234,12 +240,14 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     if (cell === undefined || !near(cell)) continue
     const at = centreOf(cell, m)
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
-    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
+    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing, ...(view.kind === 'deck' && bare(at) ? { variant: FEED_DECK.noBoom } : {}) }))
     const sign = assetSpec('platform.viewing').size[0] / 2
     out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - exact.cos(facing) * (sign + 1.2), 0, at.z + exact.sin(facing) * (sign + 1.2)), { facing }))
     // R212: off the walk's paving, where its board's body closes no step (geometry.ts exhibitSignSpot).
     const spot = exhibitSignSpot(facing)
-    out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + exact.cos(facing) * spot.x + exact.sin(facing) * spot.z, 0, at.z - exact.sin(facing) * spot.x + exact.cos(facing) * spot.z), { facing }))
+    // R221: its board names the animal whose pen it is; without it every board in the night read "Tyrannosaurus", the art's
+    // default (lettering.ts speciesLabel), on parks that have none (night-step-52, -53: "It never came. I waited for it all night.").
+    out.push(entity(`view:${view.id}:sign`, 'prop.sign.exhibit', v3(at.x + exact.cos(facing) * spot.x + exact.sin(facing) * spot.z, 0, at.z - exact.sin(facing) * spot.x + exact.cos(facing) * spot.z), { facing, variant: SPECIES_IDS.indexOf(pen.species) + 1 }))
   }
   return out
 }
@@ -262,6 +270,8 @@ interface WalkLamp {
   readonly station?: SiteCell
   /** Its place in its relay's wave (LampView.lead). */
   readonly lead: number
+  /** R227: it burns where its banner would hide a place's name, so it has none (WALK_LAMP.bare). */
+  readonly bare?: boolean
 }
 const lampMemo = new WeakMap<BreachLevel, readonly WalkLamp[]>()
 
@@ -289,20 +299,27 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     // gate's name under the map's night (night-step-33 read "TOWN G.TE" behind one), but one the cut leaves burning all
     // night (WayLevel.lamps), without which a stretch of walk had no burning lamp in view (optimiser 13 and 37).
     // At the bodies' rejoin (WORDS_CLEAR): nor where its banner or lantern can hide a place's name, with the same exception.
-    if (level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at)) && !(level.way.lamps ?? []).includes(cell)) continue
-    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
+    // R227 (the coordinating session's, 2026-12-22): that one stands with no banner, which hid the name (night-step-52).
+    const hides = hidesANameHere(level, at)
+    if (hides && !(level.way?.lamps ?? []).includes(cell)) continue
+    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0, ...(hides ? { bare: true } : {}) })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
   for (const s of level.stations) {
     if (s.dark) continue
     const c = centreOf(s.cell, m)
     // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
-    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0 })
+    const at = v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m)
+    lamps.push({ key: `lamp:station:${s.cell}`, at, relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0, ...(hidesANameHere(level, at) ? { bare: true } : {}) })
   }
   const led = withLeads(level, lamps)
   lampMemo.set(level, led)
   return led
 }
+
+/** R208 and WORDS_CLEAR: whether a lamp's post with its banner at `at` can hide a place's name under the map's night. */
+const hidesANameHere = (level: BreachLevel, at: Vec2): boolean =>
+  level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at))
 
 /**
  * R212 (ruling S): the walk's lamp posts as the level lays them (`lamp:<cell>`), drawn all night lit or dead, for their
@@ -544,7 +561,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   // R214: a viewing platform the map's night did not build (WayLevel.cleared) is not drawn.
   const cleared = new Set(level.way?.cleared ?? [])
-  out.push(...viewEntities(park, m, () => true).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
+  out.push(...viewEntities(park, m, () => true, (at) => noBoomAt(level, at)).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
   out.push(...siteEdge(level, park))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
@@ -802,6 +819,9 @@ const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
 /** R50: an animal of a gentle species (the diplodocus). */
 const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'gentle'
 
+/** R220: the big one's charge sets its feet down in this share of its walk's time. */
+const RUN_FEET = 0.6
+
 /**
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
@@ -814,10 +834,14 @@ function footfalls(level: BreachLevel, b: BreachState, entities: readonly Entity
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     const sent = searching.has(e.key)
-    if (!steps || (e.clip !== 'walk' && !sent) || !e.key.startsWith('actor:')) continue
-    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > (sent ? QUIET_SENDS.stepsHeardMetres : steps.metres)) continue
-    const k = Math.floor(seconds / steps.everySeconds)
-    if (seconds - k * steps.everySeconds < WARNING.momentWindow) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
+    // R220: the big one coming to a call or about on its errands, and its charge's quicker feet. Going home its feet are the
+    // sound's own (gait.ts, `homeward`).
+    const big = e.key === 'headline' && b.headline.phase !== 'away' && (e.clip === 'walk' || e.clip === 'run')
+    if (!steps || (e.clip !== 'walk' && !sent && !big) || !(e.key.startsWith('actor:') || big)) continue
+    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > (sent ? QUIET_SENDS.stepsHeardMetres : big && b.headline.hunt !== undefined ? BIG_ONE_NIGHT.stepsHeardMetres : steps.metres)) continue
+    const every = e.clip === 'run' ? steps.everySeconds * RUN_FEET : steps.everySeconds
+    const k = Math.floor(seconds / every)
+    if (seconds - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
   }
   return out
 }
@@ -1030,8 +1054,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     const c = centreOf(cell, m)
     return exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
   }
-  // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter).
-  if (b.boarding !== undefined) return null
+  // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter); R222: nor leaving by the town's gate.
+  if (b.boarding !== undefined || b.leaving !== undefined) return null
   if (b.phase === 'atStrongpoint') {
     const options = level.ending.containOffered ? (['contain', 'escape'] as const) : (['escape'] as const)
     const text = level.ending.containOffered ? 'Contain the park, or escape by helicopter' : 'Escape by helicopter'
@@ -1465,7 +1489,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
-  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, rifleTaken: true, drawn: true, points: true,
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
 }
@@ -1669,13 +1693,20 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
   const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
-  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping) {
+  // R220: and coming to a horn (05 rule 8), about on the map's night, or searching where it was called, it is drawn too: it
+  // was heard and not there until it charged.
+  const called = hl.phase === 'called' && level.bigOne !== undefined
+  const walks = called && bigOneWalks(hl, b.tick)
+  if (hl.phase === 'striking' || hl.phase === 'contain' || b.phase === 'bunker' || over !== null || down || limping || called) {
     const asset = headlineAsset(level)
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
+    // R220: rearing at you before it runs.
+    const rears = hl.phase === 'striking' && hl.hunt?.rears !== undefined && b.tick < hl.hunt.rears
+    const reared = rears ? seconds - (hl.hunt!.rears! / TICK_HZ - BIG_ONE_NIGHT.rears.seconds) : null
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : rears ? clipOf(asset, 'roar', 'warn', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home || (called && !walks) ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
-    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
+    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : (reared ?? seconds), scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
     entities.push(e)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))
@@ -1784,7 +1815,18 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // board on two posts (prop.sign.place), the town's on its gate's lintel; the name goes to the art as the variant.
     const named = (place: 'airfield' | 'town') => way.signs.find((s) => s.place === place)
     const town = named('town')
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    // R222: at a large one's blow the lamps under its lintel go out for an instant with its closed pose.
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 && way.leaving?.dark !== true ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    // R222 (GATE_LEAVE): out through it, its two leaves slide shut behind you and give at the blow: each its own entity, for the art's
+    // two poses stand still. The gate keeps its open pose, whose lamps under the lintel light them.
+    if (way.leaving !== undefined && level.way !== undefined) {
+      const half = TOWN_GATE.gap.half
+      for (const side of [-1, 1] as const) {
+        // The art's +X is the gate frame's minus.
+        const at = fromGateFrame(level.way, -side * (half / 2 + (half + 0.25) * way.leaving.open), -way.leaving.give)
+        entities.push(entity(`way:gate:leaf:${side}`, 'gate.containment', on(at), { facing: facingOfYaw(way.gate.facing), clip: 'closed', variant: GATE_LEAF[side] }))
+      }
+    }
     const airfield = named('airfield')
     if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name, { beside: airfield.beside === true }) }))
     // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
@@ -1874,7 +1916,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   } else {
     // Round eight: lowered on the long walk, so the frame is the park; up the moment something is near or you act.
     const near = (a: Actor) => a.mode !== 'dead' && !gentle(a) && exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) <= HANDS.nearMetres
-    const ready = firing !== null || b.holding !== null || hl.phase === 'called' || hl.phase === 'striking' || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
+    const ready = firing !== null || b.holding !== null || bigOneNear(b) || b.attention.some((a) => a.state !== 'ignoring') || b.actors.some(near)
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
@@ -1921,10 +1963,21 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) || allNight.has(l.key), lead: l.lead }))
   // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
   if (level.way === undefined) litWayLamps(level, b, lamps)
-  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
+  const bare = new Set(walkLamps(level, park).filter((l) => l.bare === true).map((l) => l.key))
+  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b))
   lamps.push(...roomLamps(level, b))
+  // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.
+  if (b.leaving !== undefined && level.way !== undefined) {
+    const { along, every } = GATE_LEAVE.lamps
+    for (const [i, [across, out]] of along.slice(0, Math.floor(leavingFor(b, b.leaving) / every)).entries()) {
+      const p = fromGateFrame(level.way, across, out)
+      const key = `way:town:lamp:${i}`
+      lamps.push({ key, at: v3(p.x, assetSpec('prop.lamp').size[1], p.z), colour: LOOK.lampColour, on: true })
+      entities.push(entity(key, 'prop.lamp', v3(p.x, 0, p.z), { clip: 'on', variant: WALK_LAMP.bare }))
+    }
+  }
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
   const falls = fallsOf(b)
@@ -1941,11 +1994,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both
     // strangers let go thinking it broken) a relay's, its progress kept across holds (R115).
     hold: holdShare(level, b) ?? roomHoldShare(level, b),
-    headlineNear: hl.phase === 'called' || hl.phase === 'striking',
+    headlineNear: bigOneNear(b),
     // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
     strikeTells: intercept === null ? strikeTellsOf(b) : [],
     // Look round twenty-nine (08 section 2.2): under the map's night the gun is lowered with the map up, and no sight stands over the paper.
-    crosshair: b.armed && b.phase !== 'ended' && !(level.way !== undefined && raised !== null),
+    crosshair: b.armed && b.phase !== 'ended' && b.leaving === undefined && !(level.way !== undefined && raised !== null),
     map: mapOf(act),
     caption: captionOf(act, happened),
     reloads: b.reloads,
@@ -1956,6 +2009,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
+  const breathing = breathingOf(b)
   return {
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
@@ -1990,6 +2044,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...roomFrameOf(act),
     ...hurt,
     ...refusedOf(act, happened),
+    ...(breathing === undefined ? {} : { breathing }),
   }
 }
 
@@ -2062,7 +2117,8 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
     if (a.pen === null && pen !== null) worn.add(pen)
   }
   const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline')?.coat : coatOf(level.bigOne.pen)
-  if (big !== undefined) coats.headline = big
+  // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: "that painted dinosaur should show up a lot").
+  if (big !== undefined) coats.headline = coats['opening:large'] = big
   return Object.keys(coats).length === 0 ? {} : { coats }
 }
 

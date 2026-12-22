@@ -34,8 +34,8 @@ for (const def of brochure) registry.set(def.name, def)
 const placeholders = new WeakSet<AssetInstance>()
 
 // Entity views can resolve the same local fixtures without building another mesh.
-export function assetLights(name: AssetName, clip: string | null = null, seconds = 0): Light[] {
-  return registry.get(name)?.lights?.(clip, seconds) ?? []
+export function assetLights(name: AssetName, clip: string | null = null, seconds = 0, variant = 0): Light[] {
+  return registry.get(name)?.lights?.(clip, seconds, variant) ?? []
 }
 
 export function listAssets(): AssetDef[] {

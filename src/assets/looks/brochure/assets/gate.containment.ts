@@ -1,5 +1,5 @@
 import { Cut, define, flat, gold, ink, lettering, paper, PI, sea, switchPose, tile } from '../kit.ts'
-import { placeName } from '../../../../core/view/placeName.ts'
+import { GATE_LEAF, placeName } from '../../../../core/view/placeName.ts'
 import { PLACE_SIGNS, TOWN_GATE } from '../../../../core/data/mapNight.ts'
 import { steel, zinc } from '../works.ts'
 
@@ -108,6 +108,13 @@ function endPlate(m: Cut, name: string) {
 export default define('gate.containment', (press, variant) =>
   switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
+    // R222 (GATE_LEAVE): one leaf alone, its middle at the origin, for the view to slide shut behind you.
+    if (variant === GATE_LEAF[-1] || variant === GATE_LEAF[1]) {
+      m.shadowShape((c) => c.box(ink, 0, 3.15, 0, half, 6.3, 0.72))
+      if (m.night) m.surface = tile.armour
+      leaf(m, variant === GATE_LEAF[1] ? 1 : -1)
+      return m
+    }
     m.shadowShape((c) => {
       c.box(ink, 0, 6.9, 0, 14.5, 1.12, 2.66)
       for (const s of [-1, 1]) c.box(ink, s * 8.63, 3.32, 0, 6.74, 6.64, 3.6)

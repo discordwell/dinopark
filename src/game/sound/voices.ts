@@ -1055,17 +1055,6 @@ export function stepOn(given: Strike, surface: 'paving' | 'grass', stance: Stanc
   }
 }
 
-/** One breath, in or out, at `effort` 0 to 1 (the engine keeps time for the breaths). */
-export function breathOf(s: Strike, inward: boolean, effort: number, seconds: number): void {
-  const v = VOICES.breath
-  const n = noise(s, s.t, seconds)
-  const env = envelope(s.ctx)
-  swell(env.gain, s.t, effort, seconds * (inward ? 0.6 : 0.25), seconds, seconds * (inward ? 0.25 : 0.6))
-  const mouth = gain(s.ctx, 1)
-  v.formants.forEach((f, i) => n.connect(filter(s.ctx, 'bandpass', f * (inward ? 1.15 : 1), v.formantQ)).connect(gain(s.ctx, 1.4 / (i + 1))).connect(mouth))
-  mouth.connect(env).connect(s.out)
-}
-
 const shout: Voice = (s) => {
   const v = VOICES.shout
   for (const [at, seconds, formants] of v.syllables) {

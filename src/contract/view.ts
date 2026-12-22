@@ -140,6 +140,8 @@ export type SoundName =
   | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies'
   | 'dart.pop' | 'dart.reload' | 'animal.stumble' | 'animal.slur' | 'animal.overhead' | 'hatch.rumble'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
+  // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
+  | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -417,8 +419,20 @@ export type GuardScene =
     }
   | { readonly kind: 'stun'; readonly species: 'animal.triceratops' | 'animal.stegosaurus' | 'animal.diplodocus' | 'animal.apex'; readonly mirror: boolean; readonly fits: boolean; readonly holdSeconds: number }
 
+/**
+ * R224: your breathing as you run and as you get your breath back (src/core/breach/breath.ts): `heavy` 0 to 1 as the breath left is short,
+ * `spent` while you cannot run (PlayerState.winded), `clock` the night's seconds, which its sound and the hands keep time by.
+ */
+export interface Breathing {
+  readonly heavy: number
+  readonly spent: boolean
+  readonly clock: number
+}
+
 export interface FirstPersonView {
   readonly camera: CameraView
+  /** R224: absent while your breath is easy. */
+  readonly breathing?: Breathing
   /** lane/room (src/contract/room.ts): prototype 1's zone room behind `&room=1`. Absent on every other night. */
   readonly room?: RoomView
   /**
@@ -1014,7 +1028,8 @@ export type CardView =
    * twenty-three: `faces`, beside `deaths` line for line, the man each line names (his face from the night's row), null
    * for the line that counts the dead out of view.
    */
-  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
+  /** `out`: how an escape was made, for the card's picture (R223): 'town', on foot through the town's gate; absent, the helicopter. */
+  | { readonly card: 'ending'; readonly ending: 'contain' | 'escape'; readonly out?: 'town'; readonly title: string; readonly lines: readonly string[]; readonly deaths: readonly string[]; readonly faces?: readonly (MemberId | null)[]; readonly score: string | null }
 
 /** The screens' own state, kept by the shell and never in GameState. */
 export interface ScreenUi {

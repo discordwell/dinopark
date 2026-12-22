@@ -1,0 +1,99 @@
+/**
+ * The keepers' rounds (R245): at RUN_KEEPERS.rounds a keeper sets out from the lab and from every yard with the feed,
+ * walks the lanes to the back gate of each pen it feeds, the nearest first, and home. What a yard costs a day is paid
+ * as they go. The rounds are what a player sees of the rule that already stands (a pen is fed when a yard's door is
+ * within its reach, frontback/rules.ts); they decide nothing themselves.
+ */
+import { ARMOURY, FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
+import { RUN_KEEPERS } from '../data/running.ts'
+import { doorOf, isLane, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
+import { STAR_ROUND } from '../frontback/rules.ts'
+import { stepsFrom } from '../frontback/ways.ts'
+import { ofDay, tickAt } from './clock.ts'
+import { nextCell } from './sights.ts'
+import { spend, type Keeper, type Run } from './state.ts'
+
+const yardsOf = (park: FbPark): FbBuilding[] => park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard')
+
+/** The pens each yard feeds: each pen by the yard fewest lane steps from it, the pens in the order of their steps. */
+export function feeds(park: FbPark): Map<number, number[]> {
+  const out = new Map<number, { pen: number; steps: number }[]>()
+  const yards = yardsOf(park).map((y) => ({ id: y.id, steps: stepsFrom(park, [doorOf(y)], isLane) }))
+  for (const pen of park.pens) {
+    const back = penEnds(pen).back
+    let best: { yard: number; steps: number } | null = null
+    for (const y of yards) {
+      const s = back >= 0 ? y.steps[back]! : -1
+      if (s >= 0 && s <= FB_SPECIES[pen.species].reach && (!best || s < best.steps)) best = { yard: y.id, steps: s }
+    }
+    if (best) out.set(best.yard, [...(out.get(best.yard) ?? []), { pen: pen.id, steps: best.steps }])
+  }
+  return new Map([...out].map(([yard, list]) => [yard, list.sort((a, b) => a.steps - b.steps || a.pen - b.pen).map((p) => p.pen)]))
+}
+
+/** The lane cells from `from` to `to`, `from` left out; empty when no lane joins them. */
+function way(park: FbPark, from: number, to: number): number[] {
+  const f = stepsFrom(park, [to], isLane)
+  const out: number[] = []
+  if (f[from]! < 0) return out
+  for (let c = from; c !== to; ) {
+    c = nextCell(f, c, 0)
+    if (c < 0) return []
+    out.push(c)
+  }
+  return out
+}
+
+function roundOf(park: FbPark, from: number, home: number, pens: readonly number[]): Keeper['route'] {
+  const route: { cell: number; feeds: number }[] = []
+  let at = from
+  for (const id of pens) {
+    const pen = park.pens.find((p) => p.id === id)
+    const back = pen ? penEnds(pen).back : -1
+    const cells = back >= 0 ? way(park, at, back) : []
+    if (!cells.length && back !== at) continue
+    for (const c of cells) route.push({ cell: c, feeds: -1 })
+    route.push({ cell: back, feeds: id })
+    at = back
+  }
+  for (const c of way(park, at, home)) route.push({ cell: c, feeds: -1 })
+  return route
+}
+
+export function keepersTick(run: Run): void {
+  const { park } = run
+  const t = ofDay(run.tick)
+  if (park.round >= STAR_ROUND.kept && RUN_KEEPERS.rounds.some((h) => tickAt(h) === t)) {
+    const fed = feeds(park)
+    for (const y of yardsOf(park)) {
+      const door = doorOf(y)
+      spend(run, FB_BUILDING[y.kind].upkeepM / RUN_KEEPERS.rounds.length, door)
+      const route = roundOf(park, door, door, fed.get(y.id) ?? [])
+      if (route.length) run.keepers.push({ id: run.nextKeeper++, yard: y.id, route: [{ cell: door, feeds: -1 }, ...route], i: 0, step: 0, feedUntil: 0 })
+    }
+    if (t === tickAt(RUN_KEEPERS.rounds[0])) {
+      for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') spend(run, FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), doorOf(b))
+    }
+  }
+  let gone = false
+  for (const k of run.keepers) {
+    if (run.tick < k.feedUntil) continue
+    if (k.i + 1 >= k.route.length) { k.i = -1; gone = true; continue }
+    const next = k.route[k.i + 1]!
+    if (next.cell !== k.route[k.i]!.cell && !isLane(park.kind[next.cell]!)) {
+      // The lane ahead was taken up: home from here, or off the round where no lane is left.
+      const here = k.route[k.i]!.cell
+      const yard = park.buildings.find((b) => b.id === k.yard)
+      const home = yard ? way(park, here, doorOf(yard)) : []
+      k.route = [{ cell: here, feeds: -1 }, ...home.map((cell) => ({ cell, feeds: -1 }))]
+      k.i = 0
+      k.step = 0
+      continue
+    }
+    if (next.cell !== k.route[k.i]!.cell && ++k.step < RUN_KEEPERS.ticksACell) continue
+    k.step = 0
+    k.i++
+    if (next.feeds >= 0) k.feedUntil = run.tick + RUN_KEEPERS.feedTicks
+  }
+  if (gone) run.keepers = run.keepers.filter((k) => k.i >= 0)
+}

@@ -217,6 +217,7 @@ function wayIn(m: Cut, ids: number[], plain = false) {
 export default define('building.strongpoint', (press, variant) => {
   let padEnd = 0
   const fronts: number[] = []
+  const faces: number[] = []
   const asset = switchPose('closed', 'open', (open) => {
     const m = new Cut(press)
     const { concrete, steel, slate } = m.night ? night : day
@@ -269,6 +270,7 @@ export default define('building.strongpoint', (press, variant) => {
     if (m.night) {
       fronts.push(m.vertexCount)
       shelterFronts(m)
+      faces.push(m.vertexCount)
       // Edited by look (round thirty-one, step 5): nor its far board, the helicopter seen from across the park.
       if (variant !== mapShelter) wayOutPanel(m, lamps, 6.04, 9.998, lamps.length ? 10.2 : 4.2, true)
     }
@@ -276,7 +278,7 @@ export default define('building.strongpoint', (press, variant) => {
   }, { seconds: 3.2 })
   if (press.night) {
     for (const [i, shell] of asset.root.children.entries()) {
-      if (shell instanceof Mesh) selectFrontage(shell, fronts[i]!, 36, { y: STRONGPOINT_DECK_HEIGHT, end: padEnd })
+      if (shell instanceof Mesh) selectFrontage(shell, fronts[i]!, 46, { deck: { y: STRONGPOINT_DECK_HEIGHT, end: padEnd }, faces: faces[i]! })
     }
   }
   return asset

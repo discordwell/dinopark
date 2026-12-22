@@ -74,7 +74,7 @@ function turn(index: number) {
   const entities = scenery.concat(moving)
   layer.sync(entities.filter(e => e.asset.startsWith('ground.') ||
     Math.hypot(e.at.x - x, e.at.z - z) < far + Math.max(e.length ?? 0, ...assetSpec(e.asset).size) * e.scale))
-  const brief = createBriefLights(scenery).frame(view, camera.position, time)
+  const brief = createBriefLights().frame(view, camera.position, time)
   night.frame(view.lamps, brief, camera.position, time, createMovingLights()(moving))
   original.push(...farLights(night.carried, view.lamps, moving))
   for (const e of entities) fixtures.push(...entityLights(e))

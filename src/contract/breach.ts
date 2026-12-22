@@ -9,7 +9,7 @@ import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from '
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
-import type { Gun, MapNight, Way, WayEvent } from './way.ts'
+import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomNight } from './room.ts'
 
 /** One tick of first-person input, in the breach. */
@@ -60,9 +60,10 @@ export type Stance = 'walk' | 'sprint' | 'crouch'
 
 /**
  * What stops a walker at night, by kind (look's ask of 2026-12-19 14:25Z; `blockerKindOf` in src/level/geometry.ts reads it
- * from a collider's id). Round twenty-one (sound's 17:39Z ask): `blocked` carries it, so a shut pen gate rattles.
+ * from a collider's id). Round twenty-one (sound's 17:39Z ask): `blocked` carries it, so a shut pen gate rattles. `penWall`
+ * (R213 as amended, 2026-12-22): a moat pen's concrete wall, a `penFence` by its id, which `blocked` names by the pen's tier.
  */
-export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station'
+export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penWall' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station'
 
 export interface PlayerState {
   readonly at: Vec2
@@ -71,6 +72,8 @@ export interface PlayerState {
   readonly stance: Stance
   /** Seconds of sprint left (r80). */
   readonly sprintLeft: number
+  /** R224: run out of breath, and not yet back to PLAYER.secondWindSeconds of it: you walk whatever you press. Absent: you can run. */
+  readonly winded?: true
   /** In a keeper tunnel, by its pen; nothing attacks there (r73). */
   readonly underground: PenId | null
   /** Inside a station or the strongpoint, by its cell. */
@@ -269,6 +272,42 @@ export interface HeadlineState {
    * centre) or comes again; the view draws it limping meanwhile. Absent otherwise.
    */
   readonly turnedAt?: Tick
+  /** R219, R220: what the big one is about on the map's night (src/core/breach/animals/bigOneNight.ts). Absent: today's night, or not yet about. */
+  readonly hunt?: BigHunt
+}
+
+/**
+ * R219, R220: the big one's errand on the map's night, one after another while its phase is 'called':
+ * - 'leaves': walking off from the opening's bite as control comes back.
+ * - 'about': keeping its distance from you, standing or walking to another place as far off.
+ * - 'waits': going to, or standing at, one side of your way ahead; 'crosses': walking across it, not hunting you.
+ * - 'cuts': after the last sensor, going to a place on your way to the gate; 'stands': there, looking down your way;
+ *   'comes': down your way to near where you were; 'looks': round the place, or round where a charge lost you.
+ * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
+ */
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+
+export interface BigHunt {
+  readonly leg: HuntLeg
+  /** The sensors done as it was last called, and the count of them its last crossing came after. */
+  readonly sensors: number
+  readonly crossed: number
+  /** The tick the errand began, the tick it sets out (its way found by then), and the tick it is given up. */
+  readonly since: Tick
+  readonly sets?: Tick
+  readonly by?: Tick
+  /** Standing: the tick it stands until; 'gone': the tick until which it hears no sensor. */
+  readonly until?: Tick
+  /** 'waits', 'crosses': where it crosses your way, and the far side it walks to. */
+  readonly over?: { readonly at: Vec2; readonly to: Vec2 }
+  /** After the last sensor: where it last heard you (a step taken upright, a shot, a horn) or saw you; near there, where it comes to; and how many times it has come. */
+  readonly heard?: Vec2
+  readonly you?: Vec2
+  readonly passes?: number
+  /** The tick before which it does not look for a place to cross again. */
+  readonly retry?: Tick
+  /** Charging: the tick it runs from; until then it stands where it saw you, turned to you, and roars. */
+  readonly rears?: Tick
 }
 
 /**
@@ -486,6 +525,8 @@ export interface BreachState extends BreachSnapshot {
    * then the night ends. Absent: not boarding.
    */
   readonly boarding?: Tick
+  /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
+  readonly leaving?: GateLeave
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */
   readonly longerWindow?: true
   /** R97 (economy's ask, 2026-12-18 02:00Z): the tick contain was first chosen at the strongpoint; kept through reloads and choosing again. Absent: never chosen. */
@@ -897,6 +938,8 @@ export interface AnimalTickInput {
   readonly from?: Vec2
   /** R59: the player stands in a powered lamp's light (a lamp of a relay that is on, R57): hunters see them from farther. */
   readonly lit: boolean
+  /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
+  readonly inLight?: () => boolean
   /**
    * 05 rule 3: a man's scene is playing (SAVE.sceneSeconds from his hit): nothing lands on you (a leap is spent
    * beside you, the headline does not strike). Absent: false.

@@ -278,6 +278,33 @@ export const TOWN_GATE = {
 } as const
 
 /**
+ * The coordinating session's ruling R222 (2026-12-22): the way out's last moment. night-step-52 wrote of the end: "A few
+ * steps past the gate, mid stride, a card. No last look back, no chase". Through the town's gate the night is won and closes by
+ * itself, no input asked and none heard, nothing able to hurt you: your walk goes on out of the gap, the leaves come together
+ * behind you, you look back, and what was after you as you passed hits the other side. Seconds are from the pass.
+ * - `seconds`: the night ends this long after it, `struck` with something after you, `quiet` with nothing.
+ * - `walk`: you go on to `out` metres past the gate's line on the town's side, over `seconds`, from the pace you came at to a stop.
+ * - `leaves`: they slide from the piers from `from` and meet at `to`.
+ * - `look`: your eyes come level and along your way within `ahead`, and turn back to the gate from `from` to `to`, `pitch` radians up. Facing the park
+ *   already (backing out, within `backing` radians of it), they stay on it.
+ * - `after`: what counts as after you: the big one coming within `big` metres of the gate, or an animal awake to you within
+ *   `pack`. `at`: when it hits the leaves; `jolt`: how far they give, metres, over how many `seconds`; at a large one's blow you start
+ *   back `recoil` metres and the lamps under the lintel go out from and to (`dark`, seconds after it).
+ * - `lamps`: the town's lamps, `along` its road ([across, out] in the gate's frame) down its open side, coming on one after
+ *   another, `every` seconds, from the pass: ahead of you as you come out, on the gate as you look round. None is there before it.
+ * Every number [guess]. Undo: `seconds` both 0 (the card on the tick you pass, as before 2026-12-22).
+ */
+export const GATE_LEAVE = {
+  seconds: { struck: 4, quiet: 3.3 },
+  walk: { out: 6.5, seconds: 2.6 },
+  leaves: { from: 0.9, to: 2 },
+  look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
+  after: { big: 30, pack: 20 },
+  hit: { at: 2.75, jolt: { big: 0.75, pack: 0.12 }, seconds: 0.55, recoil: 0.45, dark: [[0, 0.12], [0.24, 0.3]] },
+  lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37]] as readonly (readonly [number, number])[] },
+} as const
+
+/**
  * The coordinating session's ruling F (2026-12-20, R199): what stands in the map's night's way has a body, as every
  * built thing does (src/level/geometry.ts): the checkpoint's booth, each wrecked helicopter and the town's gate stop a
  * walk and the animals, and the booth, the wrecks and the gate's shut leaves stop sight (src/core/breach/wayBodies.ts).
@@ -437,6 +464,11 @@ export const boardHalf = (name: string): number => (name.length * PLACE_SIGNS.bo
  * and the walk lamps (but one the cut leaves burning all night). What the park built stays: its buildings, stations,
  * platforms, pens and what grows inside them, its forests. `on: false` undoes it.
  *
+ * R227 (the coordinating session's, 2026-12-22; night-step-52's 635.jpg): the lamp left burning is the one nearest the
+ * sensor's box, so its banner stood before the very name it lights the way to ("The banner on a lamp hides the sign. I had
+ * been within a few steps of it for a minute"). A lamp that stays where its banner can hide a name, and a station's own
+ * lamp there, stands with no banner (WALK_LAMP.bare); `prop.lamp bare` is what is left of it.
+ *
  * `parts`: what of each thing can hide a word, per unit of its scale, as discs round its foot: [half wide, foot, top],
  * metres, read from its art (src/assets/looks/brochure/assets; tools/sign-height.ts HIDES). A thing whose part rises from
  * the ground hides a word from anyone just behind it, as far out as the word is read; a raised part (a crown, a canopy,
@@ -457,6 +489,7 @@ export const WORDS_CLEAR = {
     'prop.sign.pip': [[0.75, 2.5, 3.5]],
     // A lamp's or a banner's post: its banner and its lantern.
     'prop.lamp': [[0.82, 2.75, 5.14], [0.3, 5.5, 7]],
+    'prop.lamp bare': [[0.3, 5.5, 7]],
   } as Readonly<Record<string, readonly (readonly [number, number, number])[]>>,
 } as const
 
@@ -467,18 +500,25 @@ export type OverheadBox = readonly [number, number, number, number, number, numb
  * The coordinating session's ruling R218 (2026-12-21): what is drawn over the ground with no body as tall as it is drawn,
  * for the sight to a place's words (src/core/breach/overhead.ts), read from the night's art
  * (src/assets/looks/brochure/assets): a feeding deck's floor, its derrick's tower and its boom; a viewing platform's
- * floor, its stairs and its striped roof; a sunshade's canopy; the solid band along the top of a
- * wire ground fence. Their rails (a post a metre, two bars) are read through. A pen's own fence is not here (the level does not
+ * floor, its stairs and its striped roof; a sunshade's canopy; the two rails along the top of a
+ * wire ground fence (one solid band until R227). Their rails (a post a metre, two bars) are read through. A pen's own fence is not here (the level does not
  * say which kind it is), nor what grows in a pen. `lost`: letters less than this share of whose height is covered still
  * read. [mine] `on: false` undoes it.
  */
 export const OVERHEAD = {
   on: true as boolean,
   lost: 1 / 3,
+  /**
+   * R227 (the coordinating session's, 2026-12-22; the cold check's frames 610, 619 and 632: from behind a feeding deck the
+   * word SENSOR was "still broken" by its feed boom): a deck that stands within this many metres of a place's sign carries no
+   * boom under the map's night, nor the tower the boom stands on (`deck`'s first box, its floor, is what is left; the art's
+   * own variant, FEED_DECK.noBoom). A name is read from 30 m; the rest is half a name's width and half a deck. Undo: 0.
+   */
+  boomClearMetres: 45,
   deck: [[0, 0, 10.83, 5.5, 2.2, 2.8], [-3.89, 0.81, 0.98, 1.06, 2.6, 4.83], [-3.06, 1.17, 4.9, 2.1, 4.5, 5.02]] as readonly OverheadBox[],
   viewing: [[0, 0, 13, 4.76, 5.39, 6.65], [0, 0, 12.46, 4.38, 2.42, 2.9], [7.04, 0, 1.68, 3.6, 0, 2.83], [-7.04, 0, 1.68, 3.6, 0, 2.83]] as readonly OverheadBox[],
   sunshade: [[0, 0, 4.38, 4.38, 2.36, 3.27]] as readonly OverheadBox[],
-  groundFence: { deep: 0.3, foot: 2.14, top: 2.94 },
+  groundFence: { deep: 0.3, rails: [[2.14, 2.26], [2.83, 2.95]] },
 } as const
 
 /**

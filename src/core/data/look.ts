@@ -105,8 +105,10 @@ export const relayLens = [0, 9.76, 0] as const
  * Where the walk's lamps stand (moved here from firstPersonView's LOOK, unchanged, so the map's night's cut can stand its
  * all-night lamps where the view draws them, src/core/breach/wayLamps.ts): a station's own lamp `offsetShare` of a cell off
  * its centre; on a service road every `every`-th cell (by x + y parity) carries one, on the guest walk every cell.
+ * `bare` (R227, the coordinating session's, 2026-12-22): prop.lamp's variant with no banner on its post, for a lamp that
+ * burns where a banner would hide a place's name (firstPersonView.ts walkLamps).
  */
-export const WALK_LAMP = { offsetShare: 0.3, every: 2 } as const
+export const WALK_LAMP = { offsetShare: 0.3, every: 2, bare: 300 } as const
 
 export const FAR_LIGHTS = {
   reach: 120,
@@ -349,7 +351,6 @@ export const NIGHT_LIGHTS = {
   flare: { power: -6 },
   muzzle: { power: 7, seconds: 0.08 },
   relayOn: { power: 12, seconds: 1.2 },
-  alarm: { power: -5, hz: 0.6 },
   /** A dead relay's lantern lights the top of its beacon red within `within` metres, on for `onShare` of every `blinkSeconds` with the upper lens of its mark (the kit's `fault` rhythm, signals.ts). */
   relayLantern: { power: -7, within: 40, blinkSeconds: 1.25, onShare: 0.5 },
   /**
@@ -374,6 +375,25 @@ export const NIGHT_LIGHTS = {
  * least `firstShare` of it, so a slow machine's frame cannot step over it.
  */
 export const MUZZLE_FLASH = { eyePower: 2.4, eyeSpread: 1.6, eyeBy: 60, fogNear: 28, firstShare: 0.6 } as const
+
+/**
+ * R226 (the coordinating session's, 2026-12-22; night-step-52 and -53: "Animals and huts far off seem to hang above the
+ * ground"): the ground past the last of the drawn lawn (NIGHT_PRINT.far, 34 m), which the picture showed as bare mist under
+ * whatever stood out there. It is the mist at `near` of its light to `fromMetres` out and the whole of it by `toMetres`
+ * (src/assets/looks/brochure/illumination.ts `air`). Undo: near 1.
+ */
+export const FAR_GROUND = { near: 0.42, fromMetres: 26, toMetres: 170 } as const
+
+/**
+ * R226: a station and the shelter past the fog are flat paintings of themselves (src/assets/looks/brochure/frontage.ts). The
+ * painting comes in over the building itself, pixel by pixel, from `fromMetres` to `toMetres` off, where at 26 m from its
+ * middle the one replaced the other at a step ("At one step they turn into dark, different buildings"). `hutFog`: the share
+ * of the fog a station's own walls take from `clearFrom` to `clearBy` metres, so that it is as bright where it goes over.
+ */
+export const FAR_FRONT = { fromMetres: 19, toMetres: 30, hutFog: 0.35, clearFrom: 11, clearBy: 22 } as const
+
+/** R227 (OVERHEAD.boomClearMetres in mapNight.ts): platform.deck's variant with no feed boom, nor the lamp on it, by a place's sign. */
+export const FEED_DECK = { noBoom: 2 } as const
 
 /**
  * Metres within which a moving thing is drawn at night, by asset (a clip-dependent reach for lamps:
@@ -1233,8 +1253,12 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * stops (PLAYER.radius 0.35 out from the water), so the player stood in the rail and saw open water; at 0.16 its water face
  * is the water's edge and the walk stops at its near face (look-shots r1: before, base/028; after, the frames of water-*).
  * Undo: 0.4.
+ * R213 as amended (the coordinating session's, 2026-12-22; the cold check's frame 893: a whole timber rail 10 m off, and
+ * pressed against it "the rail is below the frame: open water and mud, 'a splash'"): it stands 0.3 m past the water's edge,
+ * 0.65 m before the eye of a walker stopped there, and by night as tall as the park's edge (prop.rail.bank), so its top
+ * plank crosses the frame. Undo: 0.16.
  */
-export const BANK_RAIL = { asset: 'prop.rail.bank', out: 0.16, bay: 0, end: 1, turn: 2 } as const
+export const BANK_RAIL = { asset: 'prop.rail.bank', out: -0.3, bay: 0, end: 1, turn: 2 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it
@@ -1337,6 +1361,13 @@ export const DOOR_LAMPS = {
  * metres below over 1.64 s, then 1 s, in the ready carry; the kit's clip replaced that).
  */
 export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armSeconds: 1.5 } as const
+
+/**
+ * R224 (src/game/fp/heave.ts): out of breath, what is in your hands says so with the sound of it (BREATH_LEFT, one clock): from the last seconds
+ * of a run it rides up with each breath in and down with each breath out, `rise` metres at the heaviest, and sinks as the breath goes,
+ * `sag` metres and `tip` radians nose down with none left. Your eye does not move: the sight is the round's line. Undo: all 0.
+ */
+export const HEAVE = { rise: 0.026, sag: 0.03, tip: 0.13 } as const
 
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const

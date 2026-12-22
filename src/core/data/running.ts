@@ -1,0 +1,129 @@
+/**
+ * Every number of the zoo's running day (R245, R246; docs/design/round-12/running-days.md): one clock from the first
+ * morning, guests who come, walk, look, buy, tire and leave along it, and the parties' asks as dates on it. The rules
+ * that read them live in src/core/running; the stars, prices, breakouts and the Act stay frontBack.ts's.
+ *
+ * Tags as in frontBack.ts: [measured] by tools/play/running.ts, [guess] nobody measured it.
+ */
+
+/** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
+export const RUN_EDITION = 1
+
+export const RUN_CLOCK = {
+  /** Ticks of the rules in a second of play at the first speed. */
+  ticksASecond: 10,
+  /** Ticks an hour of the open day lasts: seven seconds at the first speed. */
+  hourTicks: 70,
+  /** The day begins at this hour, the night at `night`, and the night runs in `nightTicks`. */
+  dawn: 7,
+  night: 21,
+  nightTicks: 100,
+  /** The gate sells from one hour to the other; at `closes` everyone inside turns for home. */
+  gateFrom: 7.5,
+  gateTo: 17,
+  closes: 20,
+  /** The three speeds, as multiples of the first: a day is 108, 36 and 18 seconds. */
+  speeds: [1, 3, 6],
+  /** While a letter is being read the game slows itself to this share of the first speed. It never stops for one. */
+  letterSpeed: 0.35,
+} as const
+
+/** How the day's guests are spread over the gate's hours: [hour, weight], straight between. */
+export const RUN_ARRIVALS: readonly (readonly [number, number])[] = [[7.5, 0.5], [9, 1.3], [11, 1.4], [13, 1], [15, 0.9], [17, 0.35]]
+
+export const RUN_GUESTS = {
+  /** People who come together: drawn from these. [guess] */
+  party: [1, 2, 2, 3, 3, 4, 4, 5],
+  /** Ticks a party takes to walk a cell; going home after closing. */
+  ticksACell: 13,
+  hurryTicks: 9,
+  /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
+  legs: [48, 84],
+  /** Ticks a party stands at a platform, by the pen's stars. */
+  lookTicks: [12, 28, 46, 70],
+  /** Parties a platform holds at once: plain, a tower of three, of five. [measured] */
+  room: { plain: 28, 3: 48, 5: 72 },
+  /** Ticks a party waits for room at a platform before it gives up. */
+  patience: 120,
+  /** How many animals a party would like to see: drawn from these. [guess] */
+  wants: [1, 2, 2, 3, 3, 4],
+  /** The chance a party stops at a platform it passes on its way to another. */
+  stopsOnTheWay: 0.5,
+} as const
+
+export const RUN_DRAW = {
+  /** Ticks for a pen's draw to go from nothing to what its stars promise: word gets round over five hours. */
+  riseTicks: 350,
+  /** Ticks to fall by as much. */
+  fallTicks: 140,
+  /** The share of its draw a new pen has at once. */
+  first: 0.2,
+  /**
+   * What those who came for a pen say of it: the share of the last few who got to see it. At nobody the pen draws
+   * `least` of its stars' guests, at everybody all of them.
+   */
+  least: 0.4,
+  /** How many parties' word counts. */
+  memory: 16,
+} as const
+
+export const RUN_MONEY = {
+  /** $M a guest pays at the gate. [measured: with `treatM` about the old day's 0.012 a guest] */
+  gateM: 0.008,
+  /** $M a guest spends at the stall by a platform after a look, by the pen's stars. */
+  treatM: [0, 0.0015, 0.003, 0.005],
+} as const
+
+export const RUN_KEEPERS = {
+  /** The hours a yard's keepers set out with the feed; each round costs half the yard's day. */
+  rounds: [8, 14],
+  ticksACell: 15,
+  feedTicks: 26,
+} as const
+
+export const RUN_ESCAPE = {
+  /** The hours an animal can get out: the day's chance (frontback/day.ts breakoutChance) is spread over them. */
+  from: 9,
+  to: 18,
+  /** At most this many a day. */
+  aDay: 1,
+  /** The first is forced on this day of the first round with keepers, at this hour, if none came before (frontBack's firstSirenRound). */
+  firstDay: 2,
+  firstHour: 12.5,
+  /** Ticks the pen stays shut after its animal is back. */
+  shutTicks: 105,
+  /** Guests within this many path cells of an animal that is out run for the gate. */
+  scareCells: 4,
+} as const
+
+/**
+ * The closing year once the island is named: word is out that the zoo is leaving, and each month it stays on draws this
+ * much less, down to `least`. Four fresh players on the year by the button all waited it out for the money, and called it
+ * "the best deal in the game and the dullest"; when to go is a question again. [the session's, guess]
+ */
+export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25 } as const
+
+export interface RunRound {
+  /** Days the ask runs, its letter's day counted. */
+  readonly days: number
+  /** $M the party sends with its letter. */
+  readonly grantM: number
+}
+
+/**
+ * The parties' asks on the running clock: their numbers of guests stay frontBack.ts's ROUNDS; the days and the money
+ * are the clock's, since a zoo that runs earns between letters. [measured]
+ */
+export const RUN_ROUNDS: readonly RunRound[] = [
+  { days: 3, grantM: 25 },
+  { days: 4, grantM: 28 },
+  { days: 5, grantM: 26 },
+  { days: 4, grantM: 30 },
+  { days: 4, grantM: 35 },
+  { days: 5, grantM: 35 },
+]
+
+export const RUN_LETTERS = {
+  /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */
+  postTicks: 10,
+} as const

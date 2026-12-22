@@ -31,8 +31,11 @@ export default define('fence.wire', (press, variant) => {
     m.box(blue, x, 2.94, 0, .5, .12, .3)
   }
   if (m.night) {
-    for (const s of [-1,1]) m.panel(sea,0,2.452,s*.13,7.54,.625)
-    m.quad(blue,[-3.77,2.76,.13],[3.77,2.76,.13],[3.77,2.76,-.13],[-3.77,2.76,-.13])
+    // R227 (the coordinating session's, 2026-12-22; the cold check's frame 658: pressed near an enclosure's fence, its top
+    // band, a solid 0.6 m at 2.45 m, stood across the word SENSOR behind it): by night the band is its two rails, open
+    // between them. OVERHEAD.groundFence is the upper one.
+    for (const y of [2.2, 2.89]) for (const s of [-1,1]) m.panel(sea,0,y,s*.13,7.54,.12)
+    m.quad(blue,[-3.77,2.95,.13],[3.77,2.95,.13],[3.77,2.95,-.13],[-3.77,2.95,-.13])
   } else m.box(sea, 0, 2.452, 0, 7.54, .625, .263)
   for (let i = 0; i < 3; i++) {
     const y = .53 + .74 * i

@@ -53,6 +53,26 @@ describe('walking (r74, r80)', () => {
     expect(moved.player.stance).toBe('sprint')
   })
 
+  // R224 (night-step-53: "I held Shift to run away and my feet only walked"): with the run key held a spent player walked
+  // for the rest of the night, for breath came back only with it let go.
+  it('R224: run out of breath, you walk until PLAYER.secondWindSeconds are back, and run again with the key still held', () => {
+    const runs = { ...ahead, sprint: true }
+    const out = walk(level, standingAt(7, 10), runs, PLAYER.sprintSeconds * TICK_HZ).player
+    expect(out.winded).toBe(true)
+    let p = out
+    let walked = 0
+    while (p.stance === 'walk' || walked === 0) {
+      p = movePlayer(level, p, runs, DT).player
+      walked++
+      if (walked > 10 * TICK_HZ) throw new Error('never ran again')
+    }
+    expect(walked / TICK_HZ).toBeCloseTo(PLAYER.secondWindSeconds, 0)
+    expect(p.winded).toBeUndefined()
+    // Let go and pressed again at once, it is no sooner.
+    const tapped = movePlayer(level, movePlayer(level, out, ahead, DT).player, runs, DT).player
+    expect(tapped.stance).toBe('walk')
+  })
+
   it('r80: crouching wins over sprinting', () => {
     const moved = movePlayer(level, standingAt(7, 10), { ...ahead, sprint: true, crouch: true }, 1)
     expect(moved.player.stance).toBe('crouch')

@@ -336,11 +336,26 @@ export const PLAYER = {
    */
   relayReachMetres: 4,
   sprintRecoverPerSecond: 1,
+  /**
+   * The coordinating session's ruling R224 (2026-12-22; night-step-53: "I held Shift to run away and my feet only walked. I
+   * was out of breath and nothing had told me"): run right out, you walk until this many seconds of breath are back, and
+   * they come back as you walk whether the run key is held or not; held, you run again as they are. It came back only with
+   * the key let go, so a player who held it walked for the rest of the night, and one who tapped it ran a tick at a time.
+   * [guess] Undo: 0 (as before).
+   */
+  secondWindSeconds: 2,
   /** [contract J] Looking up or down stops short of straight up or down. */
   pitchLimit: 1.4,
   /** [contract J] World metres between footstep sounds. */
   strideMetres: 0.8,
 } as const
+
+/**
+ * R224: how the breath left (PlayerState.sprintLeft, seconds of running) is breathed (src/core/breach/breath.ts): heard from `heard` seconds
+ * left and rising; from `short` on it is short, `shortShare` of the heaviest, and it is heaviest with none. One breath in and out is
+ * `cycleSeconds`, `inShare` of it in, on the night's clock, for the sound and the hands alike. No rule reads it. Every number [guess].
+ */
+export const BREATH_LEFT = { heard: 5, short: 2, shortShare: 0.45, cycleSeconds: 0.74, inShare: 0.42 } as const
 
 /**
  * r74, R21: at night the walk, the service roads, glass, gates, buildings, viewing points and the

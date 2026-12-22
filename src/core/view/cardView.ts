@@ -75,6 +75,7 @@ function endingCard({ card, park }: EndingAct): CardView {
   return {
     card: 'ending',
     ending: card.ending,
+    ...(card.out === undefined ? {} : { out: card.out }),
     title: card.ending === 'contain' ? 'Contained' : 'Escaped',
     lines,
     ...deathLines(card, park),
@@ -101,7 +102,7 @@ const endedLine = (card: EndingCard): string =>
  * (R137's lines stay the morning's). Undo: the morning's `lost` lines here again.
  */
 function nightCard({ card, park }: EndingAct): CardView {
-  return { card: 'ending', ending: card.ending, title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), score: null }
+  return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), score: null }
 }
 
 function deathLines(card: EndingCard, park: ParkState): { deaths: string[]; faces: (MemberId | null)[] } {

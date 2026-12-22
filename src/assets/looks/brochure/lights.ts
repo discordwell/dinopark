@@ -2,7 +2,8 @@ import { Vector3, type Object3D } from 'three'
 import type { AssetDef } from '../../../contract/assets.ts'
 import type { Light } from './press.ts'
 
-export type Fixtures = (clip: string | null, seconds: number) => Light[]
+/** An asset's own lights in a clip at a time of it, and (R226, 2026-12-22) in the variant drawn, where its lamps differ by it. */
+export type Fixtures = (clip: string | null, seconds: number, variant: number) => Light[]
 export type LitDef = AssetDef & { lights?: Fixtures }
 
 /** Keep lights available to both posed roots and views that have only the asset name.
@@ -12,14 +13,14 @@ export function withLights(def: AssetDef, lights?: Fixtures): LitDef {
   return {
     ...def,
     lights,
-    make(variant, look) {
+    make(variant = 0, look) {
       const asset = def.make(variant, look)
       if (look !== 'breach') return asset
       const { root, setPose } = asset
-      root.userData.lights = lights(null, 0)
+      root.userData.lights = lights(null, 0, variant)
       asset.setPose = (clip, t) => {
         setPose(clip, t)
-        root.userData.lights = lights(clip, t)
+        root.userData.lights = lights(clip, t, variant)
       }
       return asset
     },
