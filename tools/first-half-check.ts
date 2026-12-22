@@ -954,7 +954,7 @@ await driveBuild(3600, async (page, url) => {
         if (p === 'letter' && round === 1) {
           // The lab's lanes to the pens already standing are drawn being laid (stranger G: "a track I did not build").
           await step(page, 0.5)
-          check((await read(page, 'r1: the lanes laid')).includes(LANES_LAID), 'r1: the advisor names the lanes as they are laid')
+          check((await read(page, 'r1: the lanes laid')).includes(LANES_LAID([]).slice(0, 28)), 'r1: the advisor names the lanes as they are laid')
           await shot(page, 'r1-lanes')
           await step(page, 3)
         }

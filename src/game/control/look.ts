@@ -1,0 +1,54 @@
+/**
+ * How the control screen looks (`?desk=2`, R250): the wide display the player later finds on the wall of the command
+ * center (docs/art/looks/brochure/opening/scene-cut.png): black glass, the park as pale lines from the builder's own
+ * angle, and three colours that are alive on it: white for the people, amber for whoever answers, red for what is out.
+ * Drawing only; no rule reads these.
+ */
+export const LOOK = {
+  glass: '#07090b',
+  ground: '#0c1113',
+  speck: '#1b2427',
+  edge: '#38464b',
+  path: '#263237',
+  lane: '#1a2224',
+  laneLine: '#3c4a4e',
+  water: '#0b1a22',
+  wave: '#28505f',
+  rock: '#171d1f',
+  rockLine: '#5a686c',
+  tree: '#16211e',
+  treeLine: '#4d6a61',
+  pen: '#101719',
+  fence: '#a9babe',
+  name: '#83949a',
+  wall: '#141b1d',
+  wallDark: '#0e1315',
+  roof: '#222c2f',
+  line: '#c9d6d9',
+  dim: '#5d6c71',
+  people: '#eef6f7',
+  crew: '#ffb224',
+  crewDark: '#7a4c00',
+  out: '#ff4436',
+  outDark: '#7a130c',
+  asleep: '#8fc7d8',
+  panel: '#0b1012',
+  panelLine: '#2b373b',
+  font: 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace',
+} as const
+
+/** A colour ramp a figure is drawn in, by its own light and dark. */
+export type Tint = 'out' | 'crew' | 'people' | 'home' | 'asleep'
+export const RAMP: Readonly<Record<Tint, readonly [readonly [number, number, number], readonly [number, number, number], readonly [number, number, number]]>> = {
+  out: [[58, 8, 6], [255, 62, 48], [255, 226, 214]],
+  crew: [[54, 32, 0], [255, 170, 30], [255, 244, 210]],
+  people: [[70, 86, 92], [214, 228, 232], [255, 255, 255]],
+  home: [[26, 34, 37], [92, 108, 114], [150, 166, 171]],
+  asleep: [[16, 38, 48], [104, 170, 192], [222, 244, 250]],
+}
+
+/** Screen pixels a metre at which figures stand at 720 high: the map's own scale is smaller, so they stay readable. */
+export const SIZE = {
+  velociraptor: 19.5, dilophosaurus: 10.6, gallimimus: 11.4, stegosaurus: 9.8, triceratops: 9.8, diplodocus: 5.2, tyrannosaurus: 9.2,
+  guest: 11.5, team: 1.25, keepers: 1.35, truck: 1.5, helicopter: 1.35,
+} as const

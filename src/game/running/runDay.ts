@@ -17,9 +17,9 @@ import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
-import type { DeskOpen } from '../app/fbGame.ts'
+import type { CaseKind } from '../../core/control/state.ts'
 import { createApp, type App } from '../app/hooks.ts'
-import { byDesk } from './escape.ts'
+import { ORDER } from '../../core/control/cases.ts'
 import { startRunGame, type RunGame, type RunHooks } from './runGame.ts'
 
 const KEY = 'dinopark.running'
@@ -32,8 +32,8 @@ export interface RunDayStart {
   readonly tellNoSave: () => void
   /** A test park's name (`&park=`), or null for the zoo. */
   readonly park: string | null
-  /** The response screen's prototype (`&desk=1`), to take the escapes. */
-  readonly desk?: DeskOpen
+  /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
+  readonly escape?: string | null
 }
 
 declare global {
@@ -85,7 +85,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
       start: from,
       log,
       headless: start.headless,
-      escape: start.desk ? byDesk(start.desk) : undefined,
+      escape: ORDER.find((k): k is CaseKind => k === start.escape),
       onLog: (l) => { if (l.entries.length) write(KEY, JSON.stringify({ rules: RUN_RULES_STAMP, savedAt: Date.now(), log: l })) },
       onCut: (run) => toNight(from, run),
       onMoved: (run) => void toIsland(run),
