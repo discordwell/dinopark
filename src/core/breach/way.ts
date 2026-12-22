@@ -78,6 +78,47 @@ export function warmField(level: BreachLevel, goal: Vec2, offWalkCost: number, n
   return left
 }
 
+/** R219: `fieldTo`'s field to a goal nothing will ask for again is let go (invisible: asked again, it is built again, the same). */
+export function dropField(level: BreachLevel, goal: Vec2, offWalkCost: number): void {
+  const key = fieldKey(goal, offWalkCost, [], undefined)
+  fieldMemo.get(level)?.delete(key)
+  fieldWork.get(level)?.delete(key)
+}
+
+/** The middle of the open nav cell nearest `p` within `metres` of it, joined to `like`'s own ground; null when there is none. */
+export function openNear(level: BreachLevel, p: Vec2, metres: number, like: Vec2): Vec2 | null {
+  const nav = levelNav(level)
+  const region = regionOf(nav, like)
+  const k = navIndex(nav, p)
+  if (k < 0 || region < 0) return null
+  if (nav.region[k] === region) return navCentre(nav, k)
+  const near = around(nav, k, Math.ceil(metres / nav.cellSize)).filter((m) => nav.region[m] === region)
+  const d = (m: number): number => distance(navCentre(nav, m), p)
+  const best = near.reduce((a, b) => (a < 0 || d(b) < d(a) ? b : a), -1)
+  return best < 0 || d(best) > metres ? null : navCentre(nav, best)
+}
+
+/** The region `p` stands in, or the nearest open cell's within two when its own is blocked; -1 for none. */
+function regionOf(nav: NavGrid, p: Vec2): number {
+  const k = navIndex(nav, p)
+  if (k < 0) return -1
+  const open = nav.blocked[k] ? nearestOpen(nav, k, p) : k
+  return open < 0 ? -1 : (nav.region[open] as number)
+}
+
+/** The way from `from` down a field to its goal: its points about a nav cell apart, each with the metres walked to it, `most` metres at most. */
+export function wayPoints(level: BreachLevel, field: Float32Array, from: Vec2, most = Infinity): { readonly at: Vec2; readonly metres: number }[] {
+  const out: { at: Vec2; metres: number }[] = []
+  let walked = 0
+  for (const k of wayCells(level, field, from)) {
+    const at = navCellCentre(level, k)
+    walked += out.length === 0 ? 0 : distance(out[out.length - 1]!.at, at)
+    if (walked > most) break
+    out.push({ at, metres: walked })
+  }
+  return out
+}
+
 /** A field in the making: its nav cells weighed up to `next`, then settled from the goal outward. */
 interface FieldWork {
   readonly nav: NavGrid

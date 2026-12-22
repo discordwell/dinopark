@@ -210,6 +210,9 @@ went back to a save N times" (`cardView.ts`) and the fates of the living are del
 10. **Stations.** Lit, and nothing attacks inside. A rack shows its rounds through the glass and
     gives once; what the rifle cannot hold is spent (R121). An armoury gives the heavy gun and a
     shell a visit.
+    **The map's night (`&way=map`), 2026-12-22, the coordinating session's R219 to R221, reversible:** rules 8 and 11 are
+    `BIG_ONE_NIGHT`'s there: it is about from the first minute, answers every sensor, crosses the way between them, and after
+    the last hunts the walk to the town's gate ([`round-10/big-one.md`](round-10/big-one.md)).
 11. **The siren.** The last socket sounds it. The big one goes to the shelter's door, and the
     two sleeping packs nearest your way home wake beside it (section 9 item 15). Take the lit way or the dark. At the door:
     shoot, shell, wait in the dark for it to wander, or run and lose a man.

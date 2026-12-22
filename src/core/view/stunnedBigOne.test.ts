@@ -53,6 +53,18 @@ describe('the big one risen from its stun', () => {
     expect(drawn(resting)?.clip).toBe('idle')
   })
 
+  // R220 (2026-12-22): called by a horn it walked up unseen, and stood searching unseen, until it charged: the view drew it
+  // going home, resting and charging, and not coming; and only an actor's feet were heard.
+  it('is drawn coming to a horn and searching there, and its feet are heard as it comes', () => {
+    const at = { x: act.breach.player.at.x + 30, z: act.breach.player.at.z }
+    const coming = away(false, at)
+    const called = (more: object, tick = coming.breach.tick as number): BreachAct => ({ ...coming, breach: { ...coming.breach, tick: tick as never, headline: { ...coming.breach.headline, phase: 'called', goal: { x: at.x - 60, z: at.z }, ...more } } })
+    expect(drawn(called({}))?.clip).toBe('walk')
+    expect(drawn(called({ until: (coming.breach.tick + 600) as never }))?.clip).toBe('idle')
+    const feet = Array.from({ length: 30 }, (_, i) => breachView(called({}, (coming.breach.tick as number) + i), []).moments ?? []).flat()
+    expect(feet.some((m) => m.key.startsWith('step:headline') && m.cue.sound === 'animal.step')).toBe(true)
+  })
+
   // Round nineteen (lane/core's 21:37Z: the island's Bramble, a moss triceratops leader out of pen 4, was drawn as the
   // night's velociraptor headline): the headline state is the big one, drawn in the big one's body.
   it('is drawn in the big one\'s own body when the headline is another animal', () => {

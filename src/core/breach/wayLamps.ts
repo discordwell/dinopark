@@ -13,6 +13,8 @@ import type { ParkState } from '../../contract/park.ts'
 import { FAR_LIGHTS, WALK_LAMP } from '../data/look.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { doorRelaysOf } from './power.ts'
+import { hidesAName } from './ringSight.ts'
+import { beforeTheGatesName } from './wayBodies.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { lampSpot, pavedLayout } from '../view/dressing.ts'
@@ -100,6 +102,30 @@ export function burningAt(level: BreachLevel, relaysOn: readonly boolean[], at: 
   if (level.way?.lamps?.includes(cell) === true) return true
   if (level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(cell))) return true
   return level.stations.some((s) => s.cell === cell && !s.dark && (s.poweredBy === undefined || relaysOn[s.poweredBy] === true))
+}
+
+/**
+ * R208, WORDS_CLEAR: whether the walk lamp of `cell` stands at `at` on this night: under the map's night none whose post is before
+ * the town gate's name, or hides a place's, but one the cut leaves burning all night. The view draws those that do.
+ */
+export const lampStands = (level: BreachLevel, cell: SiteCell, at: Vec2): boolean =>
+  level.way === undefined || (level.way.lamps ?? []).includes(cell) || !(beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at))
+
+const standingLamps = new WeakMap<BreachLevel, ReturnType<typeof walkAndLamps>>()
+
+/**
+ * R220: whether `at` stands in the light the picture shows, within `metres` of a lamp that burns. `burningAt` and today's `lit`
+ * count the whole 24 m cell such a lamp stands in, or ever could: a player crouched on black grass was "in the light".
+ */
+export function inLampLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], at: Vec2, metres: number): boolean {
+  let all = standingLamps.get(level)
+  if (all === undefined) {
+    const every = walkAndLamps(level, park)
+    standingLamps.set(level, (all = { ...every, lamps: every.lamps.filter((l) => lampStands(level, l.cell, l.at)) }))
+  }
+  const near = (l: Vec2): boolean => exact.hypot2(l.x - at.x, l.z - at.z) <= metres
+  if (all.stationLamps.some(near)) return true
+  return all.lamps.some((l) => near(l.at) && (level.way?.lamps?.includes(l.cell) === true || level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(l.cell))))
 }
 
 /** The walk points (in site metres) that see no burning lamp in what the view draws (`on` lamps at `at`): the check over parks. */
