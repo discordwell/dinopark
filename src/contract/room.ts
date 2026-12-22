@@ -191,7 +191,13 @@ export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
   readonly move?: RoomMove
   /** You stand on the ladder with the lid a hand's width up, looking out. */
-  readonly peek?: { readonly zone: number; readonly hatch: number; readonly since: Tick }
+  readonly peek?: {
+    readonly zone: number
+    readonly hatch: number
+    readonly since: Tick
+    /** C was held as you came up and has not been let go: only a fresh press of it takes you down again. */
+    readonly low?: true
+  }
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** The times you have come up out of a hatch. Absent: never. */

@@ -861,7 +861,8 @@ function prowlsOf(b: BreachState): Pick<FirstPersonView, 'prowls'> {
 
 /** R232: the feet of the pairs that walk, look for you or run at you, farther off than a raptor's own (PROWL_LOOK), and those asleep breathing. */
 function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
-  if (b.prowl === undefined) return []
+  // From a keepers' room the feet over it are heard through its roof (animal.overhead, src/game/sound/below.ts), and nothing else of them.
+  if (b.prowl === undefined || b.player.underground !== null) return []
   const out: OpeningMoment[] = []
   const minds = new Map(b.prowl.map((m) => [m.pack, m]))
   const S = PROWLERS.stepsHeardMetres

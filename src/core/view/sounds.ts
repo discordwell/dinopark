@@ -388,7 +388,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
     case 'prowl':
-      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
+      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * (hearing?.machine === undefined ? 1 : PROWL_VOICES.throughEarth))]
     case 'footstep':
       return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
