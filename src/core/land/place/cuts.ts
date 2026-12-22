@@ -263,8 +263,11 @@ function waysOutOf(site: Site, tiles: Tiles, cuts: Cuts, p: SitePen): void {
   const inward = scale(p.gate.out, -1)
   const id = `pen:${p.id}`
   const mine = [...p.level, ...(p.hatch === null ? [] : [p.hatch.gate.at])]
-  if (outOfCutsBut(cuts, p, add(p.gate.at, scale(p.gate.out, 2.5))) > 1 && mine.every((q) => distance(q, p.gate.at) > 13)) {
-    cuts.ramps.push({ id: `${id}:gate`, pit: id, head: point(p.gate.at, 0), foot: point(add(p.gate.at, scale(inward, -y / LAND.ramp.slope)), y), half: LAND.ramp.half })
+  if (outOfCutsBut(cuts, p, add(p.gate.at, scale(p.gate.out, 2.5))) > 1) for (const { slope, half } of LAND.ramp.gate) {
+    const foot = add(p.gate.at, scale(inward, -y / slope))
+    if (mine.some((q) => fromSegment([p.gate.at.x, p.gate.at.z], [foot.x, foot.z], q) < half + LAND.ramp.clear)) continue
+    cuts.ramps.push({ id: `${id}:gate`, pit: id, head: point(p.gate.at, 0), foot: point(foot, y), half })
+    break
   }
   if (p.whole) return
   const spots: { at: Vec2; inward: Vec2; score: number }[] = []

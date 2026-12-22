@@ -17,8 +17,8 @@ export const LAND = {
   lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
   /** The ways up out of a yard: half their width and how long, the first that fits. */
   flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] } },
-  /** The earth behind a pen's big gate goes down at `slope`, `half` to each side; where a wall has fallen in, at `fallen`. */
-  ramp: { slope: 0.27, half: 2.8, fallen: 0.5 },
+  /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */
+  ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], clear: 2.4, fallen: 0.5 },
   /** Half the width of each way, metres; `gap`: a track's way out through a bank. */
   half: { walk: 2.6, drive: 2.3, track: 1.3, gap: 1.1 },
   /** The river: half its bed, and how deep the bed lies. */
