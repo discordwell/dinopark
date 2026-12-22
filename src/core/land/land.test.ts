@@ -151,7 +151,8 @@ it('a pen’s big gate opens on earth that goes down into it, and on nothing els
 it('a long keepers’ road has things in it to get behind', () => {
   for (const { act } of nights) for (const w of act.level.land!.ways.filter((x) => x.id.startsWith('road:') && x.half > 2)) {
     const metres = w.at.reduce((s, q, i) => s + (i === 0 ? 0 : distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
-    if (metres > 24) expect(act.level.land!.stands.filter((x) => x.id.includes(`:${w.id}:`)).length, w.id).toBeGreaterThan(metres / 15)
+    // Its two ends stay open.
+    if (metres > 24) expect(act.level.land!.stands.filter((x) => x.id.includes(`:${w.id}:`)).length, w.id).toBeGreaterThan((metres - 12) / 15)
   }
 })
 it('ground the houses take is left level and empty', () => {
