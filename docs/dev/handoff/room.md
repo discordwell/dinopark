@@ -35,17 +35,16 @@ Three things that are not obvious:
 
 ## For whoever merges
 
-- **home/room-art** edits `roomView.ts`, `standins.ts` and the room's sounds for `&room=1`. Here: a tunnel may turn once
-  (`RoomHatch.bend`; use `tunnelLegs(h)`, never `mouth` to `at`), so it needs a corner piece where the stand-in has `corner`; a pen has a
-  `bed` with a heat lamp (stand-in `bed`); the mast has a dark variant and carries the siren; the keeper's gate and its fence must be seen
-  through. The all-clear sends `leverHold` with its share and `leverThrown`, as the prototype's lever does, beside its own siren
-  (`clearSiren`, `clearFalls`, `allClear`). Its room events are wired to the voices sound sixteen made, in `sounds.ts`' marked block.
+- **home/room-art** is merged in here (its head of 2026-12-22 10:00Z), as it had merged an earlier head of this branch: the hatch, the
+  tunnels with their corner, the shaft, the room and its furniture, the machine and their sounds are its, in every zone, by
+  the pieces named in `roomPieces.ts` (`ART`). What it goes on to change there merges as any file does. A pen's bed with its
+  heat lamp (`ART.bed`) is the one plain piece left. A tunnel may turn once (`RoomHatch.bend`): use `tunnelLegs(h)`, never `mouth` to `at`.
 - **home/prowl** edits `step.ts` too. A pen's animals are stepped before anything it adds (`keptStep`, `stepKept`) and are never sent,
   called or given a round of its own: ask `holderOf` or `keptPenOf`. Its sight by the eyes should hold for `pennedSight` and
   `largeMinds` as well.
 - **home/world-\*** build on `&room=1` and its three pens. The chosen world asks `level.rooms` for the zones instead of `level.room`; what
   it puts by a keeper's gate, a hatch or a bed must leave them clear (`gateAndHatch` keeps 2 m of whatever has a body before it).
-- This branch has home/big-one merged into it, for its errands go from job to job.
+- home/big-one is merged in here too, for its errands go from job to job.
 
 ## What is not done
 
