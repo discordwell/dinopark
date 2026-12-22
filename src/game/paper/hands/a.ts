@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../../contract/park.ts'
 import { FB_SPECIES } from '../../../core/data/frontBack.ts'
 import { SPECIES } from '../../../core/data/species.ts'
 import { FONT } from '../fonts/faces.ts'
-import { around, boxesOf, grown, placeWords, roomsIn, type Ground, type Wish } from '../labels.ts'
+import { around, boxesOf, grown, overlap, placeWords, roomsIn, type Ground, type Wish } from '../labels.ts'
 import type { Box, PaperHand, PrintedThing, PrintedWord, SheetContext } from '../sheet.ts'
 import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './a/ink.ts'
 import { drawGround, WAY } from './a/ground.ts'
@@ -119,9 +119,14 @@ export const handA: PaperHand = {
           // The apron lies flat under everything; the guard post stands before the control room's door, never behind the dome.
           y: p.kind === 'airfield' ? y - 40 : p.kind === 'guardPost' ? y + 12 : y,
           draw: () => {
-            if (p.kind === 'townGate') return stand(c, { asset: 'gate.containment', turn: 180, pitch: 35, clip: 'closed' }, [x, y], 40)
+            if (p.kind === 'townGate') return stand(c, { asset: 'gate.containment', turn: 180, pitch: 35, clip: 'closed' }, [x, y], 31)
             if (p.kind === 'guardPost') return stand(c, { asset: 'station.checkpoint', turn: 0, pitch: 35 }, [x + 1.5, y + 3], 15)
-            return airfield(c, [x, y])
+            // The whole apron, moved toward the shelter until it stands clear of every pen's fence.
+            const { front } = p
+            let [ax, ay] = [x, y]
+            const cells = paper.pens.flatMap((q) => q.cells.map((v) => cellBox(c, v)))
+            for (let i = 0; i < 12 && cells.some((q) => overlap(q, { x: ax - APRON, y: ay - APRON, w: 2 * APRON, h: 2 * APRON }) > 0); i++) [ax, ay] = [ax - front.x * 1.5, ay - front.z * 1.5]
+            return airfield(c, [ax, ay])
           },
         }
       }),
@@ -142,8 +147,8 @@ export const handA: PaperHand = {
       ...things.map((t) => ({ box: t.box, cost: Infinity })),
       ...words.map((w) => ({ box: grown(w.box, 1), cost: Infinity })),
       ...paper.pens.flatMap((p) => p.cells.map((q) => ({ box: cellBox(c, q), cost: Infinity }))),
-      ...paper.paths.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.path / 2), cost: 0.05 })),
-      ...paper.lanes.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2), cost: 0.03 })),
+      ...paper.paths.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.path / 2), cost: 0.11 })),
+      ...paper.lanes.map((r) => ({ box: grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2), cost: 0.05 })),
       ...paper.rock.map((q) => ({ box: cellBox(c, q), cost: 0.02 })),
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
@@ -195,10 +200,13 @@ function penGround(c: SheetContext, p: PaperPen): void {
   c.ctx.fill()
 }
 
+/** Half the apron's width. */
+const APRON = 13.6
+
 /** The apron where the park's helicopters stand. */
 function airfield(c: SheetContext, [x, y]: Point): Box {
   const { ctx } = c
-  const r = 14.5
+  const r = APRON - 1.4
   ctx.beginPath()
   ctx.ellipse(x, y, r + 1.4, r + 1.4, 0, 0, Math.PI * 2)
   ctx.fillStyle = INK.navy
@@ -212,7 +220,7 @@ function airfield(c: SheetContext, [x, y]: Point): Box {
   ctx.beginPath()
   ctx.ellipse(x, y, r - 2.4, r - 2.4, 0, 0, Math.PI * 2)
   ctx.stroke()
-  const flying = stand(c, { asset: 'vehicle.helicopter', turn: 70, pitch: 30 }, [x, y - 1], 27, { middle: true, line: 0.9 })
+  const flying = stand(c, { asset: 'vehicle.helicopter', turn: 70, pitch: 30 }, [x, y - 1], 25, { middle: true, line: 0.9 })
   return boxesOf([{ x: x - r - 1.4, y: y - r - 1.4, w: 2 * r + 2.8, h: 2 * r + 2.8 }, flying])
 }
 

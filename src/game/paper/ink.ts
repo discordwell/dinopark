@@ -11,7 +11,8 @@ import { FONT } from './fonts/faces.ts'
 import { grown, placeWords, type Ground, type Wish } from './labels.ts'
 import { scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
 
-const BLUE = '#1c3fc4'
+/** Ballpoint: bright, for it lies over greens and sands and is multiplied into them. */
+const BLUE = '#2456ff'
 /** The hand he writes in. */
 const WRITING = '"Dinopark Pen"'
 export const PEN_FACES: readonly Face[] = [{ family: 'Dinopark Pen', url: FONT.url('Kalam-Bold') }]
@@ -25,9 +26,9 @@ export const INKED = {
   /** Seconds a ring or a cross takes to draw (PENCIL.drawSeconds). */
   drawSeconds: 0.55,
   /** The least the guess's circle is drawn, sheet units to its edge, so a sure mark is still found at arm's length. */
-  leastGuess: 9,
+  leastGuess: 11,
   /** How deep the facing's band lies outside the circle. */
-  band: 17,
+  band: 19,
 } as const
 
 /** A ring's reach where the rules give none, cells. */
@@ -82,8 +83,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
       pen(ctx, [...ring, ring[0]!, ring[1]!], 2.1, share)
       pen(ctx, [...ring, ring[0]!].map(([px, py], k): Point => [px + Math.sin(k * 2.1) * 1.6, py + Math.cos(k * 1.7) * 1.6]), 1.3, share)
     } else {
-      pen(ctx, loops(x, y, reach(r), 2.15, 11 + i * 7), 1.9, share)
-      if (share === 1) pen(ctx, loops(x, y, reach(r) * 1.02, 0.7, 40 + i * 5), 1.2)
+      pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share)
     }
     if (r.crossed) {
       const c = drawn(r.since)
@@ -179,9 +179,9 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.beginPath()
   ctx.arc(0, 0, r, 0, Math.PI * 2)
   ctx.clip()
-  ctx.fillStyle = 'rgba(58,104,240,.17)'
+  ctx.fillStyle = 'rgba(70,120,255,.24)'
   ctx.fillRect(-r, -r, 2 * r, 2 * r)
-  ctx.strokeStyle = 'rgba(28,63,196,.5)'
+  ctx.strokeStyle = 'rgba(36,86,255,.62)'
   ctx.lineWidth = 0.9
   ctx.beginPath()
   const gap = Math.max(3.4, r / 9)
@@ -199,7 +199,7 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.arc(0, 0, near, from, wide)
   ctx.arc(0, 0, far, wide, from, true)
   ctx.closePath()
-  ctx.fillStyle = 'rgba(28,63,196,.62)'
+  ctx.fillStyle = 'rgba(36,86,255,.78)'
   ctx.fill()
   pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), [Math.cos(from) * near, Math.sin(from) * near]], 1.5)
 }
