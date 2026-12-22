@@ -36,6 +36,9 @@ await page.goto(`http://127.0.0.1:${address.port}/tools/paper/sheet.html`)
 await page.waitForFunction(() => window.__paper !== undefined)
 const shapes = await page.evaluate(() => window.__paperShape!)
 
+/** Sheet units by which another thing must be nearer to a name before a reader could take the name for its own: under 2 pixels at arm's length. */
+const CLOSER = 2
+
 function faults(paper: ParkPaper, printed: Printed, shape: SheetShape): string[] {
   const out: string[] = []
   const at = onSheet(shape, paper.site)
@@ -64,7 +67,7 @@ function faults(paper: ParkPaper, printed: Printed, shape: SheetShape): string[]
       out.push(`no name or no picture for ${key}`)
       continue
     }
-    const nearer = things.filter((t) => named.includes(t.key) && t.key !== key && gap(w.box, t.box) + 0.5 < gap(w.box, own.box))
+    const nearer = things.filter((t) => named.includes(t.key) && t.key !== key && gap(w.box, t.box) + CLOSER < gap(w.box, own.box))
     if (nearer.length > 0) out.push(`"${w.text}" of ${key} is nearer to ${nearer.map((t) => t.key).join(', ')}`)
   }
   return out

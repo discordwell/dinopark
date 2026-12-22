@@ -10,7 +10,7 @@ import type { SpeciesId } from '../../../contract/park.ts'
 import { FB_SPECIES } from '../../../core/data/frontBack.ts'
 import { SPECIES } from '../../../core/data/species.ts'
 import { FONT } from '../fonts/faces.ts'
-import { around, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from '../labels.ts'
+import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from '../labels.ts'
 import type { Box, PaperHand, PrintedThing, PrintedWord, SheetContext } from '../sheet.ts'
 import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './a/ink.ts'
 import { drawGround, WAY } from './a/ground.ts'
@@ -161,12 +161,24 @@ export const handA: PaperHand = {
       const [w, h] = [m.w + 2 * pad, m.h + 2 * pad]
       const own = boxes.get(of)!
       const others = [...boxes].filter(([key]) => key !== of).map(([, box]) => box)
-      return { id, w, h, spots: plainly(around(own, w, h, 1.4, { rings: 7, step: 2.4, order: plate ? 'above' : id === 'guardPost' ? 'right' : 'below' }), w, h, own, others) }
+      return { id, w, h, spots: plainly(around(own, w, h, 1.4, { rings: plate ? 14 : 8, step: 2.4, order: plate ? 'above' : id === 'guardPost' ? 'right' : 'below' }), w, h, own, others) }
     })
     const field = grown(SHAPE_A.map, -3)
     const placed = placeWords(wishes, ground, field)
     for (const n of names) {
       const where = placed.get(n.id)!.box
+      const own = boxes.get(n.of)!
+      if (between(where, own) > 9) {
+        // Moved off by a crowd: a line ties it to its thing.
+        const near = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
+        const [ox, oy] = [own.x + own.w / 2, own.y + own.h / 2]
+        ctx.beginPath()
+        ctx.moveTo(near(ox, where.x, where.x + where.w), near(oy, where.y, where.y + where.h))
+        ctx.lineTo(near(where.x + where.w / 2, own.x + 2, own.x + own.w - 2), near(where.y + where.h / 2, own.y + 2, own.y + own.h - 2))
+        ctx.strokeStyle = INK.navy
+        ctx.lineWidth = 1.2
+        ctx.stroke()
+      }
       if (n.plate) {
         ctx.beginPath()
         ctx.roundRect(where.x, where.y, where.w, where.h, 2.6)

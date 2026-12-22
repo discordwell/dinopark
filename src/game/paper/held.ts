@@ -251,6 +251,15 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     keep()
   }
   const away = (): void => void (pressed = false)
+  // For the look tools (tools/paper/inhand.ts): the sheet brought to the face at once with the eyes on a site cell, or let
+  // down (null); play never calls it.
+  ;(window as unknown as { __paperLook?: unknown }).__paperLook = (cell: { x: number; y: number; lean?: number } | null): void => {
+    step = lean = cell === null ? 0 : (cell.lean ?? 1)
+    if (cell === null) return
+    Object.assign(eyes, { x: shape.map.x + (cell.x * shape.map.w) / 30, y: shape.map.y + (cell.y * shape.map.h) / 20 })
+    keep()
+    Object.assign(at, eyes)
+  }
   window.addEventListener('wheel', onWheel, { passive: false, capture: true })
   window.addEventListener('mousedown', onDown, true)
   window.addEventListener('mouseup', onUp, true)
