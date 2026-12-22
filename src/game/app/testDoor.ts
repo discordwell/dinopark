@@ -19,6 +19,8 @@
  *   ...&way=map&room=1        prototype 1 (lane/room, 2026-12-20; R188 (2), docs/design/09 section 14 step 7): one zone's
  *                             room behind the map's night, its ring the night's one objective; BreachLevel.room; without
  *                             &way=map it does nothing
+ *   ...&way=map&paper=2       the printed map (home/paper-map, 2026-12-22; docs/design/round-12/paper-map.md) in the hands in
+ *                             place of today's; &paper=2a and &paper=2b hold the two sheets that were drawn, 2 the chosen one
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -42,6 +44,8 @@ import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withRoom } from '../../core/breach/room.ts'
+import { withPaper } from '../../core/paper/survey.ts'
+import type { PaperHandId } from '../../contract/paper.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -93,6 +97,9 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
  */
 const tell = (line: string): void => console.info(line)
 
+/** Which printed map each value of `&paper=` holds: 2 is the one chosen (docs/design/round-12/paper-map.md). */
+const PAPERS: Readonly<Record<string, PaperHandId | undefined>> = { '2': 'a', '2a': 'a', '2b': 'b' }
+
 const DOOR_FORMS = ['1', 'door', 'key'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
 
@@ -114,12 +121,15 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
   // lane/room, 2026-12-20 (R188 (2)): prototype 1's room, laid on the map's night only, never on the plain address.
   const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' ? withRoom(act) : act)
-  const fought = (act: BreachAct): BreachAct => roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined))
+  // home/paper-map, 2026-12-22 (R240): the printed map, laid last on the map's night only, from the builder's park where there is one.
+  const paper = PAPERS[params.get('paper') ?? '']
+  const fought = (act: BreachAct, built?: FbPark): BreachAct =>
+    withPaper(roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined)), paper, built)
   const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    return fought(door ? atTheDoor(act) : act)
+    return fought(door ? atTheDoor(act) : act, park)
   }
 
   let night: BreachAct | undefined

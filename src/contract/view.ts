@@ -17,6 +17,7 @@ import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
 import type { DayReport } from './operations.ts'
+import type { ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
@@ -646,6 +647,8 @@ export interface SceneryView {
    * the map's night, so no banner or bunting stands before them.
    */
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
+  /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
+  readonly paper?: ParkPaper
 }
 
 // ---------------------------------------------------------------- the builder
