@@ -26,7 +26,7 @@ import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
-import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
+import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
@@ -1907,7 +1907,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b))
-  lamps.push(...roomLamps(level, b))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
   const falls = fallsOf(b)
@@ -1941,7 +1940,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const hurt = hurtOf(b)
   return {
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
+    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)), ...ladderEye(level, b, { at: eye, yaw: b.player.yaw, pitch: b.player.pitch }) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,

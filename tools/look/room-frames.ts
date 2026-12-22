@@ -53,7 +53,7 @@ function stood(hatch: number, s: Stand): BreachAct {
   const at = along(h.at, h.facing, 1.2)
   let put = false
   const actors = !s.watch ? b.actors : b.actors.map((a) => (put || a.kind !== 'velociraptor' ? a : ((put = true), { ...a, mode: 'rest' as const, at })))
-  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, room: r, map: b.map && { ...b.map, raisedSeconds: 0 } } }
+  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, room: r, map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
 }
 
 const shots: [string, BreachAct][] = []
@@ -108,7 +108,9 @@ if (args.includes('--states')) {
 } else {
   const out = flag('--out') ?? join(root, '.audit', 'room-frames')
   await mkdir(out, { recursive: true })
-  const swap = Object.fromEntries((flag('--art') ?? '').split(',').filter(Boolean).map((p) => p.split('=') as [string, string]))
+  // `--art mine`: the builder's own set in the places of the design model's.
+  const pairs = flag('--art') === 'mine' ? ['hatch', 'tunnel', 'lamp', 'shaft', 'clear'].map((p) => `zone.${p}=keeper.${p}`).join(',') : (flag('--art') ?? '')
+  const swap = Object.fromEntries(pairs.split(',').filter(Boolean).map((p) => p.split('=') as [string, string]))
   const [width, height] = (flag('--size') ?? '1280x800').split('x').map(Number) as [number, number]
   await driveBuild(3600, async (page, url) => {
     await write()

@@ -275,6 +275,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // R95(c): the next stop of the man's route leads with a larger mark (lead.ts).
   const lead = createLead(scenery.plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
 
+  /** What moves on the ground, hidden while the eye is under it. */
+  const overhead = new Set<T.Object3D>()
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let hurtSince: number | null = null
@@ -328,8 +330,16 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       held.sync(drawing(arming(inEye, frameSeconds), frameSeconds).map((e) => eased(e, frameSeconds)))
 
       const far = DRAW_METRES[view.lighting]
-      for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far
+      // Branch home/room-art: under the ground nothing on it is drawn, until the eye is up the ladder under a lid.
+      const buried = view.room?.below === true && camera.position.y < 0
+      for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > UNDER_METRES)
       if (night) hideFarMoving(movingGroup, camera.position)
+      for (const object of overhead) object.visible = true
+      overhead.clear()
+      if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > UNDER_METRES && !object.name.endsWith('.hatch')) {
+        object.visible = false
+        overhead.add(object)
+      }
 
       // A hand-lamp behind shutters is only a mark (R88).
       const lamps = view.lamps.filter((l) => !l.key.startsWith('handlamp:'))
@@ -337,8 +347,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         // R102: the opening's room and tunnel keep their paper print.
         night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
-          // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
-          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true,
+          interior: view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel',
+          // Branch home/room-art: the keepers' tunnels and rooms are drawn in the night's inks under their own lamps.
+          below: view.room?.below === true,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities),
         })
@@ -418,6 +429,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     },
   }
 }
+
+/** Branch home/room-art: what stands lower than this is under the ground. */
+const UNDER_METRES = -1
 
 /**
  * Moving things the fog has swallowed are hidden, by how far each still shows at night: a dead lamp
