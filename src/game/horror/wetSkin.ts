@@ -11,7 +11,7 @@ export const hide = 90,
   iris = 93,
   cornea = 94,
   wound = 95,
-  /** The inside of a mouth: lit as a hide is, so a light finds red in it. */
+  /** The inside of a mouth: no sky reaches it, only your own light and a lamp's, and they find red there. */
   gum = 96
 
 /**
@@ -117,11 +117,13 @@ export function wetSkin() {
         vec3 c, glow, bounce;
         vec2 spot;
         float colour, light, torch;
-        wetHide(ink.rgb,tissue==92?.21:1.,n,world,eye,r,texture2D(scales,st*.61).r,c,glow,spot,colour,light,bounce,torch);
+        float grainAt=texture2D(scales,st*.61).r;
+        wetHide(ink.rgb,tissue==92?.21:1.,n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
         if(tissue==91) c*=.44;
         else if(tissue==92) c=ink.rgb*(.27+.3*light+.41*bounce);
         else if(tissue==93 || tissue==94) c=ink.rgb*clamp(.08+torch*1.3+light+length(bounce)*.6,0.,1.);
         else if(tissue==95) c=ink.rgb*(.52+light+.4*bounce);
+        else if(tissue==96) c=ink.rgb*(.15+.62*torch*(.35+.65*clamp(dot(-eye,n),0.,1.))+.8*light+.4*bounce)*(.8+.4*grainAt);
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
       }`,
   })

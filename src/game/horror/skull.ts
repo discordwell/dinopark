@@ -197,7 +197,7 @@ export function jaws(press: Press, bull = false, frill = false) {
       [0.494, -0.099, 0.11, 0.031],
       [0.582, -0.083, 0.064, 0.024],
     ],
-    bull ? seam : (back) => (back <= 1 ? '#3a1715' : back === 2 ? '#6b302a' : '#7d3d33'),
+    bull ? seam : (back) => (back === 0 ? '#2a0f0e' : back === 1 ? '#5a2320' : '#6d2f29'),
   )
   loft(
     j,
@@ -207,7 +207,7 @@ export function jaws(press: Press, bull = false, frill = false) {
       [0.488, -0.113, 0.069, 0.024],
       [0.529, -0.122, 0.01, 0.005],
     ],
-    bull ? '#62292a' : (back) => (back <= 1 ? '#4a1d1b' : '#8a453c'),
+    bull ? '#62292a' : (back) => (back === 0 ? '#38130f' : back === 1 ? '#6e2a25' : '#7a322b'),
   )
   for (const s of [-1, 1]) {
     orbit(m, s, bull)
