@@ -39,7 +39,8 @@ area has none, the stall is shut and empty.
 
 ## 3. Who walks it
 
-The area's own pairs by home/prowl's mind, none added: ROUNDS_HERE. A round laid in the open for what is too big for a door is walked
+The area's own pairs by home/prowl's mind, none added: On seed 2 the landing has eight and a pair asleep, the stables six, the open range six and a pair that
+feeds; a lap takes 61 to 134 seconds.. A round laid in the open for what is too big for a door is walked
 by any pair where nothing larger lives. What is too large for the doors stays out (the big one, the plant-eaters): the heart's
 ground is shut to their walking grid, and they are heard beyond it.
 
@@ -69,7 +70,17 @@ from the corner of its cells, its front at +z):
 3. its **rounds** as stops. The night joins them over the walking net and throws if a pair cannot walk one;
 4. a **stall** and the **mast**, once in a heart; feeds, cartridges, moving things if wanted.
 
-COST_HERE
+Those here are 160 to 195 lines each, plans and nights together. What is general was made once: the skins and props (`src/look/built`),
+the zone, the stall, the beat and the beam, the outlines. So the next heart costs a file of about 180 lines, whatever props it wants
+that are not there yet (a prop is ten to thirty lines in `props.ts` and its solid one line in `houses/props.ts`), and an afternoon of
+walking it. The checks that say it can be walked are there: `hearts.test.ts` (nobody stuck, everything reached, ground only a person
+fits, rounds that can be walked, rounds of the revolver that can be reached), `tools/look/night-places.ts` for its pictures,
+`tools/play/night.ts` for its night and `tools/night-cover.ts` for its cover. Things worth knowing before starting:
+
+- A fit is a radius and a height: a person crouched 1.15 m, a raptor 1.55, a dilophosaurus 2.9. An opening 1.3 m high is yours alone.
+- Cover from a hunter's eye is 1.15 to 1.35 m high. Leave room behind it for 0.7 m of you.
+- Only a slab with `walk` and a stair are floors; the top of a box is not.
+- A room wants something to stand behind just inside its door: a gate's latch is heard 18 m off, and what is in there looks up.
 
 ## 6. What was measured
 
