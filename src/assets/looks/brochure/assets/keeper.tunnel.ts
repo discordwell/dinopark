@@ -8,7 +8,7 @@ export default define('keeper.tunnel', (press, variant) => {
   const pen = Math.floor(variant / 100)
   const m = new Cut(press)
   shell(m, -2, 2)
-  rib(m, -2, 0.2)
+  rib(m, -1.9, 0.2)
   rib(m, 0)
   // The mains: a lagged heating pipe on one side, its bands and clamps, and a cold one under it.
   pipe(m, K.lagging, -2, 2, 2.42, -1.22, 0.17)

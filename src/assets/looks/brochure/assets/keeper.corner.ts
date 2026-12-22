@@ -27,8 +27,8 @@ export default define('keeper.corner', (press, variant) => {
   wall(-PI / 2)
   wall(to === 1 ? 0 : PI)
   // The bays' ribs close it off either way.
-  rib(m, -half + 0.05, 0.16)
-  m.at([0, 0, 0], -PI / 2, () => rib(m, to * (half - 0.05), 0.16))
+  rib(m, -half + 0.08, 0.16)
+  m.at([0, 0, 0], -PI / 2, () => rib(m, to * (half - 0.08), 0.16))
   // Plates over the wet, the way you go worn bright.
   for (const [x, z, w, d] of [[-0.95, 0, 1.2, 1.46], [0, 0, 0.62, 1.46], [0, to * 1.0, 1.46, 1.1]] as const) m.box(K.steel, x, 0.045, z, w, 0.035, d)
   m.box(K.bright, -0.1, 0.066, 0.05 * to, 0.5, 0.006, 0.7)

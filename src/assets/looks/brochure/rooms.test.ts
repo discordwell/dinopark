@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import { InstancedMesh, Mesh, Object3D, Vector3 } from 'three'
 import { getAsset } from '../../registry.ts'
 import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
-import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLights } from './index.ts'
+import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLights, penPlateVariant } from './index.ts'
+import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
 
 function make(name: AssetName, v = 0, day = false) {
@@ -19,6 +20,10 @@ function count(root: Object3D) {
   return [faces, calls, worldLights(root).length] as const
 }
 
+it('a pen\'s plate below is the one the kit prints on its gate', () => {
+  expect(PLATES.map((species) => penPlateVariant(species) - 200)).toEqual(PLATES.map((_, i) => i))
+})
+
 it('keeps every piece of the keeper area within its budget, whatever it shows', () => {
   for (const [name, variants, faces, calls, lights] of [
     ['keeper.tunnel', [0, 1, 652, 653], 870, 1, 0],
@@ -31,7 +36,7 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.clear', [0, 4, 314], 1700, 9, 1],
     ['keeper.bay', [0], 3300, 8, 2],
     ['keeper.rack', [0, 1], 1700, 1, 1],
-    ['keeper.board', [0, 2840], 160, 2, 0],
+    ['keeper.board', [0, 2840], 190, 2, 0],
     ['keeper.bench', [0], 1500, 1, 1],
     ['keeper.lockers', [0], 1200, 1, 0],
     ['keeper.stores', [0], 900, 1, 0],

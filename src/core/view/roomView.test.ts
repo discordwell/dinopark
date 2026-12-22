@@ -15,8 +15,7 @@ import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
 import { distance } from '../geom/vec2.ts'
 import { tunnelLegs } from '../breach/roomPlace.ts'
-import { ART, PLATES } from './roomPieces.ts'
-import { penPlateVariant } from '../../assets/looks/brochure/wildlife.ts'
+import { ART } from './roomPieces.ts'
 import { fromCheckpoint, hold, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -34,10 +33,6 @@ const pieces = (keys: readonly { readonly asset: string; readonly key: string }[
 const placed = (p: Played, at: { x: number; z: number }, below: boolean): Played => ({
   ...p,
   act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...p.act.breach.player, at, inside: null, underground: below ? room.hatches[out]!.pen : null } } },
-})
-
-it('a pen\'s plate is the one the kit prints on its gate', () => {
-  expect(PLATES.map((s, i) => penPlateVariant(s) - 200 === i)).toEqual(PLATES.map(() => true))
 })
 
 describe('the room in the frame', () => {
@@ -78,7 +73,7 @@ describe('the room in the frame', () => {
     expect(scenery.filter((e) => e.asset === 'gate.pen' && room.hatches.some((h) => e.key === `pen:${h.pen}:gate`)).map((e) => e.clip)).toEqual(['closed', 'closed', 'closed'])
   })
 
-  it('above ground the hatches and keeper\'s gates stand in the frame, the out pen\'s bent; below, the eye on the tunnel\'s floor, no rain, each hatch\'s window', () => {
+  it('above ground the hatches and keeper\'s gates stand in the frame, the out pen\'s bent; below, the eye on the tunnel\'s floor, no rain, each hatch\'s pane', () => {
     const above = breachView(roomed.act, [])
     expect(above.room?.below).toBe(false)
     expect(above.rain).toBe(true)
@@ -89,7 +84,7 @@ describe('the room in the frame', () => {
     expect(below.room?.below).toBe(true)
     expect(below.camera.at.y).toBeCloseTo(PLAYER.eyeHeight - ROOM.floorDepthMetres, 6)
     expect(below.rain).toBe(false)
-    // The windows show grass and rain with nothing at them, and the animal that stands there when one does (09 rule 7).
+    // The panes show grass and rain with nothing at them, and the animal that stands there when one does (09 rule 7).
     expect(below.entities.filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual([1, 1, 1])
     const raptor = roomed.act.breach.actors.find((a) => a.kind === 'velociraptor')!
     const watch = { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'rest' as const, at: room.hatches[out]!.at } : a)) } }
@@ -121,7 +116,7 @@ describe('the room in the frame', () => {
     expect(breachView(p.act, []).entities.find((e) => e.asset === ART.clear)?.clip).toBe('dead')
   })
 
-  it('from below, E takes the eye up the ladder to the lid\'s window, and walking off takes it down again', () => {
+  it('from below, E takes the eye up the ladder to the lid\'s pane, and walking off takes it down again', () => {
     const h = room.hatches[out]!
     const foot = placed(roomed, h.at, true)
     const eyeOf = (p: Played) => breachView(p.act, []).camera
