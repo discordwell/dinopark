@@ -250,6 +250,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const noPrint = { fit: (): void => {}, render: (): void => {} }
   stage.setPrint(roomPrint)
   host.overlay.style.visibility = 'hidden'
+  // Drawn at once: the page is never seen between two pictures.
+  roomPrint.render()
   sound.play('park.siren', 0.8)
   sound.play('chair.roll', 1, 0.7)
   const onResize = (): void => { if (beat !== 'back') fit() }
@@ -351,6 +353,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       turn = createTurn(holder, after, root)
       backwards = true
       stage.setPrint(roomPrint)
+      roomPrint.render()
       sound.play('chair.roll', 1, 0.55)
     },
     hooks,
@@ -363,6 +366,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       window.removeEventListener('resize', onResize)
       turn?.dispose()
       stage.setPrint(null)
+      // The host draws when the graphics card is free: its own picture is put back now, not the room's last for a frame more.
+      stage.render()
       host.overlay.style.visibility = ''
       sound.dispose()
       holder.remove()

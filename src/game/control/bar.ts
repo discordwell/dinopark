@@ -96,7 +96,10 @@ export function portrait(figures: Figures, name: FigureName, pose: string, tint:
 /** Faces the screen's right, a little toward the eye. */
 const SIDE = { x: 1, y: -1 }
 
-const money = (m: number): string => (m < 0.005 ? '$0' : `-$${m.toFixed(1)}M`)
+const money = (m: number): string => {
+  if (m < 0.005) return '$0'
+  return m < 0.995 ? '-$' + Math.round(m * 100) * 10 + 'K' : '-$' + m.toFixed(1) + 'M'
+}
 
 export interface Bar {
   readonly root: HTMLElement
@@ -120,7 +123,7 @@ export function createBar(e: Escape, figures: Figures): Bar {
     const card = make('ctl-card')
     const name: FigureName = u.kind === 'team' ? 'truck' : u.kind
     const words = make('', `<b>${CREW_WORD[u.kind]}</b><i></i>`)
-    card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 74 : 72, SIDE), words)
+    card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 100 : 72, SIDE), words)
     card.dataset.unit = String(u.id)
     bar.append(card)
     return card

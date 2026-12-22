@@ -334,7 +334,8 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     watched += own
     const t = options.watch ? (watched / FB_VIEW.daySeconds) % 1 : flow.beat.kind === 'day' ? flow.beat.t : flow.beat.kind === 'closing' ? 1 : 0
     const guests = options.watch || flow.beat.kind === 'day' || flow.beat.kind === 'closing' ? fbGuests(park, t * FB_VIEW.daySeconds) : []
-    const phase: FbPhase = options.watch ? { kind: 'day', t } : phaseOf(flow.beat)
+    // Under the control screen the builder stays where the player left it: that is the picture the chair turns back to.
+    const phase: FbPhase = options.watch || (desk?.hushes && flow.beat.kind === 'day') ? { kind: 'day', t } : phaseOf(flow.beat)
     screen.draw({ park, frame, phase, inspecting, guests, held: building ? held : null, turn, naming: inspecting === null ? null : naming, morning: flow.steps.at(-1)?.kind === 'night' }, own)
     if (!desk?.hushes) sound?.frame({ flow, held: building ? held : null, turn, hover, ok: lastHand.ok, inspecting, line: frame.line, screenAt: screen.screenAt, lost: screen.lostOpen() })
     if (gpuBehind()) return
