@@ -111,7 +111,10 @@ there, having waited twice as long, and leaves last and poorest.
 A crash was found by these runs and mended: a pen shut off from the paths by another pen and a ridge let its animal out where
 nobody could come to it, and the page stopped (seed 109). Such a pen is not opened now.
 
-FRAMECOST
+**A frame** (`node tools/play/runningShots.ts <dir> 7 follower --cost`, on a rented server with no graphics card and other jobs
+on it): the page's own work is 10 to 22 ms with 6 to 264 parties inside. Drawn in software at 1280 by 800 a frame took 184 to
+1,337 ms, and mostly 40 to 200 ms more with an animal's card open, whose window draws the zoo a second time. What that is on
+a graphics card nobody has looked at.
 
 ## 5. Played by hand
 
@@ -158,6 +161,6 @@ What playing changed, beside small things on the panels:
 - It was played in step mode only. Whether a person keeps up with an escape in real time is not known.
 - Frames a second on a graphics card were not measured: the rented machines have none.
 - That waiting for a hunter beats chasing it is still not shown (`control-screen.md`); these rules were taken as they are.
-- The film crew is not seen at the platform; its month shows as an empty rail and the line on the card.
+- The film crew's three people were not looked at on the screen after they were put in.
 - The night, the morning after it and the island behind `?day=run` were not touched and not played here.
 - The offers' and the goodbye's numbers are guesses, seen by scripts and one player.
