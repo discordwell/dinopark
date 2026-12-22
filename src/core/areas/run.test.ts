@@ -165,21 +165,15 @@ describe('a small escape on the island', () => {
     expect(isleRuns(r)).toBe(true)
   })
 
-  it('comes only from a pen whose gate leads to somebody on the ground it is played on, the heart\'s own houses in it', () => {
-    // A hatchery's three houses can shut a pen off that open ground would not: every place a hunter's pen fits, one after another.
-    const r = landed()
-    rich(r)
-    does(r, { do: 'buy', area: 'hatchery' })
-    const base = { ...r.isle, areas: r.isle.areas.filter((a) => a.id === 'hatchery').map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) }
-    let played = 0
-    for (let corner = 0; corner < 600; corner += 7) for (const turn of ['north', 'east', 'south', 'west'] as const) {
-      const t = tryAct({ ...base, cashM: 900 }, { do: 'site', area: 'hatchery', action: { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' } })
-      if (!t.ok) continue
-      const isle = { ...t.isle, areas: t.isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.slice(-1) } })) }
-      const c = nextOut(isle, corner)
-      if (c) { expect(startEscape(fieldOf(isle.areas[0]!), c.case).guests.length).toBeGreaterThan(0); played++ }
-    }
-    expect(played).toBeGreaterThan(20)
+  it('has people in it wherever the two that are out stand (between them lay a pocket of rock nobody can walk from, and the page stopped)', () => {
+    const r = landed(), area = areaOf(r.isle, 'landing')!, pens = area.site.pens.slice(0, 2).map((p) => p.id)
+    const c = { kind: 'two' as const, pens, rain: false, seed: 1, road: 0 }
+    const outs = startEscape(fieldOf(area), c).beasts.map((b) => b.out)
+    // The middle of the two gates, shut in by rock on every side.
+    const m = { x: Math.floor((outs[0]!.x + outs[1]!.x) / 48), y: Math.floor((outs[0]!.y + outs[1]!.y) / 48) }
+    const ring = new Set([-1, 0, 1].flatMap((dx) => [-1, 0, 1].flatMap((dy) => (dx || dy ? [cellOf(m.x + dx, m.y + dy)] : []))))
+    const shut = { ...area, site: { ...area.site, kind: area.site.kind.map((k, i) => (ring.has(i) ? 0 : k)), pathParent: area.site.pathParent.map((k, i) => (ring.has(i) ? -2 : k)), terrain: area.site.terrain.map((t, i) => (ring.has(i) ? 'ridge' as const : t)) } }
+    expect(startEscape(fieldOf(shut), c).guests.length).toBeGreaterThan(0)
   })
 
   it('is answered by the stations of its own area at once, and from the next area only after the road', () => {
