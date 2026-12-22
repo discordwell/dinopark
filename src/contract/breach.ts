@@ -10,6 +10,7 @@ import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomNight } from './room.ts'
+import type { Prowl } from './world.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -122,6 +123,8 @@ export interface Actor {
    * pack's cell; absent, at its pack's cell. A pair that turns (the second fight) drops it and goes to its own home.
    */
   readonly feedsAt?: Vec2
+  /** home/world-enclosure, 2026-12-22 (src/contract/world.ts): where it is on its prowl. Absent: it has none, or has not begun it. */
+  readonly prowl?: Prowl
   /**
    * R215 (`QUIET_SENDS`): sent across the park by the quiet, toward here (where you stood; `searchAt` is short of it on the
    * way). There, and home to its food after, it finds its way over the whole nav grid (step.ts `walkOver`), not from site
@@ -877,6 +880,8 @@ export interface AnimalTickInput {
   readonly headline: HeadlineState
   /** 05 rule 8: the round fired this tick hit the big one. Absent: it did not. */
   readonly shotBigOne?: true
+  /** home/world-enclosure: the zone's lever is thrown, so a pair with a second round (WorldRound.after) walks that. Absent: not yet. */
+  readonly roundDone?: true
   /** Cells the player walked this tick above ground outside stations: a large animal rests until you have walked on (05 rule 9). */
   readonly walkedCells: number
   /** R74: true until the player has the rifle. Absent: armed. */

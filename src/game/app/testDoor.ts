@@ -19,6 +19,8 @@
  *   ...&way=map&room=1        prototype 1 (lane/room, 2026-12-20; R188 (2), docs/design/09 section 14 step 7): one zone's
  *                             room behind the map's night, its ring the night's one objective; BreachLevel.room; without
  *                             &way=map it does nothing
+ *   ...&room=1&world=enclosure  that zone's ground built as a real zoo's, from the guard post to the town's gate
+ *                             (home/world-enclosure, 2026-12-22; R229, docs/design/10 section 3): compact only; BreachLevel.world
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -42,6 +44,7 @@ import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withRoom } from '../../core/breach/room.ts'
+import { WORLDS, withWorld } from '../../core/breach/world.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -113,7 +116,9 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
   // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
   // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
   // lane/room, 2026-12-20 (R188 (2)): prototype 1's room, laid on the map's night only, never on the plain address.
-  const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' ? withRoom(act) : act)
+  // home/world-enclosure, 2026-12-22 (R229): the ground the room's zone is played on, laid over the room only.
+  const world = WORLDS.find((w) => w === params.get('world'))
+  const roomed = (act: BreachAct): BreachAct => (params.get('room') === '1' ? withWorld(withRoom(act), world) : act)
   const fought = (act: BreachAct): BreachAct => roomed(withWay(params.get('fight') === 'wound' ? withFight(act, 'wound') : act, params.get('way') === 'map' ? 'map' : undefined))
   const cut = (park: FbPark, seed: number, door: boolean): BreachAct => {
     const { act, supplied } = nightOf(park, seed as Seed)

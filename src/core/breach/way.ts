@@ -416,7 +416,7 @@ export function localNextPoint(level: BreachLevel, from: Vec2, to: Vec2): Vec2 |
   const key = `${goal}:${region}`
   let field = byGoal.get(key)
   if (field === undefined) {
-    field = localField(nav, goal, Math.ceil(ANIMAL_WAY.localMetres / nav.cellSize), region)
+    field = localField(nav, goal, Math.ceil(animalWay(level).localMetres / nav.cellSize), region)
     if (byGoal.size >= ANIMAL_WAY.memoMax) byGoal.delete(byGoal.keys().next().value as string)
     byGoal.set(key, field)
   }
@@ -463,6 +463,12 @@ interface LocalField {
   /** Whether `start` is the goal's own cell. */
   readonly reached: boolean
 }
+
+/**
+ * home/world-enclosure, 2026-12-22: how far round its goal an animal finds its way. Walls stand close there, and the way
+ * round one is long: the site's cells, which know nothing of them, are not to lead it.
+ */
+export const animalWay = (level: Pick<BreachLevel, 'world'>): { readonly localMetres: number } => (level.world === undefined ? ANIMAL_WAY : { localMetres: 84 })
 
 const localMemo = new WeakMap<BreachLevel, Map<string, LocalField | null>>()
 

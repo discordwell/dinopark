@@ -516,6 +516,23 @@ export function levelColliders(level: BreachLevel): ColliderSet {
   return set
 }
 
+const walkerMemo = new WeakMap<BreachLevel, { readonly upright: ColliderSet; readonly crouched: ColliderSet }>()
+
+/**
+ * home/world-enclosure, 2026-12-22 (Collider.stops): what stops you, on your feet or crouched, where some things stop only
+ * an animal (a keepers' slip) or only who is upright (a feed chute). A level with no world has neither: levelColliders.
+ */
+export function walkerColliders(level: BreachLevel, crouched: boolean): ColliderSet {
+  if (level.world === undefined) return levelColliders(level)
+  let sets = walkerMemo.get(level)
+  if (!sets) {
+    const stops = level.geometry.colliders.filter((c) => c.stops !== 'animals')
+    sets = { upright: createColliderSet(stops), crouched: createColliderSet(stops.filter((c) => c.stops !== 'upright')) }
+    walkerMemo.set(level, sets)
+  }
+  return crouched ? sets.crouched : sets.upright
+}
+
 export function levelNav(level: BreachLevel): NavGrid {
   let nav = navMemo.get(level)
   if (!nav) {
@@ -621,6 +638,12 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^body:trunk:/, kind: 'trunk', reads: 'solid' },
   { id: /^stationBody:/, kind: 'station', reads: 'solid' },
   { id: /^signBoard:/, kind: 'signpost', reads: 'solid' },
+  // home/world-enclosure (src/core/breach/world.ts): what the world lays, `world:<kind>:<n>`; what is named here sounds as its like.
+  { id: /^world:glass:/, kind: 'glass', reads: 'line' },
+  { id: /^world:(board|staffGate|slip):/, kind: 'penGate', reads: 'line' },
+  { id: /^world:(hedge|bamboo):/, kind: 'trunk', reads: 'line' },
+  { id: /^world:(skip|pallets|cart|tank|log|counter):/, kind: 'cover', reads: 'solid' },
+  { id: /^world:/, kind: 'building', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

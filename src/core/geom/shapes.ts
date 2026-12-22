@@ -15,6 +15,19 @@ export interface Collider {
   readonly shape: Shape
   readonly blocksMove: boolean
   readonly blocksSight: boolean
+  /**
+   * home/world-enclosure, 2026-12-22: how tall it stands, metres, for a thing an eye goes over (`blocksSight` false): it
+   * hides what is lower than the line of sight where that line crosses it (src/core/breach/sight.ts `hunterSees`).
+   * Absent: it hides nothing `blocksSight` does not.
+   */
+  readonly height?: number
+  /** Leaves: it hides what stands in it or behind enough of it, up to its height (`hunterSees`). Absent: solid. */
+  readonly soft?: true
+  /**
+   * Whom alone it stops, of those `blocksMove` stops: an animal, where a person slips through (a keepers' slip), or a person on
+   * their feet, who gets through crouched (a feed chute) and no animal does. Absent: everyone.
+   */
+  readonly stops?: 'animals' | 'upright'
 }
 
 export function shapeBounds(shape: Shape): Bounds {
@@ -94,6 +107,17 @@ export function rayHit(shape: Shape, o: Vec2, d: Vec2, maxT: number): number | n
       return hits.length ? Math.min(...hits) : null
     }
   }
+}
+
+/** The span of t in [0, 1] over which `o + t * d` runs inside a box, or null: for what hides by how much of the line lies in it. */
+export function raySpan(shape: Shape, o: Vec2, d: Vec2): readonly [number, number] | null {
+  const { min, max } = shapeBounds(shape)
+  const x = slab(o.x, d.x, min.x, max.x)
+  const z = slab(o.z, d.z, min.z, max.z)
+  if (!x || !z) return null
+  const from = Math.max(0, x[0], z[0])
+  const to = Math.min(1, x[1], z[1])
+  return from < to ? [from, to] : null
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))

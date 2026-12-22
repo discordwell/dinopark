@@ -16,15 +16,17 @@ import { seesFlare } from '../flare.ts'
 import { NIGHT_PRINT } from '../../data/look.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
-import { lineOfSight, raycast } from '../../geom/ray.ts'
+import { raycast } from '../../geom/ray.ts'
 import { covered } from '../cover.ts'
 import { moveCircle } from '../../geom/move.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
 import { levelColliders } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
-import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
-import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
+import { PROWL } from '../../data/enclosure.ts'
+import type { RoundStop } from '../../../contract/world.ts'
+import { heldAt, huntsBySight, hunterSees, sightMetres } from '../sight.ts'
+import { animalWay, fieldTo, localNextPoint, nextPoint } from '../way.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
 
@@ -139,7 +141,6 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
   const player = input.player
   const hidden = player.inside !== null || player.underground !== null || input.doorGrace
   const reach = sightMetres(player, input.lit)
-  const colliders = levelColliders(level)
   const seen = new Map<string, boolean>()
   const was = new Map<string, number>()
   /** Each group's nearest gap to you now, and to where you stood at the tick's start. */
@@ -153,7 +154,7 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
     const then = input.from === undefined ? now : distance(a.at, input.from)
     if (gap === undefined || now < gap.now) gaps.set(key, { now, then })
     if (seen.get(key)) continue
-    seen.set(key, !hidden && now <= reach + EPSILON && lineOfSight(colliders, a.at, player.at))
+    seen.set(key, !hidden && now <= reach + EPSILON && hunterSees(level, a.at, player))
   }
   const out = new Map<string, number>()
   for (const [key, sees] of seen) {
@@ -376,7 +377,8 @@ function onItsGround(level: BreachLevel, a: Actor, at: Vec2, cell: SiteCell): bo
  */
 function shadow(t: Tick, a: Actor, speed: number): Actor {
   const spot = shadowSpot(t.level, a, attentionOf(t, a), t.player.at)
-  const moved = distance(a.at, spot) <= 0.5 ? a : walkTo(t, a, spot, speed)
+  // home/world-enclosure: one that prowls comes to look at a walk.
+  const moved = distance(a.at, spot) <= 0.5 ? a : walkTo(t, a, spot, roundWalked(t.level, a.pack, false) === null ? speed : PROWL.pace)
   return { ...moved, facing: yawTo(moved.at, t.player.at) }
 }
 
@@ -394,7 +396,7 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   const c = exact.cos(fan)
   const s = exact.sin(fan)
   let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
-  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? cellCentreWorld(pack.cell, level.cellWorldMetres)) : null
+  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? (roundWalked(level, pack.id, false) === null ? cellCentreWorld(pack.cell, level.cellWorldMetres) : a.at)) : null
   if (home !== null && pack !== undefined) {
     const off = distance(home, spot)
     const toHome = distance(player, home)
@@ -587,6 +589,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         const { sent: _back, ...rest } = a
         return rest
       }
+      const round = roundWalked(t.level, a.pack, t.input.roundDone === true)
+      if (round !== null) return prowling(t, a, round)
       const spot = feedingNow(t.level, pack, a, t.input.tick)
       return walkTo(t, a, spot, speedOf(a.kind))
     }
@@ -1510,7 +1514,7 @@ function aheadOfYou(t: Tick, metres: number): Vec2 {
 }
 
 function sees(t: Tick, from: Vec2): boolean {
-  return lineOfSight(levelColliders(t.level), from, t.player.at)
+  return hunterSees(t.level, from, t.player)
 }
 
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */
@@ -1540,6 +1544,47 @@ function plantToward(t: Tick, a: Actor): Actor {
 function withoutPlanted(a: Actor): Actor {
   const { planted: _, ...rest } = a
   return rest
+}
+
+/**
+ * home/world-enclosure, 2026-12-22 (10 section 4, simply; home/prowl makes the real one): one tick of a pair on its round
+ * (src/contract/world.ts WorldRound). The first of it still alive walks to its next stop at PROWL.pace, stands there its
+ * seconds turned the stop's way, and goes on; the other keeps PROWL.behindMetres behind it, and looks the other way while
+ * it stands. Come back from a hunt far off its round, it takes it up at the stop nearest it.
+ */
+function prowling(t: Tick, a: Actor, round: readonly RoundStop[]): Actor {
+  const lead = t.input.actors.find((x) => x.pack === a.pack && x.mode === 'feeding' && x.id < a.id)
+  if (lead !== undefined) {
+    const gap = distance(a.at, lead.at)
+    if (gap <= PROWL.behindMetres) return (lead.prowl?.wait ?? 0) > 0 ? { ...a, facing: yawTo(lead.at, a.at) } : a
+    return walkTo(t, a, lead.at, gap > 2 * PROWL.behindMetres ? PROWL.catchUp : PROWL.pace)
+  }
+  const known = a.prowl !== undefined && a.prowl.leg < round.length ? a.prowl : { leg: 0, wait: 0 }
+  if (known.wait > 0) {
+    const face = round[known.leg]!.face
+    const wait = known.wait - 1
+    return { ...a, ...(face === undefined ? {} : { facing: face }), prowl: wait === 0 ? { leg: (known.leg + 1) % round.length, wait } : { leg: known.leg, wait } }
+  }
+  const far = distance(a.at, round[known.leg]!.at) > PROWL.farMetres && !onTheRound(a.at, round)
+  const leg = far ? round.reduce((best, s, i) => (distance(a.at, s.at) < distance(a.at, round[best]!.at) ? i : best), 0) : known.leg
+  const stop = round[leg]!
+  if (distance(a.at, stop.at) > PROWL.arrivedMetres) return { ...walkTo(t, a, stop.at, PROWL.pace), prowl: { leg, wait: 0 } }
+  const wait = Math.round((stop.stop ?? 0) * TICK_HZ)
+  return { ...a, prowl: wait > 0 ? { leg, wait } : { leg: (leg + 1) % round.length, wait: 0 } }
+}
+
+/** Whether `at` lies on the line of a round, between two of its stops. */
+function onTheRound(at: Vec2, round: readonly RoundStop[]): boolean {
+  return round.some((s, i) => {
+    const b = round[(i + 1) % round.length]!.at
+    return distance(s.at, at) + distance(at, b) <= distance(s.at, b) + 1
+  })
+}
+
+/** The round `pack` walks: its own, or once the lever is thrown the one it goes to then. Null: it prowls none. */
+export function roundWalked(level: Pick<BreachLevel, 'world'>, pack: PackId | null, done: boolean): readonly RoundStop[] | null {
+  const r = pack === null ? undefined : level.world?.rounds.find((x) => x.pack === pack)
+  return r === undefined ? null : done ? (r.after ?? r.round) : r.round
 }
 
 function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
@@ -1574,7 +1619,7 @@ function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; fa
   if (gap <= EPSILON) return null
   const set = levelColliders(t.level)
   const blocked = raycast(set, from, sub(to, from), gap, (c) => c.blocksMove) !== null
-  const near = gap <= ANIMAL_WAY.localMetres - t.level.cellWorldMetres
+  const near = gap <= animalWay(t.level).localMetres - t.level.cellWorldMetres
   const goal = !blocked || near ? to : (nextCellToward(t.level, from, to) ?? to)
   const next = blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to
   const step = Math.min(speed * TICK_SECONDS, distance(from, next))

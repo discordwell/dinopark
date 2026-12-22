@@ -67,7 +67,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const before = b.player
   const moved = movePlayer(level, before, input, TICK_SECONDS)
   // Round eleven (BODY): you stop at a living animal's body.
-  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors) : moved.player.at
+  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors, moved.player.stance === 'crouch') : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: insideOf(level, stopped) }
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
@@ -183,6 +183,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     headline: b.headline,
     walkedCells,
     ...(shotBigOne ? { shotBigOne: true as const } : {}),
+    ...(b.room?.thrownAt === undefined ? {} : { roundDone: true as const }),
     unarmed: !b.armed,
     doorGrace: doorGrace || waking,
     lit,
