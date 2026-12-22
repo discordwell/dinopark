@@ -244,9 +244,11 @@ export function groundSpeedAt(level: BreachLevel, at: Vec2): number {
   const cell = cellOfWorld(at, level.cellWorldMetres)
   const ground = cell === null ? 1 : (level.geometry.groundSpeed[cell] ?? 1)
   // home/world-enclosure: a bed's leaves and a bamboo stand hold you back.
-  if (level.world !== undefined && standsIn(level, at, (c) => c.soft === true)) return ground * WORLD_WALK.leaves
-  return ground
+  return inLeaves(level, at) ? ground * WORLD_WALK.leaves : ground
 }
+
+/** home/world-enclosure: whether `at` lies in a planting bed or a bamboo stand. */
+export const inLeaves = (level: BreachLevel, at: Vec2): boolean => level.world !== undefined && standsIn(level, at, (c) => c.soft === true)
 
 /** Whether a body of the world's that `which` names stands over `at`. */
 const standsIn = (level: BreachLevel, at: Vec2, which: (c: Collider) => boolean): boolean =>

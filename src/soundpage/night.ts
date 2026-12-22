@@ -138,6 +138,8 @@ const cueRows: readonly Row[] = [
   { id: 'rack.take:6', sound: 'rack.take', cue: { ...mine('rack.take'), count: 6 }, tells: 'Six rounds into the rifle', event: 'refilled (05: with the rounds taken)', reach: 'at your hand', deserves: 4 },
   { id: 'step.walk', sound: 'step.walk', cue: mine('step.walk', 0.4), tells: 'You are walking', event: 'footstep (walk)', reach: 'no animal hears a walk', deserves: 5 },
   { id: 'step.sprint', sound: 'step.sprint', cue: mine('step.sprint', 0.4), tells: 'You are running, and heard', event: 'footstep (sprint)', reach: `wakes a pack ${metresOf(TRUCE.noise.sprint.cells)} m off (TRUCE.noise.sprint)`, deserves: 4 },
+  { id: 'step.glass', sound: 'step.glass', cue: mine('step.glass', 0.7), tells: 'Broken glass under you, and heard', event: 'footstep (on: glass; home/world-enclosure)', reach: 'wakes a pack 26 m off, on your feet (WORLD_GLASS)', deserves: 4 },
+  { id: 'step.leaves', sound: 'step.leaves', cue: mine('step.leaves', 0.7), tells: 'You are in the leaves', event: 'footstep (on: leaves; home/world-enclosure)', reach: 'at your body; no animal hears it', deserves: 5 },
   { id: 'step.bump', sound: 'step.bump', cue: mine('step.bump'), tells: 'Something is in the way', event: 'blocked (solid, walking)', reach: 'at your feet', deserves: 4 },
   { id: 'step.bump.gate', sound: 'step.bump.gate', cue: mine('step.bump.gate'), tells: "A held pen's gate: shut, no way through", event: 'blocked (penGate, walking)', reach: 'at your feet', deserves: 4 },
   { id: 'step.bump.water', sound: 'step.bump.water', cue: mine('step.bump.water'), tells: 'Water: no way on here', event: 'blocked (water, walking)', reach: 'at your feet', deserves: 4 },

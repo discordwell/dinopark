@@ -372,7 +372,7 @@ export const NIGHT_ORDER = {
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
-  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'pack.follow', 'player.hurt'],
+  restNot: ['step.walk', 'step.sprint', 'step.crouch', 'step.glass', 'step.leaves', 'step.bump', 'step.bump.water', 'step.bump.gate', 'step.bump.fence', 'step.bump.wall', 'step.bump.post', 'step.bump.metal', 'step.bump.glass', 'step.bump.rail', 'step.bump.table', 'step.bump.locked', 'pack.follow', 'player.hurt'],
 } as const
 
 /** Sound eight, R150: a large animal's windup heard as its snort and stamp (VOICES.near), at this volume by its attack: at 1 the snort was -14.8 LUFS at its loudest, 5.5 over the roar it replaced. */
@@ -776,6 +776,12 @@ export const SAVE_SOUND = {
  * or sound"; 30 s lost): a step that goes nowhere, at your feet: the boot stopped short and scuffing (`scuff`), your
  * body knocking against what is there (`knock`), your kit jolted on you (`kit`). Not a footstep, which only walking makes.
  */
+/** home/world-enclosure, 2026-12-22: what a step falls on besides the ground: shards that crack and skitter; leaves that drag along you. */
+export const UNDERFOOT = {
+  glass: { level: 0.32, shards: 9, over: 0.13, hz: [2600, 7800], seconds: 0.035, q: 9, crack: { hz: 1500, seconds: 0.05, gain: 0.9 } },
+  leaves: { level: 0.3, seconds: 0.34, hz: 2600, q: 0.7, ticks: 5 },
+} as const
+
 export const BUMP = {
   /** Sound seven: 0.35 put it 6.9 LU over a man dying (the night table); a bump is at your feet, not news. */
   level: 0.15,

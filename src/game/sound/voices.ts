@@ -6,7 +6,7 @@
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { BUMP, UNDERFOOT, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1632,6 +1632,23 @@ export const tick = (s: Strike, hz: number, seconds: number, peak = 1, Q = 5): v
   n.connect(filter(s.ctx, 'bandpass', hz, Q)).connect(e).connect(s.out)
 }
 
+/** home/world-enclosure: a boot on broken glass: one crack, then shards going over each other. */
+const onGlass = (s: Strike): void => {
+  const v = UNDERFOOT.glass
+  tick(s, v.crack.hz * (0.85 + s.rng() * 0.3), v.crack.seconds, v.crack.gain, 2)
+  for (let i = 0; i < v.shards; i++) tick(later(s, 0.01 + s.rng() * v.over), v.hz[0] + s.rng() * (v.hz[1] - v.hz[0]), v.seconds * (0.5 + s.rng()), 0.25 + s.rng() * 0.6, v.q)
+}
+
+/** home/world-enclosure: leaves dragging along you, and a few of them snapping back. */
+const inLeaves = (s: Strike): void => {
+  const v = UNDERFOOT.leaves
+  const n = noise(s, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.8, v.seconds * 0.35, v.seconds, v.seconds * 0.5)
+  n.connect(filter(s.ctx, 'bandpass', v.hz * (0.8 + s.rng() * 0.4), v.q)).connect(e).connect(s.out)
+  for (let i = 0; i < v.ticks; i++) tick(later(s, s.rng() * v.seconds), 1800 + s.rng() * 2600, 0.02, 0.35, 3)
+}
+
 /** Round four, 05 rule 1: empty: the trigger's click, the striker's hollow snap on nothing, its spring left ringing. */
 const dry: Voice = (s) => {
   const v = VOICES.dry
@@ -1997,6 +2014,8 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.bump.post': bumpAs('post'),
   'step.bump.metal': bumpAs('metal'),
   'step.bump.glass': bumpAs('glass'),
+  'step.glass': (s) => onGlass(into(s, UNDERFOOT.glass.level)),
+  'step.leaves': (s) => inLeaves(into(s, UNDERFOOT.leaves.level)),
   'step.bump.rail': bumpAs('rail'),
   'step.bump.table': bumpAs('table'),
   'step.bump.locked': bumpAs('locked'),

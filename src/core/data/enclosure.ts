@@ -30,6 +30,9 @@ export const WORLD_WALK = {
   crouchSeconds: 0.22,
 } as const
 
+/** Broken glass underfoot: walked on upright it is heard this many metres off, and wakes as a run's footfalls do; crouched, you pick your way. */
+export const WORLD_GLASS = { heardMetres: 26 } as const
+
 /** What the low cloud gives a wall that faces no lamp (the night's own: 0.012 and 0.024): enough to tell boards from rock at 10 m. */
 export const WORLD_LIGHT = { ambient: 0.03, lambert: 0.075 } as const
 
@@ -95,6 +98,7 @@ export const WORLD_PROPS: Readonly<Record<PropKind, PropSpec>> = {
   bales: { half: [2, 1.2], byDay: 'a keepers’ yard: the pens’ straw, stacked' },
   sail: { half: null, byDay: 'the shade sail a viewing place comes with' },
   ribs: { half: null, byDay: 'the arch that marks where a garden begins' },
+  trace: { half: null, byDay: 'nothing: the night left it (blood, prints)' },
   bulb: { half: null, byDay: 'a stall’s or a shed’s own light' },
   sign: { half: [1, 0.25], height: 0, byDay: 'the plate a viewing place comes with' },
   bench: { half: [0.95, 0.3], height: 0, byDay: 'a bench' },
@@ -309,6 +313,9 @@ patch('bed', 166.6, 224, 170.4, 228)
 line('parapet', [[161, 236], [161, 242]])
 line('parapet', [[171.4, 233.6], [171.4, 238]], 1)
 prop('bin', 153, 191, 0.2)
+patch('bed', 164.4, 240.4, 167.8, 243.6)
+line('parapet', [[171.4, 195.6], [171.4, 203]])
+prop('bench', 173.4, 224.6, 1.5)
 line('parapet', [[159, 190], [167, 190]])
 prop('log', 141, 243, 1.2)
 // Its west side: the play egg's lawn by the slip.
@@ -456,6 +463,9 @@ prop('pallets', 131, 357.6, 0.5)
 prop('pallets', 113, 351.6, 0.1)
 prop('log', 114.6, 368, 0.7)
 prop('pallets', 101.4, 367.6, 0.2, 1)
+prop('bales', 143, 360.4, 0.1)
+prop('bales', 114.4, 349, 1.57)
+prop('tank', 162, 379)
 // ---- the station's court, 144..168 by 384..408, open to the south road
 line('hedge', [[168, 385], [144, 385]])
 line('hedge', [[144, 385], [144, 402]])
@@ -524,6 +534,13 @@ prop('pallets', 88.4, 259, 0.2, 1)
 prop('log', 86, 268, 1.2)
 prop('pallets', 86.6, 316.6, 0.3)
 prop('skip', 80, 336.6, 0.3)
+prop('bales', 90, 352.4, 1.5)
+prop('pallets', 78.6, 288, 0.3, 1)
+prop('tank', 91.4, 313)
+prop('pallets', 86.4, 358.4, 0.5)
+prop('log', 91.6, 364.6, 1.3)
+line('parapet', [[86, 371], [86, 377]])
+prop('pallets', 92.4, 374, 0.2, 1)
 line('board', [[96, 336], [96, 366]], 1)
 prop('staffGate', 96, 369, W, 1)
 line('board', [[96, 372], [96, 384]])
@@ -584,6 +601,26 @@ patch('bed', 66, 418, 80, 426)
 patch('bamboo', 38, 398, 50, 410)
 prop('boulder', 46, 432, 0.9)
 patch('bed', 58, 434, 72, 441)
+
+// ---- what the night left: who ran, and which ways a person got through
+prop('trace', 216, 306.6, S, 1)
+prop('trace', 210.6, 303.4, 1.9, 0)
+prop('trace', 221.4, 296.4, 0.3, 1)
+prop('trace', 217.6, 314.6, S, 2)
+prop('trace', 180.6, 347.4, 1.2, 1)
+prop('trace', 183.2, 345.7, E, 0)
+prop('trace', 170.6, 163.5, W, 0)
+prop('trace', 93.4, 300.2, E, 0)
+prop('trace', 97.6, 300.1, E, 0)
+prop('trace', 176.6, 178, 0.1, 2)
+prop('trace', 178, 196, S, 2)
+prop('trace', 166.4, 236, S, 2)
+prop('trace', 146, 206, N, 2)
+prop('trace', 156, 356.6, 1.7, 2)
+prop('trace', 122, 341.4, 1.5, 2)
+prop('trace', 137.4, 356, 0.9, 1)
+prop('trace', 112.6, 412, 2.2, 0)
+prop('trace', 90, 379.4, S, 1)
 
 export interface WorldPlan {
   /** Where the zone's mast stands in the park the plan is drawn for. */

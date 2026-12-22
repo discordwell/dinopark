@@ -26,7 +26,7 @@ const LOOKS: Readonly<Partial<Record<AssetName, number>>> = { 'world.rock': 4, '
 
 const PROP_ASSET: Readonly<Record<PropKind, AssetName>> = {
   skip: 'world.skip', pallets: 'world.pallets', cart: 'world.cart', tank: 'world.tank', stall: 'world.stall', shed: 'world.shed', control: 'world.control', egg: 'world.egg',
-  boulder: 'world.boulder', staffGate: 'world.gate.staff', chute: 'world.chute', bales: 'world.bales', sail: 'world.sail', ribs: 'world.ribs', bulb: 'world.lamp.bulb', sign: 'prop.sign.exhibit', bench: 'prop.bench', bin: 'prop.bin', yardLamp: 'world.lamp.yard', wallLamp: 'world.lamp.wall', counter: 'world.barrow', log: 'world.log',
+  boulder: 'world.boulder', staffGate: 'world.gate.staff', chute: 'world.chute', bales: 'world.bales', sail: 'world.sail', ribs: 'world.ribs', bulb: 'world.lamp.bulb', sign: 'prop.sign.exhibit', bench: 'prop.bench', bin: 'prop.bin', yardLamp: 'world.lamp.yard', wallLamp: 'world.lamp.wall', counter: 'world.barrow', trace: 'world.trace', log: 'world.log',
 }
 
 /** The look a piece at `p` wears, the same every night: spread over the ground, not repeated along a wall. */

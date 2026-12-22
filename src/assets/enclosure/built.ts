@@ -434,7 +434,7 @@ const chute = define('world.chute', (press) => {
   const h = 0.65
   boards(m, -2, -h - 0.12, 0.1, 2.75, 0, 4)
   boards(m, h + 0.12, 2, 0.1, 2.75, 0, 5)
-  boards(m, -h - 0.12, h + 0.12, 1.32, 2.75, 0, 6)
+  boards(m, -h - 0.12, h + 0.12, 1.32, 2.75, -0.02, 6)
   m.box('#3b3128', 0, 2.79, 0, 4, 0.07, 0.2)
   m.surface = tile.armour
   for (const s of sides) m.box('#5b6e6c', s * (h + 0.07), 0.62, 0, 0.15, 1.24, 0.6)
@@ -442,7 +442,7 @@ const chute = define('world.chute', (press) => {
   m.surface = tile.enamel
   m.box('#7a817c', 0, 0.03, 0, 2 * h, 0.06, 1.5)
   for (let i = 0; i < 5; i++) for (const z of [-0.2, 0.2]) m.at([-0.52 + i * 0.26, 1.18, z], 0, () => m.panel('#171d1e', 0, -0.36 + (i % 2) * 0.05, 0, 0.23, 0.72), 1, (i - 2) * 0.04)
-  for (const z of [0.07, -0.07]) m.at([0, 1.62, z], z > 0 ? 0 : PI, () => { m.panel('#d2c69c', 0, 0, 0, 0.9, 0.34); lettering(m, 'FEED', 0, 0, 0.012, 0.8, 0.3, ink, 0.05) })
+  for (const z of [0.07, -0.07]) m.at([0, 1.62, z], z > 0 ? 0 : PI, () => { m.panel('#d2c69c', 0, 0.12, 0, 1.5, 0.62); lettering(m, 'FEED', 0, 0.12, 0.012, 1.36, 0.56, ink, 0.085) })
   return instance(m.finish(false))
 })
 

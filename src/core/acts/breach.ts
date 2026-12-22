@@ -22,6 +22,7 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { roomHolds, stepRoom } from '../breach/room.ts'
+import { glassUnderfoot, underfoot } from '../breach/world.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
@@ -75,8 +76,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     player = { ...player, at: before.at, inside: before.inside, underground: before.underground, walkedMetres: before.walkedMetres }
     walkedCells = 0
   }
-  if (player.stance !== 'crouch' && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
-    events.push({ kind: 'footstep', stance: player.stance })
+  const under = level.world === undefined ? null : underfoot(level, player)
+  // home/world-enclosure: crouched, a step makes no sound but on glass or in leaves.
+  if ((player.stance !== 'crouch' || under !== null) && Math.floor(player.walkedMetres / PLAYER.strideMetres) > Math.floor(before.walkedMetres / PLAYER.strideMetres)) {
+    events.push({ kind: 'footstep', stance: player.stance, ...(under === null ? {} : { on: under }) })
   }
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
   const stop = stoppedShort(level, before, player, input, TICK_SECONDS)
@@ -145,7 +148,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R54: the loud acts of this tick
-  const noises = loudActs(level, player, shotFrom, blast)
+  const noises = [...loudActs(level, player, shotFrom, blast), ...glassUnderfoot(level, before, player)]
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the

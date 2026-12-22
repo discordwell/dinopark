@@ -77,6 +77,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'step.bump.post': 'a knock against a post',
   'step.bump.metal': 'a knock on metal',
   'step.bump.glass': 'a palm on glass',
+  'step.glass': 'broken glass crunching under your feet',
+  'step.leaves': 'leaves brushing past you',
   'step.bump.rail': 'a hand on a rail',
   'step.bump.table': 'a stool scraping',
   'step.bump.locked': "the town's gate: locked fast",

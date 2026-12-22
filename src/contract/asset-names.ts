@@ -228,6 +228,7 @@ export const ASSETS = [
   { name: 'world.chute', size: [4, 2.84, 1.5], pivot: 'base', clips: [], what: "Four metres of boards with a feed chute's mouth at their foot." },
   { name: 'world.lamp.yard', size: [0.9, 4.3, 1.2], pivot: 'base', clips: [], what: 'A path lamp on its post, lit.' },
   { name: 'world.lamp.wall', size: [0.7, 3.4, 0.8], pivot: 'base', clips: [], what: 'The amber lamp over a staff door or gate, lit.' },
+  { name: 'world.trace', size: [2.2, 0.06, 4.2], pivot: 'base', clips: [], what: 'What the night left on the ground: 0 a body dragged along +Z, 1 a pool, 2 prints going to +Z.' },
   { name: 'world.bales', size: [5.4, 2.7, 2.5], pivot: 'base', clips: [], what: "The pens' straw, stacked over a person's head, one bale fallen." },
   { name: 'world.lamp.bulb', size: [0.2, 2.8, 0.2], pivot: 'base', clips: [], what: 'A bulb left on in a stall or a shed, hung from its roof.' },
   { name: 'world.ribs', size: [8.6, 5.5, 5], pivot: 'base', clips: [], what: "A garden's arch: three pairs of ribs over the walk." },

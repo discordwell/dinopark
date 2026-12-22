@@ -4,18 +4,20 @@
  * off the region, stands the plan's pieces there with their bodies (ENCLOSURE, src/core/data/enclosure.ts) and puts its
  * pairs on their rounds. The test door's `&world=enclosure` calls it, with `&way=map&room=1`; nothing else does.
  */
-import type { Actor, BreachState } from '../../contract/breach.ts'
+import type { Actor, BreachState, Noise, PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelPack } from '../../contract/level.ts'
 import type { WorldKind, WorldLevel, WorldProp, WorldRound, WorldRun } from '../../contract/world.ts'
-import { ENCLOSURE, WORLD_PROPS, WORLD_ROOMS, WORLD_RUNS } from '../data/enclosure.ts'
+import { ENCLOSURE, WORLD_GLASS, WORLD_PROPS, WORLD_ROOMS, WORLD_RUNS } from '../data/enclosure.ts'
+import { PLAYER } from '../data/breach.ts'
 import { KEEPER_GATE, ROOM_LOOK } from '../data/room.ts'
 import * as exact from '../geom/exactMath.ts'
 import { shapeBounds, type Collider, type Shape } from '../geom/shapes.ts'
 import { add, distance, forward, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { feedingSpot, indexInPack } from './animals/spawn.ts'
+import { inLeaves } from './player.ts'
 
 /** The worlds the test door knows by name. */
 export const WORLDS: readonly WorldKind[] = ['enclosure']
@@ -226,4 +228,21 @@ export function withWorld(act: BreachAct, kind: WorldKind | undefined): BreachAc
     }),
   })
   return { ...act, level, breach: { ...place(b), save: { ...b.save, snapshot: place(b.save.snapshot) } } }
+}
+
+/** Whether `p` stands on a broken front's glass. */
+export const onGlass = (level: Pick<BreachLevel, 'world'>, p: Vec2): boolean => level.world?.ground.some((g) => g.kind === 'glass' && within(p, g.area)) ?? false
+
+/** The noise of a stride over broken glass: none crouched, none standing still. */
+export function glassUnderfoot(level: BreachLevel, before: Pick<PlayerState, 'walkedMetres'>, player: PlayerState): Noise[] {
+  if (level.world === undefined || player.stance === 'crouch' || player.underground !== null || !onGlass(level, player.at)) return []
+  if (Math.floor(player.walkedMetres / PLAYER.strideMetres) === Math.floor(before.walkedMetres / PLAYER.strideMetres)) return []
+  return [{ kind: 'sprint', at: player.at, cells: WORLD_GLASS.heardMetres / level.cellWorldMetres }]
+}
+
+/** What a step falls on besides the ground, for its sound: glass, or the leaves you push through. */
+export function underfoot(level: BreachLevel, player: Pick<PlayerState, 'at' | 'underground'>): 'glass' | 'leaves' | null {
+  if (player.underground !== null) return null
+  if (onGlass(level, player.at)) return 'glass'
+  return inLeaves(level, player.at) ? 'leaves' : null
 }

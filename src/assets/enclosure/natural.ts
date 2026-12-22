@@ -284,4 +284,42 @@ const ground = define('world.ground', (press, variant) => {
   return instance(m.finish(false))
 })
 
-export const natural = [rock, rockJoint, parapet, boulder, hedge, hedgeJoint, bed, bamboo, log, ground]
+/** What the night left: dark on the ground, seen only near. */
+const trace = define('world.trace', (press, variant) => {
+  const m = new Cut(press)
+  const r = random(307 + variant * 71)
+  const y = (k: number): number => 0.034 + k * 0.0006
+  if (variant === 2) {
+    // Three toes and a heel, left and right, a metre and a half apart.
+    m.surface = tile.enamel
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = [i % 2 ? 0.26 : -0.22, -1.7 + i * 1.12]
+      m.disc('#171310', x, y(i), z, 0.09, 0.11, 6)
+      for (const t of [-0.5, 0, 0.5]) m.tri('#171310', [x + Math.cos(t) * 0.05 - 0.02, y(i), z + 0.02], [x + 0.05 + t * 0.06, y(i), z + 0.02], [x + t * 0.3, y(i), z + 0.36 - Math.abs(t) * 0.14])
+    }
+    return instance(m.finish(false))
+  }
+  m.surface = tile.enamel
+  const inks = ['#3d0a0c', '#2c0709', '#4a0d0e'] as const
+  if (variant === 0) {
+    for (let k = 0; k < 5; k++) {
+      const x = -0.42 + k * 0.2 + (r() - 0.5) * 0.08
+      let [z, w] = [-2 + r() * 0.5, 0.07 + r() * 0.09]
+      while (z < 1.7 + r() * 0.4) {
+        const len = 0.35 + r() * 0.5
+        const drift = (r() - 0.5) * 0.12
+        m.quad(inks[k % 3]!, [x - w, y(k), z + len], [x + w * 0.8, y(k), z + len], [x + w + drift, y(k), z], [x - w + drift, y(k), z])
+        z += len * (r() < 0.2 ? 1.5 : 1)
+        w = 0.05 + r() * 0.1
+      }
+    }
+    m.disc(inks[1], -0.05, y(6), -1.9, 0.55, 0.42, 9, 0.35)
+  } else {
+    m.disc(inks[1], 0, y(0), 0, 0.95, 0.7, 13, 0.3)
+    m.disc(inks[2], 0.1, y(1), -0.05, 0.66, 0.46, 11, 0.35)
+    for (let i = 0; i < 9; i++) m.disc(inks[i % 3]!, (r() - 0.5) * 2, y(2), (r() - 0.5) * 2.4, 0.05 + r() * 0.09, 0.05 + r() * 0.07, 5)
+  }
+  return instance(m.finish(false))
+})
+
+export const natural = [trace, rock, rockJoint, parapet, boulder, hedge, hedgeJoint, bed, bamboo, log, ground]

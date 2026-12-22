@@ -838,7 +838,7 @@ export type BreachEvent =
    * `at`: where it stands.
    */
   | { readonly kind: 'strikeOff'; readonly by: ActorId | 'headline'; readonly at: Vec2 }
-  | { readonly kind: 'footstep'; readonly stance: Stance }
+  | { readonly kind: 'footstep'; readonly stance: Stance; /** home/world-enclosure: what is under it besides the ground. */ readonly on?: 'glass' | 'leaves' }
   /**
    * Sound's ask (2026-12-19T03:40Z; stranger M ran in place at the lake's edge "with no bump or sound"): the input asked to
    * move and the player made less than half the step, `against` the water's edge or anything solid; at most once per

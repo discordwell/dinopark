@@ -94,6 +94,8 @@ export type SoundName =
   | 'rack.full'
   | 'night.siren' | 'big.call'
   | 'step.walk' | 'step.sprint' | 'step.crouch'
+  // home/world-enclosure, 2026-12-22: under it, broken glass; round it, the leaves of a bed or a bamboo stand.
+  | 'step.glass' | 'step.leaves'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his

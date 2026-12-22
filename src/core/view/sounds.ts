@@ -335,7 +335,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return []
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     case 'footstep':
-      return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
+      return [
+        cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4),
+        // home/world-enclosure: and what it falls on, loud on your feet, picked over crouched.
+        ...(event.on === undefined ? [] : [cue(event.on === 'glass' ? 'step.glass' : 'step.leaves', null, event.stance === 'crouch' ? 0.18 : 0.7)]),
+      ]
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
     // "with no bump or sound"): a step that went nowhere, at your feet, against the water a wade and against anything
     // solid a bump, as hard as you went at it.
