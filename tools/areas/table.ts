@@ -30,6 +30,9 @@ for (const player of players) {
       met: g.isle.letter.decided.filter((d) => d.how !== 'missed').length, wishes: Object.values(g.isle.wishes).reduce((n, w) => n + (w ?? 0), 0),
     }
   })
-  const m = (f: (r: (typeof rows)[number]) => number): string => `${median(rows.map(f)).toFixed(0)} (${Math.min(...rows.map(f)).toFixed(0)} to ${Math.max(...rows.map(f)).toFixed(0)})`
+  const m = (f: (r: (typeof rows)[number]) => number): string => {
+    const v = rows.map(f).filter((n) => !Number.isNaN(n)), never = rows.length - v.length
+    return v.length ? `${median(v).toFixed(0)} (${Math.min(...v).toFixed(0)} to ${Math.max(...v).toFixed(0)}${never ? `, never on ${never}` : ''})` : 'never'
+  }
   console.log(`| ${player} | ${seeds.length} | ${m((r) => r.n)} | ${m((r) => r.gap)} | ${m((r) => r.idle)} | ${m((r) => r.stables)}, ${m((r) => r.safari)} | ${[0, 1, 2].map((i) => median(rows.map((r) => r.guests[i]!)).toFixed(0)).join(', ')} | ${[0, 1, 2].map((i) => median(rows.map((r) => r.cash[i]!)).toFixed(0)).join(', ')} | ${m((r) => r.met)} of ${LETTERS.length} | ${m((r) => r.wishes)} of ${Object.values(WISHES).reduce((n, w) => n + w.length, 0)} |`)
 }

@@ -4,7 +4,8 @@ Written 2026-12-22 by the areas lane, for `docs/design/10-release-quality.md` se
 are in `docs/owner-notes.md`: "the island is much larger, ofc"; "the precon zone + built zoo per area is intended to
 inentivize the player to build their own future levels"; "The days should happen kinda like roller coaster tycoon".
 Rulings R251 to R254. It is behind `?areas=1`; `?areas=1&seed=2&months=30` opens a later island, and
-`?areas=1&seed=2&months=30&cut=stables&way=map` the night on an area. Labels: **His** marks the owner's words; (measured)
+`?areas=1&seed=2&months=30&cut=stables&way=map` the night on an area. `?areas=1&cut=landing&attack=door&way=map`, with no
+seed, is the night on the island last built in that browser. Labels: **His** marks the owner's words; (measured)
 is from the tools named; (guess) is a guess.
 
 ## 1. The shape of it
@@ -17,8 +18,8 @@ lie between, so an area reads as a clearing. The island is 2.9 by 1.9 km, six ti
 | Area | Its heart | Built | Price |
 |---|---|---|---|
 | The landing | airstrip, hotel, command center with its tunnel and guard post | yes | ours |
-| The stables | two barns, a riding yard, a treat store, one paddock | yes | $26M |
-| The open range | lodge, jeep yard, gun room, a gate onto open range | yes | $36M |
+| The stables | two barns, a riding yard, a treat store, one paddock | yes | $30M |
+| The open range | lodge, jeep yard, gun room, a gate onto open range | yes | $44M |
 | The cliffs | the aviary | on paper, section 3 | |
 | The high land | the mammoths' ground | on paper | |
 | The old woods | the night walk | on paper | |
@@ -40,15 +41,16 @@ park value (`FbPark`), and beside it only what the zoo had not: resorts, ranges,
 towers, lanes and night read an area exactly as they read the zoo. A save is the state as text, about 15 KB for three
 built areas.
 
-**What it costs** (measured, `tools/areas/shots.ts` on a scripted island of 44 months, software renderer aside):
+**What it costs** (measured, `tools/areas/shots.ts` on scripted islands of 40 and 44 months, software renderer):
 
 | | Draw calls | Triangles | Pictures |
 |---|---|---|---|
-| Whole island, one area live, two pictures | 280 | 511,000 | 5.2 MB each, and one 47 MB plate they are taken on |
-| An area in view | 190 to 330 | 437,000 to 527,000 | |
+| Whole island, one area live, two pictures | 260 to 280 | 461,000 to 511,000 | 5.2 MB each |
+| An area in view | 190 to 359 | 437,000 to 527,000 | |
 
 The builder's own zoo at the same size draws 287 calls (`PLAN_LOOK.farPlan`). Nine areas instead of three add six pictures,
-31 MB, and nothing to the frame: only the area in view is whole.
+31 MB, and one draw call each to the frame: only the area in view is whole. A picture is taken on a 47 MB plate that is
+thrown away after it. The page's own work was 6 to 27 ms a frame on a software renderer; no graphics card was measured.
 
 ## 2. The three hearts, and the question each asks
 
@@ -107,18 +109,48 @@ Each names what it wants beside it, the question that makes, and what it is at n
   animals come over in crates and stand by the plane with their names on them until each is placed.
 - **A guest** comes by plane (a seat), sleeps in a resort (a room), goes by road to an area and does one thing there. The
   guests are the least of the seats, the rooms and those who want to come, and the letter's second line says which. The
-  roads take a share: 85% go one road from their beds, 65% two.
+  roads take a share: 85% go one road from their beds, 65% two. Whoever comes for an area sleeps in the rooms nearest to it,
+  so a resort never sends a guest away, and one near what people come for brings more.
 
 ## 5. Money, letters and wishes
 
 - An area brings its rooms and what its guests do there, and costs its animals, its buildings and its share of the lease.
   The account by the money lists each. An animal costs three tenths more for each of its kind on the island, and a resort
-  $2M more for each built, so the island grows many kinds and late money still buys something.
-- **Letters** ask for guests in beds, one at a time, from the day each opens: the council 30 in 5 months, the Tourist Board
-  80 in 12, the investors 140 in 16, the airline 220 in 20. Late once by three months, for six tenths of the money.
+  $3M more for each built, so the island grows many kinds.
+- **The bank** lends in tens, $20M at the landing and more with each letter met, for a fiftieth a month of what is owed. It is
+  the line under the clock. Two plays without it had a minute or more of waiting for the price of a place already chosen.
+- **The lease** takes $1M a month and three tenths of what the island takes over $12M. Without it one scripted island had
+  $660M at an hour and nothing to spend it on; with it the median is $40M.
+- **Letters** ask for guests in beds, one at a time, from the day each opens: the council 40 in 5 months, the Tourist Board
+  100 in 12, the investors 180 in 16, the airline 270 in 20. Late once by three months, for six tenths of the money.
 - **Wishes.** The person who runs each heart asks for one thing to place at a time, and pays for it: the hotel manager a
   resort out of earshot, the head groom a loop past water, the safari guide a second range against the first. This is how a
   heart says what it wants, one new thing at a time, in the mouth of somebody with a reason to want it.
+
+**What the hand says before a click.** The price, the guests, the month's money, what the place looks out on, what spoils it
+and by how much ("keepers 16 squares off, and they carry food 14"), and what stands in the way ("on the keepers' lane").
+Short of the price it says all that still, so a player saves for a place and not for a number.
+
+### Played by rule, an hour (measured, `tools/areas/table.ts 1-10 60`)
+
+Medians over ten seeds, the least and the most in brackets. A month is a minute at the first speed. A placement is a pen, a
+building, a resort, a range, a loop, a tower, a move or an area; lots let loose on a range are not counted.
+
+| Player | Seeds | Placements | Longest gap, min | Idle 2-min windows of 30 | Stables, safari bought | Guests at 20, 40, 60 | Money at 20, 40, 60 $M | Letters met | Wishes done |
+|---|---|---|---|---|---|---|---|---|---|
+| sensible | 10 | 43 (34 to 46) | 6 (5 to 17) | 11 (7 to 13) | 1 (1 to 2), 41 (never on some) | 128, 184, 186 | 9, 16, 40 | 2 (1 to 2) of 4 | 11 (7 to 12) of 20 |
+| zookeeper | 10 | 29 (25 to 31) | 10 (7 to 13) | 15 (13 to 17) | 27 (17 to 31), 48 (never on some) | 70, 115, 125 | 27, 11, 62 | 1 (1 to 1) of 4 | 1 (1 to 3) of 20 |
+| hasty | 10 | 40 (9 to 46) | 7 (4 to 58) | 9 (4 to 29) | 2 (1 to 2), 41 (never on some) | 96, 139, 159 | 12, 17, 23 | 1 (0 to 2) of 4 | 8 (1 to 12) of 20 |
+
+The sensible one places something in 19 of the 30 two-minute stretches of the hour, not in all of them; its longest wait is
+six minutes, nearly always saving for the open range, which it buys late. A person who borrows for it buys it in month 8
+(below). The aim, a placement at least every two minutes, holds for the first twenty minutes by hand and not for the whole
+hour by rule. What would hold it is a fourth heart: by month 25 the three sites are mostly full.
+
+### Played by hand
+
+Two sittings on the real screen from the landing, 24 and 23 months, and a third of six months between them; the notes are in
+`docs/play/areas-1.md`. Neither was the forty minutes asked for by the clock.
 
 ## 6. The clock, and where the running days join
 
@@ -134,9 +166,10 @@ and its escape replaces the line and the bill that `breakouts` in `month.ts` giv
 `areaNight` (`src/core/areas/night.ts`) hands an area's site to today's night as the zoo's is. The herds on the ranges are
 its packs on open ground. The heart's buildings and the resorts are solid blocks drawn where they stand; yards and the
 strip are floors to walk over. What the night cannot do without and the area has not (a command center, a shelter, a
-station by each path) is stood on free ground, unpaid. Each of the three hearts cuts to a night on every seed tried, the
-plain night and the map's (`tools/areas/nights.ts`).
+station by each path) is stood on free ground, unpaid. Each of the three hearts cuts to a night on every seed tried
+(three seeds, 30 months), the plain night and the map's (`tools/areas/nights.ts`), and so did an island built by hand.
 
-What it does not do yet: a player goes nowhere from an area at night, since the road between areas is not a level; a heart
+What it does not do yet: the map's night sets its airfield where the old rule sets it, not on the landing's own strip; a
+player goes nowhere from an area at night, since the road between areas is not a level; a heart
 has no rooms, floors or height; and an area with few hunters of its own is filled up by the old night's count (05), which
 the owner's rule ("hostile dinosaurs only from the park") wants gone.
