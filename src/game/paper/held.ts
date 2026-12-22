@@ -77,14 +77,19 @@ const FRAGMENT = `
   uniform float uLeast, uSharp, uDim;
   varying vec2 vAt;
   varying vec3 vNormal2;
+  // Ballpoint on a printed sheet: what is under a stroke shows a little through it, and the stroke stays blue on any print.
+  vec3 inked(vec3 under, vec3 mark) {
+    float laid = clamp((1. - mark.r) / .86, 0., 1.);
+    return mix(under, mix(vec3(.10, .27, .93), under * vec3(.14, .34, 1.), .22), laid * .9);
+  }
   float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
   void main() {
     vec2 uv = vec2(vAt.x / uSize.x, 1. - vAt.y / uSize.y);
     vec3 colour = texture2D(uSheet, uv, uSharp).rgb;
-    colour *= texture2D(uMarks, uv).rgb;
+    colour = inked(colour, texture2D(uMarks, uv, -.5).rgb);
     vec2 g = (vAt - uGuessAt.xy) / uGuessAt.z;
     vec3 guess = texture2D(uGuess, vec2(g.x, -g.y) * .5 + .5).rgb;
-    colour *= mix(vec3(1.), guess, uGuessAt.w * step(max(abs(g.x), abs(g.y)), .995));
+    colour = inked(colour, mix(vec3(1.), guess, uGuessAt.w * step(max(abs(g.x), abs(g.y)), .995)));
     colour *= texture2D(uWet, uv).rgb;
     // The torch: a warm pool a little over the paper's middle, the night's own blue at its edges, never less than uLeast.
     vec2 p = gl_FragCoord.xy / uView.y - uPool;

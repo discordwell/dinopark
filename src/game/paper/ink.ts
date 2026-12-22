@@ -3,7 +3,8 @@
  * each place to go to, a cross through one that is done, the stations that keep rounds when asked for, and where he thinks
  * he is and faces. The owner: "I'm approximately here."; what has changed is noted by hand in blue ink.
  *
- * Every mark is ink on white: the sheet multiplies it in (held.ts), so what is printed under a stroke is read through it.
+ * Every mark is ink on white; the sheet lays it over the print (held.ts `inked`): blue on any colour, a little of what is
+ * printed showing through.
  */
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
@@ -11,7 +12,7 @@ import { FONT } from './fonts/faces.ts'
 import { grown, placeWords, type Ground, type Wish } from './labels.ts'
 import { scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
 
-/** Ballpoint: bright, for it lies over greens and sands and is multiplied into them. */
+/** Ballpoint. How dark a stroke is laid is read from its red (held.ts). */
 const BLUE = '#2456ff'
 /** The hand he writes in. */
 const WRITING = '"Dinopark Pen"'
