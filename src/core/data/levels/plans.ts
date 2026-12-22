@@ -39,7 +39,7 @@ const riverHouse: Plan = {
     dress('shards', 6.4, 1.2), dress('shards', 1.2, 9.2), dress('shards', 20.8, 27), dress('shards', 15.6, 38.8), dress('shards', 11, 21.4),
     dress('leaves', 6.6, 12), dress('leaves', 15.4, 6), dress('leaves', 11, 16.4), dress('drip', 9, 27.6), dress('drip', 14.6, 33), dress('cables', 11, 22, 0, 4.6), dress('paper', 17, 3),
   ],
-  lamps: [tube(11, 2.2, 3.2), tube(11, 28, 3.6), tube(3, 22, 3.2, false), tube(19.6, 38, 3.2, false)],
+  lamps: [tube(11, 2.2, 3.2), tube(11, 28, 3.6), tube(3, 22, 3.2, false), tube(19.6, 38, 3.2, false), bulb(11, 41, 3.1), bulb(0.5, 1.2, 3.1, false)],
 }
 
 /** The food court: a kitchen, a hall open on three sides, and the terrace over both. */
@@ -75,7 +75,7 @@ const foodCourt: Plan = {
     dress('foodSign', 23, -0.25, PI, H.floor + 0.1), dress('streamer', 17, 13, 0, H.floor), dress('streamer', 27, 9, 0.8, H.floor),
     dress('menu', 12.14, 12.6, PI / 2, 1.3), dress('paper', 22, 4), dress('paper', 28, 16, 0, H.floor), dress('shards', 8.4, 4), dress('pipes', 6, 3.2, 0, 2.6), dress('poster', 32, 26.1, 0, H.floor + 0.05),
   ],
-  lamps: [bulb(23, 13), tube(6, 11, 2.75, false), lantern(31.6, 24, 5.4, false), bulb(6.4, 12.4, H.floor + 2.4), tube(15, 1.4, 2.8, false)],
+  lamps: [bulb(23, 13), tube(6, 11, 2.75, false), lantern(31.6, 24, 5.4, false), bulb(6.4, 12.4, H.floor + 2.4), tube(15, 1.4, 2.8, false), bulb(30, 24.6, 2.8), bulb(24, 20, 6)],
 }
 
 /** The carousel, its frame's origin at its middle: a ring of animals under a painted top. */
@@ -111,7 +111,7 @@ const feedingWalk: Plan = {
     prop('bench', 4.3, 12, -PI / 2, H.low), prop('bench', 4.3, 30, -PI / 2, H.low), prop('bench', 4.3, 60, -PI / 2, H.low), prop('bin', 0.6, 20, 0, H.low),
     dress('planks', 2.4, 34, 0.3, H.low), dress('leaves', 2, 9, 0, H.low), dress('leaves', 2.5, 70, 0, H.low), dress('poster', 5.15, 20, PI / 2, H.low),
   ],
-  lamps: [lantern(2.5, 22, 5), lantern(2.5, 66, 5, false)],
+  lamps: [lantern(2.5, 22, 5), lantern(2.5, 66, 5)],
 }
 
 /** The side of a raised walk from (x1, z1) to (x2, z2), along an axis: boards to cover height, a rail over each stretch of `open` (its long axis' own metres). */
@@ -148,7 +148,7 @@ const overwalk: Plan = {
     ...[54, 62, 70, 78, 86, 94].flatMap((z) => [post(30.2, z, 0, 2.96, 0.17), post(32.8, z, 0, 2.96, 0.17)]),
     dress('planks', 31.5, 92, 0.2, H.floor), dress('arrowsSign', 9.5, 5, 0, H.floor), dress('leaves', 9, 30, 0, H.floor), dress('leaves', 31, 64, 0, H.floor), dress('cables', 31.5, 74, PI / 2, 2.9),
   ],
-  lamps: [lantern(10.4, 36, 5.6, false), lantern(32.5, 57, 5.6), lantern(30.4, 88, 5.6, false)],
+  lamps: [lantern(10.4, 30, 5.6), lantern(32.5, 57, 5.6), lantern(30.4, 88, 5.6)],
 }
 
 /** The keepers' corridor: the staff's side of a pen, its windows on the animals and on the street. */
@@ -230,7 +230,7 @@ const viewingDeck: Plan = {
     prop('bench', 8, 5, 0, H.floor), prop('bench', 20, 18, PI, H.floor), box(5, 9, 6.4, 15, H.floor + 1.25, 'planter', { from: H.floor }), box(13, 13, 17, 14.4, H.floor + 1.25, 'planter', { from: H.floor }),
     dress('planks', 17.3, 0.6, 0.4, H.floor), dress('awning', 12, 17, 0, H.floor + 2.6), dress('poster', -0.1, 9, -PI / 2, H.floor + 0.05), dress('arrowsSign', 1.4, 17.2, PI / 2, H.floor), dress('leaves', 18, 9, 0, H.floor), dress('staffSign', 13.6, 10, -PI / 2, 2.2),
   ],
-  lamps: [lantern(12, 10, 5.8), redLamp(13.4, 10, 2.5), lantern(1, 24, 4.4, false)],
+  lamps: [lantern(12, 10, 5.8), redLamp(13.4, 10, 2.5), bulb(6, 10, 2.7), bulb(21, 7, 2.7)],
 }
 
 /** The gift shop: two doors, a room of shelves between them. */
@@ -312,7 +312,7 @@ const riverWalk: Plan = {
     prop('lampPost', 20.6, 9), prop('lampPost', -20, 9.6), prop('lampPost', 62, 7),
     dress('paper', 10, 14), dress('leaves', 0, 8), dress('leaves', 44, 9), dress('poster', 17.14, 14, PI / 2, 0.5), dress('poster', 16.86, 15.4, -PI / 2, 0.5), dress('poster', -2.86, 10, PI / 2, 0.5), dress('poster', -38.46, 14, PI / 2, 0.5), dress('streamer', 26, 10),
   ],
-  lamps: [lantern(20.6, 9), lantern(-20, 9.6, 4.2, false), lantern(62, 7), tube(-40, 3, 2.9), tube(8, 3, 2.9, false), glow(34.1, 2.2)],
+  lamps: [lantern(20.6, 9), lantern(-20, 9.6), lantern(62, 7), tube(-40, 3, 2.9), tube(8, 3, 2.9, false), glow(34.1, 2.2)],
 }
 
 /** The ground between the food court and the back lane. Its frame is the world's from (120, 166). */
@@ -330,7 +330,7 @@ const courtYard: Plan = {
     wall(46, 97, 50, 97, 'tile', { to: 2.4 }), prop('turnstile', 51.4, 97), prop('turnstile', 54.2, 97), wall(55.6, 97, 60, 97, 'tile', { to: 2.4 }),
     dress('paper', 50, 40), dress('leaves', 30, 48), dress('leaves', 58, 50), dress('streamer', 38, 50), dress('paper', 10, 70), dress('poster', 55, 20.14, 0, 0.5), dress('poster', 55.14, 39, PI / 2, 0.5), dress('poster', 59, 54.86, PI, 0.5), dress('poster', 32.14, 47.6, PI / 2, 0.5), dress('poster', 11.86, 60, -PI / 2, 0.5), dress('poster', 27.4, 80.14, 0, 0.5), dress('poster', 52.4, 76.86, PI, 0.5),
   ],
-  lamps: [glow(48.9, 34), lantern(50, 30, 4.2, false), lantern(57, 76), lantern(36.6, 73, 4.2, false)],
+  lamps: [glow(48.9, 34), lantern(50, 30), lantern(57, 76), lantern(36.6, 73)],
 }
 
 /** The back lane's east side: the staff's clutter against the fence. Its frame is the world's from (168, 264). */
@@ -342,7 +342,7 @@ const backLane: Plan = {
     box(17, 33, 23, 35.4, 2.6, 'container'), box(8.6, 41, 11.4, 43.6, 2, 'crates'), prop('cart', 15.6, 44.6, 0.8), box(19, 41, 21.4, 47, 2.6, 'container'), box(10, 50, 16, 52.4, 2.6, 'container'), hoard(18.6, 54, 18.6, 60), ...bed(7.6, 58, 9.4, 64), prop('barrier', 15, 61, 0.3), box(19.6, 64, 22.6, 66, 2, 'crates'), hoard(11, 67.6, 16.4, 67.6),
     prop('lampPost', 6.4, 36), dress('pipes', 22, 38, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('cables', 20, 56, 0, 0.1), dress('drip', 12, 47), dress('poster', 9.74, 24, PI / 2, 0.5), dress('poster', 13.6, 67.46, PI, 0.5), dress('arrowsSign', 17.8, 69, 0.6),
   ],
-  lamps: [lantern(6.4, 36), lantern(20.6, 62, 4.2, false)],
+  lamps: [lantern(6.4, 36), lantern(20.6, 62), bulb(18.4, 11.4, 2.9)],
 }
 
 /** The ground round the great house. Its frame is the world's from (96, 336). */
@@ -363,20 +363,20 @@ const heart: Plan = {
     prop('lampPost', 16, 13), prop('lampPost', 66, 16), prop('lampPost', 18.4, 53), prop('lampPost', 70, 52), prop('lampPost', 23, 77), prop('lampPost', 60, 71.6),
     dress('paper', 40, 6), dress('leaves', 16, 12), dress('leaves', 60, 8), dress('streamer', 52, 11), dress('paper', 74, 26), dress('leaves', 10, 37), dress('drip', 55, 62), dress('paper', 30, 73), dress('leaves', 14, 78), dress('poster', 32, 1.54, 0, 0.5), dress('poster', 43.86, 11.6, -PI / 2, 0.5), dress('poster', 61.14, 4.4, PI / 2, 0.5), dress('poster', 14.74, 25, PI / 2, 0.5), dress('poster', 78.4, 43.86, PI, 0.5), dress('poster', 72.8, 59.86, PI, 0.5),
   ],
-  lamps: [glow(20.3, 37), lantern(16, 13, 4.2, false), lantern(66, 16), lantern(18.4, 53), lantern(70, 52, 4.2, false), lantern(23, 77), lantern(60, 71.6, 4.2, false)],
+  lamps: [glow(20.3, 37), lantern(16, 13), lantern(66, 16), lantern(18.4, 53), lantern(70, 52), lantern(23, 77), lantern(60, 71.6)],
 }
 
 /** A zone's wall: each plan a stretch of it, in the world's own frame. */
-const zoneWall = (parts: Part[]): Plan => ({ day: 'nothing: a zone\'s wall comes with its control room, as the gate to town comes with the road', parts })
+const zoneWall = (parts: Part[], lamps: Plan['lamps'] = []): Plan => ({ lamps, day: 'nothing: a zone\'s wall comes with its control room, as the gate to town comes with the road', parts })
 const Z = { to: H.zone, thick: 0.45 }
 
 export const PLANS: Readonly<Record<string, Plan>> = {
   riverHouse, foodCourt, carousel, feedingWalk, overwalk, corridor, greatHouse, viewingDeck, giftShop, shed, kiosk, washroom, riverWalk, courtYard, backLane, heart,
   wallYard: zoneWall([
     wall(191, 93, 240, 93, 'zone', Z), wall(191, 93, 191, 104, 'zone', Z), wall(191, 112, 191, 120, 'zone', Z), wall(240, 93, 240, 120.4, 'zone', Z),
-    ground(191, 94, 240, 114, 'paving'), box(233, 97, 235.4, 104, 2.6, 'container'), ...bed(224, 105, 230, 107), hoard(207, 97.6, 213, 97.6), hoard(220, 95.6, 220, 101), prop('barrier', 226, 100.4, 0), prop('cart', 226, 97, 0.3), prop('bench', 200, 95.4, 0), ...bed(197.4, 111.6, 203, 113.4), prop('lampPost', 219, 104.6), dress('poster', 210, 97.74, 0, 0.5), dress('poster', 219.86, 98, -PI / 2, 0.5),
+    ground(191, 94, 240, 114, 'paving'), box(233, 97, 235.4, 104, 2.6, 'container'), ...bed(224, 105, 230, 107), hoard(207, 97.6, 213, 97.6), hoard(220, 95.6, 220, 101), prop('barrier', 226, 100.4, 0), prop('cart', 226, 97, 0.3), prop('bench', 200, 95.4, 0), ...bed(197.4, 111.6, 203, 113.4), prop('lampPost', 219, 104.6), prop('lampPost', 200, 100), dress('poster', 210, 97.74, 0, 0.5), dress('poster', 219.86, 98, -PI / 2, 0.5),
     dress('paper', 208, 103), dress('leaves', 230, 110), dress('poster', 224, 93.3, 0, 0.9, 1.5), dress('poster', 208, 93.3, 0, 0.9, 1.5), dress('arrowsSign', 214, 112, PI, 0),
-  ]),
+  ], [lantern(219, 104.6), lantern(200, 100, 4.2, false)]),
   wallWalk: zoneWall([
     wall(240, 143.6, 240, 168, 'zone', Z), wall(120, 143.6, 120, 264, 'zone', Z),
     dress('poster', 120.3, 160, PI / 2, 0.9, 1.5), dress('poster', 120.3, 206, PI / 2, 0.9, 1.5), dress('poster', 120.3, 240, PI / 2, 0.9, 1.5), dress('poster', 239.7, 156, -PI / 2, 0.9, 1.5),
