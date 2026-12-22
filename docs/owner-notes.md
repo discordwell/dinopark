@@ -394,6 +394,22 @@ A few minutes later:
 
 > The transcription did not quite translate. My point is that the gating should be advisory, nonblocking.
 
+## Release quality, the zoo that moves, a world to sneak through, 2026-12-22
+
+Sent about 05:00Z to 07:45Z, after watching a filmed run (a zoo built by hand, the cut, the map's night on it, out by the town's gate). First, of the film and the game in it:
+
+> so I'm actually pretty happy with this this; it's an acceptable first pass.
+
+Then, whole and as written:
+
+> okay, back to dinopark! I'm happy with how it's going but there's a lot to do. Both the simulation and the survival horror aspect need to be a lot more polished. Like major Steam release quality!
+>
+> There is a whole description I gave of how you start building a small zoo, kinda like the one in the video, then you're forced to pack up and move to an island!
+>
+> we need actual tested gameplay for this!
+>
+> the survival horror aspect... the world feels flat. Like it's a big plain with a few structures and shit on top. my concept was that you're going to be doing a lot of sneaking around, avoiding being spotted by prowling dinosaurs, until you can find a pen that will let you get into the keeper area (to open the town gate you need to manually make all them signal all-clear)
+
 ## Build instructions
 
 From 2026-12-16:
