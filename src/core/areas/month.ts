@@ -13,7 +13,7 @@ import { buildingsOf, doorOf } from '../frontback/park.ts'
 import { teamSteps } from '../frontback/rules.ts'
 import { createRng } from '../rng.ts'
 import { herdMonth, rangeLand, suggestedKeep, touching } from './range.ts'
-import { readIsle, takesAt } from './reading.ts'
+import { readIsle, takesAt, underNet } from './reading.ts'
 import { groundOf } from './site.ts'
 import { areaOf, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
 import { wishNow } from './wishes.ts'
@@ -53,6 +53,8 @@ function breakouts(isle: Isle, happened: Happened[]): Isle {
     if (!site.pens.length) continue
     const read = readSite(site)
     for (const p of read.pens) {
+      // Nothing gets out from under the cliffs' net (R275).
+      if (underNet(area, p.pen)) continue
       const chance = (breakoutChance(site, p.pen.id, p.kept) * BREAKOUT.months) / CLOCK.days
       if (createRng(isle.seed).fork(`out:${area.id}:${p.pen.id}:${isle.day}`).next() >= chance) continue
       const stations = buildingsOf(site, 'station')

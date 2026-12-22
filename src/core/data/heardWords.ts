@@ -20,6 +20,9 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'dart.pop': 'a pop of air',
   'gates.shut': 'a gate rolling shut',
   'gates.open': 'a gate rolling open',
+  // The cliffs by day (R275).
+  'sky.cry': 'a harsh cry of a large bird',
+  'sky.plunge': 'something diving into water',
   // Animals.
   'animal.hiss': 'a hiss',
   'animal.tell': 'a sharp breath in and a clicking in the throat getting faster, then a snap',
