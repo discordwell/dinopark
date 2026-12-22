@@ -189,6 +189,7 @@ function more(field: BreachAct, lamp: Place, cover: Place, opening?: readonly Br
       { name: `map${where}`, state: staged(field, at, []), run: 2, hold: { map: true } },
       { name: `near${where}`, state: staged(field, at, []), run: 2, hold: { map: true }, face: { x: 8, y: 5 } },
       { name: `aim${where}`, state: staged(field, at, []), run: 1.2, hold: { aim: true } },
+      { name: `shot${where}`, state: staged(field, at, []), run: 1.3, shot: 0.04, hold: { aim: true } },
       { name: `open${where}`, state: staged(field, at, []), run: 0.9, hold: { open: true } },
       { name: `hip${where}`, state: staged(field, at, []), run: 0.6 },
     ]),
@@ -284,7 +285,7 @@ await driveBuild(3600, async (page, url) => {
       await page.evaluate(() => {
         window.__dino!.act({ hold: { fire: true } })
         window.__dino!.step(1 / 30)
-        window.__dino!.act({ hold: {} })
+        window.__dino!.act({ hold: { fire: false } })
       })
       await step(m.shot)
     }

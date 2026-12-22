@@ -90,27 +90,32 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
   return { hand: h.finish(false), cuff: c.finish(false) }
 }
 
-/** The shot's own light: a blinding middle and torn tongues of fire thrown out of it, no two alike. */
-function star(press: Press): Mesh {
+/**
+ * The shot's own light, seen from behind the gun: a ball of burning gas torn off the muzzle, white in the middle and gone to a dirty red at its
+ * edge, no side of it like another. (It had rays, all round: a sun in a comic.)
+ */
+function burst(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.lens
   const dice = random(71)
-  const tongue = (a: number, long: number, wide: number, colour: string, z: number) => {
-    const [s, c] = [Math.sin(a), Math.cos(a)]
-    const side: V = [c * wide, -s * wide, z], other: V = [-c * wide, s * wide, z]
-    const bend = (dice() - 0.5) * long * 0.35
-    const mid = (k: number, w: number): V => [s * long * k + c * (bend * k + w), c * long * k - s * (bend * k + w), z]
-    m.quad(colour, other, side, mid(0.55, wide * 0.75), mid(0.55, -wide * 0.75))
-    m.tri(colour, mid(0.55, -wide * 0.75), mid(0.55, wide * 0.75), mid(1, 0))
+  const lumps = Array.from({ length: 5 }, () => [dice() * tau, 0.35 + 0.65 * dice(), 2 + Math.floor(dice() * 3)] as const)
+  const n = 22
+  const rag = (a: number): number => 1 + 0.26 * lumps.reduce((sum, [at, much, k]) => sum + (much * Math.sin(k * a + at)) / 2, 0)
+  // Each ring stands a little off the one outside it, up and to the right, where the gas goes.
+  const ball = (r: number, colour: string, z: number, off: number): void => {
+    const jag = Array.from({ length: n }, () => 0.86 + 0.28 * dice())
+    const p = (k: number): V => {
+      const a = (tau * k) / n
+      const q = r * rag(a) * jag[k % n]!
+      return [Math.sin(a) * q + off, Math.cos(a) * q * 0.9 + off * 1.4, z]
+    }
+    for (let i = 0; i < n; i++) m.tri(colour, [off, off * 1.4, z + 0.001], p(i + 1), p(i))
   }
-  for (let i = 0; i < 9; i++) tongue((tau * i) / 9 + dice() * 0.5, 0.07 + 0.09 * dice() ** 1.5, 0.012 + 0.008 * dice(), i % 3 ? '#e8731c' : '#b8480f', 0)
-  for (let i = 0; i < 7; i++) tongue((tau * i) / 7 + 0.3 + dice() * 0.5, 0.045 + 0.045 * dice(), 0.013 + 0.007 * dice(), '#ffc25a', 0.002)
-  const blob = (r: number, colour: string, z: number) => {
-    const p = (k: number): V => { const a = (tau * k) / 10; const q = r * (0.82 + 0.3 * Math.abs(Math.sin(k * 2.7))); return [Math.sin(a) * q, Math.cos(a) * q, z] }
-    for (let i = 0; i < 10; i++) m.tri(colour, [0, 0, z + 0.003], p((i + 1) % 10), p(i))
-  }
-  blob(0.052, '#ffe7a6', 0.004)
-  blob(0.036, '#fffdf2', 0.006)
+  ball(0.112, '#3d1509', 0, 0.012)
+  ball(0.092, '#8a3410', 0.002, 0.009)
+  ball(0.07, '#d9761f', 0.004, 0.006)
+  ball(0.049, '#ffc766', 0.006, 0.003)
+  ball(0.031, '#fff7df', 0.008, 0)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
   return mesh
@@ -144,8 +149,8 @@ export function createHands(press: Press): OwnHandsRig {
   const muzzle = new Group()
   muzzle.name = 'muzzle'
   root.add(muzzle)
-  const flash = star(press)
-  const gap = star(press)
+  const flash = burst(press)
+  const gap = burst(press)
   flash.name = 'flash'
   gap.name = 'gap flash'
   aimed.add(flash, gap)
