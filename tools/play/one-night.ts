@@ -172,7 +172,7 @@ export function playedNight(policy: NightPolicy, place: string, seedArg: number 
     if (state.act !== 'breach') return
     const { breach: b, level, park } = state
     const at = `${(tick / TICK_HZ).toFixed(1)} s`
-    const you = `you ${b.player.stance}${inTheLight(level, park, b.relaysOn, topOfYou(level, b.player)) ? ' lit' : ''} at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)}`
+    const you = `you ${b.player.stance}${inTheLight(level, park, b.relaysOn, topOfYou(level, b.player), b.tick) ? ' lit' : ''} at ${b.player.at.x.toFixed(0)},${b.player.at.z.toFixed(0)}`
     for (const m of b.prowl ?? []) {
       const was = minds?.find((x) => x.pack === m.pack)
       const near = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead').sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))[0]

@@ -1,6 +1,7 @@
 /** Round eleven, the built world: the solid blocks of a plan, each filling its box as the rules have it (src/contract/houses.ts). */
 import type { Part } from '../../../../contract/houses.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
+import { heartBlock } from './hearts.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 
 type BoxPart = Extract<Part, { readonly k: 'box' }>
@@ -34,6 +35,8 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
   /** Draws in a frame whose x runs along the box's long side. */
   const along = (draw: () => void) => m.at([x, y, z], alongX ? 0 : Math.PI / 2, draw)
   switch (p.skin) {
+    case 'hay': case 'bed': case 'mattress': case 'cases': case 'trough': case 'cloth': case 'wing': case 'hearth': case 'pool':
+      return heartBlock(m, p.skin, [p.min.x, p.min.z, p.max.x, p.max.z], y, h, along, run, deepIn, seed)
     case 'counter':
       return along(() => {
         m.box(ink, 0, 0.1, 0, run - 0.14, 0.2, deepIn - 0.14)

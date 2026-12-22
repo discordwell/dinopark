@@ -22,14 +22,14 @@ export type WallSkin = 'panel' | 'tile' | 'brick' | 'glasshouse' | 'steel' | 'ti
   /** The hearts': a hotel's wall and its papered inside, a barn's boards, a stall's, a lodge's logs, a gun room's stone, a plane's ribs. */
   | 'hotel' | 'papered' | 'barn' | 'stall' | 'log' | 'stone' | 'hull'
 /** What a floor or a flat roof is made of. */
-export type FloorSkin = 'boards' | 'tiles' | 'concrete' | 'grate' | 'paving' | 'roof' | 'carpet' | 'straw' | 'dirt' | 'tarmac'
+export type FloorSkin = 'boards' | 'tiles' | 'concrete' | 'grate' | 'paving' | 'roof' | 'carpet' | 'straw' | 'dirt' | 'tarmac' | 'belt'
 /** What a solid block is. */
 export type BoxSkin = 'counter' | 'planter' | 'thicket' | 'plinth' | 'crates' | 'steel' | 'tank' | 'shelf' | 'container' | 'skip' | 'rock' | 'drum' | 'panel'
-  /** The hearts': bales, a bed, a mattress on its side, cases in a heap, a belt, a trough, a cloth that hangs, a wing. */
-  | 'hay' | 'bed' | 'mattress' | 'cases' | 'belt' | 'trough' | 'cloth' | 'wing' | 'hearth' | 'pool'
+  /** The hearts': bales, a bed, a mattress on its side, cases in a heap, a trough, a cloth that hangs, painted board (a wing, an arch), a chimney, a pool in its rim. */
+  | 'hay' | 'bed' | 'mattress' | 'cases' | 'trough' | 'cloth' | 'wing' | 'hearth' | 'pool'
 
-/** What fills an opening: `glass` is seen through and stops you, `broken` is seen through and its hole passed where it reaches the floor, `shut` a shut door, `mesh` bars. */
-export type Fill = 'open' | 'glass' | 'broken' | 'mesh' | 'shut'
+/** What fills an opening: `glass` is seen through and stops you, `broken` is seen through and its hole passed where it reaches the floor, `shut` a shut door, `mesh` bars, `leaf` a half door drawn as it swings (a stall's). */
+export type Fill = 'open' | 'glass' | 'broken' | 'mesh' | 'shut' | 'leaf'
 
 /** A hole in a wall: its middle `at` metres from the wall's start, its width, and its sill and head above the wall's foot. */
 export interface Opening {

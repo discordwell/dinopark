@@ -1821,6 +1821,13 @@ export const KEEPER_SOUND = {
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
 } as const
 
+/** The hearts' houses (R279): a lift whose doors meet on a suitcase, a baggage belt nobody stopped, a thing hung from a chain. [guess] every number. */
+export const HOUSE_SOUND = {
+  lift: { level: 0.6, rollSeconds: 1.1, motorHz: 92, motorBandHz: 380, motor: 0.35, rollHz: 460, roll: 0.5, bellHz: 740, bell: 0.16, knockHz: 120, knock: 0.9, lidHz: 1500, lid: 0.5 },
+  belt: { level: 0.42, slatSeconds: 0.24, slatHz: 700, slat: 0.5, squealHz: [900, 1350], squeal: 0.16 },
+  creaks: { level: 0.5, hz: [210, 160], bandHz: 760, seconds: 0.7, groan: 0.5, linkHz: 2300, link: 0.25 },
+} as const
+
 /**
  * home/rooms, 2026-12-22 (R235, R236): what the night of rooms adds to them. [mine] every number.
  * - `siren`: the all-clear's, wound by hand: one grain of its note every `everySeconds` while it turns, `grainSeconds` long and laid

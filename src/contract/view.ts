@@ -153,6 +153,8 @@ export type SoundName =
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&prowl=1`): what a prowling pair says (src/game/sound/prowlVoices.ts).
+  // The hearts' houses (R279): a lift's doors parting, and meeting on a case; a baggage belt; a thing hung from a chain.
+  | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks'
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
 
 export interface SoundCue {

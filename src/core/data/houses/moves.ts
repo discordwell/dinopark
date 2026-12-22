@@ -1,0 +1,13 @@
+/** How what moves in the houses moves and is heard (contract/houses.ts Mover; src/core/view/builtView.ts). Metres and seconds. [guess] every number. */
+export const HOUSE_MOVES = {
+  /** Farther than this nothing of it is drawn, or heard. */
+  seenMetres: 48,
+  heardMetres: 60,
+  /** A stall's half door, hinge to bolt. */
+  stallDoor: 1.8,
+  /** A lift's leaf, the case it shuts on, and how long its doors take to part and to meet. */
+  lift: { leaf: 0.95, case: 0.34, moves: 1.1, volume: 0.75 },
+  belt: { pace: 0.42, everySeconds: 3.1, volume: 0.45 },
+  /** A thing hung: how far it turns to and fro, radians. */
+  swings: { turns: 0.5, everySeconds: 5.3, volume: 0.5 },
+} as const

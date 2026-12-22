@@ -98,10 +98,10 @@ const hotel: Plan = {
     // The awning that came down takes one from the last balcony to the pool.
     stair(R1 - 2.6, F + 1.9, R1 - 0.4, F + 8.4, 'n', U), box(18, F + 2.6, 20.4, F + 3, 1.2, 'steel'),
     // The baggage hall: the belt, still running, in and out by its flap; the cases it has brought; the porters' carts.
-    box(8.6, 17, 21.4, 18.4, 0.7, 'belt', { sight: false }), box(8.6, 29.6, 9.8, 38, 0.7, 'belt', { sight: false }), box(8.6, 28.2, 21.4, 29.6, 0.7, 'belt', { sight: false }), box(20, 18.4, 21.4, 28.2, 0.7, 'belt', { sight: false }), cloth(8.6, F - 0.1, 12.2, F + 0.1, 1.3),
+    deck(8.6, 17, 21.4, 18.4, 0.42, 'belt', 0.42), deck(8.6, 29.6, 9.8, 38, 0.42, 'belt', 0.42), deck(8.6, 28.2, 21.4, 29.6, 0.42, 'belt', 0.42), deck(20, 18.4, 21.4, 28.2, 0.42, 'belt', 0.42), cloth(8.6, F - 0.1, 12.2, F + 0.1, 1.3),
     box(13, 20.4, 17.4, 22.6, 1.4, 'cases'), box(12.4, 24.8, 15, 27, 2.1, 'cases'), box(22.6, 13, 25.4, 16, 1.4, 'cases'), box(22.8, 24, 25.4, 27.4, 2.1, 'cases'), box(12, 31, 16, 33.2, 1.4, 'cases'), prop('porter', 23.6, 20.4, 0.4), prop('porter', 18, 25, 1.4), prop('cart', 23, 31.6, 0.2), dress('paper', 16, 19.4), dress('claws', 17.5, 21.6, PI / 2, 0.3),
     // In its corner, behind bars, where the animals that came by air were let out of their crates.
-    wz(17.9, B, 16.4, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(14.2, 4, 'mesh', 0.05, 2.7)] }), wx(16.4, L0, 17.9, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(7, 5, 'mesh', 0.05, 2.7), { at: 11.6, width: 1.8, from: 1.3, to: 2.5, fill: 'open' }, pane(15.2, 4, 'mesh', 0.05, 2.7)] }), dress('halfDoor', 11.6, 16.4, 0, 0, 1), box(14.6, 12.6, 17, 14.6, 1.6, 'crates'), dress('strawHeap', 7.4, 14.2, 0.4), dress('strawHeap', 9.4, 13.6, 1.8), dress('smear', 11, 17.6, 0.6),
+    wz(17.9, B, 16.4, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(14.2, 4, 'mesh', 0.05, 2.7)] }), wx(16.4, L0, 17.9, 'steel', { to: U - 0.24, thick: 0.14, open: [pane(7, 5, 'mesh', 0.05, 2.7), { at: 11.6, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }, pane(15.2, 4, 'mesh', 0.05, 2.7)] }), box(14.6, 12.6, 17, 14.6, 1.6, 'crates'), dress('strawHeap', 7.4, 14.2, 0.4), dress('strawHeap', 9.4, 13.6, 1.8), dress('smear', 11, 17.6, 0.6),
     // The dining room and the kitchen behind it.
     wx(23.4, R0, R1, 'panel', { to: U - 0.24, open: [door(50, 1.7, 'open', 2.3), pane(58, 5, 'open', 1.15, 2.3), door(66, 1.5, 'shut', 2.3)] }), ...[[49.4, 27], [54.6, 31], [60, 26.6], [65, 30.8]].map(([x, z], i) => prop(i % 2 === 0 ? 'table' : 'tableOver', x!, z!, x!)), prop('table', 60.6, 31), prop('tableOver', 50, 31.8, 0.4), box(52, 25, 56, 26, 1.15, 'counter'), box(49, 16.6, 55, 18, 1.15, 'steel'), box(58, 16.6, 64, 18, 1.15, 'steel'), prop('rack', 47, 20, PI / 2), prop('rack', 67.2, 15, -PI / 2), prop('stove', 56.4, 13, 0), prop('rack', 66, 22.6, PI), dress('shards', 50, 33), dress('smear', 56, 20, 1.4), dress('drip', 60, 20.6), wx(16, R0, 50, 'tile', { to: U - 0.24, open: [door(48, 1.6, 'open', 2.3)] }),
     // Before it: the pool under its tarpaulin, loungers, palms, the sun shades blown over.
@@ -113,7 +113,7 @@ const hotel: Plan = {
   ],
   movers: [
     { what: 'lift', at: { x: 28.5, z: 21 }, turn: PI / 2, beat: { every: 9, lit: 3.6 } },
-    { what: 'belt', at: { x: 0, z: 0 }, turn: 0, base: 0.7, line: [{ x: 9.2, z: 37.4 }, { x: 9.2, z: 28.9 }, { x: 9.2, z: 17.7 }, { x: 20.7, z: 17.7 }, { x: 20.7, z: 28.9 }, { x: 9.2, z: 28.9 }], count: 7 },
+    { what: 'belt', at: { x: 0, z: 0 }, turn: 0, base: 0.42, line: [{ x: 9.2, z: 37.4 }, { x: 9.2, z: 28.9 }, { x: 9.2, z: 17.7 }, { x: 20.7, z: 17.7 }, { x: 20.7, z: 28.9 }, { x: 9.2, z: 28.9 }], count: 7 },
   ],
   lamps: [
     // What the lift lights when its doors are apart: the cab itself, the lobby before it, and the corridor over it by its shaft.

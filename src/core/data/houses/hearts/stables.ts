@@ -95,7 +95,7 @@ const barnB: Plan = {
     ...front(A0, 27, 36, 'gone'), ...front(A0, 36, 45), between(36, Z0, A0, 8.8), box(37, 6.4, 43, 7.6, 1.1, 'trough'), hay(28, 7, 31, 9.4),
     wz(45, 25, 30, 'stall', { to: P, thick: 0.16 }), hay(48, 31.4, 52, 34, 2), hay(58, 26, 62.4, 28.4), prop('cart', 43, 28, 0.6), prop('rack', 44, 34.6, PI), prop('bin', 28.4, 34.8), hay(64, 33, 68, 35.4),
     // The big stall. Its front on the aisle is boards to a man's chest and its half door; its other walls go up to the loft, and nothing is over it but the roof.
-    wz(45, Z0, 25, 'stall', { to: 1.35, thick: 0.24 }), post(45, 18.6, 0, EAVES, 0.24), post(45, 23.4, 0, EAVES, 0.24), dress('halfDoor', 45, 21, PI / 2, 0, 1.7),
+    wz(45, Z0, 25, 'stall', { to: 1.35, thick: 0.24, open: [{ at: 21, width: 1.8, from: 0, to: 1.35, fill: 'leaf' }] }), post(45, 18.6, 0, EAVES, 0.24), post(45, 23.4, 0, EAVES, 0.24),
     wz(45, Z0, 18.4, 'stall', { from: 1.35, to: LOFT, thick: 0.2, open: [{ at: 11, width: 3, from: 0.05, to: 1, fill: 'open' }] }),
     wx(25, 45, X1, 'stall', { to: LOFT, thick: 0.24, open: [{ at: 61, width: 2.2, from: 1.4, to: 2.2, fill: 'mesh' }] }),
     box(47, 6.4, 54, 7.8, 1.3, 'trough'), hay(65.6, 16, 68.6, 19, 1), dress('strawHeap', 52, 14, 0.4), dress('strawHeap', 56, 16.4, 1.4), dress('strawHeap', 59, 13, 2.2), dress('strawHeap', 50, 19, 3), dress('claws', 46.4, 24.86, PI, 0.4), dress('harness', 58, 24.7, PI, 1.6), dress('number', 45.2, 18.9, PI / 2, 2.6),

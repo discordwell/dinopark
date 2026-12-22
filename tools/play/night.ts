@@ -3,6 +3,7 @@
 //
 //   node tools/play/night.ts <park> [seed] [port] [--reaction-ms=250] [--out=dir]
 //     park: compact | sprawling | exposed (the test door's reference parks) | thin | rich | fenced (its islands at the cut)
+//           | landing | stables | safari (an area of the island of areas as a scripted player has it in month 30: ?areas=1&seed=2&months=30&cut=)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
 //     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);
 //     --rooms with --way=map: &rooms=1, every zone's keeper room
@@ -21,6 +22,12 @@ import * as exact from '../../src/core/geom/exactMath.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { islandNight } from '../../src/core/island/night.ts'
 import { newRisk } from '../../src/core/park/newPark.ts'
+import { cutArea } from '../../src/core/areas/night.ts'
+import { playIsle } from '../../src/core/areas/play.ts'
+import { newArea } from '../../src/core/areas/site.ts'
+import { areaOf } from '../../src/core/areas/state.ts'
+import { HEARTS, type HeartId } from '../../src/core/data/areas.ts'
+import { landingZoo } from '../../src/game/island/islandStart.ts'
 import { withFight } from '../../src/core/breach/animals/pack.ts'
 import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
@@ -31,7 +38,9 @@ import { breachView } from '../../src/core/view/firstPersonView.ts'
 import { createNightPlay, DEFAULT_ACT_MS, REACTION_MS, summaryText, type Action, type Held } from './nightPlay.ts'
 import { mapText, truthOf } from './nightText.ts'
 
-export const NIGHT_PARKS = [...REFERENCE_PARK_NAMES, ...REFERENCE_ISLAND_NAMES] as const
+export const NIGHT_PARKS = [...REFERENCE_PARK_NAMES, ...REFERENCE_ISLAND_NAMES, ...HEARTS] as const
+/** The seed and the month an area's night is cut at where none is said. */
+export const AREA_NIGHT = { seed: 2, months: 30 } as const
 
 /** The test door's switches for a night (src/game/app/testDoor.ts): the second fight and the map's night. */
 export interface DoorSwitches {
@@ -60,6 +69,13 @@ export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwi
     const seed = seedArg ?? game.seed
     const { act } = cutAt({ version: 1, act: 'build', seed: seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
     return { act: fought(atTheDoor(act)), seed }
+  }
+  if ((HEARTS as readonly string[]).includes(park)) {
+    const seed = seedArg ?? AREA_NIGHT.seed
+    const heart = park as HeartId
+    let isle = playIsle(seed, landingZoo(seed), 'sensible', AREA_NIGHT.months).isle
+    if (!areaOf(isle, heart)) isle = { ...isle, areas: [...isle.areas, newArea(seed, heart, 0)] }
+    return { act: fought(atTheDoor(cutArea(isle, heart)!.act)), seed }
   }
   throw new Error(`no test park named ${park}; try ${NIGHT_PARKS.join(', ')}`)
 }

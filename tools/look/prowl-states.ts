@@ -49,7 +49,7 @@ function placeAt(a: BreachAct, of: Actor, d: number, front: boolean, dark: boole
     const yaw = of.facing + (front ? 0 : Math.PI / 2) + off
     const p = { x: of.at.x - Math.sin(yaw) * d, z: of.at.z - Math.cos(yaw) * d }
     const top = { ...p, y: groundAt(a.level, p) + 0.9 }
-    if (dark && inTheLight(a.level, a.park, a.breach.relaysOn, top)) continue
+    if (dark && inTheLight(a.level, a.park, a.breach.relaysOn, top, a.breach.tick)) continue
     if (clear(a.level, eyeOf(a.level, of), top)) return p
   }
   return null
