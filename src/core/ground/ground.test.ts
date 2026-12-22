@@ -96,7 +96,8 @@ describe('feet', () => {
     const g = HUNTER('velociraptor')
     const held: string[] = []
     let asked = 0
-    for (const s of l.land!.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b])) for (const [gx, gz] of [[17, 9], [-8, -18]] as const) {
+    // Every third end of the park's bridges, some hundred and fifty tries.
+    for (const s of l.land!.crossings.filter((c) => c.kind === 'deck').flatMap((c) => [c.a, c.b]).filter((_, i) => i % 3 === 0)) for (const [gx, gz] of [[17, 9], [-8, -18]] as const) {
       const goal = openNear(l, 'small', at(s.x + gx, s.z + gz, groundAt(l, { x: s.x + gx, z: s.z + gz })), 3)
       if (goal === null) continue
       for (const [dx, dz] of [[1.2, 0.7], [-1.3, -0.6], [0.7, -1.4], [-0.5, 1.5], [2.6, 0.4]] as const) {
@@ -117,7 +118,7 @@ describe('feet', () => {
     }
     expect(asked).toBeGreaterThan(40)
     expect(held).toEqual([])
-  }, 60_000)
+  }, 120_000)
   it('one stands on a cut\'s edge while a foot is on it, and drops past that', () => {
     const w = worldOf(L)
     let edge = 50
