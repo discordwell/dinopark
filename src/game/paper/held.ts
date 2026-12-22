@@ -263,6 +263,10 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
     keep()
   }
   const away = (): void => void (pressed = false)
+  // The other button is the map's while it is up, not the page's own menu.
+  const onMenu = (e: Event): void => {
+    if (up || pressed) e.preventDefault()
+  }
   // For the look tools (tools/paper/inhand.ts): the sheet brought to the face at once with the eyes on a site cell, or let
   // down (null); play never calls it.
   ;(window as unknown as { __paperLook?: unknown }).__paperLook = (cell: { x: number; y: number; lean?: number } | null): void => {
@@ -276,6 +280,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   window.addEventListener('mousedown', onDown, true)
   window.addEventListener('mouseup', onUp, true)
   window.addEventListener('mousemove', onMove, true)
+  window.addEventListener('contextmenu', onMenu, true)
   window.addEventListener('blur', away)
 
   const farZoom = (): number => (HOLD.far.width * Math.min(window.innerWidth, window.innerHeight * 1.78)) / W
@@ -439,6 +444,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       window.removeEventListener('mousedown', onDown, true)
       window.removeEventListener('mouseup', onUp, true)
       window.removeEventListener('mousemove', onMove, true)
+      window.removeEventListener('contextmenu', onMenu, true)
       window.removeEventListener('blur', away)
       for (const t of [sheetTexture, marksTexture, guessTexture, wetTexture]) t.dispose()
       sheet.geometry.dispose()
