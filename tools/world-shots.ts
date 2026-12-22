@@ -20,7 +20,9 @@ import { advanceGame } from '../src/core/game.ts'
 import { nextOpeningInput } from '../src/core/scripted/breachBot.ts'
 import { PLAYER } from '../src/core/data/breach.ts'
 import { WORLD_WALK } from '../src/core/data/enclosure.ts'
+import { IDLE_INPUT } from '../src/contract/breach.ts'
 import type { GameState } from '../src/contract/game.ts'
+import { TICK_HZ } from '../src/core/data/scale.ts'
 import type { WorldKind } from '../src/contract/world.ts'
 
 const args = process.argv.slice(2)
@@ -35,6 +37,13 @@ let state: GameState = withWorld(withRoom(withWay(atTheDoor(nightOf(found.park, 
 for (let i = 0; state.act === 'breach' && state.breach.opening !== null; i++) {
   if (i > 3000) throw new Error('the opening did not end')
   const next = advanceGame(state, { act: 'breach', input: nextOpeningInput(state) })
+  if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+  state = next.state
+}
+
+// The map raised once and lowered, as a first minute has it: no line of the lesson stands over the pictures.
+for (let i = 0; i < 6 * TICK_HZ && state.act === 'breach'; i++) {
+  const next = advanceGame(state, { act: 'breach', input: { ...IDLE_INPUT, map: i < 3 * TICK_HZ } })
   if (!next.ok) throw new Error(JSON.stringify(next.refusal))
   state = next.state
 }
