@@ -27,9 +27,9 @@ export const hunters = (isle: Isle): number => isle.areas.reduce((n, a) =>
 
 /** The island is what it was going to be: the night has a park to be on, and somebody to meet there. */
 export const ripe = (isle: Isle): boolean =>
-  isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built).length >= BIG_ONE.areas && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
+  isle.areas.filter((a) => builtIn(a) >= BIG_ONE.built).length >= BIG_ONE.areas && isle.letter.open >= BIG_ONE.letters && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
 
-/** Days from the dawn it is ripe: two, and more for the island's middling safety. */
+/** Days from the dawn it is ripe: three, and more for the island's middling safety. */
 export function waits(isle: Isle): number {
   const s = isle.areas.map(ratingOf).sort((a, b) => a - b)
   return BIG_ONE.wait + Math.min(BIG_ONE.most, Math.round(s[s.length >> 1]! / BIG_ONE.safety))

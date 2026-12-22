@@ -322,9 +322,9 @@ export const ISLE_DAY = {
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
   { id: 'council', ask: 40, days: 3, paysM: 14 },
-  { id: 'tourism', ask: 100, days: 7, paysM: 18 },
-  { id: 'investors', ask: 180, days: 9, paysM: 22 },
-  { id: 'airline', ask: 270, days: 11, paysM: 30 },
+  { id: 'tourism', ask: 100, days: 9, paysM: 18 },
+  { id: 'investors', ask: 180, days: 12, paysM: 22 },
+  { id: 'airline', ask: 270, days: 14, paysM: 30 },
 ]
 /** A letter's date missed: more days once, and less money when it is met. [zoo] */
 export const LATE = { days: 2, share: 0.6 } as const
@@ -378,16 +378,17 @@ export const ISLE_ESCAPE = {
 } as const
 
 /**
- * The big one (R274). It comes once the island is what it was going to be: so many areas built, animals that hunt among
- * them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
+ * The big one (R274). It comes once the island is what it was going to be: so many areas built, so many letters answered,
+ * animals that hunt among them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
  * safety (the old cut's form, 07 rule 17: three parts of the Ice Age and one more for each 2.5 of the median rating).
  */
 export const BIG_ONE = {
   areas: 3,
   /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
   built: 4,
+  letters: 2,
   hunters: 2,
-  wait: 2,
+  wait: 3,
   safety: 2.5,
   most: 4,
   /** The hour it comes at, drawn between these: the guests are on their way to bed. */
