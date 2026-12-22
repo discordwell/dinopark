@@ -83,6 +83,7 @@ export interface LandPicture {
 export function createLand(land: Ground['land'], look: Look = 'breach'): LandPicture {
   const g = groundOf(land)
   const press = lookStock(look)
+  const night = look === 'breach'
   const group = new T.Group()
   group.name = 'look.land'
   const { min } = land.bounds
@@ -132,8 +133,8 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     const m = new Cut(press)
     for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j += 2)
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
-        if (whole2(i, j)) square(m, g, fields, i, j, 2)
-        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1)
+        if (whole2(i, j)) square(m, g, fields, i, j, 2, night)
+        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, night)
       }
     for (const draw of on[k]!) draw(m)
     const mesh = m.finish(false)
@@ -224,7 +225,7 @@ const steep = (a: V, b: V, c: V): number => {
 }
 
 /** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number): void {
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, night: boolean): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
@@ -250,7 +251,8 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     if (dry.length > 0) {
       const [a, b, c] = dry.map((q): V => [q[0], q[TOP], q[1]]) as [V, V, V]
       const up = steep(a, b, c)
-      if (up > 0.8) lay(dry, TOP, tile.lawn, INK.turf)
+      // By night the soil is the look's own over all of it (horror/earth.ts), and a square of another colour in it is a black tile on a bank.
+      if (up > 0.8 || night) lay(dry, TOP, tile.lawn, INK.turf)
       else if (up > 0.68) lay(dry, TOP, tile.land, jitter > 0.5 ? INK.moss : INK.scree)
       else lay(dry, TOP, tile.land, INK.rock[Math.floor(jitter * 4) % 4]!)
     }
@@ -260,7 +262,7 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     lay(bed, FLOOR, tile.land, INK.bed)
     const [road, floor] = split(dry, GRAVEL)
     lay(road, FLOOR, tile.land, INK.gravel)
-    lay(floor, FLOOR, tile.land, jitter > 0.72 ? INK.moss : INK.mud)
+    lay(floor, FLOOR, tile.land, jitter > 0.72 && !night ? INK.moss : INK.mud)
   }
 }
 

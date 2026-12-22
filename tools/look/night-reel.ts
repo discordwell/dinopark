@@ -115,6 +115,9 @@ await driveBuild(7200, async (page, url) => {
     console.log(`${all.length} ticks: median ${share(0.5)} ms, 95 of 100 under ${share(0.95)}, 99 under ${share(0.99)}, 999 of 1000 under ${share(0.999)}`)
     // The first second is the page's own coming up.
     const late = all.filter((t) => t.tick >= TICK_HZ)
+    const mid = (of: readonly Told[], share: number): string => (of.length === 0 ? '-' : [...of].sort((x, y) => x.ms - y.ms)[Math.min(of.length - 1, Math.floor(of.length * share))]!.ms.toFixed(1))
+    const [making, idle] = [late.filter((t) => t.buffers > 0), late.filter((t) => t.buffers === 0)]
+    console.log(`ticks that fill buffers: ${making.length}, median ${mid(making, 0.5)} ms, 95 of 100 under ${mid(making, 0.95)}; the others' median ${mid(idle, 0.5)}, 95 of 100 under ${mid(idle, 0.95)}`)
     console.log(`after its first second: ${late.reduce((n, t) => n + t.programs, 0)} programs linked, in ${late.filter((t) => t.programs > 0).length} ticks`)
     for (const t of late.filter((x) => x.programs > 0)) console.log(`  ${at(t)}  ${t.ms.toFixed(0)} ms  ${t.programs} programs, ${t.buffers} buffers, ${t.textures} textures`)
     console.log('the slowest:')
