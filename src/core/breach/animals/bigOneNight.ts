@@ -3,11 +3,11 @@
  * src/core/data/animals.ts; docs/design/round-10/big-one.md): where the big one goes on the map's night. The animal the
  * opening shows walks off from its bite and is about all night, out of sight; each sensor's horn is answered by its call;
  * from the second on it crosses the way ahead of you, not hunting; and after the last it hunts the walk to the town's gate:
- * it goes to stand on your way, comes down it to near where you were, looks round, and begins again from where you are then.
+ * it goes to stand on your way, comes down it to near where it last heard you, looks round, and begins again.
  *
  * Nothing here moves it: each errand is a goal on the park's own walking grid and a time, and step.ts walks it there
- * (`stepHunt`), at the errand's pace, and charges when it sees you. It is told where you were as an errand is planned, as a
- * pair the quiet sends is (quiet.ts), and never while it walks. It never stands within `hunts.gateMetres` of the town's gate.
+ * (`stepHunt`), at the errand's pace, and charges when it sees you. Passing by, it is told where you are as an errand is
+ * planned, to keep off you; hunting, it knows only where it last heard or saw you (`heard`). It never stands within `hunts.gateMetres` of the town's gate.
  */
 import type { BigHunt, BreachEvent, BreachState, HeadlineState, HuntLeg } from '../../../contract/breach.ts'
 import type { Tick } from '../../../contract/ids.ts'
@@ -80,7 +80,7 @@ export function bigOneStirs(level: BreachLevel, b: BreachState, done: number): {
   if (!huntsTheNight(level) || h.phase === 'striking' || h.phase === 'contain' || done <= (h.hunt?.sensors ?? 0)) return none
   const rests = h.until ?? h.hunt?.until
   if (h.phase === 'away' && rests !== undefined && b.tick < rests) return none
-  return { headline: errand(h, b, 'about', h.at, { sensors: done, crossed: h.hunt?.crossed ?? 0 }), events: [{ kind: 'bigOneCalls', from: h.at }] }
+  return { headline: errand(h, b, 'about', h.at, { sensors: done, crossed: h.hunt?.crossed ?? 0, heard: b.player.at }), events: [{ kind: 'bigOneCalls', from: h.at }] }
 }
 
 /** The big one set on an errand to `goal` from this tick: what it was at before it is dropped but its sensors and what `more` keeps. */
@@ -95,11 +95,12 @@ function errand(h: HeadlineState, b: BreachState, leg: HuntLeg, goal: Vec2, more
 export const errandPace = (leg: HuntLeg, left = 0): number => (leg === 'comes' && left > N.hunts.farMetres ? N.pace.cuts : leg === 'leaves' ? N.pace.leaves : leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
 
 /** What an errand keeps of the last. */
-const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }) })
+const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })
 
 /** One tick of its errands, after the animals and the jobs have stepped. Any other night's state is as given. */
-export function stepBigOne(level: BreachLevel, b: BreachState, events: BreachEvent[]): BreachState {
-  if (!huntsTheNight(level) || b.opening !== null || b.phase !== 'crossing') return b
+export function stepBigOne(level: BreachLevel, given: BreachState, events: BreachEvent[]): BreachState {
+  if (!huntsTheNight(level) || given.opening !== null || given.phase !== 'crossing') return given
+  const b = hearsYou(given, events)
   const h = b.headline
   warmWays(level, b)
   if (h.phase === 'striking' || h.phase === 'contain') return b
@@ -118,6 +119,14 @@ export function stepBigOne(level: BreachLevel, b: BreachState, events: BreachEve
   const next = nextErrand(level, b, h, h.hunt, events)
   if (next !== h && h.goal !== undefined && next.goal !== undefined && distance(h.goal, next.goal) > 0) dropField(level, h.goal, 1)
   return next === h ? b : { ...b, headline: next }
+}
+
+/** Your step taken upright, or your shot, is heard where you are; a crouch is quiet (`footstep`, src/core/acts/breach.ts). */
+function hearsYou(b: BreachState, events: readonly BreachEvent[]): BreachState {
+  const h = b.headline
+  if (h.phase !== 'called' || h.hunt === undefined || distance(h.at, b.player.at) > N.hunts.hearsMetres) return b
+  if (!events.some((e) => e.kind === 'footstep' || e.kind === 'shot')) return b
+  return { ...b, headline: { ...h, hunt: { ...h.hunt, heard: b.player.at } } }
 }
 
 function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState, hunt: BigHunt, events: BreachEvent[]): HeadlineState {
@@ -194,11 +203,11 @@ const inItsWay = (h: HeadlineState, you: Vec2): boolean =>
 const looksRound = (tick: number): number => (0.9 * exact.cos((2 * Math.PI * tick) / ticks(N.hunts.lookSeconds)) * 2 * Math.PI) / ticks(N.hunts.lookSeconds)
 
 /**
- * After the last sensor: to stand on your way to the gate, at the first place `hunts.ahead` metres down it that it can be
- * at before you are near it, by no way that passes you; or, with none, to near where you are from where it is.
+ * After the last sensor: to stand on the way to the gate from where it last heard you, at the first place `hunts.ahead`
+ * metres down it that it can be at before you are near it, by no way that passes you; or, with none, to near there from where it is.
  */
 function comesForYou(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState, hunt: BigHunt): HeadlineState {
-  const you = b.player.at
+  const you = hunt.heard ?? b.player.at
   const out = wayOut(level)
   const way = wayPoints(level, fieldTo(level, out, 1), you)
   const length = way.length === 0 ? 0 : way[way.length - 1]!.metres
@@ -210,9 +219,9 @@ function comesForYou(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
     const yours = Math.max(0, s - HEARD_AHEAD) / PLAYER.walk + 4
     if (itsSeconds > yours || passesWithin(h.at, stand, you) < Math.min(HEARD_AHEAD, distance(h.at, you) - 1)) continue
     if (distance(stand, level.way.town.gate.at) < N.hunts.gateMetres) continue
-    return errand(h, b, 'cuts', stand, { ...kept(hunt), you: near })
+    return errand(h, b, 'cuts', stand, { ...kept(hunt), heard: you, you: near })
   }
-  return errand(h, b, 'comes', near, { ...kept(hunt), you: near })
+  return errand(h, b, 'comes', near, { ...kept(hunt), heard: you, you: near })
 }
 
 /** It takes its stand while you are at least this far short of it: past your sight of it in the fog, inside its feet's hearing. */

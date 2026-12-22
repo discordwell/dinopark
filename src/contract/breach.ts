@@ -292,7 +292,8 @@ export interface BigHunt {
   readonly until?: Tick
   /** 'waits', 'crosses': where it crosses your way, and the far side it walks to. */
   readonly over?: { readonly at: Vec2; readonly to: Vec2 }
-  /** After the last sensor: near where you were as it set out, and how many times it has come. */
+  /** After the last sensor: where it last heard you (a step taken upright, a shot, a horn) or saw you; near there, where it comes to; and how many times it has come. */
+  readonly heard?: Vec2
   readonly you?: Vec2
   readonly passes?: number
   /** The tick before which it does not look for a place to cross again. */

@@ -162,6 +162,23 @@ describe('R220: after the last sensor it hunts the walk to the gate', () => {
     }
   })
 
+  // Played on the real screen, compact, 2026-12-22: crouched in the dark it went by 19 m off, looked round and found nothing;
+  // then it came straight to where the player had crept on to, for it was told where he was.
+  it('goes by what it hears: one who creeps by it is not followed, one who walks upright is', () => {
+    const act = night('compact', 'map')
+    const k = doorRelaysOf(act.level).length
+    const heard = boxOf(act, k - 1)
+    const crept = { x: heard.x + 40, z: heard.z }
+    const base = crossing(act, k)
+    const looked: BreachState = {
+      ...base, tick: tickOf(base.tick + 100), player: { ...base.player, at: crept, inside: null, underground: null, stance: 'crouch' },
+      headline: hunting({ x: heard.x + 14, z: heard.z }, { leg: 'looks', sensors: k, crossed: k, heard, until: tickOf(base.tick + 100) }),
+    }
+    const near = (b: BreachState): Vec2 => b.headline.hunt!.you!
+    expect(distance(near(stepBigOne(act.level, looked, [])), heard)).toBeLessThanOrEqual(N.hunts.shortMetres + 6)
+    expect(distance(near(stepBigOne(act.level, looked, [{ kind: 'footstep', stance: 'walk' }])), crept)).toBeLessThanOrEqual(N.hunts.shortMetres + 6)
+  })
+
   // Seen on the real screen, compact, 2026-12-22: turned by three rounds it stood where it was for its minute's rest, a
   // tyrannosaur two metres off doing nothing; and so it did over a player it had just bitten.
   it('turned, or having bitten, it goes off at once, and hears no sensor for its minute', () => {
