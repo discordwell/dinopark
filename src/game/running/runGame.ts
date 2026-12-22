@@ -149,10 +149,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /**
    * The park with the cash as it was when it last mattered. The rules' readings are kept by the park's own value, so a
    * park made again with every guest's ticket would work the advisor and the lit ground out thirty times a second.
+   * With something in hand the way to it is paid from the same cash, so then every dollar million counts.
    */
   const parkNow = (): FbPark => {
     const cash = cashOf(run)
-    const key = `${prices(run.park).filter((p) => p <= cash).length}:${Math.floor(cash / 3)}`
+    const key = `${prices(run.park).filter((p) => p <= cash).length}:${held ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
   }
