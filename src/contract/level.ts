@@ -8,6 +8,7 @@
  * simulation speak about, in site cells. The world layer (`geometry`) is the same level in world
  * metres for walking: colliders and a nav grid spec, built at `cellWorldMetres` per cell.
  */
+import type { ParkPaper } from './paper.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
@@ -303,6 +304,8 @@ export interface BreachLevel {
     /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one (a gallimimus: a compy was a speck at any distance the fog allows). */
     readonly pair: { readonly large: SpeciesId; readonly small: SpeciesId | PackSpecies }
   }
+  /** home/paper-map, 2026-12-22 (src/contract/paper.ts): the printed map in the hands, laid by `withPaper` only (`&paper=2`). Absent: today's map. No rule reads it. */
+  readonly paper?: ParkPaper
   /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
   readonly way?: WayLevel
   /** lane/room, 2026-12-20 (src/contract/room.ts): prototype 1's zone, room and hatches, laid by `withRoom` only. Absent: no room. */

@@ -46,6 +46,8 @@ import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { createMapFace } from './mapFace.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
+import type { FirstPersonView } from '../../contract/view.ts'
+import type { HeldPaper } from '../paper/held.ts'
 
 /** Scenery farther than this is hidden; the fog has swallowed it anyway. */
 const DRAW_METRES: Readonly<Record<LightingPreset, number>> = { breachNight: NIGHT_PRINT.drawMetres, consoleDusk: 220, builderDay: 400 }
@@ -216,6 +218,19 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  // home/paper-map (R240): the printed map in the hands, where the level has one (`&paper=2`): loaded only then, and until it
+  // is printed the night holds today's.
+  let paper: HeldPaper | null = null
+  let gone = false
+  if (scenery.paper) {
+    const survey = scenery.paper
+    void import('../paper/held.ts').then(async ({ sheetOf, createHeldPaper }) => {
+      const made = await sheetOf(renderer, survey)
+      if (gone) return
+      mapFace.printed(made.canvas)
+      paper = createHeldPaper(renderer.domElement, made)
+    })
+  }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
   ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()
@@ -291,7 +306,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // falls for you; the view is the rules' eye and the mouse's alone.
       // Actors round twenty (R179 (2)): the checkpoint's scene moves the eye to the booth's counter and plays the hands'
       // pickups there; the pistol and the map stand on the booth until their grips (checkpoint.ts).
-      const { view, shelf } = checkpoint(dying.view, frameSeconds)
+      const staged = checkpoint(dying.view, frameSeconds)
+      const { shelf } = staged
+      const view = paper ? withPaperHeld(staged.view) : staged.view
+      paper?.frame(staged.view, frameSeconds)
       // Round nineteen (05 rule 3, art/stun): the hit that hurt you flinches the held pieces for HURT_HELD.flinchSeconds
       // on the frame clock (the kit's flinchHeld on the group under the eye, identity from then on); a page opened on a
       // hurt already old does not flinch, and a man's scene never hurts you.
@@ -410,6 +428,8 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       manFlash.dispose()
       held.dispose()
       overWorld.dispose()
+      gone = true
+      paper?.dispose()
       mapFace.dispose()
       picture?.dispose()
       eyeGroup.removeFromParent()
@@ -435,6 +455,16 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
 
 /** Branch home/room-art: what stands lower than this is under the ground. */
 const UNDER_METRES = -1
+
+/**
+ * home/paper-map (R240): the frame while the printed map is the hands' own (src/game/paper/held.ts): the night draws no map
+ * of its own outside the checkpoint's scene, and the lesson's two small drawings are the pen's, on the paper.
+ */
+function withPaperHeld(view: FirstPersonView): FirstPersonView {
+  const map = view.hud.map
+  const entities = view.way?.scene == null ? view.entities.filter((e) => e.key !== 'held:map') : view.entities
+  return map?.way?.lesson === true ? { ...view, entities, hud: { ...view.hud, map: { ...map, way: { ...map.way, lesson: false } } } } : { ...view, entities }
+}
 
 /**
  * Moving things the fog has swallowed are hidden, by how far each still shows at night: a dead lamp

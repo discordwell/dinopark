@@ -16,6 +16,8 @@
  *                             BreachState.fight, the one field it is read from; B's cut on that page too
  *   ...&way=map               any night above under the map's night (lane/way, 2026-12-19; R173, docs/design/08): no lead,
  *                             the held map, the checkpoint and its pistol, the lie; BreachState.way; combines with &fight=
+ *   ...&way=map&paper=2       the printed map (home/paper-map, 2026-12-22; docs/design/round-12/paper-map.md) in the hands in
+ *                             place of today's; &paper=2a and &paper=2b hold the two sheets that were drawn, 2 the chosen one
  *   ...&way=map&room=1        prototype 1 (lane/room, 2026-12-20; R188 (2), docs/design/09 section 14 step 7): one zone's
  *                             room behind the map's night, its ring the night's one objective; BreachLevel.room; without
  *                             &way=map it does nothing
@@ -45,6 +47,8 @@ import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withRoom } from '../../core/breach/room.ts'
+import { withPaper } from '../../core/paper/survey.ts'
+import type { PaperHandId } from '../../contract/paper.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -96,6 +100,9 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
  */
 const tell = (line: string): void => console.info(line)
 
+/** Which printed map each value of `&paper=` holds: 2 is the one chosen (docs/design/round-12/paper-map.md). */
+const PAPERS: Readonly<Record<string, PaperHandId | undefined>> = { '2': 'a', '2a': 'a', '2b': 'b' }
+
 const DOOR_FORMS = ['1', 'door', 'key'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
 
@@ -122,10 +129,12 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    return fought(door ? atTheDoor(act) : act)
+    return papered(door ? atTheDoor(act) : act, park)
   }
 
   let night: BreachAct | undefined
+  // home/paper-map, 2026-12-22 (R240): the printed map, laid last on the map's night only, from the builder's park where there is one.
+  const papered = (act: BreachAct, built?: FbPark): BreachAct => withPaper(fought(act), PAPERS[params.get('paper') ?? ''], built)
   let park: TestDoor['park']
   let cutFlow: Flow | undefined
   let morning: Flow | undefined
@@ -139,7 +148,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    night = fought(form === 'door' ? atTheDoor(act) : act)
+    night = papered(form === 'door' ? atTheDoor(act) : act)
   } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
     // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to
@@ -166,7 +175,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     } else if (saved?.ok) {
       // A night saved in this browser: the attack again from its cut.
       const { act } = cutAt(saved.game)
-      night = fought(form === 'door' ? atTheDoor(act) : act)
+      night = papered(form === 'door' ? atTheDoor(act) : act)
     } else tell('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
   }
 
