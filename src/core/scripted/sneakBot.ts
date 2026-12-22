@@ -152,7 +152,9 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   const walks = base.input.moveZ !== 0 || base.input.moveX !== 0
   const want = b.player.yaw + base.input.yawDelta
   const nav = levelNav(level)
-  const waited = (tick - mind.stoodSince) / TICK_HZ
+  // What eats or sleeps there will still be there: waiting for it is no use after a look.
+  const stays = near.length > 0 && near.every((a) => act.level.prowl!.rounds.some((r) => r.pack === a.pack && r.habit !== 'rounds'))
+  const waited = (tick - mind.stoodSince) / TICK_HZ + (stays ? SNEAK.patienceSeconds - 2 : 0)
   let best = { score: (walks ? 0.55 : 0) + (hot === undefined ? 0 : 1.1) + here * 3 + Math.max(0, waited - SNEAK.patienceSeconds) * 0.05, heading: null as number | null }
   if (walks || here > 0.6 || hot !== undefined) {
     for (let k = 0; k < 16; k++) {
