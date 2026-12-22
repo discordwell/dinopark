@@ -6,7 +6,7 @@ import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money } from '../builder/panels.ts'
-import { YARD_SAYS, coatSays, months, pairSays, whoIs, youngSays, type Line } from './broodWords.ts'
+import { YARD_SAYS, cap, coatSays, months, pairSays, whoIs, youngSays, type Line } from './broodWords.ts'
 
 const tone = (l: Line): string => (l.good === null ? 'dim' : l.good ? 'good' : 'bad')
 export const lineHtml = (l: Line): string => `<div class="${tone(l)}">${esc(l.text)}</div>`
@@ -56,5 +56,5 @@ export const yardChip = (a: AreaReading): { readonly html: string; readonly warn
   const b = a.brood!
   if (!b.young.length && b.watched === null) return null
   const hides = b.young.some((y) => y.hides)
-  return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(whoIs(a, b.watched!))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, b.watched!))}` : YARD_SAYS(b)}</span>` }
+  return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(cap(whoIs(a, b.watched!)))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, b.watched!))}` : YARD_SAYS(b)}</span>` }
 }

@@ -6,11 +6,12 @@ import { isHunter, type BroodReading, type PairReading, type YoungReading } from
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
+export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
 const SEASON = Math.round(HATCHERY.seasonDays / 30)
 export const months = (days: number): string => { const n = Math.max(1, Math.ceil(days / 30)); return n === 1 ? 'a month' : `${n} months` }
 
 /** A pen's or a hunted range's name in the area, for a line about who sees whom. */
-export const whoIs = (a: AreaReading, id: number): string => a.area.site.pens.find((p) => p.id === id)?.name ?? 'The hunters on the range'
+export const whoIs = (a: AreaReading, id: number): string => a.area.site.pens.find((p) => p.id === id)?.name ?? 'the hunters on the range'
 const both = (a: AreaReading, p: PairReading): string => p.pens.map((id) => whoIs(a, id)).join(' and ')
 const kindOf = (a: AreaReading, id: number): SpeciesId | undefined => a.area.site.pens.find((p) => p.id === id)?.species
 
@@ -25,7 +26,7 @@ export const coatSays = (coat: string | undefined): string => {
 }
 
 export interface Line { readonly good: boolean | null; readonly text: string }
-const good = (text: string): Line => ({ good: true, text }), bad = (text: string): Line => ({ good: false, text }), dim = (text: string): Line => ({ good: null, text })
+const good = (text: string): Line => ({ good: true, text: cap(text) }), bad = (text: string): Line => ({ good: false, text: cap(text) }), dim = (text: string): Line => ({ good: null, text: cap(text) })
 
 /** What a pen in the hand means to the nests: its mate, who would see it, whom it would stop, and the yard. `id` is the pen's own. */
 export function penLines(before: AreaReading, after: AreaReading, id: number): Line[] {
@@ -106,4 +107,3 @@ export const SAY_BROOD = {
   crate: (name: string): string => `${name} is in its crate. Stand it here, or in any other area: it goes by road.`,
   road: (name: string, to: string): string => `${name} is on the road to ${to}.`,
 } as const
-const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
