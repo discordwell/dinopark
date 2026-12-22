@@ -65,8 +65,11 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     const tall = BODIES.find(([id]) => id.test(c.id))?.[1]
     if (tall === undefined) return c
     const { min, max } = shapeBounds(c.shape)
-    const foot = groundAt(level, { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 })
-    return { ...c, blocksSight: OPEN.test(c.id) ? c.blocksSight : true, band: { from: foot, to: foot + tall } }
+    const middle = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
+    if (!OPEN.test(c.id)) return { ...c, blocksSight: true, band: { from: groundAt(level, middle), to: groundAt(level, middle) + tall } }
+    // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
+    const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
+    return { ...c, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
   })
   const scenery = breachScenery(level, park, risk)
   const soft = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {

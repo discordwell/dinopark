@@ -20,7 +20,7 @@ import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../testing/islands.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
 import { roundLater } from './animals/prowl.ts'
-import { isReached, PERSON, reached } from '../ground/ways.ts'
+import { HUNTER, isReached, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
 import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
@@ -132,6 +132,19 @@ describe('the zones (R234), on every test park and island', () => {
         const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 2 })
         expect(distance(p.act.breach.player.at, h.gate.inside) <= 0.3, `${name} pen ${h.pen} ${h.hold}`).toBe(h.hold === 'out')
       }
+    }
+  })
+  // Found as the land came under the rooms (2026-12-22): a gate's fence stood on the wall over it, so a pair walked out under it, and out by the slope beside a ramp.
+  it('what is kept in a pen has no way out of it, nor any other hunter a way in, and its round lies on ground it walks', () => {
+    for (const [name, { level }] of nights) for (const r of level.prowl!.rounds) {
+      if (r.pen === undefined) continue
+      const h = level.rooms![r.pen.zone]!.hatches[r.pen.hatch]!
+      const g = HUNTER(level.packs.find((p) => p.id === r.pack)!.species)
+      const out = { ...h.gate.outside, y: groundAt(level, h.gate.outside) }
+      const inside = reached(level, g, r.home)
+      expect(isReached(level, inside, out), `${name} pen ${h.pen}`).toBe(false)
+      expect(isReached(level, reached(level, g, out), r.home), `into ${name} pen ${h.pen}`).toBe(false)
+      expect(r.ring.filter((p) => !isReached(level, inside, p, 2)), `${name} pen ${h.pen}`).toEqual([])
     }
   })
   it('every zone has a loop for the paper to draw', () => {

@@ -12,7 +12,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import { SITE } from '../data/scale.ts'
 import { shapeBounds, signedDistance } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
-import { onCrossing, sampleAt } from '../land/ground.ts'
+import { isThick, onCrossing, sampleAt } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
 import { floorAt, inTheWay, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
@@ -42,6 +42,8 @@ export interface Net {
   /** Per cell: what its ground is (FOOTING), and the sunk pen whose wall is round it (its id + 1; 0: none). */
   readonly footing: Uint8Array
   readonly pen: Uint16Array
+  /** Which of those pens (by the same number) are shut for the night, 1 each: no hunter goes in or out of one, by a gate, a ramp or over its wall. */
+  readonly shut: Uint8Array
   /** The nodes over a cell's own ground there are, 0 where a cell has none, so most cells are asked once. */
   readonly nodes: number
 }
@@ -132,7 +134,7 @@ function build(level: BreachLevel, w: World): Net {
           if (gap >= tallest) return
         }
         const mine = n >= cells ? own(n, k) : null
-        if (side ? mine === null || !c.id.startsWith(mine) : edge && mine !== null) continue
+        if (side ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
         for (const f of FITS) {
           if (edge ? f !== 'person' : c.lets === 'person' && f === 'person') continue
           const body = HEIGHTS.fits[f]
@@ -157,9 +159,11 @@ function build(level: BreachLevel, w: World): Net {
 }
 
 /** What each cell's ground is, and which sunk pen it lies in. */
-function footings(level: BreachLevel, w: World, cols: number, rows: number, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen'> {
+function footings(level: BreachLevel, w: World, cols: number, rows: number, at: (k: number) => Vec2, each: (b: Bounds, by: number, visit: (k: number) => void) => void): Pick<Net, 'footing' | 'pen' | 'shut'> {
   const footing = new Uint8Array(cols * rows)
   const pen = new Uint16Array(cols * rows)
+  const shut = new Uint8Array(1 + Math.max(0, ...level.animals.map((a) => (a.pen as number) + 1)))
+  for (const r of level.rooms ?? []) for (const h of r.hatches) if (h.fence === 'whole' && h.hold !== 'out') shut[(h.pen as number) + 1] = 1
   const kind = (f: Footing): number => FOOTING.indexOf(f)
   const m = level.cellWorldMetres
   const paved: ReadonlySet<string> = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
@@ -171,7 +175,7 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, at: 
     const cz = Math.floor(p.z / m)
     footing[k] = paved.has(level.grid[cz * SITE.width + cx] ?? 'open') ? paving : grass
   }
-  if (land === undefined || w.land === null) return { footing, pen }
+  if (land === undefined || w.land === null) return { footing, pen, shut }
   const g = w.land
   const homes = level.houses?.area ?? []
   const inHomes = (p: Vec2): boolean => homes.some((b) => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z)
@@ -186,7 +190,7 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, at: 
     if (cut && pit.y < 0) pen[k] = (pit.pen as number) + 1
   })
   // The ways, the guests' last so a walk's paving is over a track that joins it.
-  const order = ['track', 'road', 'steps', 'walk', 'stream'] as const
+  const order = ['track', 'road', 'steps', 'drive', 'walk', 'stream'] as const
   for (const of of order) for (const way of land.ways) {
     if (way.kind !== of) continue
     for (let i = 0; i + 1 < way.at.length; i++) {
@@ -202,15 +206,15 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, at: 
         if (ex * ex + ez * ez > reach * reach) return
         const s = sampleAt(g, p.x, p.z)
         const cut = s.out < 0
-        if (of === 'stream' ? Math.abs((cut ? s.floor : s.top) - (ay + (by - ay) * t)) >= 1 : of === 'walk' ? cut : of !== 'track' && !cut) return
+        if (of === 'stream' ? Math.abs((cut ? s.floor : s.top) - (ay + (by - ay) * t)) >= 1 : of === 'walk' || of === 'drive' ? cut : of !== 'track' && !cut) return
         footing[k] = of === 'walk' ? paving : of === 'track' ? earth : of === 'stream' ? water : gravel
       })
     }
   }
-  for (const s of land.stands) if (s.kind === 'thicket') each({ min: { x: s.at.x - s.radius, z: s.at.z - s.radius }, max: { x: s.at.x + s.radius, z: s.at.z + s.radius } }, 0, (k) => {
+  for (const s of land.stands) if (isThick(s)) each({ min: { x: s.at.x - s.radius, z: s.at.z - s.radius }, max: { x: s.at.x + s.radius, z: s.at.z + s.radius } }, 0, (k) => {
     if (distance(at(k), s.at) < s.radius) footing[k] = thicket
   })
-  return { footing, pen }
+  return { footing, pen, shut }
 }
 
 // ---------------------------------------------------------------- reading it
@@ -287,6 +291,9 @@ export const PERSON: Gait = { fit: 'person', bounds: false }
 /** The node one step on from `n` in cell `m`, or -1: within a step of it; else, a hunter's bound or a person's drop between one ground and the other. */
 function stepTo(net: Net, g: Gait, n: number, m: number): number {
   const bit = BIT[g.fit]
+  const [a, b] = [net.pen[net.cell[n]!]!, net.pen[m]!]
+  // A zoo's wall holds what is in it, and what is kept in it keeps others out.
+  if (a !== b && g.fit !== 'person' && (net.shut[a] === 1 || net.shut[b] === 1)) return -1
   const near = nodeIn(net, m, net.y[n]!, bit)
   if (near !== -1 || (!g.bounds && g.drops !== true)) return near
   const cells = net.cols * net.rows
@@ -295,8 +302,7 @@ function stepTo(net: Net, g: Gait, n: number, m: number): number {
   if (!g.bounds) return rise < 0 ? m : -1
   if (n >= cells || Math.abs(rise) > HEIGHTS.bound.most) return -1
   // Up out of a pen, or into it from the wall's foot outside: its wall holds.
-  const k = net.cell[n]!
-  if (rise > 0 && net.pen[k] !== 0 && net.pen[m] !== net.pen[k]) return -1
+  if (rise > 0 && a !== 0 && b !== a) return -1
   return m
 }
 
@@ -451,26 +457,27 @@ export interface Way {
   readonly metres: number
 }
 
+/** Down a way that was found, the farthest node from `k` on that a body at `here` walks straight to. Kept to the ways, a leg is no longer than it takes to stay on them. */
+function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number): number {
+  let far = k + 1
+  for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
+    while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!))) far += step
+  }
+  return far
+}
+
 /** The way a body walks from one place to another. Null where neither stands on the net. */
 export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, most = Infinity): Way | null {
   const net = netOf(level)
-  if (walksStraight(net, g, from, to) && g.ways !== true) return { at: [from, to], there: true, metres: distance(from, to) }
+  if (g.ways !== true && walksStraight(net, g, from, to)) return { at: [from, to], there: true, metres: distance(from, to) }
   const start = nodeNear(net, g.fit, from, 3)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return null
   const found = search(net, g, start, goal, most)
   const out: Spot[] = [from]
-  let here = from
-  let k = 0
-  while (k < found.nodes.length - 1) {
-    let far = k + 1
-    // Kept to the ways, a leg is no longer than it takes to stay on them.
-    for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
-      while (far + step < found.nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, found.nodes[far + step]!))) far += step
-    }
-    here = nodeCentre(net, found.nodes[far]!)
-    out.push(here)
-    k = far
+  for (let k = 0; k < found.nodes.length - 1; ) {
+    k = legFrom(net, g, out[out.length - 1]!, found.nodes, k)
+    out.push(nodeCentre(net, found.nodes[k]!))
   }
   if (found.there) {
     const before = out[out.length - 2]
@@ -480,8 +487,8 @@ export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, mo
   return { at: out, there: found.there, metres: out.reduce((t, p, i) => (i === 0 ? 0 : t + distance(out[i - 1]!, p)), 0) }
 }
 
-/** Asked for again tick after tick by one after you, the last ways found are kept by where they lead from and to. */
-const aims = new WeakMap<Net, Map<string, Spot>>()
+/** The last ways found, by the nodes they lead from and to and nothing else, so what is kept never shows (a night saved and gone on with is the same night). */
+const found = new WeakMap<Net, Map<string, Found>>()
 
 /** Where an animal at `from` walks to next on its way to `to`: the place itself where it walks straight to it. */
 export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
@@ -490,16 +497,16 @@ export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot 
   const start = nodeNear(net, g.fit, from, 3)
   const goal = nodeNear(net, g.fit, to, 6)
   if (start === -1 || goal === -1) return to
-  let kept = aims.get(net)
-  if (kept === undefined) aims.set(net, (kept = new Map()))
+  let kept = found.get(net)
+  if (kept === undefined) found.set(net, (kept = new Map()))
   const key = `${g.fit}${g.bounds ? 'b' : ''}${g.ways === true ? 'w' : ''}:${start}:${goal}`
-  const had = kept.get(key)
-  if (had !== undefined) return had
-  const way = wayBetween(level, g, from, to, MOST)
-  const next = way === null ? to : way.at.length < 2 ? from : way.at[1]!
-  if (kept.size > 600) kept.clear()
-  kept.set(key, next)
-  return next
+  let way = kept.get(key)
+  if (way === undefined) {
+    way = search(net, g, start, goal, MOST)
+    if (kept.size > 400) kept.clear()
+    kept.set(key, way)
+  }
+  return way.nodes.length < 2 ? from : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
 }
 
 /** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. */

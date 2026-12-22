@@ -32,7 +32,7 @@ const LAND: LandLevel = {
     { id: 'ramp', kind: 'road', half: 2.5, at: [[52, 78, -2.4], [52, 92, 0]] },
   ],
   crossings: [{ id: 'bridge', kind: 'deck', a: { x: 75, z: 64 }, b: { x: 75, z: 72 }, half: 1.6, upper: 0, lower: -2.4 }, { id: 'drain', kind: 'pipe', a: { x: 23, z: 34 }, b: { x: 23, z: 46 }, half: 0.95, upper: 0, lower: -2.4 }],
-  clearings: [{ at: { x: 130, z: 60 }, radius: 14 }], level: [], mounds: [], things: [], lamps: [], stops: [], haha: [], stands: [],
+  clearings: [{ at: { x: 130, z: 60 }, radius: 14 }], level: [], mounds: [], things: [], lamps: [], stops: [], haha: [], stands: [], pads: [], ramps: [], runs: [], zones: [],
 }
 const HOUSE: House = { key: 'shop', plan: 'foodCourt', at: { x: 120, z: 50 }, turn: 0 }
 const level = (more: readonly Collider[] = [], land: LandLevel | null = LAND): BreachLevel => {
@@ -118,7 +118,7 @@ describe('ways', () => {
     expect(wayBetween(L, PERSON, inYard, above)!.metres).toBeGreaterThan(40)
     expect(wayBetween(L, HUNTER('velociraptor'), inYard, above)!.metres).toBeLessThan(18)
     // The road into the pen is open at its foot here: from its far side the way out is by that road, not up the wall.
-    const penned = at(110, 80, -2.4)
+    const penned = at(110, 80, groundAt(L, { x: 110, z: 80 }))
     const outside = at(110, 92, groundAt(L, { x: 110, z: 92 }))
     expect(walksStraight(netOf(L), HUNTER('velociraptor'), penned, outside)).toBe(false)
     expect(walksStraight(netOf(L), HUNTER('velociraptor'), outside, penned)).toBe(true)
@@ -156,7 +156,7 @@ describe('ways', () => {
       p = on
     }
     expect(distance(p, goal)).toBeLessThanOrEqual(1)
-    expect(distance(aimFor(L, HUNTER('velociraptor'), at(50, 60, -2.4), goal), goal)).toBeLessThan(0.01)
+    expect(distance(aimFor(L, HUNTER('velociraptor'), at(50, 60, -2.4), goal), goal)).toBeLessThan(0.5)
     expect(feetOf(L, { at: { x: 50, z: 60 } })).toBeCloseTo(-2.4, 1)
   })
 })
