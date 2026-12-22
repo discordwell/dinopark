@@ -20,7 +20,8 @@ import type { DeskOpen } from '../app/fbGame.ts'
 import { CSS, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
-import { drawMap, lensFor, onGround, onScreen, type Lens, type Standing } from './map.ts'
+import { lensOf, onGround, onScreen, widened, type Box, type Lens } from '../../core/view/controlFrame.ts'
+import { drawMap, type Standing } from './map.ts'
 import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
 import { TURN_CSS, TURN_SECONDS, createTurn, type Turn } from './turn.ts'
 
@@ -123,6 +124,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   // ---- the frame of ground: what is out, the people, the units' posts and the ways in, as near as shows them all.
   let width = 0, height = 0, u = 1
   let lens: Lens = { k: 1, x: 0, y: 0 }
+  let box: Box = { x: 0, y: 0, w: 1, h: 1 }
   let map: { readonly canvas: HTMLCanvasElement; readonly standing: readonly Standing[] } = { canvas: document.createElement('canvas'), standing: [] }
   let middle: Spot = { x: SITE_X / 2, y: SITE_Y / 2 }
   const out = new Set(c.pens)
@@ -131,16 +133,12 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     height = window.innerHeight
     u = Math.max(0.6, Math.min(width / 1280, height / 760))
     root.style.setProperty('--u', String(u))
-    const box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
-    // Room round what matters most, so it is never at the glass's edge.
-    const about = (s: Spot, m: number): Spot[] => [{ x: s.x - m, y: s.y - m }, { x: s.x + m, y: s.y + m }, { x: s.x + m, y: s.y - m }, { x: s.x - m, y: s.y + m }]
-    const spots: Spot[] = [...about(e.crowd, 34), ...e.beasts.flatMap((b) => [...about(b.out, 40), b.home])]
-    // The posts and doors near enough to matter come into the frame; far ones come in from its edge.
-    const from = e.beasts[0]!.out
-    const near = [...e.doors, ...e.units.map((x) => x.post)].sort((a, b) => far(a, from) - far(b, from))
-    lens = lensFor(spots, box, NEAREST * u)
-    for (const s of near) { const next = lensFor([...spots, s], box, NEAREST * u); if (next.k >= NEAREST * u * 0.78) { spots.push(s); lens = next } }
-    for (const g of e.guests) { const next = lensFor([...spots, g.at], box, NEAREST * u); if (next.k >= NEAREST * u * 0.74) { spots.push(g.at); lens = next } }
+    box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
+    show(lensOf(e, box, NEAREST * u))
+  }
+  /** The ground drawn through a lens, kept until the next. */
+  const show = (through: Lens): void => {
+    lens = through
     middle = onGround(lens, { x: width / 2, y: height / 2 })
     const ratio = Math.min(2, window.devicePixelRatio || 1)
     mapEl.width = Math.round(width * ratio)
@@ -333,6 +331,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           sound.happenings(e, e.events)
           acc -= 1 / CONTROL_TICKS
         }
+        // Never under a hand that is holding something: the ground would slide away from where it points.
+        const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
+        if (wide) show(wide)
         paint()
         if (e.over) {
           beat = 'bill'

@@ -10,7 +10,8 @@ import { armed, inAir, loose, onFoot, weather, type Aim, type Beast, type Escape
 import type { Figure, FigureName, Figures } from './figures.ts'
 import { clipSeconds, framesOf } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
-import { onScreen, type Lens, type Standing } from './map.ts'
+import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
+import type { Standing } from './map.ts'
 
 type Ctx = CanvasRenderingContext2D
 const rgba = (hex: string, a: number): string => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`

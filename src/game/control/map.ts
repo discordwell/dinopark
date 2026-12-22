@@ -6,28 +6,8 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { FINE, FH, FW, GROUND, PER_CELL, SITE_X, SITE_Y, cellMiddle, groundOf, type Spot } from '../../core/control/ground.ts'
 import { doorOf, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
+import { onScreen, type Lens } from '../../core/view/controlFrame.ts'
 import { LOOK } from './look.ts'
-
-/** Where the ground is on the screen: `k` pixels a metre along the screen's width, the site's corner at `x`, `y`. */
-export interface Lens {
-  readonly k: number
-  readonly x: number
-  readonly y: number
-}
-const R = Math.SQRT1_2
-export const onScreen = (v: Lens, s: Spot, up = 0): { x: number; y: number } => ({ x: v.x + (s.x - s.y) * R * v.k, y: v.y + ((s.x + s.y) * R * 0.5 - up * 0.866) * v.k })
-export const onGround = (v: Lens, p: { x: number; y: number }): Spot => {
-  const a = (p.x - v.x) / (R * v.k), b = (p.y - v.y) / (R * 0.5 * v.k)
-  return { x: (a + b) / 2, y: (b - a) / 2 }
-}
-
-/** The lens that shows all of `spots` in a box of the screen, no nearer than `most` pixels a metre and never less than the site needs. */
-export function lensFor(spots: readonly Spot[], box: { x: number; y: number; w: number; h: number }, most: number): Lens {
-  const at = spots.map((s) => ({ x: (s.x - s.y) * R, y: (s.x + s.y) * R * 0.5 }))
-  const x0 = Math.min(...at.map((p) => p.x)), x1 = Math.max(...at.map((p) => p.x)), y0 = Math.min(...at.map((p) => p.y)), y1 = Math.max(...at.map((p) => p.y))
-  const k = Math.min(most, box.w / Math.max(1, x1 - x0), box.h / Math.max(1, y1 - y0))
-  return { k, x: box.x + box.w / 2 - ((x0 + x1) / 2) * k, y: box.y + box.h / 2 - ((y0 + y1) / 2) * k }
-}
 
 type Ctx = CanvasRenderingContext2D
 const poly = (c: Ctx, v: Lens, spots: readonly (Spot & { readonly up?: number })[], close = true): void => {
