@@ -56,7 +56,21 @@ Two makers drew the same survey. Both sheets are kept: `&paper=2a` and `&paper=2
 
 ## Proof
 
-PROOF
+**Reading.** Three fresh agents were given nothing but pictures of the screen at 1280 by 720: the map at arm's length, then held close at eight places. They were asked which pen is nearest the town's gate, which animal lives in it and what it is called, how to walk from the guard post to its keepers' gate, and what the building with the cross is.
+
+| Park | Right answers | From arm's length alone |
+| --- | --- | --- |
+| compact | 3 of 3 readers, all four questions | the pen, the animal, its name, the cross; the walk in part |
+| sprawling | 3 of 3 | the same |
+| exposed | 3 of 3 | the same |
+
+What they still found hard: the kinds of animal and the legend are too small to read at arm's length, and his blue circle crosses a name when a ring falls on one. A first round of three readers on an earlier print, also all right, gave the changes in 3b66d76b3. The last round moved his writing off the animals' pens.
+
+**Names.** `node tools/paper/labels.ts --players=16` prints 38 parks: the three built ones with and without the rooms, and 32 of two scripted players. On a, 38 of 38 have no name over a name, over a thing, off the map or nearer to a neighbour with no line to its own (1,517 words). On b it finds some on 26 of 38.
+
+**Tests.** `survey.test.ts`: the map says what stands in the night, stands every gate where the night has it, and is the same whatever is loose. `labels.test.ts`: the rules for names. `plainAddress.test.ts`: the plain page loads none of it.
+
+**The whole night.** NIGHT
 
 ## What it costs
 
@@ -73,4 +87,4 @@ COST
 ## Not done
 
 - A keeper yard and the staked plots of the mammoths stand by day only, so they are not on the sheet.
-- The checkpoint's scene still shows the sheet at the night's coarse pixels, as a paper lying on the counter.
+- In the guard post the sheet hangs in its frame on the wall, and the two hands take it down, at the night's coarse pixels. It is fine only from the first M on.
