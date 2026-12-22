@@ -3,7 +3,7 @@
  * running-days.md): when each party's ask is met, what comes in and goes out, how many guests see what they came for,
  * how often something is worth doing and how long nothing is.
  *
- *   node tools/play/running.ts [seeds=20] [players=follower,optimiser,careful]
+ *   node tools/play/running.ts [seeds=20] [players=follower,optimiser,careful] [first=1]
  */
 import { RUN_CLOCK } from '../../src/core/data/running.ts'
 import { DAY_TICKS } from '../../src/core/running/clock.ts'
@@ -13,6 +13,8 @@ import { cashOf } from '../../src/core/running/state.ts'
 
 const seeds = Number(process.argv[2] ?? 20)
 const players = (process.argv[3]?.split(',') ?? PLAYERS) as PlayerName[]
+/** The first seed: the numbers were set on 1 to 40, so a look at others starts past them. */
+const first = Number(process.argv[4] ?? 1)
 const S = RUN_CLOCK.ticksASecond
 const at = (xs: number[], q: number): number => (xs.length ? [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * q))]! : NaN)
 const median = (xs: number[]): number => at(xs, 0.5)
@@ -23,7 +25,7 @@ for (const player of players) {
   const end: number[] = [], cash: number[] = [], clicks: number[] = [], escapes: number[] = [], peak: number[] = [], pens: number[] = []
   const saw: number[] = [], far: number[] = [], full: number[] = [], promise: number[] = [], perGuest: number[] = []
   const gaps: number[] = [], dull: number[] = [], worth: number[] = [], perDay: number[][] = []
-  for (let seed = 1; seed <= seeds; seed++) {
+  for (let seed = first; seed < first + seeds; seed++) {
     let most = 0, nothing = 0, longest = 0, looks = 0, doing = 0, lastEvent = 0
     const g = playRunning(seed, player, {
       onTick(run) {
@@ -71,7 +73,7 @@ for (const player of players) {
     const last = run.past.at(-1)
     if (last) promise.push(last.guests / ([...last.pens.values()].reduce((n, p) => n + p.promised, 0) / DAY_TICKS))
   }
-  console.log(`\n${player}, ${seeds} seeds`)
+  console.log(`\n${player}, seeds ${first} to ${first + seeds - 1}`)
   for (const r of [0, 1, 2]) console.log(`  round ${r}: met on day ${f(median(met[r]!))} (${f(at(met[r]!, 0.1))} to ${f(at(met[r]!, 0.9))}), a day late ${late[r]}, bridged ${bridged[r]}, missed ${missed[r]}`)
   console.log(`  guests by day, median: ${perDay.slice(0, 14).map((d) => f(median(d))).join(' ')}`)
   console.log(`  minutes at the first speed ${f(median(end), 1)} (${f(at(end, 0.1), 1)} to ${f(at(end, 0.9), 1)}); cash at the end $${f(median(cash), 1)}M; pens ${median(pens)}; clicks ${median(clicks)}; escapes ${median(escapes)} (most ${Math.max(...escapes)})`)
