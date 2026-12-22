@@ -7,7 +7,7 @@ import { Group, type Object3D } from 'three'
 import { handPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { CLOCK, HEART, HEARTS, LETTERS, RIDE, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { CLOCK, HATCHERY, HEART, HEARTS, LETTERS, RIDE, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_SPECIES, type FenceKind } from '../../core/data/frontBack.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
@@ -28,11 +28,16 @@ import { money, moneyDelta } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
+import { huntersOf, isHunter } from '../../core/areas/hatchery.ts'
+import { screens, seenFrom } from '../../core/areas/sight.ts'
+import { repainted } from '../../core/data/coatMix.ts'
 import { mid, rangeFence, resortPiece } from './areaEntities.ts'
 import type { Held } from './areaStage.ts'
 import { createAreasScene, type IslandView } from './areasScene.ts'
 import { mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, LETTER_FROM, REFUSED, SAY, SIGHT_NAME, VIEW_NAME, WISH_SAYS } from './areasWords.ts'
+import { SAY_BROOD, others, penLines } from './broodWords.ts'
+import { tipHtml } from './broodUi.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 
 export interface AreasStart {
@@ -63,6 +68,8 @@ const NEAREST = 24
 const ZOOM = 1.28
 const GLIDE = 0.9
 const PALETTE_SHARE = 0.15
+/** Where the hatchery's news is told from: over its hall of eggs, and over the yard. */
+const INCUBATOR = cellOf(15, 4), YARD = cellOf(14, 9)
 /** Seconds a line stands before another may take its place. */
 const READ = 4
 
@@ -135,6 +142,22 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         say(null, h.how === 'more' ? SAY.more(f) : h.how === 'missed' ? SAY.missed(f) : SAY.met(f, moneyDelta(h.paidM)), 7)
         sound(h.how === 'met' ? 'verdict.met' : h.how === 'late' ? 'verdict.metLate' : h.how === 'more' ? 'verdict.bridge' : 'verdict.missed')
       }
+      if (h.kind === 'laid') {
+        float(localOf(h.area, INCUBATOR), 'An egg', true)
+        once('laid', h.area, SAY_BROOD.laid(h.parents[0], h.parents[1], h.species))
+      }
+      if (h.kind === 'hatched') {
+        float(localOf(h.area, YARD), `${h.name} hatched`, true)
+        say(h.area, SAY_BROOD.hatched(h.name, h.species, h.coat, h.parents), 7)
+        sound('island.young')
+        if (!h.coat) once('paintParents', h.area, SAY_BROOD.paint, 7)
+        const b = areaOf(isle, h.area)?.brood
+        if (b && b.young.length >= HATCHERY.room) once(`full:${Math.floor(isle.day / 360)}`, h.area, SAY_BROOD.full, 6)
+      }
+      if (h.kind === 'grown') {
+        float(localOf(h.area, YARD), `${h.name} is grown`, true)
+        if (!said.has('grown')) once('grown', h.area, SAY_BROOD.grown(h.name), 9)
+      }
       if (h.kind === 'wish') {
         say(h.heart, SAY.wish(moneyDelta(h.paidM)), 3.5)
         sound('island.coin')
@@ -187,7 +210,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     active = id
     inspect = null
     if (tool && ['move', 'range', 'loop'].includes(tool.kind)) putDown()
-    if (tab === 'loop' && id !== 'stables') tab = 'animals'
+    if ((tab === 'loop' && id !== 'stables') || (tab === 'young' && id !== 'hatchery')) tab = 'animals'
     if (!areaOf(isle, id)) return
     const seen = isle.wishes[id] ?? 0
     if (wishSaid.get(id) !== seen) { wishSaid.set(id, seen); sayWish(id) }
@@ -201,7 +224,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       tool = t
       if (t.kind === 'loop') { const g = rideGates(active); line = g ? [g.out] : []; tab = 'loop'; once('loop', null, SAY.loop, 9) }
       if (t.kind === 'range') once(t.give ? 'give' : 'range', null, t.give ? SAY.give : SAY.range, 8)
-      if (t.kind === 'crate') once('crates', null, SAY.crates, 9)
+      if (t.kind === 'crate' && isle.crates.every((c) => !c.at)) once('crates', null, SAY.crates, 9)
     }
     sound('ui.pick', 0.7)
   }
@@ -216,7 +239,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
     hold,
     speed(n) { speed = n; sound('ui.click', 0.6) },
-    whole() { glideTo(scene.whole(aspect())); putDown(); inspect = null; sound('ui.click', 0.6) },
+    whole() { glideTo(scene.whole(aspect())); if (tool?.kind !== 'crate') putDown(); inspect = null; sound('ui.click', 0.6) },
     enter,
     buy(id) {
       if (!doAct({ do: 'buy', area: id })) return
@@ -240,7 +263,19 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'wish': sayWish(d.v as HeartId); if (view.half > WHOLE_FROM) enter(d.v as HeartId); break
         case 'inspect': inspect = d.kind === 'loop' ? { kind: 'loop' } : { kind: d.kind as 'pen', id }; putDown(); sound('ui.card', 0.7); break
         case 'name': site({ type: 'rename', id, name: d.v! }); break
-        case 'paint': if (site({ type: 'paint', id, coat: d.v! })) sound('ui.click'); break
+        case 'paint': if (site({ type: 'paint', id, coat: repainted(areaOf(isle, area)?.site.pens.find((p) => p.id === id)?.coat, d.v!) })) sound('ui.click'); break
+        case 'nameYoung': doAct({ do: 'young', area, key: id, to: { name: d.v! } }); break
+        case 'paintYoung': if (doAct({ do: 'young', area, key: id, to: { coat: repainted(areaOf(isle, area)?.brood?.young.find((y) => y.key === id)?.coat, d.v!) } })) sound('ui.click'); break
+        case 'sellYoung': if (doAct({ do: 'young', area, key: id, to: 'sell' }, YARD)) { inspect = null; sound('island.coin') } break
+        case 'crateYoung': {
+          const key = isle.nextCrate
+          if (!doAct({ do: 'young', area, key: id, to: 'crate' })) break
+          hold({ kind: 'crate', key })
+          tab = 'animals'
+          once('crateYoung', area, SAY_BROOD.crate(isle.crates.at(-1)!.name), 9)
+          sound('island.crate')
+          break
+        }
         case 'move': { tool = { kind: 'move', id }; const p = areaOf(isle, area)?.site.pens.find((q) => q.id === id); if (p) turn = p.turn; inspect = null; sound('ui.pick'); break }
         case 'moveResort': { tool = { kind: 'resort', moving: id }; const r = areaOf(isle, area)?.resorts.find((q) => q.id === id); if (r) turn = r.turn; inspect = null; sound('ui.pick'); break }
         case 'cratePen': if (doAct({ do: 'crate', area, pen: id })) { inspect = null; tab = 'animals'; sound('island.crate') } break
@@ -369,6 +404,15 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (fits?.key !== fk) { const corners = fitCorners(area, p.part, turn, p.ignore); fits = { key: fk, corners, cells: fitCells(corners, side) } }
     washes.push({ cells: fits.cells, colour: '#fff7c9', opacity: 0.3 })
     if ('resort' in p.part || 'pen' in p.part) { loudWash(loud.strip); loudWash(loud.guns) }
+    // In the hatchery the ground a hunter sees is red, and gold where one of its own kind that has no mate would see it.
+    if ('pen' in p.part && area.brood) {
+      const species = p.part.pen, shut = screens(area), read = readIsle(isle).areas.find((q) => q.area.id === active)!.brood!
+      const seen = (cells: readonly number[]): number[] => { const m = seenFrom(shut, cells); return Array.from({ length: N }, (_, c) => c).filter((c) => m[c]) }
+      const alone = read.parents.filter((q) => q.mate === null && q.pen !== p.ignore).map((q) => area.site.pens.find((o) => o.id === q.pen)!).filter((o) => o.species === species)
+      for (const o of alone) washes.push({ cells: seen(squareCells(o.corner, sideOf(o.species))!), colour: '#ffc21a', opacity: 0.34, size: 1 })
+      const red = new Set(huntersOf(area).filter((h) => h.species !== species && h.id !== p.ignore).flatMap((h) => seen(h.cells)))
+      if (red.size) washes.push({ cells: [...red], colour: '#ed4034', opacity: 0.3, size: 1 })
+    }
     if (hover === null) return done({})
     // The part's middle under the pointer; near a place it fits, that place.
     const want = { x: xOf(hover) - ((side - 1) >> 1), y: yOf(hover) - ((side - 1) >> 1) }
@@ -384,6 +428,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
     const after = t.ok ? areaOf(t.isle, active)! : null
     washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok && !short ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
+    // What a hunter would see from here, houses, woods and rocks aside.
+    if ('pen' in p.part && area.brood && isHunter(p.part.pen)) { const m = seenFrom(screens(after ?? area), squareCells(corner, side) ?? []); washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ff7a1a', opacity: 0.3, size: 1 }) }
     // What its rooms would look over.
     if ('resort' in p.part) washes.push({ cells: viewCells({ corner, side, turn }), colour: '#1fb6e0', opacity: 0.42, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
@@ -400,8 +446,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         const row = read.pens.find((q) => q.pen === fresh.pen.id)!
         const spot = mid(penEnds(fresh.pen).front)
         const path = routeOf(t.laid.path, after!.site.pathParent, 0.2), lane = routeOf(t.laid.lane, after!.site.laneParent, 0.2)
+        // A gold line to its mate, a red one to the hunter that sees it.
+        const parent = read.brood?.parents.find((q) => q.pen === fresh.pen.id)
+        const to = (id: number | null | undefined): { x: number; y: number; z: number }[] => { const o = after!.site.pens.find((q) => q.id === id), c = o ? cellOf(xOf(o.corner) + (sideOf(o.species) >> 1), yOf(o.corner) + (sideOf(o.species) >> 1)) : -1; return c < 0 ? [] : [{ ...mid(c), y: 4 }] }
         const placement: Placement = {
-          spot: { ...spot, y: 2.8 }, stars: fresh.stars, guests: Math.round(t.wanted), seen: [], spoils: fresh.spoiledBy.map((c) => ({ ...mid(c), y: 3 })),
+          spot: { ...spot, y: 2.8 }, stars: fresh.stars, guests: Math.round(t.wanted), seen: to(parent?.mate), spoils: [...fresh.spoiledBy.map((c) => ({ ...mid(c), y: 3 })), ...to(parent?.hunter)],
           ...(path ? { path: { cells: path, price: money(t.laid.pathM) } } : {}), ...(lane ? { lane: { cells: lane, price: money(t.laid.laneM) } } : {}),
         }
         three = handPreview(placement, mpp)
@@ -409,7 +458,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (fresh.lack === 'bowl') lines.push(`<span class="bad">${fresh.keeperSteps >= 0 ? SAY.farKeepers(fresh.keeperSteps, FB_SPECIES[fresh.pen.species].reach) : SAY.noKeepers}</span>`)
         if (fresh.lack === 'eye') lines.push('<span class="bad">Guests see the works from its front</span>')
         if (row.loud) lines.push(`<span class="bad">${row.loud === 'strip' ? 'In earshot of the planes' : 'In earshot of the guns'}</span>`)
-        if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
+        if (read.brood) lines.push(...penLines(readIsle(isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml))
+        if (row.newCoat) lines.push('<span class="good">Nobody has seen a coat like it: it draws as a first</span>')
+        else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(isle).areas.find((q) => q.area.id === active)!.rating
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">Safety here ${rated} to ${read.rating}, of 10. Guests like 3 to 7</span>`)
         const was = readIsle(isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
@@ -418,8 +469,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       } else if ('resort' in p.part) {
         const r = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!
         lines.push(money2(t), `<span class="n ${r.loud ? 'bad' : 'good'}">${r.rooms} rooms${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}</span>`, r.views.length ? `<span class="good">Looks out on ${r.views.map(VIEW_NAME).join(', ')}</span>` : '<span class="dim">Looks out on nothing</span>', ...worth(t).filter((l) => !l.includes('rooms')))
+        if (read.brood) lines.push(...others(readIsle(isle).areas.find((q) => q.area.id === active)!, read).map(tipHtml))
       } else {
         lines.push(money2(t), ...worth(t))
+        if (read.brood) lines.push(...others(readIsle(isle).areas.find((q) => q.area.id === active)!, read).map(tipHtml))
         if (tool.kind === 'building' && tool.what === 'yard') {
           const was = readIsle(isle).areas.find((q) => q.area.id === active)!.site.pens
           lines.push(SAY.feeds(read.site.pens.filter((q) => q.kept && !was.find((o) => o.pen.id === q.pen.id)?.kept).map((q) => q.pen.name)))
@@ -447,10 +500,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     if (tool.kind === 'range') return
     if (!hand?.act || c === null) return
+    const crated = tool.kind === 'crate' ? isle.crates.find((q) => q.key === (tool as { key: number }).key) : undefined
     const t = tool, at = 'corner' in hand.act ? hand.act.corner : hand.act.do === 'site' && 'corner' in hand.act.action ? hand.act.action.corner : c
     if (!doAct(hand.act, at)) return
     sound(t.kind === 'resort' ? 'build.resort' : t.kind === 'building' ? (t.what === 'yard' ? 'build.yard' : 'build.station') : t.kind === 'crate' ? 'island.crate' : 'build.pen')
     putDown()
+    if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }
     if (t.kind === 'crate' && isle.crates.length) tool = { kind: 'crate', key: isle.crates[0]!.key }
   }
   const pick = (c: number): Inspect | null => {
@@ -463,6 +518,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const r = area.resorts.find((q) => squareCells(q.corner, q.side)?.includes(c))
     if (r) return { kind: 'resort', id: r.id }
     if (area.site.buildings.some((b) => b.id === id)) return { kind: 'building', id }
+    const yard = area.brood && HEART[area.id].pieces.find((q) => q.what === 'nursery')
+    if (yard && xOf(c) >= yard.x && xOf(c) < yard.x + yard.w && yOf(c) >= yard.y && yOf(c) < yard.y + yard.d) { tab = 'young'; const y = area.brood!.young[0]; return y ? { kind: 'young', id: y.key } : null }
     return null
   }
   const hoverArea = (g: { x: number; z: number }): AreaId | null => {

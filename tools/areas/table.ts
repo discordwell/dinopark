@@ -1,7 +1,7 @@
 // Scripted islands over seeds: what an hour of play holds. A month is a minute at the first speed (CLOCK), so a row's
 // months are its minutes. node tools/areas/table.ts [seeds 1-10] [months 60] [players]
 //   gap: the longest time between two placements (a pen, a building, a resort, a range, a loop, an area), in minutes;
-//   idle: two-minute windows of the first hour with none; done: when the three hearts were ours.
+//   idle: two-minute windows of the first hour with none, and how many of them in each twenty minutes of it.
 import { CLOCK, LETTERS, WISHES } from '../../src/core/data/areas.ts'
 import type { AreaAct } from '../../src/core/areas/acts.ts'
 import { playIsle } from '../../src/core/areas/play.ts'

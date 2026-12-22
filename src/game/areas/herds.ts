@@ -14,9 +14,10 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { HEART } from '../../core/data/areas.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { N, W, isPath, penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
+import { N, W, cellOf, isPath, penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import { mid } from './areaEntities.ts'
 
@@ -211,7 +212,15 @@ export function guestWalks(): (area: AreaReading, door: number, seconds: number)
         return cells.length ? [{ points: cells.map(mid), n: Math.max(1, Math.round(n * DRAWN.each)), look, id }] : []
       }
       const span = (corner: number, side: number) => ({ x: (xOf(corner) + side / 2) * M, z: (yOf(corner) + side / 2) * M })
+      // The nursery's guests stand all along its rail.
+      const yard = area.brood && HEART[area.area.id].pieces.find((q) => q.what === 'nursery')
+      const rail = yard ? Array.from({ length: 2 * (yard.w + yard.d) }, (_, i) => {
+        const { x, y, w, d } = yard
+        return i < w ? cellOf(x + i, y + d) : i < w + d ? cellOf(x + w, y + i - w) : i < 2 * w + d ? cellOf(x + i - w - d, y - 1) : cellOf(x - 1, y + i - 2 * w - d)
+      }).filter((c, i) => i % 2 === 0 && isPath(area.area.site.kind[c]!)) : []
+      const nursery = area.brood && yard ? rail.flatMap((c, i) => at(c, (area.brood!.wanted * area.comfort) / rail.length, { x: c % W < yard.x ? (yard.x + 1) * M : c % W >= yard.x + yard.w ? (yard.x + yard.w - 1) * M : mid(c).x, z: (yard.y + yard.d / 2) * M }, 900 + i)) : []
       routes = [
+        ...nursery,
         ...area.pens.flatMap((p) => { const pen = area.area.site.pens.find((q) => q.id === p.pen)!; return at(penEnds(pen).front, p.guests * area.comfort, span(pen.corner, sideOf(pen.species)), pen.id) }),
         ...area.resorts.filter((r) => !r.resort.given).flatMap((r) => { const d = { north: -W, south: W, east: 1, west: -1 }[r.resort.turn]; const c = r.resort.corner + W * 1 + 1; return at(c + d * 2, r.rooms / 8, span(r.resort.corner, r.resort.side), 500 + r.resort.id) }),
       ]

@@ -119,7 +119,7 @@ export function createYard(parent: Object3D): Yard {
       const bodies = a.brood.young.filter((y) => !y.hides)
       young.forEach((y, i) => {
         const row = bodies[i]!
-        const long = (4.6 + 4.4 * row.age) * big
+        const long = (6.4 + 4.6 * row.age) * big
         const caller = row.calls === null ? null : a.area.site.pens.find((p) => p.id === row.calls)
         const call = row.calls === null ? -1 : callAt(row.calls, clock)
         let to: Spot
