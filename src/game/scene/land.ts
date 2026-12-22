@@ -11,6 +11,7 @@ import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochur
 import type { Look } from '../../contract/assets.ts'
 import type { LandCrossing, LandRun, LandStand, LandWay } from '../../contract/land.ts'
 import { LAND } from '../../core/data/land.ts'
+import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { alongWay, groundOf, noise, sampleAt, sidesOf, surfaceAt, type Ground } from '../../core/land/ground.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
@@ -142,7 +143,11 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
       missing.sort((a, b) => a.d - b.d)
       // One a frame; what the eye could already see, at once (it was carried here: a lost night, a look tool).
       for (const [i, { k, d }] of missing.entries()) if (once || i === 0 || d < 36) make(k)
-      for (const [k, mesh] of made) if (away(k, x, z) > NEAR.gone) {
+      for (const [k, mesh] of made) {
+        const d = away(k, x, z)
+        // Past the fog a patch waits, made and not drawn.
+        mesh.visible = d < NIGHT_PRINT.drawMetres
+        if (d <= NEAR.gone) continue
         mesh.removeFromParent()
         mesh.geometry.dispose()
         made.delete(k)
