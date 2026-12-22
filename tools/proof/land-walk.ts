@@ -59,7 +59,8 @@ for (let i = 0; i < cmds.length; i++) {
     await op('op=click&x=640&y=400')
     for (let k = 0; k < 9; k++) await step('ms=3000')
     log(`start: ${JSON.stringify(await at())}`)
-  } else if (c === 'go') {
+  } else if (c === 'go' || POINT.test(c)) {
+    if (c !== 'go') i--
     while (cmds[i + 1] !== undefined && POINT.test(cmds[i + 1]!)) {
       const q = cmds[++i]!
       if (q === 'c') { crouch = !crouch; continue }

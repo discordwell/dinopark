@@ -2,6 +2,7 @@
  * The pairs that walk a round through the zone (`LandLevel.rounds`): where each stands at a tick, whether it has stopped to
  * look and listen and which way it then turns its head. A round is the same every time, so one watch teaches it.
  */
+import type { Actor } from '../../contract/breach.ts'
 import type { PackId } from '../../contract/ids.ts'
 import type { LandRound } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -73,4 +74,21 @@ export function nearestOnRound(round: LandRound, p: Vec2): Vec2 {
     if (distance(q, p) < distance(best, p)) best = q
   })
   return best
+}
+
+/** What a pair on a round does at `tick`, and a held pen's on its fence, while nothing has it look up: `walks`, or `stands` at a stop. Null for any other animal, and without the land. */
+export function onItsFeet(level: BreachLevel, a: Pick<Actor, 'id' | 'pack' | 'mode' | 'busy'>, tick: number): 'walks' | 'stands' | null {
+  if (level.land === undefined || a.pack === null || a.mode !== 'feeding' || a.busy !== undefined) return null
+  const round = roundOf(level, a.pack)
+  if (round === undefined) return level.room?.hatches.some((h) => h.holder?.pack === a.pack) === true ? 'walks' : null
+  return onRound(round, 0, tick).looks === undefined ? 'walks' : 'stands'
+}
+
+/** Which stop of its round the first of a pair stands at at `tick`, counted from the night's start; null while it walks. */
+export function stopOf(level: BreachLevel, a: Pick<Actor, 'pack'>, tick: number): number | null {
+  const round = roundOf(level, a.pack)
+  if (round === undefined || onRound(round, 0, tick).looks === undefined) return null
+  const { legs, seconds } = legsOf(round)
+  const t = tick * TICK_SECONDS
+  return Math.floor(t / seconds) * legs.length + legs.findIndex((l) => t % seconds < l.end)
 }

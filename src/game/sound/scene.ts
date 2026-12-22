@@ -17,6 +17,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
 import { playerSees } from '../../core/land/sight.ts'
+import { onItsFeet } from '../../core/land/rounds.ts'
 import { firmOnLand } from '../../core/land/walk.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
@@ -286,7 +287,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    if (!eatingNow(a.mode, b.attention[id])) return
+    // The land world: a pair on its round, or on a held pen's fence, is not at its food.
+    if (!eatingNow(a.mode, b.attention[id]) || onItsFeet(level, a, b.tick) !== null) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)

@@ -35,8 +35,7 @@ import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, indexInPack, penCentre } from '../breach/animals/spawn.ts'
-import { holderOf } from '../breach/roomPlace.ts'
-import { onRound, roundOf } from '../land/rounds.ts'
+import { onItsFeet, stopOf } from '../land/rounds.ts'
 import { shadowSpot } from '../breach/animals/step.ts'
 import { heldAt } from '../breach/sight.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY } from '../ids.ts'
@@ -716,11 +715,18 @@ function homeward(level: BreachLevel, a: Actor): boolean {
   return distance(a.at, home) > LARGE.wanderSpeed / TICK_HZ
 }
 
-/** The land world (LandLevel.rounds): a pair on its round walks it, and stopped there stands listening; null for any other. */
+/** The land world (src/core/land/rounds.ts `onItsFeet`): a pair on its round walks it, and stopped there stands listening; null for any other. */
 function roundClip(level: BreachLevel, a: Actor, seconds: number, asset: AssetName): ClipName | null {
-  const round = a.mode === 'feeding' && a.busy === undefined ? roundOf(level, a.pack) : undefined
-  if (round === undefined) return a.mode === 'feeding' && level.land !== undefined && holderOf(level, a.pack) !== undefined ? clipOf(asset, 'walk') : null
-  return onRound(round, indexInPack(level, a), Math.round(seconds * TICK_HZ)).looks === undefined ? clipOf(asset, 'walk') : clipOf(asset, 'listen', 'idle')
+  const does = onItsFeet(level, a, Math.round(seconds * TICK_HZ))
+  return does === null ? null : does === 'walks' ? clipOf(asset, 'walk') : clipOf(asset, 'listen', 'idle')
+}
+
+/** The call a pair gives as it comes to each stop of its round, once a stop, so its round is heard round a bank. */
+function roundCalls(level: BreachLevel, b: BreachState): OpeningMoment[] {
+  return b.actors.flatMap((a) => {
+    const stop = b.attention[a.id]?.state === 'ignoring' && onItsFeet(level, a, b.tick) === 'stands' ? stopOf(level, a, b.tick) : null
+    return stop === null || indexInPack(level, a) !== 0 ? [] : [{ key: `round:${a.pack}:${stop}`, cue: { sound: 'animal.call' as const, at: v3(a.at.x, 0, a.at.z), volume: 0.5 } }]
+  })
 }
 
 /** Round twelve, step 4 (R150, WARY): your rifle is on it: you armed, it within `WARY.aimDegrees` of your aim. */
@@ -800,11 +806,11 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
-function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
-  const out: OpeningMoment[] = []
+function footfalls(level: BreachLevel, b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+  const out: OpeningMoment[] = roundCalls(level, b)
   // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
   // (its warning's clip has no footfall of its own). One that has seen you stands still.
-  const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
+  const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight' || onItsFeet(level, a, b.tick) === 'walks').map((a) => `actor:${a.id}`))
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     const sent = searching.has(e.key)
@@ -1961,7 +1967,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     rain: !belowRoom(level, b),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(level, b, entities, b.player.at, seconds)],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),
