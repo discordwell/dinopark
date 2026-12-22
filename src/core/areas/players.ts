@@ -157,6 +157,8 @@ export function nextClick(isle: Isle, player: IslePlayer): AreaAct | null {
 }
 /** The cheapest area for sale that is not ours. */
 const nextArea = (isle: Isle) => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
+/** Months of its money it will wait for an area. */
+const SAVES = 3
 /** Money that lies idle with nothing to buy, $M: over it the loan is paid back. */
 const IDLE = 20
 
@@ -172,12 +174,15 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   }
   const nursery = isle.areas.find((a) => a.brood)
   if (nursery) { const act = seeOff(isle, nursery, rng, tries >> 2); if (act) return act }
+  // With the next area a few months' money off and the last one under way, it saves for that and nothing else.
+  const next = nextArea(isle), last = isle.areas.at(-1)!
+  const ready = !!next && isle.crates.length < 4 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)
+  if (player === 'sensible' && ready && isle.cashM < next.priceM! + 3 && isle.cashM + SAVES * (r.takesM - r.costsM) >= next.priceM! + 3) return null
   if (r.heldBy === 'beds') return isle.cashM >= resortPriceM(isle) + 1 ? pays(beds(isle, rng, tries)) : null
   if (r.heldBy === 'seats') { const p = PLANES.bigger[isle.planes]; return p && isle.cashM >= p.priceM ? { do: 'planes' } : null }
   if (player !== 'zookeeper') {
     // The next area as soon as the money buys it and the last is under way, before more of the same.
-    const coming = nextArea(isle), last = isle.areas.at(-1)!
-    if (coming && isle.crates.length < 4 && isle.cashM >= coming.priceM! + 3 && (last.id === 'landing' ? last.site.pens.length >= 3 : (isle.wishes[last.id] ?? 0) >= 2)) return { do: 'buy', area: coming.id }
+    if (next && ready && isle.cashM >= next.priceM! + 3) return { do: 'buy', area: next.id }
     // Pairs for the hatchery's three houses before a pen anywhere else.
     if (nursery && readIsle(isle).areas.find((a) => a.area.id === nursery.id)!.brood!.pairs.filter((p) => p.lays).length < 3) {
       const c = nextPen(isle, nursery, rng, tries >> 1, 0)
@@ -207,7 +212,6 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
       }
       if (HEART[a.id].jeepGate) { const act = range(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
     }
-    const next = nextArea(isle)
     if (next && isle.cashM >= next.priceM! + (player === 'hasty' ? 0 : 6)) return { do: 'buy', area: next.id }
     if (next && isle.areas.length === 1 && isle.areas[0]!.site.pens.length >= 7) return null
   }
@@ -220,6 +224,6 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
   }
   // Money to spare: a second of a kind, where it still brings some.
   if (isle.cashM > 24) { const more = moreToSee(isle, rng, tries, 12, true); if (more && more.tried.wanted > 1.5) return pays(more) }
-  if (player === 'zookeeper' && isle.cashM > 60) { const next = nextArea(isle); if (next) return { do: 'buy', area: next.id } }
+  if (player === 'zookeeper' && isle.cashM > 60) { if (next) return { do: 'buy', area: next.id } }
   return null
 }

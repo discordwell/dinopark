@@ -358,7 +358,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     m.floats.forEach((f, i) => pin(`float:${i}`, `float${f.good ? ' good' : ''}`, esc(f.text), { x: f.x, y: f.y - f.age * 26 }))
     for (const [k, e] of live) if (!seen.has(k)) { e.remove(); live.delete(k); htmls.delete(e) }
   }
-  const roadSays = (a: AreaReading): string => (a.road >= 0.99 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`)
+  const roadSays = (a: AreaReading): string => (a.road >= 0.985 ? 'They sleep here.' : `${Math.round((1 - a.road) * 100)}% stay away: it is far from their beds.`)
 
   const arrow = (n: number): string => (n > 0 ? '<span class="good">▲</span>' : n < 0 ? '<span class="bad">▼</span>' : '')
   const rangeChip = (r: RangeReading): string => {

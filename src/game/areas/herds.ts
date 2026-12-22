@@ -235,7 +235,7 @@ export function guestWalks(): (area: AreaReading, door: number, seconds: number)
         const t = (seconds + (i + rng.next() * 0.6) * (lap / n)) % lap, side = (rng.next() - 0.5) * M * 0.42
         const back = t > walk + DRAWN.stay
         const gone = t < walk ? t * DRAWN.pace : back ? long - (t - walk - DRAWN.stay) * DRAWN.pace : long
-        const k = Math.min(r.points.length - 1.0001, Math.max(0, gone / M)), j = Math.floor(k)
+        const k = Math.max(0, Math.min(r.points.length - 1.0001, gone / M)), j = Math.floor(k)
         const a = r.points[j]!, b = r.points[Math.min(r.points.length - 1, j + 1)]!
         const dir = a === b || r.points.length < 2 ? Math.atan2(r.look.x - a.x, r.look.z - a.z) : Math.atan2(b.x - a.x, b.z - a.z)
         const x = a.x + (b.x - a.x) * (k - j) + Math.cos(dir) * side, z = a.z + (b.z - a.z) * (k - j) - Math.sin(dir) * side

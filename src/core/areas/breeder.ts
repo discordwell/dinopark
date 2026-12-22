@@ -33,7 +33,8 @@ export function nextPen(isle: Isle, area: Area, rng: Rng, tries: number, spare: 
     if (animalPriceM(isle, species) > isle.cashM - spare || n >= 2 || (n === 0 && alone && kinds.length > 4)) continue
     for (let i = 0, k = 0; i < tries && k < tries * 6; k++) {
       const x = rng.int(28), y = rng.int(18), act = pen(species, cellOf(x, y)), t = tryAct(isle, act)
-      if (!t.ok) continue
+      // Never at the price of a pair that lays: the mate it is meant for may be months away.
+      if (!t.ok || lays(t.after) < lays(t.before) - 1e-9) continue
       i++
       // For the first of a kind, a few places for the second within its sight.
       let then: Ok | null = null
