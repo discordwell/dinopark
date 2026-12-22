@@ -2,6 +2,7 @@ import { bunting } from './bunting.ts'
 import { squall } from './rain.ts'
 import * as T from 'three'
 import type { HorrorLook, HorrorStage } from './look.ts'
+import { SAVE_LIGHT } from '../../core/data/look.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 
 interface Shadows {
@@ -47,7 +48,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         if ((lx - x) ** 2 + (ly - y) ** 2 + (lz - z) ** 2 <= reach * reach) break
         n--
       }
-      return n === lights.length ? lights : lights.slice(0, n)
+      const near = n === lights.length ? lights : lights.slice(0, n)
+      // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
+      return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
     },
     light: (base, { interior, flash }) => ({
       ...base,
@@ -153,6 +156,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
           c += vec3(.018,.026,.038)*bank;
         }
+        // Blood on your own hands is dark too.
+        float gore = smoothstep(.45,.72,(c.r-max(c.g,c.b))/max(.02,c.r))*(1.-smoothstep(1.1,1.9,metres));
+        c *= 1.-.55*gore;
         return max(vec3(0.), c * (1.09 - .16*smoothstep(.63,1.2,y)) - .013);
       }`,
     },
