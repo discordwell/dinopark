@@ -35,6 +35,7 @@ import type { FbGame, FbHooks, FbOptions } from './app/fbGame.ts'
 import { openFbSaving } from './app/fbSaving.ts'
 import { createApp, type App, type MorningHook } from './app/hooks.ts'
 import { openSaving, type Saving } from './app/saving.ts'
+import { cutNight } from './app/cutNight.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -214,7 +215,8 @@ try {
     // core's nightOf), and the morning after in the builder again. The builder's run and the night are
     // saved apart: the builder's stands at the cut while the night is played, and takes the night's report
     // when it ends (round fourteen).
-    const ownNight = plain ? openSaving(tellNoSave) : null
+    const theNight = await cutNight()
+    const ownNight = plain ? openSaving(tellNoSave, undefined, theNight.again) : null
     const ownBuilder = plain ? openFbSaving(tellNoSave) : null
     const testDoor = testing ? await import('./app/testDoor.ts') : null
     const door = testDoor ? testDoor.openTestDoor(params, { night: ownNight, builder: ownBuilder }) : null
@@ -282,7 +284,7 @@ try {
       game = null
       window.__fb = undefined
       performance.mark('cut:builder-gone')
-      const act = door ? door.cut(cut.park, cut.seed, atDoor) : nightOf(cut.park, cut.seed as Seed).act
+      const act = door ? door.cut(cut.park, cut.seed, atDoor) : theNight.lay(nightOf(cut.park, cut.seed as Seed).act, cut.park)
       performance.mark('cut:level')
       // The builder's save stays as it was at the cut (round fourteen): the night's own save comes first on a
       // reload, and the morning is written into the builder's run when the night ends. B's night saves nothing.

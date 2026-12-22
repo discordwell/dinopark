@@ -6,12 +6,12 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import type { FbPark } from '../frontback/park.ts'
+import type { MapSource } from '../../contract/paper.ts'
 import { withPaper } from '../paper/survey.ts'
 import { withNoScreen } from './ownHands.ts'
 
 /** The night given its face; one without the map's night is left as it is. `built`: the builder's park it was cut from, for its names and coats. */
-export const withFace = (act: BreachAct, built?: FbPark): BreachAct => withPaper(withNoScreen(act), built)
+export const withFace = (act: BreachAct, built?: MapSource): BreachAct => withPaper(withNoScreen(act), built)
 
 /** Whether this night has it. */
 export const faced = (b: Pick<BreachState, 'hands'>): boolean => b.hands !== undefined

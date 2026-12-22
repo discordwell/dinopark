@@ -9,11 +9,10 @@
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { PaperBuilding, PaperFence, PaperLine, PaperPen, PaperPlace, PaperRun, ParkPaper } from '../../contract/paper.ts'
+import type { MapSource, PaperBuilding, PaperFence, PaperLine, PaperPen, PaperPlace, PaperRun, ParkPaper } from '../../contract/paper.ts'
 import type { FenceTier, PublicPark } from '../../contract/park.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { gateInside } from '../../level/geometry.ts'
-import type { FbPark } from '../frontback/park.ts'
 import { isLane, isPath } from '../frontback/park.ts'
 import { SITE } from '../data/scale.ts'
 import { add, forward, normalize, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -25,7 +24,7 @@ import { groundOnPaper } from './ground.ts'
 const FENCE: Readonly<Record<FenceTier, PaperFence>> = { 1: 'wire', 2: 'electric', 3: 'moat' }
 
 /** The survey of the night's park as built. `built`: the builder's park it was cut from, where there is one. */
-export function surveyOf(level: BreachLevel, park: PublicPark, built?: FbPark): ParkPaper {
+export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource): ParkPaper {
   const m = level.cellWorldMetres
   const centre = (c: SiteCell): Vec2 => cellCentreWorld(c, m)
   const corner = (c: SiteCell): Vec2 => ({ x: cellX(c) * m, z: cellY(c) * m })
@@ -211,7 +210,7 @@ function linesOf(m: number): PaperLine[] {
  * The printed map put in the level for the hands to hold (`withFace`, src/core/breach/nightFace.ts); a night without the map's
  * night is left as it is. It changes no rule: nothing reads it but the view.
  */
-export function withPaper(act: BreachAct, built?: FbPark): BreachAct {
+export function withPaper(act: BreachAct, built?: MapSource): BreachAct {
   if (act.level.way === undefined) return act
   return { ...act, level: { ...act.level, paper: surveyOf(act.level, act.park, built) } }
 }

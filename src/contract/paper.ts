@@ -11,7 +11,11 @@
  * built: no fence is broken, nothing the night left is on it, and nothing on it says what the night holds.
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
+import type { FbPark } from '../core/frontback/park.ts'
 import type { SpeciesId } from './park.ts'
+
+/** What the map takes from the builder's park the night was cut from, plain enough to be saved with it: names and coats, what lies where, what each paved cell is. */
+export type MapSource = Pick<FbPark, 'pens' | 'grounds' | 'terrain'> & { readonly kind: ArrayLike<number> }
 
 export type PaperFence = 'wire' | 'electric' | 'moat'
 

@@ -20,13 +20,13 @@ import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
-import type { FbPark } from '../frontback/park.ts'
+import type { MapSource } from '../../contract/paper.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
-export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level) }: { readonly built?: FbPark | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
+export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
   const begun: BreachAct = { ...act, level: { ...act.level, heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
   const roomed = withWay(begun, 'map', { rooms: true })
   // The heart's houses, and the walk's bodies laid again round them.
@@ -39,5 +39,12 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
-  return withFace({ ...roomed, level, breach }, built)
+  return withFace({ ...roomed, level, breach, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) } }, built)
+}
+
+/** A night whose save left out what was laid on it (`BreachAct.laidOn`): laid again on the level it has, its state as it was saved. */
+export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
+  const actors = spawnActors(saved.level)
+  const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
+  return { ...withOneNight(cut, { built }), breach: saved.breach }
 }

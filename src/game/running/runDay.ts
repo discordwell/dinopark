@@ -17,6 +17,7 @@ import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
+import { cutNight } from '../app/cutNight.ts'
 import type { CaseKind } from '../../core/control/state.ts'
 import { createApp, type App } from '../app/hooks.ts'
 import { ORDER } from '../../core/control/cases.ts'
@@ -64,6 +65,7 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
 }
 
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
+  const theNight = await cutNight()
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
@@ -106,7 +108,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     leave()
     const app: App = createApp(stage, {
       headless: start.headless,
-      start: nightOf(park, run.seed as Seed).act,
+      start: theNight.lay(nightOf(park, run.seed as Seed).act, park),
       saving: undefined,
       cutByClick: !start.headless,
       morning: {
