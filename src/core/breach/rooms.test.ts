@@ -33,8 +33,9 @@ const today = (name: ReferenceParkName, seed?: number): BreachAct => {
 const roomed = (act: BreachAct): BreachAct => withWay(act, 'map', { rooms: true })
 const compact = roomed(today('compact'))
 const rooms = compact.level.rooms!
-const find = (act: BreachAct, hold_: PenHold): { z: number; i: number; h: ZoneHatch } => {
-  for (const [z, r] of act.level.rooms!.entries()) for (const [i, h] of r.hatches.entries()) if (h.hold === hold_) return { z, i, h }
+/** The first pen of that night, kept by a pair (or, asked for, by its own large animal). */
+const find = (act: BreachAct, hold_: PenHold, large = false): { z: number; i: number; h: ZoneHatch } => {
+  for (const [z, r] of act.level.rooms!.entries()) for (const [i, h] of r.hatches.entries()) if (h.hold === hold_ && (h.keeps === undefined || (h.keeps.pack === null) === large)) return { z, i, h }
   throw new Error(`no ${hold_} pen`)
 }
 /** The night from its checkpoint, every animal dead but the keepers of `h` (all of them alive with none given). */
@@ -143,12 +144,11 @@ describe('the ways in (R235), on compact', () => {
     expect(waited.act.breach.player.underground).toBe(h.pen)
     expect(eventsOf(waited, 'hurt')).toEqual([])
     let q = waitUntil(placed(night(compact, h), h.gate.outside), (s) => keepers(s, h).some((a) => distance(a.at, h.at) < 22), h.keeps!.roundSeconds * 1.2)
-    q = hold(press(q), ROOM_MOVES.gate + 0.1)
     let warned = -1
     let hurt = -1
     for (let t = 0; t < 30 * TICK_HZ && hurt < 0; t++) {
       const from = q.events.length
-      q = tick(q, IDLE_INPUT)
+      q = tick(q, { ...IDLE_INPUT, use: t === 0 })
       for (const e of q.events.slice(from)) {
         if (e.kind === 'attention' && e.state === 'warning' && warned < 0) warned = t
         if (e.kind === 'hurt') hurt = t
@@ -160,12 +160,10 @@ describe('the ways in (R235), on compact', () => {
 
   it('a large animal of a pen: a round from outside puts it down for its stun, and it then keeps off', () => {
     const act = roomed(today('compact', 2))
-    const { h } = find(act, 'held')
-    const large = act.level.rooms!.flatMap((r) => r.hatches).find((x) => x.hold === 'held' && x.keeps!.pack === null) ?? h
+    const large = find(act, 'held', true).h
     let p = placed(night(act, large), large.gate.outside)
     const id = keepers(p, large)[0]!.id
-    p = shoot(p, id, 32, 120)
-    p = waitUntil(p, (s) => s.act.breach.actors[id]!.mode === 'stunned', 2)
+    for (let s = 0; s < 150 && p.act.breach.actors[id]!.mode !== 'stunned'; s++) p = shoot(p, id, 32, 1)
     expect(p.act.breach.actors[id]!.mode).toBe('stunned')
     const down = goIn(p, large, false)
     expect(down.act.breach.player.underground).toBe(large.pen)
@@ -227,8 +225,9 @@ describe('a lost night (R236; 09 rule 8)', () => {
   it('begins again in the last room reached, with the rounds and men you came into it with and the all-clears signalled kept', () => {
     const { z, h } = find(compact, 'out')
     const room = rooms[z]!
-    let p = placed(night(compact), h.mouth, h)
+    let p = placed(night(compact), h.at, h)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, rounds: 5, relaysOn: p.act.breach.relaysOn.map((_, i) => i === (z + 1) % rooms.length) } } }
+    for (const [mouth] of [...tunnelLegs(h)].reverse()) p = walkTo(p, mouth, { within: 0.4, seconds: 90 })
     p = walkTo(p, room.room.at, { within: 1, seconds: 20 })
     expect(eventsOf(p, 'roomEntered').length).toBe(1)
     expect(p.act.breach.rooms!.last?.zone).toBe(z)

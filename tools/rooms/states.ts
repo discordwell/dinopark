@@ -4,7 +4,7 @@
 //
 //   node tools/rooms/states.ts PLACE        writes dist/look-states/rooms-PLACE-*.json and lists them
 //     map        the lockdown's rings on the paper          gate-Z.H   12 m outside hatch H of zone Z's keeper's gate, looking in
-//     pen-Z.H    just inside it                              wheel-Z.H  at the wheel
+//     at-Z.H     at it, looking at the pen's bed             pen-Z.H    just inside it              wheel-Z.H  at the wheel
 //     ladder-Z.H at the ladder's foot                        room-Z     in the room, looking at the machine;  machine-Z at it
 //     lid-Z.H    under the lid, with what the night has there
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -45,6 +45,7 @@ for (const [z, room] of rooms.entries()) {
     const out = { x: h.gate.outside.x - h.gate.at.x, z: h.gate.outside.z - h.gate.at.z }
     const k = 12 / Math.hypot(out.x, out.z)
     await keep(`gate-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * k, z: h.gate.at.z + out.z * k }, h.at), 3))
+    await keep(`at-${z}.${i}`, step(put(act, { x: h.gate.at.x + out.x * 1.8, z: h.gate.at.z + out.z * 1.8 }, h.bed ?? h.at), 3))
     await keep(`pen-${z}.${i}`, step(put(act, h.gate.inside, h.at), 2))
     await keep(`wheel-${z}.${i}`, step(put(act, { x: h.at.x + (h.gate.at.x - h.at.x) * 0.3, z: h.at.z + (h.gate.at.z - h.at.z) * 0.3 }, h.at, null, -0.5), 2))
     const last = tunnelLegs(h)[tunnelLegs(h).length - 1]!
