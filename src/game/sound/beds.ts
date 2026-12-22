@@ -447,11 +447,11 @@ export function createNightBed(ctx: BaseAudioContext, out: AudioNode, hearing: H
     update(scene, now, until) {
       if (scene.kind !== 'night') return
       solo(scene.solo, now)
-      const raining = scene.rain === true || tuning.rain
+      const raining = scene.rain === true || tuning.rain > 0
       if (raining && !rain) rain = makeRain(now)
       if (rain && rain.on !== raining) {
         rain.on = raining
-        rain.level.gain.setTargetAtTime(rain.on ? 1 : 0, now, RAIN.inSeconds / 3)
+        rain.level.gain.setTargetAtTime(!rain.on ? 0 : scene.rain ? 1 : tuning.rain, now, RAIN.inSeconds / 3)
       }
       if (rain?.on) {
         for (; rain.next < until; rain.next += (rng() * 2) / RAIN.drips) {

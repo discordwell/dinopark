@@ -17,7 +17,8 @@ export interface NightTuning {
     readonly insects: { readonly hushMetres: number; readonly backSeconds: number }
     readonly calls: { readonly everySeconds: Between; readonly volume: number }
     readonly whistle: number
-    readonly rain: boolean
+    /** The rain you see, heard: its share of RAIN's own level; 0, not heard. */
+    readonly rain: number
     /** The drowned speaker: every so many seconds, from a dead lamp's post this near; null, never. */
     readonly speaker: null | { readonly everySeconds: Between; readonly metres: Between; readonly volume: number; readonly sag: number; readonly slower: number; readonly crackle: number; readonly hz: number; readonly gurgleHz: number }
   }
@@ -27,7 +28,7 @@ export interface NightTuning {
 }
 
 export const SPOKEN: NightTuning = {
-  bed: { insects: NIGHT_BED.insects, calls: NIGHT_BED.calls, whistle: NIGHT_BED.wind.whistle, rain: false, speaker: null },
+  bed: { insects: NIGHT_BED.insects, calls: NIGHT_BED.calls, whistle: NIGHT_BED.wind.whistle, rain: 0, speaker: null },
   duck: { db: PROWL.duckDb, nearMetres: EARS.nearMetres, seconds: PROWL.duckSeconds, backSeconds: PROWL.backSeconds },
   as: {},
 }
@@ -37,7 +38,7 @@ export const HUSHED: NightTuning = {
     insects: { hushMetres: 40, backSeconds: 14 },
     calls: { everySeconds: [38, 85], volume: 0.7 },
     whistle: 0.05,
-    rain: true,
+    rain: 0.36,
     speaker: { everySeconds: [150, 280], metres: [6, 24], volume: 0.5, sag: 0.42, slower: 1.75, crackle: 0.25, hz: 760, gurgleHz: 5.5 },
   },
   duck: { db: -19, nearMetres: 22, seconds: 1.4, backSeconds: 7 },
