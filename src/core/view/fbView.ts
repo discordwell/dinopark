@@ -290,6 +290,19 @@ export function fitCorners(park: FbPark, held: Held, turn: Turn): readonly numbe
   return out
 }
 
+const rich = new WeakMap<FbPark, FbPark>()
+/**
+ * The held part fits nowhere only because the path and the lane it would lay cost more than the cash left: with money
+ * there is ground for it, some way round (whole-4, 2026-12-22, with $6.2M and a $6.0M gallimimus in hand: "No room for a
+ * gallimimus on our land. Half the map is empty grass").
+ */
+export function shortOfCash(park: FbPark, held: Held): boolean {
+  let of = rich.get(park)
+  if (!of) rich.set(park, (of = { ...park, cashM: 1e6 }))
+  const plenty = of
+  return TURNS.every((t) => fitCorners(park, held, t).length === 0) && TURNS.some((t) => fitCorners(plenty, held, t).length > 0)
+}
+
 /** The corner of `corners` nearest `to`, or null when there is none. */
 export function nearestOf(corners: readonly number[], to: number): number | null {
   let best: number | null = null, bestD = Infinity
