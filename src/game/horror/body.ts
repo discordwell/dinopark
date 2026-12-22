@@ -8,8 +8,8 @@
 import * as T from 'three'
 
 /** The bones, in the order the skin counts them. */
-export const BONE = { tail4: 0, tail3: 1, tail2: 2, tail1: 3, pelvis: 4, chest: 5, neck1: 6, neck2: 7, head: 8, jaw: 9, thighL: 10, shinL: 11, metaL: 12, toesL: 13, thighR: 14, shinR: 15, metaR: 16, toesR: 17, upperL: 18, foreL: 19, upperR: 20, foreR: 21 } as const
-export const BONES = 22
+export const BONE = { tail4: 0, tail3: 1, tail2: 2, tail1: 3, pelvis: 4, chest: 5, neck1: 6, neck2: 7, head: 8, thighL: 9, shinL: 10, metaL: 11, toesL: 12, thighR: 13, shinR: 14, metaR: 15, toesR: 16, upperL: 17, foreL: 18, upperR: 19, foreR: 20 } as const
+export const BONES = 21
 /** The bones along the back, tail to skull: the skin bends between them. */
 export const SPINE = [BONE.tail4, BONE.tail3, BONE.tail2, BONE.tail1, BONE.pelvis, BONE.chest, BONE.neck1, BONE.neck2, BONE.head] as const
 
@@ -206,6 +206,5 @@ export function cutBody(build: Build): Body {
     bind[bone]!.set(0, y, z)
   })
   bind[BONE.head]!.set(0, build.hinge[0], build.hinge[1])
-  bind[BONE.jaw]!.copy(bind[BONE.head]!)
   return { build, geometry: c.geometry(), bind }
 }

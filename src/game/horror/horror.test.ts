@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import type { EntityView, FirstPersonView, SceneryView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { horrorAsked } from './asked.ts'
 import { BONE } from './body.ts'
 import { makeHorror } from './index.ts'
@@ -23,7 +23,7 @@ function look() {
   camera.lookAt(0, 1.65, 10)
   camera.updateMatrixWorld(true)
   const root = new T.Group()
-  return { root, horror: makeHorror({ scene: new T.Scene(), camera, root, viewport: new T.Vector2(320, 180), scenery: { key: 'breach:test', entities: [] } as unknown as SceneryView, still: [] }) }
+  return { root, horror: makeHorror({ camera, root, viewport: new T.Vector2(320, 180), still: [] }) }
 }
 const put = (a: AssetInstance, e: EntityView): void => {
   a.root.position.set(e.at.x, e.at.y, e.at.z)

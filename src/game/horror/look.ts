@@ -1,24 +1,22 @@
 /**
  * The night's look behind `&look=horror` (R242 to R244, docs/design/round-12/night-look.md): the seam between the first
- * person screen and a direction of it. Two directions were made side by side (`&hand=a|b`) and one is kept.
+ * person screen and the look (index.ts).
  *
- * A direction changes only what is drawn. The day's rigs stay the puppeteers: every clip, turn, blend and staged scene
- * poses them as it does without the switch (src/game/fp/actors.ts), and a direction takes each animal last, once it is
+ * It changes only what is drawn. The day's rigs stay the puppeteers: every clip, turn, blend and staged scene
+ * poses them as it does without the switch (src/game/fp/actors.ts), and the look takes each animal last, once it is
  * whole, to draw it its own way. The rules, the sounds' timing and the player's hands are not its own.
  */
-import type { Camera, Object3D, Scene, Vector2 } from 'three'
+import type { Camera, Object3D, Vector2 } from 'three'
 import type { Gaze, Light, LightControls } from '../../assets/looks/brochure/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
-import type { EntityView, FirstPersonView, SceneryView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 
 export interface HorrorStage {
-  readonly scene: Scene
   readonly camera: Camera
-  /** The screen's own group: what a direction adds to the world goes under it, and leaves with it. */
+  /** The screen's own group: what the look adds to the world goes under it, and leaves with it. */
   readonly root: Object3D
   /** The print's size in pixels (NIGHT_PRINT.rows high). */
   readonly viewport: Vector2
-  readonly scenery: SceneryView
   /** The scenery as the night draws it (exhibits, wrecks, walk life). */
   readonly still: readonly EntityView[]
 }
@@ -34,13 +32,13 @@ export interface HorrorFrame {
 }
 
 export interface HorrorLook {
-  /** The frame's moving things as they are to be drawn: a direction may leave one out (today's red spray) or add its own. */
+  /** The frame's moving things as they are to be drawn: the look may leave one out (today's red spray) or add its own. */
   entities?(all: readonly EntityView[]): readonly EntityView[]
   /** Before any entity of the frame is placed. */
   begin(view: FirstPersonView, seconds: number): void
   /** An animal posed and placed by everything that poses it today, the opening's too; drawn last by this. */
   animal(e: EntityView, instance: AssetInstance): void
-  /** A round has met it: true when the direction shows that itself, so today's pale flash is not drawn. */
+  /** A round has met it: true when the look shows that itself, so today's pale flash is not drawn. */
   struck(e: EntityView, instance: AssetInstance): boolean
   /** The frame's eyes, from today's pairs. */
   gazes(pairs: readonly Gaze[]): readonly Gaze[]
