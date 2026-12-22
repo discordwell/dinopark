@@ -1,0 +1,46 @@
+// Usage: node tools/look/built-frames.ts <url> <outDir> [seconds] < eyes.txt
+// Round eleven, the built world (docs/design/round-11/world-levels.md): opens a night at the test door, lets it run
+// `seconds` (default 16: past the guard's post's scene), and photographs it from each eye given on stdin, one a line:
+// `name x z yaw [y] [pitch] [wait seconds first]` (yaw 0 faces north, a quarter turn left is 1.571; y 1.65 standing).
+// Hands and gun are left out. Prints each frame's draw calls and triangles.
+import { mkdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+import type {} from '../../src/contract/hooks.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
+import { installStepClock } from '../proof/stepClock.ts'
+import { TICK_HZ, TICK_SECONDS } from '../../src/core/data/scale.ts'
+
+const [url, out = '.audit/built', first = '16'] = process.argv.slice(2)
+if (!url) throw new Error('usage: node tools/look/built-frames.ts <url> <outDir> [seconds] < eyes.txt')
+mkdirSync(out, { recursive: true })
+const eyes = readFileSync(0, 'utf8').split('\n').map((l) => l.trim()).filter((l) => l !== '' && !l.startsWith('#')).map((l) => {
+  const [name, x, z, yaw, y = '1.65', pitch = '0', wait = '0'] = l.split(/\s+/)
+  return { name: name!, eye: { x: Number(x), z: Number(z), y: Number(y), yaw: Number(yaw), pitch: Number(pitch) }, wait: Number(wait) }
+})
+const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
+page.setDefaultTimeout(600_000)
+await page.addInitScript(keepPointerInPage)
+await page.addInitScript(installStepClock, TICK_SECONDS * 1000)
+page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
+page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
+await page.goto(url)
+await page.waitForLoadState('networkidle')
+await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())))
+await page.mouse.click(480, 300)
+await page.evaluate(() => window.__handClock!.settle())
+const run = (ticks: number) => page.evaluate(([n, unseen]) => window.__handClock!.run(n!, unseen), [ticks, ticks - 1])
+await run(Math.round(Number(first) * TICK_HZ))
+for (const { name, eye, wait } of eyes) {
+  await page.evaluate((e) => {
+    const w = window as unknown as { __fpEye?: unknown; __fpNoHeld?: boolean }
+    w.__fpEye = e
+    w.__fpNoHeld = true
+  }, eye)
+  await run(Math.max(2, Math.round(wait * TICK_HZ)))
+  await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 86 })
+  const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null)
+  console.log(`${name} ${cost?.calls} draws ${cost?.triangles} triangles`)
+}
+await browser.close()
