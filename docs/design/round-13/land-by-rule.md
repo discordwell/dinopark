@@ -105,6 +105,11 @@ count as cover.
 **Walked, not only drawn.** Every way of every zone of the three test parks is walked to its end by the night's own feet
 (`land.test.ts`).
 
+**Played by scripts to the ending card**, with the hunters and rooms of `home/night-rules` (`tools/play/one-night.ts`): a
+first-timer who walks straight at things ended all 12 nights, three each on compact, sprawling, exposed and built parks. One who sneaks
+ended 11 of 12 on this branch's last build. The twelfth, built park 1, ran out its 40 minutes: for a quarter of an hour he went to and fro before one pair and would
+not pass it. He was not stuck in the ground. No fresh person has played this land yet.
+
 ### A frame
 
 `node tools/look/land-cost.ts`: the flat night and the land open side by side and drawn in turns, 16 places on the walks of

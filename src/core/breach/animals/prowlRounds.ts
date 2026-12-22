@@ -18,7 +18,7 @@ import { cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { shapeBounds } from '../../geom/shapes.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { fitOf, openNear, PERSON, reached, wayBetween, type Gait } from '../../ground/ways.ts'
+import { fitOf, HUNTER, openNear, PERSON, reached, wayBetween, type Gait } from '../../ground/ways.ts'
 import { groundAt } from '../../ground/world.ts'
 import { alongWay } from '../../land/ground.ts'
 import { penSquare } from '../roomPlace.ts'
@@ -283,17 +283,20 @@ function penned(level: BreachLevel): ProwlRound[] {
   return (level.rooms ?? []).flatMap((r, zone) => r.hatches.flatMap((h, hatch): ProwlRound[] => {
     const keeps = h.keeps
     if (keeps === undefined || keeps.pack === null) return []
-    const ring = keeps.ring.map((p): Spot => ({ ...p, y: groundAt(level, p) }))
-    let along = 0
-    const places = ring.map((at, i): ProwlPlace => {
-      const came = ring[(i + ring.length - 1) % ring.length]!
-      const place: ProwlPlace = { at, faces: yawOf(came, at), seconds: PEN_WAYS.pair.stopSeconds, along, why: 'fence' }
-      along += distance(at, ring[(i + 1) % ring.length]!)
+    // Round what stands in the pen: its own hatch lies on the line between two corners as often as not, and held a pair a minute at a time.
+    const kind = level.packs.find((p) => p.id === keeps.pack)!.species
+    const corners = keeps.ring.map((p): Spot => openNear(level, fitOf(kind), { ...p, y: groundAt(level, p) }, 4) ?? { ...p, y: groundAt(level, p) })
+    const way = joined(level, HUNTER(kind), corners)
+    const ring = way?.ring ?? corners
+    let straight = 0
+    const places = corners.map((at, k): ProwlPlace => {
+      const place: ProwlPlace = { at, faces: yawOf(way?.came[k] ?? corners[(k + corners.length - 1) % corners.length]!, at), seconds: PEN_WAYS.pair.stopSeconds, along: way?.along[k] ?? straight, why: 'fence' }
+      straight += distance(at, corners[(k + 1) % corners.length]!)
       return place
     })
     return [{
       pack: keeps.pack, habit: h.hold === 'asleep' ? 'sleeps' : h.hold === 'feeding' ? 'feeds' : 'rounds', home: { ...keeps.at, y: groundAt(level, keeps.at) },
-      ring, metres: along, places, pace: PEN_WAYS.pair.pace, pen: { zone, hatch },
+      ring, metres: ringMetres(ring), places, pace: PEN_WAYS.pair.pace, pen: { zone, hatch },
     }]
   }))
 }

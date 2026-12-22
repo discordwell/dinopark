@@ -145,6 +145,9 @@ describe('the zones (R234), on every test park and island', () => {
       expect(isReached(level, inside, out), `${name} pen ${h.pen}`).toBe(false)
       expect(isReached(level, reached(level, g, out), r.home), `into ${name} pen ${h.pen}`).toBe(false)
       expect(r.ring.filter((p) => !isReached(level, inside, p, 2)), `${name} pen ${h.pen}`).toEqual([])
+      // And goes round the hatch, which held a pair a minute at a time where it stood on the line (compact pen 6).
+      const near = r.ring.map((p, i) => Math.min(...[0, 0.25, 0.5, 0.75].map((t) => { const q = r.ring[(i + 1) % r.ring.length]!; return distance({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }, h.at) })))
+      if (r.habit === 'rounds') expect(Math.min(...near), `${name} pen ${h.pen}`).toBeGreaterThan(1.1)
     }
   })
   it('every zone has a loop for the paper to draw', () => {
