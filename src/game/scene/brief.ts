@@ -1,7 +1,7 @@
 /**
  * Brief bright things that must light what is around them, which an asset may not do itself: the
- * muzzle flash, a relay coming on, the alarm lamp of the broken bay nearest the eye (R153, 2026-12-19:
- * the burning flare that came first went with the flares). Each frame they are ranked and the night's light (src/game/scene/night.ts) gives them its first lamp slots.
+ * muzzle flash, a relay coming on (R153, 2026-12-19: the burning flare that came first went with the flares; R227,
+ * 2026-12-22: and the red alarm lamp of the nearest broken bay, taken for a sensor's). Each frame they are ranked and the night's light (src/game/scene/night.ts) gives them its first lamp slots.
  *
  * Presentation state only: when a relay came on is remembered here from the frames, never in the game.
  */
@@ -10,9 +10,6 @@ import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { MUZZLE_FLASH, NIGHT_LIGHTS } from '../../core/data/look.ts'
 import { entityLights } from './night.ts'
 import { GRAB_AT } from '../../core/breach/opening.ts'
-
-/** The broken bay's alarm lamp in the asset's own frame (src/assets/grounds/broken.ts), metres. */
-const ALARM_LAMP = new T.Vector3(3.72, 4.51, -0.25)
 
 /** A brief light for the look's lamp model: what it is, where, and its power (negative: red). */
 export interface BriefLight {
@@ -26,10 +23,7 @@ export interface BriefLights {
   frame(view: FirstPersonView, eye: T.Vector3, time: number): BriefLight[]
 }
 
-export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
-  const alarms = scenery
-    .filter((e) => e.asset === 'fence.broken')
-    .map((e) => ALARM_LAMP.clone().multiply(new T.Vector3(e.scale, e.scale, e.scale)).applyAxisAngle(new T.Vector3(0, 1, 0), e.facing).add(new T.Vector3(e.at.x, e.at.y, e.at.z)))
+export function createBriefLights(): BriefLights {
   const relayOnAt = new Map<string, number>()
   const seenOn = new Set<string>()
   let first = true
@@ -65,12 +59,6 @@ export function createBriefLights(scenery: readonly EntityView[]): BriefLights {
         }
       }
       first = false
-      if (alarms.length > 0) {
-        const nearest = alarms.reduce((a, b) => (a.distanceToSquared(eye) <= b.distanceToSquared(eye) ? a : b))
-        const a = NIGHT_LIGHTS.alarm
-        const pulse = 0.5 + 0.5 * Math.cos(time * a.hz * 2 * Math.PI)
-        out.push({ what: 'alarm', at: nearest, power: a.power * pulse * pulse })
-      }
       return out
     },
   }

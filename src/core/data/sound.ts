@@ -847,11 +847,11 @@ export const BUMP = {
     under: 0.45,
     cue: {
       penFence: 'step.bump.fence', groundFence: 'step.bump.fence', groundGate: 'step.bump.fence', openGate: 'step.bump.fence',
-      building: 'step.bump.wall', station: 'step.bump.wall', booth: 'step.bump.wall', relayCase: 'step.bump.wall', stall: 'step.bump.wall', townGate: 'step.bump.wall',
+      building: 'step.bump.wall', station: 'step.bump.wall', booth: 'step.bump.wall', penWall: 'step.bump.wall', relayCase: 'step.bump.wall', stall: 'step.bump.wall', townGate: 'step.bump.wall',
       post: 'step.bump.post', trunk: 'step.bump.post', signpost: 'step.bump.post', sign: 'step.bump.post', platform: 'step.bump.post',
       wreck: 'step.bump.metal', cover: 'step.bump.metal',
       glass: 'step.bump.glass', siteEdge: 'step.bump.rail', table: 'step.bump.table',
-    } as Partial<Record<'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station', 'step.bump.fence' | 'step.bump.wall' | 'step.bump.post' | 'step.bump.metal' | 'step.bump.glass' | 'step.bump.rail' | 'step.bump.table'>>,
+    } as Partial<Record<'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penWall' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station', 'step.bump.fence' | 'step.bump.wall' | 'step.bump.post' | 'step.bump.metal' | 'step.bump.glass' | 'step.bump.rail' | 'step.bump.table'>>,
     fence: { level: 0.1, mesh: { at: 0.03, hz: 2400, q: 1.8, seconds: 0.7, rateHz: 16, gain: 10 }, ting: { at: [0.05, 0.11, 0.19, 0.3], hz: [2900, 3400, 2600, 3100], gain: 1.5 } },
     wall: { level: 0.06, thud: { at: 0.02, hz: 150, toHz: 80, seconds: 0.2, gain: 3 }, slap: { at: 0.015, hz: 700, q: 1.3, seconds: 0.07, gain: 6 } },
     post: { level: 0.06, knock: { at: 0.02, hz: 540, toHz: 400, seconds: 0.12, gain: 3 } },

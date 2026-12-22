@@ -16,6 +16,8 @@ import { nextOpeningInput } from '../../core/scripted/breachBot.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { referencePark } from '../../core/testing/referenceParks.ts'
 import { breachView } from '../../core/view/firstPersonView.ts'
+import { saidOf } from '../../core/view/said.ts'
+import { lineLow } from '../fp/hud.ts'
 import { createSession, type Session } from './session.ts'
 
 /** The night at the door on compact with the opening over, `way` chosen or not. */
@@ -138,5 +140,34 @@ describe('the map key under the map night', () => {
     session.input.release('KeyM')
     ticks(session, 1 / TICK_HZ)
     expect(breach(session).breach.map?.raisedSeconds).toBe(0)
+  })
+
+  // Regression (R225, the coordinating session's, 2026-12-22; night-step-52's 068.jpg, night-step-51's 113.jpg): the
+  // character's line about the sensors stood low in the middle, over the raised map and the sensors it names, for as long
+  // as it lasted ("I held the map up nearly seven seconds and the box did not go").
+  it("stands the character's line about the sensors above the map while the map is up, and low while it is down", () => {
+    const toGate = { ...start, breach: { ...start.breach, actors: start.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
+    const session = createSession(toGate)
+    // The lesson's raise is over before he comes to the gate.
+    tap(session)
+    ticks(session, 2)
+    tap(session)
+    ticks(session, 1)
+    const there = createSession({ ...breach(session), breach: { ...breach(session).breach, player: { ...breach(session).breach.player, at: start.level.way!.town.at, inside: null, underground: null } } })
+    const low = () => {
+      const view = breachView(breach(there), [])
+      expect(saidOf(view.way).map((l) => l.by)).toEqual(['you'])
+      return lineLow(view, view.hud.map?.way?.lesson === true, true)
+    }
+    ticks(there, 1)
+    expect(low()).toBe(true)
+    tap(there)
+    for (let i = 0; i < 3 * TICK_HZ; i++) {
+      there.tick()
+      expect(low(), `${i + 1} ticks after M`).toBe(false)
+    }
+    tap(there)
+    ticks(there, 1)
+    expect(low()).toBe(true)
   })
 })

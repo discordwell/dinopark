@@ -18,7 +18,7 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
-import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
+import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
@@ -33,6 +33,7 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
+import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
@@ -216,7 +217,8 @@ function siteGround(m: number): EntityView {
   return entity('ground:site', 'ground.park', v3((SITE.width * m) / 2, 0, (SITE.height * m) / 2), { length: SITE.width * m, scale: (SITE.height * m) / size[2] })
 }
 
-function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean): EntityView[] {
+/** `bare`: whether a feeding deck standing there carries no boom (overhead.ts noBoomAt). */
+function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean, bare: (at: Vec2) => boolean = () => false): EntityView[] {
   const out: EntityView[] = []
   for (const view of park.views) {
     const pen = park.pens.find((p) => p.id === view.pen)
@@ -235,7 +237,7 @@ function viewEntities(park: ParkState, m: number, near: (c: SiteCell) => boolean
     if (cell === undefined || !near(cell)) continue
     const at = centreOf(cell, m)
     const facing = facingToward({ x: penCentre.x - at.x, z: penCentre.z - at.z })
-    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing }))
+    out.push(entity(`view:${view.id}`, view.kind === 'deck' ? 'platform.deck' : 'platform.viewing', on(at), { facing, ...(view.kind === 'deck' && bare(at) ? { variant: FEED_DECK.noBoom } : {}) }))
     const sign = assetSpec('platform.viewing').size[0] / 2
     out.push(entity(`view:${view.id}:bench`, 'prop.bench', v3(at.x - exact.cos(facing) * (sign + 1.2), 0, at.z + exact.sin(facing) * (sign + 1.2)), { facing }))
     // R212: off the walk's paving, where its board's body closes no step (geometry.ts exhibitSignSpot).
@@ -263,6 +265,8 @@ interface WalkLamp {
   readonly station?: SiteCell
   /** Its place in its relay's wave (LampView.lead). */
   readonly lead: number
+  /** R227: it burns where its banner would hide a place's name, so it has none (WALK_LAMP.bare). */
+  readonly bare?: boolean
 }
 const lampMemo = new WeakMap<BreachLevel, readonly WalkLamp[]>()
 
@@ -290,20 +294,27 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     // gate's name under the map's night (night-step-33 read "TOWN G.TE" behind one), but one the cut leaves burning all
     // night (WayLevel.lamps), without which a stretch of walk had no burning lamp in view (optimiser 13 and 37).
     // At the bodies' rejoin (WORDS_CLEAR): nor where its banner or lantern can hide a place's name, with the same exception.
-    if (level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at)) && !(level.way.lamps ?? []).includes(cell)) continue
-    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
+    // R227 (the coordinating session's, 2026-12-22): that one stands with no banner, which hid the name (night-step-52).
+    const hides = hidesANameHere(level, at)
+    if (hides && !(level.way?.lamps ?? []).includes(cell)) continue
+    lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0, ...(hides ? { bare: true } : {}) })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
   for (const s of level.stations) {
     if (s.dark) continue
     const c = centreOf(s.cell, m)
     // R74: a station waiting for a relay's power lights with that relay (gameplay lane); R79: only while staffed.
-    lamps.push({ key: `lamp:station:${s.cell}`, at: v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m), relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0 })
+    const at = v3(c.x - LOOK.lampOffset * m, lampTop, c.z + LOOK.lampOffset * m)
+    lamps.push({ key: `lamp:station:${s.cell}`, at, relay: s.poweredBy ?? null, colour: LOOK.stationLampColour, station: s.cell, lead: 0, ...(hidesANameHere(level, at) ? { bare: true } : {}) })
   }
   const led = withLeads(level, lamps)
   lampMemo.set(level, led)
   return led
 }
+
+/** R208 and WORDS_CLEAR: whether a lamp's post with its banner at `at` can hide a place's name under the map's night. */
+const hidesANameHere = (level: BreachLevel, at: Vec2): boolean =>
+  level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at))
 
 /**
  * R212 (ruling S): the walk's lamp posts as the level lays them (`lamp:<cell>`), drawn all night lit or dead, for their
@@ -545,7 +556,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   // R214: a viewing platform the map's night did not build (WayLevel.cleared) is not drawn.
   const cleared = new Set(level.way?.cleared ?? [])
-  out.push(...viewEntities(park, m, () => true).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
+  out.push(...viewEntities(park, m, () => true, (at) => noBoomAt(level, at)).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
   out.push(...siteEdge(level, park))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
@@ -1918,7 +1929,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) || allNight.has(l.key), lead: l.lead }))
   // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
   if (level.way === undefined) litWayLamps(level, b, lamps)
-  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead' }))
+  const bare = new Set(walkLamps(level, park).filter((l) => l.bare === true).map((l) => l.key))
+  for (const lamp of lamps) entities.push(entity(lamp.key, 'prop.lamp', v3(lamp.at.x, 0, lamp.at.z), { clip: lamp.on ? 'on' : 'dead', ...(bare.has(lamp.key) ? { variant: WALK_LAMP.bare } : {}) }))
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b))
   lamps.push(...roomLamps(level, b))

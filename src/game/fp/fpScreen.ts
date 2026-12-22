@@ -253,7 +253,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     stage.setPrint(printer)
   }
 
-  const brief = createBriefLights(scenery.entities)
+  const brief = createBriefLights()
   // Look round eighteen (MUZZLE_FLASH): the shot lights the scene ahead for its instant.
   const flash = createMuzzleFlash()
   publishCost(printer?.cost ?? renderer.info.render, root)

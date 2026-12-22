@@ -75,6 +75,19 @@ describe('the open town gate walked through (R214)', () => {
   }, 120_000)
 })
 
+// R213 as amended (2026-12-22; the cold check of candidate 84): a moat pen's concrete wall was heard as "a wire fence shaking".
+describe("a pen's fence walked into (R213)", () => {
+  it('is heard as the wall it is where the pen has a moat, and as wire where it has a fence', () => {
+    const into = (park: 'compact' | 'sprawling', at: { x: number; z: number }, yaw: number) => {
+      const { act } = referenceWayPark(park)
+      const there: BreachAct = { ...act, breach: { ...act.breach, opening: null, player: { ...act.breach.player, at, yaw, inside: null, underground: null } } }
+      return new Set(soundsFor(walkInto(there, 1).filter((e) => e.kind === 'blocked')).map((c) => c.sound))
+    }
+    expect(into('sprawling', { x: 361, z: 416.4 }, Math.PI / 2)).toEqual(new Set(['step.bump.wall']))
+    expect(into('compact', { x: 190.5, z: 176.4 }, -Math.PI / 2)).toEqual(new Set(['step.bump.fence']))
+  }, 120_000)
+})
+
 describe('the town gate walked into (R213)', () => {
   it.each(PARKS)('on %s, locked it is heard locked; open, it is not', (park) => {
     const { act } = referenceWayPark(park)

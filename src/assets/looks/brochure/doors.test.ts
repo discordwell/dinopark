@@ -31,7 +31,7 @@ it('keeps a way through both the swung gate and a single broken rail bay', () =>
       expect(blocked(parts, x, 1.6, 4, -6)).toBe(clip === 'closed')
       expect(parts.reduce((n, p) => n + p.geometry.getAttribute('position').count / 3, 0)).toBeLessThanOrEqual(576)
       expect(parts.length).toBeLessThanOrEqual(3)
-      expect(worldLights(gate.root).filter(p => p[4] === 'fence')).toHaveLength(2)
+      expect(worldLights(gate.root).filter(p => p[4] === 'fence')).toEqual([])
     }
     expect(blocked(whole.visible(''), x, 1.32, 2, -4)).toBe(true)
     for (const y of [.12, .5, 1.32]) expect(blocked(broken.visible(''), x, y, 2, -4)).toBe(false)

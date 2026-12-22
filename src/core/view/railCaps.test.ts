@@ -111,7 +111,7 @@ describe("the water's bank rail", () => {
     const rails = bankRails([box('water:0:0', 0, 0, 8, 8), box('water:1:0', 0, 8, 16, 16)])
     const runs = bays(rails).map(run)
     // None between the rows; the upper row's east side stops where the lower row's top begins, both meeting at (8.4, 7.6).
-    expect(runs.some(([p, q]) => p![1] === 8 - out && q![1] === 8 - out && p![0]! < 8)).toBe(false)
+    expect(runs.some(([p, q]) => p![1] === 8 - out && q![1] === 8 - out && p![0]! < 8 + out)).toBe(false)
     expect(runs).toContainEqual([[8 + out, -out], [8 + out, 8 - out]])
     expect(runs).toContainEqual([[8 + out, 8 - out], [16 + out, 8 - out]])
     expect(ends(rails, BANK_RAIL.turn)).toContainEqual([8 + out, 8 - out])

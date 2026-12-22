@@ -5,7 +5,7 @@ import { smearGLSL } from './hurt.ts'
 import { counterSnap, faceGLSL, frontageReach } from './frontage.ts'
 import { coatGLSL } from './living.ts'
 import { adjust, lampSlots, lightGLSL, nightDefaults, type LightControls } from './illumination.ts'
-import { FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
+import { FAR_FRONT as front, FAR_SHAPES as far, NIGHT_BODY as body, NIGHT_PRINT as print, PAINTED_NEAR as painted } from '../../../core/data/look.ts'
 import * as T from 'three'
 import type { Look } from '../../../contract/assets.ts'
 import { tile, type V } from './ink.ts'
@@ -191,8 +191,11 @@ function printShop(night: boolean) {
           }
           // Reserve the last sliver of depth for lit buildings. The new
           // z/w increases with range so nearer walls still hide farther ones.
-          if(paint.w==${tile.frontage}. || paint.w==${tile.apron}.)
+          if(paint.w==${tile.frontage}. || paint.w==${tile.apron}.) {
+            // R226: while both are drawn, the painting lies over the building's own sills and eaves, 0.9 m out.
+            if(paint.w==${tile.frontage}.) gl_Position.z-=${f(0.9 * 2 * print.near * print.far / (print.far - print.near))}/max(1.,gl_Position.w);
             gl_Position.z=min(gl_Position.z,gl_Position.w-.0075);
+          }
           if(paint.w>=${tile.wicket}. && paint.w<=${tile.beaconWhite}.) {
             // Keep perspective and depth tests against nearer walls. Compress
             // only the last metre and beyond, preserving order within the mast.
@@ -341,9 +344,11 @@ function printShop(night: boolean) {
           float distanceToEye=length(ray);
           vec3 eye=normalize(ray);
           float fog=fogAmount(distanceToEye);
+          // R226 (FAR_FRONT): a station's own walls (a quarter over their kind) cut the fog out to where its far painting takes over.
+          if(abs(fract(ink.w)-.25)<.1) fog*=1.-${f(1 - front.hutFog)}*smoothstep(${f(front.clearFrom)},${f(front.clearBy)},distanceToEye);
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
-          if(kind==16 || distanceToEye>dp.fog.near) haze+=horizon(eye,time);
+          if(kind==16 || distanceToEye>dp.fog.near) haze+=air(eye,time);
           if(kind>=${tile.wicket} && kind<=${tile.beaconWhite}) {
             bool gate=kind==${tile.wicket};
             float fade=gate?smoothstep(43.,56.,distanceToEye):smoothstep(215.,245.,distanceToEye);
@@ -375,6 +380,7 @@ function printShop(night: boolean) {
           }
           if(kind==${tile.frontage} || kind==${tile.apron}) {
             if(!gl_FrontFacing) discard;
+            if(kind==${tile.frontage} && smoothstep(${f(front.fromMetres)},${f(front.toMetres)},distanceToEye)<=bayer()) discard;
             float fade=smoothstep(255.,${frontageReach-16}.,distanceToEye);
             if(kind==${tile.apron}) {
               float r=length(local.xz);
@@ -664,7 +670,7 @@ function printShop(night: boolean) {
           if(kind==${tile.counterSign}) surface=base*(1.+2.1*fog);
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41)
             surface=mix(surface,vec3(1.,.73,.36)*(1.+2.1*fog),smoothstep(7.,18.,distanceToEye));
-          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.79,.49)*2.8,smoothstep(20.5,24.,distanceToEye));
+          if(kind==${tile.rackGlass}) surface=mix(base,vec3(1.,.79,.44)*1.25,smoothstep(18.,24.,distanceToEye));
           if(kind==${tile.socket}) surface=texture2D(sheet,printUV).rgb*(1.+.95*fog);
           float edge=vignette(spot);
           // Let silhouettes cut the bank until the very last metres.

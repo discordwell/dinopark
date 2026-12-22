@@ -1,5 +1,5 @@
 import { tile, type V } from './ink.ts'
-import { LAWN_SHEEN, NIGHT_PRINT as print } from '../../../core/data/look.ts'
+import { FAR_GROUND, LAWN_SHEEN, NIGHT_PRINT as print } from '../../../core/data/look.ts'
 
 export const lampSlots = 16
 export const nightDefaults = {
@@ -102,6 +102,16 @@ vec3 horizon(vec3 dir, float clock) {
   float low=mistBank((dir.y+.012+.019*bend)*2.8);
   return vec3(.66,.89,.79)*(bank*(.70+.16*drift)+.32*low);
 }
+// R226 (the coordinating session's, 2026-12-22; FAR_GROUND): the air as the eye meets it. The lawn is drawn to the far plane,
+// 34 m out, some nine rows under the horizon; what is drawn past it (a station, the shelter, a far animal) stood on the
+// bare mist of those rows, over a gap. A ray that runs down to the ground meets the ground there too, dark where it is
+// near and lost in the mist by the horizon, so what stands out there stands on it.
+vec3 air(vec3 dir, float clock) {
+  vec3 mist=horizon(dir,clock);
+  if(dp.interior || dir.y>=0.) return mist;
+  float run=max(cameraPosition.y,.4)*length(dir.xz)/max(-dir.y,.0001);
+  return mist*mix(${FAR_GROUND.near.toFixed(3)},1.,smoothstep(${FAR_GROUND.fromMetres.toFixed(1)},${FAR_GROUND.toMetres.toFixed(1)},run));
+}
 `
 
 const vec3 = (v: readonly number[]) => 'vec3(' + v.map(x => x.toFixed(4)).join(',') + ')'
@@ -123,10 +133,14 @@ float luma(vec3 c){ return dot(c,${vec3(print.luma)}); }
 vec3 copy(float x) {
   return ${vec3(print.paper[0])}*x+${vec3(print.paper[1])}*x*x;
 }
-vec3 screen(vec3 color,float gradient){
+// The 4x4 ordered threshold at this pixel, over 0 to 1.
+float bayer(){
   const float d[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
   ivec2 p=ivec2(gl_FragCoord.xy)%4;
-  float stepper=(d[p.x+4*p.y]+.5)/16.;
+  return (d[p.x+4*p.y]+.5)/16.;
+}
+vec3 screen(vec3 color,float gradient){
+  float stepper=bayer();
   float peak=max(color.r,max(color.g,color.b));
   if(peak<.031) return vec3(0.);
   stepper=mix(.5,stepper,gradient*smoothstep(.03,.10,peak));

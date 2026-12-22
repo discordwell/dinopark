@@ -59,9 +59,10 @@ export type Stance = 'walk' | 'sprint' | 'crouch'
 
 /**
  * What stops a walker at night, by kind (look's ask of 2026-12-19 14:25Z; `blockerKindOf` in src/level/geometry.ts reads it
- * from a collider's id). Round twenty-one (sound's 17:39Z ask): `blocked` carries it, so a shut pen gate rattles.
+ * from a collider's id). Round twenty-one (sound's 17:39Z ask): `blocked` carries it, so a shut pen gate rattles. `penWall`
+ * (R213 as amended, 2026-12-22): a moat pen's concrete wall, a `penFence` by its id, which `blocked` names by the pen's tier.
  */
-export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station'
+export type BlockerKind = 'siteEdge' | 'water' | 'building' | 'cover' | 'glass' | 'penFence' | 'penWall' | 'penGate' | 'openGate' | 'groundFence' | 'groundGate' | 'platform' | 'trunk' | 'relayCase' | 'booth' | 'wreck' | 'townGate' | 'sign' | 'stall' | 'table' | 'post' | 'signpost' | 'station'
 
 export interface PlayerState {
   readonly at: Vec2

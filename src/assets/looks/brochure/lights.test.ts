@@ -7,13 +7,13 @@ import { worldLights, type Light } from './index.ts'
 
 const lights = [
   ['building.visitor-center', null, 6], ['building.lab', null, 4], ['building.bunker', 'breached', 6],
-  ['building.strongpoint', 'open', 16], ['platform.viewing', null, 4], ['platform.deck', null, 3],
-  ['station.security', 'staffed', 3], ['gate.pen', 'open', 3], ['fence.broken', null, 1], ['ground.moat', null, 2],
+  ['building.strongpoint', 'open', 16], ['platform.viewing', null, 4], ['platform.deck', null, 2],
+  ['station.security', 'staffed', 3], ['gate.pen', 'open', 1], ['ground.moat', null, 2],
   ['prop.lamp', 'on', 1], ['prop.jeep', 'wreck', 2], ['prop.radio', null, 1], ['tunnel.keeper', null, 1],
   ['tunnel.glass', null, 2], ['tunnel.keeper.hatch', 'open', 1], ['marker.relay', 'dead', 1],
   ['relay.box', 'on', 1], ['station.ammo', 'open', 2], ['fp.flare', 'idle', 1], ['fp.flare', 'burn', 1], ['fp.rifle', 'fire', 1],
   ['opening.dome', 'breached', 2], ['opening.tunnel', null, 4], ['opening.door', 'closed', 1],
-  ['vehicle.helicopter', 'takeoff', 1], ['fence.electric', 'on', 2], ['prop.flare', 'burn', 1],
+  ['vehicle.helicopter', 'takeoff', 1], ['fence.electric', 'on', 1], ['prop.flare', 'burn', 1],
   ['fx.muzzle', 'fire', 1], ['fx.flare-glow', 'burn', 1], ['fx.spark', 'on', 1],
 ] as const
 
