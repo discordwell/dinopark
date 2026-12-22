@@ -21,7 +21,7 @@ import * as exact from '../geom/exactMath.ts'
 import { builtColliders, builtNav, inArea, wayBetween } from '../../level/built.ts'
 import { feedingSpot, feetAtStart, indexInPack } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
-import { roundOf, fitOf } from './rounds.ts'
+import { fitOf } from './rounds.ts'
 import { withRoom } from './room.ts'
 
 const C = COMPACT_LEVELS
@@ -71,9 +71,6 @@ function clearedOf(world: LevelsWorld, colliders: readonly Collider[]): Collider
     return []
   })
 }
-
-/** Whether a drawn or laid thing of the night's own at `p` gives way to the houses. */
-export const givesWay = (level: Pick<BreachLevel, 'levels'>, p: Vec2): boolean => inArea(level, p)
 
 /** The pens' fences are as high as they are drawn: over them, from a deck, one sees and falls. */
 const FENCE_METRES = 2.6
@@ -135,4 +132,3 @@ export function withLevels(act: BreachAct): BreachAct {
   return { ...roomed, level: withBodies(level, act.park, act.risk), breach }
 }
 
-export { roundOf }
