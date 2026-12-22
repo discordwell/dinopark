@@ -155,7 +155,7 @@ export const ZONES = {
  * free before it is looked at. [mine]
  */
 export const PEN_WAYS = {
-  openShare: 0.6,
+  openShare: 0.5,
   /** A pair of hunters on its round: metres a second, how far inside the fence, and the stop at each corner to listen. */
   pair: { pace: 5, insetMetres: 10, stopSeconds: 2.5 },
   /** A large animal on its round, well inside its fence. */
