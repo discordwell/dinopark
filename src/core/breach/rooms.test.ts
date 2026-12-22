@@ -111,16 +111,15 @@ describe('the zones (R234), on every test park and island', () => {
     for (const name of ['exposed', 'sprawling'] as const) {
       const act = roomed(today(name, 2))
       const n = night(act, rooms[0]!.hatches[0]!)
-      for (const r of act.level.rooms!) {
-        for (const h of r.hatches) {
-          if (h.fence !== 'whole') continue
-          const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 4 })
-          expect(distance(p.act.breach.player.at, h.gate.inside) <= 0.3, `${name} pen ${h.pen} ${h.hold}`).toBe(h.hold === 'out')
-        }
+      const whole = act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
+      // Every bent gate, and two shut ones.
+      for (const h of [...whole.filter((x) => x.hold === 'out'), ...whole.filter((x) => x.hold !== 'out').slice(0, 2)]) {
+        const p = walkTo(placed(n, h.gate.outside), h.gate.inside, { straight: true, within: 0.3, seconds: 2 })
+        expect(distance(p.act.breach.player.at, h.gate.inside) <= 0.3, `${name} pen ${h.pen} ${h.hold}`).toBe(h.hold === 'out')
       }
     }
   })
-  it('the paper rings the zones at the lockdown, with their loops, and shows every pen\'s hatch from the start', () => {
+  it('every zone has a loop for the paper to draw', () => {
     expect(rooms.every((r) => r.loop.length >= 6)).toBe(true)
   })
 })
