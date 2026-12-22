@@ -270,7 +270,7 @@ function laid(level: BreachLevel, pack: LevelPack, home: Spot, places: readonly 
 
 /** A round laid by hand, for the pair that walks it. */
 function given(level: BreachLevel, pack: LevelPack, r: GivenRound): ProwlRound {
-  const way = joined(level, { fit: r.fit, bounds: false }, r.stops.map((s) => s.at))
+  const way = joined(level, { fit: fitOf(pack.species), bounds: false }, r.stops.map((s) => s.at))
   if (way === null) throw new Error(`prowl: pack ${pack.id} cannot walk the round laid from ${r.stops[0]!.at.x},${r.stops[0]!.at.z}`)
   return {
     pack: pack.id, habit: 'rounds', home: r.stops[0]!.at, ring: way.ring, metres: ringMetres(way.ring),
@@ -391,7 +391,9 @@ export function prowlLevelOf(level: BreachLevel, park: Pick<ParkState, 'views'>)
   }
   // ---- the rounds that came with ground laid by hand, each to the nearest free pair of its build
   for (const r of level.houses?.rounds ?? []) {
-    const pack = nearestFree(r.stops[0]!.at, Infinity, (p) => fitOf(p.species) === r.fit)
+    // One laid in the open for what is too big for a door is walked by any pair where the park has none so big.
+    const at = r.stops[0]!.at
+    const pack = nearestFree(at, Infinity, (p) => fitOf(p.species) === r.fit) ?? (r.fit === 'big' ? nearestFree(at, Infinity) : undefined)
     if (pack === undefined) continue
     free.delete(pack)
     rounds.push(given(level, pack, r))

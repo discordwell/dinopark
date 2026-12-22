@@ -30,7 +30,7 @@ export interface GivenStop {
   readonly looks: readonly number[]
 }
 
-/** A round laid by hand: the stops in order, joined over the walking net, walked by the nearest free pair that goes in at its doors (`small`) or not (`big`). */
+/** A round laid by hand: the stops in order, joined over the walking net, walked by the nearest free pair that goes in at its doors (`small`) or by one that does not (`big`: in the open, and by any pair where the park has none that size). */
 export interface GivenRound {
   readonly fit: 'small' | 'big'
   readonly stops: readonly GivenStop[]
