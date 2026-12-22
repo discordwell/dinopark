@@ -164,7 +164,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     } else if (wheel < ROOM.wheelSeconds) {
       const quiet = asked.crouch
       const turned = upTo(ROOM.wheelSeconds, wheel, quiet ? KEEPER_EARS.quietWheel : 1)
-      n = { ...withZone(n, x.zone, { wheels: at(zone.wheels, x.hatch, turned) }), ...(quiet ? { quiet: true as const } : {}) }
+      n = { ...withZone(n, x.zone, { wheels: at(zone.wheels, x.hatch, turned) }) }
       events.push({ kind: 'wheel', hatch: x.hatch, share: turned / ROOM.wheelSeconds, at: x.h.at })
       acts.push({ what: quiet ? 'wheelQuiet' : 'wheel', at: x.h.at })
       if (turned === ROOM.wheelSeconds) {

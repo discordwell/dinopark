@@ -34,6 +34,8 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
     switch (e.kind) {
       case 'rollCall': {
         const done = each('here', SPEECH.rollAfter)
+        // R266: and what you make for, once they have answered.
+        if (act.level.rooms !== undefined) out.push(say('you.out', done + SPEECH.outAfter))
         // Those who do not answer: the channel left open after the rest (sound eight's `count` 0).
         const open = out.findIndex((c) => c.sound === 'radio.rollCall')
         if (open >= 0) out[open] = { ...out[open]!, after: done + 0.3 }
@@ -46,7 +48,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         out.push(say('you.wreck', SPEECH.wreckAfter))
         break
       case 'lockdown':
-        out.push(say('you.lockdown', 0.4))
+        out.push(say(e.at === 'town' ? 'you.locked' : 'you.lockdown', 0.4))
         break
       case 'hurt':
         if (e.first === true) out.push(say('you.hurt', SPEECH.hurtAfter))
@@ -54,10 +56,13 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
       case 'jobPulled': {
         // Counted aloud once you know what they are for.
         if (b.mapNight?.lockdown === undefined) break
-        const line = e.done >= e.needed ? 'you.last' : (['you.one', 'you.two', 'you.three'] as const)[e.done - 1]
+        const line = e.done >= e.needed ? 'you.last' : (['you.one', 'you.two', 'you.three', 'you.four'] as const)[e.done - 1]
         if (line !== undefined) out.push(say(line, SPEECH.jobAfter))
         break
       }
+      case 'firstTime':
+        out.push(say(({ low: 'you.low', hatch: 'you.hatch', room: 'you.room' } as const)[e.what], e.what === 'room' ? SPEECH.roomAfter : SPEECH.seenAfter))
+        break
       case 'dryFire': {
         const nothing = b.rounds === 0 && b.hands.loose === 0 && (b.mapNight?.holstered?.rounds ?? 0) === 0
         if (nothing) out.push(say('you.dry', SPEECH.dryAfter))

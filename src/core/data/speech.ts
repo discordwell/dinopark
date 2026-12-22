@@ -30,13 +30,20 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'radio.storm': { by: 'rescue', text: RADIO.storm },
   'radio.aviary': { by: 'rescue', text: RADIO.aviary },
   // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (LOCKDOWN), as it stood on the screen.
-  'you.lockdown': { by: 'you', text: LOCKDOWN.draftLine },
+  'you.lockdown': { by: 'you', text: LOCKDOWN.draftRooms },
+  'you.locked': { by: 'you', text: LOCKDOWN.draftRoomsAtTheGate },
   // The coordinating session's branch's, 2026-12-22: what the screen said without words, said under the breath.
   'you.wreck': { by: 'you', text: 'No. No, no, no.' },
   'you.hurt': { by: 'you', text: 'One more like that and I am dead. A station. Somewhere with a light on.' },
   'you.one': { by: 'you', text: "That's one." },
   'you.two': { by: 'you', text: 'Two.' },
   'you.three': { by: 'you', text: 'Three.' },
+  'you.four': { by: 'you', text: 'Four.' },
+  // R266, likewise the session's: what you are there to do, said where it comes up (view/speech.ts, breach/firstTimes.ts).
+  'you.out': { by: 'you', text: 'The airfield. The helicopters are at the airfield.' },
+  'you.low': { by: 'you', text: "Get down. It hasn't seen me. Stay low." },
+  'you.hatch': { by: 'you', text: 'There. The hatch. That is the way down.' },
+  'you.room': { by: 'you', text: 'The siren. Wind it up, and keep winding until it holds.' },
   'you.last': { by: 'you', text: "That's the last of them. The gate. Go to the gate." },
   'you.dry': { by: 'you', text: "Empty. It's empty." },
   // The roll call, each man in his own voice: the radio's lines as the level words them (src/level/generate.ts rollCallLines).
@@ -58,6 +65,10 @@ export const SPEECH = {
   /** The roll call after the guard post: the first man this long after control comes back, and between one man's end and the next's start. */
   rollAfter: 1.2,
   rollGap: 0.35,
+  /** R266: where you make for, once the last of them has answered and the open channel has hissed; a thing first seen; the room first come into. */
+  outAfter: 1.9,
+  seenAfter: 0.25,
+  roomAfter: 0.9,
   /** A man lost: his name this long after he is down, and the others after it. */
   lostAfter: 1.4,
   stillAfter: 1.1,
@@ -105,7 +116,7 @@ export const SPEECH_SOUND = {
    */
   yields: { withinMetres: 14, afterSeconds: 1.4, betweenSeconds: 0.35, breaksSeconds: 0.09, to: 0.06 },
   waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0 },
-  again: { 'you.lockdown': 120, 'you.last': 120, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
+  again: { 'you.lockdown': 120, 'you.locked': 120, 'you.out': 40, 'you.room': 60, 'you.hatch': 12, 'you.last': 120, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
 } as const
 
 /** How long a line waits for the animals before it is not said at all, seconds. */

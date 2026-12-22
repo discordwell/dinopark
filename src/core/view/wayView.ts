@@ -143,7 +143,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
   const open = opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.min(1, secondsSince(b.tick, opens) / MAP_LIE.gateOpenSeconds)
   const prompt = b.opening === null && night.armedAt !== undefined && (night.readAt === undefined || night.readAt < night.newAt)
   // R197 (D): the character's line stands with the moment, as long as it takes to read.
-  const line = lockdownLine(act.level.rooms !== undefined)
+  const line = lockdownLine(act.level.rooms !== undefined, night.lockdown?.at)
   const lasts = line === null ? MAP_LIE.lockdownSeconds : Math.max(MAP_LIE.lockdownSeconds, LOCKDOWN.lineSeconds)
   const lockdown = night.lockdown !== undefined && secondsSince(b.tick, night.lockdown.tick) <= lasts
     ? { lockdown: { at: night.lockdown.at, seconds: secondsSince(b.tick, night.lockdown.tick), of: lasts, line, by: 'you' as const } }

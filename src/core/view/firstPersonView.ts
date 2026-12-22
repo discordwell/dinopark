@@ -1591,7 +1591,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   hands: true, roundsTaken: true,
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
   // home/rooms: every zone's rooms' own.
-  clearSiren: true, clearFalls: true, allClear: true, stirs: true, wakes: true, roomDoor: true, watches: true,
+  clearSiren: true, clearFalls: true, allClear: true, firstTime: true, stirs: true, wakes: true, roomDoor: true, watches: true,
   // home/prowl: what a pair does that is seen and heard.
   prowl: true,
 }

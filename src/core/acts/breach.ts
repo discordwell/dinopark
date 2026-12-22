@@ -23,6 +23,7 @@ import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/play
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
+import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { roomsHold, roomsInput, stepRooms, windAllClear } from '../breach/rooms.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
@@ -335,6 +336,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const night = b.mapNight
     if (zone >= 0) b = { ...b, rooms: { ...b.rooms, last: { zone, snapshot: snapshotOf(b), gun: night?.gun ?? 'rifle', hands: b.hands!, ...(night?.holstered === undefined ? {} : { holstered: night.holstered }) } } }
   }
+  // R266: what you meet for the first time.
+  b = stepFirstTimes(level, b, events)
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open; R222: as it shuts behind you.
   if (mapNightOn(level) && outAtTheGate(level, b)) {
     const leaving = passGate(level, b, events)

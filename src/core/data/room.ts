@@ -204,5 +204,11 @@ export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } 
 /** Looking out from under the lid: the eye's height over the pen's ground, and how far up or down of level it can look, radians (looking at the ladder as you climb, you would else see only the ground at your chin). [mine] */
 export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
-/** R234: what the paper calls a zone's ring, and the plate on its keeper's gates: the thing itself. [mine] */
-export const ZONE_NAME = 'Keepers'
+/**
+ * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
+ * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight.
+ */
+export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1 } } as const
+
+/** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
+export const ZONE_NAME = "Keepers' room"

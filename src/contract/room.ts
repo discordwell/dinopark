@@ -187,6 +187,9 @@ export interface ZoneNight extends RoomNight {
   readonly soundedAt?: Tick
 }
 
+/** R266: what you say to yourself the first time you meet it: a hunter that has not seen you, a pen's hatch, a room's siren (src/core/breach/firstTimes.ts). */
+export type FirstTime = 'low' | 'hatch' | 'room'
+
 /** `BreachState.rooms`, present exactly when `BreachLevel.rooms` is. */
 export interface RoomsNight {
   readonly zones: readonly ZoneNight[]
@@ -203,14 +206,16 @@ export interface RoomsNight {
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
-  /** You have turned a wheel crouched: its key is shown no more. Absent: never. */
-  readonly quiet?: true
+  /** The first times that have been, in their order. Absent: none. */
+  readonly first?: readonly FirstTime[]
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
   readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; /** Your hands as they were: the six in the cylinder and what is in the coat (R238). */ readonly hands: HandsState }
 }
 
 /** The events of the night of rooms, beside RoomEvent's (whose `hatch` is then the hatch's place in its own zone, `zone` the zone's). */
 export type RoomsEvent =
+  /** R266: you met it for the first time tonight. */
+  | { readonly kind: 'firstTime'; readonly what: FirstTime }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */
   | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
   /** It woke. */

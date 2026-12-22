@@ -88,6 +88,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // not a refusal, and the player did nothing to hear (the refusal's buzz came with every day's chime:
     // proof, 2026-12-18 04:56Z; sound lane).
     case 'riskTaken':
+    // R266: what you say to yourself, which is speech.ts's.
+    case 'firstTime':
       return []
     // operations
     case 'siren':

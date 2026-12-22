@@ -23,7 +23,8 @@ describe('the spoken lines', () => {
   it('says the owner\'s radio lines word for word, and the lockdown\'s as it was written', () => {
     expect(LINES['radio.storm']!.text).toBe(RADIO.storm)
     expect(LINES['radio.aviary']!.text).toBe(RADIO.aviary)
-    expect(LINES['you.lockdown']!.text).toBe(LOCKDOWN.draftLine)
+    expect(LINES['you.lockdown']!.text).toBe(LOCKDOWN.draftRooms)
+    expect(LINES['you.locked']!.text).toBe(LOCKDOWN.draftRoomsAtTheGate)
   })
 
   it('a player told only what is heard has the words of it', () => {

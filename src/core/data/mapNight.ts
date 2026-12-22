@@ -553,13 +553,15 @@ export const LOCKDOWN = {
    * way to it. DRAFT likewise, the builder's; the owner's words behind it: "to open the town gate you need to manually make
    * all them signal all-clear" and "you pretty much have to go through a pen".
    */
-  draftRooms: 'The road to town. Locked down: the town insisted on it. It wants the all-clear from every keeper room. The only way into those is through the pens.',
+  draftRooms: "The town gate, then. It stays locked until every keepers' room sounds the all-clear. And the rooms are under the pens. I have to go in through a pen.",
+  /** The same, found out at the town's own gate. */
+  draftRoomsAtTheGate: "Locked. It stays locked until every keepers' room sounds the all-clear. And the rooms are under the pens. I have to go in through a pen.",
   /** [guess] The line stands this long from the lockdown's moment (22 words). Undo: MAP_LIE.lockdownSeconds. */
   lineSeconds: 8,
 } as const
 
 /** The character's line at the lockdown's moment (LOCKDOWN), or null: the moment wordless. */
-export const lockdownLine = (rooms = false): string | null => (LOCKDOWN.draft ? (rooms ? LOCKDOWN.draftRooms : LOCKDOWN.draftLine) : null)
+export const lockdownLine = (rooms = false, at: 'town' | 'airfield' = 'airfield'): string | null => (LOCKDOWN.draft ? (!rooms ? LOCKDOWN.draftLine : at === 'town' ? LOCKDOWN.draftRoomsAtTheGate : LOCKDOWN.draftRooms) : null)
 
 /**
  * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.
