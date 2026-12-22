@@ -35,16 +35,16 @@ Three things that are not obvious:
 
 ## For whoever merges
 
-- **home/room-art** is merged with this branch (at 44778b1a1) and draws every zone through `roomPieces.ts`: the corner where a tunnel turns, the
+- **home/room-art** is merged with this branch, both ways, at 3a6eed156: take home/rooms and you have both. It draws every zone through `roomPieces.ts`: the corner where a tunnel turns, the
   bed and its heat lamp, the mast's dark lamp and horns, and a machine whose little gate has a bolt for each room
   (`boltsOf`). It adds furniture that stands in the walk (`roomFurniture.ts`), doors (`roomDoors.ts`, one line in `stepRooms`)
   and moves the all-clear's hold place from 2.2 to 3 m off its wall, worked from within 1.7 m (`ROOM.machineReachMetres`).
 - **home/prowl** edits `step.ts` too. A pen's animals are stepped before anything it adds (`keptStep`, `stepKept`) and are never sent,
-  called or given a round of its own: ask `holderOf` or `keptPenOf`. Its sight by the eyes should hold for `pennedSight` and
-  `largeMinds` as well.
+  called or given a round of its own: its `prowlRounds.ts` asks `holderOf`, which answers for every pen's keepers here, so its rounds
+  leave them alone. Its sight by the eyes should hold for `pennedSight` and `largeMinds` as well.
 - **home/world-\*** build on `&room=1` and its three pens. The chosen world asks `level.rooms` for the zones instead of `level.room`; what
   it puts by a keeper's gate, a hatch or a bed must leave them clear (`gateAndHatch` keeps 2 m of whatever has a body before it).
-- This branch has home/big-one merged into it, for its errands go from job to job.
+- home/big-one is merged in here too, for its errands go from job to job.
 
 ## What is not done
 
