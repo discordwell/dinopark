@@ -34,6 +34,22 @@ export interface CliffHand {
   gorge(m: Cut): void
   /** What stands round the opening, on the ground. */
   rim(m: Cut): void
+  /** The net's inks and its strands (its shape is worked out from the masts: net.ts). */
+  readonly net: NetInk
+}
+
+export interface NetInk {
+  readonly rope: string
+  readonly edge: string
+  /** Metres between two strands, and how thick each is drawn. */
+  readonly gap: number
+  readonly strand: number
+  /** How much of what is behind a strand it hides, over the top and down the sides, 0 to 1. */
+  readonly veil: number
+  readonly sides: number
+  readonly shade: string
+  /** How dark the ground under it is, 0 to 1. */
+  readonly dark: number
 }
 
 /** From the ground toward the day's camera, whose angle never changes (gfx/rigs/iso.ts): what one metre up runs along x and along z. */

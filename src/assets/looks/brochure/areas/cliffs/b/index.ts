@@ -1,9 +1,9 @@
 // The cliffs, the session's own hand: basalt in columns, a white mast with a red flag, a deck on legs, a gorge in three
 // steps with the keepers' ramp down its far wall, and a pteranodon the colour of nothing else on the island.
-import { Group, type Mesh } from 'three'
+import { Group } from 'three'
 import { Cut, blue, cream, glass, gold, green, ink, instance, lime, loft, paper, PI, random, red, sea, tau, type Press, type V } from '../../../ink.ts'
 import { flat } from '../../../terrain.ts'
-import { CLIFF, type CliffHand } from '../seam.ts'
+import { CLIFF, type CliffHand, type NetInk } from '../seam.ts'
 
 const stone = { top: '#eef0dc', lit: '#a9b8c2', mid: '#8396a6', dark: '#5f7689', deep: '#3d566c', floor: '#2b4459' }
 const plank = '#c98a4f', timber = '#8f5a33'
@@ -259,5 +259,6 @@ function rim(m: Cut) {
   void blue; void green; void glass
 }
 
-export const hand: CliffHand = { flyer, crag, mast, lookout, opening, gorge, rim }
-export type { Mesh }
+const net: NetInk = { rope: '#fff8e2', edge: '#ffb928', gap: 9, strand: 0.5, veil: 0.62, sides: 0.34, shade: '#0c3f52', dark: 0.27 }
+
+export const hand: CliffHand = { flyer, crag, mast, lookout, opening, gorge, rim, net }

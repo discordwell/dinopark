@@ -68,7 +68,7 @@ else {
   const rocks: [number, number, boolean][] = [[-4.5, -2, true], [4.5, -2, true], [-4.5, 2, true], [4.5, 2, true], [8.5, -5, true], [9.5, -5, false], [-9.5, 3, false], [-9.5, 4, false], [1.5, -6, false]]
   rocks.forEach(([x, z, m], i) => { put(cut((k) => hand.crag(k, i, { ...none, e: rocks.some(([a, b]) => a === x + 1 && b === z), w: rocks.some(([a, b]) => a === x - 1 && b === z), s: rocks.some(([a, b]) => a === x && b === z + 1), n: rocks.some(([a, b]) => a === x && b === z - 1) })), x * c, z * c); if (m) put(cut((k) => hand.mast(k)), x * c, z * c, CLIFF.cragTopM) })
   const pins: Pin[] = rocks.filter((r) => r[2]).map(([x, z]) => ({ x: x * c, z: z * c, y: CLIFF.cragTopM + CLIFF.mastM }))
-  nets = drawNet(pins); nets!.time(t); scene.add(nets!.root)
+  nets = drawNet(pins, hand.net); nets!.time(t); scene.add(nets!.root)
   put(cut((k) => hand.lookout(k)), -36, 108, 0, Math.PI); put(cut((k) => hand.lookout(k)), 60, 108, 0, Math.PI)
   for (let i = 0; i < 9; i++) { guest(-36 + 15 - i * 3.6, 108 - 8 - (i % 3) * 2, CLIFF.lookout.deckM, Math.PI + (i - 4) * 0.2, i); if (i < 6) guest(60 + 12 - i * 4, 108 - 9 - (i % 2) * 3, CLIFF.lookout.deckM, Math.PI, i + 3) }
   put(areaPiece('hotel'), 190, 90)

@@ -2,19 +2,9 @@
 // ground, and the shade it lays on what is under it. Its shape is worked out from where the masts stand, by letting a
 // web of small knots settle; it sways in the shader, so a still picture of it costs one call and a moving one no more.
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, ShaderMaterial, ShapeGeometry, Shape } from 'three'
+import type { NetInk } from './seam.ts'
 
 export interface Pin { readonly x: number; readonly z: number; readonly y: number }
-export interface NetInk {
-  readonly rope: string
-  readonly edge: string
-  /** Metres between two strands, and how thick each is drawn. */
-  readonly gap: number
-  readonly strand: number
-  readonly shade: string
-  /** How dark the ground under it is, 0 to 1. */
-  readonly dark: number
-}
-export const NET_INK: NetInk = { rope: '#fff8e2', edge: '#ffb928', gap: 7.2, strand: 0.62, shade: '#0c3f52', dark: 0.3 }
 
 /** Metres between two knots of the web that settles, and how far its middle falls below a straight line for its length. */
 const KNOT = 11
@@ -98,7 +88,7 @@ export function hang(pins: readonly Pin[]): NetShape | null {
 }
 
 const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
-  uniforms: { time: { value: 0 }, rope: { value: new Color(ink.rope) }, edge: { value: new Color(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 } },
+  uniforms: { time: { value: 0 }, rope: { value: new Color(ink.rope) }, edge: { value: new Color(ink.edge) }, gap: { value: ink.gap }, strand: { value: ink.strand }, ghost: { value: 0 }, veil: { value: ink.veil }, sides: { value: ink.sides } },
   // `kind.x`: 0 the web, 1 a side let down, 2 a rope; `kind.y`: how freely it moves; `at`: where on the web a point lies.
   vertexShader: `
     attribute vec2 at; attribute vec2 kind; varying vec2 v; varying float k; varying float light; uniform float time;
@@ -111,7 +101,7 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
       gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
     }`,
   fragmentShader: `
-    varying vec2 v; varying float k; varying float light; uniform vec3 rope, edge; uniform float gap, strand, ghost;
+    varying vec2 v; varying float k; varying float light; uniform vec3 rope, edge; uniform float gap, strand, ghost, veil, sides;
     float lines(vec2 q, float width) {
       vec2 w = fwidth(q);
       float px = gap / max(max(w.x, w.y), 1e-4);
@@ -124,8 +114,8 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
       vec3 c = rope;
       float a;
       if (k > 1.5) { c = edge; a = 1.; }
-      else if (k > .5) a = lines(vec2(v.x + v.y, v.x - v.y) * .7071, strand * .8) * .62;
-      else a = lines(v, strand) * (.66 + .3 * light);
+      else if (k > .5) a = lines(vec2(v.x + v.y, v.x - v.y) * .7071, strand * .8) * sides;
+      else a = lines(v, strand) * veil * (.84 + .32 * light);
       if (ghost > 0.) { c = mix(c, vec3(.35, .85, 1.), .55); a = min(1., a * 1.2) ; }
       if (a < .02) discard;
       gl_FragColor = vec4(c, a);
@@ -136,7 +126,7 @@ const shader = (ink: NetInk): ShaderMaterial => new ShaderMaterial({
 export interface NetDrawn { readonly root: Group; readonly shape: NetShape; time(seconds: number): void; dispose(): void }
 
 /** The net, its ropes, its sides and its shade, in the metres its pins are given in. `ghost`: as it would hang, before the click. */
-export function drawNet(pins: readonly Pin[], ink: NetInk = NET_INK, ghost = false): NetDrawn | null {
+export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false): NetDrawn | null {
   const shape = hang(pins)
   if (!shape) return null
   const pos: number[] = [], at: number[] = [], kind: number[] = []
