@@ -43,7 +43,9 @@ export function guest(e: Escape, g: Guest): void {
       const metres = hunts ? GUESTS.sees * (b.wild.large ? 1.3 : 1) : b.pace > b.wild.walk * 1.4 ? GUESTS.dodges : 0
       if (metres > 0 && sees(e, g.at, b.at, metres)) { panic(e, g, b.at); break }
     }
-    if (g.mood !== 'run') for (const o of e.guests) if (o.mood === 'run' && o.id !== g.id && far(o.at, g.at) < 12 && e.rng.next() < 0.3) { panic(e, g, o.at, 0.6); break }
+    // Fright goes round while there is something to be afraid of, and not after.
+    const afraid = e.beasts.some((b) => loose(b) && b.mood !== 'in' && b.wild.nature !== 'runner' && far(b.at, g.at) < 120)
+    if (afraid && g.mood !== 'run') for (const o of e.guests) if (o.mood === 'run' && o.id !== g.id && far(o.at, g.at) < 12 && e.rng.next() < 0.3) { panic(e, g, o.at, 0.6); break }
   }
   if (g.mood === 'run') {
     if (e.tick >= g.screamAt) {

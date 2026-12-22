@@ -13,7 +13,7 @@ import { giveOrder, startEscape, stepEscape } from '../../core/control/escape.ts
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, far, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
-import { armed, type Case, type Escape, type Order } from '../../core/control/state.ts'
+import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import type { DeskOpen } from '../app/fbGame.ts'
@@ -54,6 +54,8 @@ export interface ControlView {
 
 /** How long the bill counts up and stands before the chair turns, in seconds. */
 const BILL = { counts: 1.1, stands: 2.9 } as const
+/** Once nothing is loose: seconds before the rest is hurried, and how much. */
+const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a unit or an animal is taken from. */
 const GRAB = 30
 /** And an animal, which does not stand still for the hand. */
@@ -73,6 +75,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
   let t = 0, clock = 0, acc = 0
   let result: EscapeResult | null = null
+  /** Seconds with nothing loose. */
+  let calm = 0
   let closed = false
 
   /** The host's picture as it stands: the canvas just drawn and a dead copy of the elements over it. */
@@ -319,7 +323,9 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           document.body.style.cursor = ''
         }
       } else if (beat === 'fight') {
-        acc += seconds
+        // Nothing loose any more and no hand on anything: what is left (the fetching, the walk home) runs by quickly.
+        calm = e.beasts.some(loose) || held !== null || chosen !== null ? 0 : calm + seconds
+        acc += seconds * (calm > QUICK.after ? QUICK.rate : 1)
         while (acc >= 1 / CONTROL_TICKS && !e.over) {
           picture.before(e)
           stepEscape(e)

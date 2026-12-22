@@ -76,6 +76,8 @@ export const ICON = {
   lost: svg('<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM4 21L20 3"/>'),
   sleep: svg('<path d="M5 6h8l-8 10h8M16 3h5l-5 6h5"/>'),
   home: svg('<path d="M3 20V8M9 20V8M15 20V8M21 20V8M1 11h22M1 16h22"/>'),
+  /** On its way in. */
+  led: svg('<path d="M1 12h9M7 8l4 4-4 4M15 20V6M21 20V6M13 10h10M13 15h10"/>'),
   dead: svg('<path d="M5 5l14 14M19 5L5 19"/>'),
   gone: svg('<path d="M3 12h15M13 6l6 6-6 6M22 4v16"/>'),
   dart: svg('<path d="M2 8h9M24 8h-13" /><rect x="22" y="5" width="16" height="6" fill="currentColor"/><path d="M38 8h8M46 4v8l6-4z" fill="currentColor"/>', '0 0 54 16'),
@@ -159,7 +161,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   root.append(out, sum, bar, bill)
   const was: string[] = []
   let sumWas = ''
-  const stateOf = (b: Beast): string => (b.fate ? `over|${FATE_ICON[b.fate]}` : !loose(b) || b.mood === 'slowed' ? `calm|${ICON.sleep}` : `|${b.seen ? ICON.eye : ICON.lost}`)
+  const stateOf = (b: Beast): string => (b.fate ? `over|${FATE_ICON[b.fate]}` : b.mood === 'follow' || b.mood === 'in' ? `calm|${ICON.led}` : !loose(b) || b.mood === 'slowed' ? `calm|${ICON.sleep}` : `|${b.seen ? ICON.eye : ICON.lost}`)
   return {
     root, cards, arms, evacuate,
     height: () => bar.getBoundingClientRect().height || 92,

@@ -445,7 +445,7 @@ function rain(c: Ctx, w: number, h: number, now: number, ui: number): void {
     c.moveTo(x, y)
     c.lineTo(x + 3.2 * ui, y + 21 * ui)
   }
-  c.strokeStyle = 'rgba(150,190,205,.2)'
+  c.strokeStyle = 'rgba(160,200,215,.36)'
   c.lineWidth = 1 * ui
   c.stroke()
 }
