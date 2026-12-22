@@ -10,7 +10,7 @@ import type { Camera, Object3D, Vector2 } from 'three'
 import type { Gaze, Light, LightControls } from '../../assets/looks/brochure/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
-import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView, SceneryView } from '../../contract/view.ts'
 
 export interface HorrorStage {
   readonly camera: Camera
@@ -20,6 +20,8 @@ export interface HorrorStage {
   readonly viewport: Vector2
   /** The scenery as the night draws it (exhibits, wrecks, walk life). */
   readonly still: readonly EntityView[]
+  /** The ground's height and the roofs over it (earth.ts). */
+  readonly scenery: Pick<SceneryView, 'land' | 'roofs'>
   /** The park's pens as the printed map has them, with the names the player gave (R257). */
   readonly pens?: ParkPaper['pens']
 }
@@ -28,8 +30,12 @@ export interface HorrorFrame {
   readonly view: FirstPersonView
   /** The screen's own clock, which only runs forward. */
   readonly seconds: number
-  /** The opening's room and tunnel, or a keeper room: a lit inside, printed on paper today. */
+  /** The opening's room and tunnel, or a keeper room: a lit inside. */
   readonly interior: boolean
+  /** Under the ground, in a keepers' tunnel or room, which has its own lamps and its own dark (ROOM_ART.light). */
+  readonly below: boolean
+  /** How high the ground under your feet lies, metres. */
+  readonly feet: number
   /** The muzzle's flash this frame, 0 to 1. */
   readonly flash: number
 }

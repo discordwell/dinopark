@@ -29,6 +29,7 @@ import { bindTouch } from '../tech/touch.ts'
 import { mountCard, READ_THEN_MORNING } from './cards.ts'
 import { lookSpeedControl } from './lookSpeed.ts'
 import { soundMarksControl } from '../fp/soundMarks.ts'
+import { pauseKeys } from '../fp/pauseKeys.ts'
 import { writtenLinesControl } from '../fp/writtenLines.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
@@ -266,8 +267,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const soundMarks = soundMarksControl(!options.headless)
   // lane/no-screen (R239): the words of what is spoken, off by default; on the sign only in the night that speaks (below).
   const written = writtenLinesControl(!options.headless)
-  written.hidden = true
-  sign.append(signLine, lookSpeed, soundMarks, written)
+  const keys = pauseKeys()
+  written.hidden = keys.hidden = true
+  sign.append(signLine, keys, lookSpeed, soundMarks, written)
   document.body.append(sign)
   let away = false
   // Look round twenty-five (stranger T: "Click the view to look around." was never seen at the door, the pause's box
@@ -340,7 +342,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
     // lane/no-screen (R237): while the night is played nothing stands over it, the sound's two buttons neither: they are the pause box's.
     const bare = view?.screen === 'firstPerson' && view.view.hands !== undefined
-    if (written.hidden === bare) written.hidden = !bare
+    if (written.hidden === bare) written.hidden = keys.hidden = !bare
     const corner = bare && sign.hidden ? 'none' : 'flex'
     if (mute && mute.style.display !== corner) mute.style.display = corner
     const say = signSays(away, looked, touchUp)

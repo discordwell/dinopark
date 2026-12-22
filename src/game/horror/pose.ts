@@ -11,7 +11,7 @@
  * Everything is a function of what it is given and the frame's clock.
  */
 import * as T from 'three'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
@@ -37,7 +37,7 @@ export interface Puppet {
 }
 
 /** The day's own fall or hold, kept: the body lies as that rig lies. */
-const FOLLOWED = /^(death|knockdown|stun|save|struggle|dartFall|sleep|seize|rise|stunned|hurt|mourn|stumble)/
+const FOLLOWED = /^(death|knockdown|stun|save|struggle|dartFall|sleep|seize|rise|stunned|hurt|stumble)/
 
 /** A hunter's holds; a kind's own (`Build.holds`) stand before them. */
 const HOLDS = {
@@ -49,6 +49,14 @@ const HOLDS = {
   run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.05, still: 0, arm: 0.1, tail: -0.02 },
   spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
   feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
+  // What a hunter does that no day's clip has (R267): on your track, its head low and going from side to side; its nose on the ground where you
+  // were; low and still, its eyes on a place; and over a hatch, its head down to the glass.
+  track: { h: 0.84, pitch: 0.17, up: -0.42, ahead: 0.12, lean: 0.04, gape: 0, still: 0, arm: 0, tail: 0.08 },
+  scent: { h: 0.8, pitch: 0.36, up: 0, ahead: 0, lean: -0.02, gape: 0, still: 0.4, arm: 0, tail: 0.24 },
+  stare: { h: 0.8, pitch: 0.1, up: -0.28, ahead: 0.05, lean: -0.03, gape: 0, still: 1, arm: 0, tail: 0.05 },
+  // Its long call, given up: its neck up and out, its throat open, the back as level as it was.
+  call: { h: 0.98, pitch: -0.1, up: 0.13, ahead: -0.04, lean: -0.02, gape: 0.42, still: 1, arm: 0, tail: -0.03 },
+  guard: { h: 0.72, pitch: 0.34, up: 0, ahead: 0, lean: -0.05, gape: 0, still: 0.8, arm: 0, tail: 0.2 },
 } as const satisfies Record<HoldName, Hold>
 
 interface Foot { at: T.Vector3; yaw: number; from: T.Vector3; to: T.Vector3; fromYaw: number; toYaw: number; t: number; seconds: number; swinging: boolean; lift: number }
@@ -113,7 +121,13 @@ const ONE = new T.Vector3(1, 1, 1)
 const X = new T.Vector3(1, 0, 0)
 const UP = new T.Vector3(0, 1, 0)
 
-const holdOf = (e: EntityView, looks: boolean): HoldName => {
+/** What each animal of a prowling pair does (FirstPersonView.prowls), where that is not told by its clip. */
+type Does = NonNullable<FirstPersonView['prowls']>[string]
+const DOING: Readonly<Partial<Record<Does, HoldName>>> = { walks: 'walk', goes: 'track', listens: 'look', looks: 'stare', sniffs: 'scent', guards: 'guard' }
+
+const holdOf = (e: EntityView, looks: boolean, does: Does | undefined): HoldName => {
+  const doing = does === undefined ? undefined : DOING[does]
+  if (doing !== undefined) return doing
   switch (e.clip) {
     case 'warn': case 'roar': case 'feint': case 'wait': return 'warn'
     case 'attack': return 'coil'
@@ -122,15 +136,16 @@ const holdOf = (e: EntityView, looks: boolean): HoldName => {
     case 'eat': return 'feed'
     case 'walk': case 'limp': case 'pace': case 'circleCall': return 'walk'
     case 'watch': case 'listen': case 'turnCall': return 'look'
+    case 'mourn': return 'call'
     default: return looks ? 'look' : 'ease'
   }
 }
 
 /**
  * Places `bones` (matrices in the root's own frame) for this frame. `root` is where the animal stands in the world, `you`
- * the eye, `looks` whether the rules say it looks at you.
+ * the eye, `looks` whether the rules say it looks at you, `does` what the rules have it do on its round, `lie` how high the ground is at a place.
  */
-export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number): void {
+export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: EntityView, puppet: Puppet, root: T.Object3D, you: { readonly x: number; readonly y: number; readonly z: number }, looks: boolean, now: number, does?: Does, lie: (x: number, z: number) => number = () => 0): void {
   const { build, bind } = body
   const k = build.hip / 0.88
   const scale = root.scale.y || 1
@@ -158,7 +173,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const f = smooth(held.follow)
 
   // How it holds itself, eased toward what it is doing: down slowly, up quickly, and into the spring at once.
-  let name = holdOf(e, looks)
+  let name = holdOf(e, looks, does)
   // What nobody frightens feeds as it stands about, a while at a time.
   if (build.gentle && !looks && name === 'ease' && speed < 0.4 && (now * 0.09 + held.seed * 3) % 1 < 0.6) name = 'feed'
   const of = (n: HoldName): Hold => build.holds?.[n] ?? HOLDS[n]
@@ -182,13 +197,18 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const stride = k * (0.75 + 0.4 * (speed / Math.sqrt(k)))
   // A leg reaches so far and no farther: the faster it goes, the longer both feet are off the ground.
   const air = Math.max(0.36 + 0.28 * running, 1 - (0.94 * k) / stride)
+  // On a bank each foot stands where the ground is under it, and the back lies along the slope; on a deck or a stair it is as level as that.
+  const [hereX, hereZ] = [root.position.x, root.position.z]
+  const under = lie(hereX, hereZ)
+  const onGround = Math.abs(root.position.y - under) < 0.3
+  const step = (x: number, z: number): number => (onGround ? clamp(lie(x, z) - under, -0.5, 0.5) : 0)
   const across = v[1]!.copy(held.velocity).setY(0)
   if (across.lengthSq() > 1e-6) across.normalize()
   for (const [i, side] of [[0, 1], [1, -1]] as const) {
     const ft = held.feet[i]!
     const standing = (1 - going) * k * (side > 0 ? 0.13 : -0.07)
     const rest = v[2]!.set(side * (build.hipX * (0.95 - 0.3 * running) + 0.015 * k), 0, H.lean * k + 0.05 * k + standing).applyMatrix4(root.matrixWorld)
-    rest.y = root.position.y
+    rest.y = root.position.y + step(rest.x, rest.z)
     if (fresh) {
       ft.at.copy(rest)
       ft.yaw = yaw
@@ -205,6 +225,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
       }
       const t = smooth(ft.t)
       ft.at.lerpVectors(ft.from, ft.to, t)
+      ft.at.y = root.position.y + step(ft.at.x, ft.at.z)
       ft.yaw = ft.fromYaw + wrap(ft.toYaw - ft.fromYaw) * t
       ft.lift = Math.sin(Math.PI * ft.t) ** 0.8
       if (ft.t >= 1) {
@@ -250,7 +271,8 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
 
   // The hips and the back.
   const hip = v[4]!.set(0.035 * k * held.roll * (1 - running) - 0.1 * k * shove * hitSide, build.hip * H.h + 0.006 * k * breath - (0.03 + 0.03 * running) * k * held.drop - 0.2 * k * buckle, H.lean * k - 0.12 * k * shove)
-  const pitch = H.pitch + 0.02 * held.drop - 0.03 * breath * 0.3 + 0.16 * shove
+  const slope = Math.atan2(step(hereX + Math.sin(yaw) * 0.6, hereZ + Math.cos(yaw) * 0.6) - step(hereX - Math.sin(yaw) * 0.6, hereZ - Math.cos(yaw) * 0.6), 1.2)
+  const pitch = -0.55 * slope + H.pitch + 0.02 * held.drop - 0.03 * breath * 0.3 + 0.16 * shove
   const bank = clamp(-held.turn * 0.05, -0.16, 0.16) + 0.05 * held.roll * (1 - 0.5 * running) + 0.34 * shove * hitSide + 0.12 * buckle * hitSide
   const back = q[0]!.setFromEuler(euler.set(pitch, 0, bank, 'YXZ'))
   if (e.clip === 'leap') {
@@ -269,9 +291,19 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   // The head: aimed first, then held.
   const gazeYou = looks || (!build.gentle && (name === 'warn' || name === 'coil' || name === 'spring'))
   const hinge = v[5]!.set(0, build.hinge[0] + H.up * k, build.hinge[1] + H.ahead * k)
-  if (name === 'feed') hinge.set(0, 0.2 * k - hip.y, build.hinge[1] * 0.92)
+  /** Its head down at the ground, how high over it: at its food, on your scent, over a hatch's glass. */
+  const bent = name === 'feed' ? 0.2 : name === 'scent' ? 0.17 : name === 'guard' ? 0.62 : null
+  if (bent !== null) hinge.set(0, bent * k - hip.y, build.hinge[1] * 0.92)
   hinge.add(hip)
-  if (name !== 'feed') hinge.y -= 0.25 * k * pitch
+  if (bent === null) hinge.y -= 0.25 * k * pitch
+  if (name === 'scent') {
+    // Quick and small, from place to place over the ground, and a breath drawn at each.
+    const c = Math.floor(now * 2.6 + held.seed * 9)
+    hinge.x += 0.2 * k * Math.sin(c * 2.4)
+    hinge.z += 0.11 * k * Math.sin(c * 3.9 + 1)
+    hinge.y += 0.03 * k * Math.max(0, Math.sin(now * 16))
+  }
+  if (name === 'guard') hinge.y += 0.5 * k * smooth(Math.sin(now * 0.43 + held.seed * 20) * 7 - 5.6)
   if (name === 'feed') {
     // It pulls, and rests, and pulls; and every so often it stops, and is listening.
     const c = (now * 0.37 + held.seed * 3) % 1
@@ -296,8 +328,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
     // Where the day's rig looks, with its nods taken out.
     const way = v[6]!.set(0, 0, 1).applyQuaternion(puppet.skull)
     const turned = Math.atan2(way.x, way.z)
-    const down = name === 'feed' ? 0.95 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
-    aim.setFromEuler(euler.set(down, yaw + clamp(turned, -2.4, 2.4), 0, 'YXZ'))
+    const down = name === 'feed' ? 0.95 : name === 'scent' ? 1.05 : name === 'guard' ? 0.8 : name === 'track' ? 0.42 : name === 'call' ? -0.62 : clamp(-Math.asin(clamp(way.y, -1, 1)), -0.12, 0.3) + 0.06
+    // On your track it looks to one side and the other as it goes; staring it looks where its body lies.
+    const side = name === 'track' ? 0.6 * Math.sin(Math.floor(now * 1.7 + held.seed * 9) * 2.1) : name === 'stare' || name === 'scent' || name === 'guard' || name === 'call' ? 0 : clamp(turned, -2.4, 2.4)
+    aim.setFromEuler(euler.set(down, yaw + side, 0, 'YXZ'))
   }
   // It studies you with one eye, as a bird does, and changes the eye it uses; only on the spring do both come round to you.
   const eyed = name === 'warn' || name === 'look' ? 0.62 : name === 'coil' ? 0.62 * smooth((e.clipTime - 0.12) / 0.3) : 0
@@ -359,8 +393,10 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   if (f > 0) {
     // Its eyes where the day's are, so what it holds in its jaws there it holds here.
     const eyes = v[10]!.set(0, -build.eye[1], -build.eye[2]).applyQuaternion(puppet.skull).add(puppet.eyes)
+    // Asleep its chin is on the ground beside its forefeet, not held up as the day's sleeper holds it.
+    if (e.clip === 'sleep') eyes.set(0.16 * k * (held.seed > 0.5 ? 1 : -1), 0.17 * k, build.hinge[1] * 1.02)
     head.lerp(eyes, f)
-    skull.slerp(puppet.skull, f)
+    skull.slerp(e.clip === 'sleep' ? q[7]!.setFromEuler(euler.set(0.06, 0.5 * (held.seed > 0.5 ? 1 : -1), 0.12, 'YXZ')) : puppet.skull, f)
     gape += (puppet.gape * 0.8 - gape) * f
     head.y += Math.min(0, 0.13 * k - head.y) * lies
   }

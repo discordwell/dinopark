@@ -4,8 +4,11 @@ import * as T from 'three'
 import type { HorrorLook, HorrorStage } from './look.ts'
 import { SAVE_LIGHT } from '../../core/data/look.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
+import { earth, earthGLSL, type Earth } from './earth.ts'
 
 interface Shadows {
+  readonly ground: Earth
   clear(): void
   shade(root: T.Object3D, width: number, length: number): void
 }
@@ -18,15 +21,19 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   // At the wheel the player is outdoors, still looking into the tunnel.
   const passage = { value: false }
   const cloth = bunting(stage.root)
-  const { drops, shelter } = squall()
+  const ground = earth(stage.scenery)
+  const landed = stage.scenery.land !== undefined
+  const { drops, feet, shelter } = squall(ground)
   stage.root.add(drops)
   const indoors = { value: false }
+  const buried = { value: false }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
   const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
   const widths = { value: new Float32Array(8) }
   const count = { value: 0 }
   return {
+    ground,
     clear() {
       count.value = 0
     },
@@ -52,13 +59,22 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
       return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
     },
-    light: (base, { interior, flash }) => ({
+    light: (base, { interior, below, feet: lie, flash }) => below ? {
+      // The keepers' rooms have their own lamps and dark (night.ts underLight); what comes down into them is only damp.
+      ...base,
+      lamp: nightDefaults.lamp,
+      glow: nightDefaults.glow,
+      wet: nightDefaults.wet,
+      rain: { film: 0.12, held: 0.45, fill: 0.14 },
+    } : ({
       ...base,
       fog: { near: 8, far: 26, bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
       // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
       ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : 0.013,
-      lambert: 0.029,
-      mist: { height: 0.53, sharpness: 1.35, strength: 0.14, from: 5, by: 16 },
+      // The sky's own light is what gives a bank its shape where no lamp is.
+      lambert: landed ? 0.052 : 0.029,
+      // The mist lies at your feet and, over the land, in every cut below them.
+      mist: { height: lie + 0.53, sharpness: 1.35, strength: landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
       glow: { strength: interior ? 0.014 : 0.074, from: 6, by: 23 },
       wet: { strength: 0.56, exponent: 76 },
@@ -66,9 +82,13 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
       eye: { power: (interior ? 0.19 : 0.61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
     }),
-    frame({ interior, view }) {
+    frame({ interior, below, feet: lie, view }) {
       cloth.hang()
-      drops.visible = view.rain && !interior
+      const { x, z } = stage.camera.position
+      // Under a roof of the houses none falls on you, and it is seen to fall past its windows.
+      drops.visible = !interior && (view.rain || ground.roofOver(x, z) !== null)
+      feet.value = lie
+      buried.value = below
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
       indoors.value = interior || passage.value
@@ -89,6 +109,10 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniforms: {
         indoors,
         passage,
+        buried,
+        earthMap: ground.map,
+        earthFrame: ground.frame,
+        soil: ground.soil,
         count,
         shadows,
         widths,
@@ -101,12 +125,13 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         tint: u.tint,
       },
       glsl: `
-      uniform bool indoors, passage;
+      uniform bool indoors, passage, buried;
+      ${earthGLSL}
       uniform mat3 basis;
       uniform vec3 origin;
       uniform float span;
       uniform int count, lampCount;
-      uniform sampler2D textureWear;
+      uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
       uniform vec4 shadows[8];
       uniform float widths[8];
@@ -120,7 +145,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         vec3 cold = vec3(.61,.92,1.09);
         vec3 sodium = vec3(1.39,1.,.62);
         vec3 c = mix(y*mix(cold,sodium,amber),lit,.36);
-        if (indoors) {
+        if (buried) {
+          c = mix(c,lit,.5)*(1.-.4*edge);
+        } else if (indoors) {
           c = mix(c,lit,.12);
           if (passage) {
             c*=.96+.4*smoothstep(5.,11.,r);
@@ -132,14 +159,26 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float range = smoothstep(19.,32.,r);
           c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
           vec3 pos=origin+metres*ray;
-          if(abs(pos.y)<.14 && ray.y<-.04){
+          vec3 here=lie(pos.xz);
+          vec3 up=rise(pos.xz);
+          float down=-dot(normalize(ray),up);
+          // The ground itself, however it lies, under the open sky.
+          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && here.g<pos.y+.4){
             // Use the low spots in the same wear map as the paving. A
             // lamp only makes a long streak when it is across the water.
             float patchTone = texture2D(textureWear,pos.xz/17.).r;
             float tooth = texture2D(textureWear,pos.zx/4.3).r;
             float damp = smoothstep(.58,.94,.83*patchTone+.17*tooth);
-            float wet = smoothstep(-.54,-.12,ray.y)*(1.-smoothstep(10.,21.,r));
-            c+=vec3(.043,.074,.091)*(.45+.77*damp)*wet;
+            float wet = smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r));
+            // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
+            vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
+            float near = 1.-smoothstep(5.,13.,r);
+            float grown = (.34+.95*smoothstep(.25,.75,earth.r))*mix(.74,.3+1.45*close.g*(.55+.8*close.r),near);
+            float pool = here.b*smoothstep(.985,.998,up.y)*smoothstep(.55,.63,earth.b);
+            c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
+            c = mix(c,vec3(.02,.034,.042)+.35*c,pool*.8);
+            damp = mix(damp,mix(.12*earth.r,1.5,pool),here.b);
+            c+=vec3(.043,.074,.091)*(.45*(1.-.8*here.b*(1.-pool))+.77*damp)*wet;
             vec3 v=normalize(ray);
             for(int i=0;i<min(4,lampCount);i++){
               vec3 d=lamps[i].xyz-pos;
@@ -148,7 +187,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
               vec3 h=normalize(normalize(d)-v);
               float crossRay=dot(h.xz,vec2(-v.z,v.x))+.053*(tooth-.5);
               float streak=max(0.,1.-16.*crossRay*crossRay);
-              c+=tint[i].rgb*pow(max(0.,h.y),11.)*streak*streak*damp*.51*(1.-rr/120.);
+              c+=tint[i].rgb*pow(max(0.,dot(h,up)),11.)*streak*streak*damp*.51*(1.-rr/120.);
             }
             for(int i=0;i<count;i++) {
               vec2 v=pos.xz-shadows[i].xy;
@@ -170,6 +209,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
     dispose() {
       Object.assign(u.dp.value, initialLight)
       cloth.dispose()
+      ground.dispose()
       drops.removeFromParent()
       drops.geometry.dispose()
       drops.material.dispose()

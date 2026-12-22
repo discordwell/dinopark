@@ -25,13 +25,13 @@ const bare = new T.ShaderMaterial({
       vec3 c=mix(vCoat,vec3(.62,.2,.1),.5*vMark); gl_FragColor=vec4(c*(.5+1.5*max(0.,dot(n,normalize(vec3(.4,.9,.5))))+.35*max(0.,dot(n,normalize(vec3(-.8,.1,.3))))),1.); }`,
 })
 
-export interface Shot { readonly asset: AssetName; readonly clip: string; readonly at: number; readonly turn: number; readonly speed?: number; readonly metres?: number; readonly you?: number; readonly size: number }
+export interface Shot { readonly asset: AssetName; readonly clip: string; readonly at: number; readonly turn: number; readonly speed?: number; readonly metres?: number; readonly you?: number; readonly size: number; readonly does?: string }
 /** One body, `turn` radians round, `at` seconds into its clip after two seconds of it, `speed` metres a second ahead. */
 function shoot(s: Shot): string {
   renderer.setSize(s.size, Math.round(s.size * 0.62), false)
   const camera = new T.PerspectiveCamera(30, 1 / 0.62, 0.1, 200)
   const root = new T.Group()
-  const horror = makeHorror({ camera, root, viewport: new T.Vector2(320, 180), still: [] })
+  const horror = makeHorror({ camera, root, viewport: new T.Vector2(320, 180), still: [], scenery: {} })
   const spec = assetSpec(s.asset)
   const a = getAsset(s.asset, spec.size, 0, 'breach')
   root.add(a.root)
@@ -49,7 +49,7 @@ function shoot(s: Shot): string {
     a.root.visible = true
     a.root.position.set(0, 0, z)
     a.setPose(s.clip as never, e.clipTime)
-    const view = { camera: { at: camera.position, yaw: 0, pitch: 0 }, entities: [], lamps: [], glints: [], rain: false, hud: {}, sounds: [], moments: [] } as unknown as FirstPersonView
+    const view = { camera: { at: camera.position, yaw: 0, pitch: 0 }, entities: [], lamps: [], glints: [], ...(s.does === undefined ? {} : { prowls: { 'actor:1': s.does } }), rain: false, hud: {}, sounds: [], moments: [] } as unknown as FirstPersonView
     horror.begin(view, now)
     if (i > seconds * 30 - 60 || i % 3 === 0) horror.animal(e, a)
   }

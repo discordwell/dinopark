@@ -31,7 +31,7 @@ function look() {
   camera.lookAt(0, 1.65, 10)
   camera.updateMatrixWorld(true)
   const root = new T.Group()
-  return { root, horror: makeHorror({ camera, root, viewport: new T.Vector2(320, 180), still: [] }) }
+  return { root, horror: makeHorror({ camera, root, viewport: new T.Vector2(320, 180), still: [], scenery: {} }) }
 }
 const put = (a: AssetInstance, e: EntityView): void => {
   a.root.position.set(e.at.x, e.at.y, e.at.z)
@@ -59,7 +59,7 @@ describe('the horror look', () => {
           horror.begin(view(i === 6 ? ['actor:1'] : []), now)
           put(a, e)
           horror.animal(e, a)
-          horror.frame({ view: view(), seconds: now, interior: false, flash: 0 })
+          horror.frame({ view: view(), seconds: now, interior: false, below: false, feet: 0, flash: 0 })
           root.updateMatrixWorld(true)
           root.traverse((o) => {
             const all = (o as T.SkinnedMesh).isSkinnedMesh ? [o.matrixWorld, ...(o as T.SkinnedMesh).skeleton.bones.map((b) => b.matrixWorld)] : [o.matrixWorld]

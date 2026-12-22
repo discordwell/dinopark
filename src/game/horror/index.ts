@@ -272,7 +272,7 @@ export const makeHorror: MakeHorror = (stage) => {
         }
         r.traverseVisible(dress)
       }
-      if (seen && metres < 16 && r.position.y < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
+      if (seen && metres < 16 && r.position.y - weather.ground.height(r.position.x, r.position.z) < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
       trail(e, r, hip, seen)
     },
     person: (e, instance) => instance.root.traverseVisible(e.asset === 'prop.fall' ? bleed : clothe),
@@ -335,7 +335,7 @@ export const makeHorror: MakeHorror = (stage) => {
     const puppet = puppetOf(instance, d, build)
     r.visible = false
     stand(e, r, h, build)
-    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now)
+    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
     d.mesh.matrix.copy(frame.matrixWorld)

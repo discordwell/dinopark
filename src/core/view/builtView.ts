@@ -5,9 +5,9 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { EntityView, LampView } from '../../contract/view.ts'
+import type { EntityView, LampView, SceneryView } from '../../contract/view.ts'
 import { PLAN_NAMES } from '../data/houses/names.ts'
-import { inArea, turnOf } from '../../level/built.ts'
+import { inArea, placed, planOf, turnOf } from '../../level/built.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { houseLampsOf } from '../breach/wayLamps.ts'
@@ -19,6 +19,14 @@ import { entity, v3 } from './parkPlan.ts'
 export function houses(level: Pick<BreachLevel, 'houses'>): EntityView[] {
   return (level.houses?.houses ?? []).map((h) => entity(`built:${h.key}`, 'built.house', v3(h.at.x, 0, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) }))
 }
+
+/** The houses' roofs and upper floors, for the rain (SceneryView.roofs): not a glasshouse's ribs. */
+export const roofsOf = (level: Pick<BreachLevel, 'houses'>): NonNullable<SceneryView['roofs']> =>
+  (level.houses?.houses ?? []).flatMap((h) => planOf(h).parts.flatMap((p) => {
+    if (!((p.k === 'slab' && p.top - p.thick > 1.8) || (p.k === 'gable' && p.skin === 'sheet'))) return []
+    const [a, b] = [placed(h, p.min), placed(h, p.max)]
+    return [{ min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) }, top: p.top }]
+  }))
 
 /** What of the night's own scenery stays where the houses stand: the site's ground, the pens with their fences, the rooms' own, the guard's post. */
 const STAYS = /^(ground:site|pen:|room:|zone\d|built:|opening|way:|site:|edge:)/

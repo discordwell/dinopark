@@ -6,6 +6,7 @@
  *
  * World positions are metres: x east, y up, z south.
  */
+import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
@@ -686,6 +687,8 @@ export interface SceneryView {
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
   /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
   readonly land?: LandLevel
+  /** What keeps the rain off among the houses (`BreachLevel.houses`): each roof and upper floor from above, and its height. Absent: none. */
+  readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
   readonly paper?: ParkPaper
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */

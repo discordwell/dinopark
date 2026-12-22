@@ -92,7 +92,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     : scenery.entities)
   // R242: the night's look over everything drawn (src/game/horror).
   const horrorSize = new T.Vector2(1, 1)
-  const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, ...(scenery.paper ? { pens: scenery.paper.pens } : {}) }) : null
+  const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews, scenery, ...(scenery.paper ? { pens: scenery.paper.pens } : {}) }) : null
   const printer = breach ? createNightPrint(renderer, horror?.grade) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
