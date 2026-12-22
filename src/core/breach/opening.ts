@@ -257,7 +257,8 @@ export function advanceOpening(level: BreachLevel, b: BreachState, input: FirstP
   const beat = beatOf(level, at)
   // R64, asked by the opening's screens: at the door you step out through the doorway, and shut it on what follows.
   if (beat === 'door' && o.beat !== 'door') at = openingPoint(level, OPENING_PLAN.outside)
-  const player: PlayerState = { ...b.player, at, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, walkedMetres: b.player.walkedMetres + distance(b.player.at, at) }
+  const { winded: _winded, ...body } = b.player
+  const player: PlayerState = { ...body, ...(s.winded ? { winded: s.winded } : {}), at, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, walkedMetres: b.player.walkedMetres + distance(b.player.at, at) }
 
   // ---- the door (beat 4): hold use at it; its prompt first shows as you reach it
   const doorAt = o.doorAt ?? (beat === 'door' ? sinceCut : undefined)

@@ -338,6 +338,8 @@ export const PACK_WOUND = {
  *   four: the siren under the big one's call), step down by `db` and come back over `backSeconds` after.
  * - `hurt`, your breath and heart while hurt (sound seven): for every other sound of the night within `withinMetres` (or at
  *   your hand), your ears are for it now (`rest`: any night cue not named, but your own steps).
+ * - `breath` (R224), the breath of a run (winded.ts): for whatever `hurt` steps aside for, but only within `withinMetres`, less and for less
+ *   time: in a chase something is always calling, and it must still be heard to say you cannot run.
  * Before sound thirteen these were three ducks with their own holds (MIX.hornDuck 1 s, the siren's 2.4 s, HURT.duck 1.4 s,
  * the same levels as here) and the followers gave way to nothing.
  */
@@ -347,6 +349,7 @@ export const NIGHT_ORDER = {
     horn: { db: -16.5, downSeconds: 0.02, backSeconds: 0.8 },
     siren: { db: -12, downSeconds: 0.08, backSeconds: 1.2 },
     hurt: { db: -14, downSeconds: 0.03, backSeconds: 1, withinMetres: 40 },
+    breath: { db: -10, downSeconds: 0.03, backSeconds: 0.35, withinMetres: 25 },
   },
   holds: {
     // The mate's keen (0.97 s from PACK_HEARD.cryAfter), its display turning on you to 2.13 s, then its hiss.
@@ -541,10 +544,19 @@ export const VOICES = {
     jitter: 0.12,
   },
   /**
-   * "you are not a disembodied mind you are a monkey": your own breath while you sprint, in and out
-   * through the mouth, building over the first `buildSeconds` and dying away over `easeSeconds` after.
+   * "you are not a disembodied mind you are a monkey": your own breath through the mouth, as you run and as you get it back
+   * (winded.ts, on BREATH_LEFT's clock). R224 (2026-12-22): it follows the breath you have left, no longer the seconds you have held the
+   * run key. `level` at its heaviest, `easyShare` of that at its easiest, not heard under `leastHeavy`. Under `lowpassHz` (`lowpasses` deep),
+   * so a hiss (3.4 kHz), a chitter (2.6 kHz) and claws (3.8 kHz) stay clear of it. Short of breath, the breath in rasps (`rasp`: a
+   * thin voice in the throat, `hz` bending by `bend`); spent, each breath out has a groan in it (`groan`). `choke`: the run giving out: the breath
+   * catches (`catch`) and is dragged back in with a wheeze.
    */
-  breath: { level: 0.25, cycleSeconds: 0.95, inShare: 0.42, formants: [620, 1250, 2600], formantQ: 3.5, buildSeconds: 4, easeSeconds: 3, fastest: 0.62, gapSeconds: 0.6 },
+  breath: {
+    level: 0.62, easyShare: 0.45, leastHeavy: 0.04, offSeconds: 0.3, formants: [480, 950, 1700], formantQ: 2.8, lowpassHz: 1900, lowpasses: 2,
+    rasp: { hz: 235, bend: 1.25, formants: [700, 1300], q: 6, gain: 0.5 },
+    groan: { hz: 122, bend: 0.8, formants: [430, 820], q: 5, gain: 0.7 },
+    choke: { catch: 1.6, catchHz: 900, catchSeconds: 0.09, dragAt: 0.13, dragSeconds: 0.5, drag: 1.7, wheezeHz: [260, 390], wheeze: 0.7 },
+  },
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
   /**

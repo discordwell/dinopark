@@ -418,8 +418,20 @@ export type GuardScene =
     }
   | { readonly kind: 'stun'; readonly species: 'animal.triceratops' | 'animal.stegosaurus' | 'animal.diplodocus' | 'animal.apex'; readonly mirror: boolean; readonly fits: boolean; readonly holdSeconds: number }
 
+/**
+ * R224: your breathing as you run and as you get your breath back (src/core/breach/breath.ts): `heavy` 0 to 1 as the breath left is short,
+ * `spent` while you cannot run (PlayerState.winded), `clock` the night's seconds, which its sound and the hands keep time by.
+ */
+export interface Breathing {
+  readonly heavy: number
+  readonly spent: boolean
+  readonly clock: number
+}
+
 export interface FirstPersonView {
   readonly camera: CameraView
+  /** R224: absent while your breath is easy. */
+  readonly breathing?: Breathing
   /** lane/room (src/contract/room.ts): prototype 1's zone room behind `&room=1`. Absent on every other night. */
   readonly room?: RoomView
   /**

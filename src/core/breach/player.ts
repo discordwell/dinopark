@@ -19,7 +19,7 @@ import * as exact from '../geom/exactMath.ts'
 export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground === null ? groundSpeedAt(level, player.at) : GROUND.firm
-  const { yaw, pitch, dir, stance, sprintLeft, metres: flat } = stride(player, input, dt)
+  const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
   const metres = flat * ground
 
   // lane/room (src/contract/room.ts): under the room, below ground is the room and its tunnels; you leave it by a hatch (room.ts).
@@ -31,8 +31,10 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 
   const inside = moved.underground === null ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
+  const { winded: _was, ...body } = player
   const next: PlayerState = {
-    ...player,
+    ...body,
+    ...(winded ? { winded } : {}),
     at: moved.at,
     yaw,
     pitch,
@@ -50,22 +52,24 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
 /**
  * One tick of looking and stepping on firm ground (r80): the new yaw and pitch, the unit direction of
  * the step, the stance, the sprint time left and the metres walked. Sprint spends sprint time, which
- * comes back only while you are not trying to sprint.
+ * comes back while you are not trying to sprint, or (R224) while you are winded and cannot.
  */
-export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly metres: number } {
+export function stride(player: PlayerState, input: FirstPersonInput, dt: number): { readonly yaw: number; readonly pitch: number; readonly dir: Vec2; readonly stance: Stance; readonly sprintLeft: number; readonly winded: true | undefined; readonly metres: number } {
   const yaw = wrapAngle(player.yaw + input.yawDelta)
   const pitch = Math.max(-PLAYER.pitchLimit, Math.min(PLAYER.pitchLimit, player.pitch + input.pitchDelta))
   const wish = add(scale(right(yaw), input.moveX), scale(forward(yaw), input.moveZ))
   const push = Math.min(1, length(wish))
   const dir = push === 0 ? wish : scale(wish, push / length(wish))
-  const wantsSprint = input.sprint && !input.crouch && push > 0
+  const wantsSprint = input.sprint && !input.crouch && push > 0 && player.winded !== true
   const sprintTime = wantsSprint ? Math.min(dt, player.sprintLeft) : 0
   const sprintLeft = wantsSprint
     ? player.sprintLeft - sprintTime
     : Math.min(PLAYER.sprintSeconds, player.sprintLeft + PLAYER.sprintRecoverPerSecond * dt)
+  const spent = PLAYER.secondWindSeconds > 0 && (player.winded === true ? sprintLeft < PLAYER.secondWindSeconds - 1e-9 : sprintLeft <= 0)
+  const winded = spent ? true : undefined
   const stance: Stance = input.crouch ? 'crouch' : sprintTime > 0 ? 'sprint' : 'walk'
   const pace = input.crouch ? PLAYER.crouch : PLAYER.walk
-  return { yaw, pitch, dir, stance, sprintLeft, metres: PLAYER.sprint * sprintTime + pace * (dt - sprintTime) }
+  return { yaw, pitch, dir, stance, sprintLeft, winded, metres: PLAYER.sprint * sprintTime + pace * (dt - sprintTime) }
 }
 
 /** The station or strongpoint the point is in, by the cell the rules name it by. */

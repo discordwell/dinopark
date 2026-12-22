@@ -6,13 +6,15 @@
  */
 import type { SoundCue, SoundName, Vec3 } from '../contract/view.ts'
 import { HUNTER_SIGHT, LARGE, STRIKE_WARNING, TRUCE } from '../core/data/animals.ts'
-import { AMMO, JOB, SAVE, YOU_HURT } from '../core/data/breach.ts'
+import { AMMO, JOB, PLAYER, SAVE, YOU_HURT } from '../core/data/breach.ts'
 import { SPECIES } from '../core/data/species.ts'
 import { GUARD_SCENE, WARNING } from '../core/data/look.ts'
 import { CELL_WORLD_METRES } from '../core/data/scale.ts'
 import { BIG_CALL, COMING_SOUND, NIGHT_PROOF, ROOM_SOUND, SAVE_SOUND, VOICES, WINDUP } from '../core/data/sound.ts'
 import type { ActorId, MemberId } from '../contract/ids.ts'
 import { saveCues, saveSceneOf } from '../core/view/sounds.ts'
+import { breathingOf } from '../core/breach/breath.ts'
+import { tickOf } from '../core/ids.ts'
 import type { HeardAnimal, SoundScene } from '../game/sound/scene.ts'
 import type { AnimalKind } from '../game/sound/voices.ts'
 import { EAR } from './scenes.ts'
@@ -367,6 +369,22 @@ function hurtBreath(from: number, seconds: number): Timeline {
   return { ...t, slices }
 }
 
+/** R224: a run to its end and the breath got back: `left` seconds of it at the start, the run key held to `runs` seconds in. With `growls`, a raptor 9 m behind growls from `growls` seconds in. */
+function breathRun(left: number, runs: number, seconds: number, growls?: number): Timeline {
+  const animals = growls === undefined ? [] : [beast(0, 9, 'velociraptor', { key: 'actor:0', voice: 0.5, stirred: 'found' })]
+  let sprintLeft = left
+  let winded = false
+  const slices = Array.from({ length: Math.ceil(seconds * 30) }, (_, i) => {
+    const t = i / 30
+    sprintLeft = t < runs && !winded ? Math.max(0, sprintLeft - 1 / 30) : sprintLeft + 1 / 30
+    winded = winded ? sprintLeft < PLAYER.secondWindSeconds : sprintLeft <= 0
+    const breathing = breathingOf({ tick: tickOf(i), player: { sprintLeft, ...(winded ? { winded } : {}) } })
+    const scene: SoundScene = { kind: 'night', player: { x: 0, z: 0 }, surface: 'grass', animals, hunterMetres: Infinity, visitorCenter: null, solo: 'feeding', ...(breathing ? { breathing } : {}) }
+    return { t, scene, listener: EAR }
+  })
+  return { seconds, slices, cues: growls === undefined ? [] : [{ t: growls, cue: { sound: 'animal.growl', at: v3(0, 9), volume: 1, lead: 2 } }] }
+}
+
 /** Sounds the engine hears from the scene, not a cue: held while the scene holds them; and a pack's warnings, a run of them. */
 const heldRows: readonly NightSound[] = [
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, unseen 9 m behind you (2 s), and in biting reach 6 m ahead (1 s).
@@ -377,6 +395,10 @@ const heldRows: readonly NightSound[] = [
   { id: 'animal.growl:velociraptor@6m', sound: 'held', tells: 'It can bite you, and will in a second', event: "the rules' growl, in your view, in biting reach (GROWL.reachMetres)", reach: 'from where it stands, to its bite', deserves: 1, metres: 6, make: () => growlScene('velociraptor', 0, -6, 1) },
   { id: 'animal.growl:tyrannosaurus@12m-behind', sound: 'held', tells: 'Something huge is behind you and will strike', event: "the rules' growl, the big one out of your view", reach: 'from where it stands, to its bite', deserves: 1, metres: -12, make: () => growlScene('tyrannosaurus', 0, 12, 2) },
   { id: 'animal.prowl:velociraptor@10m', sound: 'held', tells: 'Something awake to you is prowling there', event: 'the scene: an animal awake to you within EARS.nearMetres (PROWL)', reach: 'within 18 m', deserves: 2, metres: 10, make: () => prowlScene('velociraptor', 10, 8) },
+  // R224: your breath in the last seconds of a run, and spent; and spent with a growl over it, which it must not mask.
+  { id: 'breath.short', sound: 'held', tells: 'I cannot run much longer', event: 'the scene: a run with under BREATH_LEFT.short seconds left', reach: 'you', deserves: 4, metres: 0, make: () => breathRun(2, 1.9, 1.9) },
+  { id: 'breath.spent', sound: 'held', tells: 'I am out of breath: I cannot run', event: 'the scene: PlayerState.winded', reach: 'you, until PLAYER.secondWindSeconds are back', deserves: 3, metres: 0, make: () => breathRun(0.1, 5, 2.4) },
+  { id: 'breath.spent+growl', sound: 'held', tells: 'It is behind me and will bite, and I cannot run', event: 'the scene, with the rules\' growl', reach: 'you; and 9 m behind', deserves: 1, metres: -9, make: () => breathRun(0.1, 5, 2.4, 0.4) },
   // Held under the night on purpose (HURT.breath: the blow says it first, at 1); every animal's cue is to be heard over it.
   { id: 'player.hurt:breath', sound: 'held', tells: 'You are hurt, still: the next one kills (your breath, and your heart pounding on the blood\'s pulse)', event: 'the scene: hurt (BreachState.hurt)', reach: 'you, until you mend', deserves: 4, metres: 0, make: () => hurtBreath(5, NIGHT_PROOF.hurtSeconds) },
   ...(([['saveSide', 'velociraptor'], ['saveShoulder', 'velociraptor'], ['saveAhead', 'velociraptor'], ['saveSide', 'triceratops']] as const).map(([clip, kind]): NightSound => ({

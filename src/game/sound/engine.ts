@@ -14,6 +14,7 @@ import { createWayOut, type WayOut } from './wayOut.ts'
 import { createHold, type Hold } from './hold.ts'
 import { chitterHeld, closenessOf, createChitterRest, createHissRest, keyAt } from './rests.ts'
 import { createHurt, type Hurting } from './hurt.ts'
+import { createWinded, type Winded } from './winded.ts'
 import { createStun, type Stun } from './stun.ts'
 import { createComing, type Coming } from './coming.ts'
 import { createFollow, type Follow } from './follow.ts'
@@ -26,7 +27,7 @@ import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
-import { alarmOf, breathOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
+import { alarmOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
 export interface Listener {
   readonly x: number
@@ -302,6 +303,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let holding: Hold | null = null
   /** Sound seven (05 rule 3): your breath while you are hurt; a large animal stunned, where it lies. */
   let hurting: Hurting | null = null
+  /** R224: your breath as you run and as you get it back. */
+  let winded: Winded | null = null
   let stun: Stun | null = null
   /** Sound nine: a striker's second in your frame, heard rising where it stands (coming.ts). */
   let coming: Coming | null = null
@@ -317,14 +320,15 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
    * Sound thirteen (NIGHT_ORDER): `sound`, heard `metres` off from `at`, holds the air; who gives way to it does, each
    * until the latest hold on it is over.
    */
-  const asideUntil: Record<Gives, number> = { followers: -Infinity, horn: -Infinity, siren: -Infinity, hurt: -Infinity }
+  const asideUntil: Record<Gives, number> = { followers: -Infinity, horn: -Infinity, siren: -Infinity, hurt: -Infinity, breath: -Infinity }
   const holdFor = (sound: SoundCue['sound'] | Holder, at: number, metres: number, now: number): void => {
     const h = holdOf(sound, at)
     if (h === null) return
-    for (const g of h.gives) {
-      if (g === 'hurt' && metres > NIGHT_ORDER.gives.hurt.withinMetres) continue
+    // R224: whatever your hurt breath steps aside for, the breath of a run does, by its own measure.
+    for (const g of h.gives.flatMap((x): Gives[] => (x === 'hurt' ? ['hurt', 'breath'] : [x]))) {
+      if ((g === 'hurt' || g === 'breath') && metres > NIGHT_ORDER.gives[g].withinMetres) continue
       const until = (asideUntil[g] = Math.max(h.to, asideUntil[g] > now ? asideUntil[g] : -Infinity))
-      const params = g === 'followers' ? [followers.gain] : g === 'hurt' ? [hurting?.aside()].filter((p) => p != null) : stepsAside[g].map((n) => n.gain)
+      const params = g === 'followers' ? [followers.gain] : g === 'hurt' ? [hurting?.aside()].filter((p) => p != null) : g === 'breath' ? [winded?.aside()].filter((p) => p != null) : stepsAside[g].map((n) => n.gain)
       for (const p of params) stepAside(p, g, h.from, until, now)
       if (g === 'followers') (follow ??= createFollow()).hold(h.from, h.to)
     }
@@ -355,11 +359,6 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     bend.stop(s.t + 4)
     return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}), ...(who.limping ? { limp: true } : {}) }
   }
-  // Your breath while you sprint: effort builds with sprinting and eases after.
-  let sprintSince = -Infinity
-  let lastSprint = -Infinity
-  let nextBreath = 0
-  let breathIn = true
   let surface: 'paving' | 'grass' = 'paving'
   let tuneOn = true
 
@@ -438,7 +437,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   }
 
   const stopHeld = (now: number): HeldStart[] => {
-    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? []), ...hearBelow(null, now)]
+    const stopped = [...(feeding?.stop(now) ?? []), ...(holding?.stop(now) ?? []), ...(hurting?.stop(now) ?? []), ...(winded?.stop(now) ?? []), ...(stun?.stop(now) ?? []), ...(wayOut?.stop(now) ?? []), ...(coming?.stop(now) ?? []), ...hearBelow(null, now)]
     coming = null
     gait?.stop()
     follow?.stop()
@@ -446,17 +445,10 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     feeding = null
     holding = null
     hurting = null
+    winded = null
     stun = null
     wayOut = null
     return stopped
-  }
-
-  function effort(now: number): number {
-    const B = VOICES.breath
-    if (lastSprint === -Infinity) return 0
-    if (now - lastSprint < B.gapSeconds) return Math.max(0, Math.min(1, (now - sprintSince) / B.buildSeconds))
-    const built = Math.min(1, (lastSprint - sprintSince) / B.buildSeconds)
-    return Math.max(0, built * (1 - (now - lastSprint) / B.easeSeconds))
   }
 
   return {
@@ -593,7 +585,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           // Sound seven (05 rule 3): your breath while hurt, and a stunned animal where it lies.
           hurting ??= createHurt(ctx, cues, rng)
-          started.push(...hurting.update(scene.hurt, now, until))
+          started.push(...hurting.update(scene.hurt, now, until, winded?.heard() === true))
           stun ??= createStun(ctx, cues, reverb, rng)
           started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
           started.push(...hearBelow(scene, now))
@@ -701,18 +693,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           room?.update({ kind: 'room', animals: [] }, now, until)
           break
       }
-      const e = effort(now)
-      if (e > 0.02 && listener) {
-        const B = VOICES.breath
-        nextBreath = Math.max(nextBreath, now)
-        while (nextBreath < until) {
-          const cycle = B.cycleSeconds * (1 - (1 - B.fastest) * e)
-          const seconds = cycle * (breathIn ? B.inShare : 1 - B.inShare)
-          breathOf({ ctx, out: place({ sound: 'step.sprint', at: null, volume: B.level * e }).node, t: nextBreath, rng }, breathIn, 1, seconds)
-          nextBreath += seconds
-          breathIn = !breathIn
-        }
-      }
+      // R224: your breath, in the opening's rooms and through the night.
+      if (scene.kind === 'night' || scene.kind === 'room') started.push(...(winded ??= createWinded(ctx, cues, rng)).update(scene.breathing, now, until))
       return started
     },
     cue(given, scene, heardBy, now) {
@@ -811,10 +793,6 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       if (own) {
         const sprint = cue.sound === 'step.sprint'
-        if (sprint) {
-          if (now - lastSprint > VOICES.breath.gapSeconds) sprintSince = now
-          lastSprint = now
-        }
         stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint ? 'sprint' : cue.sound === 'step.crouch' ? 'crouch' : 'walk')
       } else {
         VOICE[cue.sound](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)

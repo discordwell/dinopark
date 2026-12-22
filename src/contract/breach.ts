@@ -70,6 +70,8 @@ export interface PlayerState {
   readonly stance: Stance
   /** Seconds of sprint left (r80). */
   readonly sprintLeft: number
+  /** R224: run out of breath, and not yet back to PLAYER.secondWindSeconds of it: you walk whatever you press. Absent: you can run. */
+  readonly winded?: true
   /** In a keeper tunnel, by its pen; nothing attacks there (r73). */
   readonly underground: PenId | null
   /** Inside a station or the strongpoint, by its cell. */

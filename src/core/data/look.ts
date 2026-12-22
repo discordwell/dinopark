@@ -1341,6 +1341,13 @@ export const DOOR_LAMPS = {
  */
 export const HANDS = { drop: 0.17, nearMetres: 25, seconds: 0.35, stagedDrop: 0.5, armSeconds: 1.5 } as const
 
+/**
+ * R224 (src/game/fp/heave.ts): out of breath, what is in your hands says so with the sound of it (BREATH_LEFT, one clock): from the last seconds
+ * of a run it rides up with each breath in and down with each breath out, `rise` metres at the heaviest, and sinks as the breath goes,
+ * `sag` metres and `tip` radians nose down with none left. Your eye does not move: the sight is the round's line. Undo: all 0.
+ */
+export const HEAVE = { rise: 0.026, sag: 0.03, tip: 0.13 } as const
+
 /** R95(d): a station without power blinks its dead lamp on a refused E: lit and dark `hz` times a second for `seconds`. */
 export const BLINK = { seconds: 0.9, hz: 2.5 } as const
 
