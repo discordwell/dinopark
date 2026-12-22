@@ -138,8 +138,14 @@ export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r))
   const half = ROOM.tunnelWidthMetres / 2 - r
-  return room.hatches.some((h) => tunnelLegs(h).some(([a, b]) => toSegment(p, a, b) <= half))
+  // A tunnel's floor runs on a step into the room: ended at the wall, a body coming out of its mouth close to one side stood in
+  // neither, and one who pressed on aslant stuck there (a scripted player, exposed seed 2, for forty minutes).
+  return room.hatches.some((h) => tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half))
 }
+
+/** The point MOUTH_STEP inside the room from a tunnel's mouth `a`, on the line of its first piece to `b`. */
+const intoTheRoom = (a: Vec2, b: Vec2): Vec2 => add(a, scale(sub(a, b), MOUTH_STEP / Math.max(1e-6, distance(a, b))))
+const MOUTH_STEP = 1
 
 /** A tunnel's straight pieces, from the room's wall to the ladder's foot: one, or two about its bend. */
 export const tunnelLegs = (h: Pick<RoomHatch, 'mouth' | 'at' | 'bend'>): readonly (readonly [Vec2, Vec2])[] => (h.bend === undefined ? [[h.mouth, h.at]] : [[h.mouth, h.bend], [h.bend, h.at]])

@@ -250,6 +250,26 @@ describe('a lost night (R236; 09 rule 8)', () => {
   })
 })
 
+describe('below', () => {
+  // Found by a scripted player (exposed, seed 2): coming out of a tunnel close to one side and pressing on aslant, it stood at the mouth for the night.
+  it('a tunnel\'s mouth is walked out of aslant, from either side of it', () => {
+    for (const r of rooms) {
+      for (const h of r.hatches) {
+        const [mouth, next] = tunnelLegs(h)[0]!
+        const l = distance(mouth, next)
+        const out = { x: (mouth.x - next.x) / l, z: (mouth.z - next.z) / l }
+        for (const side of [1, -1]) {
+          const across = { x: -out.z * side, z: out.x * side }
+          const start = { x: mouth.x - out.x * 0.4 + across.x * 0.8, z: mouth.z - out.z * 0.4 + across.z * 0.8 }
+          const goal = { x: mouth.x + out.x * 2 + across.x * 5, z: mouth.z + out.z * 2 + across.z * 5 }
+          const p = walkTo(placed(night(compact, h), start, h), goal, { within: 1.5, seconds: 6 })
+          expect(distance(p.act.breach.player.at, start), `pen ${h.pen} side ${side}`).toBeGreaterThan(1.5)
+        }
+      }
+    }
+  })
+})
+
 describe('the hands', () => {
   it('a wheel turned crouched takes twice as long and tells half as far', () => {
     const { z, i, h } = find(compact, 'out')

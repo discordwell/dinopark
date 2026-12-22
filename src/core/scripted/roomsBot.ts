@@ -142,7 +142,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (mind.leaving !== true || mind.zone !== zone) mind = { ...mind, zone, hatch: exit(level, b, zone, mind), leaving: true }
     const h = level.rooms![zone]!.hatches[mind.hatch]!
     if (rooms.peek !== undefined) {
-      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26)
+      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || (a.watches !== undefined && a.watches.until > tick) || b.attention[a.id]?.state === 'hostile'))
       const waiting = by.some((a) => a.watches !== undefined && a.watches.until > tick)
       const free = by.length === 0 && (h.hold === 'out' || h.hold === 'kept' || clearFor(level, b, h, WALKER_METRES, 5))
       const long = tick - (rooms.peek.since as number)
