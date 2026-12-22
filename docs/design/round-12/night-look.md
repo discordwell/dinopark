@@ -90,9 +90,16 @@ park's chime under water. The growl before an attack is as loud and as long as i
 
 The steps of three whole playtests (`docs/play/night-step-51` on compact, `-52` on sprawling, `-53` on exposed) were played
 again under the look, about 1,600 pictures. The rules have changed a little since, so the nights part from the first ones,
-and one was hurt where it had not been; none stopped. (The raptor's heavier legs, its size and its shut mouth came after
-them, and were judged in the staged frames and one short play.) What they showed was mended here: the hurt frame's bright red, the
+and one was hurt where it had not been; none stopped. What they showed was mended here: the hurt frame's bright red, the
 red streak from the muzzle, a rescuer lit like a bonfire, two eyes drawn on a head turned from you, a frill like a collar.
+The compact night's first 150 steps were played once more after the raptor had its heavier legs, its size and its shut
+mouth.
+
+Two faults found by looking, each with a test in `horror.test.ts` that fails without its mend:
+
+- a raptor's face was turned round over its own back, in the opening's kill (which a raptor makes on sprawling and exposed)
+  and whenever you stood off to its side;
+- a dead one lay a hand and more in the air, beside its own shadow.
 
 ## What it costs
 
@@ -106,7 +113,7 @@ Counted by `tools/look/horror-moments.ts --looks today,kept --cost`, the same fr
 | Two at 20 m | 86 | 83 | 24,900 | 26,264 |
 | One at 5 m | 54 | 54 | 19,188 | 19,925 |
 | Hit | 80 | 81 | 22,767 | 23,592 |
-| Past your cover | 54 | 53 | 19,188 | 19,469 |
+| Past your cover | 53 | 53 | 18,732 | 19,469 |
 | Empty | 70 | 75 | 19,713 | 20,031 |
 
 No light, fog or environment is added to the scene, so no material is made again as you play. An animal out in the fog is
