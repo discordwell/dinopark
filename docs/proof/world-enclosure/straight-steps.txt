@@ -174,9 +174,7 @@ op=step&ms=370&k=w&dx=-6
 op=step&ms=1500&k=w&dx=22
 op=step&ms=1500&k=w&dx=2
 op=step&ms=971&k=w&dx=1
-op=step&ms=2000&k=w
-op=step&ms=1500&k=w&dx=-1135
-op=step&ms=1376&k=w&dx=-30
-op=step&ms=1077&k=w&dx=-39
-op=step&ms=1500&k=w&dx=210
+op=step&ms=734&k=w&dx=-643
+op=step&ms=683&k=w&dx=-241
+op=step&ms=1444&k=w&dx=-87
 op=step&ms=1500

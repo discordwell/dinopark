@@ -6,12 +6,14 @@
 
 | Steps | How | Night | Ends |
 |---|---|---|---|
-| `straight-steps.txt` | Upright down the public walk, over the broken glass, out by the porch, never looking | 265 s | The ending card; bitten twice |
+| `straight-steps.txt` | Upright down the public walk, over the broken glass, out by the porch, never looking | 262 s | The ending card; bitten twice, in the gardens and on the promenade |
 | `staff-steps.txt` | Through the keepers' slip, down the alley and the lane, under the feed chute, out behind zoo control | 295 s | The ending card; seen once through a gate, never bitten |
 | `sneaking-steps.txt` | Crouched along the public side, leaf to leaf, over the glass, out behind zoo control | 485 s | The ending card; bitten twice, once through a shut gate |
 
-`sneaking-steps.txt` was played before bites through bars were mended (that night found it), so played again it parts from
-the record at the gate. The other two play again to the same end on the commit that holds this page.
+The straight and staff nights are of the rules on this branch: the staff steps, played again after the last change to the
+rules, came to the same card at the same second. `sneaking-steps.txt` is older. It was played before bites through bars were
+mended (that night found the fault) and before a pair that had found you was sure to strike, so played again it will part from
+what is written here; the way it takes has been walked since only without the screen (`tools/world-walk.ts --way public`).
 
 | Frame | What is in it |
 |---|---|
