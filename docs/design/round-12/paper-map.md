@@ -70,7 +70,7 @@ What they still found hard: the kinds of animal and the legend are too small to 
 
 **Tests.** `survey.test.ts`: the map says what stands in the night, stands every gate where the night has it, and is the same whatever is loose. `labels.test.ts`: the rules for names. `plainAddress.test.ts`: the plain page loads none of it.
 
-**The whole night.** NIGHT
+**The whole night.** The night at this address was played from the first click to its end by the film tool's hand (`tools/film/film.ts play`) and a script that walks from ring to ring: out of the guard post, the airfield, three sensors, the town's gate, `Escaped. You got out through the town's gate.` The map came up 17 times, 9 of them to the face. The script finds its way by the rules and not by the map, so this shows that the night plays through with the map in it, not that a stranger finds his way by it. One thing was found and mended: let down, the map forgot where he had looked.
 
 ## What it costs
 
@@ -86,5 +86,6 @@ COST
 
 ## Not done
 
+- No fresh playtester has walked a night by this map yet. The readers above had pictures and all the time they wanted.
 - A keeper yard and the staked plots of the mammoths stand by day only, so they are not on the sheet.
 - In the guard post the sheet hangs in its frame on the wall, and the two hands take it down, at the night's coarse pixels. It is fine only from the first M on.
