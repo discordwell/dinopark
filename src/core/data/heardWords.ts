@@ -28,6 +28,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'animal.rise': 'something heavy getting up',
   'animal.stun': 'slow heavy breathing',
   'animal.limp': 'uneven dragging steps',
+  'animal.flee:step': "an animal's feet, going away",
   'pack.chitter': 'chittering',
   'pack.answer': 'yelps answering from further off',
   'pack.follow': 'a low chuckle',

@@ -200,8 +200,9 @@ describe('R73: one act wakes one thing', () => {
     expect(byPack(r, 0)).toEqual(['warning', 'warning', 'warning'])
     expect(r.attention[target?.id ?? 0]?.by).toBe('shot')
     expect(byPack(r, 1)).toEqual(['ignoring', 'ignoring', 'ignoring'])
-    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) - 2), 0)).toEqual(['warning', 'warning', 'warning'])
-    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2), 0)).toEqual(['hostile', 'hostile', 'hostile'])
+    // The one hit is dead, and the dead mind nothing (2026-12-22, animals/deadMind.test.ts).
+    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) - 2), 0)).toEqual(['ignoring', 'warning', 'warning'])
+    expect(byPack(run(both, shot, Math.round(TRUCE.warnBeforeAttackSeconds * TICK_HZ) + 2), 0)).toEqual(['ignoring', 'hostile', 'hostile'])
   })
 })
 

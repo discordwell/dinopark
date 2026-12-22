@@ -18,7 +18,7 @@ import { FENCES } from '../core/data/parts.ts'
 import { RULES_VERSION } from '../core/data/rules.ts'
 import { CELL_WORLD_METRES, SITE } from '../core/data/scale.ts'
 import { PACKS, SPECIES } from '../core/data/species.ts'
-import { BITE, OPENING } from '../core/data/opening.ts'
+import { OPENING, biteOf } from '../core/data/opening.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY, packId, relayId, riskActIndex } from '../core/ids.ts'
 import { heldHome } from '../core/breach/animals/spawn.ts'
 import { allPenFacts, gapBetween, networkCells, riskScore } from '../core/park/facts.ts'
@@ -874,12 +874,6 @@ function openingPlace(door: Door, headline: SpeciesId): BreachLevel['opening'] {
   const at = { x: (cellX(door.inside) + 0.5 + dx / 2) * m, z: (cellY(door.inside) + 0.5 + dy / 2) * m }
   const outward = exact.atan2(-dx, -dy) + 0
   return { door: at, outward, pairCell: door.outside, pair: { large: headline, small: biteOf(headline) } }
-}
-
-/** R82: what the dome-breaker takes outside: the first prey smaller than it. */
-export function biteOf(breaker: SpeciesId): SpeciesId | PackSpecies {
-  const length = BITE.lengthMetres[breaker]
-  return BITE.prey.find((p) => BITE.lengthMetres[p] < length) ?? 'compy'
 }
 
 // ---------------------------------------------------------------- helpers

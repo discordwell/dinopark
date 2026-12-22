@@ -93,3 +93,20 @@ or a horn uses, then goes back to its food. `JOB.wakes` is still 0 on both night
 - A warned animal is drawn in its warning, whose clip has no footfall: a searching one is heard on its feet only because
   `footfalls` (`src/core/view/firstPersonView.ts`) asks for it, and only on a night this rule is on.
 - Numbers and what was tried: `docs/design/round-9/quiet.md`. Undo: `QUIET_SENDS.afterSeconds.map` 0.
+
+## R219 to R221: the big one on the map's night (2026-12-22)
+
+Laid by the coordinating session's big-one lane on `home/big-one`. `BIG_ONE_NIGHT` (`src/core/data/animals.ts`) and
+`src/core/breach/animals/bigOneNight.ts`: `stepBigOne`, called once a tick from the breach act after `stepQuiet`, sets the big
+one one errand after another (`HeadlineState.hunt`); `stepHunt` in `step.ts` walks it and charges. Today's night never enters
+either (`huntsTheNight`). `withBigOne` in `mapNight.ts` chooses the animal.
+
+- Measure any change with `node tools/play/bigOne.ts` (`tools/play/README.md`); `BIG_TRACE=1` prints where it is and what it is at.
+  Look at one on the real screen with `tools/look/big-one-states.ts`, whose states `tools/proof/hand.ts` opens.
+- An errand's way is found over the whole walking grid in its first 1.2 s (`warmWays`), and its field is let go after it
+  (`dropField`): about twenty a night, 1.4 MB each.
+- It never knows where you are as it walks: only where you were as an errand was planned.
+- `FB_SPECIES.large` is the Act's large predators, not size. The band still reads it (`band.ts` `bigOne`, `larges`): mended there,
+  every plain night of a park with no tyrannosaur out changes.
+- `level.headline` is not the big one. Ask `level.bigOne` for its kind.
+- Numbers and what was tried: `docs/design/round-10/big-one.md`. Undo: `BIG_ONE_NIGHT.on` false.
