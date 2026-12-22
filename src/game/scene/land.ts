@@ -70,10 +70,12 @@ function split(piece: readonly Corner[], field: number): [Corner[], Corner[]] {
 
 /** Patches nearer the eye than this are made (the night's fog ends at 34 m); past `gone` they are let go. */
 const NEAR = { made: 62, gone: 130 } as const
+/** The milliseconds of a frame given to cutting the next patch: at a run it is whole thirty metres before it can be seen. */
+const CUT_MS = 2
 
 export interface LandPicture {
   readonly group: T.Group
-  /** Called each frame with the eye's place: makes the nearest patch still missing, or, at `once`, every one within reach. */
+  /** Called each frame with the eye's place: cuts a little at the nearest patch still missing, or, at `once`, makes every one within reach. */
   follow(x: number, z: number, once?: boolean): void
   /** Every patch of the park, for a picture of all of it (the day's). */
   whole(): T.Group
@@ -127,15 +129,24 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     return off < 0.025 && Math.abs(h[at[4]!]! - (a + b + c + d) / 4) < 0.05
   }
   const made = new Map<number, T.Mesh>()
-  const make = (k: number): void => {
+  /** The patch being cut, a strip at a time (`strips`: how many are cut), so that no frame of the walk waits for a whole one. */
+  let cutting: { readonly k: number; readonly m: Cut; strips: number } | null = null
+  /** Cuts at patch `k` until `enough` says so. */
+  const make = (k: number, enough: () => boolean = () => false): void => {
     if (made.has(k)) return
     const [pi, pj] = [k % cols, Math.floor(k / cols)]
-    const m = new Cut(press)
-    for (let j = pj * n; j < Math.min(g.rows - 1, (pj + 1) * n); j += 2)
+    if (cutting?.k !== k) cutting = { k, m: new Cut(press), strips: 0 }
+    const { m } = cutting
+    const [from, to] = [pj * n, Math.min(g.rows - 1, (pj + 1) * n)]
+    for (let j = from + 2 * cutting.strips; j < to; j += 2) {
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
         if (whole2(i, j)) square(m, g, fields, i, j, 2, night)
         else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, night)
       }
+      cutting.strips++
+      if (enough()) return
+    }
+    cutting = null
     for (const draw of on[k]!) draw(m)
     const mesh = m.finish(false)
     mesh.name = `patch:land:${pi},${pj}`
@@ -160,8 +171,10 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
           if (d < NEAR.made && !made.has(k)) missing.push({ k, d })
         }
       missing.sort((a, b) => a.d - b.d)
-      // One a frame; what the eye could already see, at once (it was carried here: a lost night, a look tool).
-      for (const [i, { k, d }] of missing.entries()) if (once || i === 0 || d < 36) make(k)
+      // The nearest, a little a frame; what the eye could already see, at once (it was carried here: a lost night, a look tool).
+      const until = performance.now() + CUT_MS
+      if (!once && missing[0] !== undefined && missing[0].d >= 36) make(cutting !== null && missing.some((x) => x.k === cutting!.k) ? cutting.k : missing[0].k, () => performance.now() > until)
+      else for (const { k, d } of missing) if (once || d < 36) make(k)
       for (const [k, mesh] of made) {
         const d = away(k, x, z)
         // Past the fog a patch waits, made and not drawn.

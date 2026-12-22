@@ -171,8 +171,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           vec3 here=lie(pos.xz);
           vec3 up=rise(pos.xz);
           float down=-dot(normalize(ray),up);
-          // The ground itself, however it lies, under the open sky.
-          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && here.g<pos.y+.4){
+          // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).
+          float open = here.g<pos.y+.4 ? 1. : 0.;
+          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5){
             // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
             float warm = 0.;
             for(int i=0;i<min(6,lampCount);i++){
@@ -186,17 +187,17 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             float patchTone = texture2D(textureWear,pos.xz/17.).r;
             float tooth = texture2D(textureWear,pos.zx/4.3).r;
             float damp = smoothstep(.58,.94,.83*patchTone+.17*tooth);
-            float wet = smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r));
+            float wet = open*smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r));
             // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
             vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
             float near = 1.-smoothstep(5.,13.,r);
             float grown = 1.45*(.36+.93*smoothstep(.25,.75,earth.r))*mix(.74,.42+1.1*close.g*(.55+.8*close.r),near);
-            float pool = here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
+            float pool = open*here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
             c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
             // Standing water: the sky dimly in it, broken by the rain that falls on it.
             float drops = .55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g;
             c = mix(c,vec3(.012,.021,.027)*drops+.3*c,pool*.75);
-            damp = mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
+            damp = open*mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
             c+=vec3(.043,.074,.091)*(.45*(1.-.55*here.b*(1.-pool))+.77*damp)*wet;
             vec3 v=normalize(ray);
             for(int i=0;i<min(4,lampCount);i++){
