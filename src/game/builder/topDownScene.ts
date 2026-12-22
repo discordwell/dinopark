@@ -146,7 +146,7 @@ export interface TopDownScene {
 }
 
 export interface DrawnBoard {
-  /** The board's asset: a gate's board or the land for sale's (R148). */
+  /** The board's asset: a gate's board, the land for sale's (R148), or a tower, whose roof badge it is. */
   readonly asset: string
   readonly x: number
   readonly z: number
@@ -593,7 +593,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
-      drawn = signs.filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.sale')
+      drawn = signs.filter((o) => o.name !== 'prop.sign.scene')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))

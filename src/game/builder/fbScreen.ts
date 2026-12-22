@@ -151,8 +151,8 @@ export interface FbScreen {
   staysWith(): number | null
   /** Glides the view to a point of the ground, zoomed in to `step` or nearer. */
   look(x: number, z: number, step?: number): void
-  /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them). */
-  signs(): readonly PenSign[]
+  /** Round twenty-four: each pen's gate board as the last frame drew it, in CSS pixels (the move's answers stand by them); or each tower's roof badge. */
+  signs(of?: 'prop.sign.gate' | 'platform.tower'): readonly PenSign[]
   /** R137: whether one of the lost's cards is open (its sign clicked), for the sound. */
   lostOpen(): boolean
   /** The advisor says `text` for a few seconds (a star earned). */
@@ -1704,7 +1704,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const sold = soldBoard ? salePieces(soldBoard.x, 0, soldBoard.columns, H, 'bought') : []
       const drawn = sold.length ? [...base, ...sold] : base
       drawNames(m, drawn)
-      lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate')
+      lastBoards = drawn.filter((e) => e.asset === 'prop.sign.gate' || e.asset === 'platform.tower')
       drawLost(m)
       drawSale(m)
       drawBrushes(drawn)
@@ -1744,9 +1744,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const c = cellCentre(cell)
       return scene.toScreen(c.x, c.z) ?? null
     },
-    signs() {
-      const drawnBoards = scene.boards().filter((d) => d.asset === 'prop.sign.gate')
-      return lastBoards.flatMap((e) => {
+    signs(of = 'prop.sign.gate') {
+      const drawnBoards = scene.boards().filter((d) => d.asset === of)
+      return lastBoards.filter((e) => e.asset === of).flatMap((e) => {
         const d = drawnBoards.find((b) => Math.abs(b.x - e.at.x) < 0.5 && Math.abs(b.z - e.at.z) < 0.5)
         return d ? [{ pen: Number(e.key.split(':')[1]), left: d.left, top: d.top, width: d.width, height: d.height }] : []
       })

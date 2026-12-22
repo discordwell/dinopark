@@ -91,8 +91,6 @@ const M = CELL_WORLD_METRES
 const ASKED_GAP = 6
 /** Seconds of rain after an escape in it is over. */
 const SHOWER_SECONDS = 14
-/** A tower's roof badge: metres over the ground at its top, and pixels to each side of its middle. */
-const TOWER_TOP = 18, TOWER_WIDE = 30
 /** Seconds a sum the post brought stands beside the purse. */
 const SUM_SECONDS = 7
 /** Seconds a line of the assistant's chat stands before the next. */
@@ -599,12 +597,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!pointer.plan || held || !building()) return null
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return POINTED.thoughts[thought]
-    for (const t of reading(run.park).towers) {
-      const pen = !t.shared && t.tag !== null ? undefined : penById(run.park, t.pen)
-      if (!pen) continue
-      const { x, z } = cellCentre(penEnds(pen).front), foot = screen.screenOf(x, z, 0), top = screen.screenOf(x, z, TOWER_TOP)
-      if (foot && top && pointer.y <= foot.y && pointer.y >= top.y - TOWER_WIDE && Math.abs(pointer.x - top.x) <= TOWER_WIDE) return POINTED.tower(towerCard(run.park, pen.id).sees ?? '')
-    }
+    const less = reading(run.park).towers.filter((t) => t.shared || t.tag === null)
+    const badge = less.length ? screen.signs('platform.tower').find((b) => less.some((t) => t.pen === b.pen) && pointer.x >= b.left && pointer.x <= b.left + b.width && pointer.y >= b.top && pointer.y <= b.top + b.height) : undefined
+    if (badge) return POINTED.tower(towerCard(run.park, badge.pen).sees ?? '')
     const cell = screen.hover(), lab = occupiedRoom(run.park)
     return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
   }
