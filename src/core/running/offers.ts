@@ -21,14 +21,14 @@ import { tell, type Offer, type Run } from './state.ts'
 /** The order they come in, a month each; the goodbye comes with the island's name and waits. */
 const ORDER = ['buyer', 'film', 'buses', 'buyer', 'film', 'buses', 'buyer', 'film', 'buses'] as const
 
-/** DinoTopia's animal this month: one there is room for, first what the zoo has not got, the dear before the cheap, and none again while another is left. Null when nothing fits. */
+/** DinoTopia's animal: one there is room for, none again while another is left, and first what the zoo has fewest of, the dear before the cheap. Null when nothing fits. */
 export function saleOf(run: Run, month: number): Offer | null {
   const { park } = run
   const had = run.offered.filter((o) => o.kind === 'sale').map((o) => o.species)
-  const have = new Set(park.pens.map((p) => p.species))
+  const have = (s: SpeciesId): number => park.pens.filter((p) => p.species === s).length
   const times = (s: SpeciesId): number => had.filter((x) => x === s).length
   const [species] = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => FB_SPECIES[s].round <= park.round && s !== had.at(-1) && fitsAnywhere(park, s, false))
-    .sort((a, b) => times(a) - times(b) || Number(have.has(a)) - Number(have.has(b)) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
+    .sort((a, b) => times(a) - times(b) || have(a) - have(b) || FB_SPECIES[b].priceM - FB_SPECIES[a].priceM)
   return species ? { kind: 'sale', month, until: (daysAt(run.tick) + 1) * DAY_TICKS, pen: null, species, m: -FB_SPECIES[species].priceM * RUN_OFFERS.saleShare } : null
 }
 

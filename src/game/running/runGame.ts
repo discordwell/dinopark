@@ -126,8 +126,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The closing year shows on the strip once its notice has been read out, not before the good news (four fresh players saw the joke spoiled). */
   let closingShown = run.stage !== 'rounds'
   let stamped: { stamp: 'met' | 'late' | 'bridge' | 'missed'; party: PartyId; until: number } | null = null
-  /** The advisor's lines that wait for the post to be read. */
-  const chat: string[] = []
+  /** The advisor's lines that wait for the post to be read; one that no longer `holds` by then is not said. */
+  const chat: { readonly text: string; readonly holds?: () => boolean }[] = []
   /** Money that came or went with the post and is still to be said, the first of it up until `sumTo`. */
   const sums: { readonly m: string; readonly for: string; readonly good: boolean }[] = []
   let sumTo = 0
@@ -449,7 +449,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const says = (heard: Parameters<typeof saidInOrder>[0]): void => {
     for (const s of saidInOrder(heard)) {
-      if ('chat' in s) chat.push(s.chat.text)
+      if ('chat' in s) chat.push({ text: s.chat.text })
       else {
         const { card } = s
         // The notice says why the year is worth playing, too (play-run-2: "Keep earning for what?").
@@ -477,7 +477,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'sale':
         // That there is no room is said once, and again only after something was for sale.
-        if (e.species || !noRoomSaid) chat.push(e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL)
+        if (e.species || !noRoomSaid) chat.push({ text: e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL, holds: () => (run.park.sale?.species ?? null) === e.species })
         noRoomSaid = e.species === null
         break
       case 'stamp': {
@@ -518,8 +518,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         else if (e.news === 'resorts') says(['resorts'])
         else if (e.news === 'lease') hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
         else {
-          chat.push(MOVE_LINES[e.news].text)
-          if (e.news === 'noDice') chat.push(NO_DICE_MEANS)
+          chat.push({ text: MOVE_LINES[e.news].text })
+          if (e.news === 'noDice') chat.push({ text: NO_DICE_MEANS })
         }
         break
       case 'offer':
@@ -733,9 +733,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     for (const e of news) hear(e)
     if (sums.length && sumTo === 0) sumTo = clock + SUM_SECONDS
     else if (sums.length && clock >= sumTo) { sums.shift(); sumTo = 0 }
+    while (chat.length && chat[0]!.holds?.() === false) chat.shift()
     if (chat.length && hud.empty() && clock >= chatTo) {
       chatTo = clock + CHAT_SECONDS
-      screen.react(chat.shift()!, CHAT_SECONDS)
+      screen.react(chat.shift()!.text, CHAT_SECONDS)
     }
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     if (run.park.day > 0 && ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 1) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)

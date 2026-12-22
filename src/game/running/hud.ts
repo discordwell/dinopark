@@ -63,6 +63,7 @@ const CSS = `
 .run-came[hidden]{display:none}
 .run-came b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
 .run-came.out{color:#c0341f}
+@media (max-width:1100px){.run-came{right:198px;top:124px}}
 .run-offer{right:8px;width:352px;box-sizing:border-box;padding:12px 14px 13px;display:grid;grid-template-columns:52px 1fr;gap:9px 12px;align-items:center;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-offer[hidden]{display:none}
 .run-offer>svg{width:52px;height:44px;display:block}

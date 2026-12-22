@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import { MOVE } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { preview } from '../frontback/hand.ts'
+import { preview, reading } from '../frontback/hand.ts'
 import { TURNS } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
 import { threatNow } from '../running/escapes.ts'
+import { playRunning } from '../running/play.ts'
+import { drawsOf } from '../running/sights.ts'
 import { startRun, tickRun } from '../running/step.ts'
 import type { Run } from '../running/state.ts'
 import { animalView, crossedOut, handSays, threatView } from './runView.ts'
@@ -76,6 +78,28 @@ it('offers a tower for the cash the clock has earned, not the cash of the last c
   run.flowM = 50
   expect(animalView(run, pen, null, frame)!.tower.offer!.affordable).toBe(true)
 })
+
+// play-run-2 (2026-12-22): "Both towers got a small tag right after I built the second. The button had promised 48 more guests."
+it('says of a second tower whose tower it takes from, and what it brings is what is left', () => {
+  const frame = { signs: [], mends: [], need: { kind: 'open' } } as const
+  let shared = 0
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { run } = playRunning(seed, 'optimiser')
+    run.park = { ...run.park, cashM: 1000 }
+    for (const p of run.park.pens) {
+      const card = animalView(run, p.id, null, frame)!, before = run.park
+      const out = card.tower.offer ? act(before, { type: 'tower', id: p.id }) : null
+      if (!out?.ok) continue
+      const other = before.pens.find((x) => x.name === card.towerShares)
+      const loses = (id: number): number => reading(before).towers.find((t) => t.pen === id)!.guests - reading(out.park).towers.find((t) => t.pen === id)!.guests
+      if (other && before.pens.some((x) => x.id === other.id && x.tower)) { shared++; expect(loses(other.id)).toBeGreaterThanOrEqual(0) }
+      else expect(before.pens.filter((x) => x.tower).every((x) => Math.abs(loses(x.id)) < 1e-9)).toBe(true)
+      expect(card.towerBrings).toBe(Math.round(drawsOf(out.park) - drawsOf(before)))
+      run.park = out.park
+    }
+  }
+  expect(shared).toBeGreaterThan(0)
+}, 60_000)
 
 it('names the animal the THREAT needle means', () => {
   const run = open(3, 3)
