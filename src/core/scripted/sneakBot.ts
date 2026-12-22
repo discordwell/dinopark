@@ -79,7 +79,8 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
   for (const a of near) {
     const does = a.prowl?.does
     const pace = does === 'walks' ? PROWLERS.round.pace : does === 'goes' ? PROWLERS.search.pace : 0
-    for (const at of pace > 0 ? [a.at, ahead(a.at, a.facing, pace * soon)] : [a.at]) {
+    // One that walks is taken to walk on the way it faces for the next few seconds, the farther ahead the less surely.
+    for (const [at, sure] of pace > 0 ? ([[a.at, 1], [ahead(a.at, a.facing, pace * soon), 1], [ahead(a.at, a.facing, pace * (soon + 2)), 0.8], [ahead(a.at, a.facing, pace * (soon + 4)), 0.55]] as const) : ([[a.at, 1]] as const)) {
       const d = distance(at, p)
       // One standing turns to each side as it looks: it is taken to see a little wider than it faces.
       const off = Math.max(0, Math.abs(wrap(yawOf(at, p) - a.facing)) - (does === 'listens' || does === 'looks' ? 0.6 : 0.2))
@@ -90,7 +91,7 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
         worst = Math.max(worst, 0.1)
         continue
       }
-      worst = Math.max(worst, gap >= 0 ? (1 - gap / 3) * 0.5 : 1 - gap / 4)
+      worst = Math.max(worst, sure * (gap >= 0 ? (1 - gap / 3) * 0.5 : 1 - gap / 4))
     }
   }
   return worst
