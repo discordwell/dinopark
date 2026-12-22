@@ -27,8 +27,8 @@ rail (seen from far off while you are up there, heard when you land); through th
 town's gate).
 
 **Who walks it**, all of the park's own pairs: raptors through the river house and the walk (91 s a lap), raptors of the court over
-the terrace and round the carousel (131 s), the dilophosaurs of the open pen round the great house (138 s), a pair feeding under the
-bones, and pen 6's holders. Raptors go in at doors and up the guests' stairs. The dilophosaurs are too big for either: they look in
+the terrace and round the carousel (131 s), the dilophosaurs of the open pen round the great house and under the deck (121 s), a
+pair from the shop past the washrooms to the town's gate (104 s), and a pair feeding under the bones. Raptors go in at doors and up the guests' stairs. The dilophosaurs are too big for either: they look in
 at the windows, and over a low wall when they are near it.
 
 ## The smallest honest form of height
