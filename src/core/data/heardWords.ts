@@ -152,7 +152,6 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'clear.steady': 'a siren on one steady note',
   'animal.sleep': 'something big breathing in its sleep',
   'animal.sigh': 'a sleeper shifting, a long sigh',
-  'animal.overhead': 'feet overhead',
   'hatch.rumble': 'breathing against steel',
   'radio.chatter': 'radio chatter',
   'radio.rollCall': 'voices on a radio',
