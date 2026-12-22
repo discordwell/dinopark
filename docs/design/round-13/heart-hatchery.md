@@ -92,6 +92,12 @@ The player itself is better than the one of `areas.md` section 5, which had 11 e
 three months' money off, and stands no pen that stops a nest. What the hatchery adds after month 20 is a young one grown every
 month or so, each a thing to place or to sell.
 
+**With the cliffs on sale as well** (the island as it stands on this branch, the same tool, player and seeds): 64 placements (57 to
+72), 6 empty windows of 30 (2 to 10): 3, 0 and 1 in each twenty minutes; the cliffs bought in month 6, the hatchery in 15, the range in 42;
+146, 250 and 340 guests; all 4 letters met; $94M in hand at the end. The middle and the end of the hour hold. What is thin is now
+its first twenty minutes, where a player who saves for one area after another waits up to nine minutes, and its last ten, where the
+money piles up again: a sixth thing to want, or dearer ones, for whoever joins the hour.
+
 ## 5. How it looks, and whose drawing it is
 
 Two sets were drawn and stood side by side in the game: the session's (thatched barrel roofs in straw, a round glasshouse, a
