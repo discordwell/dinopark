@@ -434,7 +434,7 @@ function printShop(night: boolean) {
           }
           bool pavingStone=kind==3;
           bool earth=kind==2||kind==${tile.paddock}||kind==${tile.land};
-          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat};
+          bool water=kind==${tile.pond}||kind==${tile.water}||kind==${tile.moat}||kind==${tile.brook};
           if(pavingStone||earth||water||kind==${tile.bank}) dirt=.74;
           // The sealed service side of the station. Repeat its wayfinding
           // shield between real seams, on both faces of the wall.
@@ -603,7 +603,16 @@ function printShop(night: boolean) {
             if(kind==11 && scarlet>.65) paint=signal*light*.8;
             if(kind==${tile.awning} && base.b>base.r) paint*=vec3(.95,1.57,1.69);
             // High water catches the same luminous air as the silhouette.
-            if(water) {
+            if(kind==${tile.brook}) {
+              // A stream over stones: short flecks that lie across its run and go with it, and the sky low along it.
+              vec2 q=world.xz;
+              float bend=sin(q.x*.35+q.y*.22)+.7*sin(q.y*.41-q.x*.17);
+              float a=sin(q.x*3.1+q.y*1.7+bend*2.1-time*1.3), b=sin(q.y*5.3-q.x*2.2+bend*1.4+time*.9);
+              float c=sin((q.x+q.y)*1.13+time*.4), d=sin(q.x*7.7-q.y*6.1+3.*c);
+              float fleck=smoothstep(1.62,2.45,a+b+.8*c+.45*d);
+              paint+=vec3(.17,.52,.52)*(.066+.03*a+.02*d)*(1.-smoothstep(.04,.6,-eye.y));
+              paint+=vec3(.6,.82,.76)*fleck*(.05+.55*light);
+            } else if(water) {
               float swell=sin(world.x*1.61+world.z*.73-.7*time);
               float ripple=sin(world.z*8.9+world.x*.96+time+1.64*swell);
               float white=smoothstep(1.53,1.91,ripple+swell);

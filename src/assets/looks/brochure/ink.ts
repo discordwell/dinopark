@@ -103,6 +103,7 @@ export const tile = {
   beaconWhite: 80,
   breath: 81,
   land: 82, // the land world's bare ground, src/game/scene/land.ts
+  brook: 83, // and its stream
 }
 export interface Press {
   night: boolean

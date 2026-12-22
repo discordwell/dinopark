@@ -428,7 +428,7 @@ function culvert(m: Cut, c: LandCrossing): void {
 
 /** The water: a dark strip that catches the sky, lying in its bed. */
 function water(m: Cut, w: LandWay): void {
-  m.surface = tile.pond
+  m.surface = tile.brook
   const wide = w.half + LAND.waterMetres / LAND.streamSlope
   const left: V[] = []
   const right: V[] = []

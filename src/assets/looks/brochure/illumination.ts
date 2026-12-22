@@ -153,7 +153,7 @@ void illuminate(vec3 world, vec3 n, vec3 eye, float distanceToEye, float wet, in
   float lambert=max(0.,dot(n,normalize(dp.toward)));
   light=dp.interior?.036+.081*lambert:dp.ambient+dp.lambert*lambert;
   bounce=vec3(0.); shine=vec3(0.); glow=vec3(0.);
-  bool water=kind==${tile.water} || kind==${tile.pond};
+  bool water=kind==${tile.water} || kind==${tile.pond} || kind==${tile.brook};
   float crest=0.;
   if(water) crest=sin(world.z*21.+world.x*2.+time*2.)+
                   .72*sin(world.z*32.-world.x*3.7-time)+.49*sin(world.x*7.+world.z*9.);
