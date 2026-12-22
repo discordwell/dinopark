@@ -3,7 +3,7 @@
  * of it is today's own light with other numbers (illumination.ts), and one last word on the picture's colours.
  */
 import * as T from 'three'
-import type { Light, LightControls } from '../../../assets/looks/brochure/index.ts'
+import { lookStock, type Light, type LightControls } from '../../../assets/looks/brochure/index.ts'
 import type { HorrorFrame, HorrorLook } from '../look.ts'
 
 export const AIR = {
@@ -11,9 +11,9 @@ export const AIR = {
     ambient: 0.007,
     lambert: 0.013,
     /** The light you carry: a narrow pool that reaches a room's length. */
-    eye: { power: 0.92, spread: 10, from: 2, by: 17 },
+    eye: { power: 1.25, spread: 11, from: 2.5, by: 18 },
     /** A shape at 15 m, nothing at 25. */
-    fog: { near: 5, far: 25, bank: 0.21, sharpness: 3.1, at: 0.03, colour: [0.008, 0.011, 0.011] as [number, number, number] },
+    fog: { near: 7, far: 27, bank: 0.34, sharpness: 2.7, at: 0.05, colour: [0.012, 0.018, 0.021] as [number, number, number] },
     glow: { strength: 0.085, by: 34 },
     wet: { exponent: 40, strength: 0.75, within: 22 },
     mist: { strength: 0.05 },
@@ -28,7 +28,8 @@ export const AIR = {
     wet: { exponent: 40, strength: 0.4, within: 14 },
     mist: { strength: 0 },
   },
-  /** The one lamp: warm, whole; every other gives this share of itself. */
+  one: { colour: [1, 0.62, 0.27] as [number, number, number], reach: 11.5, peak: 2.3, spread: 0.013, air: 2.6, glow: 0.42 },
+  /** The one lamp is whole; every other gives this share of itself. */
   rest: 0.3,
 } as const
 
@@ -40,6 +41,20 @@ const sag = (now: number, seed: number): number => {
   if (c > 0.035) return 1
   const t = c / 0.035
   return t < 0.25 ? 0.25 : t < 0.4 ? 0.8 : t < 0.7 ? 0.12 : 0.55
+}
+
+/** This frame's one lamp, to be given its own colour and reach once the light is set. */
+let warm: { x: number; z: number; s: number } | null = null
+
+/** The one lamp is sodium, low and orange, and reaches as far as a white one: today's light has no such fixture. */
+export function warmTheOne(): void {
+  const { lamps, tint, falloff } = lookStock('breach').lightUniforms
+  if (!warm) return
+  const i = lamps.value.findIndex((l) => l.x === warm!.x && l.z === warm!.z)
+  if (i < 0) return
+  const { colour, reach, peak, spread, air, glow } = AIR.one
+  tint.value[i]!.set(...colour, glow * warm.s)
+  falloff.value[i]!.set(1 / reach ** 2, peak * warm.s, spread, 1 / air ** 2)
 }
 
 export function airAt({ interior, seconds, flash, view }: HorrorFrame): { readonly light: LightControls; lamps(lights: readonly Light[], eye: { x: number; y: number; z: number }): readonly Light[] } {
@@ -64,13 +79,15 @@ export function airAt({ interior, seconds, flash, view }: HorrorFrame): { readon
       const from = (l: Light) => (mark ? Math.hypot(l[0] - mark.x, l[2] - mark.z) : gap(l))
       let one: Light | null = null
       for (const l of white) if (l[3] > 2 && (!one || from(l) < from(one))) one = l
+      warm = null
       return lights.flatMap((l): Light[] => {
         const [x, y, z, power, kind] = l
         if (power <= 0) return [l]
         const s = sag(seconds, ((x * 0.37 + z * 0.71) % 1 + 1) % 1)
         // One lamp by you, warm; the others only as far as it takes to know they are there.
         if (l !== one) return [[x, y, z, power * AIR.rest * s, kind, l[5]] as Light]
-        return s < 0.3 ? [[x, y, z, power * s, kind, 'sodium']] : [[x, y, z, power, kind, 'sodium'], [x, y, z, power, kind, 'sodium'], [x, y, z, 4.5, kind]]
+        warm = { x, z, s }
+        return [[x, y, z, power, kind] as Light]
       })
     },
   }
@@ -84,8 +101,8 @@ function inside(l: Light, eye: { x: number; z: number }, seconds: number): Light
   const [x, y, z, power, kind] = l
   if (power <= 0) return [l]
   const gap = Math.hypot(x - eye.x, z - eye.z)
-  if (gap > 14) return [[x, y, z, power, kind, 'sodium'], [x, y, z, power, kind, 'sodium']]
-  return [[x, y, z, power * (gap > 9 ? 0.16 * sag(seconds * 3, 0.4) : 0.05), kind, l[5]] as Light]
+  if (gap > 11) return [[x, y, z, power * 1.2, kind], [x, y, z, power, kind, 'sodium']] as Light[]
+  return [[x, y, z, power * (gap > 8 ? 0.16 * sag(seconds * 3, 0.4) : 0.05), kind, l[5]] as Light]
 }
 
 export const grade: NonNullable<HorrorLook['grade']> = {

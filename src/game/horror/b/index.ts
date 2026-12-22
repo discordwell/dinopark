@@ -15,7 +15,7 @@ import { hide, type HideUniforms } from './hide.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { createRain } from './rain.ts'
 import { FRILL, GILTJAW, PREY, RAPTOR } from './species.ts'
-import { AIR, EYESHINE, airAt, grade } from './air.ts'
+import { AIR, EYESHINE, airAt, grade, warmTheOne } from './air.ts'
 
 const BUILDS: Readonly<Record<string, Build>> = {
   'animal.velociraptor': RAPTOR,
@@ -27,7 +27,7 @@ const BUILDS: Readonly<Record<string, Build>> = {
 const SEEN = AIR.outside.fog.far + 3
 
 /** Where the raptor waits on the control room's desk: over the desk's middle, metres up, and back from it. */
-const PERCH = { height: 0.92, back: -0.25 } as const
+const PERCH = { height: 0.92, back: 0.2 } as const
 
 interface Drawn {
   readonly body: Body
@@ -213,6 +213,7 @@ export const makeB: MakeHorror = ({ camera, root, viewport, still }) => {
     },
     light: (base, at) => ({ ...base, ...airAt(at).light }),
     frame({ interior }) {
+      warmTheOne()
       eyes.set(pairs)
       rain.object.visible = view?.rain === true && !interior
       blood.frame(now)

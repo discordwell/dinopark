@@ -129,7 +129,7 @@ export function hide(markInk: number, painted = false): { material: T.ShaderMate
         }
         float torch=dp.eye.power*exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(dp.eye.from,dp.eye.by,metres));
         vec3 h=normalize(normalize(cameraPosition+vec3(0.,-.32,0.)-vWorld)-eye);
-        c+=vec3(1.,.93,.80)*torch*skin*.62*pow(max(dot(n,h),0.),gloss*.8);
+        c+=vec3(1.,.95,.86)*torch*skin*(.85*pow(max(dot(n,h),0.),gloss*.7)+.07*max(dot(round_,h),0.));
         float fog=fogAmount(metres);
         c=(c*(1.-fog)+glow)*vignette(spot);
         float veil=fog*smoothstep(dp.fog.near+${f(NIGHT_PRINT.veilFrom)}*(dp.fog.far-dp.fog.near),dp.fog.far,metres);
