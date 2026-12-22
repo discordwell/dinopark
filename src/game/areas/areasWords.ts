@@ -93,6 +93,20 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   fullYard: 'Six bowls, and I have never once filled them all. Six young ones at the same time, please.',
   rexEgg: 'One more, and it is a big one. Two tyrannosaurs who can see each other, and nobody else who can see them.',
 }
+/** What each says when it stands: of the thing itself, since what stood already is paid for the morning it is asked. */
+export const WISH_MET: Readonly<Record<WishId, string>> = {
+  quietBeds: 'Not a propeller to be heard from there.', roomView: 'Two things to wake up to. I have put up the price of breakfast.',
+  threeStars: 'Three stars, three times over. They are staying the week.', tower: 'They went up it for five minutes, and I have had to fetch them down.',
+  threeViews: 'Three things out of one window. They are fighting over the rooms.', sixStars: 'Nobody has asked about the flight all day.',
+  loop: 'Out by the red, home by the blue. There is a queue.', saddles: 'Three under saddle, and I have only been bitten the once.',
+  loopWater: 'Past the water. Now everybody has the photograph.', loopClear: 'Nothing across the loop. Nobody has been trodden on.',
+  loopHunter: 'Past the teeth. They screamed, and they want to go again.', manySaddles: 'Fifty riders. I shall need more boots.', grandLoop: 'Seven things to see. They come home and cannot say which.',
+  range: 'Now that is open ground.', prey: 'Two dozen, and they are not waiting to be asked.', hunters: 'Raptors in, guns out. Keep your arms in the jeep.', raptorHeads: 'Ten. That is the dining room done.',
+  breeding: 'A good fence. They will fill it by themselves.', lodgeBeds: 'No guns. They can hear themselves snore.', station: 'Men at the gate. People are looking at the view again.', greatRange: 'A whole morning, and never a fence in sight.',
+  rexHead: 'Would you look at that. Now it is a lodge.',
+  lookout: 'There. Now they look up.', dive: 'Fish! Did you see that? Straight in.', flock: 'Ten, and they all turn at once.', cliffBeds: 'Somebody is waking up to that.', greatNet: 'Look at them go. They have stopped turning back.', allShows: 'All five of them. I may retire.',
+  pair: 'They have seen each other. Give them a day.', calls: 'Two of them calling, and my rail is full.', teeth: 'An egg with teeth in it, and nobody frightened off hers.', away: 'Three of mine, out in the world. I am not crying.', fullYard: 'Six bowls, and six heads in them.', rexEgg: 'It takes two of us to turn it over.',
+}
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
   jurassic: 'three kinds from the Jurassic', cretaceous: 'three kinds from the Cretaceous', large: 'three big kinds', colossal: 'three giant kinds', hunter: 'three kinds of hunter', grazer: 'three kinds of plant-eater',
@@ -190,8 +204,6 @@ export const SAY = {
   morning: (dead: readonly string[]): string => `Morning. The keepers are out mending the fences.${dead.length ? ` We lost ${dead.length === 1 ? dead[0] : `${dead.slice(0, -1).join(', ')} and ${dead.at(-1)}`}.` : ''}`,
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
-  /** Named, since what stands already is paid for the morning it is asked. */
-  wish: (what: string, paid: string): string => `${what}: thank you. ${paid}.`,
   dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,

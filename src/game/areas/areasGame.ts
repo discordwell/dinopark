@@ -56,7 +56,7 @@ import { mid, rangeFence, resortPiece } from './areaEntities.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { footOf, mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
-import { ANIMAL_PLURAL, GUESTS_AT_ONCE, REFUSED, SAY, SIGHT_NAME, STAMPED, VIEW_NAME, WISH_SAYS, WISH_SHORT } from './areasWords.ts'
+import { ANIMAL_PLURAL, GUESTS_AT_ONCE, REFUSED, SAY, SIGHT_NAME, STAMPED, VIEW_NAME, WISH_MET, WISH_SAYS } from './areasWords.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
 import { SAY_BROOD, others, penLines, whoIs } from './broodWords.ts'
 import { nestWashes } from './broodHand.ts'
@@ -277,7 +277,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'wish':
         // What was asked for is done: the asking gives way.
         if (line$?.by === h.id) line$ = null
-        say(h.heart, SAY.wish(WISH_SHORT[h.id], moneyDelta(h.paidM)), 5, undefined, h.id)
+        say(h.heart, `${WISH_MET[h.id]} ${moneyDelta(h.paidM)}`, 6, undefined, h.id)
         sound('island.coin')
         break
       case 'moved':
