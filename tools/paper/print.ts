@@ -1,6 +1,6 @@
 // Prints a park's map (src/game/paper) as the hands would hold it, to look at and to check:
 //
-//   node tools/paper/print.ts [--parks=compact,sprawling,exposed] [--hands=a,b] [--out=DIR] [--parts=whole,far,near:X,Y]
+//   node tools/paper/print.ts [--parks=compact,sprawling,exposed] [--hands=a,b] [--out=DIR] [--near=X,Y_X,Y]
 //
 // For each park and hand it writes, under DIR (default $OUT or .audit/paper):
 //   <park>-<hand>-whole.png    the sheet 2048 pixels across
@@ -20,7 +20,7 @@ const flag = (name: string, otherwise: string): string => process.argv.find((a) 
 const parks = flag('parks', 'compact,sprawling,exposed').split(',')
 const hands = flag('hands', 'a,b').split(',') as PaperHandId[]
 const out = resolve(flag('out', process.env.OUT ?? '.audit/paper'))
-const near = flag('near', '8,5;20,11').split(';').filter(Boolean).map((p) => p.split(',').map(Number) as [number, number])
+const near = flag('near', '8,5_20,11').split('_').filter(Boolean).map((p) => p.split(',').map(Number) as [number, number])
 const pixels = Number(flag('pixels', '4096'))
 mkdirSync(out, { recursive: true })
 
