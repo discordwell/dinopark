@@ -17,7 +17,7 @@ threes. $36M. The falconer runs it.
 |---|---|---|
 | A mast | $2M, and $0.12M for each square the net newly covers | The net is let out over every square inside the outline of all the masts |
 | A lookout | $4M and its path | Guests see what of the net lies before it, nine squares deep and wider the further off |
-| A pteranodon | $3M, a tenth more or so for each there is | One more to fly, where the net has seven squares for it |
+| A pteranodon | $4M for the third, $7M for the thirteenth | One more to fly, where the net has seven squares for it |
 
 A mast stands on rock only, eleven squares of rope from another at most.
 
@@ -38,9 +38,9 @@ The rocks lie differently on every seed, so which way the net can go, and what i
 
 **No one right answer** (measured, `tools/areas/cliffs.ts 1-10 150`: the same land and the same $150M given to three
 players, one who hangs all the net he can, one who keeps it small and builds round it, one who weighs each click by its
-guests for the money). The weakest of the three brings 84% of the guests of the strongest, 74% at the least, and which of
-the three is strongest differs: the wide one on four seeds, the careful one on five, the small one on one. Of the ground
-either of two of them uses, they use a third for the same thing.
+guests for the money). The strongest of the three is the wide one on six seeds, the careful one on three and the small one
+on one. The weakest brings 81% of the strongest's guests, 64% at the least. Of the ground either of two of them uses, they
+use three squares in ten for the same thing.
 
 **What the hand says.** With a mast in hand every rock in reach is lit, and over one the net is seen as it would hang, with
 the ground it would take lit under it. The words are what it gives and what it takes: "22 more squares under the net, room

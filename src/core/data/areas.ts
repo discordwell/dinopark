@@ -288,7 +288,7 @@ export const NET = {
   glide: 16, flock: 10,
   /** Guests a month for one seen by all, and more for each thing guests see them do; past `full` each counts `moreCount`. */
   draw: 1.4, showDraw: 0.8, full: 8, moreCount: 0.6,
-  feeM: 0.03, showFeeM: 0.012,
+  feeM: 0.03, showFeeM: 0.009,
   dark: 0.5,
   upkeepM: { cell: 0.006, flyer: 0.1, lookout: 0.2 },
 } as const
