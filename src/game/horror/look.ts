@@ -1,5 +1,5 @@
 /**
- * The night's look behind `&look=horror` (R242 to R244, docs/design/round-12/night-look.md): the seam between the first
+ * The night's look (R242 to R244, docs/design/round-12/night-look.md): the seam between the first
  * person screen and the look (index.ts).
  *
  * It changes only what is drawn. The day's rigs stay the puppeteers: every clip, turn, blend and staged scene

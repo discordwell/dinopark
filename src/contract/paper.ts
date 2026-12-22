@@ -4,7 +4,7 @@
  * but it absolutely *must* be readable and should be ultra-clear when you look closely." and "The map is of the park in a
  * pristine state."
  *
- * Laid beside the map's night behind one field, `BreachLevel.paper`, by the test door's `&paper=2` (with `&way=map`) and
+ * Laid beside the map's night behind one field, `BreachLevel.paper`, by the test door's `&face=one` (with `&way=map`) and
  * nothing else (`withPaper`, src/core/paper/survey.ts). Absent, the night's map is today's.
  *
  * Everything here is where the thing stands in the night's own ground, in world metres (x east, z south), as the park was
@@ -12,9 +12,6 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { SpeciesId } from './park.ts'
-
-/** Whose drawing of the sheet is in the hands (src/game/paper/hands): the two that were made; `&paper=2` is the one chosen. */
-export type PaperHandId = 'a' | 'b'
 
 export type PaperFence = 'wire' | 'electric' | 'moat'
 
@@ -82,7 +79,6 @@ export interface PaperLine {
 }
 
 export interface ParkPaper {
-  readonly hand: PaperHandId
   /** The site's size, metres, and a cell's side. */
   readonly site: { readonly width: number; readonly height: number; readonly cell: number }
   readonly pens: readonly PaperPen[]

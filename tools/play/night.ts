@@ -18,11 +18,12 @@ import type { Seed } from '../../src/contract/ids.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import * as exact from '../../src/core/geom/exactMath.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
+import type { FbPark } from '../../src/core/frontback/park.ts'
 import { islandNight } from '../../src/core/island/night.ts'
 import { newRisk } from '../../src/core/park/newPark.ts'
 import { withFight } from '../../src/core/breach/animals/pack.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
-import { withNoScreen } from '../../src/core/breach/ownHands.ts'
+import { withFace } from '../../src/core/breach/nightFace.ts'
 import { atTheDoor, cutAt } from '../../src/core/testing/cut.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../src/core/testing/islands.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
@@ -36,8 +37,8 @@ export const NIGHT_PARKS = [...REFERENCE_PARK_NAMES, ...REFERENCE_ISLAND_NAMES] 
 export interface DoorSwitches {
   readonly fight?: 'wound'
   readonly way?: 'map'
-  /** lane/no-screen: the test door's &screen=none, on the map's night only. */
-  readonly screen?: 'none'
+  /** lane/no-screen: the test door's &face=one, on the map's night only. */
+  readonly face?: 'one'
 }
 
 /**
@@ -45,11 +46,14 @@ export interface DoorSwitches {
  * by default, and its switches laid on the night at the door as the door lays them.
  */
 export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwitches = {}): { readonly act: BreachAct; readonly seed: number } {
-  const bare = (act: BreachAct): BreachAct => (switches.screen === 'none' ? withNoScreen(act) : act)
+  /** The builder's park where there is one, for the printed map's names and coats. */
+  let built: FbPark | undefined
+  const bare = (act: BreachAct): BreachAct => (switches.face === 'one' ? withFace(act, built) : act)
   const fought = (act: BreachAct): BreachAct => bare(withWay(switches.fight === 'wound' ? withFight(act, 'wound') : act, switches.way))
   if ((REFERENCE_PARK_NAMES as readonly string[]).includes(park)) {
     const found = referencePark(park as ReferenceParkName)
     const seed = seedArg ?? found.seed
+    built = found.park
     return { act: fought(atTheDoor(nightOf(found.park, seed as Seed).act)), seed }
   }
   if ((REFERENCE_ISLAND_NAMES as readonly string[]).includes(park)) {
@@ -104,7 +108,7 @@ export function parseAct(q: URLSearchParams): { readonly actions: Action[]; read
       case 'fire': actions.push({ kind: 'fire' }); break
       case 'raise': actions.push({ kind: 'hold', hold: { map: true } }); break
       case 'lower': actions.push({ kind: 'hold', hold: { map: false } }); break
-      // lane/no-screen (R238), under --screen=none: the gun up at the eye and down, the cylinder out (it loads while it is held) and shut, the other gun.
+      // lane/no-screen (R238), under --face=one: the gun up at the eye and down, the cylinder out (it loads while it is held) and shut, the other gun.
       case 'aim': actions.push({ kind: 'hold', hold: { aim: true } }); break
       case 'hip': actions.push({ kind: 'hold', hold: { aim: false } }); break
       case 'open': actions.push({ kind: 'hold', hold: { open: true } }); break
@@ -117,7 +121,7 @@ export function parseAct(q: URLSearchParams): { readonly actions: Action[]; read
         break
       }
       case 'wait': break
-      default: throw new Error(`unknown do=${verb}; verbs: walk run sneak stop use turn tilt fire raise lower choose wait, and under --screen=none aim hip open shut swap`)
+      default: throw new Error(`unknown do=${verb}; verbs: walk run sneak stop use turn tilt fire raise lower choose wait, and under --face=one aim hip open shut swap`)
     }
   }
   const amount = q.has('ticks') ? num('ticks') : ((q.has('ms') ? num('ms') : DEFAULT_ACT_MS) * TICK_HZ) / 1000
@@ -127,7 +131,7 @@ export function parseAct(q: URLSearchParams): { readonly actions: Action[]; read
 
 const HELP = `ops: look | act&do=<verbs>&ms=<n>|ticks=<n> | map | state | end | close
 verbs (join with commas to do at once): walk|run|sneak&dir=<clock hour or forward/back/left/right>, stop, use (hold E),
-turn&deg=<right +, left ->, tilt&up=<degrees>, fire, raise, lower (the map), choose&pick=escape|contain, wait; under --screen=none: aim, hip, open (hold: look, then load), shut, swap
+turn&deg=<right +, left ->, tilt&up=<degrees>, fire, raise, lower (the map), choose&pick=escape|contain, wait; under --face=one: aim, hip, open (hold: look, then load), shut, swap
 `
 
 function main(): void {
@@ -135,8 +139,8 @@ function main(): void {
   const flags = new Map(args.filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('=') as [string, string]))
   // The tool's choice (2026-12-20): 47890, the first port of this tool's range.
   const [park, seedArg, portArg = '47890'] = args.filter((a) => !a.startsWith('--'))
-  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--screen=none]; parks: ${NIGHT_PARKS.join(', ')}`)
-  const switches: DoorSwitches = { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('screen') === 'none' ? { screen: 'none' as const } : {}) }
+  if (!park) throw new Error(`usage: node tools/play/night.ts <park> [seed] [port] [--reaction-ms=${REACTION_MS}] [--out=dir] [--fight=wound] [--way=map] [--face=one]; parks: ${NIGHT_PARKS.join(', ')}`)
+  const switches: DoorSwitches = { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('face') === 'one' ? { face: 'one' as const } : {}) }
   const { act, seed } = nightAtTheDoor(park, seedArg === undefined || seedArg === '' || seedArg === '-' ? undefined : Number(seedArg), switches)
   const reactionMs = flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS
   let out = resolve(flags.get('out') ?? `.audit/play/night-${park}-${seed}`)
@@ -185,7 +189,7 @@ function main(): void {
   server.listen(Number(portArg), '127.0.0.1', () => {
     const address = server.address()
     const port = typeof address === 'object' && address !== null ? address.port : portArg
-    console.log(`night on ${park} (seed ${seed}${switches.fight ? ', fight=wound' : ''}${switches.way ? ', way=map' : ''}${switches.screen ? ', screen=none' : ''}) at port ${port}, reaction ${reactionMs} ms; transcript in ${out}`)
+    console.log(`night on ${park} (seed ${seed}${switches.fight ? ', fight=wound' : ''}${switches.way ? ', way=map' : ''}${switches.face ? ', face=one' : ''}) at port ${port}, reaction ${reactionMs} ms; transcript in ${out}`)
   })
 }
 

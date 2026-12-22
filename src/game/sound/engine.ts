@@ -18,7 +18,7 @@ import { createWinded, type Winded } from './winded.ts'
 import { createStun, type Stun } from './stun.ts'
 import { createComing, type Coming } from './coming.ts'
 import { createFollow, type Follow } from './follow.ts'
-import { heardAs, SPOKEN, type NightTuning } from './hush.ts'
+import { heardAs, tuningOf } from './hush.ts'
 import { createGait, type Gait } from './gait.ts'
 import { behindOf, headPanner, type EarsMode } from './out.ts'
 import { createProwl, prowling } from './prowl.ts'
@@ -180,8 +180,7 @@ export function eventDice(cue: SoundCue, scene: SoundScene, who: HeardAnimal | n
   return seeded(h >>> 0)
 }
 
-/** `tuning`: how much the night says (hush.ts). */
-export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number, tuning: NightTuning = SPOKEN): Engine {
+export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number): Engine {
   const rng = seeded(seed)
   /** Round three: each pack's own dice (by its voice and the night's seed), so two packs, or two nights, never warn alike. */
   const packDice = new Map<number, () => number>()
@@ -535,7 +534,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           coming ??= createComing(ctx, cues, reverb, rng)
           started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           break
-        case 'night':
+        case 'night': {
+          const tuning = tuningOf(scene)
           if (scene.speaks) void speech.prepare()
           surface = scene.surface
           if (mode !== 'night') {
@@ -685,6 +685,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             started.push(heldAtYou('way.out:board', 1))
           }
           break
+        }
         case 'quiet':
           if (scene.space) space(scene.space, now)
           if (scene.surface) surface = scene.surface
@@ -715,7 +716,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Sound twelve: struck sounds as meant (the sounds page's switch) at their made-up levels (STRUCK_MEANT).
       const meant = struckNow() === 'meant' ? { ...given, volume: given.volume * 10 ** ((STRUCK_MEANT.makeupDb[given.sound as keyof typeof STRUCK_MEANT.makeupDb] ?? 0) / 20) } : given
       listener = heardBy ?? listener
-      const said = scene.kind === 'night' || scene.kind === 'room' ? heardAs(tuning, meant, hearCue(meant, listener).metres) : { cue: meant, voice: meant.sound }
+      const said = scene.kind === 'night' || scene.kind === 'room' ? heardAs(tuningOf(scene), meant, hearCue(meant, listener).metres) : { cue: meant, voice: meant.sound }
       if (!said) return null
       const { cue, voice: spoken } = said
       // The same sound from the same place is not started twice at once (your footsteps arrive every

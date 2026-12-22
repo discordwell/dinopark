@@ -1,24 +1,24 @@
 /**
- * home/paper-map, 2026-12-22 (R240): this lane's sheet, the park's own brochure map. The ground lies in plan with north up,
+ * home/paper-map, 2026-12-22 (R240): how the sheet is drawn, the park's own brochure map. The ground lies in plan with north up,
  * so a way on the paper is the way on foot; what stands on it is the kit's own models printed larger than life, as pictorial
  * park maps do. Three sizes of thing for three distances: the animals, their names and the great places read at arm's
  * length; what each building is, the gates and the kinds of animal read at the face.
  */
-import type { AssetName } from '../../../contract/asset-names.ts'
-import type { PaperBuildingKind, PaperPen, PaperPlace } from '../../../contract/paper.ts'
-import type { SpeciesId } from '../../../contract/park.ts'
-import { FB_SPECIES } from '../../../core/data/frontBack.ts'
-import { SPECIES } from '../../../core/data/species.ts'
-import { FONT } from '../fonts/faces.ts'
-import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from '../labels.ts'
-import type { Box, PaperHand, PrintedThing, PrintedWord, SheetContext } from '../sheet.ts'
-import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './a/ink.ts'
-import { drawGround, WAY } from './a/ground.ts'
-import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stand } from './a/marks.ts'
-import { drawPanel, frame } from './a/panel.ts'
-import { wear } from './a/wear.ts'
+import type { AssetName } from '../../contract/asset-names.ts'
+import type { PaperBuildingKind, PaperPen, PaperPlace } from '../../contract/paper.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { FB_SPECIES } from '../../core/data/frontBack.ts'
+import { SPECIES } from '../../core/data/species.ts'
+import { FONT } from './fonts/faces.ts'
+import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from './labels.ts'
+import type { Box, SheetDrawing, PrintedThing, PrintedWord, SheetContext } from './sheet.ts'
+import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
+import { drawGround, WAY } from './brochure/ground.ts'
+import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stand } from './brochure/marks.ts'
+import { drawPanel, frame } from './brochure/panel.ts'
+import { wear } from './brochure/wear.ts'
 
-export const SHAPE_A = { width: 1060, height: 620, map: { x: 26, y: 30, w: 840, h: 560 } } as const
+export const SHEET_SHAPE = { width: 1060, height: 620, map: { x: 26, y: 30, w: 840, h: 560 } } as const
 
 /** Folded four across and two down, as it came off the wall (held.ts bends it there). */
 export const FOLDS = { across: [265, 530, 795], down: [310] } as const
@@ -49,7 +49,7 @@ type Point = readonly [number, number]
 
 /** A pen that lies against the park's wall has its fence printed this far inside the wall, so that side is seen to be fenced. */
 const BY_THE_WALL = 4.6
-const insideTheWall = ([x, y]: Point): Point => [clampTo(x, SHAPE_A.map.x, SHAPE_A.map.w), clampTo(y, SHAPE_A.map.y, SHAPE_A.map.h)]
+const insideTheWall = ([x, y]: Point): Point => [clampTo(x, SHEET_SHAPE.map.x, SHEET_SHAPE.map.w), clampTo(y, SHEET_SHAPE.map.y, SHEET_SHAPE.map.h)]
 const clampTo = (v: number, from: number, span: number): number => Math.min(from + span - BY_THE_WALL, Math.max(from + BY_THE_WALL, v))
 
 /** The navy round a great place's name. */
@@ -57,9 +57,8 @@ const PLATE = 3
 
 const strong = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
 
-export const handA: PaperHand = {
-  id: 'a',
-  shape: SHAPE_A,
+export const brochure: SheetDrawing = {
+  shape: SHEET_SHAPE,
   faces: [
     { family: 'Dinopark Name', url: FONT.url('LilitaOne') },
     { family: 'Dinopark Label', url: FONT.url('BarlowSemiCondensed-SemiBold') },
@@ -74,10 +73,10 @@ export const handA: PaperHand = {
       return box
     }
     ctx.fillStyle = INK.paper
-    ctx.fillRect(0, 0, SHAPE_A.width, SHAPE_A.height)
+    ctx.fillRect(0, 0, SHEET_SHAPE.width, SHEET_SHAPE.height)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(SHAPE_A.map.x, SHAPE_A.map.y, SHAPE_A.map.w, SHAPE_A.map.h)
+    ctx.rect(SHEET_SHAPE.map.x, SHEET_SHAPE.map.y, SHEET_SHAPE.map.w, SHEET_SHAPE.map.h)
     ctx.clip()
     drawGround(c)
     for (const p of paper.pens) penGround(c, p)
@@ -176,7 +175,7 @@ export const handA: PaperHand = {
       const others = [...boxes].filter(([key]) => key !== of).map(([, box]) => box)
       return { id, w, h, spots: plainly(around(own, w, h, 1.4, { rings: plate ? 14 : 8, step: 2.4, order: plate ? 'above' : id === 'guardPost' ? 'right' : 'below' }), w, h, own, others) }
     })
-    const field = grown(SHAPE_A.map, -3)
+    const field = grown(SHEET_SHAPE.map, -3)
     const placed = placeWords(wishes, ground, field)
     for (const n of names) {
       const where = placed.get(n.id)!.box
@@ -213,9 +212,9 @@ export const handA: PaperHand = {
     }
     ctx.restore()
 
-    frame(c, SHAPE_A.map)
-    drawPanel(c, { x: SHAPE_A.map.x + SHAPE_A.map.w + 16, y: 18, w: SHAPE_A.width - SHAPE_A.map.x - SHAPE_A.map.w - 34, h: SHAPE_A.height - 36 })
-    wear(ctx, SHAPE_A.width, SHAPE_A.height, FOLDS, { x: 902, y: 556, r: 36 })
+    frame(c, SHEET_SHAPE.map)
+    drawPanel(c, { x: SHEET_SHAPE.map.x + SHEET_SHAPE.map.w + 16, y: 18, w: SHEET_SHAPE.width - SHEET_SHAPE.map.x - SHEET_SHAPE.map.w - 34, h: SHEET_SHAPE.height - 36 })
+    wear(ctx, SHEET_SHAPE.width, SHEET_SHAPE.height, FOLDS, { x: 902, y: 556, r: 36 })
     const busy = [...paper.rock.map((q) => cellBox(c, q)), ...paper.pens.flatMap((p) => p.cells.map((q) => cellBox(c, q))), ...[...paper.paths, ...paper.lanes].map((r) => grown(boxesOf([point(at(r.a)), point(at(r.b))]), WAY.lane / 2))]
     return { words, things, busy }
   },
@@ -295,7 +294,7 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
   const edge = p.fence === 'moat' ? MOAT + 3 : 4.2
   // The fence's own line, along every side of a cell that is the pen's edge.
   const line = cells.flatMap((q) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).flatMap(([dx, dy]) => (cells.some((o) => Math.abs(o.x - q.x - dx * q.w) < 1 && Math.abs(o.y - q.y - dy * q.h) < 1) ? [] : [dx !== 0 ? { x: dx > 0 ? q.x + q.w - edge : q.x, y: q.y, w: edge, h: q.h } : { x: q.x, y: dy > 0 ? q.y + q.h - edge : q.y, w: q.w, h: edge }])))
-  const { map } = SHAPE_A
+  const { map } = SHEET_SHAPE
   const wall = BY_THE_WALL + edge
   const walls: Box[] = [{ x: map.x, y: map.y, w: map.w, h: wall }, { x: map.x, y: map.y + map.h - wall, w: map.w, h: wall }, { x: map.x, y: map.y, w: wall, h: map.h }, { x: map.x + map.w - wall, y: map.y, w: wall, h: map.h }]
   const keepOff = [...line, ...walls, ...near.map((n) => grown(n, 1.4))]

@@ -1,7 +1,7 @@
-/** The brochure sheet's ground (hands/a.ts): grass in faint facets, woods, rock, water, the ways and the park's wall. */
-import type { PaperLine, PaperRun } from '../../../../contract/paper.ts'
-import type { Vec2 } from '../../../../core/geom/vec2.ts'
-import { scatter, type SheetContext } from '../../sheet.ts'
+/** The brochure sheet's ground (brochure.ts): grass in faint facets, woods, rock, water, the ways and the park's wall. */
+import type { PaperLine, PaperRun } from '../../../contract/paper.ts'
+import type { Vec2 } from '../../../core/geom/vec2.ts'
+import { scatter, type SheetContext } from '../sheet.ts'
 import { INK, type Ctx } from './ink.ts'
 
 type Point = readonly [number, number]

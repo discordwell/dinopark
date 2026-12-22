@@ -14,6 +14,7 @@ import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
 import { breathingOf } from '../../core/breach/breath.ts'
+import { faced } from '../../core/breach/nightFace.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
@@ -131,7 +132,7 @@ export type SoundScene =
    */
   | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
-  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing }
+  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing; readonly speaks?: true }
   /** Outside at night. */
   | {
       readonly kind: 'night'
@@ -164,7 +165,7 @@ export type SoundScene =
       readonly hurt?: number
       /** R224: your breathing as you run and as you get your breath back (winded.ts); absent at ease. */
       readonly breathing?: Breathing
-      /** lane/no-screen (R239): the night that speaks, so its recordings are fetched as it begins (speech.ts). Absent: it does not. */
+      /** R264: the night with a face (nightFace.ts): its recordings are fetched as it begins (R239, speech.ts), and it says less (R244, hush.ts). Absent: today's night. */
       readonly speaks?: true
       /** Sound eight, R152: the way out from the frame every door relay is on; sound nine: the helicopter's flight in (wayOut.ts). */
       readonly wayOut?: Flight
@@ -264,7 +265,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
       const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
       inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
     }
-    return { kind: 'room', animals: inside, ...breathOfYou(b) }
+    return { kind: 'room', animals: inside, ...breathOfYou(b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick, b.player.at))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
@@ -311,7 +312,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   return {
     kind: 'night',
     tick: b.tick as number,
-    ...(b.hands === undefined ? {} : { speaks: true as const }),
+    ...(faced(b) ? { speaks: true as const } : {}),
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
     surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',

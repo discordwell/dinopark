@@ -48,7 +48,6 @@ import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
-import { horrorAsked } from '../horror/asked.ts'
 import { makeHorror } from '../horror/index.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
@@ -86,9 +85,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const stillViews = breach
     ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
-  // R242: `&look=horror`, the night's look over everything drawn (src/game/horror).
+  // R242: the night's look over everything drawn (src/game/horror).
   const horrorSize = new T.Vector2(1, 1)
-  const horror = breach && horrorAsked() ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews }) : null
+  const horror = breach && scenery.horror ? makeHorror({ camera, root, viewport: horrorSize, still: stillViews }) : null
   const printer = breach ? createNightPrint(renderer, horror?.grade) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
   // R57, R79: each light drawn by its kind (marks.ts); the helicopter's running lights far off are points (points.ts).
@@ -220,7 +219,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
-  // home/paper-map (R240): the printed map in the hands, where the level has one (`&paper=2`): loaded only then, and until it
+  // home/paper-map (R240): the printed map in the hands, where the level has one: loaded only then, and until it
   // is printed the night holds today's.
   let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false

@@ -1,7 +1,7 @@
-/** The brochure sheet's marks (hands/a.ts): fences, gates, decks, hatches and the kit's pictures standing on the ground. */
-import type { PaperFence } from '../../../../contract/paper.ts'
-import type { Box, SheetContext } from '../../sheet.ts'
-import type { PictureOf } from '../../pictures.ts'
+/** The brochure sheet's marks (brochure.ts): fences, gates, decks, hatches and the kit's pictures standing on the ground. */
+import type { PaperFence } from '../../../contract/paper.ts'
+import type { Box, SheetContext } from '../sheet.ts'
+import type { PictureOf } from '../pictures.ts'
 import { INK, type Ctx } from './ink.ts'
 
 type Point = readonly [number, number]

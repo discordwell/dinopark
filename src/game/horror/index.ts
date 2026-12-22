@@ -1,5 +1,5 @@
 /**
- * The night's look behind `&look=horror` (R242 to R244; docs/design/round-12/night-look.md): two directions were made whole
+ * The night's look (R242 to R244; docs/design/round-12/night-look.md): two directions were made whole
  * and side by side, and this is the better of the two moment by moment. What frightens is an animal you cannot see the whole
  * of, that is in no hurry, and that is looking at you.
  *

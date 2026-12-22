@@ -16,7 +16,7 @@ import { withPaper } from './survey.ts'
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const { park, seed } = referencePark(name)
   const night = withWay(atTheDoor(nightOf(park, seed as Seed).act), 'map')
-  return { name, park, night, paper: withPaper(night, 'a', park).level.paper! }
+  return { name, park, night, paper: withPaper(night, park).level.paper! }
 })
 
 /** Whether `p` lies on a side of the closed line `ring`. */
@@ -41,19 +41,18 @@ describe.each(nights)('the survey of $name', ({ park, night, paper }) => {
   it('shows a hatch only where the night has one', () => {
     expect(paper.pens.filter((p) => p.hatch !== null)).toEqual([])
     const roomed = withRoom(night)
-    const hatches = withPaper(roomed, 'a', park).level.paper!.pens.filter((p) => p.hatch !== null)
+    const hatches = withPaper(roomed, park).level.paper!.pens.filter((p) => p.hatch !== null)
     expect(hatches.map((p) => p.hatch)).toEqual(expect.arrayContaining(roomed.level.room!.hatches.map((h) => h.at)))
     expect(hatches).toHaveLength(roomed.level.room!.hatches.length)
   })
 
   it('is the same whatever the night has loose, broken or waiting', () => {
     const calm = { ...night, level: { ...night.level, animals: night.level.animals.map((a) => ({ ...a, state: 'held' as const })), packs: [], relays: [] } }
-    expect(withPaper(calm, 'a', park).level.paper).toEqual(paper)
+    expect(withPaper(calm, park).level.paper).toEqual(paper)
   })
 
   it('changes nothing of the night but the map', () => {
-    const { paper: _paper, ...level } = withPaper(night, 'a', park).level
+    const { paper: _paper, ...level } = withPaper(night, park).level
     expect(level).toEqual(night.level)
-    expect(withPaper(night, undefined, park)).toBe(night)
   })
 })

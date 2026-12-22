@@ -662,6 +662,8 @@ export interface SceneryView {
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
   readonly paper?: ParkPaper
+  /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
+  readonly horror?: true
 }
 
 // ---------------------------------------------------------------- the builder

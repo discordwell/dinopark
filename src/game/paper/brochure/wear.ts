@@ -1,5 +1,5 @@
-/** What a year in a pocket and on a desk did to the sheet (hands/a.ts): fibres, folds, a thumbed edge, a cup's ring. None of it costs a letter. */
-import { scatter } from '../../sheet.ts'
+/** What a year in a pocket and on a desk did to the sheet (brochure.ts): fibres, folds, a thumbed edge, a cup's ring. None of it costs a letter. */
+import { scatter } from '../sheet.ts'
 import type { Ctx } from './ink.ts'
 
 export interface Folds {

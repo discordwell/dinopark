@@ -7,7 +7,7 @@
 //               whose default export takes each look and answers with an act's words (`do=walk&dir=12&ms=2000`), or
 //               null to end the night: it sees only what a player of the tool sees
 //     --places: any of compact, sprawling, exposed, thin, rich, fenced (default all); --seeds: 1-10, 1,4,9 or - for
-//               each place's own (default -); --fight=wound, --way=map, --screen=none: as night.ts takes them; --reaction-ms: a
+//               each place's own (default -); --fight=wound, --way=map, --face=one: as night.ts takes them; --reaction-ms: a
 //               module's or stand's (default 250); a scripted player keeps its own and the tool adds none
 //     --racks=empty: every rack holds nothing all night, so a player runs dry on the rounds it starts with and walks on
 //     --minutes: a night not ended by then is ended (default 45); --out=dir: each night's transcript under dir; --json
@@ -140,7 +140,7 @@ export function batchTable(policy: NightPolicy, rows: readonly Row[], o: BatchOp
   })
   const widths = head.map((h, i) => Math.max(h.length, ...[...body, ...totals].map((c) => c[i]!.length)))
   return [
-    `Policy ${policy.name} (it sees ${policy.sees}${policy.sees === 'the whole state' ? ': no row is what a person would do' : ''}), ${policy.reactionMs === null ? `reaction ${o.reactionMs} ms` : 'its own reaction, none added'}${o.switches.fight ? ', fight=wound' : ''}${o.switches.way ? ', way=map' : ''}${o.switches.screen ? ', screen=none' : ''}${o.racks === 'empty' ? ', every rack empty' : ''}; dry: no round in either gun, from the first held; a night still on at ${o.minutes} minutes is stopped.`,
+    `Policy ${policy.name} (it sees ${policy.sees}${policy.sees === 'the whole state' ? ': no row is what a person would do' : ''}), ${policy.reactionMs === null ? `reaction ${o.reactionMs} ms` : 'its own reaction, none added'}${o.switches.fight ? ', fight=wound' : ''}${o.switches.way ? ', way=map' : ''}${o.switches.face ? ', face=one' : ''}${o.racks === 'empty' ? ', every rack empty' : ''}; dry: no round in either gun, from the first held; a night still on at ${o.minutes} minutes is stopped.`,
     pad(head, widths),
     ...body.map((c) => pad(c, widths)),
     'Totals by place (minutes, dry minutes and jobs: the mean; longest dry: the longest):',
@@ -175,7 +175,7 @@ async function main(): Promise<void> {
   const policy = await policyNamed(flags.get('policy') ?? 'firstTimer')
   const o: BatchOptions = {
     reactionMs: flags.has('reaction-ms') ? Number(flags.get('reaction-ms')) : REACTION_MS,
-    switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('screen') === 'none' ? { screen: 'none' as const } : {}) },
+    switches: { ...(flags.get('fight') === 'wound' ? { fight: 'wound' as const } : {}), ...(flags.get('way') === 'map' ? { way: 'map' as const } : {}), ...(flags.get('face') === 'one' ? { face: 'one' as const } : {}) },
     racks: flags.get('racks') === 'empty' ? 'empty' : 'full',
     // The tool's choice (2026-12-20): 45 minutes, the night tests' own longest night (tools/play/night.test.ts).
     minutes: flags.has('minutes') ? Number(flags.get('minutes')) : 45,

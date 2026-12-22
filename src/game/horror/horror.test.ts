@@ -1,5 +1,5 @@
 /**
- * The night's look behind `&look=horror` (R242): asked for by the address and nothing else, whole in every clip the rules
+ * The night's look (R242): whole in every clip the rules
  * can ask of an animal, and a hunter's feet stay where they fall while its body goes over them.
  */
 import * as T from 'three'
@@ -8,7 +8,6 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
-import { horrorAsked } from './asked.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { BONE } from './body.ts'
 import { makeHorror } from './index.ts'
@@ -39,11 +38,6 @@ const bodyIn = (root: T.Object3D): T.SkinnedMesh => {
 }
 
 describe('the horror look', () => {
-  it('is on only where the address asks for it', () => {
-    expect(horrorAsked('?park=compact&attack=door&way=map&look=horror')).toBe(true)
-    for (const plain of ['', '?park=compact&attack=door&way=map', '?look=1']) expect(horrorAsked(plain)).toBe(false)
-  })
-
   for (const asset of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex', 'animal.triceratops', 'animal.gallimimus'] as const)
     it(`draws ${asset} whole in every clip it has, and hit in the middle of it`, () => {
       const { root, horror } = look()

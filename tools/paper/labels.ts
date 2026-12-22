@@ -1,6 +1,6 @@
 // What the printed map's words lie over, on the built parks (R240: "Labels never lie over what they name or over each other").
 //
-//   node tools/paper/labels.ts [--parks=compact,...] [--hands=a,b] [--players=N] [--detail]
+//   node tools/paper/labels.ts [--parks=compact,...] [--players=N] [--detail]
 //
 // Prints each sheet (src/game/paper) small and reads back where it put every word and thing on the map's field. For each it
 // counts: words over a word, words over a thing (an animal, a building, a gate, a front, a hatch, a place), words off the
@@ -9,7 +9,7 @@
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { resolve } from 'node:path'
-import type { PaperHandId, ParkPaper } from '../../src/contract/paper.ts'
+import type { ParkPaper } from '../../src/contract/paper.ts'
 import type { Box, Printed, SheetShape } from '../../src/game/paper/sheet.ts'
 import { between as gap, overlap } from '../../src/game/paper/labels.ts'
 import { onSheet } from '../../src/game/paper/sheet.ts'
@@ -17,11 +17,10 @@ import { paperNamed, paperOf } from './parks.ts'
 import { parkAtTheCut } from '../../src/core/testing/referenceParks.ts'
 
 const flag = (name: string, otherwise: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? otherwise
-const hands = flag('hands', 'a').split(',') as PaperHandId[]
 const detail = process.argv.includes('--detail')
-const parks: { readonly name: string; paper(hand: PaperHandId): ParkPaper }[] = flag('parks', 'compact,sprawling,exposed,compact+room,sprawling+room,exposed+room').split(',').filter(Boolean).map((name) => ({ name, paper: (hand) => paperNamed(name, hand) }))
+const parks: { readonly name: string; paper(): ParkPaper }[] = flag('parks', 'compact,sprawling,exposed,compact+room,sprawling+room,exposed+room').split(',').filter(Boolean).map((name) => ({ name, paper: () => paperNamed(name) }))
 for (let seed = 1; seed <= Number(flag('players', '0')); seed++)
-  for (const player of ['optimiser', 'careful'] as const) parks.push({ name: `${player} ${seed}`, paper: (hand) => paperOf(parkAtTheCut(seed, player), seed, hand, true) })
+  for (const player of ['optimiser', 'careful'] as const) parks.push({ name: `${player} ${seed}`, paper: () => paperOf(parkAtTheCut(seed, player), seed, true) })
 
 const root = resolve(import.meta.dirname, '../..')
 const server = await createServer({ root, configFile: false, logLevel: 'error', server: { port: 0, host: '127.0.0.1' }, optimizeDeps: { include: ['three'] } })
@@ -34,7 +33,7 @@ page.setDefaultTimeout(600_000)
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
 await page.goto(`http://127.0.0.1:${address.port}/tools/paper/sheet.html`)
 await page.waitForFunction(() => window.__paper !== undefined)
-const shapes = await page.evaluate(() => window.__paperShape!)
+const shape = await page.evaluate(() => window.__paperShape!)
 
 /** Sheet units by which another thing must be nearer to a name before a reader could take the name for its own: under 2 pixels at arm's length. */
 const CLOSER = 2
@@ -74,20 +73,18 @@ function faults(paper: ParkPaper, printed: Printed, shape: SheetShape): string[]
 }
 
 let found = 0
-for (const hand of hands) {
-  let clean = 0
-  let words = 0
-  for (const park of parks) {
-    const paper = park.paper(hand)
-    const { printed } = await page.evaluate(([p, h]) => window.__paper!.print(p, h, 1024), [paper, hand] as const)
-    const bad = faults(paper, printed, shapes[hand])
-    words += printed.words.length
-    found += bad.length
-    if (bad.length === 0) clean++
-    else console.log(`${hand} ${park.name}: ${bad.length}${detail ? `\n  ${bad.join('\n  ')}` : ` (${bad[0]})`}`)
-  }
-  console.log(`sheet ${hand}: ${clean} of ${parks.length} parks with no fault, ${words} words`)
+let clean = 0
+let words = 0
+for (const park of parks) {
+  const paper = park.paper()
+  const { printed } = await page.evaluate((p) => window.__paper!.print(p, 1024), paper)
+  const bad = faults(paper, printed, shape)
+  words += printed.words.length
+  found += bad.length
+  if (bad.length === 0) clean++
+  else console.log(`${park.name}: ${bad.length}${detail ? `\n  ${bad.join('\n  ')}` : ` (${bad[0]})`}`)
 }
+console.log(`${clean} of ${parks.length} parks with no fault, ${words} words`)
 await browser.close()
 await server.close()
 process.exit(found > 0 ? 1 : 0)

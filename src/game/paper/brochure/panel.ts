@@ -1,7 +1,7 @@
-/** The brochure sheet's border, title, legend, scale and north (hands/a.ts). */
-import { emblem } from '../../../../assets/looks/brochure/ui/emblem.ts'
-import type { PaperLine } from '../../../../contract/paper.ts'
-import { drawKit, type Box, type SheetContext } from '../../sheet.ts'
+/** The brochure sheet's border, title, legend, scale and north (brochure.ts). */
+import { emblem } from '../../../assets/looks/brochure/ui/emblem.ts'
+import type { PaperLine } from '../../../contract/paper.ts'
+import { drawKit, type Box, type SheetContext } from '../sheet.ts'
 import { INK, TYPE, say, sizeOf, type Ctx } from './ink.ts'
 import { drawLine, WAY } from './ground.ts'
 import { cross, deck, fence, gate, hatch, outline, stand } from './marks.ts'

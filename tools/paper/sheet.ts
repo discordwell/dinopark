@@ -1,9 +1,9 @@
 // The page tools/paper/print.ts opens: draws a park's printed map (src/game/paper) and hands the pictures and what was
 // printed back. Served by the tool's own Vite; it is no page of the game's build.
 import { WebGLRenderer } from 'three'
-import type { PaperHandId, ParkPaper } from '../../src/contract/paper.ts'
+import type { ParkPaper } from '../../src/contract/paper.ts'
 import { createPictures, type PictureOf } from '../../src/game/paper/pictures.ts'
-import { HANDS } from '../../src/game/paper/hands/index.ts'
+import { brochure } from '../../src/game/paper/brochure.ts'
 import { loadFaces, printSheet, type Printed, type SheetShape } from '../../src/game/paper/sheet.ts'
 
 const renderer = new WebGLRenderer({ antialias: true, alpha: true })
@@ -11,11 +11,10 @@ const pictures = createPictures(renderer)
 let last: { canvas: HTMLCanvasElement; printed: Printed } | null = null
 
 const api = {
-  async print(paper: ParkPaper, hand: PaperHandId, pixels: number): Promise<{ printed: Printed; ms: number; width: number; height: number }> {
-    const drawn = HANDS[hand]
-    await loadFaces(drawn.faces)
+  async print(paper: ParkPaper, pixels: number): Promise<{ printed: Printed; ms: number; width: number; height: number }> {
+    await loadFaces(brochure.faces)
     const began = performance.now()
-    last = printSheet(drawn, { ...paper, hand }, pictures, pixels)
+    last = printSheet(brochure, paper, pictures, pixels)
     const ms = performance.now() - began
     return { printed: last.printed, ms, width: last.canvas.width, height: last.canvas.height }
   },
@@ -49,8 +48,8 @@ const api = {
 declare global {
   interface Window {
     __paper?: typeof api
-    __paperShape?: Record<PaperHandId, SheetShape>
+    __paperShape?: SheetShape
   }
 }
-window.__paperShape = { a: HANDS.a.shape, b: HANDS.b.shape }
+window.__paperShape = brochure.shape
 window.__paper = api

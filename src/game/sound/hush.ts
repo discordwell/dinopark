@@ -1,5 +1,5 @@
 /**
- * How much the night says (R244). `SPOKEN` is today's night. `HUSHED`, under `&look=horror`, is less, nearer, and with
+ * How much the night says (R244). `SPOKEN` is today's night. `HUSHED`, the night with a face (R264), is less, nearer, and with
  * silence before: what lives in the grass stops earlier and is slower to start again; the pack does not chatter or chuckle,
  * it breathes, close by or not at all; the bed under everything goes almost out while a hunter is awake to you, so the
  * growl (GROWL, the default before an attack, unchanged) comes out of nothing. And once in a long while a dead lamp's
@@ -10,6 +10,7 @@
 import type { SoundCue } from '../../contract/view.ts'
 import { EARS, NIGHT_BED, PROWL } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
+import type { SoundScene } from './scene.ts'
 
 type Between = readonly [number, number]
 export interface NightTuning {
@@ -48,6 +49,9 @@ export const HUSHED: NightTuning = {
     'animal.hiss': { sound: 'animal.hiss', volume: 0.55, withinMetres: 16 },
   },
 }
+
+/** Which of the two a scene is heard with. */
+export const tuningOf = (scene: SoundScene): NightTuning => ('speaks' in scene && scene.speaks === true ? HUSHED : SPOKEN)
 
 /** What is heard for `cue` from `metres` off under `tuning`: itself, another sound more or less loud, or nothing. */
 export function heardAs(tuning: NightTuning, cue: SoundCue, metres: number): { readonly cue: SoundCue; readonly voice: SoundCue['sound'] } | null {

@@ -95,11 +95,14 @@ describe('the test door', () => {
     expect(said.join(' ')).not.toMatch(/\(\d+, \d+\)/)
   })
 
-  // lane/no-screen, 2026-12-22 (R237).
-  it('takes the screen away with &screen=none on the map\'s night, and does nothing with it anywhere else', () => {
-    expect(door('park=compact&attack=door&way=map&screen=none').night!.breach.hands).toBeDefined()
-    expect(door('park=compact&attack=door&way=map').night!.breach.hands).toBeUndefined()
-    expect(door('park=compact&attack=door&screen=none').night!.breach.hands).toBeUndefined()
+  // home/night-face, 2026-12-22 (R264).
+  it('gives the map\'s night its face with &face=one, all of it, and does nothing with it anywhere else', () => {
+    const faced = door('park=compact&attack=door&way=map&face=one').night!
+    expect([faced.breach.hands, faced.level.paper, faced.level.loose].every((x) => x !== undefined)).toBe(true)
+    for (const q of ['park=compact&attack=door&way=map', 'park=compact&attack=door&face=one']) {
+      const plain = door(q).night!
+      expect([plain.breach.hands, plain.level.paper, plain.level.loose]).toEqual([undefined, undefined, undefined])
+    }
   }, 120_000)
 
   // Round twenty-two: at ?park=compact&attack=door the night's first frame carried "Test door: N ends the night here,

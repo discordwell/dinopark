@@ -42,7 +42,7 @@ It is a folded sheet in space, lit by a warm pool that never falls under about h
 
 Two makers drew the same survey. Both sheets are kept: `&paper=2a` and `&paper=2b`.
 
-- **a, the brochure** (`src/game/paper/hands/a.ts`): the park's own printed map, in the kit's inks, with its models in colour.
+- **a, the brochure** (`src/game/paper/brochure.ts`): the park's own printed map, in the kit's inks, with its models in colour.
 - **b, the surveyor's plate** (`src/game/paper/hands/b.ts`), by the design model in three turns: two inks, engraved animals, serif names, relief lines.
 
 ![The surveyor's plate in the hands](paper-map/b-far.jpg)

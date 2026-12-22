@@ -1,9 +1,9 @@
 /**
- * home/paper-map, 2026-12-22 (R240): the printed map as a sheet. A hand (hands/a.ts, hands/b.ts) draws the survey
+ * home/paper-map, 2026-12-22 (R240): the printed map as a sheet. The brochure (brochure.ts) draws the survey
  * (src/contract/paper.ts) on a sheet measured in units, drawn once at SHEET.pixels across, far finer than the night's
  * picture, so that every line and letter is there when the sheet is brought to the face (held.ts).
  */
-import type { PaperHandId, ParkPaper } from '../../contract/paper.ts'
+import type { ParkPaper } from '../../contract/paper.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import type { Pictures } from './pictures.ts'
 
@@ -57,7 +57,7 @@ export interface PrintedThing {
   readonly box: Box
 }
 
-/** What a hand put on its sheet. */
+/** What was printed on the sheet. */
 export interface Printed {
   readonly words: readonly PrintedWord[]
   readonly things: readonly PrintedThing[]
@@ -65,7 +65,7 @@ export interface Printed {
   readonly busy?: readonly Box[]
 }
 
-/** What a hand draws with: the context's unit is the sheet's. */
+/** What a sheet is drawn with: the context's unit is the sheet's. */
 export interface SheetContext {
   readonly ctx: CanvasRenderingContext2D
   readonly paper: ParkPaper
@@ -76,8 +76,8 @@ export interface SheetContext {
   at(p: Vec2): readonly [number, number]
 }
 
-export interface PaperHand {
-  readonly id: PaperHandId
+/** How a sheet is drawn (brochure.ts). */
+export interface SheetDrawing {
   readonly shape: SheetShape
   readonly faces: readonly Face[]
   draw(c: SheetContext): Printed
@@ -86,7 +86,7 @@ export interface PaperHand {
 /** Where a point of the park, world metres, lies on a sheet of `shape`, in its units. */
 export const onSheet = (shape: SheetShape, site: ParkPaper['site']) => (p: Vec2): readonly [number, number] => [shape.map.x + (p.x / site.width) * shape.map.w, shape.map.y + (p.z / site.height) * shape.map.h]
 
-/** Loads a hand's faces; a face that will not load leaves the browser's own in its place, never no map. */
+/** Loads a sheet's faces; a face that will not load leaves the browser's own in its place, never no map. */
 export async function loadFaces(faces: readonly Face[]): Promise<void> {
   await Promise.all(
     faces.map(async (f) => {
@@ -101,8 +101,8 @@ export async function loadFaces(faces: readonly Face[]): Promise<void> {
 }
 
 /** The sheet drawn, `pixels` across. */
-export function printSheet(hand: PaperHand, paper: ParkPaper, pictures: Pictures, pixels: number = SHEET.pixels): { readonly canvas: HTMLCanvasElement; readonly printed: Printed } {
-  const { shape } = hand
+export function printSheet(drawing: SheetDrawing, paper: ParkPaper, pictures: Pictures, pixels: number = SHEET.pixels): { readonly canvas: HTMLCanvasElement; readonly printed: Printed } {
+  const { shape } = drawing
   const canvas = document.createElement('canvas')
   canvas.width = pixels
   canvas.height = Math.round((pixels * shape.height) / shape.width)
@@ -110,7 +110,7 @@ export function printSheet(hand: PaperHand, paper: ParkPaper, pictures: Pictures
   const s = pixels / shape.width
   ctx.scale(s, s)
   ctx.imageSmoothingQuality = 'high'
-  const printed = hand.draw({ ctx, paper, pictures, k: shape.map.w / paper.site.width, at: onSheet(shape, paper.site) })
+  const printed = drawing.draw({ ctx, paper, pictures, k: shape.map.w / paper.site.width, at: onSheet(shape, paper.site) })
   return { canvas, printed }
 }
 

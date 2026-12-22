@@ -11,6 +11,7 @@ import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
+import { faced } from '../../core/breach/nightFace.ts'
 import { breachScenery } from '../../core/view/firstPersonView.ts'
 import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
@@ -102,7 +103,7 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
       return attempt(() => typed('card', mountCard(host, morning)), missing)
     case 'firstPerson': {
       const scenery = attempt(() => {
-        if (game.act === 'breach') return breachScenery(game.level, game.park, game.risk)
+        if (game.act === 'breach') return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}) }
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)

@@ -1,5 +1,5 @@
-/** The brochure sheet's inks and type (hands/a.ts): the kit's own navy, cream, red and gold, as the park prints its signs. */
-import type { Box } from '../../sheet.ts'
+/** The brochure sheet's inks and type (brochure.ts): the kit's own navy, cream, red and gold, as the park prints its signs. */
+import type { Box } from '../sheet.ts'
 
 export const INK = {
   paper: '#f7edcd',

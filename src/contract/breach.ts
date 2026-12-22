@@ -619,7 +619,7 @@ export interface BreachState extends BreachSnapshot {
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2 }
   /**
    * lane/no-screen, 2026-12-22 (R237, R238; src/contract/ownHands.ts): the night with nothing drawn over the picture, and its
-   * revolver: your hands' own state, the one field that night is read from. Set only by the test door's `&screen=none` on the
+   * revolver: your hands' own state, the one field that night is read from. Set only by the test door's `&face=one` on the
    * map's night (`withNoScreen`). Absent: the night as it was, to the hash.
    */
   readonly hands?: HandsState

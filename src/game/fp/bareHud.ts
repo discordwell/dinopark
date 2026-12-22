@@ -32,6 +32,9 @@ const CSS = `
 .bare-hud [hidden]{display:none!important}
 `
 
+/** The hurt frame's blood in this night: dark, and pushed out toward the edges (CSS on its canvas). */
+const HURT_IN_THE_DARK = { filter: 'saturate(.7) brightness(.4) contrast(1.1)', transform: 'scale(1.1)' } as const
+
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 /** Who says a line, as the written lines name him. */
@@ -71,6 +74,8 @@ export function createBareHud(overlay: HTMLElement): Hud {
     const canvas = document.createElement('canvas')
     canvas.width = columns
     canvas.height = NIGHT_PRINT.rows
+    // R243: his blood at the edges, near black, and less of it in the frame.
+    Object.assign(canvas.style, HURT_IN_THE_DARK)
     el.hurt.replaceChildren(canvas)
     const drawing = createBlood(columns, NIGHT_PRINT.rows)
     blood = { columns, drawing, pixels: new ImageData(drawing.rgba, columns, NIGHT_PRINT.rows), ctx: canvas.getContext('2d')! }

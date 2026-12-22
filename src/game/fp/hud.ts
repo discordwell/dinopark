@@ -28,7 +28,6 @@ import type { DoorPicture } from './sockets.ts'
 import { brassRow, createBrassFill } from './brass.ts'
 import { armRise } from './held.ts'
 import { createRim } from './hurt.ts'
-import { HURT_IN_THE_DARK, horrorAsked } from '../horror/asked.ts'
 import { createBlood } from '../../assets/looks/brochure/index.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { hurtToldOf, strikeMarks, tellBearings } from '../../core/view/screenMarks.ts'
@@ -201,8 +200,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
     const canvas = document.createElement('canvas')
     canvas.width = columns
     canvas.height = rows
-    // R243: under the horror look the same blood is near black, and less of it is in the frame.
-    if (horrorAsked()) Object.assign(canvas.style, HURT_IN_THE_DARK)
     el.hurt.replaceChildren(canvas)
     const drawing = createBlood(columns, rows)
     bloodNow = { columns, rows, drawing, pixels: new ImageData(drawing.rgba, columns, rows), ctx: canvas.getContext('2d')! }

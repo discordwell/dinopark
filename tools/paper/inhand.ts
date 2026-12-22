@@ -1,6 +1,6 @@
 // The printed map in the hands, on the real screen, at any window's size:
 //
-//   node tools/paper/inhand.ts [--park=compact] [--paper=2] [--size=1280x720] [--looks=far_near:8,5_0.5:15,10] [--ticks=600] [--moment=out|told|later] [--more=&room=1]
+//   node tools/paper/inhand.ts [--park=compact] [--size=1280x720] [--looks=far_near:8,5_0.5:15,10] [--ticks=600] [--moment=out|told|later] [--more=&room=1]
 //
 // The full browser (HAND_CHANNEL), since the headless shell will not hold the pointer. Serves dist/ (made if it is not there). Opens the night at the door, plays its opening to the guard post on
 // the step clock, raises the map with M and saves a picture for each look under $OUT: `far` at arm's length, `near:x,y` at
@@ -16,7 +16,7 @@ import { momentOf, type Moment } from './moments.ts'
 
 const flag = (name: string, otherwise: string): string => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? otherwise
 const [width, height] = flag('size', '1280x720').split('x').map(Number) as [number, number]
-const [park, paper, more] = [flag('park', 'compact'), flag('paper', '2'), flag('more', '')]
+const [park, more] = [flag('park', 'compact'), flag('more', '')]
 const moment = flag('moment', '')
 const looks = flag('looks', 'far_near:8,5').split('_')
 const out = resolve(process.env.OUT ?? '.audit/paper')
@@ -31,8 +31,8 @@ page.setDefaultTimeout(600_000)
 await page.addInitScript(keepPointerInPage)
 await page.addInitScript(installStepClock, TICK_SECONDS * 1000)
 page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
-if (moment !== '') await page.route('**/paper-moment.json', (route) => route.fulfill({ json: momentOf(park, paper === '2b' ? 'b' : 'a', moment as Moment) }))
-await page.goto(moment === '' ? `${base}?park=${park}&attack=door&way=map&paper=${paper}${more}` : `${base}?state=paper-moment.json`)
+if (moment !== '') await page.route('**/paper-moment.json', (route) => route.fulfill({ json: momentOf(park, moment as Moment) }))
+await page.goto(moment === '' ? `${base}?park=${park}&attack=door&way=map&face=one${more}` : `${base}?state=paper-moment.json`)
 await page.waitForLoadState('networkidle')
 // The night is made after its page has loaded, and a click before that meets nothing: click until the view has the pointer.
 for (let i = 0; !(await page.evaluate(() => document.pointerLockElement !== null)); i++) {
@@ -51,7 +51,7 @@ for (let i = 0; !(await page.evaluate(() => (window as unknown as { __paperLook?
 await page.keyboard.down('m')
 await run(2)
 await page.keyboard.up('m')
-const name = (look: string): string => `${park.replace('+', '-')}-${paper}${moment === '' ? '' : `-${moment}`}-${width}-${look.replace(/[:,]/g, '-')}.png`
+const name = (look: string): string => `${park.replace('+', '-')}-face${moment === '' ? '' : `-${moment}`}-${width}-${look.replace(/[:,]/g, '-')}.png`
 let ran = 2
 for (const look of looks.filter((l) => l.startsWith('rise:'))) {
   const n = Number(look.split(':')[1])

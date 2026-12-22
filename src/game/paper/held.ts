@@ -15,10 +15,10 @@ import type { ParkPaper } from '../../contract/paper.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 import { MAP_FACE } from '../../core/data/look.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
-import { HANDS } from './hands/index.ts'
+import { brochure } from './brochure.ts'
 import { drawGuess, drawLesson, drawMarks, guessOf, guessReach, marksKey, PEN_FACES, type Guess } from './ink.ts'
 import { drawAhead } from './pictures.ts'
-import { loadFaces, printSheet, scatter, SHEET, type PaperHand, type Printed } from './sheet.ts'
+import { loadFaces, printSheet, scatter, SHEET, type SheetDrawing, type Printed } from './sheet.ts'
 
 /** How the sheet is held. Lengths in shares of the window's height unless named otherwise. */
 export const HOLD = {
@@ -125,19 +125,18 @@ const HAND_FRAGMENT = `
   }`
 
 /** One sheet a park in a page's life: a night begun again does not print it again. */
-const printedOnce = new WeakMap<ParkPaper, { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly hand: PaperHand }>()
+const printedOnce = new WeakMap<ParkPaper, { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }>()
 
 /** The sheet of `paper`, printed with the night's own graphics card (its pictures are the kit's models). */
-export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly hand: PaperHand }> {
+export async function sheetOf(renderer: WebGLRenderer, paper: ParkPaper): Promise<{ readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }> {
   const known = printedOnce.get(paper)
   if (known) return known
-  const hand = HANDS[paper.hand]
-  await loadFaces([...hand.faces, ...PEN_FACES])
+  await loadFaces([...brochure.faces, ...PEN_FACES])
   const pixels = Math.min(SHEET.pixels, renderer.capabilities.maxTextureSize)
   // A task of the page's between two pictures: the night's frames go on.
   const pause = (): Promise<void> => new Promise((done) => setTimeout(done))
-  const pictures = await drawAhead(renderer, (blank) => void printSheet(hand, paper, blank, 64), pause)
-  const made = { ...printSheet(hand, paper, pictures, pixels), hand }
+  const pictures = await drawAhead(renderer, (blank) => void printSheet(brochure, paper, blank, 64), pause)
+  const made = { ...printSheet(brochure, paper, pictures, pixels), drawing: brochure }
   printedOnce.set(paper, made)
   return made
 }
@@ -156,8 +155,8 @@ const smooth = (x: number): number => {
   return t * t * (3 - 2 * t)
 }
 
-export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly hand: PaperHand }): HeldPaper {
-  const { shape } = made.hand
+export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canvas: HTMLCanvasElement; readonly printed: Printed; readonly drawing: SheetDrawing }): HeldPaper {
+  const { shape } = made.drawing
   const [W, H] = [shape.width, shape.height]
   const canvas = document.createElement('canvas')
   canvas.className = 'paper-map'

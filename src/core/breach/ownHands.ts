@@ -34,7 +34,7 @@ export function freshHands(): HandsState {
 }
 
 /**
- * The night with no screen, chosen at the test door (`&screen=none`) on the map's night only, as `withWay` chooses that: its
+ * The night with no screen, a part of the night's face (`withFace`, nightFace.ts), on the map's night only: its
  * hands, its loose rounds, and the revolver's six as the night's first load. The plain address never calls it.
  */
 export function withNoScreen(act: BreachAct): BreachAct {

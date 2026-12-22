@@ -30,7 +30,7 @@ const yawTo = (a: Vec2, b: Vec2): number => exact.atan2(-(b.x - a.x), -(b.z - a.
 
 /** The night at the guard post's end, then a few seconds on. */
 function outside(): BreachAct {
-  let state: GameState = nightAtTheDoor(park, undefined, { way: 'map', screen: 'none' }).act
+  let state: GameState = nightAtTheDoor(park, undefined, { way: 'map', face: 'one' }).act
   let mind: BotMind = FRESH_MIND
   while (state.act === 'breach' && state.breach.opening !== null) {
     const step = nextBreachStep(state, NIGHT_PLAYERS.skilled, 'escape', 'skilled', mind)
