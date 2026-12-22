@@ -99,6 +99,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const holder = document.createElement('div')
   holder.className = 'ctl-holder'
   holder.style.cssText = 'position:fixed;inset:0;z-index:9;overflow:hidden;background:transparent'
+  holder.addEventListener('contextmenu', (ev) => ev.preventDefault())
   document.body.append(holder)
   const root = document.createElement('div')
   root.className = 'ctl'
@@ -210,6 +211,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       return
     }
     if (inBar(ev.target)) return
+    if (ev.button === 2) { if (chosen !== null) { sendTo(chosen, p); chosen = null } return }
     if (chosen !== null && beastNear(p) === null && unitNear(p) !== null && unitNear(p) !== chosen) chosen = null
     if (chosen !== null) { sendTo(chosen, p); chosen = null; return }
     const unit = unitNear(p)

@@ -89,6 +89,7 @@ export function crew(e: Escape, u: Unit): void {
   const aim = u.aim
   switch (u.mode) {
     case 'post': return
+    case 'load': return load(e, u)
     case 'board': {
       // Back to the truck at a run, and up.
       if (far(u.at, u.truck) > 2) {
@@ -145,6 +146,11 @@ export function crew(e: Escape, u: Unit): void {
       if (aim && 'beast' in aim) {
         const b = e.beasts[aim.beast]!
         if (!loose(b) && b.mood !== 'asleep') { u.aim = null; return }
+        if (u.kind === 'team' && b.mood === 'asleep' && far(u.at, b.at) < KEEPERS.loadM && !e.units.some((o) => o.beast === b.id)) {
+          u.beast = b.id
+          go(u, 'load', e.tick + ticks(TEAM.ropes))
+          return
+        }
         const reach = ARMS[u.kind === 'keepers' ? 'stun' : e.arms].metres
         if (b.seen && (far(u.at, b.at) > reach * 0.95 || !clear(e.ground, u.at, b.at))) u.mode = 'walk'
         else if (!b.seen && far(u.at, b.shown) > 12) u.mode = 'walk'
@@ -158,16 +164,7 @@ const KEEPERS_STOP = 24
 /** The keepers' own work, whatever they were told: what sleeps is fetched, what will follow is led home. */
 function keep(e: Escape, u: Unit): void {
   if (u.mode === 'lead') return lead(e, u)
-  if (u.mode === 'load') {
-    const b = e.beasts[u.beast]!
-    if (b.mood !== 'asleep') { u.beast = -1; go(u, 'stand'); return }
-    if (e.tick < u.until) return
-    b.fate = 'carried'
-    u.beast = -1
-    u.aim = null
-    go(u, 'stand')
-    return
-  }
+  if (u.mode === 'load') return
   // Idle, or told so: to the nearest that sleeps or stands slowed.
   const told = u.aim && 'beast' in u.aim ? e.beasts[u.aim.beast]! : null
   if (!u.aim || (told && !loose(told) && told.mood !== 'asleep')) {
@@ -196,6 +193,17 @@ function keep(e: Escape, u: Unit): void {
       return
     }
   }
+}
+
+/** An animal asleep put on the cart, or roped by a team that stands over it: it is out of the park's hands no longer. */
+function load(e: Escape, u: Unit): void {
+  const b = e.beasts[u.beast]!
+  if (b.mood !== 'asleep') { u.beast = -1; go(u, 'stand'); return }
+  if (e.tick < u.until) return
+  b.fate = 'carried'
+  u.beast = -1
+  u.aim = null
+  go(u, 'stand')
 }
 
 /** Walking home in front of an animal that follows the feed, or a slowed one on a line. */

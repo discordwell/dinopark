@@ -3,7 +3,7 @@
  * lines, and the figures. Everything the rules know that a player should judge by is here and nothing else is: an animal
  * the park cannot see is a ring about where it was last seen or heard, opening as time passes.
  */
-import { ARMS, CONTROL_TICKS, DRUG, HELI, NOISE, ticks } from '../../core/data/control.ts'
+import { ARMS, CONTROL_TICKS, DRUG, HELI, KEEPERS, NOISE, TEAM, ticks } from '../../core/data/control.ts'
 import { coverFor } from '../../core/control/crew.ts'
 import { far, footing, underTrees, wayTo, type Spot } from '../../core/control/ground.ts'
 import { armed, inAir, loose, onFoot, weather, type Aim, type Beast, type Escape, type Happening, type Unit } from '../../core/control/state.ts'
@@ -317,7 +317,7 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
         c.setLineDash([])
         if (u.mode === 'stand' && u.kind === 'team') { ring(c, v, at, ARMS[e.arms].metres); c.strokeStyle = rgba(LOOK.crew, 0.28); c.lineWidth = 1.2 * ui; c.stroke() }
         if (u.mode === 'lead' && u.beast >= 0) { line(c, v, [at, lerp(`b${u.beast}`, e.beasts[u.beast]!.at, k)]); c.strokeStyle = rgba(LOOK.crew, 0.7); c.lineWidth = 1.4 * ui; c.stroke() }
-        if (u.mode === 'load') { c.beginPath(); c.ellipse(p.x, p.y, 12 * v.k, 6 * v.k, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, 1 - (u.until - e.tick) / 36)); c.strokeStyle = LOOK.asleep; c.lineWidth = 3 * ui; c.stroke() }
+        if (u.mode === 'load') { c.beginPath(); c.ellipse(p.x, p.y, 12 * v.k, 6 * v.k, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, 1 - (u.until - e.tick) / ticks(u.kind === 'team' ? TEAM.ropes : KEEPERS.loads))); c.strokeStyle = LOOK.asleep; c.lineWidth = 3 * ui; c.stroke() }
       }
       items.sort((a, b) => a.depth - b.depth)
       const near = (x0: number, y0: number, x1: number, y1: number, depth: number): readonly Standing[] => standingIn(map.standing, v, x0, y0, x1, y1, depth)

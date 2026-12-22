@@ -187,6 +187,8 @@ export const TEAM = {
   walks: 58,
   /** Set down, men take cover within this many metres when there is any. */
   coverM: 20,
+  /** Seconds a team takes to rope an animal asleep, sent at it: the keepers are quicker. */
+  ropes: 9,
   /** Sent at an animal, the truck stops this short of it. */
   stops: 46,
 } as const
