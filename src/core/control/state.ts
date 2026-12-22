@@ -84,7 +84,7 @@ export interface Beast {
   prey: number
   preyUnit: number
   preyAt: number
-  /** Men it knows of, by unit: where, and when it saw them last. */
+  /** Men it knows of, by unit: where, and when it saw them last. Under -1 less the unit: when it last ran one of them over. */
   readonly knows: Map<number, { at: Spot; tick: number }>
   /** Engines it has been to look at, by unit: until when it takes no notice. */
   readonly bored: Map<number, number>

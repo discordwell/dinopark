@@ -191,6 +191,16 @@ describe('which escape comes next', () => {
     }
   })
 
+  // A hunter that had broken through a man and then lay in wait looked up a unit that is none: the page stopped (2026-12-22, one island in ten in an hour).
+  it('goes on when a hunter that has run a man over lies in wait for somebody', () => {
+    const [{ park, c }] = each(['hunter'], LATE, [3]) as [{ park: FbPark; c: NonNullable<ReturnType<typeof caseOf>> }]
+    const e = startEscape(park, c), b = e.beasts[0]!, u = e.units[0]!
+    b.mood = 'lurk'
+    b.until = 1e9
+    b.knows.set(-1 - u.id, { at: b.at, tick: e.tick })
+    expect(() => { for (let i = 0; i < 40; i++) stepEscape(e) }).not.toThrow()
+  })
+
   it('leaves a pen of no weight shut, and a zoo of quiet animals has more than one kind', () => {
     const [park] = LATE
     const mine = park!
