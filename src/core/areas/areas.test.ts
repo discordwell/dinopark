@@ -1,23 +1,22 @@
 /** The island of areas as rules (docs/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
-import { CLOCK, HEART, HEARTS, LOUD, RANGE, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { HEART, HEARTS, LOUD, RANGE, RESORT, RIDE, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { N, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
 import { stepsFrom } from '../frontback/ways.ts'
-import type { Crate } from '../island/state.ts'
 import { areaAct, landIsle, namesWorn, tryAct, type AreaAct } from './acts.ts'
-import { passDay } from './month.ts'
+import { guns, night } from './day.ts'
 import { cutArea, standsOf } from './night.ts'
 import { playIsle } from './play.ts'
-import { fenceSides, herdMonth, rangeLand } from './range.ts'
+import { fenceSides, herdNight, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { isLoop, readRide, rideGates, rideOn } from './ride.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { groundOf, newArea } from './site.ts'
-import { areaOf, type Isle } from './state.ts'
+import { areaOf, type Isle, type ZooLeft } from './state.ts'
 
-const crate = (species: SpeciesId, name: string): Crate => ({ species, name, heads: 1, attention: 0, stars: 3 })
+const crate = (species: SpeciesId, name: string): ZooLeft['crates'][number] => ({ species, name })
 const ZOO = { cashM: 400, crates: [crate('triceratops', 'Bramble'), crate('velociraptor', 'Rook'), crate('gallimimus', 'Basil')] }
 const seeds = Array.from({ length: 20 }, (_, i) => i + 1)
 
@@ -141,7 +140,7 @@ describe('open range', () => {
     const wet = rangeLand({ ...area, site: { ...area.site, terrain: area.site.terrain.map((t, c) => (c === cells[40] ? 'water' : t)) } }, cells)
     expect(wet.feeds).toBeGreaterThan(dry.feeds)
     let n = 12
-    for (let m = 0; m < 40; m++) n = herdMonth({ kind: 'gallimimus', n }, null, dry).prey
+    for (let m = 0; m < 40; m++) n = herdNight({ kind: 'gallimimus', n }, null, dry).prey
     expect(n).toBeGreaterThan(dry.feeds * 0.9)
     expect(n).toBeLessThanOrEqual(dry.feeds)
   })
@@ -153,8 +152,7 @@ describe('open range', () => {
     for (let k = 0; k < 2; k++) i = done(i, { do: 'lot', area: 'safari', range: b.id, kind: 'velociraptor' })
     i = done(done(i, { do: 'keep', area: 'safari', range: b.id, n: 3 }), { do: 'hunt', area: 'safari', range: a.id, on: true })
     i = done(i, { do: 'keep', area: 'safari', range: a.id, n: 0 })
-    const seen = new Set<string>()
-    for (let d = 0; d < CLOCK.days; d++) { const p = passDay(i); i = p.isle; for (const h of p.happened) seen.add(h.kind) }
+    const seen = new Set([...night(i).happened, ...guns(night(i).isle).happened].map((h) => h.kind))
     expect(seen).toContain('moved')
     expect(seen).toContain('shot')
   })
@@ -175,7 +173,7 @@ describe('beds and what holds the guests back', () => {
     expect(r.wanted).toBeGreaterThan(0)
   })
   it('sends no guest away for a resort, however far it stands from what they come for', () => {
-    let i: Isle = { ...playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 14).isle, cashM: 400 }
+    let i: Isle = { ...playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 8).isle, cashM: 400 }
     for (const area of HEARTS) if (!areaOf(i, area)) i = done(i, { do: 'buy', area })
     const wanted = readIsle(i).wanted
     for (const area of HEARTS) {
@@ -195,15 +193,16 @@ describe('beds and what holds the guests back', () => {
 })
 
 describe('the clock, the save and the night', () => {
-  const played = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 20)
+  const played = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11), log = { began: played.isle, entries: [], tick: played.run.tick }
 
   it('plays one seed and one player to the same island twice', () => {
-    expect(encodeIsle(playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 20).isle, 0)).toBe(encodeIsle(played.isle, 0))
+    const again = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11)
+    expect(encodeIsle({ ...log, began: again.isle }, 0)).toBe(encodeIsle(log, 0))
   })
   it('opens a saved island as it was, and refuses one built under other rules', () => {
-    const text = encodeIsle(played.isle, 7)
+    const text = encodeIsle(log, 7)
     const back = decodeIsle(text)
-    expect(back.ok && back.isle).toEqual(played.isle)
+    expect(back.ok && back.log).toEqual(log)
     expect(text.length).toBeLessThan(60_000)
     expect(decodeIsle(text.replace(/"stamp":"[^"]*"/, '"stamp":"x"')).ok).toBe(false)
     expect(decodeIsle('{').ok).toBe(false)
