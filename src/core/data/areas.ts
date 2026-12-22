@@ -171,7 +171,7 @@ export const RESORT = {
   side: 3,
   beds: 40,
   priceM: 12,
-  upkeepM: 1.1,
+  upkeepM: 0.9,
   /** A resort whose front looks on something within this many cells: water, a range with animals, or a pen seen. */
   viewCells: 3,
   /** What a guest pays for the night, as he sets out in the morning, and more for each different thing it looks on, up to `viewsMost`. */
@@ -187,7 +187,7 @@ export const HOTEL = { beds: 40 } as const
 export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }] } as const
 
 /** Pens: guests a day, the zoo's over `per` (they come by plane now, and pay for it); what a guest pays to look, $M. */
-export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.18, large: 0.36, rex: 1.25 } } as const
+export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, rex: 1.1 } } as const
 
 /**
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
@@ -281,8 +281,8 @@ export const RATING = {
 /** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
 export const HOLD = {
   /** The lease: so much a day, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
-  leaseM: 1.8, clearM: 22, leaseShare: 0.3,
-  areaM: 0.9, strips: 1.1, station: 0.7, yard: 0.7, armoury: 0.7,
+  leaseM: 1, clearM: 22, leaseShare: 0.3,
+  areaM: 0.5, strips: 0.5, station: 0.6, yard: 0.6, armoury: 0.6,
   /** The vet, for each animal no keeper feeds. [zoo: RUN_KEEPERS.vetM] */
   vetM: 0.7,
 } as const
@@ -291,7 +291,7 @@ export const HOLD = {
  * The bank: it lends in steps, more once each letter is met, for a share a day of what is owed. So a player who sees a
  * place builds it now and pays for the hurry, in place of watching the money come in.
  */
-export const LOAN = { stepM: 10, mostM: [20, 40, 60, 80, 100] as const, dayShare: 0.035 } as const
+export const LOAN = { stepM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
 
 /**
  * What the island council sends with its letter, as every party's letter brought money in the zoo, and the crate's opening.
@@ -325,7 +325,7 @@ export const ISLE_DAY = {
 /** The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] */
 export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
 export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
-  { id: 'council', ask: 40, days: 3, paysM: 14 },
+  { id: 'council', ask: 40, days: 4, paysM: 14 },
   { id: 'tourism', ask: 100, days: 9, paysM: 18 },
   { id: 'investors', ask: 180, days: 12, paysM: 22 },
   { id: 'airline', ask: 270, days: 14, paysM: 30 },
