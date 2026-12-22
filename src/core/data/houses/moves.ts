@@ -3,6 +3,8 @@ export const HOUSE_MOVES = {
   /** Farther than this nothing of it is drawn, or heard. */
   seenMetres: 48,
   heardMetres: 60,
+  /** A house is an outline against the sky from the fog's edge out to here. */
+  outlineMetres: 215,
   /** A stall's half door, hinge to bolt. */
   stallDoor: 1.8,
   /** A lift's leaf, the case it shuts on, and how long its doors take to part and to meet. */
