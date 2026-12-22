@@ -1,0 +1,34 @@
+# notes, player land-3
+- Runs on machine w3, not w1: w1 already had land-2's page server up and a second one would not start there. Same branch and address. `do` works as usual.
+(times are the "breach" clock in seconds; pictures are shots/NNN.jpg)
+- 0-3: black rainy night, a lamp, a huge orange striped rex a few metres off with a small feathered one in its jaws. Drops it, stares at me with bright eyes (002, 004), then eats. Stunning.
+- 3-7: a film: I get into a booth, a hand takes a pistol from a locker, pulls the park map off the wall. No E, no choice.
+- 8-13: outside, 7 rounds, "You built this park" + press M. Map: I am on the right, Town gate ringed on the left, a house sign next to it. Guess: cross the park to the left.
+- 14-27: no rex in sight. Low stone wall by a wooden bridge. Crouched behind it, stood to look over. Bridge over a river, a cut or gully below. Lamps far off as marks.
+- 41-50: other bank: a lamp and an arch of banners, planter, bushes. A bush grows up through the bridge boards (040), looks wrong.
+- 52-56: map: path runs on left-down between the gully and a big green pen.
+- 58-72: red lights on a hill to my left. Crept up it behind bushes. It is a big shut gate, lit, dino badge (061, 064). No E there. Nothing heard close, calls far off.
+- 77-88: dark lane between chain link and bushes round the gate hill, silent crouch. Good. Hills really hide things now.
+- 95-102: path in a cutting between two banks, dead lamp with banner.
+- 104-111: up a hill with stacked rocks and trees for a look (097, 098). Valley with a dirt floor below, a lit orange-roofed house across it. No animal seen since the rex; calls far.
+- 116-133: BEST SO FAR. Heavy feet, two sets in step, far left. Got down behind the stacked rock on the hill top. They called, stopped 3 s, came on faster. Peeped round: only two crested backs sliding along behind the crest, then whole: two long low feathered raptors trotting in single file down the cutting under the lamp (123, 128, 130, 133). Did not see me. I held my breath.
+- (tool note) shared scratch folder: my helper script clashed with player levels-2's. All 141 pictures are my own steps; from here I use my own file.
+- 135-153: pair gone behind me. Went down into the gully instead of the path. Dirt lane with banks on both sides, fallen logs, rocks, tall grass ahead (148, 150). Looks like a real hiding place. I choose this over the lit path.
+- 164-173: on the next hill (trees, big bush) when the two sets of feet came back behind me. They have a beat. I put a bush between us, looked back over the gully (166), did not see them. Called again, went off. I crawled on west.
+- 176-182: a crested shape standing in the mist across the path (171-176), hardly visible, moved a little. Not sure what. Kept the hill between us.
+- 180-193: pair again, now running up the gully toward the river just where I meant to go down. Spotted the two backs over the grass edge (185), backed up behind a palm trunk (187, 190), watched them splash over and pass in front of the lit house (191, 193). Heart in mouth. Second time I beat them by listening.
+- 194-205: they turned at the far bank, eyes shining (196), and came round to the path. They walk a ring: path, gully, over the river, back. I kept a palm trunk between us (200, 202, 213, 215). At 200 I saw two small green eyes on a tall dark shape on the slope to the right (204, 210), no sound at all. Worst scare so far. Slid left behind the trunk.
+- 208-224: pair gone east; I went down the slope past a rock, over grass, to a path with claw scrapes in it, planters, lit lamps, lit house behind right. Map: north side of an orange pen; the brown ringed lot with the house sign is just past it. I think that is where I must go, then Town gate. Nobody has told me why.
+- 231-244: over the bank there is a sunken pen with block walls. Crept along its rim. Turned at the corner in the dark, and walked straight off the edge into it (247-251). I did not notice: no thump, no jolt, only a wall suddenly in my face and two scuffs. Now I am in a pit with whatever lives there.
+- 245-258: the pit is huge: red-brown floor, mounds, rocks, bushes. A tall animal with a long crest behind bushes and then behind a mound (254, 258, 265). It is the shape I saw from outside. I crawl along the wall with rocks between us. It has not come. No door seen yet.
+- 269-272: looked over my shoulder and there it was: a rex-sized black shape on two legs on the mound against the sky, no sound at all (271, 274). It put its head down, turned, and paced the other way (277). Froze, then crawled on along the wall. THE moment.
+- 284-301: map puts me next to the ringed brown lot. Beyond the end wall of the pit: a big dark building and a mast. No way up. Looking for a door in the end wall.
+- 304-329: crawled the whole end wall. A rock, another rock, then a slit of light: a lit door set in the pit wall with light spilling on the ground (308 first glimpse, 310, 314). Real relief. Big animal lost to view since 272.
+- 336-340: two white posts, a yellow handle and an E on what looks like the same block wall (325). Held E: cut, no door sound, no swing: I stand in a yard with sheds and a mast (326). So that is the keepers' side. 7 rounds, never seen, never fired.
+- 341-348: in the yard two green eyes by the wall at the far end (331, 333). Not sure which side of the wall. I moved off behind a skip. Map: I am in the ringed brown lot. A booth, containers, skips, a mast. Lit teal sign on a box. Still no word what to do.
+- 349-360: a pair (same beat of feet) is IN the yard and walks right round my skip. I pressed against the steel and slid along it by ear only, never saw them (345-360). Very tense.
+- 366: at last saw them: two backs passing behind the far skip (368). I crossed behind the crates (373, 374). The lit sign was only a crate badge. No thing to use found in the yard yet. Heading for the lamp outside, Town gate side.
+- 381-385: yard is ringed by the same block walls with hills above, two gaps. Taking the left one, by the map it points at the Town gate. Lamp in the open, I keep to the dark side.
+- 395-410: out of the yard by a lane between walls, crates and a lamp. The pair comes after me on its beat, and a second pair is off to the right (400). Pressed into crates. Fed up of not seeing the end of it but scared.
+- 411-416: came out by the lane: saw TOWN in big letters behind a lamp (404). Hid round the crates; feet right beside me; two eyes huge at the right edge of my view (409). I moved to get behind the crate and that did it: hiss, yelps. Turned: two frilled heads wide open in my face (411). Two shots, two dead (412, 413). 5 rounds left. Heart going.
+- 417-427: ran to TOWN GATE (417, 421). A door rattled somewhere as I ran. Gate shut. E does nothing, no prompt, no light, no voice. Looked round for a lever: none (423, 424). Map again. Step budget reached here; alive, unhurt, 5 rounds, gate shut.

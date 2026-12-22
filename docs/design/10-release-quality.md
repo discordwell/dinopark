@@ -49,10 +49,12 @@ SENSOR signs and their boxes in the open go when the rooms stand (R228) [mine].
   boardwalk). Each has a use: below hides you and blinds you, above shows you the zone and shows you to it.
 - **A zone is known by its shape** in the dark, before any sign is read.
 
-How is not settled, so it is tried (R229): three builders each make one zone, playable, in their own way, on the same
-park, with the same pens and the same animals; fresh players play each; one is chosen, or a blend, on what they did and
-said. A: **land** (real height). B: **enclosure** (walls, hedges, rockwork, service yards on level ground). C:
-**buildings and levels** (rooms you pass through, decks, boardwalks, undercrofts).
+**Settled 2026-12-22 (R255), by six fresh players in two of the worlds that were tried.** Both. An area's ready-built heart is
+a place you go through, under and over, laid by hand from houses: halls, corridors, stairs, decks, crawl spaces. The
+player's own zoo round it is land with height, shaped by rule from what he placed: a pen is sunk behind its wall with a
+drop on the guests' side and a gate on the keepers' yard; a walk runs between banks; the river runs in a cut; tracks go
+through the leftover ground. From the third world come hedges, barred slips, a feed chute and a feed rail, as pieces of
+both. One system of heights carries them.
 
 ## 4. The night: the animals
 
@@ -135,11 +137,15 @@ a page that says what it is. They come after the slices above are good, not befo
 
 ## 9. Order
 
-1. Running since 2026-12-22T08:00Z: fresh players through zoo, move and island as they stand; the three night worlds; the
-   prowling animals; the keeper rooms, and their look.
-2. Added the same morning: the night with no screen, the revolver and voices; the paper map; the look of horror; the day
-   that runs; the control screen; the island's areas.
-3. The chosen world, the rooms, the prowlers, the look and the empty screen joined into one night on the test parks, then
-   fresh players. The running zoo with the control screen, then fresh players.
-4. The areas and their hearts; the night on them; the whole game from the first screen, in place of the six rounds.
-5. Title, settings, saves, speed, the page that sells it.
+1. **Done, 2026-12-22:** four fresh players through the zoo, the move, the island and the night as they stood; two of the three
+   night worlds with three fresh players each; the keeper rooms' look; the look of horror; the paper map; the day that runs
+   (live at `?day=run`). Finishing: the third world, the prowlers, the rooms, the night with no screen, the control screen, the
+   areas.
+2. **One night.** Two joins side by side, then one: what the night is (prowlers, rooms, the ground) and what it looks like
+   (no screen, the revolver, the paper map, the horror look). Then four fresh players on it, and it takes the place of the
+   night the game has.
+3. **One day.** The running zoo with the control screen and the whole-day players' faults mended, then three fresh players, and
+   it takes the place of the first screen.
+4. **The island.** The areas on the running clock; each heart built from the houses and played at night; the player's own
+   zoo in each area, with names and coats (R258); the night over the areas he built. Then fresh players, 60 minutes each.
+5. The whole game from the first screen, in place of the six rounds. Title, settings, saves, speed, the page that sells it.

@@ -1,0 +1,55 @@
+# Notes, levels-3 (picture numbers = shots/NNN.jpg, clock = "breach night" seconds, night starts at 13)
+- 002-004 (13-14): Night starts on a wet paved square, lamp, banner. A huge orange horned rex has a small runner in its jaws. It drops it, turns its head and stares at me with lit eyes. Wow. I froze (crouch did nothing).
+- 005-009: turned to run: STAFF door with a red wheel and a window onto a long corridor. Held E: a hand on the wheel, did not open. Then the game took over: ran to a counter.
+- 010-017: hand scrabbles under counter, takes a pistol. Then map off the wall. No idea where the rex went, no sound of it at all.
+- 019-024 (20-25): map. "Town gate" labelled on the left end. Blue blob = me, top middle. Two pencil rings and an arch sign near the gate. Text: You built this park... Press M. So: get to town gate, I guess. Nobody says so yet.
+- 026-036 (26-32): looked round. At a checkpoint kiosk. STAFF wheel door again: no E sign, will not open. Walked through the wheel, my nose in the paint (035). 7 rounds.
+- 037-050 (33-46): pond pen with low fence south of the kiosk; kiosk building runs right up to the fence, no way past. Turned back.
+- 052 (49): chewing stopped behind me. Crouched, looked back (055): nothing. Best tension so far. 
+- 051-070 (49-64): whole square is walled in: blank dark walls west and north, bench, tall poster boards with a grinning dino, planters, lamp. No body where the rex ate, no blood I can place.
+- 071-074 (66-70): a lit doorway under a grinning dino sign, broken windows, tiled floor, plants inside: ruined hall. Going in crouched. Chewing starts again somewhere ahead inside or beyond.
+- 075-091 (70-87): inside the ruined hall. Checker tiles, big planter to hide behind, teal columns, benches, rags of glass in the windows. Quiet animal calls ahead, far. Nothing seen. From inside can look back to the kiosk with its sign "Keepers"?. Far end: a broken door on to a deck by water, and a dark second room on the town side.
+- 093 (91): map. Town is screen-left-down of me, so I take the dark second room.
+- 095-098 (92-96): second hall: long counters with broken green glass, striped roof ribs. Really good place.
+- 099-108 (98-108): HEAVY footsteps, two animals in step, somewhere outside or past the far windows, coming nearer. I went back and squatted at the end of a counter. They go round to my left.
+- 112 (112): one tiny pale eye beside the far green glass, IN the hall. It is looking about. I feel my back go cold. I slid round to the window side of the counter so the counter is between us (114). It came no nearer; steps going away on my left. Hiding worked, I think.
+- 116-136 (117-126): sat behind counter with broken glass. Steps from .42 to .70, "near". Could see nothing, only the paint in my torch. The best minute of the game. Two of them within ten metres.
+- 137-138 (127): looked left: a feathered head with teeth right over the counter's end, looking. My choice to look. Chills. It walked round the end of the counter, into my aisle.
+- 139-143 (128-130): crept off down the aisle, one behind, one other side of the glass. Turned: raptor, blue and yellow, stopped in the doorway, face on, eyes lit. Second eye behind the glass. I think it had me.
+- 144 (130.1): shot it once in the chest. Dead with one round. Cream flash.
+- 145-154 (130-133): silence. Second one stopped making steps. One "prowl" sound behind the counter. I waited, stood up to look over: it was right there running the counter's length and calling.
+- 155 (133.5): sharp in-breath and faster and faster clicking; eyes now ORANGE. Clear tell. 156 (133.8): shot it, one round, dead. 5 left. Two for two. Relief, bit easy that one round each does it.
+- 157-168 (134-145): waited, nothing more. Went to the town end of the hall. Red lit fair stand outside the window. A lit doorway in the end wall: it is the way out, light drew me to it.
+- 169-184 (147-161): outside again: square 2. Straight ahead towards town is a tall fine-mesh fence with round lollipop signs. Left of it a whole BOAT on dry stone (184), right a red-lit helter-skelter/ride tower with dino posters. Good landmarks. I go right, past the planter, lakeside.
+- 185-191 (163-172): bumped into a planter and my head went inside the bush (186-188), leaves cut through the view. Then a lane between ride tower, mesh fence and planter.
+- 193-197 (175-178): mesh fence torn open at its corner, then a raised wooden lookout with yellow-edged stairs beside the fence. Could go up, or underneath. I go up to look over the pen before I walk by it.
+- 200-203 (183-185): the top is a long raised boardwalk along the pen, lamp far off, and over the fence the black neck of a huge long-neck against the sky. Best view in the game. The world finally has an up. It runs the way I want.
+- 206-207 (192-193): the long-neck is walking; slow footsteps about 0.6 s apart, very different from the raptors. I could tell it was that one. Bin, lamp, rails. I am lit up under the lamp and feel naked.
+- 211-217 (202-211): walk dips by stairs to a gap where the fair square meets the pen, then up again. I chose to stay on the walk (over) not the square with stalls (round, looks dark and full of corners). Map says I am a third of the way.
+- 221 (216): long-neck huge right behind the fence. 222: down in the square two little pairs of pale eyes, far. I think looking up. I drop low and creep on behind the rail.
+- 224-232 (218-239): long quiet creep along the walk. Bit long, nothing followed. The end: stairs down, a big box/container, arches, a hanging lamp.
+- 233-246 (240-259): delivery yard: container, iron-pillared shed roof, crates, a barred transport cage. White dots low on a dark building ahead, same as beside the first STAFF door. I follow those.
+- 247-261 (261-284): very dark alley between a long blank building and containers. Went back to look at what I took for a door: only a shuttered window. Annoyed. White dots on the ground mean nothing I can tell.
+- 262-269 (286-296): lit yard with stacked crates. Map: nearly at the first ringed place, two thirds of the way. I read the rings as where the keepers are, or things to do. Nobody has told me what to do for four minutes.
+- 271-275 (299-304): signpost with blank arms (no words, useless), then a third square: raised road on arches, planters, food stall, red-lit pen fence. Something is chewing, far, ahead. Sneaking up to the planter.
+- 276-282 (306-318): under the raised road, along a pen fence. A red beacon over a plain steel box built against the fence, with a sign on it. The light pulled me, this must be the ringed thing.
+- 283-289 (320-325): the box is an open gate in the pen fence, leaves standing open, and up over it "STAFF" half hidden by its own red lamp. So the way to the staff side is THROUGH a pen. Whose pen? Do not know. I like this. Listening first: nothing.
+- 290-300 (326-336): fumbled at the gate, the leaves look like walls and I lost which side I was on for 5 steps. Now INSIDE the pen. Torch goes green on grass. Pillars, a stone pedestal, a small orange lamp over something dark blue far off, the same sort I have seen all night. No sound at all. That is worse than sound. Heading low for the orange lamp.
+- 301-307 (338-347): in the pen it is flat dark lawn. The orange lamp never gets nearer; it is miles off. Map says I am going away from town. But there is red light on a pond to my left, so another red lamp: try there.
+- 308-312 (348-357): the pond with palms and long red streaks of light on the water. Best looking place so far. But the red is only another fairground ride, not a door. Now I go along the fence to the big blank building at the pen's end; the yard side had no door, maybe this side has.
+- 313-316 (360-364): two sets of steps beyond the mesh, in the lit yard I crept through a minute ago. I squat in the shadow and watch through the fence. For once the fence is on my side.
+- 320-323 (371-376): corner of the pen: only more mesh, and behind it a rollercoaster in the dark. No door. My eye went through the mesh for a moment (321). The pair outside kept pace with me then went off. I go back along the fence to the STAFF gate to look at its other side.
+- 324-328 (379-390): walked straight across the pond, dry, no splash, on top of it beside the lilies. A walkway on stilts runs out over the pen. Coloured flat rags of plant stick through the ground.
+- 331-336 (396-402): town-side corner of the pen, also only mesh. The two animals are back in the street. Through mesh, pillars and a cage I see a black body and tail slide past (336). Really good, this. I stay down.
+- 337-343 (403-412): they went off town way. I timed it and crossed back to the STAFF gate. Searched three sides of this pen, no staff door in it. I feel a bit cheated by that sign.
+- 344-350 (414-422): out through the STAFF gate again (steel leaves are hard to read close up). Across the lit street: tall slatted bars and something teal with a white notice behind them. The first ring on the map is about there.
+- 353-354 (430-431): in the gap between a pillar and a slatted screen: a blue-grey head with one lit eye to my left, in the dark, walking my way. Too near. Backing up behind the slats.
+- 355-358 (432-435): it walks across side on, jaws, eye, big. Then I see it in strips between the boards. My torch paints the boards and I pray it does not care. Best stretch since the hall.
+- 359-363 (435-441): the two go by behind the boards, orange, red crest, teal. I counted them past and never got seen. I know their beat now. When the second is past I slip out the left end, behind their tails.
+- 364-368 (444-450): slipped through behind them, saw the pair walk away under a lamp by a timber house. Proud of this one. Map: I am at the first ring, second ring and the gate just ahead.
+- 369-376 (450-467): grass lane then a wide lawn with cages and planters. Emptier, darker, less to look at, back to being a field. Going fast because I am sure they are behind me.
+- 377-383 (470-482): same blank building again as a dead corner, turned along it. A row of white studs in the road (382) leads on. They do look like a line meant to be followed.
+- 384-388 (484-494): the studs led me right to it: TOWN GATE in lit letters over an orange lamp. First words in the world that helped me. Nearly cheered.
+- 389-394 (495-505): squeezed past a container up to the gate. Locked fast, a thud on steel. E does nothing. Nobody on the radio says why. So the rings are what I have to do first, I suppose.
+- 397 (510): map again: the second ring IS the gate, where I stand. So the first ring, back there by the lawn and the timber house, is what I need, and I walked past it. No new mark, no word. Last few steps: look at the panel on the blank wall just back from the gate.
+- 398-405 (511-522): went back along the wall. The panel is only a big painted sign. No door. Stopped here at about 400 steps, unhurt, 5 rounds, gate locked, first ring not found.
