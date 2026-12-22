@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { MOVE } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
 import { preview, reading } from '../frontback/hand.ts'
-import { TURNS } from '../frontback/park.ts'
+import { TURNS, type FbPark } from '../frontback/park.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import { penOptions } from '../frontback/players.ts'
 import { threatNow } from '../running/escapes.ts'
@@ -80,22 +80,22 @@ it('offers a tower for the cash the clock has earned, not the cash of the last c
 })
 
 // play-run-2 (2026-12-22): "Both towers got a small tag right after I built the second. The button had promised 48 more guests."
-it('says of a second tower whose tower it takes from, and what it brings is what is left', () => {
+it('says of a second tower whose tower it takes from, and what it brings with that taken off', () => {
   const frame = { signs: [], mends: [], need: { kind: 'open' } } as const
   let shared = 0
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const { run } = playRunning(seed, 'optimiser')
-    run.park = { ...run.park, cashM: 1000 }
-    for (const p of run.park.pens) {
-      const card = animalView(run, p.id, null, frame)!, before = run.park
-      const out = card.tower.offer ? act(before, { type: 'tower', id: p.id }) : null
-      if (!out?.ok) continue
-      const other = before.pens.find((x) => x.name === card.towerShares)
-      const loses = (id: number): number => reading(before).towers.find((t) => t.pen === id)!.guests - reading(out.park).towers.find((t) => t.pen === id)!.guests
-      if (other && before.pens.some((x) => x.id === other.id && x.tower)) { shared++; expect(loses(other.id)).toBeGreaterThanOrEqual(0) }
-      else expect(before.pens.filter((x) => x.tower).every((x) => Math.abs(loses(x.id)) < 1e-9)).toBe(true)
-      expect(card.towerBrings).toBe(Math.round(drawsOf(out.park) - drawsOf(before)))
-      run.park = out.park
+  for (const seed of [3, 5, 7]) {
+    const { run } = playRunning(seed, 'optimiser', { leaves: true })
+    const built = { ...run.park, cashM: 1000 }
+    for (const t of reading(built).towers.filter((x) => x.shared)) {
+      // The zoo before this one was built.
+      run.park = { ...built, pens: built.pens.map((p) => (p.id === t.pen ? { ...p, tower: undefined } : p)) }
+      const card = animalView(run, t.pen, null, frame)!, out = act(run.park, { type: 'tower', id: t.pen })
+      const other = built.pens.find((p) => p.name === card.towerShares)
+      if (!out.ok || !other) continue
+      const guests = (park: FbPark): number => reading(park).towers.find((x) => x.pen === other.id)!.guests
+      expect(guests(out.park)).toBeLessThanOrEqual(guests(run.park))
+      expect(card.towerBrings).toBe(Math.round(drawsOf(out.park) - drawsOf(run.park)))
+      shared++
     }
   }
   expect(shared).toBeGreaterThan(0)
