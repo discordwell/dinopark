@@ -115,7 +115,7 @@ function built(level: BreachLevel): Night {
     near: (p) => [p.at, ...round(p, REACH / 2), ...round(p, REACH)].filter((q) => inside(q) && fitsAt(w, q, p.feet, 0.35, LEVELS.crouched) && reached(q, p.feet)).map((at) => ({ at, feet: p.feet })),
     ways: [
       route('straight on: the river house, the walk, the street, the back lane, under the deck', [196, 107], [217, 116], [209.4, 134], [217, 152], [178, 166], [172, 215], [176, 268], [178, 330], [186, 355], [191, 355.5]),
-      route('over: the terrace, the overwalk, the great house\'s upper room, the deck', [196, 107], [217, 116], [205, 131], [204.8, 156], [170, 200], [162, 187, H.floor], [159.5, 250, H.floor], [181.5, 298, H.floor], [181, 312], [176, 336], [161.6, 381], [155, 366, H.floor], [186, 362, H.floor]),
+      route('over: the terrace, the overwalk, the great house\'s upper room, the deck', [196, 107], [217, 116], [205, 131], [204.8, 156], [170, 200], [162, 187, H.floor], [159.5, 250, H.floor], [181.5, 298, H.floor], [181, 312], [176, 336], [161.6, 381], [157, 363.4, H.floor], [186, 362, H.floor]),
       route('by the staff\'s side: the river\'s boards, the long-neck\'s fence, the keepers\' corridor', [196, 107], [217, 116], [205, 131], [204.8, 156], [184.4, 172], [184.4, 262], [170.8, 266], [170.6, 284.5], [170, 300]),
       route('from the lever\'s hatch in pen 18 to the town\'s gate, through the great house and the shop', [191, 355.5], [165, 378], [130.5, 386], [131.6, 396], [122.5, 404], [108, 417]),
     ],

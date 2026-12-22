@@ -34,7 +34,7 @@ const riverHouse: Plan = {
     // Outside, the keepers' walk along the west glass, over the water.
     ground(-2.4, 14.5, -0.1, 42, 'boards'),
     rail(-2.4, 14.5, -2.4, 31, 0), rail(-2.4, 14.5, -0.1, 14.5, 0),
-    box(-2.3, 26, -1.35, 27.6, 1.2, 'crates'),
+    box(-2.3, 26, -1.35, 27.6, 1.2, 'crates'), box(-2.6, 43, 0.2, 44.2, 1.3, 'crates'),
     dress('reptileSign', 11, -0.2, PI, 3.7), dress('reptileSign', 11, 40.2, 0, 3.7),
     dress('shards', 6.4, 1.2), dress('shards', 1.2, 9.2), dress('shards', 20.8, 27), dress('shards', 15.6, 38.8), dress('shards', 11, 21.4),
     dress('leaves', 6.6, 12), dress('leaves', 15.4, 6), dress('leaves', 11, 16.4), dress('drip', 9, 27.6), dress('drip', 14.6, 33), dress('cables', 11, 22, 0, 4.6), dress('paper', 17, 3),
@@ -225,12 +225,12 @@ const viewingDeck: Plan = {
     stair(2, 21, 4.4, 27.6, 'n'),
     ...legs(0.4, 0.4, 24.6, 20.6, 2.96, 6, 0.2),
     // Under it: what the keepers keep there.
-    box(3, 3, 5.6, 4.6, 1.3, 'crates'), box(7.4, 12, 9, 14.6, 1.3, 'crates'), box(2.4, 13.4, 4.6, 14.6, 2, 'crates'), prop('cage', 10.6, 4, 0.2), prop('cart', 6.6, 17.6, 0.5), wall(0, 5, 0, 12, 'skirt', { to: 2.96, thick: 0.12 }), wall(0, 16, 0, 21, 'skirt', { to: 2.96, thick: 0.12 }),
+    box(14.8, 2.6, 16.2, 7.6, 1.3, 'crates'), box(3, 3, 5.6, 4.6, 1.3, 'crates'), box(7.4, 12, 9, 14.6, 1.3, 'crates'), box(2.4, 13.4, 4.6, 14.6, 2, 'crates'), prop('cage', 10.6, 4, 0.2), prop('cart', 6.6, 17.6, 0.5), wall(0, 5, 0, 12, 'skirt', { to: 2.96, thick: 0.12 }), wall(0, 16, 0, 21, 'skirt', { to: 2.96, thick: 0.12 }),
     // On it: a bench, the scopes, a kiosk's back.
     prop('bench', 8, 5, 0, H.floor), prop('bench', 20, 18, PI, H.floor), box(5, 9, 6.4, 15, H.floor + 1.25, 'planter', { from: H.floor }), box(13, 13, 17, 14.4, H.floor + 1.25, 'planter', { from: H.floor }),
     dress('planks', 17.3, 0.6, 0.4, H.floor), dress('awning', 12, 17, 0, H.floor + 2.6), dress('poster', -0.1, 9, -PI / 2, H.floor + 0.05), dress('arrowsSign', 1.4, 17.2, PI / 2, H.floor), dress('leaves', 18, 9, 0, H.floor), dress('staffSign', 13.6, 10, -PI / 2, 2.2),
   ],
-  lamps: [lantern(12, 10, 5.8), redLamp(13.4, 10, 2.5), bulb(6, 10, 2.7), bulb(21, 7, 2.7)],
+  lamps: [lantern(12, 10, 5.8), redLamp(13.4, 10, 2.5), bulb(6, 10, 2.7), bulb(21, 7, 2.7, false)],
 }
 
 /** The gift shop: two doors, a room of shelves between them. */
@@ -327,7 +327,7 @@ const courtYard: Plan = {
     prop('tableOver', 26, 52, 0.4), prop('bench', 43.4, 58, PI / 2), prop('tableOver', 43, 72, 1), ...bed(41.6, 62, 45.6, 63.8), box(44, 76, 45.8, 82, 1.25, 'planter'), prop('urn', 33, 92),
     prop('lampPost', 50, 30), prop('lampPost', 57, 76), prop('lampPost', 36.6, 73),
     // The turnstiles of the south gate of this ground: three ways through a low wall.
-    wall(46, 97, 50, 97, 'tile', { to: 2.4 }), prop('turnstile', 51.4, 97), prop('turnstile', 54.2, 97), wall(55.6, 97, 60, 97, 'tile', { to: 2.4 }),
+    wall(46, 97, 50, 97, 'tile', { to: 2.4 }), prop('turnstile', 50.5, 97), prop('turnstile', 55.4, 97), wall(56, 97, 60, 97, 'tile', { to: 2.4 }),
     dress('paper', 50, 40), dress('leaves', 30, 48), dress('leaves', 58, 50), dress('streamer', 38, 50), dress('paper', 10, 70), dress('poster', 55, 20.14, 0, 0.5), dress('poster', 55.14, 39, PI / 2, 0.5), dress('poster', 59, 54.86, PI, 0.5), dress('poster', 32.14, 47.6, PI / 2, 0.5), dress('poster', 11.86, 60, -PI / 2, 0.5), dress('poster', 27.4, 80.14, 0, 0.5), dress('poster', 52.4, 76.86, PI, 0.5),
   ],
   lamps: [glow(48.9, 34), lantern(50, 30), lantern(57, 76), lantern(36.6, 73)],

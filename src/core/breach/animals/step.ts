@@ -401,7 +401,7 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   const c = exact.cos(fan)
   const s = exact.sin(fan)
   let spot = { x: player.x + along.x * c - along.z * s, z: player.z + along.x * s + along.z * c }
-  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? packHome(level, pack, player)) : null
+  const home = (attention.by === 'sight' || isNoise(attention.by)) && pack !== undefined ? (holderHome(level, pack.id, player) ?? packHome(level, pack, player, a.at)) : null
   if (home !== null && pack !== undefined) {
     const off = distance(home, spot)
     const toHome = distance(player, home)
@@ -422,10 +422,10 @@ export function shadowSpot(level: BreachLevel, a: Actor, attention: ActorAttenti
   return spot
 }
 
-/** Where a pack's own ground is, for a warned one to hold to: its cell; round eleven, on a round the round's nearest place to you, else where it feeds. */
-function packHome(level: BreachLevel, pack: BreachLevel['packs'][number], player: Vec2): Vec2 {
+/** Where a pack's own ground is, for a warned one to hold to: its cell; round eleven, on a round the place of it nearest the animal that keeps clear of you, else where it feeds. */
+function packHome(level: BreachLevel, pack: BreachLevel['packs'][number], player: Vec2, at: Vec2): Vec2 {
   const round = roundOf(level, pack.id)
-  if (round !== undefined) return roundHome(round, player)
+  if (round !== undefined) return roundHome(round, player, at)
   return level.levels !== undefined && pack.at !== undefined ? pack.at : cellCentreWorld(pack.cell, level.cellWorldMetres)
 }
 

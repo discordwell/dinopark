@@ -111,17 +111,26 @@ export function lagAt(r: Round, i: number, tick: number, at: Vec2, feet: number)
   return Math.round(lag * TICK_HZ)
 }
 
-/** The place of a round nearest a point, in plan: where a warned pair holds to. */
-export function roundHome(r: Round, player: Vec2): Vec2 {
-  let best = r.way[0]!.at
-  for (const { from, to } of legsOf(r).legs) {
-    const len = distance(from.at, to.at)
-    const d = sub(to.at, from.at)
-    const share = len === 0 ? 0 : Math.max(0, Math.min(1, ((player.x - from.at.x) * d.x + (player.z - from.at.z) * d.z) / (len * len)))
-    const here = lerp(from.at, to.at, share)
-    if (distance(here, player) < distance(best, player)) best = here
+/**
+ * Where a warned pair holds to: the place of its round nearest where it stands that keeps LEVELS.round.holdsMetres between
+ * it and you. A round runs through doors: held to the place of it nearest you, a pair hissed at you a metre off in the
+ * doorway and its bodies shut you in (the straight walk, 2026-12-22).
+ */
+export function roundHome(r: Round, player: Vec2, from: Vec2): Vec2 {
+  let best: { at: Vec2; d: number } | null = null
+  let far = { at: r.way[0]!.at, d: -1 }
+  for (const leg of legsOf(r).legs) {
+    const n = Math.max(1, Math.ceil(distance(leg.from.at, leg.to.at)))
+    for (let k = 0; k < n; k++) {
+      const at = lerp(leg.from.at, leg.to.at, k / n)
+      const off = distance(at, player)
+      if (off > far.d) far = { at, d: off }
+      if (off < LEVELS.round.holdsMetres) continue
+      const d = distance(at, from)
+      if (best === null || d < best.d) best = { at, d }
+    }
   }
-  return best
+  return (best ?? far).at
 }
 
 // ---------------------------------------------------------------- bodies, eyes and sight

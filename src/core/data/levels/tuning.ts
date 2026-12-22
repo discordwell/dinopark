@@ -36,6 +36,8 @@ export const LEVELS = {
     hearsWalkMetres: 6,
     /** The second walks this many seconds behind the first. */
     behindSeconds: 2.2,
+    /** Warned, it holds this far from you, on its round. */
+    holdsMetres: 6.5,
     /** Off its round (it came to look, or lost you), it goes back to it at this pace. */
     trotMetresPerSecond: 2.4,
   },

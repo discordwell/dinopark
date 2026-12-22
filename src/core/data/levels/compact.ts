@@ -36,13 +36,17 @@ export const COMPACT_LEVELS = {
     { pack: 15, speed: 1.6, stops: [
       stop(217, 156, 3, [N, W, S]), stop(224, 148, 0, []), stop(225, 137.6, 3.5, [W, N], 0, true), stop(217, 137.4, 3, [N]), stop(208, 137.6, 0, []), stop(208, 151, 0, []), stop(217, 152, 0, []), stop(217, 158, 0, []), stop(196, 160.4, 4, [W, S, N], 0, true), stop(204, 164, 0, []),
     ] },
-    /** The raptors of the court: up the guests' stairs, over the terrace, down, and round the carousel. */
-    { pack: 7, speed: 1.75, stops: [
-      stop(165.2, 198, 0, []), stop(165.2, 187, 2.5, [S, W], H.floor), stop(146.5, 186.6, 3.5, [N, S], H.floor, true), stop(128.8, 187, 1.5, [N], H.floor), stop(128.8, 198, 3, [S, E]), stop(133, 224, 0, []), stop(146, 246, 4, [E, S, W], 0, true), stop(160, 234, 0, []), stop(168, 212, 3, [E, N]),
+    /** The raptors of the court: up the guests' stairs, over the terrace, down, round the carousel, and back along the long-neck's boards. */
+    { pack: 7, speed: 1.9, stops: [
+      stop(165.2, 198, 0, []), stop(165.2, 187, 2.5, [S, W], H.floor), stop(146.5, 186.6, 3, [N, S], H.floor, true), stop(128.8, 187, 1.5, [N], H.floor), stop(128.8, 198, 2.5, [S, E]), stop(133, 224, 0, []), stop(146, 244.4, 3.5, [N, E, W], 0, true), stop(160, 234, 0, []), stop(184, 215, 4, [E, N], 0, true), stop(184, 190, 2.5, [N, W]),
     ] },
-    /** The dilophosaurs whose own pen stands open: round the great house by its streets. */
+    /** The dilophosaurs whose own pen stands open: the back lane's end, the front of the deck, the great house's east and north sides. */
     { pack: 1, speed: 1.9, stops: [
-      stop(171, 354, 4, [S, E, N], 0, true), stop(146, 345, 3, [S, N]), stop(121, 345.4, 0, []), stop(107, 350, 3, [N, S]), stop(107.4, 374, 0, []), stop(110, 389.6, 4, [E, S], 0, true), stop(142, 389.6, 3, [N, S]), stop(171, 388, 4, [N, S], 0, true),
+      stop(177, 314, 3.5, [N, S], 0, true), stop(172, 340, 0, []), stop(175.4, 359.4, 4, [E, N, S]), stop(171, 388, 4, [W, N], 0, true), stop(169.6, 366, 0, []), stop(146, 345, 3.5, [S, W, E]), stop(168, 340.6, 0, []),
+    ] },
+    /** Raptors: the great house's west side, the shop, the ground before the town's gate. */
+    { pack: 12, speed: 1.7, stops: [
+      stop(107, 350, 3, [S, E], 0, true), stop(107.4, 374, 0, []), stop(110, 389.6, 3, [E, S]), stop(131.6, 393, 0, []), stop(131.4, 399.4, 3.5, [W, E]), stop(120.6, 404.2, 0, []), stop(112, 411, 4, [N, E], 0, true), stop(107.6, 399, 0, []),
     ] },
   ],
   /** A pair that does not walk: at its food under the bones, in the great house. */
