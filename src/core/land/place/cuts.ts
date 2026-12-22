@@ -20,7 +20,7 @@ export interface Cuts {
   readonly ways: LandWay[]
   readonly ramps: LandRamp[]
   readonly level: (Vec2 & { y?: number })[]
-  readonly haha: { pen: SitePen['id']; sides: LandSide[] }[]
+  readonly haha: { pen: SitePen['id']; sides: LandSide[]; looks: LandSide[] }[]
   /** Each zone's yard; null for one whose room lies under ground something else lays. */
   readonly yards: (Bounds | null)[]
   /** Where each ramp and each flight of steps comes up. */
@@ -66,8 +66,9 @@ export function dig(site: Site, tiles: Tiles): Cuts {
       const { out } = SIDES.find((x) => x.side === s)!
       return [0.2, 0.5, 0.8].some((t) => outOfCutsBut(cuts, p, along(p.box, s, t, out, 2)) < 1)
     }
-    const sides = p.whole ? p.looks.filter((s) => s !== shut && !taken(s)).slice(0, 2) : (['north', 'south', 'west', 'east'] as const)
-    if (sides.length > 0) cuts.haha.push({ pen: p.id, sides: [...sides] })
+    const looks = p.looks.filter((s) => s !== shut && !taken(s)).slice(0, 2)
+    const sides = p.whole ? looks : (['north', 'south', 'west', 'east'] as const)
+    if (sides.length > 0) cuts.haha.push({ pen: p.id, sides: [...sides], looks })
   }
   return cuts
 }

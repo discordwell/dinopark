@@ -43,7 +43,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { looseAnimal } from './loose.ts'
-import { createTopDownScene, type CellMark } from './topDownScene.ts'
+import { createTopDownScene, type CellMark, type DayGround } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 
 const M = CELL_WORLD_METRES
@@ -412,7 +412,7 @@ export interface WatchRoom {
   readonly top: number
 }
 
-export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => WatchRoom }, on: FbHandlers): FbScreen {
+export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: HTMLElement; readonly room?: () => WatchRoom; readonly land?: (park: FbPark) => DayGround | null }, on: FbHandlers): FbScreen {
   const { overlay } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
@@ -1657,6 +1657,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         coats: coatsShown(m.park),
         ghost,
         pens: fbPenPlans(m.park),
+        land: host.land?.(m.park) ?? null,
         marks,
         opening: host.room ? fbBuilt(m.park) : fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.

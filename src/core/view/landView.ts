@@ -12,7 +12,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { groundOf, noise, sideOf, surfaceAt, type Ground } from '../land/ground.ts'
+import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { roomKeycaps } from './roomView.ts'
@@ -71,6 +71,41 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
 }
 
+/** What of the day's scenery gives way to the land: the lawn, the river, the walks and all that is laid along them, the pens' plain floors; the land draws each itself or lays it again. */
+const DAY_LAID_AGAIN = /^(ground$|walk:|left:|sapling:|meadow:\d|pen:\d+:exhibit|station:\d+:pad)/
+/** What lies past the site's edge, and buildings on their own level ground. */
+const DAY_AS_IT_WAS = /^(arrival:|suburb|verge:|building:)/
+
+/**
+ * The day's scenery on the land (R263: what the night has of banks, cuts and walls the day shows as the player builds), for the
+ * builder's picture (src/game/builder/topDownScene.ts): what the land draws itself taken out, the rest at the ground's height, a
+ * pen's fence off its guests' sides, and the walk's pieces, lamps and trees where the land has them.
+ */
+export function dayOnLand(land: LandLevel, entities: readonly EntityView[]): EntityView[] {
+  const g = groundOf(land)
+  const sunk = new Set(land.pits.flatMap((p) => (p.pen !== undefined && p.y < 0 ? [p.pen as number] : [])))
+  return entities.flatMap((e): EntityView[] => {
+    if (DAY_LAID_AGAIN.test(e.key) || e.asset === 'ground.water' || e.asset === 'ground.forest' || e.asset === 'ground.ridge' || /^terrain:\d+:tree/.test(e.key)) return []
+    if (DAY_AS_IT_WAS.test(e.key) || !within(land, e.at)) return [e]
+    const pen = /^pen:(\d+):fence/.exec(e.key)
+    if (pen !== null && sunk.has(Number(pen[1]))) return fenced(land, g, Number(pen[1]), e, true)
+    const gate = /^pen:(\d+):gate/.test(e.key)
+    // The flowers of the meadow grow where the land left grass.
+    if (e.asset === 'plant.meadow' && (sampleAt(g, e.at.x, e.at.z).out < 1.5 || surfaceKind(g, e.at, surfaceAt(g, e.at.x, e.at.z)) !== 'grass')) return []
+    return [{ ...e, at: { ...e.at, y: e.at.y + (gate ? fenceFoot(g, e.at, across(e)) : surfaceAt(g, e.at.x, e.at.z)) } }]
+  })
+}
+
+/** What the land lays along its walks and over its banks that is an asset of its own, as the day draws it: beside `dayOnLand`'s. */
+export function dayPieces(land: LandLevel): EntityView[] {
+  const g = groundOf(land)
+  return [
+    ...planting(land, g),
+    ...land.things.map((t) => entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing })),
+    ...land.lamps.map((l, i) => entity(`land:lamp:${i}`, 'prop.lamp', v3(l.at.x, surfaceAt(g, l.at.x, l.at.z), l.at.z))),
+  ]
+}
+
 /** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch. */
 function crowded(land: LandLevel, p: { readonly x: number; readonly z: number }): boolean {
   return land.ramps.some((r) => Math.abs(r.head[0] - p.x) + Math.abs(r.head[1] - p.z) < 7) || land.level.some((l) => Math.abs(l.x - p.x) + Math.abs(l.z - p.z) < 3.5)
@@ -102,12 +137,13 @@ function parted(e: EntityView, chute: LandLevel['runs'][number] | undefined): En
 }
 
 /** A pen's fence in bays of its own length, each at the foot of its own ground; none on a side guests look in from, or where its wall fell. */
-function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityView[] {
+function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView, day = false): EntityView[] {
   const pit = land.pits.find((p) => (p.pen as number | undefined) === pen)!
   // A pen whose fence lies broken has it lying all along its wall; one that stands has none on its guests' sides.
   const lies = /:(broken|debris)/.test(e.key)
-  const open = lies ? [] : (land.haha.find((h) => (h.pen as number) === pen)?.sides ?? [])
-  const fell = land.ramps.filter((r) => r.pit === pit.id && r.fallen === true)
+  const sides = land.haha.find((h) => (h.pen as number) === pen)
+  const open = lies ? [] : ((day ? sides?.looks : sides?.sides) ?? [])
+  const fell = day ? [] : land.ramps.filter((r) => r.pit === pit.id && r.fallen === true)
   // Where a feed chute goes through it, it stands in two lengths.
   const chute = land.runs.find((r) => r.kind === 'chute' && r.id === `chute:${pen}` && !land.crossings.some((c) => c.id === r.id))
   return (e.length === null ? [e] : parted(e, chute).flatMap(baysOf))
