@@ -246,7 +246,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const rideRows = (a: AreaReading): string => {
     const r = a.ride!
-    return `<div class="sub">${Math.round(Math.min(r.wanted, r.saddles))} riders a month</div><div>${Math.round(r.wanted)} want to ride. ${r.saddled.length} animals carry ${r.saddles}.</div><div class="dim">Passes ${r.sights.length ? r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'nothing'}.${r.crossings ? ` Crossed ${r.crossings} times.` : ''}</div>`
+    return `<div class="sub">${Math.round(Math.min(r.wanted, r.saddles))} riders a month</div><div>${Math.round(r.wanted)} want to ride. ${r.saddled.length} ${r.saddled.length === 1 ? 'animal carries' : 'animals carry'} ${r.saddles}.</div><div class="dim">Passes ${r.sights.length ? r.sights.map((s) => SIGHT_NAME[s.sight]).join(', ') : 'nothing'}.${r.crossings ? ` Crossed ${r.crossings} times.` : ''}</div>`
   }
 
   const drawLetter = (m: UiModel): void => {
