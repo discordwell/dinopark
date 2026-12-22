@@ -69,7 +69,11 @@ await driveBuild(7200, async (page, url) => {
       const w = window as unknown as { __blind?: boolean }
       given.forEach((input, i) => {
         w.__blind = i < given.length - 1
-        window.__dino!.act({ hold: input } as never)
+        // What an input leaves out it is not holding; and a map that is up comes down on its key and nothing else (input.ts breachInput).
+        window.__dino!.act({ hold: { aim: false, open: false, ...input, map: input.map === true } } as never)
+        const now = window.__dino!.state().game
+        if (input.map !== true && now.act === 'breach' && (now.breach.map?.raisedSeconds ?? 0) > 0)
+          for (const type of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(type, { code: 'KeyM' }))
         window.__dino!.step(1 / 30)
       })
       const { game } = window.__dino!.state()

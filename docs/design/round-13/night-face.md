@@ -43,7 +43,8 @@ What was solved twice, and what was kept:
   dark (reflective tape, the bank's rail, white panels, the wrecks), give back about a third of that here.
 - **The map** is paper in the rain: the night's cold light on it, a little more where the eyes are, a lamp's when one stands within eleven
   metres, dark where the wet has gone in at its edges and folds, drops that catch the sky. Held close it is lighter, for the eyes have only
-  it. Its lines stay black on it: CONTRAST_HERE
+  it. Its lines stay black on it: measured on the frames of a night with no
+  lamp near, a name stands 6 to 1 against its paper at arm's length and 8 to 1 held close (4.5 to 1 is what small print is asked for).
 - **The guard post** (R271): the gun lies on the counter open, its six beside it. The hands bring it up, put a round in each chamber, shut
   it, raise the sights to the eye and let them down. It adds 3.8 seconds to the scene. Nothing is written.
 - **Hurt.** The owner: "Red rim should look like blood when you're hurt. It should be like Call of Duty, sort of little blood, like bloodshot
@@ -86,7 +87,19 @@ By rule, in the engine (`src/game/sound/speech.ts`, `SPEECH_SOUND.yields`):
 
 Measured with `tools/sound/night-mix.ts`:
 
-MIX_HERE
+**Whole nights** (`nights`; the scripted first-timer, three parks, four nights each, 11 to 25 minutes):
+
+| | Seconds spoken | Under a growl near you | With a hunter awake within 14 m |
+|---|---|---|---|
+| As the night asks for it | 348 | 1.0 | 16.5 |
+| As it is heard | 354 | 0.0 | 4.6, all of it men shouting as they run in |
+
+Three lines were broken off and every one that matters was said in the end: the longest wait was 15 seconds, for the first hurt's. None went
+unsaid.
+
+**Five moments** (`moments`; one night on compact, loudness in LUFS, the loudest 400 ms of each half second):
+
+MOMENTS_HERE
 
 ## Seen in play
 
