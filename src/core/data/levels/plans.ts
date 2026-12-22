@@ -34,7 +34,7 @@ const riverHouse: Plan = {
     // Outside, the keepers' walk along the west glass, over the water.
     ground(-2.4, 14.5, -0.1, 42, 'boards'),
     rail(-2.4, 14.5, -2.4, 31, 0), rail(-2.4, 14.5, -0.1, 14.5, 0),
-    box(-2.3, 26, -1, 27.6, 1.2, 'crates'),
+    box(-2.3, 26, -1.35, 27.6, 1.2, 'crates'),
     dress('reptileSign', 11, -0.2, PI, 3.7), dress('reptileSign', 11, 40.2, 0, 3.7),
     dress('shards', 6.4, 1.2), dress('shards', 1.2, 9.2), dress('shards', 20.8, 27), dress('shards', 15.6, 38.8), dress('shards', 11, 21.4),
     dress('leaves', 6.6, 12), dress('leaves', 15.4, 6), dress('leaves', 11, 16.4), dress('drip', 9, 27.6), dress('drip', 14.6, 33), dress('cables', 11, 22, 0, 4.6), dress('paper', 17, 3),
