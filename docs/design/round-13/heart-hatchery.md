@@ -192,7 +192,8 @@ crated up in any area now takes.
 
 - **The running clock** (`home/isle-days`): call `broodsDay(isle, happened)` (`src/core/areas/broods.ts`) once a day, wherever
   `passDay`'s work is done. It says `laid`, `hatched` and `grown` in `Happened`, and `tell` in `areasGame.ts` says them on the screen.
-- **The cliffs** (`home/heart-cliffs`): both add a heart to the same tables in `src/core/data/areas.ts`, `HEART_PIECES`,
-  `drawPiece`, `areasWords.ts` and `wishes.ts`. Keep both sides. A flying animal in the hatchery is one `isHunter` or not.
+- **The cliffs** (R275, R276): joined on this branch from main. Both hearts stand whole in the same tables (`src/core/data/areas.ts`,
+  `HEART_PIECES`, `drawPiece`, `areasWords.ts`, `wishes.ts`); `nextArea` is the cliffs' (`src/core/areas/state.ts`), and the copy this
+  branch had is gone. A pteranodon lives under its net and no other area holds one, so none is seen from a nest.
 - **The scripted players:** `players.ts` now goes for the cheapest area not yet ours and saves for it when it is three months off.
 - **Saves:** the numbers of `HATCHERY` are in the areas' stamp, so an older save of the island does not open.
