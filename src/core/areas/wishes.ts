@@ -1,0 +1,54 @@
+/**
+ * What the people who run each heart ask for (R254): one thing at a time, each a thing to place near the heart, with
+ * how far it has come. The wishes are how a heart says what it wants beside it; none is a rule, and nothing stops when
+ * one is left.
+ */
+import { WISH, WISHES, type HeartId, type WishId } from '../data/areas.ts'
+import { readIsle, type AreaReading } from './reading.ts'
+import type { Isle } from './state.ts'
+
+export interface Wish {
+  readonly id: WishId
+  readonly heart: HeartId
+  readonly paysM: number
+  /** How many it has of how many it wants, where a number says it; null where it stands or it does not. */
+  readonly have: number | null
+  readonly need: number | null
+  readonly done: boolean
+}
+
+function progress(a: AreaReading, id: WishId): { have: number | null; need: number | null; done: boolean } {
+  const count = (have: number, need: number) => ({ have: Math.min(have, need), need, done: have >= need })
+  const yes = (done: boolean) => ({ have: null, need: null, done })
+  const built = a.resorts.filter((r) => !r.resort.given && r.joined)
+  const own = a.ranges
+  switch (id) {
+    case 'quietBeds': return yes(built.some((r) => r.loud === null))
+    case 'roomView': return count(Math.max(0, ...built.map((r) => r.views.length)), WISH.views)
+    case 'threeStars': return count(a.site.pens.filter((p) => p.stars === 3).length, WISH.stars)
+    case 'tower': return yes(a.site.towers.some((t) => t.tag !== null))
+    case 'threeViews': return count(Math.max(0, ...built.map((r) => r.views.length)), WISH.viewsMore)
+    case 'sixStars': return count(a.site.pens.filter((p) => p.stars === 3).length, WISH.starsMore)
+    case 'manySaddles': return count(a.ride?.saddles ?? 0, WISH.manyRiders)
+    case 'grandLoop': return count(a.ride?.sights.length ?? 0, WISH.grandSights)
+    case 'station': return count(own.some((r) => r.range.pack) ? a.rating : 0, WISH.rating)
+    case 'greatRange': return count(Math.max(0, ...own.filter((r) => r.jeeps).map((r) => r.land.cells)), WISH.greatCells)
+    case 'loop': return count(a.ride?.cells ?? 0, WISH.loopCells)
+    case 'saddles': return count(a.ride?.saddled.length ?? 0, WISH.saddled)
+    case 'loopWater': return yes(a.ride?.sights.some((s) => s.sight === 'water') ?? false)
+    case 'loopClear': return a.ride && a.ride.crossings === 0 && a.ride.sights.length >= WISH.loopSights ? yes(true) : count(a.ride && a.ride.crossings === 0 ? a.ride.sights.length : 0, WISH.loopSights)
+    case 'loopHunter': return yes(a.ride?.sights.some((s) => s.sight === 'hunt' || s.sight === 'velociraptor' || s.sight === 'dilophosaurus' || s.sight === 'tyrannosaurus') ?? false)
+    case 'range': return count(Math.max(0, ...own.filter((r) => r.jeeps).map((r) => r.land.cells)), WISH.rangeCells)
+    case 'prey': return count(Math.max(0, ...own.filter((r) => r.jeeps).map((r) => r.range.prey?.n ?? 0)), WISH.preyHeads)
+    case 'hunters': return yes(own.some((r) => r.jeeps && r.range.pack !== null && r.range.hunted))
+    case 'breeding': return yes(own.some((r) => !r.jeeps && r.range.pack !== null && r.range.prey !== null))
+    case 'lodgeBeds': return yes(built.some((r) => r.loud === null))
+  }
+}
+
+/** The heart's open wish, or null when all of them are done or the heart is not ours. */
+export function wishNow(isle: Isle, heart: HeartId): Wish | null {
+  const w = WISHES[heart][isle.wishes[heart] ?? 0]
+  const a = readIsle(isle).areas.find((x) => x.area.id === heart)
+  return w && a ? { ...w, heart, ...progress(a, w.id) } : null
+}

@@ -287,8 +287,9 @@ async function step(q: URLSearchParams): Promise<string> {
   // Only the night draws itself whole each frame. A day screen draws what changed and keeps it (the island showed two
   // players nothing but sea, 2026-12-22: it had drawn itself in a frame that was not made), so there every frame is drawn.
   // The running zoo (`?day=run`, 2026-12-22) draws itself whole too, but skips a frame while the GPU is still at the one
-  // before (src/game/running/runGame.ts), so its last three are drawn: the picture is one of them.
-  const seen = DRAW_ALL ? 0 : await page.evaluate(() => (window.__dino?.state().game.act === 'breach' ? 1 : (window as { __run?: unknown }).__run ? 3 : 0))
+  // before (src/game/running/runGame.ts), so its last three are drawn: the picture is one of them. The island of areas
+  // (`?areas=1`) draws itself whole each frame: a month's step is a minute's frames, one of them seen.
+  const seen = DRAW_ALL ? 0 : await page.evaluate(() => (window.__dino?.state().game.act === 'breach' || '__areas' in window ? 1 : (window as { __run?: unknown }).__run ? 3 : 0))
   const spare = seen > 0
   await page.evaluate((unseen) => window.__handClock!.redraw(unseen), spare)
   const start = await page.evaluate(() => window.__handClock!.frame)
