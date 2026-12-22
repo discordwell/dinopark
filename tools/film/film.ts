@@ -3,6 +3,8 @@
 //
 //   node tools/film/film.ts play <url> <take dir> [port]        then POST a JSON list of commands to localhost:port
 //   node tools/film/film.ts shoot <url> <take dir> <from-to,from-to,...> - <out.mp4> [tape.json]   ticks; the pieces follow each other in the file
+//   node tools/film/film.ts tape <url> <take dir> <tape.json>      no pictures: only what the sound engine was given
+// FILM_GL=swiftshader draws without a GPU; FILM_CODEC names ffmpeg's encoder (h264_videotoolbox).
 //
 // Commands (one a tick unless ticks is given; each is kept in take.jsonl as it was carried out):
 //   {do:'wait',ticks}                       {do:'move',x,y,ticks}  the pointer glides there    {do:'click',x?,y?,ticks?}
@@ -22,7 +24,7 @@ import { keepPointerInPage } from '../proof/pagePointer.ts'
 const [mode, url, dir, ...rest] = process.argv.slice(2) as [string, string, string, ...string[]]
 mkdirSync(dir, { recursive: true })
 const TICK_MS = TICK_SECONDS * 1000
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', ...(mode === 'shoot' ? ['--force-device-scale-factor=1.5'] : [])] })
+const browser = await chromium.launch({ channel: 'chromium', args: [...(process.env.FILM_GL === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']), '--mute-audio', ...(mode === 'shoot' ? ['--force-device-scale-factor=1.5'] : [])] })
 const page: Page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 })
 page.setDefaultTimeout(600_000)
 // Before anything that wraps these calls: a real lock would move the pointer of whoever is at this Mac.
@@ -99,6 +101,15 @@ async function load(): Promise<void> {
 const takeFile = join(dir, 'take.jsonl')
 const takes = (): Beat[] => (existsSync(takeFile) ? readFileSync(takeFile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [])
 
+if (mode === 'tape') {
+  await load()
+  const began = performance.now()
+  for (const beat of takes()) await carry(beat)
+  writeFileSync(rest[0]!, await page.evaluate(() => JSON.stringify((window as any).__tape)))
+  console.log(`the tape of ${tick} ticks, in ${((performance.now() - began) / 1000).toFixed(0)} s; it ends: ${await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 80))}`)
+  await browser.close()
+  process.exit(0)
+}
 if (mode === 'shoot') {
   const [out, tapeFile] = [rest[2]!, rest[3]]
   /** Ticks from (not itself) to: the frames wanted, in order. */
@@ -107,7 +118,7 @@ if (mode === 'shoot') {
   const wanted = (a: number, b: number): boolean => want.some(([f, t]) => a < t && b > f)
   await load()
   const cdp = await page.context().newCDPSession(page)
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'h264_videotoolbox', '-b:v', '24M', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', ...(process.env.FILM_CODEC ? ['-c:v', process.env.FILM_CODEC, '-preset', 'veryfast', '-crf', '14'] : ['-c:v', 'h264_videotoolbox', '-b:v', '24M']), '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] })
   const began = performance.now()
   let n = 0
   const shoot = async (): Promise<void> => {
