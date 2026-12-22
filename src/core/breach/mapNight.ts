@@ -22,7 +22,7 @@ import { wrapAngle } from './player.ts'
 import { blockerKindOf, buildingDoor, gateInside, levelColliders } from '../../level/geometry.ts'
 import { stairFootOf } from './lead.ts'
 import { doorRelaysOf, rackPoint, socketsDone, socketsOf } from './power.ts'
-import { lineOfSight } from '../geom/ray.ts'
+import { openBetween } from '../ground/sight.ts'
 import { moveCircle } from '../geom/move.ts'
 import { costFrom, fieldTo } from './way.ts'
 import { openingPoint } from './opening.ts'
@@ -568,7 +568,7 @@ const ticksOf = (seconds: number): number => Math.round(seconds / TICK_SECONDS)
 /** MAP_LIE.seen null (ruling B undone): whether `to` is found from where you stand: within MAP_LIE.findMetres, above ground, nothing walled between `from` and one of `sights`. */
 function found(level: BreachLevel, b: BreachState, to: Vec2, sights: readonly Vec2[]): boolean {
   if (b.player.underground !== null || distance(b.player.at, to) > MAP_LIE.findMetres) return false
-  return sights.some((p) => lineOfSight(levelColliders(level), b.player.at, p))
+  return sights.some((p) => openBetween(level, b.player.at, p))
 }
 
 /**

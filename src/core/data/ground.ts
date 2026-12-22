@@ -7,6 +7,8 @@
 export const HEIGHTS = {
   /** What a foot takes in its stride, up or down: a kerb, a stair's tread, a carousel's platform. */
   step: 0.45,
+  /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
+  netStep: 0.36,
   /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */
   you: { stand: 1.72, crouch: 1.15 },
   /**
@@ -20,6 +22,8 @@ export const HEIGHTS = {
   },
   /** The walking net's cell. */
   net: 0.5,
+  /** As what an animal moves along a way found by its `fits`: as wide as it is and it is held at every rail's end the way passes, half a cell off the line. */
+  moves: 0.15,
   /** You go off an edge at this pace; past `loud` metres of it you are heard landing as a run's footfall is. */
   fall: { speed: 7.5, loud: 1.2 },
   /** A hunter takes a cut's edge in one bound, up or down, at this pace, and none higher than `most`; a pen's own wall it does not come up. */

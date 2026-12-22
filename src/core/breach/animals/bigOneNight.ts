@@ -20,7 +20,7 @@ import { OPENING_PLAN } from '../../data/opening.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { moveCircle } from '../../geom/move.ts'
-import { lineOfSight } from '../../geom/ray.ts'
+import { openBetween } from '../../ground/sight.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { tickOf } from '../../ids.ts'
 import { jobsLeft, socketsDone, socketsOf, wayOut } from '../power.ts'
@@ -61,6 +61,11 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   const home = startHeadline(level)
   if (!huntsTheNight(level)) return home
   const door = level.opening.door
+  // Walled in, the post's yard holds no animal that size: it has gone out over the wall, and is heard going beyond it.
+  if (level.houses !== undefined) {
+    const out = openNear(level, door, N.leaves.beyondMetres, home.at)
+    return out === null ? home : { ...home, phase: 'called', at: out, goal: home.at, facing: yawTo(door, out), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+  }
   const bite = openingPoint(level, OPENING_PLAN.bite)
   const farther = N.leaves.turnsDegrees.map((turn) => {
     const to = add(door, scale(forward(level.opening.outward + (turn * Math.PI) / 180), N.leaves.metres))
@@ -168,7 +173,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       if (inItsWay(h, you) || gap < N.crosses.nearest) return again()
       if (!there) return h
       if (h.goal !== undefined && distance(h.at, h.goal) > ARRIVED) return again()
-      if (gap <= N.crosses.atMetres && lineOfSight(levelColliders(level), you, over.at)) {
+      if (gap <= N.crosses.atMetres && openBetween(level, you, over.at, 3)) {
         return { ...errand(h, b, 'crosses', over.to, { ...kept(hunt), crossed: hunt.sensors, over }) }
       }
       const since = hunt.until === undefined ? null : (hunt.until as number)
@@ -299,7 +304,7 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
     if (at === undefined || before === undefined || after === undefined || distance(before, after) === 0) continue
     // Seen from where it will begin: nothing that hides it stands between that place on your way and this one.
     const begins = way.find((w) => w.metres >= s - C.atMetres)
-    if (begins !== undefined && !lineOfSight(set, begins.at, at)) continue
+    if (begins !== undefined && !openBetween(level, begins.at, at, 3)) continue
     const along = exact.atan2(-(after.x - before.x), -(after.z - before.z))
     for (const off of [90, 70, 110, 50, 130]) {
       for (const side of [1, -1]) {

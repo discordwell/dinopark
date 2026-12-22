@@ -88,7 +88,7 @@ export const PROWLERS = {
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
   /** R215 under the prowl (QUIET_SENDS says when and how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you. */
-  visits: { pace: 2.4, standSeconds: 9, fromMetres: 330 },
+  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240 },
   /** What stops its body as it walks, metres round its middle; how many places of the net it looks at for a way before it takes the nearest it has found; how near its pen's wall it comes. */
   bodyMetres: 0.4,
   looksFor: 24000,

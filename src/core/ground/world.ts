@@ -10,8 +10,8 @@ import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
 import { collidersIn, createColliderSet, type ColliderSet } from '../geom/colliders.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
-import { signedDistance, type Collider } from '../geom/shapes.ts'
-import type { Bounds, Spot, Vec2 } from '../geom/vec2.ts'
+import { signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, footingAt, groundOf, placedAt, type Ground } from '../land/ground.ts'
 import { heightOn, surfacesOf, type Surface } from '../../level/built.ts'
 
@@ -43,6 +43,9 @@ export function worldOf(level: BreachLevel): World {
 
 // ---------------------------------------------------------------- under the feet
 
+/** How far from the middle of a person a foot is set down. */
+const FOOT = 0.2
+
 const within = (p: Vec2, b: Bounds): boolean => p.x >= b.min.x && p.x <= b.max.x && p.z >= b.min.z && p.z <= b.max.z
 
 /** What feet at height `feet` over `p` stand on, or fall to: the ground (never under it), or the highest floor over it no more than a step up. */
@@ -67,34 +70,59 @@ export const feetOf = (level: BreachLevel, body: Pick<Actor | PlayerState, 'at' 
 /** Where a body stands, its height with it. */
 export const spotOf = (level: BreachLevel, body: Pick<Actor | PlayerState, 'at' | 'feet'>): Spot => ({ x: body.at.x, z: body.at.z, y: feetOf(level, body) })
 
+/** What holds a person up at `p`: what is under the middle of them, or, over a drop, what a foot is still on. */
+export function underFoot(w: World, p: Vec2, feet: number): number {
+  let best = floorAt(w, p, feet)
+  if (best >= feet - HEIGHTS.step) return best
+  for (const [x, z] of [[FOOT, 0], [-FOOT, 0], [0, FOOT], [0, -FOOT]] as const) {
+    const y = floorAt(w, { x: p.x + x, z: p.z + z }, feet)
+    if (y >= feet - HEIGHTS.step && y > best) best = y
+  }
+  return best
+}
+
 /** Feet a tick later: on what they stand on, else falling to it. */
 export function settled(w: World, p: Vec2, feet: number, dt: number): number {
-  const floor = floorAt(w, p, feet)
+  const floor = underFoot(w, p, feet)
   return floor < feet - HEIGHTS.step ? Math.max(floor, feet - HEIGHTS.fall.speed * dt) : floor
 }
 
 // ---------------------------------------------------------------- in the way
 
 export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
-const isSide = (c: Collider): boolean => c.id.startsWith('deck:') || c.id.startsWith('pipe:')
+/** A culvert's own walls: they lie in the earth, and are met by who is in it. */
+export const isBore = (c: Collider): boolean => c.id.startsWith('pipe:')
 
 /** Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. */
 export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
   c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
 
 /**
- * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge or in a culvert its own sides and no
- * edge of the cut it crosses; off them, no side of theirs. `bounds`: it takes a cut's edge in a bound (a hunter).
+ * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses; in a
+ * culvert its own walls and nothing that stands on the earth over it; out of it, none of its walls. `bounds`: it takes a cut's edge in a bound (a hunter).
  */
 export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false): Blocks {
   const on = w.land === null ? null : crossingAt(w.land, p, feet)
   const own = on === null ? null : `${on.crossing.kind}:${on.crossing.id}:`
   return (c) => {
-    if (isSide(c)) return own !== null && c.id.startsWith(own)
+    if (isBore(c)) return own !== null && c.id.startsWith(own)
+    if (on !== null && !on.over) return false
     if (isEdge(c) && (bounds || own !== null)) return false
     if (c.lets === 'person' && !bounds) return false
-    return inTheWay(c, feet, tall)
+    if (!inTheWay(c, feet, tall)) return false
+    // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there.
+    return !isEdge(c) || inTheWay(c, floorAt(w, before(c.shape, p), feet), tall)
   }
+}
+
+/** On the ground in front of a cut's edge, where a body at `p` puts its foot to go over it. */
+function before(edge: Shape, p: Vec2): Vec2 {
+  if (edge.kind !== 'wall') return p
+  const along = { x: edge.b.x - edge.a.x, z: edge.b.z - edge.a.z }
+  const t = Math.max(0, Math.min(1, ((p.x - edge.a.x) * along.x + (p.z - edge.a.z) * along.z) / (along.x * along.x + along.z * along.z)))
+  const foot = { x: edge.a.x + along.x * t, z: edge.a.z + along.z * t }
+  const gap = distance(foot, p)
+  return gap <= FOOT ? p : { x: foot.x + ((p.x - foot.x) / gap) * FOOT, z: foot.z + ((p.z - foot.z) / gap) * FOOT }
 }
 
 /** The height of what is overhead at `p` for feet at `feet`: a culvert's roof, a footbridge's planks. Infinity in the open (a house's ceilings are solids). */

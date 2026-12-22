@@ -14,8 +14,9 @@ import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
-import { gateAt, hatchAt, machineAt } from '../breach/rooms.ts'
-import { costFrom, fieldTo } from '../breach/way.ts'
+import { gateAt, hatchAt, machineAt, waitsAt } from '../breach/rooms.ts'
+import { roundLater } from '../breach/animals/prowl.ts'
+import { costTo, onward } from './feet.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** The way in a player goes for where a zone has it: the pen's own night, or `shot`, a held pen's keepers put down from outside its fence. `any`: whichever costs it least. */
@@ -49,6 +50,11 @@ const turn = (from: number, to: number): number => {
   return d > Math.PI ? d - 2 * Math.PI : d
 }
 const toward = (b: BreachState, to: Vec2, more: Partial<FirstPersonInput> = {}): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, to)), ...more })
+/** Above ground, round what stands in a pen and by the ways out of it. */
+const walkIn = (level: BreachLevel, b: BreachState, to: Vec2, more: Partial<FirstPersonInput> = {}): FirstPersonInput => {
+  const next = onward(level, b, to, 1)
+  return toward(b, next.at, { ...more, ...(next.low ? { crouch: true } : {}) })
+}
 /** E pressed: one tick down, one up. */
 const press = (b: BreachState, more: Partial<FirstPersonInput> = {}): FirstPersonInput => (b.useHeld ? { ...IDLE_INPUT, ...more } : { ...IDLE_INPUT, use: true, ...more })
 
@@ -60,7 +66,12 @@ function clearFor(level: BreachLevel, b: BreachState, h: ZoneHatch, metres: numb
   const keepers = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest')
   if (keepers.length === 0) return true
   if (keepers.some((a) => distance(a.at, h.at) < metres || a.mode === 'search')) return false
-  for (let s = 0; s <= seconds; s += 0.5) if (distance(onRound(h, 0, (b.tick as number) + s * TICK_HZ).at, h.at) < metres) return false
+  const mind = b.prowl?.find((m) => m.pack === h.keeps?.pack)
+  for (let s = 0; s <= seconds; s += 0.5) {
+    const at = mind === undefined ? onRound(h, 0, (b.tick as number) + s * TICK_HZ).at : roundLater(level, mind, s)
+    // A pair that is not on its round is about something.
+    if (at === null || distance(at, h.at) < metres) return false
+  }
   return true
 }
 
@@ -75,7 +86,7 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   const tick = b.tick as number
   const of = room.hatches.map((h, i) => {
     const goal = h.fence === 'broken' ? h.at : h.gate.outside
-    const walk = costFrom(level, fieldTo(level, goal, 1), b.player.at)
+    const walk = costTo(level, b, b.player.at, goal, 1)
     const wanted = way === 'any' ? 0 : way === 'shot' ? (h.hold === 'held' ? 0 : 1000) : h.hold === way ? 0 : 1000
     return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + wanted + (shunned.some((s) => s.hatch === i && s.until > tick) ? 500 : 0) }
   })
@@ -87,7 +98,7 @@ function exit(level: BreachLevel, b: BreachState, zone: number, mind: RoomsMind)
   const room = level.rooms![zone]!
   const tick = b.tick as number
   const of = room.hatches.map((h, i) => {
-    const waits = b.actors.some((a) => a.mode !== 'dead' && a.watches !== undefined && a.watches.until > tick && a.watches.zone === zone && a.watches.hatch === i)
+    const waits = b.actors.some((a) => a.mode !== 'dead' && waitsAt(b, a, { zone, hatch: i }))
     const long = tunnelLegs(h).reduce((s, [p, q]) => s + distance(p, q), 0)
     return { i, cost: long + (waits ? 400 : 0) + (h.hold === 'out' || h.hold === 'kept' ? 0 : 60) + (mind.shunned.some((s) => s.hatch === i && s.until > tick) ? 800 : 0) }
   })
@@ -165,8 +176,8 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     if (mind.leaving !== true || mind.zone !== zone) mind = { ...mind, zone, hatch: exit(level, b, zone, mind), leaving: true }
     const h = level.rooms![zone]!.hatches[mind.hatch]!
     if (rooms.peek !== undefined) {
-      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || (a.watches !== undefined && a.watches.until > tick) || b.attention[a.id]?.state === 'hostile'))
-      const waiting = by.some((a) => a.watches !== undefined && a.watches.until > tick)
+      const by = b.actors.filter((a) => a.mode !== 'dead' && a.mode !== 'stunned' && (a.pack !== null || keptPenOf(level, a) !== null) && distance(a.at, h.at) < 26 && (h.fence === 'broken' || within(a.at, squareOf(level, h)) || waitsAt(b, a, { zone, hatch: mind.hatch }) || b.attention[a.id]?.state === 'hostile'))
+      const waiting = by.some((a) => waitsAt(b, a, { zone, hatch: mind.hatch }))
       const free = by.length === 0 && (h.hold === 'out' || h.hold === 'kept' || clearFor(level, b, h, WALKER_METRES, 5))
       const long = tick - (rooms.peek.since as number)
       if (free && long > TICK_HZ) return { mind, input: press(b) }
@@ -196,14 +207,14 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       return { mind, input: null }
     }
     if (threatened && distance(b.player.at, h.at) > 9) return { mind, input: null }
-    return { mind, input: toward(b, h.at, { crouch: quiet && !threatened }) }
+    return { mind, input: walkIn(level, b, h.at, { crouch: quiet && !threatened }) }
   }
   if (pen !== undefined && pen.h.fence === 'whole') {
     const g = pen.h.gate
     if (threatened && distance(b.player.at, g.inside) > 6) return { mind, input: null }
-    if (pen.h.hold === 'out') return { mind, input: toward(b, distance(b.player.at, g.inside) > 1 && distance(b.player.at, g.outside) > distance(g.inside, g.outside) ? g.inside : g.outside) }
+    if (pen.h.hold === 'out') return { mind, input: walkIn(level, b, g.outside) }
     if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b) }
-    return { mind, input: toward(b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
+    return { mind, input: walkIn(level, b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
   }
 
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
@@ -227,7 +238,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   const g = h.gate
   const goal = { at: g.outside, cell: cellOfWorld(g.outside, level.cellWorldMetres)! }
   if (distance(b.player.at, g.outside) > 2.2 || threatened) return { mind, input: null, goal }
-  if (h.hold === 'out') return { mind, input: toward(b, g.inside) }
+  if (h.hold === 'out') return { mind, input: walkIn(level, b, h.at) }
   if (h.hold === 'held' && way === 'shot') {
     const standing = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest').sort((p, q) => distance(p.at, b.player.at) - distance(q.at, b.player.at))[0]
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }

@@ -13,6 +13,7 @@ import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
 import { GROUND, PLAYER } from '../core/data/breach.ts'
 import { HEIGHTS } from '../core/data/ground.ts'
 import { groundAt } from '../core/ground/world.ts'
+import { inArea } from './built.ts'
 import { shapeBounds } from '../core/geom/shapes.ts'
 import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
@@ -529,11 +530,24 @@ function atGround(level: BreachLevel, c: Collider): readonly Collider[] {
   return [c.blocksSight && c.band.to < foot + PLAYER.eyeHeight ? { ...c, blocksSight: false } : c]
 }
 
+/**
+ * The heart's ground, less its pens, once the night's rounds are laid: what walks this grid then is the big one and the plant-eaters, too
+ * big for its doors (the hunters and you walk the net, src/core/ground/ways.ts).
+ */
+function shutGround(level: BreachLevel): Bounds[] {
+  if (level.houses === undefined || level.prowl === undefined) return []
+  const m = level.cellWorldMetres
+  return level.grid.flatMap((kind, c): Bounds[] => {
+    const at = cellCentreWorld(c as SiteCell, m)
+    return kind !== 'path' || !inArea(level, at) ? [] : [{ min: { x: at.x - m / 2, z: at.z - m / 2 }, max: { x: at.x + m / 2, z: at.z + m / 2 } }]
+  })
+}
+
 export function levelNav(level: BreachLevel): NavGrid {
   let nav = navMemo.get(level)
   if (!nav) {
     const g = level.geometry
-    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius, hutFootprints(level))
+    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius, [...hutFootprints(level), ...shutGround(level)])
     navMemo.set(level, nav)
   }
   return nav
