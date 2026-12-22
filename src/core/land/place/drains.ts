@@ -24,10 +24,16 @@ const D = LAND.drain
 
 export function drainsOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly LandWay[], streams: readonly LandWay[], decks: readonly LandCrossing[]): Drains {
   const out: Drains = { pits: [], ways: [], pipes: [], runs: [], into: [] }
+  const paved = ways.filter((w) => w.kind === 'walk' || w.kind === 'drive')
+  const lie: Lie = {
+    paved: tiles.gapTo(paved, 6), track: tiles.gapTo(ways.filter((w) => w.kind === 'track'), 6), water: tiles.gapTo(streams, 24),
+    cut: tiles.gapTo(cuts.ways.filter((w) => w.kind !== 'drive'), 8),
+    deck: tiles.gapTo(decks.map((c) => ({ at: [[c.a.x, c.a.z, 0], [c.b.x, c.b.z, 0]] as const, half: 0 })), 6),
+  }
   site.zones.forEach((zone, z) => {
     const pens = zone.pens.filter((p) => p.whole && p.hatch !== null)
     const chute = pens.map((p) => chuteOf(site, cuts, z, p)).filter((c) => c !== null).sort((a, b) => b.score - a.score)[0]
-    const ditches = pens.map((p) => ditchOf(site, tiles, cuts, ways, streams, decks, out, z, p)).filter((c) => c !== null).sort((a, b) => b.score - a.score)
+    const ditches = pens.map((p) => ditchOf(site, tiles, cuts, lie, out, z, p)).filter((c) => c !== null).sort((a, b) => b.score - a.score)
     const ditch = ditches.find((d) => d.pen !== chute?.pen) ?? ditches[0]
     if (ditch !== undefined) {
       out.pits.push(ditch.mouth)
@@ -52,7 +58,16 @@ function boreClear(cuts: Cuts, pen: SitePen, a: Vec2, b: Vec2): boolean {
   return [...cuts.ramps.filter((r) => r.pit === `pen:${pen.id}`).map((r) => fromSegment(r.head, r.foot, b) - r.half), ...(pen.hatch === null ? [] : [distance(pen.hatch.gate.at, b) - 3, distance(pen.hatch.at, b)])].every((d) => d > D.apart)
 }
 
-function ditchOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly LandWay[], streams: readonly LandWay[], decks: readonly LandCrossing[], laid: Drains, z: number, pen: SitePen) {
+/** What lies near each square of the park: metres out of the nearest walk or road, track, stream, keepers' road and footbridge. */
+interface Lie {
+  readonly paved: Float32Array
+  readonly track: Float32Array
+  readonly water: Float32Array
+  readonly cut: Float32Array
+  readonly deck: Float32Array
+}
+
+function ditchOf(site: Site, tiles: Tiles, cuts: Cuts, lie: Lie, laid: Drains, z: number, pen: SitePen) {
   const y = penY(pen) + 0.05
   let best: { score: number; pen: SitePen['id']; mouth: LandPit; way: LandWay; pipe: LandCrossing; from: Vec2 } | null = null
   for (const { side, out } of SIDES) {
@@ -66,7 +81,7 @@ function ditchOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly LandWay[],
         const middle = add(outer, scale(out, 1.8))
         const box = { min: { x: middle.x - 2.3, z: middle.z - 2.3 }, max: { x: middle.x + 2.3, z: middle.z + 2.3 } }
         if (!inside(site.bounds, middle, -8) || !boreClear(cuts, pen, add(wall, scale(out, 0.5)), outer)) continue
-        const crossed = ways.filter((w) => w.kind === 'walk' || w.kind === 'drive').some((w) => onto(w.at, add(wall, scale(out, metres / 2))).d < metres / 2)
+        const crossed = [0.25, 0.5, 0.75].some((t) => lie.paved[tiles.at(add(wall, scale(out, metres * t)))]! < 0)
         for (const go of [out, { x: -out.z, z: out.x }, { x: out.z, z: -out.x }]) {
           const far = add(middle, scale(go, D.ditch))
           let ok = true
@@ -75,15 +90,10 @@ function ditchOf(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly LandWay[],
             const p = add(middle, scale(go, s))
             const k = tiles.at(p)
             const wide = s < 3 ? 3 : 4.4 - 2.6 * (s / D.ditch)
-            if (!inside(site.bounds, p, -6) || tiles.clear[k]! < wide || outOfCuts(cuts, p) < wide + 0.8 || laid.pits.some((q) => outOfBox(q.box, 0, p.x, p.z) < 6)) ok = false
-            for (const w of ways) if (ok && onto(w.at, p).d < w.half + (w.kind === 'track' ? 0.5 : wide)) ok = false
-            for (const c of decks) if (ok && fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < 4) ok = false
+            if (!inside(site.bounds, p, -6) || tiles.clear[k]! < wide || lie.paved[k]! < wide || lie.track[k]! < 0.5 || lie.cut[k]! < wide + 0.8 || lie.deck[k]! < 4 || lie.water[k]! < 6) ok = false
+            if (ok && (cuts.pits.some((q) => q.pen === undefined && outOfBox(q.box, 0, p.x, p.z) < wide + 0.8) || laid.pits.some((q) => outOfBox(q.box, 0, p.x, p.z) < 6))) ok = false
           }
-          for (const s of streams) if (ok) {
-            const near = onto(s.at, middle).d
-            if (near < 8) ok = false
-            else if (near < 24) score += 6
-          }
+          if (ok && lie.water[tiles.at(middle)]! < 24) score += 6
           if (!ok || (best !== null && score <= best.score)) continue
           const id = `drain:${pen.id}`
           best = {

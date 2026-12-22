@@ -5,7 +5,7 @@
  */
 import type { LandCrossing, LandLamp, LandLevel, LandRun, LandStand, LandThing, LandWay, LandZone } from '../../../contract/land.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
-import { LAND, LAND_CHARACTERS } from '../../data/land.ts'
+import { LAND, LAND_CHARACTERS, PEN_OVER } from '../../data/land.ts'
 import { collidersIn, type ColliderSet } from '../../geom/colliders.ts'
 import { atan2, cos, sin } from '../../geom/exactMath.ts'
 import { signedDistance } from '../../geom/shapes.ts'
@@ -158,6 +158,23 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
     taken.forEach((at, i) => out.lamps.push({ at, on: i === 0 || hash(z, 3) > 0.6 }))
   })
 
+  // ---- each yard's own works: its store and its tank, against the wall and out of the ways' line
+  cuts.yards.forEach((yard, z) => {
+    const mast = site.zones[z]!.mast
+    const gates = site.zones[z]!.pens.flatMap((p) => (p.hatch === null ? [] : [p.hatch.gate.outside]))
+    for (const [kind, radius, top] of [['shed', 2.6, 3], ['tank', 1.7, 3.2]] as const) {
+      let best: { at: Vec2; score: number } | null = null
+      for (let x = yard.min.x + radius + 1.2; x <= yard.max.x - radius - 1.2; x += 2) for (let q = yard.min.z + radius + 1.2; q <= yard.max.z - radius - 1.2; q += 2) {
+        const at = { x, z: q }
+        if (distance(at, mast) < radius + 4 || gates.some((p) => distance(p, at) < radius + 5) || !offDecks(at, radius + 0.8) || cuts.ways.some((w) => onto(w.at, at).d < w.half + radius + 1)) continue
+        if (out.marks.some((s) => distance(s.at, at) < s.radius + radius + 2) || out.lamps.some((l) => distance(l.at, at) < radius + 1)) continue
+        const score = outOfBox(yard, 0, x, q) * 1.5 + 5 * hash(Math.round(x) + z, Math.round(q) + top)
+        if (best === null || score > best.score) best = { at, score }
+      }
+      if (best !== null) out.marks.push({ id: `${kind}:yard:${z}`, kind, at: best.at, radius, top, yaw: hash(z, 71) * 0.3 })
+    }
+  })
+
   // ---- earth: heaps in the yards, hills in the pens
   const heapIn = (box: Bounds, count: number, radius: readonly [number, number], rise: readonly [number, number], salt: number, keep: readonly { at: Vec2; r: number }[]): void => {
     let put = 0
@@ -173,7 +190,7 @@ export function furnish(site: Site, tiles: Tiles, cuts: Cuts, ways: readonly Lan
     const area = (yard.max.x - yard.min.x) * (yard.max.z - yard.min.z)
     const ends = cuts.ways.flatMap((w) => w.at.map(([x, q]) => ({ at: { x, z: q }, r: 2.5 })))
     const gates = site.zones[z]!.pens.flatMap((p) => (p.hatch === null ? [] : [{ at: p.hatch.gate.outside, r: 4 }]))
-    heapIn(yard, Math.max(1, Math.round(area / 620)), [4, 5.6], [1.4, 1.9], z * 97 + 5, [{ at: site.zones[z]!.mast, r: 3 }, ...ends, ...gates, ...out.lamps.map((l) => ({ at: l.at, r: 1 }))])
+    heapIn(yard, Math.max(1, Math.round(area / 620)), [4, 5.6], [1.4, 1.9], z * 97 + 5, [{ at: site.zones[z]!.mast, r: 3 }, ...ends, ...gates, ...out.lamps.map((l) => ({ at: l.at, r: 1 })), ...out.marks.map((s) => ({ at: s.at, r: s.radius }))])
   })
   const H = LAND.hills
   for (const p of site.pens) {
@@ -418,7 +435,7 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Lan
       const yaw = hash(i + 9, j + 5) * 6.28
       if (pit !== undefined && hash(i + 3, j + 311) > (pit.pen !== undefined ? inPens : inYards)) continue
       const zone = land.zones.length === 0 ? null : land.zones[zoneAt(land.zones, p)]!
-      const kind = pit !== undefined && pit.pen === undefined ? (pick < 0.5 ? 'stack' : 'skip') : drawn(LAND_CHARACTERS[zone?.character ?? 'wood'].over, pick).kind
+      const kind = pit !== undefined && pit.pen === undefined ? (pick < 0.4 ? 'stack' : pick < 0.65 ? 'skip' : 'crates') : drawn(pit !== undefined ? PEN_OVER : LAND_CHARACTERS[zone?.character ?? 'wood'].over, pick).kind
       const s = standOf(kind, hash(i + 77, j + 33), yaw)
       if (free({ at: p, ...s }, -1)) place({ id: `${kind}:${i}:${j}`, at: p, ...s })
     }
@@ -444,6 +461,7 @@ function standOf(kind: LandStand['kind'], size: number, yaw: number): Omit<LandS
     case 'crates': return { kind, radius: 0.8, half: 0.6 + size, top: 1.2 + 0.9 * size, yaw }
     case 'stack': return { kind, radius: 1.2, top: size > 0.5 ? 1.9 : 1.3, yaw }
     case 'skip': return { kind, radius: 0.85, half: 1.05, top: 1.35, yaw }
+    case 'log': return { kind, radius: 0.5, half: 1.8 + size, top: 1.1, yaw }
     default: return { kind, radius, top: 1 + radius * 0.75, yaw }
   }
 }

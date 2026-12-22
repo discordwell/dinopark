@@ -30,19 +30,16 @@ export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts
   }
   if (from === null) return []
   const start = from
-  const kindOf = (p: Vec2): 'walk' | 'track' | null => {
-    for (const w of land.ways) if (onto(w.at, p).d < w.half + 0.8) return w.kind === 'walk' || w.kind === 'drive' ? 'walk' : 'track'
-    return null
-  }
-  const lit = land.lamps.filter((l) => l.on)
-  const kinds = new Map<number, 'walk' | 'track' | null>()
-  const kind = (k: number, p: Vec2): 'walk' | 'track' | null => {
-    if (!kinds.has(k)) kinds.set(k, kindOf(p))
-    return kinds.get(k)!
-  }
+  const paved = tiles.gapTo(walks, 3)
+  const trod = tiles.gapTo(land.ways.filter((w) => w.kind === 'track' || w.kind === 'stream'), 3)
+  // Open ground a player would not choose to cross creeping: under a burning lamp, on a building's or an airfield's level.
+  const bare = new Uint8Array(tiles.cols * tiles.rows)
+  for (const l of land.lamps) if (l.on) tiles.over({ min: l.at, max: l.at }, 9, (k, p) => { if (distance(l.at, p) < 9) bare[k] = 1 })
+  for (const c of land.clearings) if (c.radius > 6) tiles.over({ min: c.at, max: c.at }, c.radius, (k, p) => { if (distance(c.at, p) < c.radius) bare[k] = 1 })
+  for (const b of land.pads) tiles.over(b.box, 0, (k) => { bare[k] = 1 })
   const going = (price: (k: number, p: Vec2) => number) => ({ keep: 0.5, room: 1.4, price, within: (_: number, p: Vec2) => inside(zone.box, p, 70) })
-  const quick = going((k, p) => (kind(k, p) === 'walk' ? 1 : 5))
-  const hidden = going((k, p) => (kind(k, p) === 'walk' ? 4 : kind(k, p) === 'track' ? 1 : 1.7) * (lit.some((l) => distance(l.at, p) < 9) ? 3 : 1))
+  const quick = going((k) => (paved[k]! < 0.8 ? 1 : 5))
+  const hidden = going((k) => (paved[k]! < 0.8 ? 4 : trod[k]! < 0.8 ? 1 : 1.7) * (bare[k] === 1 ? 3 : 1))
   const out: { kind: 'quick' | 'hidden' | 'risk'; at: Vec2[] }[] = []
   const nearest = (p: Vec2): (typeof hatches)[number] => hatches.reduce((a, b) => (distance(b.hatch!.gate.outside, p) < distance(a.hatch!.gate.outside, p) ? b : a))
 
@@ -108,13 +105,15 @@ function walked(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, bo
   const near = (p: Vec2): boolean => inside(box, p, 80)
   for (const c of solids.colliders) {
     const b = shapeBounds(c.shape)
-    if (near(middleOf(b)) && !/^(fence|gate):/.test(c.id)) t.solid(b, (p) => signedDistance(c.shape, p).distance)
+    // A fence is thinner than the squares are wide: held off by enough that no step goes through it from one to the next.
+    const thin = c.shape.kind === 'wall' && c.shape.thickness < 0.6 ? 0.9 : 0
+    if (near(middleOf(b)) && !/^(fence|gate):/.test(c.id)) t.solid(b, (p) => signedDistance(c.shape, p).distance - thin)
   }
   for (const s of land.stands) if (!isThick(s) && near(s.at)) {
     const by = s.half ?? 0
     t.solid({ min: { x: s.at.x - by, z: s.at.z - by }, max: { x: s.at.x + by, z: s.at.z + by } }, (p) => distance(p, s.at) - by * 0.8 - s.radius)
   }
-  for (const r of land.runs) if (r.kind === 'hedge' && near(r.a)) t.solid({ min: { x: Math.min(r.a.x, r.b.x), z: Math.min(r.a.z, r.b.z) }, max: { x: Math.max(r.a.x, r.b.x), z: Math.max(r.a.z, r.b.z) } }, (p) => fromSegment([r.a.x, r.a.z], [r.b.x, r.b.z], p) - r.half)
+  for (const r of land.runs) if (r.kind === 'hedge' && near(r.a)) t.solid({ min: { x: Math.min(r.a.x, r.b.x), z: Math.min(r.a.z, r.b.z) }, max: { x: Math.max(r.a.x, r.b.x), z: Math.max(r.a.z, r.b.z) } }, (p) => fromSegment([r.a.x, r.a.z], [r.b.x, r.b.z], p) - r.half - 0.5)
   for (const p of cuts.pits) if (near(middleOf(p.box))) t.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
   for (const w of cuts.ways) for (let i = 0; i + 1 < w.at.length; i++) {
     const [a, b] = [w.at[i]!, w.at[i + 1]!]

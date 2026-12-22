@@ -284,7 +284,8 @@ const across = (c: LandCrossing, p: { x: number; z: number }): number => {
 function stand(m: Cut, g: Ground, s: LandStand): void {
   const y = surfaceAt(g, s.at.x, s.at.z)
   const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
-  if (s.kind === 'tree' || s.kind === 'thicket' || s.kind === 'bed') return
+  if (s.kind === 'tree' || s.kind === 'bed') return
+  if (s.kind === 'thicket') return thicket(m, g, s, r)
   if (s.kind === 'reeds') return reeds(m, g, s, r)
   const seed = Math.floor(r() * 997)
   if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed))
@@ -297,6 +298,37 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   if (s.kind === 'seat') return seat(m, s, y, r)
   if (s.kind === 'log') return log(m, s, y, r)
   if (s.kind === 'shed') return shed(m, s, y)
+}
+
+/** The greens of a thicket's ferns, one set a thicket. */
+const FERN = [['#1f5a38', '#3f8a40', '#74a83c'], ['#1a4f3d', '#2f7a4c', '#5d9a48'], ['#2a5a30', '#55883a', '#93a63e'], ['#1f4f35', '#3a7a44', '#6a9a44']] as const
+
+/** Ferns to creep into (home/world-enclosure's bed): long leaves up out of each crown, over and down, folded along the rib, that lie down round you (tile.sedge). */
+function thicket(m: Cut, g: Ground, s: LandStand, r: () => number): void {
+  m.surface = tile.sedge
+  const inks = FERN[Math.floor(r() * 4)]!
+  const crowns = Math.max(2, Math.round(s.radius * 2.1))
+  for (let k = 0; k < crowns; k++) {
+    const [a, d] = [(k / crowns) * 6.283 + r(), k === 0 ? 0 : s.radius * (0.45 + 0.25 * r())]
+    const [x, z] = [s.at.x + Math.cos(a) * d, s.at.z + Math.sin(a) * d]
+    const y = surfaceAt(g, x, z) - 0.05
+    const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
+    const [tall, wide] = [s.top * (k === 0 ? 0.94 : 0.7 + 0.2 * r()), 0.8 + 0.35 * r()]
+    const n = k === 0 ? 9 : 7
+    for (let i = 0; i < n; i++) {
+      const b = (i / n) * 6.283 + r() * 0.5
+      const inner = i % 3 === 0
+      const [h, w] = [tall * (inner ? 1 : 0.76) * (0.88 + r() * 0.2), wide * (inner ? 0.6 : 1.05) * (0.86 + r() * 0.26)]
+      const [sn, cs] = [Math.sin(b), Math.cos(b)]
+      const broad = 0.17 + r() * 0.08
+      const at = (t: number, v: number, side: number): V => [x + sn * w * t + cs * side, y + v * h, z + cs * w * t - sn * side]
+      for (const side of [-1, 1]) {
+        const ink = inks[(i + (side > 0 ? 1 : 0)) % 3]!
+        m.quad(ink, at(0.04, 0, 0), at(0.42, 0.76, side * broad), at(0.44, 0.92, 0), at(0.2, 0.5, 0), base)
+        m.quad(ink, at(0.44, 0.92, 0), at(0.42, 0.76, side * broad), at(0.98, 0.52, side * broad * 0.3), at(0.8, 0.84, 0), base)
+      }
+    }
+  }
 }
 
 /** Reeds over your head: blades and a few dark heads out of the mud, that lie down round whoever pushes in (tile.sedge). */

@@ -130,23 +130,12 @@ function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
   return out
 }
 
-/** The planting of each thicket: rosettes round a taller clump, turned and sized each its own way. */
+/** What is planted whole: the trees, each its own size, and the walk's raised beds (the ferns and reeds grow out of the land's own picture). */
 function planting(land: LandLevel, g: Ground): EntityView[] {
   return land.stands.flatMap((s) => {
     if (s.kind === 'tree') return [entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) })]
     if (s.kind === 'bed') return [entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.06, s.at.z), { facing: s.yaw })]
-    if (s.kind !== 'thicket') return []
-    const r = (k: number): number => noise(s.at.x * 3.1 + k * 7.7, s.at.z * 2.3 + k * 5.3)
-    const put = (k: number, asset: 'plant.rosette', x: number, z: number, scale: number): EntityView =>
-      entity(`land:${s.id}:${k}`, asset, v3(x, surfaceAt(g, x, z) - 0.08, z), { facing: r(k) * 6.28, scale, variant: Math.floor(r(k + 9) * 3.99) })
-    const ring = Math.max(3, Math.round(s.radius * 2.4))
-    const out = [put(0, 'plant.rosette', s.at.x, s.at.z, 1.3 + s.radius * 0.32)]
-    for (let k = 1; k <= ring; k++) {
-      const a = (k / ring) * 6.28 + r(k + 20)
-      const d = s.radius * (0.62 + 0.25 * r(k + 30))
-      out.push(put(k, 'plant.rosette', s.at.x + exact.cos(a) * d, s.at.z + exact.sin(a) * d, 0.85 + 0.5 * r(k + 40)))
-    }
-    return out
+    return []
   })
 }
 

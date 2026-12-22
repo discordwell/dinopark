@@ -45,6 +45,16 @@ export class Tiles {
   solid(b: Bounds, gap: (p: Vec2) => number): void {
     this.over(b, 12, (k, p) => { this.clear[k] = min(this.clear[k]!, max(0, gap(p))) })
   }
+  /** Metres each square's middle is out of the nearest of some ways (negative on one), up to `by`. */
+  gapTo(ways: readonly { readonly at: readonly LandPoint[]; readonly half: number }[], by: number): Float32Array {
+    const out = new Float32Array(this.cols * this.rows).fill(by)
+    for (const w of ways) for (let i = 0; i + 1 < w.at.length; i++) {
+      const [a, b] = [w.at[i]!, w.at[i + 1]!]
+      const box = { min: { x: min(a[0], b[0]), z: min(a[1], b[1]) }, max: { x: max(a[0], b[0]), z: max(a[1], b[1]) } }
+      this.over(box, w.half + by, (k, p) => { out[k] = min(out[k]!, fromSegment(a, b, p) - w.half) })
+    }
+    return out
+  }
   /** Marks what a line of the land covers, `half` to each side: crossing it costs `price` times as much. */
   line(at: readonly LandPoint[], half: number, price: number): void {
     for (let i = 0; i + 1 < at.length; i++) {
