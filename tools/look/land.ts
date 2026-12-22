@@ -1,0 +1,49 @@
+// Usage: node tools/look/land.ts <out dir> [--at seconds] [--time n] name:x,z,yaw,pitch[,height] ...
+// Frames of the land world (src/contract/land.ts) from any place on it: the eye stands `height` metres (1.65) over the
+// ground at x, z and looks along `yaw` degrees (0 north, 90 west, 180 south, 270 east), `pitch` degrees up. The night runs
+// `--at` seconds first, its player standing where it begins. `--time n` draws each frame n times and says what one costs.
+import { mkdir } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
+import { landNight } from '../../src/core/testing/landNight.ts'
+import { driveBuild } from '../drive.ts'
+
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args.splice(i, 2)[1] ?? null) : null
+}
+const at = Number(flag('--at') ?? 1)
+const timed = Number(flag('--time') ?? 0)
+const address = flag('--address') ?? 'park=compact&attack=door&way=map&room=1&world=land'
+const [out, ...eyes] = args as [string, ...string[]]
+const land = landNight().level.land!
+await mkdir(resolve(out), { recursive: true })
+await driveBuild(3600, async (page, url) => {
+  await page.setViewportSize({ width: 640, height: 400 })
+  await page.goto(url(`index.html?headless=1&${address}`))
+  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+  await page.evaluate((s) => window.__dino!.step(s), at)
+  for (const e of eyes) {
+    const [name, rest] = e.split(':') as [string, string]
+    const [x, z, yaw, pitch, height = 1.65] = rest.split(',').map(Number) as [number, number, number, number, number?]
+    const eye = { x, z, y: surfaceAt(groundOf(land), x, z) + height, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180 }
+    const cost = await page.evaluate(([e, n]) => {
+      ;(window as unknown as { __fpEye?: unknown }).__fpEye = e
+      window.__dino!.step(1 / 30)
+      window.__dino!.step(1 / 30)
+      const gl = document.querySelector<HTMLCanvasElement>('body > canvas')!.getContext('webgl2')!
+      const pixel = new Uint8Array(4)
+      const t0 = performance.now()
+      for (let i = 0; i < n; i++) {
+        window.__dino!.step(0)
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+      }
+      const ms = n > 0 ? (performance.now() - t0) / n : null
+      const c = (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.()
+      return { calls: c?.calls, triangles: c?.triangles, ms }
+    }, [eye, timed] as const)
+    await page.screenshot({ path: join(resolve(out), `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
+    console.log(name, JSON.stringify(cost))
+  }
+})
