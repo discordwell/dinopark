@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnimalTickInput, BigHunt, BreachState, HeadlineState } from '../../../contract/breach.ts'
 import { IDLE_INPUT } from '../../../contract/breach.ts'
-import type { BreachAct } from '../../../contract/game.ts'
+import type { BreachAct, GameState } from '../../../contract/game.ts'
 import type { Seed } from '../../../contract/ids.ts'
 import { BIG_ONE_NIGHT as N, HUNTER_SIGHT } from '../../data/animals.ts'
 import { MAP_LIE } from '../../data/mapNight.ts'
@@ -222,8 +222,16 @@ describe('R220: after the last sensor it hunts the walk to the gate', () => {
     const gate = act.level.way!.town.gate.at
     const b = crossing(act, doorRelaysOf(act.level).length)
     const tick = tickOf(100 * TICK_HZ)
-    const state: BreachAct = { ...act, breach: { ...b, tick, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, player: { ...b.player, at: { ...gate }, inside: null, underground: null }, mapNight: { ...b.mapNight!, armedAt: tickOf(0), gateOpens: tickOf(tick - (MAP_LIE.gateOpenSeconds + 1) * TICK_HZ) }, headline: { phase: 'striking', at: { x: gate.x, z: gate.z - 6 }, facing: Math.PI, unseenFor: 0, hits: 0 } } }
-    const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
-    expect(next.ok && next.state.act).toBe('ending')
+    let state: GameState = { ...act, breach: { ...b, tick, armed: true, map: { raisedSeconds: 0, circle: null, notes: [] }, player: { ...b.player, at: { ...gate }, inside: null, underground: null }, mapNight: { ...b.mapNight!, armedAt: tickOf(0), gateOpens: tickOf(tick - (MAP_LIE.gateOpenSeconds + 1) * TICK_HZ) }, headline: { phase: 'striking', at: { x: gate.x, z: gate.z - 6 }, facing: Math.PI, unseenFor: 0, hits: 0 } } }
+    // At once, or as the gate shuts behind you; nothing of it reaches you.
+    const struck: string[] = []
+    for (let i = 0; i < 8 * TICK_HZ && state.act === 'breach'; i++) {
+      const next = advanceGame(state, { act: 'breach', input: IDLE_INPUT })
+      if (!next.ok) throw new Error(JSON.stringify(next.refusal))
+      struck.push(...next.events.filter((e) => e.kind === 'hurt' || e.kind === 'hit').map((e) => e.kind))
+      state = next.state
+    }
+    expect(state.act).toBe('ending')
+    expect(struck).toEqual([])
   })
 })
