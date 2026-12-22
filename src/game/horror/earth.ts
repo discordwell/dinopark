@@ -33,6 +33,8 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
   const cols = Math.max(1, Math.round((box.max.x - box.min.x) / STEP))
   const rows = Math.max(1, Math.round((box.max.z - box.min.z) / STEP))
   const g = land === undefined ? null : groundOf(land)
+  /** Ground a building or the houses of a heart lay themselves. */
+  const laid = (x: number, z: number): boolean => land!.pads.some((p) => x > p.box.min.x && x < p.box.max.x && z > p.box.min.z && z < p.box.max.z)
   const data = new Uint16Array(cols * rows * 4)
   const none = T.DataUtils.toHalfFloat(-99)
   let kind: LandSurface = 'paving'
@@ -42,7 +44,7 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
     data[k + 1] = none
     const y = g === null ? 0 : surfaceAt(g, x, z)
     // What it is made of, every other metre each way.
-    if (i % 2 === 0 && j % 2 === 0) kind = g === null ? 'paving' : surfaceKind(g, { x, z }, y)
+    if (i % 2 === 0 && j % 2 === 0) kind = g === null || laid(x, z) ? 'paving' : surfaceKind(g, { x, z }, y)
     data[k] = T.DataUtils.toHalfFloat(y)
     data[k + 2] = j % 2 === 0 ? T.DataUtils.toHalfFloat(ROUGH[kind]) : data[k + 2 - cols * 4]!
   }

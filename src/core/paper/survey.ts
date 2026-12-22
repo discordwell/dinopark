@@ -100,7 +100,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
     buildings: buildingsOf(level, park),
     places: placesOf(level),
     lines: [...linesOf(m), ...(land?.lines ?? [])],
-    ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [] },
+    ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [], courts: [] },
   }
 }
 

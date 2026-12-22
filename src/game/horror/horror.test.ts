@@ -8,17 +8,22 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
+import type { Does } from '../../contract/prowl.ts'
 import { CHOMP } from '../../core/data/opening.ts'
+import { PROWL_LOOK } from '../../core/data/prowl.ts'
+import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { coatInk } from '../../assets/looks/brochure/index.ts'
 import { cellCentreWorld } from '../../core/ids.ts'
 import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
 import { nightAtTheDoor } from '../../../tools/play/night.ts'
 import { beastBones } from './beast.ts'
 import { HORNED } from './beasts.ts'
-import { BONE } from './body.ts'
+import { BONE, cutBody } from './body.ts'
+import { earth } from './earth.ts'
 import { makeHorror } from './index.ts'
 import { plateSpots } from './namePlates.ts'
 import { roofBy } from './rain.ts'
+import { RAPTOR } from './species.ts'
 
 const animal = (asset: AssetName, z: number, clip: EntityView['clip'], clipTime: number, facing = Math.PI): EntityView =>
   ({ key: 'actor:1', asset, at: { x: 0, y: 0, z }, facing, clip, clipTime, scale: 1, length: null, tint: 'none' })
@@ -242,6 +247,57 @@ describe('the horror look', () => {
     horror.dispose()
     a.dispose()
   })
+})
+
+// R267: in the fog a hunter is a shape, and what it is doing is told by where its head is. The day's clips had none of these.
+it("a prowling hunter's body says what it is doing: head level as it walks, up to listen, low on your track, at the ground on your scent", () => {
+  const hinge = cutBody(RAPTOR).bind[BONE.head]!
+  const headOf = (does: Does): number => {
+    const { root, horror } = look()
+    const a = getAsset('animal.velociraptor', assetSpec('animal.velociraptor').size, 0, 'breach')
+    root.add(a.root)
+    const [clip, speed] = [PROWL_LOOK.clips[does], does === 'walks' ? 1.7 : does === 'goes' ? 3 : 0]
+    let y = 0
+    for (let i = 0; i <= 90; i++) {
+      const e = { ...animal('animal.velociraptor', 8 - speed * (i / 30), clip, (i / 30) % a.clipLength(clip)) }
+      horror.begin({ ...view(), prowls: { [e.key]: does } }, i / 30)
+      put(a, e)
+      horror.animal(e, a)
+      root.updateMatrixWorld(true)
+      // The skull's middle, over the last second.
+      const mesh = bodyIn(root)
+      const at = hinge.clone().applyMatrix4(mesh.skeleton.bones[BONE.head]!.matrixWorld).applyMatrix4(mesh.matrixWorld)
+      if (i > 60) y += at.y / 30
+    }
+    horror.dispose()
+    a.dispose()
+    return y
+  }
+  const [walks, goes, listens, looks, sniffs, guards, calls] = (['walks', 'goes', 'listens', 'looks', 'sniffs', 'guards', 'calls'] as const).map(headOf) as [number, number, number, number, number, number, number]
+  expect(listens).toBeGreaterThan(walks + 0.15)
+  expect(calls).toBeGreaterThan(listens)
+  expect(goes).toBeLessThan(walks - 0.1)
+  expect(looks).toBeLessThan(walks - 0.05)
+  expect(sniffs).toBeLessThan(goes - 0.2)
+  expect(guards).toBeLessThan(looks)
+})
+
+it('the look reads the ground the feet walk on, and knows its roofs', () => {
+  const { act } = nightAtTheDoor('compact', undefined, { way: 'map', night: 'one' })
+  const scenery = breachScenery(act.level, act.park, act.risk)
+  const ground = earth(scenery)
+  const land = groundOf(act.level.land!)
+  const data = ground.map.value.image.data as Uint16Array
+  const { width } = ground.map.value.image
+  const { min } = act.level.land!.bounds
+  for (const [x, z] of [[351, 34], [420, 300], [600, 200], [245, 108], [330, 260]] as const) {
+    const k = (Math.floor(z - min.z) * width + Math.floor(x - min.x)) * 4
+    expect(T.DataUtils.fromHalfFloat(data[k]!)).toBeCloseTo(surfaceAt(land, Math.floor(x) + 0.5, Math.floor(z) + 0.5), 1)
+  }
+  const roof = scenery.roofs!.find((r) => r.max.x - r.min.x > 6 && r.max.z - r.min.z > 6)!
+  expect(ground.roofOver((roof.min.x + roof.max.x) / 2, (roof.min.z + roof.max.z) / 2)).toBeGreaterThanOrEqual(roof.top)
+  expect(ground.roofOver(600, 200)).toBeNull()
+  ground.dispose()
 })
 
 it('finds the roof you stand under among what the night draws, so no rain falls inside a station', () => {

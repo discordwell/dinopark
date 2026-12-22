@@ -9,6 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
+import { gateAt, hatchAt, machineAt } from '../breach/roomPlace.ts'
 import { onward } from './feet.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -67,16 +68,24 @@ export function walkTo(p: Played, goal: Vec2, opts: { readonly within?: number; 
   return s
 }
 
+/** E held, turned to the thing of a room within reach, for the free hand goes only to what one looks at (usable.ts). */
+export function using({ act: { level, breach: b } }: Played): FirstPersonInput {
+  const zone = machineAt(level, b)
+  const thing = hatchAt(level, b.player)?.h.at ?? gateAt(level, b.player)?.h.gate.at
+  const yaw = zone !== null ? level.rooms![zone]!.lever.facing : thing === undefined || distance(b.player.at, thing) < 0.1 ? b.player.yaw : yawTo(b.player.at, thing)
+  return { ...IDLE_INPUT, use: true, yawDelta: wrapAngle(yaw - b.player.yaw) }
+}
+
 /** `seconds` of `input` (idle when absent). */
 export function hold(p: Played, seconds: number, input: Partial<FirstPersonInput> = {}): Played {
   let s = p
-  for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) s = tick(s, { ...IDLE_INPUT, ...input })
+  for (let i = 0; i < Math.round(seconds * TICK_HZ); i++) s = tick(s, { ...(input.use === true ? using(s) : IDLE_INPUT), ...input })
   return s
 }
 
 /** E pressed once: one tick held, one let go. */
 export function press(p: Played): Played {
-  return tick(tick(p, { ...IDLE_INPUT, use: true }), IDLE_INPUT)
+  return tick(tick(p, using(p)), IDLE_INPUT)
 }
 
 /** Waits (standing, idle) until `ready` holds, at most `seconds`. */

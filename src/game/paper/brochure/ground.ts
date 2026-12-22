@@ -226,7 +226,7 @@ function drawWays({ ctx, paper, at }: SheetContext): void {
 
 /** What gives the ground its shape (src/contract/paper.ts PaperGround): under the ways and everything that stands. */
 function drawLand({ ctx, paper, at, k }: SheetContext): void {
-  const { banks, streams, cuts, yards, houses } = paper.ground
+  const { banks, streams, cuts, yards, houses, courts } = paper.ground
   const path = (rings: readonly (readonly Vec2[])[], round: boolean): Path2D => {
     const p = new Path2D()
     for (const ring of rings) {
@@ -267,7 +267,12 @@ function drawLand({ ctx, paper, at, k }: SheetContext): void {
   ctx.fill(yard)
   ctx.lineWidth = 2
   ctx.stroke(yard)
-  // The houses' roofs, one shape.
+  // The houses: their floors, and over them the roofs, one shape.
+  const floors = path(courts, false)
+  ctx.lineWidth = 2.4
+  ctx.stroke(floors)
+  ctx.fillStyle = INK.path
+  ctx.fill(floors)
   const roofs = path(houses, false)
   ctx.lineWidth = 3
   ctx.stroke(roofs)

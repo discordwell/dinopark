@@ -1,25 +1,23 @@
 /**
  * The keeper rooms as the frame draws them (roomView.ts): nothing of them on any other night; on the one night the pens' fences whole
  * and open at their keeper's gates, the zone you are under and its tunnels round you, the eye below ground, the rain gone
- * there, the E key cap once at the wheel and once at the all-clear, and the bolts on its little gate.
+ * there, the hand that goes to the wheel and the crank, and the bolts on its little gate.
  */
 import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
 import { ALL_CLEAR, ROOM, ROOM_LOOK } from '../data/room.ts'
-import { NIGHT_PRINT } from '../data/look.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
-import { distance } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
 import { ART } from './roomPieces.ts'
-import { fromCheckpoint, hold, type Played } from '../scripted/roomBot.ts'
+import { fromCheckpoint, hold, tick, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachScenery, breachView } from './firstPersonView.ts'
-import { keycapsOf } from './keycaps.ts'
 
 const roomed = fromCheckpoint(oneNight('compact'))
 const { level } = roomed.act
@@ -89,26 +87,30 @@ describe('the rooms in the frame', () => {
     expect(seen(watch).filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.hatches.map((_, i) => (i === out ? 2 : 1)))
   })
 
-  it("the E key cap shows at a hatch's wheel until one is turned all the way, and at the all-clear until it is signalled", () => {
+  it("your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go", () => {
     const h = room.hatches[out]!
+    const handOf = (p: Played) => breachView(p.act, []).hands!.reach
     let p = placed(roomed, { x: h.at.x + 1.4, z: h.at.z }, false)
-    expect(keycapsOf(p.act)).toEqual([expect.objectContaining({ keys: ['E'], hold: true })])
-    p = hold(p, ROOM.wheelSeconds, { use: true })
-    expect(p.act.breach.rooms!.zones[zone]!.wheels[out]).toBe(ROOM.wheelSeconds)
-    p = placed(p, room.lever.at, true)
-    expect(keycapsOf(p.act)).toEqual([expect.objectContaining({ keys: ['E'], hold: true })])
-    // The step-mode walk, 2026-12-20 (frame 271): walked up to the panel, its E went over the frame's top. From against
-    // the panel's face, looking level, the cap stands inside the frame's height.
-    const toWall = { x: -Math.sin(room.lever.facing), z: -Math.cos(room.lever.facing) }
-    const close = ROOM.leverOffWallMetres - ROOM.panel.deepMetres - PLAYER.radius
-    const near = placed(p, { x: room.lever.at.x + toWall.x * close, z: room.lever.at.z + toWall.z * close }, true)
-    const cap = keycapsOf(near.act)[0]!.at!
-    const eye = breachView(near.act, []).camera.at
-    const up = Math.atan2(Math.abs(cap.y - eye.y), Math.hypot(cap.x - eye.x, cap.z - eye.z))
-    expect(up).toBeLessThan(((NIGHT_PRINT.fovDegrees / 2) * Math.PI) / 180 * 0.8)
+    const facing = (q: Played, yaw: number): Played => ({ ...q, act: { ...q.act, breach: { ...q.act.breach, player: { ...q.act.breach.player, yaw } } } })
+    // Looked away from, the wheel is nobody's.
+    const away = facing(p, -Math.PI / 2)
+    expect(handOf(away)).toBeNull()
+    expect(tick(away, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBe(0)
+    p = facing(p, Math.PI / 2)
+    const rest = handOf(p)!
+    expect([rest.grip, rest.done]).toEqual(['crank', null])
+    p = hold(p, ROOM.wheelSeconds / 2, { use: true })
+    const half = handOf(p)!
+    expect(half.done).toBeCloseTo(0.5, 1)
+    expect(Math.hypot(half.at.x - rest.at.x, half.at.y - rest.at.y, half.at.z - rest.at.z)).toBeGreaterThan(0.2)
+    // Turning it, one may look behind oneself.
+    p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), -Math.PI / 2)
+    expect(tick(p, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBeGreaterThan(p.act.breach.rooms!.zones[zone]!.wheels[out]!)
+    p = facing(placed(roomed, room.lever.at, true), room.lever.facing)
+    expect(handOf(p)?.grip).toBe('crank')
     p = hold(p, ALL_CLEAR.seconds + 0.1, { use: true })
     expect(p.act.breach.rooms!.zones[zone]!.thrownAt).toBeDefined()
-    expect(keycapsOf(p.act)).toEqual([])
+    expect(handOf(p)).toBeNull()
     expect(seen(p).find((e) => e.asset === ART.clear)?.clip).toBe('dead')
   })
 })

@@ -29,6 +29,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const buried = { value: false }
   /** A hatch's lid over your eyes, how far it still shuts the view (RoomView.lid). */
   const lid = { value: 0 }
+  const rainClock = { value: 0 }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
   const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
@@ -84,7 +85,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
       eye: { power: (interior ? 0.19 : 0.61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
     }),
-    frame({ interior, below, feet: lie, view }) {
+    frame({ interior, below, feet: lie, view, seconds }) {
       cloth.hang()
       const { x, z } = stage.camera.position
       // Under a roof of the houses none falls on you, and it is seen to fall past its windows.
@@ -92,6 +93,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       feet.value = lie
       buried.value = below
       lid.value = view.room?.lid ?? 0
+      rainClock.value = seconds % 60
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
       indoors.value = interior || passage.value
@@ -114,6 +116,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         passage,
         buried,
         lid,
+        rainClock,
         earthMap: ground.map,
         earthFrame: ground.frame,
         soil: ground.soil,
@@ -133,7 +136,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ${earthGLSL}
       uniform mat3 basis;
       uniform vec3 origin;
-      uniform float span, lid;
+      uniform float span, lid, rainClock;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
@@ -177,11 +180,13 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
             vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
             float near = 1.-smoothstep(5.,13.,r);
-            float grown = (.34+.95*smoothstep(.25,.75,earth.r))*mix(.74,.3+1.45*close.g*(.55+.8*close.r),near);
-            float pool = here.b*smoothstep(.985,.998,up.y)*smoothstep(.55,.63,earth.b);
+            float grown = (.34+.95*smoothstep(.25,.75,earth.r))*mix(.74,.42+1.1*close.g*(.55+.8*close.r),near);
+            float pool = here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
             c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
-            c = mix(c,vec3(.02,.034,.042)+.35*c,pool*.8);
-            damp = mix(damp,mix(.12*earth.r,1.5,pool),here.b);
+            // Standing water: the sky dimly in it, broken by the rain that falls on it.
+            float drops = .55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g;
+            c = mix(c,vec3(.012,.021,.027)*drops+.3*c,pool*.75);
+            damp = mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
             c+=vec3(.043,.074,.091)*(.45*(1.-.8*here.b*(1.-pool))+.77*damp)*wet;
             vec3 v=normalize(ray);
             for(int i=0;i<min(4,lampCount);i++){

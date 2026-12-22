@@ -5,6 +5,7 @@
  * the paper. Taken from the same grids the feet walk on (src/core/land/ground.ts), so a bank on the sheet is a bank you can lie behind.
  */
 import type { BreachLevel } from '../../contract/level.ts'
+import type { Part } from '../../contract/houses.ts'
 import type { LandLevel, LandWay } from '../../contract/land.ts'
 import type { PaperGround, PaperLine, PaperRun } from '../../contract/paper.ts'
 import { placed, planOf } from '../../level/built.ts'
@@ -108,6 +109,7 @@ export function groundOnPaper(level: BreachLevel): { readonly ground: PaperGroun
   const of = (...kinds: readonly LandWay['kind'][]): LandWay[] => land.ways.filter((w) => kinds.includes(w.kind))
   const never = (): boolean => false
   const line = (kind: PaperLine['kind'], at: readonly Vec2[], width: number): PaperLine => ({ kind, at, width })
+  const built = (which: (p: Part) => boolean): Vec2[][] => (level.houses?.houses ?? []).flatMap((h) => planOf(h).parts.flatMap((p) => ((p.k === 'slab' || p.k === 'gable') && which(p) ? [ring(p.min, p.max).map((q) => placed(h, q))] : [])))
   const ring = (min: Vec2, max: Vec2): Vec2[] => [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }]
   return {
     paths: runs(of('walk'), never),
@@ -123,8 +125,9 @@ export function groundOnPaper(level: BreachLevel): { readonly ground: PaperGroun
       streams: of('stream').map((w) => ({ at: flat(w), width: 2 * w.half })),
       cuts: of('road').map((w) => ({ at: flat(w), width: 2 * w.half })),
       yards: land.pits.filter((p) => p.pen === undefined).map((p) => ring(p.box.min, p.box.max)),
-      // A house's roofs and floors, seen from over it.
-      houses: (level.houses?.houses ?? []).flatMap((h) => planOf(h).parts.flatMap((p) => (p.k === 'slab' || p.k === 'gable' ? [ring(p.min, p.max).map((q) => placed(h, q))] : []))),
+      // Seen from over them: what is roofed, and what lies open between.
+      houses: built((p) => p.k === 'gable' || (p.k === 'slab' && p.skin === 'roof')),
+      courts: built((p) => p.k === 'slab' && p.skin !== 'roof'),
     },
   }
 }

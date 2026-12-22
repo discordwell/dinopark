@@ -87,8 +87,9 @@ export interface PaperGround {
   /** The keepers' roads, sunk between walls, and their yards. */
   readonly cuts: readonly { readonly at: readonly Vec2[]; readonly width: number }[]
   readonly yards: readonly (readonly Vec2[])[]
-  /** Each roof and floor of the houses, a closed ring. */
+  /** Each roof of the houses, a closed ring, and the paved floors and halls between them. */
   readonly houses: readonly (readonly Vec2[])[]
+  readonly courts: readonly (readonly Vec2[])[]
 }
 
 export interface ParkPaper {

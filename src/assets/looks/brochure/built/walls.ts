@@ -100,6 +100,17 @@ function filling(m: Cut, o: Opening, foot: number, thick: number, colour: string
   }
 }
 
+/** What of a run from `a` to `b` along a wall, `y` over its foot, has wall behind it: its doors and windows left out. */
+export function clearOf(a: number, b: number, y: number, p: Pick<Of<'wall'>, 'open'>): (readonly [number, number])[] {
+  let left: (readonly [number, number])[] = [[a, b]]
+  for (const o of p.open ?? []) {
+    if (y < o.from || y > o.to) continue
+    const [lo, hi] = [o.at - o.width / 2, o.at + o.width / 2]
+    left = left.flatMap(([s, t]) => ([[s, Math.min(t, lo)], [Math.max(s, hi), t]] as const).filter(([s, t]) => t - s > 0.02))
+  }
+  return left
+}
+
 export function wall(m: Cut, p: Of<'wall'>, seed: number): void {
   const dx = p.b.x - p.a.x
   const dz = p.b.z - p.a.z
@@ -126,7 +137,7 @@ export function wall(m: Cut, p: Of<'wall'>, seed: number): void {
     if (p.skin === 'glasshouse') for (let x = 0; x <= len + 1e-6; x += len / Math.round(len / 3.3)) m.box('#c7d6c4', x, p.to / 2, 0, 0.2, p.to, 0.34)
     if (p.skin === 'zone') {
       // The staff's colours along its foot and a turned-in top nothing climbs.
-      for (let x = 0.6; x < len - 0.6; x += 1.2) m.box(Math.round(x / 1.2) % 2 === 0 ? gold : '#1f2b2c', x, 0.62, 0, 1.2, 0.18, p.thick + 0.2)
+      for (let x = 0.6; x < len - 0.6; x += 1.2) for (const [a, b] of clearOf(x - 0.6, x + 0.6, 0.62, p)) m.box(Math.round(x / 1.2) % 2 === 0 ? gold : '#1f2b2c', (a + b) / 2, 0.62, 0, b - a, 0.18, p.thick + 0.2)
       for (const z of [-1, 1]) for (let x = 1; x < len; x += 2) m.beam('#4a5956', [x, p.to, 0], [x, p.to + 0.55, z * 0.42], 0.07)
       for (const z of [-0.42, 0.42]) for (const y of [0.3, 0.55]) m.box('#4a5956', len / 2, p.to + y, z * (y / 0.55), len, 0.035, 0.035)
     }

@@ -15,7 +15,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { islandNight } from '../island/night.ts'
 import { newRisk } from '../park/newPark.ts'
-import { eventsOf, fromCheckpoint, hold, press, shoot, tick, waitUntil, walkTo, type Played } from '../scripted/roomBot.ts'
+import { eventsOf, fromCheckpoint, hold, press, shoot, tick, using, waitUntil, walkTo, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor, cutAt } from '../testing/cut.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../testing/islands.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../testing/referenceParks.ts'
@@ -66,7 +66,7 @@ const zoneOf = (p: Played, z: number) => p.act.breach.rooms!.zones[z]!
 function goIn(p: Played, h: ZoneHatch, crouch: boolean): Played {
   let s = h.hold === 'out' ? walkTo(p, h.gate.inside, { straight: true, seconds: 10 }) : hold(press(p), ROOM_MOVES.gate + 0.1)
   s = walkTo(s, h.at, { straight: true, within: 2, seconds: 15, crouch })
-  for (let i = 0; i < 12 * TICK_HZ && s.act.breach.player.underground === null; i++) s = tick(s, { ...IDLE_INPUT, use: true, crouch })
+  for (let i = 0; i < 12 * TICK_HZ && s.act.breach.player.underground === null; i++) s = tick(s, { ...using(s), crouch })
   return hold(s, ROOM_MOVES.down + 0.1)
 }
 
