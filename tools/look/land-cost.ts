@@ -32,6 +32,7 @@ await driveBuild(3600, async (page, url) => {
     for (const { a, b } of spots) {
       const yaw = Math.atan2(-(b[0] - a[0]), -(b[1] - a[1]))
       const ms: number[][] = [[], []]
+      const own: number[][] = [[], []]
       for (let r = 0; r < rounds + 2; r++) for (const [i, p] of pages.entries()) {
         const t = await p.evaluate((eye) => {
           ;(window as unknown as { __fpEye?: unknown }).__fpEye = eye
@@ -39,14 +40,16 @@ await driveBuild(3600, async (page, url) => {
           const pixel = new Uint8Array(4)
           const t0 = performance.now()
           window.__dino!.step(0)
+          const own = performance.now() - t0
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
-          return { ms: performance.now() - t0, tris: (window as unknown as { __fpCost: () => { triangles: number } }).__fpCost().triangles }
+          return { own, ms: performance.now() - t0, tris: (window as unknown as { __fpCost: () => { triangles: number } }).__fpCost().triangles }
         }, { x: a[0], z: a[1], y: (i === 1 ? surfaceAt(g, a[0], a[1]) : 0) + 1.65, yaw, pitch: -0.04 })
         if (r < 2) continue
         ms[i]!.push(t.ms)
+        own[i]!.push(t.own)
         if (r === 2) tris[i]!.push(t.tris)
       }
-      console.log(`${park} ${a[0].toFixed(0)},${a[1].toFixed(0)}: flat ${median(ms[0]!).toFixed(0)} ms, ${tris[0]!.at(-1)} triangles; land ${median(ms[1]!).toFixed(0)} ms, ${tris[1]!.at(-1)}`)
+      console.log(`${park} ${a[0].toFixed(0)},${a[1].toFixed(0)}: flat ${median(ms[0]!).toFixed(0)} ms (${median(own[0]!).toFixed(0)} before anything is drawn), ${tris[0]!.at(-1)} triangles; land ${median(ms[1]!).toFixed(0)} (${median(own[1]!).toFixed(0)}), ${tris[1]!.at(-1)}`)
       for (const i of [0, 1]) all[i]!.push(median(ms[i]!))
     }
   }
