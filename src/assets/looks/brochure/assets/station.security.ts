@@ -484,7 +484,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
     for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
       const end = i % 2 === 1
       if (end && certified) return
-      const z = end ? 3.42 : 2.52
+      const z = end ? 3.39 : 2.52
       m.surface = lit ? tile.counterSign : tile.leaflet
       m.panel(lit ? '#ff9d34' : '#5a3a1c', 0, 3.49, z, end ? 4.5 : 6.09, .23)
       m.surface = tile.counterSign

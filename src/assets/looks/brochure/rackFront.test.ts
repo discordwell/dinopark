@@ -43,7 +43,7 @@ function litStation(rounds: number) {
     const kind = Math.floor(paint.getW(i))
     if (kind === tile.rackGlass) warmGlass = true
     if (kind === tile.cap) name = true
-    if (kind === tile.counterSign && paint.getX(i) === 1) (paint.getY(i) > 0.8 ? shields : eaves).add(Math.abs(at.getX(i)) > 3.4 ? Math.sign(at.getX(i)) : 2 * Math.sign(at.getZ(i)))
+    if (kind === tile.counterSign && paint.getX(i) === 1) (paint.getY(i) > 0.8 ? shields : eaves).add(Math.abs(at.getX(i)) > 3.35 ? Math.sign(at.getX(i)) : 2 * Math.sign(at.getZ(i)))
     // A frosted pane's light behind it (press.ts: tile.security printed left of the sheet).
     if (kind === tile.security && uv.getX(i) < 0) lit++
   }

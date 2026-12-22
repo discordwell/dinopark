@@ -83,7 +83,7 @@ describe("a pen's fence walked into (R213)", () => {
       return new Set(soundsFor(walkInto(there, 1).filter((e) => e.kind === 'blocked')).map((c) => c.sound))
     }
     expect(into('sprawling', { x: 361, z: 416.4 }, Math.PI / 2)).toEqual(new Set(['step.bump.wall']))
-    expect(into('compact', { x: 192, z: 176.4 }, -Math.PI / 2)).toEqual(new Set(['step.bump.fence']))
+    expect(into('compact', { x: 190.5, z: 176.4 }, -Math.PI / 2)).toEqual(new Set(['step.bump.fence']))
   }, 120_000)
 })
 

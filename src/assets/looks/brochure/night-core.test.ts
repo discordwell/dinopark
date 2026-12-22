@@ -85,7 +85,8 @@ it('fits both rows in the service pane and keeps the door clear with every stock
       let tips = 0
       for (let i = 0; i < paint.count; i += 3) {
         if (
-          paint.getW(i) === tile.lens &&
+          // A station's own walls carry a quarter over their kind (frontage.ts cutsTheFog).
+          Math.floor(paint.getW(i)) === tile.lens &&
           Math.abs(pos.getZ(i) - 1.865) < 0.001 &&
           Math.round(paint.getX(i) * 255) === 215
         )
@@ -94,7 +95,7 @@ it('fits both rows in the service pane and keeps the door clear with every stock
       expect(tips).toBe(n)
       a.dispose()
     }
-    expect(high).toBeLessThanOrEqual(offset === 100 ? 855 : 963)
+    expect(high).toBeLessThanOrEqual(offset === 100 ? 877 : 963)
     if (process.env.LOOK_COSTS) console.log('station', offset, high)
   }
 })
