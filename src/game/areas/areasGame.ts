@@ -7,10 +7,10 @@ import { Group, type Object3D } from 'three'
 import { handPreview, type Placement } from '../../assets/looks/brochure/index.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { CLOCK, HEARTS, LETTERS, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
+import { CLOCK, HEARTS, LETTERS, TOWN, WISHES, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { FenceKind } from '../../core/data/frontBack.ts'
-import type { HunterKind, PreyKind } from '../../core/data/island.ts'
+import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { areaAct, landIsle, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { afterAct, passDay } from '../../core/areas/month.ts'
@@ -26,6 +26,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities } from '../builder/fbScene.ts'
 import { money, moneyDelta } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
+import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { mid, rangeFence, resortPiece, rideEntities } from './areaEntities.ts'
 import type { Held } from './areaStage.ts'
@@ -571,8 +572,21 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       toScreen: scene.toScreen,
     }
     ui.draw(model)
-    player?.play(cues, null, { kind: 'none' } as never)
+    player?.play(cues, null, hears(r))
     cues = []
+  }
+  /** What the island sounds like from where the view stands: its sea, its animals, its guests (sound/scene.ts, the island's bed). */
+  const hears = (r: ReturnType<typeof readIsle>): SoundScene => {
+    const animals = r.areas.flatMap((a) => {
+      const s = areaSpec(a.area.id), at = (c: number) => { const p = mid(c); return { x: s.x + p.x, z: s.z + p.z } }
+      return [
+        ...a.area.site.pens.map((p) => ({ at: at(p.corner), kind: p.species, hunts: isHunterKind(p.species) })),
+        ...a.ranges.flatMap((q) => [q.range.prey, q.range.pack].flatMap((h) => (h ? [{ at: at(q.ground.cells[q.ground.cells.length >> 1]!), kind: h.kind, hunts: isHunterKind(h.kind), herd: h.n, key: `${a.area.id}:${q.range.id}:${h.kind}` }] : []))),
+      ]
+    })
+    const guests = r.areas.flatMap((a) => (a.guests > 1 ? [{ at: { x: areaSpec(a.area.id).x + 360, z: areaSpec(a.area.id).z + 240 }, n: Math.round(a.guests) }] : []))
+    const shore = Math.min(view.x + 60, view.z + 160, 3100 - view.x, 1900 - view.z)
+    return { kind: 'island', centre: { x: view.x, z: view.z }, span: view.half * 2 * aspect(), coast: Math.max(0, Math.min(1, 1 - shore / 700)), town: TOWN, animals, guests }
   }
   /** With nothing said: the wish that opened, or what the money is for. */
   const quiet = (r: ReturnType<typeof readIsle>): void => {
