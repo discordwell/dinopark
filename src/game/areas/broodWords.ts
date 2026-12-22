@@ -52,10 +52,11 @@ export function others(before: AreaReading, after: AreaReading, id = -1): Line[]
   const now = after.brood!, was = before.brood!
   const same = (p: PairReading, q: PairReading): boolean => p.pens[0] === q.pens[0] && p.pens[1] === q.pens[1]
   const out: Line[] = []
-  for (const p of was.pairs) {
+  // What becomes of the pen in the hand and its own mate is said by the hand itself.
+  for (const p of was.pairs) if (!p.pens.includes(id)) {
     const q = now.pairs.find((x) => same(x, p))
     if (p.lays && !q) out.push(bad(`${both(before, p)} could not see each other`))
-    else if (p.lays && q && !q.lays) out.push(bad(`${both(after, p)} would see it, and stop laying`))
+    else if (p.lays && q && !q.lays) out.push(bad(q.why === 'hungry' ? `${both(after, p)} would go hungry, and stop laying` : q.why === 'nests' ? `${both(after, p)} would lose their house` : `${both(after, p)} would see it, and stop laying`))
     else if (!p.lays && q?.lays) out.push(good(p.why === 'hungry' ? `Feeds ${both(after, p)}: they lay` : `Hides ${both(after, p)} from the hunter: they lay`))
   }
   if (id < 0) for (const p of now.pairs) if (p.lays && !was.pairs.some((x) => same(x, p))) out.push(good(`${both(after, p)} would lay`))

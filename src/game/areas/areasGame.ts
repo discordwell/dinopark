@@ -19,7 +19,7 @@ import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { areaOf, type Happened, type Isle } from '../../core/areas/state.ts'
+import { areaOf, type Area, type Happened, type Isle } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
 import type { ZooAtTheMove } from '../../core/island/state.ts'
 import { H, N, TURNS, W, cellOf, penEnds, sideOf, squareCells, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
@@ -29,8 +29,6 @@ import { money, moneyDelta } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
-import { huntersOf, isHunter } from '../../core/areas/hatchery.ts'
-import { screens, seenFrom } from '../../core/areas/sight.ts'
 import { repainted } from '../../core/data/coatMix.ts'
 import { mid, rangeFence, resortPiece } from './areaEntities.ts'
 import type { Held } from './areaStage.ts'
@@ -38,6 +36,7 @@ import { createAreasScene, type IslandView } from './areasScene.ts'
 import { mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, LETTER_FROM, REFUSED, SAY, SIGHT_NAME, VIEW_NAME, WISH_SAYS } from './areasWords.ts'
 import { SAY_BROOD, others, penLines } from './broodWords.ts'
+import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 
@@ -407,15 +406,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (fits?.key !== fk) { const corners = fitCorners(area, p.part, turn, p.ignore); fits = { key: fk, corners, cells: fitCells(corners, side) } }
     washes.push({ cells: fits.cells, colour: '#fff7c9', opacity: 0.3 })
     if ('resort' in p.part || 'pen' in p.part) { loudWash(loud.strip); loudWash(loud.guns) }
-    // In the hatchery the ground a hunter sees is red, and gold where one of its own kind that has no mate would see it.
-    if ('pen' in p.part && area.brood) {
-      const species = p.part.pen, shut = screens(area), read = readIsle(isle).areas.find((q) => q.area.id === active)!.brood!
-      const seen = (cells: readonly number[]): number[] => { const m = seenFrom(shut, cells); return Array.from({ length: N }, (_, c) => c).filter((c) => m[c]) }
-      const alone = read.parents.filter((q) => q.mate === null && q.pen !== p.ignore).map((q) => area.site.pens.find((o) => o.id === q.pen)!).filter((o) => o.species === species)
-      for (const o of alone) washes.push({ cells: seen(squareCells(o.corner, sideOf(o.species))!), colour: '#ffc21a', opacity: 0.34, size: 1 })
-      const red = new Set(huntersOf(area).filter((h) => h.species !== species && h.id !== p.ignore).flatMap((h) => seen(h.cells)))
-      if (red.size) washes.push({ cells: [...red], colour: '#ed4034', opacity: 0.3, size: 1 })
-    }
+    const nests = area.brood ? readIsle(isle).areas.find((q) => q.area.id === active)! : null
+    const heldPen = (after: Area | null, cells: readonly number[]) => ('pen' in p.part ? { species: p.part.pen, id: p.ignore >= 0 ? p.ignore : after ? area.site.nextId : -1, cells } : null)
+    if (hover === null && nests) washes.push(...nestWashes(nests, null, heldPen(null, [])))
     if (hover === null) return done({})
     // The part's middle under the pointer; near a place it fits, that place.
     const want = { x: xOf(hover) - ((side - 1) >> 1), y: yOf(hover) - ((side - 1) >> 1) }
@@ -431,8 +424,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
     const after = t.ok ? areaOf(t.isle, active)! : null
     washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok && !short ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
-    // What a hunter would see from here, houses, woods and rocks aside.
-    if ('pen' in p.part && area.brood && isHunter(p.part.pen)) { const m = seenFrom(screens(after ?? area), squareCells(corner, side) ?? []); washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ff7a1a', opacity: 0.3, size: 1 }) }
+    if (nests) washes.push(...nestWashes(nests, after, heldPen(after, squareCells(corner, side) ?? [])))
     // What its rooms would look over.
     if ('resort' in p.part) washes.push({ cells: viewCells({ corner, side, turn }), colour: '#1fb6e0', opacity: 0.42, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
