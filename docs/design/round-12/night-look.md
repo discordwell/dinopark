@@ -89,8 +89,10 @@ park's chime under water. The growl before an attack is as loud and as long as i
 ## Seen in play
 
 The steps of three whole playtests (`docs/play/night-step-51` on compact, `-52` on sprawling, `-53` on exposed) were played
-again under the look, about 1,600 pictures. The rules have changed a little since, so the nights part from the first ones,
-and one was hurt where it had not been; none stopped. What they showed was mended here: the hurt frame's bright red, the
+again under the look, about 1,600 pictures. The rules have changed a little since, so the nights part from the first ones:
+one was hurt where it had not been, and all three ran out of steps in the field, not at the gate. The end was proved apart: the
+scripted player played each park's night in the rules, and the built page under the look then played its last 20 to 25
+seconds, through the town gate to the card, with no error. What the replays showed was mended here: the hurt frame's bright red, the
 red streak from the muzzle, a rescuer lit like a bonfire, two eyes drawn on a head turned from you, a frill like a collar.
 The compact night's first 150 steps were played once more after the raptor had its heavier legs, its size and its shut
 mouth.
