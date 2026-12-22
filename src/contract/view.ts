@@ -68,6 +68,11 @@ export interface LampView {
    * its tunnels', under the ground). Absent: a post's lantern, NIGHT_PRINT.lampHeight over the ground.
    */
   readonly lightY?: number
+  /**
+   * Round eleven, the built world (src/contract/levels.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
+   * below 0 red) and the shape of its pool. Absent: as its key says.
+   */
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' }
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */

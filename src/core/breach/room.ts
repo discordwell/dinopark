@@ -245,11 +245,13 @@ function zoneFences(act: Pick<BreachAct, 'park' | 'level'>, room: RoomLevel): Co
  * holder and the packs moved, the room's state begun. The plain address never calls it. Called on a night at its cut or
  * at the door (the opening not yet over); with no map's night, or no zone with a pen, it leaves the act as it is.
  */
-export function withRoom(act: BreachAct): BreachAct {
+export function withRoom(act: BreachAct, adjust: (room: RoomLevel) => RoomLevel = (room) => room): BreachAct {
   if (act.level.way === undefined) return act
   const laid = roomLevelOf(act)
   if (laid === null) return act
-  const { room, packs } = laid
+  const packs = laid.packs
+  // Round eleven: the built world has the gates and hatches where its houses have them (levels.ts gatesForHouses).
+  const room = adjust(laid.room)
   const zonePens = new Set(room.hatches.map((h) => h.pen as number))
   const kept = act.level.geometry.colliders.filter((c) => {
     const [kind, pen] = c.id.split(':')
@@ -282,6 +284,8 @@ export function startRoom(room: RoomLevel, tick: Tick): RoomNight {
 /** The hatch whose wheel or ladder you can work from where you stand: above, in its pen within reach; below, at its ladder's foot. */
 export function hatchInReach(room: RoomLevel, player: PlayerState): number {
   let best = -1
+  // Round eleven (src/contract/levels.ts): not from a deck over it.
+  if ((player.feet ?? 0) > KEEPER_GATE.stepMetres) return best
   room.hatches.forEach((h, i) => {
     if (distance(player.at, h.at) > ROOM.reachMetres) return
     if (best < 0 || distance(player.at, h.at) < distance(player.at, room.hatches[best]!.at)) best = i
@@ -291,7 +295,7 @@ export function hatchInReach(room: RoomLevel, player: PlayerState): number {
 
 /** The keeper's gate you are at, either side of it (above ground), or -1. */
 function gateInReach(room: RoomLevel, player: PlayerState): number {
-  if (player.underground !== null) return -1
+  if (player.underground !== null || (player.feet ?? 0) > KEEPER_GATE.stepMetres) return -1
   return room.hatches.findIndex((h) => distance(player.at, h.gate.at) <= KEEPER_GATE.reachMetres)
 }
 

@@ -13,6 +13,9 @@ import { levelColliders } from '../../level/geometry.ts'
 import { bigOneHears, jobWakes, sirenWakes } from '../breach/animals/step.ts'
 import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts'
 import { stepQuiet } from '../breach/animals/quiet.ts'
+import { LEVELS } from '../data/levels/tuning.ts'
+import { lineReach, worldOf } from '../../level/built.ts'
+import { eyeOf, eyesMeet } from '../breach/rounds.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
@@ -67,7 +70,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const before = b.player
   const moved = movePlayer(level, before, input, TICK_SECONDS)
   // Round eleven (BODY): you stop at a living animal's body.
-  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors) : moved.player.at
+  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors, moved.player.feet) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: insideOf(level, stopped) }
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
@@ -146,6 +149,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(level, player, shotFrom, blast)
+  // Round eleven, the built world: a drop off an edge is heard as you land.
+  if (level.levels !== undefined && dropped(before, player) && before.underground === null) {
+    noises.push({ kind: 'sprint', at: player.at, cells: LEVELS.landingHeardCells })
+    events.push({ kind: 'footstep', stance: 'sprint' })
+  }
   b = { ...b, noises }
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
@@ -167,7 +175,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R108: you do not see the detail. Nobody walks your trail and no companion clock runs: the
   // members with you (`withYou`) are lives that take a lethal hit for you (r84), seen only then.
-  const lit = litAt(level, player.at)
+  const lit = litAt(level, player.at, player.feet)
 
   // ---- the animals and the headline (unit breach-animals)
   // lane/pack, 2026-12-19: under the second fight (BreachState.fight) the turned pairs are stepped by pack.ts; otherwise this is stepAnimals.
@@ -265,7 +273,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
-  b = stepQuiet(level, b)
+  // Round eleven: the built world is walled round, and its own pairs walk their rounds in it.
+  if (level.levels === undefined) b = stepQuiet(level, b)
 
   // ---- R42, R56: the map up or down, and the blue ink
   const restored = level.relays.filter((r) => b.relaysOn[r.id] && !onBefore[r.id]).map((r) => r.cell)
@@ -311,6 +320,9 @@ export function snapshotOf(b: BreachState): BreachSnapshot {
   const { tick, player, armed, rounds, withYou, waiting, dead, relaysOn, relayProgress, racksTaken, racksLeft, headline, actors, attention } = b
   return { tick, player, armed, rounds, withYou, waiting, dead, relaysOn, relayProgress, racksTaken, racksLeft, headline, actors, attention }
 }
+
+/** Round eleven, the built world: this tick your feet came down from a drop of LEVELS.loudMetres or more. */
+const dropped = (before: PlayerState, now: PlayerState): boolean => (before.fell ?? 0) >= LEVELS.loudMetres && now.fell === undefined
 
 /**
  * R54: a shot (where you fire from), a sprint's footfalls (where you are) and (05 rule 6) a blast of a pulled job's horn (at its lever), which carries `JOB.earshotMetres` and calls
@@ -434,7 +446,8 @@ function fireRay(
   const range = AMMO.rangeCells * level.cellWorldMetres
   const colliders = levelColliders(level)
   // R135 (1): the round flies along the sight, up and down too, to a wall, the ground or its range.
-  const wall = Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
+  // Round eleven: in the built world, to what stands at the height it passes.
+  const wall = level.levels !== undefined ? lineReach(worldOf(level), { x: player.at.x, y: eyeOf(player), z: player.at.z }, dir, exact.tan(player.pitch), range) : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
   // scene's; a round passes it, where it stands and where it stood, as it passes the dead.
@@ -454,7 +467,7 @@ function fireRay(
     const d = distance(player.at, a.at)
     if (d > range || (best !== null && d >= best.t)) return false
     const off = Math.abs(exact.atan2(exact.sin(yawOf(player.at, a.at) - player.yaw), exact.cos(yawOf(player.at, a.at) - player.yaw)))
-    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && lineOfSight(colliders, player.at, a.at)
+    return off <= (AMMO.sureDegrees * Math.PI) / 180 && sightOnMiddle(player, a, d, AMMO.sureDegrees) && (level.levels === undefined ? lineOfSight(colliders, player.at, a.at) : eyesMeet(level, a, player))
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.

@@ -1,5 +1,5 @@
 import { collidersIn, type ColliderSet } from './colliders.ts'
-import { signedDistance } from './shapes.ts'
+import { signedDistance, type Collider } from './shapes.ts'
 import { add, length, scale, type Vec2 } from './vec2.ts'
 
 export interface MoveResult {
@@ -19,16 +19,17 @@ const MAX_ROUNDS = 8
  * Starting clear of them all, it ends clear of them all and never passes through one, at any speed.
  * It moves in sub-steps of at most half its radius, so its centre never gets past the middle of a
  * shape it hits and every push sends it back the way it came. A sub-step that cannot be pushed clear,
- * such as into a gap narrower than the circle, is not taken.
+ * such as into a gap narrower than the circle, is not taken. `blocks` says which colliders stop it (every one that
+ * blocks movement, unless the caller knows better: src/level/built.ts, by height).
  */
-export function moveCircle(set: ColliderSet, from: Vec2, delta: Vec2, radius: number): MoveResult {
+export function moveCircle(set: ColliderSet, from: Vec2, delta: Vec2, radius: number, blocks: (c: Collider) => boolean = (c) => c.blocksMove): MoveResult {
   if (!(radius > 0)) throw new RangeError(`radius must be positive, got ${radius}`)
   const steps = Math.max(1, Math.ceil(length(delta) / (radius / 2)))
   const stepDelta = scale(delta, 1 / steps)
   let position = from
   let touched = false
   for (let s = 0; s < steps; s++) {
-    const next = pushClear(set, add(position, stepDelta), radius)
+    const next = pushClear(set, add(position, stepDelta), radius, blocks)
     if (!next) return { position, touched: true }
     position = next.position
     touched ||= next.pushed
@@ -37,14 +38,14 @@ export function moveCircle(set: ColliderSet, from: Vec2, delta: Vec2, radius: nu
 }
 
 /** Pushes a circle at `p` out of everything near it, or null if it cannot be pushed clear. */
-function pushClear(set: ColliderSet, p: Vec2, radius: number): { position: Vec2; pushed: boolean } | null {
+function pushClear(set: ColliderSet, p: Vec2, radius: number, blocks: (c: Collider) => boolean): { position: Vec2; pushed: boolean } | null {
   let position = p
   for (let round = 0; round < MAX_ROUNDS; round++) {
     // Looked up again each round, so the round that moves nothing has checked the final spot.
     const near = collidersIn(
       set,
       { min: { x: position.x - radius, z: position.z - radius }, max: { x: position.x + radius, z: position.z + radius } },
-      (c) => c.blocksMove,
+      blocks,
     )
     let moved = false
     for (const c of near) {

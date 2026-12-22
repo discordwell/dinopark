@@ -8,6 +8,7 @@ import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderSpot } from '../roomPlace.ts'
+import { roundOf, roundSpot } from '../rounds.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1
@@ -45,6 +46,7 @@ export function spawnActors(level: BreachLevel): Actor[] {
         id: nextId(),
         kind: pack.species,
         at: feedingSpot(level, pack, i),
+        ...feetAtStart(level, pack, i),
         facing: 0,
         mode: 'feeding',
         timer: 0,
@@ -56,6 +58,12 @@ export function spawnActors(level: BreachLevel): Actor[] {
     }
   }
   return actors
+}
+
+/** Round eleven: how high a pack's animal stands at the start, where its night has floors. */
+export function feetAtStart(level: BreachLevel, pack: LevelPack, i: number, tick = 0): { readonly feet?: number } {
+  const walks = roundOf(level, pack.id)
+  return walks === undefined ? {} : { feet: roundSpot(walks, i, tick).feet }
 }
 
 /** At home: the big one's pen (05 rule 8), or with none the headline's. */
@@ -77,6 +85,9 @@ export function feedingSpot(level: BreachLevel, pack: LevelPack, i: number, tick
   // lane/room (09 rule 3): a held pen's pair has no food; its place is on its round at `tick` (roomRound.ts).
   const round = holderSpot(level, pack.id, i, tick)
   if (round !== null) return round
+  // Round eleven (src/contract/levels.ts): a pair on a round stands where its round has it.
+  const walks = roundOf(level, pack.id)
+  if (walks !== undefined) return roundSpot(walks, i, tick).at
   const c = pack.at ?? cellCentreWorld(pack.cell, level.cellWorldMetres)
   const sharing = level.packs.filter((p) => p.cell === pack.cell)
   const k = Math.max(0, sharing.indexOf(pack))

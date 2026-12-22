@@ -56,6 +56,9 @@ import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
+import { eyeHeight, houseLamps, houses, HOUSE_STEPS_METRES, roundCalls, roundClip, staysByHouses, underRoof } from './builtView.ts'
+import { inArea } from '../../level/built.ts'
+import { feetOf, roundOf } from '../breach/rounds.ts'
 
 /** Presentation numbers: how things look, never what the rules decide. */
 export const LOOK = {
@@ -288,6 +291,8 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     // night (WayLevel.lamps), without which a stretch of walk had no burning lamp in view (optimiser 13 and 37).
     // At the bodies' rejoin (WORDS_CLEAR): nor where its banner or lantern can hide a place's name, with the same exception.
     if (level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at)) && !(level.way.lamps ?? []).includes(cell)) continue
+    // Round eleven: none on the ground the houses take; they have their own.
+    if (inArea(level, at)) continue
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
@@ -520,8 +525,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   out.push(...dressLevel(level, park).filter((e) => !inGatesWay(e) && (named === undefined || !e.asset.startsWith('plant.') || e.key.startsWith('tree:') || e.key.startsWith('under:') || !hidesAName(named, e.asset, e.at, e.scale))))
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
-    if (p.behaviour !== 'feeding') continue
-    const c = centreOf(p.cell, m)
+    // Round eleven: a pair on a round has no food of its own; one that feeds in a house feeds where it stands.
+    if (p.behaviour !== 'feeding' || roundOf(level, p.id) !== undefined) continue
+    const c = level.levels !== undefined && p.at !== undefined && inArea(level, p.at) ? { x: p.at.x - LOOK.carcassOffset, z: p.at.z } : centreOf(p.cell, m)
     out.push(entity(`carcass:${p.id}`, 'prop.carcass', v3(c.x + LOOK.carcassOffset, 0, c.z), { facing: p.id * 1.3 }))
     // Round twelve (stranger P: "a guard kneeling at a post ... never moved or spoke; I could not tell guards from scenery"):
     // only a pack the level set feeding at the lab's hatchery or an incident (its compys, level/generate.ts) lies by a keeper.
@@ -579,11 +585,13 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   out.push(...bankRails(level.geometry.colliders))
   // lane/room (src/contract/room.ts): the zone's mast, and under the ground its room and tunnels; none without &room=1.
   out.push(...roomScenery(level))
+  // Round eleven (src/contract/levels.ts): the zone's houses, and none of the night's own dressing on the ground they take.
+  out.push(...houses(level))
   // R213: a rail that stops no walk does not stand as one that does (WALK_RAIL).
-  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park)).map(lowered), ...openingScenery(level)]
+  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && staysByHouses(level, e)), level, park)).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...parkEntities(park, risk).filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
@@ -594,7 +602,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
-  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p)))
+  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
   return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
 }
 
@@ -737,6 +745,10 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // Looping clips run on the breach clock, offset per actor so a pack does not move in step.
   let clipTime = ONCE.has(a.mode) ? Math.abs(a.timer) : seconds + a.id * 0.37
   const warning = attention?.state === 'warning' && !ATTACKS.has(a.mode)
+  // Round eleven: one on its round walks it, and stands at its stops with its head up.
+  const rounding = roundClip(level, a, Math.round(seconds * TICK_HZ))
+  const goes = rounding === null ? null : clipOf(asset, ...rounding.wanted)
+  if (rounding !== null && goes !== null) [clip, clipTime] = [goes, rounding.time]
   // R59: a hunter whose sight clock runs has looked up from its food: head up, watching you, before it warns.
   const looking = attention?.state === 'ignoring' && attention.noticed > 0 && a.mode === 'feeding'
   const warn = clipOf(asset, 'warn')
@@ -778,7 +790,7 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const toYou = facingToward({ x: player.at.x - a.at.x, z: player.at.z - a.at.z })
   const side = ((a.id % 2 === 0 ? 1 : -1) * WARY.sideDegrees * Math.PI) / 180
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
-  return entity(`actor:${a.id}`, asset, on(a.at), { facing, clip, clipTime })
+  return entity(`actor:${a.id}`, asset, on(a.at, feetOf(a)), { facing, clip, clipTime })
 }
 
 const diff = (a: Vec2, b: Vec2): [number, number] => [a.x - b.x, a.z - b.z]
@@ -790,7 +802,7 @@ const gentle = (a: Actor): boolean => a.kind in SPECIES && SPECIES[a.kind as key
  * R50: what walks the night and is heard before it is seen: each footfall of an animal that has its
  * own (FOOTFALLS in src/core/data/look.ts), keyed per step of its walk, out to its reach.
  */
-function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number): OpeningMoment[] {
+function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2, seconds: number, inHouses = false): OpeningMoment[] {
   const out: OpeningMoment[] = []
   // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
   // (its warning's clip has no footfall of its own). One that has seen you stands still.
@@ -799,7 +811,7 @@ function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
     const sent = searching.has(e.key)
     if (!steps || (e.clip !== 'walk' && !sent) || !e.key.startsWith('actor:')) continue
-    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > (sent ? QUIET_SENDS.stepsHeardMetres : steps.metres)) continue
+    if (exact.hypot2(e.at.x - player.x, e.at.z - player.z) > (sent ? QUIET_SENDS.stepsHeardMetres : inHouses ? Math.max(HOUSE_STEPS_METRES, steps.metres) : steps.metres)) continue
     const k = Math.floor(seconds / steps.everySeconds)
     if (seconds - k * steps.everySeconds < WARNING.momentWindow) out.push({ key: `step:${e.key}:${k}`, cue: { sound: 'animal.step', at: e.at, volume: steps.volume } })
   }
@@ -1619,7 +1631,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const seconds = b.tick / TICK_HZ
   const happened = breachEvents(events)
   // lane/room: below ground under the zone's room the eye stands on its floor.
-  const eye = v3(b.player.at.x, PLAYER.eyeHeight + eyeDrop(level, b), b.player.at.z)
+  // Round eleven: on the floor you stand on, as low as you hold yourself.
+  const eye = v3(b.player.at.x, eyeHeight(level, b, PLAYER.eyeHeight) + eyeDrop(level, b), b.player.at.z)
   const look = forward(b.player.yaw)
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
@@ -1672,7 +1685,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // and then the place you pass again. The fall plays in the hit's window and stays at its last pose.
   for (const h of tonight(b)) {
     if (h.takenBy === 'player' || !h.fell || h.tick > b.tick || entities.some((e) => e.key === `member:${h.takenBy}`)) continue
-    entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at), {
+    entities.push(entity(`member:${h.takenBy}`, 'person.detail', on(h.fell.at, h.feet ?? 0), {
       facing: facingOfYaw(h.fell.yaw),
       clip: 'death',
       clipTime: (b.tick - h.tick) / TICK_HZ,
@@ -1908,6 +1921,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b))
   lamps.push(...roomLamps(level, b))
+  // Round eleven: the houses' lamps hang in them, no post of their own; below ground none of them shows.
+  if (level.levels !== undefined && !belowRoom(level, b)) lamps.push(...houseLamps(level))
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
   const falls = fallsOf(b)
@@ -1947,10 +1962,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps,
     lighting: 'breachNight',
-    rain: !belowRoom(level, b),
+    rain: !belowRoom(level, b) && !underRoof(level, b),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds, level.levels !== undefined), ...(level.levels === undefined ? [] : roundCalls(level, b))],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),

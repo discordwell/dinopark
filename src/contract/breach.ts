@@ -82,6 +82,12 @@ export interface PlayerState {
   readonly fireHeld?: true
   /** Metres of asked travel stopped short in a row (`blocked`, sound's ask of 03:40Z). Absent: the last step went. */
   readonly stoppedMetres?: number
+  /** Round eleven, the built world (src/contract/levels.ts): how high your feet stand over the ground, metres. Absent: on it. */
+  readonly feet?: number
+  /** The same: your eyes over your feet as you stand up or crouch down. Absent: PLAYER.eyeHeight. */
+  readonly eye?: number
+  /** The same: off an edge, the metres you have fallen so far. Absent: you stand on something. */
+  readonly fell?: number
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -106,6 +112,10 @@ export interface Actor {
   readonly id: ActorId
   readonly kind: SpeciesId | PackSpecies
   readonly at: Vec2
+  /** Round eleven, the built world (src/contract/levels.ts): how high its feet stand over the ground, metres. Absent: on it. */
+  readonly feet?: number
+  /** The same: a pair on its round (`Round`), the ticks it is behind where the round has it: it takes the round up where it left it. Absent: 0. */
+  readonly roundLag?: number
   readonly facing: number
   readonly mode: ActorMode
   /** Seconds in this mode, or until it ends; the mode says which. */
@@ -349,6 +359,8 @@ export interface Hit {
    * fatal hit.
    */
   readonly fell?: { readonly at: Vec2; readonly yaw: number }
+  /** Round eleven, the built world: how high over the ground it happened (your feet). Absent: on it. */
+  readonly feet?: number
   /**
    * Asked by actors (2026-12-18 05:28Z): what struck, the landing's `by`, written by `resolveHits` on
    * every hit (member's or yours, died or not). Optional only because saves from before it lack it.

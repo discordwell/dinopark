@@ -34,6 +34,9 @@ export function spineOf(a: Actor): Spine {
 /** Where the sight's line is, metres above the ground, `metres` out along the ground from the eye. */
 export const sightHeight = (pitch: number, metres: number): number => PLAYER.eyeHeight + exact.tan(pitch) * metres
 
+/** Round eleven, the built world: how much higher your eye is over an animal's feet than a standing person's over his own. */
+const riseOver = (player: PlayerState, a: Actor): number => (player.feet ?? 0) + (player.eye ?? PLAYER.eyeHeight) - PLAYER.eyeHeight - (a.feet ?? 0)
+
 /** How far along the ground the sight's line runs before it meets the ground; Infinity looking level or up. */
 export const groundAhead = (pitch: number): number => (pitch < 0 ? PLAYER.eyeHeight / -exact.tan(pitch) : Infinity)
 
@@ -49,7 +52,7 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
   const length = reach / cos
   if (!(length > 0)) return null
   // The nearest points of the round's path (eye + s u, s in [0, length]) and the spine ((at, y), y in [low, high]).
-  const w = { x: player.at.x - at.x, y: PLAYER.eyeHeight - spine.low, z: player.at.z - at.z }
+  const w = { x: player.at.x - at.x, y: PLAYER.eyeHeight + riseOver(player, a) - spine.low, z: player.at.z - at.z }
   const tall = spine.high - spine.low
   const c = u.x * w.x + u.y * w.y + u.z * w.z
   const clamp = (v: number, hi: number): number => Math.max(0, Math.min(hi, v))
@@ -84,6 +87,6 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
  */
 export function sightOnMiddle(player: PlayerState, a: Actor, metres: number, degrees: number): boolean {
   const spine = spineOf(a)
-  const middle = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight, metres)
+  const middle = exact.atan2((spine.low + spine.high) / 2 - PLAYER.eyeHeight - riseOver(player, a), metres)
   return Math.abs(player.pitch - middle) <= (degrees * Math.PI) / 180
 }

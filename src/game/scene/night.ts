@@ -169,7 +169,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
-        .map((l): Light => [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.key.startsWith('lamp:room:') ? P.power.roomLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
+        .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.key.startsWith('lamp:room:') ? P.power.roomLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
         .concat(carried, moving, lit(banners, time))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
