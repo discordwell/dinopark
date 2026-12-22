@@ -25,7 +25,7 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER, THREAT_IS } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER, THREAT_IS, asName } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -297,7 +297,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     answer() {},
     closeLetter() {},
     closeVerdict() {},
-    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name }),
+    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name: asName(name) }),
     nameSign(pen) {
       if (!building() || held) return
       inspecting = pen
@@ -328,7 +328,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const people = createPeople()
   const animals = createLife()
   const card = createAnimalCard(overlay, {
-    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name }),
+    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name: asName(name) }),
     paint: (pen, coat) => void doAct({ type: 'paint', id: pen, coat }),
     move: (pen) => lifts(pen),
     sell(pen) {
@@ -523,7 +523,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   // ---------------------------------------------------------------- a frame
 
-  const gl = options.headless ? null : stage.renderer.getContext()
+  // A play-test's steps are drawn whole however far behind the graphics card is: a frame left out there is a blank picture (tools/proof/hand.ts).
+  const gl = options.headless || '__handClock' in window ? null : stage.renderer.getContext()
   let drawing: WebGLSync | null = null
   const gpuBehind = (): boolean => {
     if (!(gl instanceof WebGL2RenderingContext) || drawing === null) return false

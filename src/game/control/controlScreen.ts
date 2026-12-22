@@ -14,6 +14,7 @@ import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { drawnWhole } from '../tech/drawnWhole.ts'
 import { CSS, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
@@ -79,9 +80,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
 
   /** The host's picture as it stands: the canvas just drawn and a dead copy of the elements over it. */
   const still = (): HTMLElement => {
-    // In a play-test's step this frame may be one nobody looks at, and drawn blank (tools/proof/stepClock.ts).
-    const hand = (window as { __handClock?: { readonly unseen?: boolean; look?(draw: () => void): void } }).__handClock
-    if (hand?.unseen) hand.look?.(() => stage.render())
+    drawnWhole(() => stage.render())
     const wrap = document.createElement('div')
     wrap.style.cssText = 'position:absolute;inset:0;overflow:hidden;background:#0c1920'
     const copy = document.createElement('canvas')
@@ -96,7 +95,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     wrap.append(copy, over)
     return wrap
   }
-  stage.render()
   const before = still()
 
   const figures: Figures = createFigures(stage.renderer, e.beasts.map((b) => b.species), [...new Set(park.pens.map((p) => p.species))] as SpeciesId[], 3, e.units.some((u) => u.kind === 'helicopter'))

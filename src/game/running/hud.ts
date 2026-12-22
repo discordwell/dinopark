@@ -320,7 +320,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
       set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}`)
-      const o = v.offer
+      // The post is read first: the island's own news lay under a card about buses.
+      const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
       if (o) {
         const html = `${o.species ? glyph({ tool: 'pen', species: o.species }) ?? '' : guestsMark}<p>${esc(o.says)}</p><div class="two"><button data-do="no">${esc(o.no)}</button><button class="yes" data-do="yes" ${o.affordable ? '' : 'disabled'}>${esc(o.yes)}</button></div><div class="left"><i></i></div>`

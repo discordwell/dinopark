@@ -5,6 +5,7 @@
  */
 import { Box3, Color, HemisphereLight, OrthographicCamera, Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
 import { getAsset } from '../../assets/registry.ts'
+import { drawnWhole } from '../tech/drawnWhole.ts'
 import { responsePiece } from '../../assets/looks/brochure/response/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -84,7 +85,7 @@ function instanceOf(name: FigureName, variant: number): { readonly root: AssetIn
 
 /** Takes the wanted pictures off the graphics card, a sheet at a time, those of one size together. */
 function bake(renderer: WebGLRenderer, wants: readonly Want[]): void {
-  for (const cell of new Set(wants.map((w) => cellOf(w.name)))) bakeAt(renderer, wants.filter((w) => cellOf(w.name) === cell), cell)
+  for (const cell of new Set(wants.map((w) => cellOf(w.name)))) drawnWhole(() => bakeAt(renderer, wants.filter((w) => cellOf(w.name) === cell), cell))
 }
 function bakeAt(renderer: WebGLRenderer, wants: readonly Want[], CELL: number): void {
   const ACROSS = Math.floor(SHEET / CELL)
