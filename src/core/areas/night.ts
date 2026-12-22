@@ -63,7 +63,9 @@ export function nightPark(area: Area): FbPark {
   // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
   if (!buildingsOf(park, 'control').length) park = stand(park, 'control', door, 4)
-  if (!buildingsOf(park, 'shelter').length) park = stand(park, 'shelter', cellOf(W - 4, H - 4))
+  // The way off by air: beside the area's own strip where it has one (R280), else in the far corner.
+  const strip = HEART[area.id].pieces.find((p) => p.what === 'strip')
+  if (!buildingsOf(park, 'shelter').length) park = stand(park, 'shelter', strip === undefined ? cellOf(W - 4, H - 4) : cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2)))
   for (let i = 0; i < 6; i++) {
     const bare = uncoveredPath(park)[0]
     if (bare === undefined) break
