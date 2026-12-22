@@ -107,7 +107,7 @@ export interface RideReading {
   readonly cells: number
   readonly sights: readonly SightSeen[]
   readonly crossings: number
-  /** Riders a month who want it, and the most the saddled animals carry. */
+  /** Riders a day who want it, and the most the saddled animals carry. */
   readonly wanted: number
   readonly saddles: number
   /** The pens whose animals the grooms can reach, by id. */
@@ -115,7 +115,7 @@ export interface RideReading {
   readonly feeM: number
 }
 
-/** The animals the grooms reach along the lanes, and the riders they carry a month. */
+/** The animals the grooms reach along the lanes, and the riders they carry a day. */
 export function saddlesOf(area: Area): { readonly pens: readonly number[]; readonly riders: number } {
   if (!HEART[area.id].ride) return { pens: [], riders: 0 }
   const steps = keeperSteps(area.site)
