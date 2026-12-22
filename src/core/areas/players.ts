@@ -190,9 +190,21 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
         ])
       }
       case 'threeStars': case 'sixStars': return pens(all)
-      case 'tower': return best([...area.site.pens.map((p): Choice | null => { const act: AreaAct = { do: 'site', area: id, action: { type: 'tower', id: p.id } }, t = tryAct(isle, act); return t.ok ? { act, tried: t, worth: worth(t) } : null })])
+      case 'tower': {
+        const up = (i: Isle, pen: number): Choice | null => { const act: AreaAct = { do: 'site', area: id, action: { type: 'tower', id: pen } }, t = tryAct(i, act); return t.ok && gain(t) > 0 ? { act, tried: t, worth: worth(t) } : null }
+        const now = best(area.site.pens.map((p) => up(isle, p.id)))
+        if (now) return now
+        // None sees three that go together yet: one more animal by the pen that would then.
+        for (let k = 0; k < tries * 3 && area.site.pens.length; k++) {
+          const p = area.site.pens[rng.int(area.site.pens.length)]!, s = all[rng.int(all.length)]!
+          if (animalPriceM(isle, s) > isle.cashM) continue
+          const act: AreaAct = { do: 'site', area: id, action: { type: 'pen', species: s, corner: cellOf(xOf(p.corner) + rng.int(15) - 7, yOf(p.corner) + rng.int(15) - 7), turn: TURNS[rng.int(4)]!, fence: 'wire' } }, t = tryAct(isle, act)
+          if (t.ok && up({ ...t.isle, cashM: 99 }, p.id)) return { act, tried: t, worth: 1 }
+        }
+        return null
+      }
       case 'saddles': case 'manySaddles': return pens(['triceratops', 'gallimimus', 'stegosaurus', 'diplodocus'])
-      case 'loopHunter': return best([loop(isle, area, rng, tries, worth), area.site.pens.some((p) => isHunter(p.species)) ? null : look(isle, rng, tries, (corner, turn) => ({ do: 'site', area: id, action: { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' } }), penWorth)])
+      case 'loopHunter': return best([loop(isle, area, rng, tries, worth), pens(['velociraptor', 'dilophosaurus'])])
       case 'loop': case 'loopWater': case 'loopClear': case 'grandLoop': return loop(isle, area, rng, tries * 2, worth)
       case 'station': return look(isle, rng, tries, (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'station', corner, turn } }), worth)
       case 'greatRange': {
@@ -259,7 +271,7 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
       const w = wishNow(isle, a.id)
       if (w && !w.done) {
         const c = forWish(isle, a, w.id, rng, player === 'hasty' ? 4 : tries)
-        if (c) return pays(c)
+        if (c && c.tried.priceM <= isle.cashM) return c.act
         if (w.id === 'breeding') { const act = breeding(isle, a, rng); if (act) { const t = areaAct(isle, act); if (t.ok) return act } }
       }
       if (a.sky) { const act = skyClick(isle, a, rng, 'even', tries); if (act && areaAct(isle, act).ok) return act }

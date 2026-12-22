@@ -352,6 +352,8 @@ export const RATING = {
 export const HOLD = {
   /** The lease: so much a day, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
   leaseM: 1, clearM: 22, leaseShare: 0.3,
+  /** And a larger share of what it takes over `richM` (R281): the island of an hour's end took in more in a day than anything on it cost. */
+  richM: 80, richShare: 0.55,
   areaM: 0.5, strips: 0.5, station: 0.6, yard: 0.6, armoury: 0.6,
   /** The vet, for each animal no keeper feeds. [zoo: RUN_KEEPERS.vetM] */
   vetM: 0.7,

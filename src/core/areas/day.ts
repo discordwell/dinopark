@@ -79,7 +79,7 @@ export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRan
 /** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
 export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
 /** The lease's share of the next money in, `inM` having come in today. */
-export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : HOLD.leaseShare)
+export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : inM < HOLD.richM ? HOLD.leaseShare : HOLD.richShare)
 
 function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): Isle {
   const l = LETTERS[isle.letter.open]!, next = LETTERS[isle.letter.open + 1]

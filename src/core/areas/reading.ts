@@ -330,7 +330,7 @@ export function readIsle(isle: Isle): IsleReading {
     const let$ = rooms > 0 ? a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0) * (guests / rooms) : 0
     return { ...rest, road: roads[i]!, wanted: wants[i]!, guests: come, takesM: (plain > 0 ? come * (feesM / plain) : 0) + let$ }
   })
-  const takesM = areas.reduce((n, a) => n + a.takesM, 0), leaseM = isle.town ? 0 : HOLD.leaseM + HOLD.leaseShare * Math.max(0, takesM - HOLD.clearM)
+  const takesM = areas.reduce((n, a) => n + a.takesM, 0), leaseM = isle.town ? 0 : HOLD.leaseM + HOLD.leaseShare * Math.max(0, Math.min(takesM, HOLD.richM) - HOLD.clearM) + HOLD.richShare * Math.max(0, takesM - HOLD.richM)
   const costsM = leaseM + isle.loanM * LOAN.dayShare + areas.reduce((n, a) => n + a.costsM, 0)
   const roomM = rooms > 0 ? rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0), 0) / rooms : RESORT.roomM
   const read: IsleReading = {
