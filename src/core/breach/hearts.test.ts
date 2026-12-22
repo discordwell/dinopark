@@ -12,7 +12,8 @@ import { newArea } from '../areas/site.ts'
 import { areaOf, type Isle } from '../areas/state.ts'
 import { HEART, HEARTS, type HeartId } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
-import { distance } from '../geom/vec2.ts'
+import { KEEPER_GATE } from '../data/room.ts'
+import { distance, lerp } from '../geom/vec2.ts'
 import { netOf, nodeCentre, PERSON, reached } from '../ground/ways.ts'
 import { goalsOf, reachOf, unreached } from '../testing/landReach.ts'
 import { fromCheckpoint } from '../scripted/roomBot.ts'
@@ -22,6 +23,7 @@ import { landingZoo } from '../../game/island/islandStart.ts'
 import { heartOf } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
+import { gateAt, hatchAt } from './rooms.ts'
 import { inTheLight, onTheBeat } from './wayLamps.ts'
 
 let isle: Isle
@@ -69,6 +71,18 @@ describe('a heart by night', () => {
       expect(room.hatches.filter((x) => x.stall !== undefined), h).toHaveLength(1)
       expect(room.hatches.some((x) => x.stall === undefined), h).toBe(true)
     }
+  })
+
+  it('puts the hand on the nearer of a stall\'s gate and its hatch, where both are in reach', () => {
+    const { level } = night.landing!
+    const stall = level.rooms![0]!.hatches.find((h) => h.stall !== undefined)!
+    const between = (share: number) => ({ at: lerp(stall.at, stall.gate.inside, share), underground: null })
+    // The landing's cage is three steps across: from the wheel the gate is in reach too, and E went to it.
+    expect(distance(between(0.4).at, stall.gate.at)).toBeLessThan(KEEPER_GATE.reachMetres)
+    expect(hatchAt(level, between(0.4))?.h).toBe(stall)
+    expect(gateAt(level, between(0.4))).toBeNull()
+    expect(gateAt(level, between(1))?.h).toBe(stall)
+    expect(hatchAt(level, between(1))).toBeNull()
   })
 
   it('keeps one of the player\'s own large animals in the stables\' stall, asleep, and that animal\'s pen is no way in tonight', () => {
