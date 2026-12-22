@@ -44,7 +44,7 @@ function strata(m: Cut, half: number, tall: number, foot: number, seed: number, 
         else m.quad(ink, q[1], q[0], q[3], q[2])
       }
   const last = rows.length - 1
-  for (let i = 0; i < cols; i++) m.quad(ROCK[2], p(1, last, i), p(1, last, i + 1), p(0, last, i + 1), p(0, last, i))
+  for (let i = 0; i < cols; i++) m.quad(CREST[1], p(1, last, i), p(1, last, i + 1), p(0, last, i + 1), p(0, last, i))
 }
 
 /** A boulder: a leaning stack of broken rings. */
@@ -69,7 +69,7 @@ function crag(m: Cut, tall: number, wide: number, seed: number): void {
   m.surface = tile.wicket
   const [under, cap] = [pts.at(-2)!, pts.at(-1)!]
   for (let i = 0; i < n; i += 2) m.quad(CREST[i % 3]!, under[i]!, under[(i + 1) % n]!, cap[(i + 1) % n]!, cap[i]!)
-  for (let i = 1; i < n - 1; i++) m.tri(ROCK[3], cap[0]!, cap[i]!, cap[i + 1]!)
+  for (let i = 1; i < n - 1; i++) m.tri(CREST[1], cap[0]!, cap[i]!, cap[i + 1]!)
 }
 
 /** Grass and a fern at a wall's foot, folding as you brush by. */
@@ -120,7 +120,7 @@ const LEAF = ['#123f33', '#1c5a3b', '#2f7a42', '#4d9646'] as const
 const hedge = define('world.hedge', (press, variant) => {
   const m = new Cut(press)
   const r = random(613 + variant * 53)
-  const [cols, rows, tall, deep] = [7, 4, 2.75, 0.74]
+  const [cols, rows, tall, deep] = [10, 6, 2.75, 0.74]
   const inner = (i: number): number => (i === 0 || i === cols ? 0 : 1)
   const bump = [0, 1].map(() => Array.from({ length: rows + 1 }, () => Array.from({ length: cols + 1 }, (_, i) => inner(i) * (r() - 0.5) * 0.2)))
   const topY = Array.from({ length: cols + 1 }, (_, i) => tall + inner(i) * (r() - 0.5) * 0.16)
@@ -133,7 +133,7 @@ const hedge = define('world.hedge', (press, variant) => {
   for (const side of [0, 1])
     for (let j = 0; j < rows; j++)
       for (let i = 0; i < cols; i++) {
-        const col = pick(LEAF, (j === rows - 1 ? 2 : j === 0 ? 0 : 1) + ((i * 5 + j * 3 + variant) % 4 === 0 ? 1 : 0))
+        const col = pick(LEAF, (j === 0 ? 0 : 1) + ((i * 5 + j * 3 + variant * 2) % 7 === 0 ? 1 : (i * 3 + j * 7) % 11 === 0 && j > 0 ? -1 : 0))
         const q: [V, V, V, V] = [p(side, j, i), p(side, j, i + 1), p(side, j + 1, i + 1), p(side, j + 1, i)]
         if (side) m.quad(col, ...q)
         else m.quad(col, q[1], q[0], q[3], q[2])
@@ -145,16 +145,18 @@ const hedge = define('world.hedge', (press, variant) => {
   }
   m.surface = tile.enamel
   for (let i = 0; i < cols; i++) m.quad(LEAF[i % 3 === variant % 3 ? 3 : 2], p(1, rows, i), p(1, rows, i + 1), p(0, rows, i + 1), p(0, rows, i))
-  // Sprigs the shears missed.
-  for (let k = 0; k < 26; k++) {
+  // Leaves laid on its faces, and sprigs on top the shears missed.
+  for (let k = 0; k < 60; k++) {
     const side = k % 2 ? 1 : -1
-    const x = -1.85 + r() * 3.7
-    const onTop = k % 5 === 0
-    const y = onTop ? tall - 0.05 : 0.5 + r() * 1.9
-    const z = onTop ? (r() - 0.5) * 1.1 : side * (deep - 0.02)
-    const s = 0.12 + r() * 0.14
-    const out: V = onTop ? [x + (r() - 0.5) * 0.2, y + s * 1.7, z] : [x + (r() - 0.5) * 0.2, y + s * 0.7, z + side * s * 1.1]
-    m.tri(pick(LEAF, 2 + (k % 2)), [x - s, y, z], [x + s, y, z], out)
+    const [x, y, s] = [-1.9 + r() * 3.8, 0.35 + r() * 2.2, 0.05 + r() * 0.07]
+    const z = side * (deep + 0.09)
+    const a = r() * 6
+    const p = (t: number, w: number): V => [x + Math.cos(a + t) * s * w, y + Math.sin(a + t) * s * w, z + side * 0.02 * w]
+    m.tri(pick(LEAF, 1 + (k % 3)), p(0, 1.7), p(2.2, 1), p(4, 1))
+  }
+  for (let k = 0; k < 9; k++) {
+    const [x, z, s] = [-1.85 + r() * 3.7, (r() - 0.5) * 1.1, 0.05 + r() * 0.05]
+    m.tri(LEAF[2], [x - s, tall - 0.06, z], [x + s, tall - 0.06, z], [x + (r() - 0.5) * 0.2, tall + 0.1 + r() * 0.2, z])
   }
   // Its stems, seen at the foot.
   for (let i = 0; i < 5; i++) m.box('#33281f', -1.6 + i * 0.8, 0.12, 0, 0.09, 0.3, 0.12)

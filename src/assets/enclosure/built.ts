@@ -26,7 +26,7 @@ function boards(m: Cut, x0: number, x1: number, y0: number, tall: number, z: num
   for (let i = 0; i < n; i++) {
     const drop = r() * 0.09
     if (i === gone) continue
-    m.box(TIMBER[Math.floor(r() * 4)]!, x0 + (i + 0.5) * w, (y0 + tall - drop) / 2 + y0 / 2, z + (r() - 0.5) * 0.02, w - 0.022, tall - drop - y0, 0.05)
+    m.box(TIMBER[Math.floor(r() * 4)]!, x0 + (i + 0.5) * w, (y0 + tall - drop) / 2, z + (r() - 0.5) * 0.02, w - 0.022, tall - drop - y0, 0.05)
   }
 }
 
@@ -283,14 +283,14 @@ const bulb = define('world.lamp.bulb', (press) => {
 /** A garden's arch: three pairs of ribs, taller than a hedge, met in at the top. */
 const ribs = define('world.ribs', (press) => {
   const m = new Cut(press)
-  const bone = ['#a79f86', '#bdb498', '#8c856f'] as const
+  const bone = ['#4a4a40', '#53523f', '#434439'] as const
   for (const [k, z] of [-1.7, 0, 1.7].entries())
     for (const s of sides) {
       const p = (t: number): V => [s * (3.9 * Math.cos(t * 1.32) ** 0.8), 0.1 + 5.3 * Math.sin(t * 1.57) - k * 0.18, z + 0.5 * t]
       for (let j = 0; j < 7; j++) {
-        m.surface = j > 2 ? tile.wicket : tile.enamel
+        m.surface = tile.wicket
         const w = 0.34 - j * 0.033
-        m.beam(j > 2 ? ['#4a4a40', '#52523f', '#45463c'][k]! : bone[(j + k) % 3]!, p(j / 7), p((j + 1.05) / 7), w, w * 0.7)
+        m.beam(bone[(j + k) % 3]!, p(j / 7), p((j + 1.05) / 7), w, w * 0.7)
       }
       m.surface = tile.outcrop
       m.box('#7d776c', s * 3.9, 0.22, z, 0.8, 0.44, 0.8)
