@@ -85,7 +85,7 @@ The 16 m is in the gardens' east walk, on the raptors' own line.
 
 | Way | Time | Crouched | Noticed | Bitten |
 |---|---|---|---|---|
-| Straight down the public walk, upright, never looking | 3 min 39 s | 0% | twice; hunted once, for 24 s | once |
+| Straight down the public walk, upright, never looking | 3 min 39 s | 0% | four times; hunted three | twice |
 | Staff side, by the feed chute | 4 min 46 s | 45% | never | never |
 | Public side, leaf to leaf, over the glass | 6 min 10 s | 77% | never | never |
 

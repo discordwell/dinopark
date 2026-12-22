@@ -26,12 +26,12 @@ const laid = withWorld(act(), 'enclosure')
 const { level } = laid
 const you = (x: number, z: number, stance: PlayerState['stance'] = 'walk'): Pick<PlayerState, 'at' | 'stance'> => ({ at: { x, z }, stance })
 
-/** A night out of the tunnel, the player put at `at`, every tick `input`. */
-function played(at: Vec2, seconds: number, input: (tick: number) => Partial<typeof IDLE_INPUT>, watch: (s: BreachAct) => void = () => {}): BreachAct {
+/** A night out of the tunnel, the player put at `at` looking along `yaw`, every tick `input`. */
+function played(at: Vec2, seconds: number, input: (tick: number) => Partial<typeof IDLE_INPUT>, watch: (s: BreachAct) => void = () => {}, yaw = 0): BreachAct {
   let s: GameState = laid
   while (s.act === 'breach' && s.breach.opening !== null) s = step(s, nextOpeningInput(s))
   const out = s as BreachAct
-  s = { ...out, breach: { ...out.breach, player: { ...out.breach.player, at, yaw: 0 } } }
+  s = { ...out, breach: { ...out.breach, player: { ...out.breach.player, at, yaw } } }
   for (let i = 0; i < seconds * TICK_HZ && s.act === 'breach'; i++) {
     s = step(s, { ...IDLE_INPUT, ...input(i) })
     if (s.act === 'breach') watch(s)
@@ -153,6 +153,24 @@ describe('the pairs that prowl', () => {
     })
     for (const r of level.world!.rounds) expect([...(visits.get(r.pack) ?? [])].sort((a, b) => a - b), `pack ${r.pack}`).toEqual(r.round.map((_, i) => i))
   }, 60_000)
+})
+
+describe('a pair that has found you', () => {
+  // Looks at which neither of the two ever crouched: which of them was to strike changed hands every tick.
+  it.each([-2.09, 1.57, 2.5, 3.14])('comes for you, and does not stand off until it forgets you (looking along %f)', (yaw) => {
+    let found: number | null = null
+    let leapt: number | null = null
+    const watch = (s: BreachAct): void => {
+      const tick = s.breach.tick as number
+      const pair = s.breach.actors.filter((a) => (a.pack as number | null) === 7)
+      if (found === null && pair.some((a) => s.breach.attention[a.id]?.state === 'hostile')) found = tick
+      if (leapt === null && pair.some((a) => a.mode === 'leap')) leapt = tick
+    }
+    played({ x: 176, z: 196 }, 70, () => ({}), watch, yaw)
+    expect(found).not.toBeNull()
+    expect(leapt).not.toBeNull()
+    expect(leapt! - found!).toBeLessThan(15 * TICK_HZ)
+  })
 })
 
 describe('bars', () => {

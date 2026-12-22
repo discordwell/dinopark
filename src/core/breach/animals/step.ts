@@ -34,6 +34,8 @@ type Hit = AnimalTickResult['hits'][number]
 
 /** A float tolerance for distances summed tick by tick. */
 const EPSILON = 1e-9
+/** Radians off your look within which two of a pair are as near it as each other (strikersOf), on a world's ground. */
+const STRIKER_LEVEL = 0.5
 /** A hunter this near the spot it makes for stands there. */
 const ARRIVED = 0.25
 
@@ -99,7 +101,7 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     search,
     shielded: input.shielded === true,
     shownPacks: new Set(input.actors.filter((a) => a.pack !== null && (a.struck === true || a.mode === 'crouch' || a.mode === 'leap' || a.mode === 'dead')).map((a) => a.pack as PackId)),
-    strikers: strikersOf(input),
+    strikers: strikersOf(level, input),
     playerSpeed: input.from === undefined ? 0 : distance(input.from, player.at) / TICK_SECONDS,
     growls: !ANIMAL_UNSEEN.walksIntoView,
     began: { id: null },
@@ -749,14 +751,18 @@ function inView(t: Tick, at: Vec2): boolean {
  * already crouched or in the air stays it; otherwise the one longest in your view, then the one nearest your line of
  * look, then the lowest id. Read from the tick's input, so every animal of a pack agrees.
  */
-function strikersOf(input: AnimalTickInput): Map<PackId, ActorId> {
+function strikersOf(level: Pick<BreachLevel, 'world'>, input: AnimalTickInput): Map<PackId, ActorId> {
   const p = input.player
+  // home/world-enclosure, 2026-12-22 (a person stood still in the gardens; a pair stood 8 m off for a minute and gave up): two that
+  // come one behind the other are as near your look as each other, and a hair between them made now one, now the other the
+  // striker, a tick each, so neither ever crouched. On a world's ground, as near as `STRIKER_LEVEL` is even: the lower id strikes.
+  const even = level.world === undefined ? EPSILON : STRIKER_LEVEL
   const off = (a: Actor): number => Math.abs(turnFrom(p.yaw, yawTo(p.at, a.at)))
   const better = (x: Actor, y: Actor): boolean => {
     const committed = (a: Actor): number => (a.mode === 'crouch' || a.mode === 'leap' ? 1 : 0)
     if (committed(x) !== committed(y)) return committed(x) > committed(y)
     if ((x.shown ?? 0) !== (y.shown ?? 0)) return (x.shown ?? 0) > (y.shown ?? 0)
-    if (Math.abs(off(x) - off(y)) > EPSILON) return off(x) < off(y)
+    if (Math.abs(off(x) - off(y)) > even) return off(x) < off(y)
     return x.id < y.id
   }
   const out = new Map<PackId, Actor>()
