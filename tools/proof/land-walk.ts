@@ -71,7 +71,12 @@ for (let i = 0; i < cmds.length; i++) {
       let before = Infinity
       for (let k = 0; k < 90; k++) {
         const p = await at()
-        if (p === null) { log(`THE NIGHT IS OVER at ${q}: ${last}`); log(await op('op=text')); process.exit(0) }
+        if (p === null) {
+          log(`THE NIGHT IS OVER at ${q}`)
+          log(await op('op=text'))
+          await step('ticks=30', 'ending')
+          process.exit(0)
+        }
         const d = Math.hypot(x - p.x, z - p.z)
         if (d < 0.8) break
         stuck = d > before - 0.1 ? stuck + 1 : 0
