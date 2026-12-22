@@ -353,6 +353,8 @@ export interface Noise {
   readonly kind: NoiseKind
   readonly at: Vec2
   readonly cells: number
+  /** home/rooms (R236): a call of a zone's all-clear, whose siren is heard by itself: no job's horn sounds for it. */
+  readonly siren?: true
 }
 
 /** What a save stores; a reload restores it whole (r83, r86). */
