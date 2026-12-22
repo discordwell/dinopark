@@ -1,7 +1,8 @@
-// Usage: node tools/look/land.ts <out dir> [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height] ...
+// Usage: node tools/look/land.ts <out dir> [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height[,seconds]] ...
 // Frames of the land world (src/contract/land.ts) from any place on it: the eye stands `height` metres (1.65) over the
 // ground at x, z and looks along `yaw` degrees (0 north, 90 west, 180 south, 270 east), `pitch` degrees up. The night runs
-// `--at` seconds first, its player standing where it begins. `--time n` draws each frame n times and says what one costs.
+// `--at` seconds first, its player standing where it begins, and on to an eye's own `seconds` when it has them (eyes in the
+// order of their times), so a pair can be met on its round. `--time n` draws each frame n times and says what one costs.
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
@@ -30,9 +31,14 @@ await driveBuild(3600, async (page, url) => {
     await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important }' })
     await page.evaluate(() => ((window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld = true))
   }
+  let now = at
   for (const e of eyes) {
     const [name, rest] = e.split(':') as [string, string]
-    const [x, z, yaw, pitch, height = 1.65] = rest.split(',').map(Number) as [number, number, number, number, number?]
+    const [x, z, yaw, pitch, height = 1.65, seconds = 0] = rest.split(',').map(Number) as [number, number, number, number, number?, number?]
+    if (seconds > now) {
+      await page.evaluate((s) => window.__dino!.step(s), seconds - now)
+      now = seconds
+    }
     const eye = { x, z, y: surfaceAt(groundOf(land), x, z) + height, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180 }
     const cost = await page.evaluate(([e, n]) => {
       ;(window as unknown as { __fpEye?: unknown }).__fpEye = e
