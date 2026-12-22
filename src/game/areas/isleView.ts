@@ -1,0 +1,91 @@
+/**
+ * The island as the zoo's own panels read it (R272), pure: the letter as the strip, the nights as the calendar's bars, the
+ * one line under it, the THREAT needle over every area, and an animal's card. The words are areasWords.ts's.
+ */
+import type { HeartId } from '../../core/data/areas.ts'
+import { LETTERS, MOVE_IN } from '../../core/data/areas.ts'
+import { TOWER } from '../../core/data/frontBack.ts'
+import { RUN_ESCAPE } from '../../core/data/running.ts'
+import { tryAct } from '../../core/areas/acts.ts'
+import { likeliest, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { readIsle } from '../../core/areas/reading.ts'
+import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
+import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
+import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
+import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
+import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
+import { sealOf, type Sender, type Strip } from '../running/hud.ts'
+import { ANIMAL_NOTE, HELD_BY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
+
+const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', investors: 'investors', airline: 'underwriters' }
+export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper: PAPER[id], mark: sealOf(id), from: LETTER_FROM[id], says: LETTER_SAYS[id] })
+
+export interface IsleAsk { readonly party: 'founders'; readonly ask: number; readonly byDay: number }
+export function askOf(isle: Isle): { readonly strip: Strip; readonly ask: IsleAsk | null } {
+  const l = LETTERS[isle.letter.open]
+  if (!l) return { strip: { paper: 'founders', mark: sealOf('council'), from: STRIP.done, says: STRIP.doneSays, counts: STRIP.counts, byDay: null }, ask: null }
+  return { strip: { ...senderOf(l.id), counts: STRIP.counts, byDay: isle.letter.by }, ask: { party: 'founders', ask: l.ask, byDay: isle.letter.by } }
+}
+
+/** The nights gone by as bars of who slept here, today's so far with what the next planes would make it, and the letter's date. */
+export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
+  const { isle } = r, today = isle.day + 1, days = behind + ahead + 1, due = LETTERS[isle.letter.open] ? isle.letter.by : null
+  const from = Math.max(1, due !== null && due > today + ahead ? Math.min(today - 1, due - days + 1) : today - behind)
+  return Array.from({ length: days }, (_, i): CalendarDay => {
+    const day = from + i, met = isle.letter.decided.find((d) => d.day === day)
+    return {
+      day, guests: day === today ? isle.guests : isle.nights.find((n) => n.day === day)?.beds ?? null, expected: day === today ? comingTo(r) : null,
+      stamp: met ? { party: met.id, met: met.how !== 'missed' } : null, due: day === due ? LETTERS[isle.letter.open]!.id : null,
+    }
+  })
+}
+
+/** Better or worse than last night, and what holds the rest back. */
+export function whyOf(r: IsleRun): Why {
+  const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
+  const talk = talkOf(isle, r.tick) - 1
+  return {
+    ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
+    text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name) : HELD_BY(readIsle(isle)),
+  }
+}
+
+export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string }
+export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
+  if (!r.isle.areas.some((a) => a.site.pens.length)) return null
+  const top = likeliest(r.isle)
+  if (!top) return { needle: 0, at: null, says: THREAT_SAYS.none('') }
+  const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
+  return { needle: threatOn(r.isle, quiet), at: { area: top.area, pen: top.pen }, says: THREAT_SAYS[rest ? 'rest' : top.why](top.name) }
+}
+
+/** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
+export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says: string; readonly guests: number } | null {
+  const out = tryAct({ ...isle, cashM: TOWER.priceM[1] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
+  if (!out.ok) return null
+  const t = out.after.areas.find((a) => a.area.id === area)!.site.towers.find((q) => q.pen === id)
+  return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(out.wanted) } : null
+}
+
+/** The animal of a clicked pen, as its card says it: the zoo's own card, with the island's numbers and its purse. */
+export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readonly what: Doing; readonly there: boolean } | null): AnimalView | null {
+  const run = walkOf(r, area), at = areaOf(r.isle, area)
+  if (!run || !at) return null
+  const site = run.park
+  const v = animalView({ ...run, flowM: r.isle.cashM }, pen, doing, { signs: gateSigns(site), mends: site.broken.length ? mendOrder(site) : [], need: { kind: 'open' } })
+  if (!v) return null
+  const read = readIsle(r.isle).areas.find((a) => a.area.id === area)!, row = read.pens.find((p) => p.pen === pen)
+  const own = site.pens.find((p) => p.id === pen)!
+  const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
+  const near = site.pens.filter((p) => { const f = penEnds(p).front, mine = penEnds(own).front; return p.id !== pen && f >= 0 && mine >= 0 && Math.max(Math.abs(xOf(f) - xOf(mine)), Math.abs(yOf(f) - yOf(mine))) <= TOWER.view[0] }).map((p) => p.name)
+  return {
+    ...v,
+    held: row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
+    tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, offer: null } : v.tower,
+    towerBrings: tower?.guests ?? 0,
+    notes: [...(own.zoo ? [ANIMAL_NOTE.zoo] : []), ...(read.ride?.saddled.includes(pen) ? [ANIMAL_NOTE.saddle] : []), ...(tower ? [ANIMAL_NOTE.sees(tower.says)] : [])],
+    crateM: MOVE_IN.crateM,
+  }
+}

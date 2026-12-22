@@ -128,6 +128,8 @@ export const CARD_WORDS = {
   fence: 'Electric fence',
   fenceDoes: 'Half as likely to get out.',
   towerDoes: (guests: number): string => `${guests} more guests a day.`,
+  crate: 'Crate it up',
+  crateDoes: 'To stand in another area.',
 } as const
 
 /**

@@ -1,0 +1,45 @@
+/**
+ * An animal that has its own day (src/game/running/life.ts) as the plan draws it, in the zoo and on the island; and the
+ * window onto it in its card: the same scene once more, close to it, through a lens of its own.
+ */
+import type { OrthographicCamera } from 'three'
+import { penDisplay } from '../../assets/looks/brochure/index.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import type { EntityView, PenPlan } from '../../contract/view.ts'
+import { SCREEN_UP, applyIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import type { AnimalPose } from './roam.ts'
+
+/** An animal as last drawn: where, and how long and tall. */
+export interface Body { readonly x: number; readonly z: number; readonly long: number; readonly tall: number }
+
+/** It where its day has it, at the size the plan draws at `half` metres of half height. */
+export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: number, time: number): { readonly entity: EntityView; readonly body: Body } {
+  const d = penDisplay(pen.species, pen, lived, half, lived.held), size = assetSpec(e.asset).size, scale = e.scale * d.scale
+  const goes = lived.clip === 'walk' || lived.clip === 'run'
+  return {
+    entity: { ...e, scale, variant: d.variant, at: { x: lived.x, y: e.at.y, z: lived.z }, facing: d.facing, clip: lived.clip, clipTime: goes ? time * d.walkRate : time },
+    body: { x: lived.x, z: lived.z, long: size[2] * scale, tall: size[1] * scale },
+  }
+}
+
+/** The view that shows an animal whole with some of its pen about it, `room` times the least. */
+export const viewOfBody = (a: Body, room: number): IsoView => ({
+  // Its middle and not its feet in the middle.
+  target: { x: a.x + SCREEN_UP.x * a.tall * 0.4, z: a.z + SCREEN_UP.z * a.tall * 0.4 },
+  step: stepFor((a.long * 0.27 + a.tall * 0.32) * room),
+})
+
+/** Draws the stage's scene once more into `box` of the page, close to an animal. */
+export function drawWindow(stage: Stage, lens: OrthographicCamera, a: Body, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void {
+  const { renderer } = stage
+  const full = renderer.domElement.getBoundingClientRect(), aspect = box.width / box.height
+  applyIso(lens, viewOfBody(a, Math.max(1, 1.6 / aspect)), aspect)
+  const x = box.left - full.left, y = full.bottom - box.top - box.height
+  renderer.setViewport(x, y, box.width, box.height)
+  renderer.setScissor(x, y, box.width, box.height)
+  renderer.setScissorTest(true)
+  renderer.render(stage.scene, lens)
+  renderer.setScissorTest(false)
+  renderer.setViewport(0, 0, full.width, full.height)
+}

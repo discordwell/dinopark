@@ -33,14 +33,13 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
-import { esc } from '../builder/panels.ts'
 import { landingOf, saidInOrder } from '../move/moveView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
-import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
+import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -428,7 +427,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   function postLetter(round: number, grantM: number | null): void {
     const spec = ROUNDS[round]!
-    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, grantM ?? 0, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
+    hud.post({ html: letterNote(partySends(spec.partyId), spec.guests, run.park.deadline, grantM ?? 0, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
   }
   const once = (key: string, text: string, seconds: number): void => {
     if (saidOnce.has(key)) return
@@ -458,7 +457,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'stamp': {
         const party = ROUNDS[e.round]!.partyId
         stamped = { stamp: e.stamp, party, until: e.stamp === 'met' || e.stamp === 'missed' ? Infinity : clock + 9 }
-        hud.post({ html: stampNote(party, e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand))), seconds: 8, slows: false })
+        hud.post({ html: stampNote(partySends(party), e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand))), seconds: 8, slows: false })
         break
       }
       case 'night':

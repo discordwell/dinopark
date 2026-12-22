@@ -84,7 +84,7 @@ export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Isle, heart: HeartId): Cut | null {
+export function cutArea(isle: Isle, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
   const night = areaNight(isle, heart)
-  return night && cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
+  return night && { park: night.park, ...cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState) }
 }

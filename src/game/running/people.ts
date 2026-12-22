@@ -146,7 +146,10 @@ export function createPeople(): People {
           drawn.set(p.id, (d = { figures }))
           while (people.length < pool) people.push(HIDDEN)
         }
+        // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
+        const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
         d.figures.forEach((f, k) => {
+          if (away) return
           const to = aim(run, p, k, frac)
           const dx = (to.x - f.x) * close, dz = (to.z - f.z) * close
           f.x += dx

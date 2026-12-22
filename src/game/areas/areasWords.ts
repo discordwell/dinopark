@@ -2,6 +2,7 @@
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
+import type { Isle } from '../../core/areas/state.ts'
 import type { AreaId, HeartId, LetterId, WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
@@ -10,6 +11,9 @@ import { money } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors', airline: 'The airline' }
 
+/** The first screen's Continue card for an island. */
+export const WHERE_ISLE = (isle: Isle): string => `The island, day ${isle.day + 1}, ${isle.areas.length === 1 ? 'one area' : `${isle.areas.length} areas`}`
+
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
   council: 'Show us the island can fill its beds.',
@@ -17,6 +21,28 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
   investors: 'We were told this would be big.',
   airline: 'Fill our planes and we send larger ones.',
 }
+
+/** The strip: what is counted, and what it says once every letter is answered. */
+export const STRIP = { counts: 'on the island', done: 'The island', doneSays: 'Every letter is answered.' } as const
+/** Under a letter's stamp. */
+export const STAMPED: Readonly<Record<'met' | 'late' | 'more' | 'missed', (paid: string, day: number) => string>> = {
+  met: (paid) => `${paid}, and the next letter.`,
+  late: (paid) => `${paid}, for being late.`,
+  more: (_, day) => `They wait till day ${day}.`,
+  missed: () => 'They stopped waiting.',
+}
+/** What a letter's number counts. */
+export const GUESTS_AT_ONCE = 'guests at once'
+
+/** What an animal's card says besides, on the island. */
+export const ANIMAL_NOTE = {
+  zoo: 'Came with us from the zoo.',
+  saddle: 'The grooms can saddle it.',
+  sees: (what: string): string => `A tower here would see ${what}.`,
+  near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. A tower wants three that go together.`,
+  loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
+  walk: (back: number): string => `${Math.round(back * 100)}% turn back: too far from their beds and from the road.`,
+} as const
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide' }
@@ -27,7 +53,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   tower: 'Put up a tower that sees three kinds that go together. Three kinds of hunter. Three big ones. Click an animal to see what a tower there would look at.',
   threeViews: 'One resort with three things out of its windows. They will fight over the rooms.',
   sixStars: 'Six animals here with three stars, and nobody will ask how long the flight was.',
-  manySaddles: 'Fifty riders a month want saddles. The long necks carry whole families.',
+  manySaddles: 'Fifty riders a day want saddles. The long necks carry whole families.',
   grandLoop: 'One great loop with seven things to see. They will come for that alone.',
   station: 'With hunters loose, people look for a station before they look at the view. Safety five of ten, please.',
   greatRange: 'A hundred and fifty squares, and a drive that takes the morning.',
@@ -56,9 +82,9 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
 
 export const HELD_BY = (r: IsleReading): string => {
   const want = Math.round(r.wanted)
-  if (r.heldBy === 'beds') return r.rooms < r.beds ? `${want} want to come. ${r.rooms} rooms let, of ${r.beds}.` : `${want} want to come. The ${r.rooms} rooms are full.`
-  if (r.heldBy === 'seats') return `${want} want to come. The planes seat ${r.seats}.`
-  return `${want} want to come, and there are rooms for ${r.rooms}.`
+  if (r.heldBy === 'beds') return r.rooms < r.beds ? `${want} want to come: ${r.rooms} rooms let, of ${r.beds}` : `${want} want to come, for ${r.rooms} rooms`
+  if (r.heldBy === 'seats') return `${want} want to come: the planes seat ${r.seats}`
+  return `${want} want to come, and we have ${r.rooms} rooms`
 }
 
 /** What a refusal says at the pointer: two or three words. `site` names what is in the way. */
@@ -112,14 +138,14 @@ export const SAY = {
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
-  out: (name: string, steps: number, bill: string): string => `${name} got out. ${steps} squares for the team to run: ${bill}.`,
-  outFar: (name: string, bill: string): string => `${name} got out, and no team could get there: ${bill}. A station near by would help.`,
+  /** Who answers a siren in an area with no station of its own. */
+  farOff: 'No station stands there: ours come by the road.',
+  mended: (name: string): string => `${name}’s fence stands again.`,
+  gate: 'They leave their beds when it is light, and pay as they arrive.',
+  night: 'They sleep where there are rooms. The planes bring more in the morning.',
+  morning: 'Morning. Each keeper yard mends one broken pen a day. The planes are back.',
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
-  tooMany: (what: string, months: number): string => (months <= 0 ? `Too many ${what} for this herd: some starve this month.` : `Too many ${what} for this herd: some starve in ${months} months.`),
-  shot: (n: number, paid: string): string => `${n} shot this month: ${paid}.`,
-  met: (from: string, paid: string): string => `${from}: done. ${paid}.`,
-  more: (from: string): string => `${from} give us three more months.`,
-  missed: (from: string): string => `${from} stopped waiting.`,
+  tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
   wish: (paid: string): string => `Thank you. ${paid}.`,
   noKeepers: 'No keeper yard feeds it here',
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry food ${reach}`,
@@ -131,7 +157,7 @@ export const SAY = {
   loop: 'Click the way it goes, and end at the blue arch. Right-click takes a stretch back.',
   range: 'Drag over the ground to fence it in. Drag again beside it for more.',
   give: 'Drag over what the range should give back.',
-  debt: 'We owe money. Nothing can be built until the month pays it back.',
+  debt: 'We owe money. Nothing can be built until the guests pay it back.',
 } as const
 
 export const ANIMAL_PLURAL: Readonly<Record<string, string>> = { velociraptor: 'raptors', dilophosaurus: 'dilophosaurs', tyrannosaurus: 'tyrannosaurs', gallimimus: 'gallimimus', triceratops: 'triceratops', stegosaurus: 'stegosaurs', diplodocus: 'diplodocus' }

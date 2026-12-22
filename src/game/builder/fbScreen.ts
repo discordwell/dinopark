@@ -42,7 +42,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
-import { looseAnimal } from './loose.ts'
+import { looseAt, withLoose } from './loose.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -549,29 +549,6 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       laid = { park, skip, lanes, entities: fbEntities(park, skip, depth ? (c) => depth[c]! <= lanes : undefined) }
     }
     return laid.entities
-  }
-
-  /**
-   * While a siren sounds, its pen's animal stands outside its back gate, walking off: the breakout the
-   * card asks about (round twelve's frames: in its pen, a stranger took the siren for a false alarm).
-   */
-  const looseAt = (park: FbPark, penId: number): { x: number; z: number; facing: number } | null => {
-    const pen = penById(park, penId)
-    if (!pen) return null
-    const ends = penEnds(pen)
-    const gate = ends.back >= 0 ? ends.back : ends.front
-    if (gate < 0) return null
-    const middle = squareCells(pen.corner, sideOf(pen.species)) ?? []
-    const c = middle.reduce((a, x) => ({ x: a.x + cellCentre(x).x / middle.length, z: a.z + cellCentre(x).z / middle.length }), { x: 0, z: 0 })
-    const g = cellCentre(gate)
-    const len = Math.hypot(g.x - c.x, g.z - c.z) || 1
-    return { x: g.x + ((g.x - c.x) / len) * FB_VIEW.looseMetres, z: g.z + ((g.z - c.z) / len) * FB_VIEW.looseMetres, facing: Math.atan2(g.x - c.x, g.z - c.z) }
-  }
-  const loose = (entities: readonly EntityView[], park: FbPark, penId: number): readonly EntityView[] => {
-    const out = looseAt(park, penId)
-    if (!out) return entities
-    const key = `pen:${penId}:animal`
-    return entities.map((e) => (e.key === key ? looseAnimal(e, penId, out) : e))
   }
 
   /** The ghost of what is held, tinted by whether it can go there. */
@@ -1606,7 +1583,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (shutKey !== null) shutShown = shutKey
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
-      const base = outPens.reduce((all, pen) => loose(all, m.park, pen), entitiesOf(m.park, skip, lanes))
+      const base = outPens.reduce((all, pen) => withLoose(all, m.park, pen), entitiesOf(m.park, skip, lanes))
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).

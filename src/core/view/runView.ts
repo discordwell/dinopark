@@ -27,6 +27,9 @@ import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEA
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
 
+/** The same of whatever a run's guests come for: the island's ranges and rides have no name of their own. */
+const nameIn = (run: Pick<Run, 'park' | 'offers'>, pen: number): string => run.offers?.sights.find((s) => s.pen === pen)?.name ?? nameOf(run.park, pen)
+
 // ---------------------------------------------------------------- the ask, and the day against it
 
 /** Guests in today by the time it is, had the day before gone the same way: that day's count at this hour. */
@@ -74,9 +77,9 @@ export interface CalendarDay {
   /** Today's count if the park goes on as it is. */
   readonly expected: number | null
   /** The party stamped on it, and how. */
-  readonly stamp: { readonly party: PartyId; readonly met: boolean } | null
+  readonly stamp: { readonly party: string; readonly met: boolean } | null
   /** The ask falls due at this day's end. */
-  readonly due: PartyId | null
+  readonly due: string | null
 }
 
 /** The days the calendar shows: a few behind, today, and on to the date asked for. */
@@ -184,7 +187,7 @@ export interface Says {
 /** What a guest thinks, in a few words. */
 export function guestSays(run: Run, p: Party): Says {
   const { park } = run
-  const name = (pen: number): string => nameOf(park, pen)
+  const name = (pen: number): string => nameIn(run, pen)
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
     const s = sightsIn(run).find((x) => x.pen === p.pen)
@@ -245,8 +248,8 @@ export function pathSays(run: Run, cell: number): Says | null {
   if (home[cell]! < 0) return null
   const leads = sightsIn(run).filter((s) => home[cell]! + stepsTo(park, s.front)[cell]! === home[s.front])
   const far = leads.map((s) => ({ s, n: run.today.pens.get(s.pen)?.gaveUp.far ?? 0 })).sort((a, b) => b.n - a.n)[0]
-  if (far && far.n > 0) return { icon: 'far', text: PATH_SAYS.far(far.n, nameOf(park, far.s.pen)) }
-  return { icon: 'walk', text: PATH_SAYS.passed(run.passed[cell]!, namesOf(leads.map((s) => nameOf(park, s.pen)))) }
+  if (far && far.n > 0) return { icon: 'far', text: PATH_SAYS.far(far.n, nameIn(run, far.s.pen)) }
+  return { icon: 'walk', text: PATH_SAYS.passed(run.passed[cell]!, namesOf(leads.map((s) => nameIn(run, s.pen)))) }
 }
 
 /** What the gate says: who is in, and what sent people away today. */
@@ -346,6 +349,9 @@ export interface AnimalView {
   readonly towerBrings: number
   readonly moveM: number
   readonly sellM: number
+  /** On the island: what else is true of it there, and what crating it up for another area costs. */
+  readonly notes?: readonly string[]
+  readonly crateM?: number
 }
 
 /** `frame`: the screen's own reading of the park (its signs, mends and the advisor's need). */

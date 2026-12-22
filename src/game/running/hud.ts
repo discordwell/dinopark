@@ -1,10 +1,10 @@
 /**
- * The running zoo's panels (R245 to R247): the ask with the calendar under it, whose days are bars of the guests they
+ * The running zoo's panels, and the island's (R245 to R247, R272): the ask with the calendar under it, whose days are bars of the guests they
  * brought and whose last is the date asked for; the money and the clock with its pause and three speeds; and the post,
  * a letter or a stamp that comes in at the side, slows the game while it is read, and goes by itself. It draws what
  * src/core/view/runView.ts reads and decides nothing.
  */
-import { dater, guestsMark, seal, stationery, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { councilSeal, dater, guestsMark, seal, stationery, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
@@ -105,8 +105,26 @@ export interface Note {
   readonly clears?: boolean
 }
 
+/** What the strip at the top says, where it is not a party of the zoo's: whose paper it is, who asks and what, what is counted, and the date. */
+export interface Strip {
+  readonly paper: Seal
+  readonly mark: string
+  readonly from: string
+  readonly says: string
+  /** Under the count: "today" in the zoo. */
+  readonly counts: string
+  readonly byDay: number | null
+}
+
+/** A party's seal, the island's among them. */
+export const sealOf = (party: string): string => (party === 'council' ? councilSeal() : seal(party === 'airline' ? 'underwriters' : (party as Seal)))
+
 export interface HudView {
-  readonly ask: AskView | null
+  readonly ask: Pick<AskView, 'party' | 'ask' | 'byDay'> | null
+  /** The island's letter, in place of the zoo's party. */
+  readonly strip?: Strip
+  /** The island's own rows under the clock. */
+  readonly foot?: string
   /** What shuts the park, in the Act's red, or null. */
   readonly shut: string | null
   readonly calendar: readonly CalendarDay[]
@@ -146,6 +164,8 @@ export interface HudHandlers {
   /** The month's offer taken, or let go; the town told goodbye. */
   offer(take: boolean): void
   goodbye(): void
+  /** A button of the island's rows (HudView.foot), by its `data-do`. */
+  other?(what: string): void
 }
 
 export interface Hud {
@@ -189,7 +209,7 @@ function calendarSvg(v: HudView): string {
     if (d.guests !== null) parts.push(`<text x="${mid.toFixed(1)}" y="${Math.max(13, base - h(Math.max(d.guests, d.expected ?? 0)) - 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" stroke="${today ? '#ffe2ad' : '#fff5d5'}" stroke-width="3.5" paint-order="stroke">${d.guests}</text>`)
     parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today && v.month === null ? 'Today' : v.month !== null && v.month + d.day - v.day >= 1 ? CLOCK_WORDS.monthOf(v.month + d.day - v.day) : `Day ${d.day}`}</text>`)
     const mark = d.stamp?.party ?? d.due
-    if (mark) parts.push(seal(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
+    if (mark) parts.push(sealOf(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
   })
   // The ask, a line from now to the day it falls due.
@@ -252,6 +272,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     else if (b.dataset.do === 'lobby') on.lobby()
     else if (b.dataset.do === 'move') on.move()
     else if (b.dataset.do === 'goodbye') on.goodbye()
+    else on.other?.(b.dataset.do ?? '')
   })
   post.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('button')) putAway() })
 
@@ -305,10 +326,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? RUN_STRIP.found : RUN_STRIP.closing } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
       const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
-      const paper = v.stampedNow?.party ?? party ?? 'founders'
+      const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
       set(mark, stamped)
-      set(words, `${stationery(paper, true)}<div class="seal">${v.stampedNow || party ? seal(paper) : guestsMark}</div><strong>${esc(L.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? L.says)}</div>` +
-        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(RUN_STRIP.today)}</i></div>${tile}`)
+      set(words, `${stationery(s.paper, true)}<div class="seal">${s.mark}</div><strong>${esc(s.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? s.says)}</div>` +
+        `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(s.counts)}</i></div>${s.byDay === null ? tile : `<div class="date">${dater(s.paper)}<b>BY DAY</b><span>${s.byDay}</span></div>`}`)
       set(cal, calendarSvg(v))
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
@@ -319,7 +340,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${bye}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${v.foot ?? ''}`)
       // The post is read first: the island's own news lay under a card about buses.
       const o = up || queue.length ? null : v.offer
       offer.hidden = o === null
@@ -354,20 +375,22 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
 
 const LEFT = '<div class="left"><i></i></div>'
 
-/** A party's letter, on art's sheet as the round's letter always was. */
-export function letterNote(party: Seal, guests: number, byDay: number, grantM: number, note: string | null, sections: readonly SectionId[]): string {
-  const L = LETTER[party]
+/** Whose letter it is: the paper it is on, its seal, its name and what it says. */
+export type Sender = Pick<Strip, 'paper' | 'mark' | 'from' | 'says'>
+export const partySends = (party: Seal): Sender => ({ paper: party, mark: seal(party), ...LETTER[party] })
+
+/** A party's letter, on art's sheet as the round's letter always was; `per` says what is counted, `grantM` what it brings with it. */
+export function letterNote(L: Sender, guests: number, byDay: number, grantM: number, note: string | null, sections: readonly SectionId[], per: string = PER_DAY): string {
   const long = note !== null
   const act = sections.map((id) => `<div class="sec"><b>s.${id.slice(1)}</b><span>${esc(SECTIONS[id].text)}</span></div>`).join('')
-  return `<div class="dp-panel fb-letter${long ? ' tall' : ''}">${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
+  return `<div class="dp-panel fb-letter${long ? ' tall' : ''}">${stationery(L.paper, long ? 'tall' : false)}<div class="seal">${L.mark}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>` +
     `${note ? `<div class="note long">${esc(note)}</div>` : ''}` +
-    `<div class="guests">${guestsMark}${guests} <em>${esc(PER_DAY)}</em></div>${grantM > 0 ? `<div class="grant">+${money(grantM)}</div>` : ''}<div class="date">${dater(party)}<b>BY DAY</b><span>${byDay}</span></div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
+    `<div class="guests">${guestsMark}${guests} <em>${esc(per)}</em></div>${grantM > 0 ? `<div class="grant">+${money(grantM)}</div>` : ''}<div class="date">${dater(L.paper)}<b>BY DAY</b><span>${byDay}</span></div>${act ? `<div class="secs">${act}</div>` : ''}<button class="go">OK</button>${LEFT}</div>`
 }
 
 /** A stamp on a party's sheet: how many came of how many asked, and what follows. */
-export function stampNote(party: Seal, stamp: 'met' | 'late' | 'bridge' | 'missed', counted: number, demand: number, under: string): string {
-  const L = LETTER[party]
-  return `<div class="dp-panel fb-letter">${stationery(party, false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(under)}</div>` +
+export function stampNote(L: Sender, stamp: 'met' | 'late' | 'bridge' | 'missed', counted: number, demand: number, under: string): string {
+  return `<div class="dp-panel fb-letter">${stationery(L.paper, false)}<div class="seal">${L.mark}</div><strong>${esc(L.from)}</strong><div class="says">${esc(under)}</div>` +
     `<div class="guests" style="font-size:24px">${guestsMark}${counted} <span>/ ${demand}</span></div><div class="stamp ${stamp}">${STAMP[stamp]}</div><button class="go">OK</button>${LEFT}</div>`
 }
 
