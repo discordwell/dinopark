@@ -60,7 +60,7 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
     site = { ...out.park, terrain }
   }
   const resorts: Resort[] = h.pieces.filter((p) => p.what === 'hotel').map((p) => ({ id: -1, corner: cellOf(p.x, p.y), side: p.w, turn: p.turn, given: true }))
-  return { id, site: { ...site, cashM: 0 }, resorts, ranges: [], ride: null, since }
+  return { id, site: { ...site, cashM: 0 }, resorts, ranges: [], ride: null, since, ...(h.pieces.some((p) => p.what === 'nursery') ? { brood: { courting: [], eggs: [], young: [], sold: [], away: 0, next: 1 } } : {}) }
 }
 
 /** The cells of an area's own grounds (its resorts and ranges) and of its loop, which no other thing may stand on. */

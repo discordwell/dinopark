@@ -9,7 +9,7 @@ import { stalls, taxi } from '../island/facilities.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
-export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate'
+export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate' | 'nestHouse' | 'incubator' | 'nursery' | 'silo'
 
 /** A post and rail fence from a to b, a post every `gap` metres. */
 export function rail(m: Cut, a: readonly [number, number], b: readonly [number, number], color: string = paper, gap = 8, high = 3) {

@@ -10,14 +10,16 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
+// The hatchery's own numbers are the island's rules too: a save carries their stamp with the rest (save.ts).
+export { HATCHERY } from './hatchery.ts'
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
 export const AREAS_EDITION = 1
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
-export type HeartId = 'landing' | 'stables' | 'safari'
-export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari']
-export type AreaId = HeartId | 'aviary' | 'high' | 'woods' | 'hatchery' | 'lake' | 'townroad'
+export type HeartId = 'landing' | 'stables' | 'safari' | 'hatchery'
+export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'hatchery']
+export type AreaId = HeartId | 'aviary' | 'high' | 'woods' | 'lake' | 'townroad'
 
 export interface AreaSpec {
   readonly id: AreaId
@@ -44,7 +46,7 @@ export const AREAS: readonly AreaSpec[] = [
   { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: null, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
   { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
-  { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: null, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
+  { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: 38, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
   { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 44, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
   { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
@@ -74,6 +76,7 @@ export interface HeartPiece {
   readonly inside: string
 }
 export type PieceKind = 'strip' | 'hotel' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom'
+  | 'nestHouse' | 'incubator' | 'nursery' | 'silo'
 
 export interface HeartSpec {
   /** Where guests come in off the road (or the plane): the site's 'visitorCenter', the root of its path. */
@@ -143,6 +146,28 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     jeepGate: [[10, 6], [11, 6]],
     pens: [],
   },
+  /**
+   * The nursery yard in the middle with the guests' walk round its rail, and three long houses that run out from it as
+   * the arms of a wheel: each is a wall no animal sees through (sight.ts), so the ground between them lies in rooms.
+   */
+  hatchery: {
+    halt: { x: 0, y: 9, turn: 'east' },
+    keepers: { x: 23, y: 7, turn: 'east' },
+    control: null,
+    pieces: [
+      { key: 'nestsA', what: 'nestHouse', x: 12, y: 1, w: 2, d: 6, turn: 'east', walls: 'rooms', storeys: 1, highM: 22, inside: 'nests in two rows with a boarded walk between, lamps hung low over each, a loft of straw' },
+      { key: 'nestsB', what: 'nestHouse', x: 18, y: 9, w: 6, d: 2, turn: 'south', walls: 'rooms', storeys: 1, highM: 22, inside: 'nests in two rows with a boarded walk between, lamps hung low over each, a loft of straw' },
+      { key: 'nestsC', what: 'nestHouse', x: 15, y: 13, w: 2, d: 6, turn: 'east', walls: 'rooms', storeys: 1, highM: 22, inside: 'nests in two rows with a boarded walk between, lamps hung low over each, a loft of straw' },
+      { key: 'incubator', what: 'incubator', x: 14, y: 4, w: 3, d: 3, turn: 'south', walls: 'rooms', storeys: 1, highM: 24, inside: 'tables of eggs under lamps, a glass roof, a wall of drawers, a sink' },
+      { key: 'nursery', what: 'nursery', x: 12, y: 8, w: 5, d: 4, turn: 'south', walls: 'rail', storeys: 0, highM: 3, inside: 'a low rail, a pond a hand deep, a sleeping hut, a ball, a row of small bowls' },
+      { key: 'silo', what: 'silo', x: 13, y: 13, w: 2, d: 2, turn: 'west', walls: 'solid', storeys: 3, highM: 46, inside: 'feed to the roof, a ladder up the outside, a hatch at the foot' },
+    ],
+    paths: [[[2, 10], [3, 10], [4, 10], [5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [11, 10], [11, 9], [11, 8], [11, 7], [12, 7], [13, 7], [14, 7], [15, 7], [16, 7], [17, 7], [17, 8], [17, 9], [17, 10], [17, 11], [17, 12], [16, 12], [15, 12], [14, 12], [13, 12], [12, 12], [11, 12], [11, 11]]],
+    lanes: [],
+    ride: null,
+    jeepGate: null,
+    pens: [{ species: 'stegosaurus', x: 18, y: 2, turn: 'west' }],
+  },
 }
 
 /** What each area's land is made of, drawn by the seed round the heart (land.ts). */
@@ -150,6 +175,7 @@ export const LAND: Readonly<Record<HeartId, { readonly stream: boolean; readonly
   landing: { stream: false, pools: [2, 3], woods: [3, 4], ridges: [1, 2] },
   stables: { stream: true, pools: [0, 1], woods: [3, 5], ridges: [0, 1] },
   safari: { stream: false, pools: [2, 3], woods: [2, 3], ridges: [2, 3] },
+  hatchery: { stream: false, pools: [1, 2], woods: [4, 6], ridges: [1, 2] },
 }
 
 /** Sound that carries: beds and pens near it are worth less (R252). Cells, on the larger axis. */
@@ -318,6 +344,7 @@ export type WishId =
   | 'quietBeds' | 'roomView' | 'threeStars' | 'tower' | 'threeViews' | 'sixStars'
   | 'saddles' | 'loop' | 'loopWater' | 'loopHunter' | 'loopClear' | 'manySaddles' | 'grandLoop'
   | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange'
+  | 'pair' | 'calls' | 'teeth' | 'away'
 export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
     { id: 'quietBeds', paysM: 6 },
@@ -344,6 +371,12 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'lodgeBeds', paysM: 7 },
     { id: 'station', paysM: 6 },
     { id: 'greatRange', paysM: 10 },
+  ],
+  hatchery: [
+    { id: 'pair', paysM: 6 },
+    { id: 'calls', paysM: 7 },
+    { id: 'teeth', paysM: 9 },
+    { id: 'away', paysM: 8 },
   ],
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150 } as const

@@ -33,6 +33,23 @@ export interface Range {
   readonly hunted: boolean
 }
 
+/** Two pens of a kind that see each other, by id, and the days gone toward their next egg (hatchery.ts). */
+export interface Courting { readonly a: number; readonly b: number; readonly days: number }
+/** An egg under its lamp: whose it is (one parent gave its body's coat, the other its back's), the nest it came from, the days it has lain. */
+export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string]; readonly nest: number; readonly days: number }
+/** A young one in the nursery yard, and the days since it hatched. */
+export interface Young { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
+/** The hatchery's own state: what is laid, what grows, and what was sold within the year, by the days since. */
+export interface Brood {
+  readonly courting: readonly Courting[]
+  readonly eggs: readonly Egg[]
+  readonly young: readonly Young[]
+  readonly sold: readonly { readonly species: SpeciesId; readonly days: number }[]
+  /** How many raised here stand in another area. */
+  readonly away: number
+  readonly next: number
+}
+
 export interface Area {
   readonly id: HeartId
   readonly site: FbPark
@@ -42,6 +59,8 @@ export interface Area {
   readonly ride: readonly number[] | null
   /** The month it was bought in (0: from the landing). */
   readonly since: number
+  /** Nests, lamps and the nursery yard: the hatchery's only. */
+  readonly brood?: Brood
 }
 
 /** An animal of the zoo's in its crate by the plane, or one crated up on the island to be moved. */
@@ -50,6 +69,8 @@ export interface Crate {
   readonly species: SpeciesId
   readonly name: string
   readonly coat?: string
+  /** Where it stands in its crate: by the plane, or at the road of the area it was raised in. */
+  readonly at?: HeartId
 }
 
 export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'met' | 'late' | 'missed' }
@@ -86,6 +107,9 @@ export type Happened =
   | { readonly kind: 'sold'; readonly area: HeartId; readonly range: number; readonly n: number; readonly paidM: number }
   | { readonly kind: 'out'; readonly area: HeartId; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly steps: number; readonly billM: number }
   | { readonly kind: 'letter'; readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
+  | { readonly kind: 'laid'; readonly area: HeartId; readonly species: SpeciesId; readonly parents: readonly [string, string] }
+  | { readonly kind: 'hatched'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string] }
+  | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
 export const areaOf = (isle: Isle, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)

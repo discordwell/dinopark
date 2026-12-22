@@ -19,7 +19,7 @@ export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
 }
 
 /** Who speaks for a heart, and what each asks for. */
-export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide' }
+export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', hatchery: 'Head nurse' }
 export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   quietBeds: "Nobody sleeps beside the runway. Build me a resort where you can't hear the planes.",
   roomView: 'Give a resort two things to wake up to. Water, an animal, a herd.',
@@ -41,6 +41,10 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   hunters: 'Now raptors. Then open the range for hunting.',
   breeding: "They'll be shot faster than they breed. Fence a second range against this one and breed them there.",
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
+  pair: 'Two of a kind, where they can see each other. My nests do the rest.',
+  calls: 'Let one of their own kind see into the yard. It calls, they come running, and the guests stay all day.',
+  teeth: 'Now something with teeth. But no mother sits where a hunter can see her, so use my houses for walls.',
+  away: 'That one is grown, and I shall not cry. Stand it in another part of the island.',
 }
 /** What a tower sees three of. */
 export const KIND_SEEN: Readonly<Record<Tag, string>> = {
@@ -52,6 +56,7 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
   loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
+  pair: 'Two of a kind that can see each other', calls: 'A grown one that sees its young in the yard', teeth: 'Hunters and plant-eaters both laying', away: 'One raised here, standing in another area',
 }
 
 export const HELD_BY = (r: IsleReading): string => {
@@ -83,6 +88,7 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
     case 'other': return `${animalName(r.kind)} live here`
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'
+    case 'young': return 'Still too small'
     case 'not-for-sale': return 'Not for sale yet'
     case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
@@ -101,10 +107,11 @@ export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
   landing: 'The runway, the hotel, the command center.',
   stables: 'Two barns, a riding yard, a treat store and one gallimimus. It wants animals to saddle and a long way round.',
   safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
+  hatchery: 'Three long houses of nests, eggs under lamps, a yard for the young, and one stegosaurus. It wants two of a kind.',
 }
 /** The areas nobody has built a heart in yet. */
 export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
-  aviary: 'Wild.', high: 'Wild.', woods: 'Wild.', hatchery: 'Wild.', lake: 'Wild.', townroad: 'Wild.',
+  aviary: 'Wild.', high: 'Wild.', woods: 'Wild.', lake: 'Wild.', townroad: 'Wild.',
 }
 
 export const SAY = {

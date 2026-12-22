@@ -4,6 +4,7 @@
  * one is left.
  */
 import { WISH, WISHES, type HeartId, type WishId } from '../data/areas.ts'
+import { isHunter } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
 import type { Isle } from './state.ts'
 
@@ -42,6 +43,10 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
     case 'prey': return count(Math.max(0, ...own.filter((r) => r.jeeps).map((r) => r.range.prey?.n ?? 0)), WISH.preyHeads)
     case 'hunters': return yes(own.some((r) => r.jeeps && r.range.pack !== null && r.range.hunted))
     case 'breeding': return yes(own.some((r) => !r.jeeps && r.range.pack !== null && r.range.prey !== null))
+    case 'pair': return yes(a.brood?.pairs.some((p) => p.lays) ?? false)
+    case 'calls': return yes(a.brood?.young.some((y) => y.calls !== null) ?? false)
+    case 'teeth': return yes([true, false].every((hunts) => a.brood?.pairs.some((p) => p.lays && isHunter(p.species) === hunts)))
+    case 'away': return yes((a.area.brood?.away ?? 0) > 0)
     case 'lodgeBeds': return yes(built.some((r) => r.loud === null))
   }
 }

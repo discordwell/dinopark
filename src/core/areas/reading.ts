@@ -5,13 +5,14 @@
  * those who want to come. A pure function of the island, kept once a value.
  */
 import {
-  AREAS, BREAKOUT, HEART, HOLD, LOAN, LOUD, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
+  AREAS, BREAKOUT, HATCHERY, HEART, HOLD, LOAN, LOUD, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { reading as readSite } from '../frontback/hand.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, squareCells, xOf, yOf, type FbGround, type Turn } from '../frontback/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
+import { coatShare, readBrood, type BroodReading } from './hatchery.ts'
 import { atJeepGate, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
 import { readRide, type RideReading } from './ride.ts'
 import { groundOf, pieceCells, resortDoor } from './site.ts'
@@ -64,6 +65,8 @@ export interface PenRow {
   readonly guests: number
   readonly loud: 'strip' | 'guns' | null
   readonly lack: Lack
+  /** Its coat of two colours is worn by no other of its kind here, so it draws as the first does (hatchery.ts). */
+  readonly newCoat: boolean
 }
 
 export interface RangeReading {
@@ -90,6 +93,7 @@ export interface AreaReading {
   readonly resorts: readonly ResortReading[]
   readonly ranges: readonly RangeReading[]
   readonly ride: RideReading | null
+  readonly brood: BroodReading | null
   /** 0 to 10, and the share of guests it lets come. */
   readonly rating: number
   readonly comfort: number
@@ -193,24 +197,26 @@ function readArea(area: Area) {
   const pens = site.pens.map((p): PenRow => {
     const { front } = penEnds(p.pen)
     const hears = front >= 0 && loud.guns?.[front] ? 'guns' as const : front >= 0 && loud.strip?.[front] ? 'strip' as const : null
-    return { pen: p.pen.id, guests: (p.guests / PEN.per) * (hears ? LOUD.penDraw : 1), loud: hears, lack: p.lack }
+    const coat = coatShare(area, p.pen, p.nth)
+    return { pen: p.pen.id, guests: (p.guests / PEN.per) * coat * (hears ? LOUD.penDraw : 1), loud: hears, lack: p.lack, newCoat: coat > 1 }
   })
   const resorts = area.resorts.map((x) => readResort(area, x, loud))
   const ranges = area.ranges.map((x) => readRange(area, x))
   const ride = area.ride ? readRide(area, area.ride) : null
+  const brood = readBrood(area, site)
   const riders = ride ? Math.min(ride.wanted, ride.saddles) : 0
   const rating = ratingOf(area)
   const comfort = RATING.comfort[Math.round(rating)]!
-  const items = [...pens.map((p) => [p.guests, PEN.feeM] as const), ...ranges.map((x) => [x.wanted, x.feeM] as const), ...(ride ? [[riders, ride.feeM] as const] : [])]
+  const items = [...pens.map((p) => [p.guests, PEN.feeM] as const), ...ranges.map((x) => [x.wanted, x.feeM] as const), ...(ride ? [[riders, ride.feeM] as const] : []), ...(brood ? [[brood.wanted, HATCHERY.feeM] as const] : [])]
   const plain = items.reduce((n, [g]) => n + g, 0)
   const feesM = items.reduce((n, [g, fee]) => n + g * fee, 0)
   const b = area.site.buildings
   const big = (s: (typeof area.site.pens)[number]['species']): number => (FB_SPECIES[s].large ? PEN.upkeepM.rex : FB_SPECIES[s].side >= 4 ? PEN.upkeepM.large : PEN.upkeepM.small)
   const costsM = HOLD.areaM + (HEART[area.id].pieces.some((p) => p.what === 'strip') ? HOLD.strips : 0)
-    + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0)
+    + area.resorts.length * RESORT.upkeepM + area.ranges.length * RANGE.upkeepM + (area.ride ? RIDE.upkeepM : 0) + (brood ? HATCHERY.upkeepM : 0)
     + b.filter((x) => x.kind === 'station').length * HOLD.station + b.filter((x) => x.kind === 'yard').length * HOLD.yard + b.filter((x) => x.armoury).length * HOLD.armoury
     + area.site.pens.reduce((n, p) => n + big(p.species), 0)
-  r = { area, site, pens, resorts, ranges, ride, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
+  r = { area, site, pens, resorts, ranges, ride, brood, rating, comfort, wanted: plain * comfort, costsM, plain, feesM }
   kept.set(area, r)
   return r
 }
