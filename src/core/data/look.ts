@@ -504,7 +504,7 @@ export const HURT_EDGE = {
  * R181 (3), the coordinator's words of 2026-12-19 (dated 2026-12-19; keep as worded until he changes them; they change
  * when the zone's room replaces the station): the line the first time a player is hurt, once in a save and in play.
  */
-export const HURT_TOLD = 'You are hurt. One more hit kills you. A station with a lit cross mends you.'
+export const HURT_TOLD = 'You are hurt. One more hit kills you. A lit station mends you.'
 
 export const HURT_HELD = { variant: 2, flinchSeconds: 0.38 } as const
 
@@ -663,11 +663,11 @@ export const SOUND_MARKS = { holdSeconds: 1.2, least: 6, most: 12, farMetres: 40
 
 /**
  * Look round twenty-nine, R181 (3) (`hurtToldSeconds`, the first-hurt line's seconds on the screen from the rules'
- * `hurtTold`, [guess]: long enough to read its sixteen words twice; 6 for the eleven it had before R226). The line itself is HURT_TOLD. `saidBelowSight` (R218, the
+ * `hurtTold`, [guess]: long enough to read eleven words twice). The line itself is HURT_TOLD. `saidBelowSight` (R218, the
  * coordinating session's, 2026-12-21): a line said with the map down stands this many pixels under the frame's middle,
  * under the sight's hold bar, clear of the places' names standing high (hud.ts `.lesson.low`). Undo: the class never set.
  */
-export const BREACH_HUD = { saidBelowSight: 64, promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, hurtToldSeconds: 8 } as const
+export const BREACH_HUD = { saidBelowSight: 64, promptPlate: 0.78, youGap: 0.5, boardSeconds: 3.5, boardLampPixels: 10, boardBigPixels: 20, ammoSeconds: 3, detailSeconds: 4, moveHintMetres: 3, mapHintSeconds: 120, mapHintShowSeconds: 10, facePrint: 13, faceDark: 0.45, deathRed: 0.75, tellClear: 62, tellRed: 0.55, tellMetres: 30, tellMost: 3, hurtToldSeconds: 6 } as const
 
 /**
  * Round fifteen (05 sections 1 and 10, "the brass row"): the rifle's rounds as a row of cartridges under the sight
