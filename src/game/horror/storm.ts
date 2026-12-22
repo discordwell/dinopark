@@ -55,7 +55,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
     light: (base, { interior, flash }) => ({
       ...base,
       fog: { near: 8, far: 26, bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
-      ambient: 0.013,
+      // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
+      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : 0.013,
       lambert: 0.029,
       mist: { height: 0.53, sharpness: 1.35, strength: 0.14, from: 5, by: 16 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },

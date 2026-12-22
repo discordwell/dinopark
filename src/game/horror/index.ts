@@ -6,7 +6,9 @@
  * - The air (storm.ts, rain.ts, bunting.ts): cold fog that gives a shape at 15 m and nothing at 25, one warm lamp near you,
  *   rain seen where a light falls, the day's banners as wet cloth.
  * - The hunters (body.ts, species.ts, skull.ts, hide.ts, pose.ts): new bodies, low and level, over the day's rigs.
- * - The large one (bull.ts) on its day's legs; every other animal in its day's shape and a wet dark hide (wetSkin.ts).
+ * - The plant-eaters and the small ones (beast.ts, beasts.ts, species.ts): bodies of their own over the same rigs, and the
+ *   coat the player painted where a light or a few metres show it (R257, hide.ts).
+ * - The large one (bull.ts) on its day's legs, in the same wet hide (wetSkin.ts).
  * - What a round does (pose.ts, hide.ts, blood.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
@@ -17,20 +19,25 @@ import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { EYES } from '../../core/data/look.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { createBlood } from './blood.ts'
-import { BONE, BONES, cutBody, type Body, type Build } from './body.ts'
+import { beastBones, carriedFor, cutBeast, poseBeast, type Beast, type BeastPuppet, type Carried } from './beast.ts'
+import { HORNED, LONGNECK, PLATED } from './beasts.ts'
+import { BONE, BONES, cutBody, ringAt, type Body, type Build } from './body.ts'
 import { bull, seized } from './bull.ts'
 import { createEyes, type EyePair } from './eyes.ts'
 import { hide, type HideUniforms } from './hide.ts'
 import type { HorrorLook, MakeHorror } from './look.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
-import { FRILL, RAPTOR } from './species.ts'
+import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
 import { storm } from './storm.ts'
 import { wetSkin } from './wetSkin.ts'
 
-const BUILDS: Readonly<Record<string, Build>> = { 'animal.velociraptor': RAPTOR, 'animal.dilophosaurus': FRILL }
+const BUILDS: Readonly<Record<string, Build>> = { 'animal.velociraptor': RAPTOR, 'animal.dilophosaurus': FRILL, 'animal.gallimimus': RUNNER, 'animal.compy': PICKER }
+const BEASTS: Readonly<Record<string, Beast>> = { 'animal.stegosaurus': PLATED, 'animal.triceratops': HORNED, 'animal.diplodocus': LONGNECK }
 /** Past the fog (storm.ts, `far`) nothing of a body is drawn but what is nearer than its middle. */
 const FOG_METRES = 26
+/** The flock stops feeding and looks at you from this near; it runs when the rules say. */
+const NOTICES_METRES = 15
 /** The clips a scene stages against somebody, whose reach is the day's animal's. */
 const TOUCHING = /^(save|struggle|seize)/
 /** Where the raptor waits on the control room's desk: metres up, toward you, along it, and its body's turn from facing you. */
@@ -47,8 +54,17 @@ interface Hunter {
   readonly bones: readonly T.Bone[]
   readonly own: HideUniforms
   readonly material: T.ShaderMaterial
-  readonly head: T.Mesh
-  readonly jaw: T.Mesh
+  /** The skull and its jaw, where they are pieces of their own. */
+  readonly head: T.Mesh | null
+  readonly jaw: T.Mesh | null
+}
+/** A plant-eater of the large kinds, drawn by its own skin. */
+interface Grazer {
+  readonly body: Body<Beast>
+  readonly mesh: T.SkinnedMesh
+  readonly own: HideUniforms
+  readonly material: T.ShaderMaterial
+  readonly held: Carried
 }
 
 export const makeHorror: MakeHorror = (stage) => {
@@ -64,8 +80,10 @@ export const makeHorror: MakeHorror = (stage) => {
   world.add(eyes.object, blood.object)
 
   const cut = new Map<string, Body>()
+  const cutBeasts = new Map<string, Body<Beast>>()
   const hunters = new WeakMap<AssetInstance, Hunter>()
   const all: Hunter[] = []
+  const grazers = new Map<string, Grazer>()
   const bulls = new WeakMap<AssetInstance, ReturnType<typeof bull>>()
   const held = new Map<string, Held>()
   const wounds = new Map<string, T.Vector4[]>()
@@ -90,28 +108,36 @@ export const makeHorror: MakeHorror = (stage) => {
   const under = new T.Object3D()
   const desk = still.find((e) => e.asset === 'bunker.console')
 
+  /** Drawn by itself, wherever the frame says. */
+  const put = (o: T.Object3D): void => {
+    o.matrixAutoUpdate = false
+    o.frustumCulled = false
+    o.visible = false
+    world.add(o)
+  }
+  /** Each bone's matrix is the whole of its way from the cut to the frame, in the animal's own space (pose.ts, beast.ts). */
+  const skinned = (geometry: T.BufferGeometry, material: T.Material, count: number): T.SkinnedMesh => {
+    const bones = Array.from({ length: count }, () => new T.Bone())
+    const mesh = new T.SkinnedMesh(geometry, material)
+    mesh.bindMode = T.DetachedBindMode
+    mesh.bind(new T.Skeleton(bones, bones.map(() => new T.Matrix4())), new T.Matrix4())
+    put(mesh)
+    return mesh
+  }
+
   const hunterOf = (instance: AssetInstance, asset: string): Hunter => {
     let d = hunters.get(instance)
     if (d) return d
     let body = cut.get(asset)
     if (!body) cut.set(asset, (body = cutBody(BUILDS[asset]!)))
     const { material, own } = hide(body.build.mark.ink)
-    const bones = Array.from({ length: BONES }, () => new T.Bone())
-    const mesh = new T.SkinnedMesh(body.geometry, material)
-    // Each bone's matrix is the whole of its way from the cut to the frame, in the animal's own space (pose.ts).
-    mesh.bindMode = T.DetachedBindMode
-    mesh.bind(new T.Skeleton(bones, bones.map(() => new T.Matrix4())), new T.Matrix4())
-    const { head, jaw } = jaws(press, false, asset === 'animal.dilophosaurus')
-    for (const o of [mesh, head]) {
-      o.matrixAutoUpdate = false
-      o.frustumCulled = false
-      o.visible = false
-      world.add(o)
-    }
+    const mesh = skinned(body.geometry, material, BONES)
+    const { head, jaw } = body.build.skull ? jaws(press, false, asset === 'animal.dilophosaurus') : { head: null, jaw: null }
+    if (head) put(head)
     // The day's legs are drawn in pairs, thigh, shin and foot.
     const pairsOf: T.InstancedMesh[] = []
     instance.root.traverse((o) => void ((o as T.InstancedMesh).isInstancedMesh && pairsOf.push(o as T.InstancedMesh)))
-    hunters.set(instance, (d = { asset, body, mesh, bones, own, material, head, jaw, foot: pairsOf[2] }))
+    hunters.set(instance, (d = { asset, body, mesh, bones: mesh.skeleton.bones, own, material, head, jaw, foot: pairsOf[2] }))
     all.push(d)
     return d
   }
@@ -121,36 +147,44 @@ export const makeHorror: MakeHorror = (stage) => {
     const r = instance.root
     r.updateMatrixWorld(true)
     inverse.copy(r.matrixWorld).invert()
-    const skull = r.getObjectByName('skull')!
-    const trunk = skull.parent!
+    const skull = (r.getObjectByName('skull') ?? r.getObjectByName('head'))!
+    const trunk = r.getObjectByName('neck')?.parent ?? skull.parent!
     const local = (o: T.Object3D, x: number, y: number, z: number) => new T.Vector3(x, y, z).applyMatrix4(o.matrixWorld).applyMatrix4(inverse)
     const turn = (o: T.Object3D) => {
       const q = new T.Quaternion()
       im.multiplyMatrices(inverse, o.matrixWorld).decompose(new T.Vector3(), q, new T.Vector3())
       return q
     }
-    const gaze = animalGaze(asset as keyof typeof EYES.assets, r)
+    const eyes = Object.hasOwn(EYES.assets, asset) ? animalGaze(asset as keyof typeof EYES.assets, r) : null
     const feet = [1, 0].map((i) => {
       if (!last) return new T.Vector3((i ? 1 : -1) * build.hipX, 0, 0)
       last.getMatrixAt(i, im)
-      return new T.Vector3(0, -0.16, 0.11).applyMatrix4(im).applyMatrix4(last.matrixWorld).applyMatrix4(inverse)
+      return new T.Vector3(0, ...(build.gentle ? ([0, 0.1] as const) : ([-0.16, 0.11] as const))).applyMatrix4(im).applyMatrix4(last.matrixWorld).applyMatrix4(inverse)
     })
     // The left first, whichever way the kit's sides run.
     if (feet[0]!.x < feet[1]!.x) feet.reverse()
     return {
       hip: local(trunk, 0, 0, 0),
       trunk: turn(trunk),
-      eyes: gaze.left.clone().add(gaze.right).multiplyScalar(0.5).applyMatrix4(inverse),
+      eyes: eyes ? eyes.left.clone().add(eyes.right).multiplyScalar(0.5).applyMatrix4(inverse) : local(skull, 0, 0.03, 0.1),
       skull: turn(skull),
       gape: r.getObjectByName('mandible')?.rotation.x ?? 0,
       feet: [feet[0]!, feet[1]!],
     }
   }
 
-  /** The coat the player gave it by day, as a lamp shows it at night; none, its kind's own mark. */
-  const dye = (key: string): number | null => {
-    const name = view?.coats?.[key]
-    return name !== undefined && Object.hasOwn(coatInk, name) ? parseInt(coatInk[name as Coat].slice(1), 16) : null
+  /** The coat the player gave it by day on its own hide (R257), and its kind's mark in the same paint, or in the kind's own. */
+  const ink = new T.Color()
+  const dye = (key: string, own: HideUniforms, mark: number): void => {
+    const name = view?.coats?.[key] ?? (globalThis as { __fpCoats?: FirstPersonView['coats'] }).__fpCoats?.[key]
+    if (name === undefined || !Object.hasOwn(coatInk, name)) {
+      own.dye.value.w = 0
+      own.markInk.value.setHex(mark, T.LinearSRGBColorSpace)
+      return
+    }
+    ink.setHex(parseInt(coatInk[name as Coat].slice(1), 16), T.LinearSRGBColorSpace)
+    own.dye.value.set(ink.r, ink.g, ink.b, 1)
+    own.markInk.value.copy(ink).multiplyScalar(0.62)
   }
 
   /** A day's mesh in the wet hide. The fog's far silhouettes swap materials in and out, so it is put on every frame. */
@@ -159,7 +193,7 @@ export const makeHorror: MakeHorror = (stage) => {
   }
 
   /** A round's place on the hide, from where you stood when it met it, and what falls from it. */
-  const wound = (e: EntityView, instance: AssetInstance, k: number, hip: number): void => {
+  const wound = (e: EntityView, instance: AssetInstance, k: number, hip: number, beast: Beast | undefined): void => {
     const list = wounds.get(e.key) ?? []
     wounds.set(e.key, list)
     const seed = seedOf(`${e.key}${hitAt.size}${list.length}`)
@@ -168,9 +202,14 @@ export const makeHorror: MakeHorror = (stage) => {
     const side = Math.sign(to.x) || 1
     const z = flank ? (0.12 + 0.44 * seed) * k : to.z > 0 ? 0.62 * k : -0.24 * k
     const at = new T.Vector4(side * (flank ? 0.14 : 0.06) * k, (-0.1 + 0.16 * seed) * k, z, (0.075 + 0.02 * seed) * k)
+    if (beast) {
+      // On a flank as broad as a door it is a small dark place, where it went in.
+      const [, y, w] = ringAt(beast.spine, beast.at[beast.tail]! + 1 + 2 * seed)
+      at.set(side * w * 0.92, y - 0.3 * w * (seed - 0.3), 0.1 * hip + (seed - 0.5) * 0.7 * hip, 0.085 * hip)
+    }
     if (list.length < 3) list.push(at)
     else list[2] = at
-    const h = held.get(e.key)
+    const h = held.get(e.key) ?? grazers.get(e.key)?.held
     if (h) h.hit = { at: now, side }
     const from = new T.Vector3(at.x, at.y + hip, at.z).applyMatrix4(instance.root.matrixWorld)
     const away = from.clone().sub(camera.position).setY(0).normalize()
@@ -188,25 +227,34 @@ export const makeHorror: MakeHorror = (stage) => {
       for (const key of met) if (!struck.has(key)) met.delete(key)
       pairs = []
       weather.clear()
-      for (const d of all) d.mesh.visible = d.head.visible = false
+      for (const d of all) {
+        d.mesh.visible = false
+        if (d.head) d.head.visible = false
+      }
+      for (const g of grazers.values()) g.mesh.visible = false
       camera.getWorldDirection(ahead)
     },
     animal(e, instance) {
       const r = instance.root
       const build = BUILDS[e.asset]
+      const beast = BEASTS[e.asset]
       const [width, , length] = assetSpec(e.asset).size
       const metres = r.position.distanceTo(camera.position)
       const seen = metres < FOG_METRES + length * e.scale * 0.61
-      const hip = build?.hip ?? assetSpec(e.asset).size[1] * 0.5
+      const hip = build?.hip ?? beast?.hip ?? assetSpec(e.asset).size[1] * 0.5
       if (struck.has(e.key) && !met.has(e.key)) {
         met.add(e.key)
         hitAt.set(e.key, now)
         r.updateMatrixWorld(true)
-        wound(e, instance, hip / 0.88, hip)
+        wound(e, instance, hip / 0.88, hip, beast)
       }
-      if (build) hunt(e, instance, build, seen)
-      // Compys are drawn in one batch from their first one's own meshes, which must stay in sight of it.
-      else if (e.asset !== 'animal.compy') {
+      if (build) {
+        // The opening's small one hangs in the large one's jaws by the day's own rig.
+        const caught = e.key === 'opening:small' && view?.opening?.bite
+        if (caught && e.asset === 'animal.gallimimus') seized(instance, view!.opening!.bite!.seconds - CHOMP.biteSeconds)
+        hunt(caught ? { ...e, clip: 'seize' } : e, instance, build, seen)
+      } else if (beast) graze(e, instance, beast, seen)
+      else {
         r.visible = seen
         if (!seen) return
         if (e.asset === 'animal.apex') {
@@ -214,9 +262,9 @@ export const makeHorror: MakeHorror = (stage) => {
           if (!b) bulls.set(instance, (b = bull(r, press)))
           const bite = e.key === 'opening:large' && view?.opening?.bite ? view.opening.bite.seconds - CHOMP.biteSeconds : undefined
           b(e, now, now - (hitAt.get(e.key) ?? -Infinity), 6 * seedOf(e.key), bite, (view?.guardSave?.by ?? view?.intercept?.by) === e.key)
-        } else if (e.key === 'opening:small' && e.asset === 'animal.gallimimus' && view?.opening?.bite) seized(instance, view.opening.bite.seconds - CHOMP.biteSeconds)
+        }
         r.traverseVisible(dress)
-      } else r.traverseVisible(dress)
+      }
       if (seen && metres < 16 && r.position.y < 0.4 && e.scale > 0) weather.shade(build ? under : r, width * e.scale, length * e.scale * 0.52)
       trail(e, r, hip, seen)
     },
@@ -240,10 +288,14 @@ export const makeHorror: MakeHorror = (stage) => {
       for (const d of all) {
         d.material.dispose()
         d.mesh.skeleton.dispose()
-        d.head.geometry.dispose()
-        d.jaw.geometry.dispose()
+        d.head?.geometry.dispose()
+        d.jaw?.geometry.dispose()
       }
-      for (const b of cut.values()) b.geometry.dispose()
+      for (const g of grazers.values()) {
+        g.material.dispose()
+        g.mesh.skeleton.dispose()
+      }
+      for (const b of [...cut.values(), ...cutBeasts.values()]) b.geometry.dispose()
     },
   }
 
@@ -272,24 +324,86 @@ export const makeHorror: MakeHorror = (stage) => {
     const puppet = puppetOf(instance, d, build)
     r.visible = false
     stand(e, r, h, build)
-    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now)
+    pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
-    d.mesh.visible = d.head.visible = true
+    d.mesh.visible = true
     const marks = wounds.get(e.key)
     d.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
-    const ink = dye(e.key)
-    if (ink === null) d.own.markInk.value.setHex(build.mark.ink, T.LinearSRGBColorSpace)
-    else d.own.markInk.value.setHex(ink, T.LinearSRGBColorSpace).multiplyScalar(0.62)
-    // The skull on its hinge: the bone's matrix carries the cut's own space, so back to the hinge first.
-    const hinge = d.body.bind[BONE.head]!
+    dye(e.key, d.own, build.mark.ink)
     headAt.multiplyMatrices(frame.matrixWorld, d.bones[BONE.head]!.matrixWorld)
-    d.head.matrix.copy(headAt).multiply(im.makeTranslation(hinge.x + build.skull.at[0], hinge.y + build.skull.at[1], hinge.z + build.skull.at[2])).scale(p.set(...build.skull.scale))
-    d.head.matrixWorldNeedsUpdate = true
-    d.jaw.rotation.x = 0.004 + h.gape
-    if (e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, headAt, frame.position.distanceTo(camera.position))
+    if (d.head && d.jaw && build.skull) {
+      // The skull on its hinge: the bone's matrix carries the cut's own space, so back to the hinge first.
+      const hinge = d.body.bind[BONE.head]!
+      d.head.visible = true
+      d.head.matrix.copy(headAt).multiply(im.makeTranslation(hinge.x + build.skull.at[0], hinge.y + build.skull.at[1], hinge.z + build.skull.at[2])).scale(p.set(...build.skull.scale))
+      d.head.matrixWorldNeedsUpdate = true
+      d.jaw.rotation.x = 0.004 + h.gape
+    }
+    if (!build.gentle && e.clip !== 'death' && e.clip !== 'sleep' && e.clip !== 'dartFall') shine(d, h, headAt, frame.position.distanceTo(camera.position))
+  }
+
+  /** A plant-eater of the large kinds in its own skin: the day's rig read, then put out of sight. */
+  function graze(e: EntityView, instance: AssetInstance, build: Beast, seen: boolean): void {
+    const r = instance.root
+    let g = grazers.get(e.key)
+    if (!g) {
+      let body = cutBeasts.get(e.asset)
+      if (!body) cutBeasts.set(e.asset, (body = cutBeast(build)))
+      const { material, own } = hide(build.markInk)
+      grazers.set(e.key, (g = { body, material, own, mesh: skinned(body.geometry, material, beastBones(build).count), held: carriedFor(e.key) }))
+    }
+    if (!seen) {
+      r.visible = false
+      g.held.last = -1
+      return
+    }
+    r.visible = true
+    r.updateMatrixWorld(true)
+    const puppet = beastPuppetOf(r)
+    r.visible = false
+    frame.position.copy(r.position)
+    frame.quaternion.copy(r.quaternion)
+    frame.scale.copy(r.scale)
+    frame.updateMatrixWorld(true)
+    poseBeast(g.body, g.mesh.skeleton.bones, g.held, e, puppet, frame, camera.position, now)
+    g.mesh.matrix.copy(frame.matrixWorld)
+    g.mesh.matrixWorld.copy(frame.matrixWorld)
+    g.mesh.visible = true
+    const marks = wounds.get(e.key)
+    g.own.wounds.value.forEach((w, i) => (marks?.[i] ? w.copy(marks[i]!) : w.set(0, 0, 0, 0)))
+    dye(e.key, g.own, build.markInk)
+  }
+
+  /** The day's rig of a large plant-eater as it stands posed, in its root's own frame (herbivores.ts names its parts). */
+  function beastPuppetOf(r: T.Object3D): BeastPuppet {
+    inverse.copy(r.matrixWorld).invert()
+    const part = (name: string) => r.getObjectByName(name)!
+    const [neck, head, tail, feet] = [part('neck'), part('head'), part('tail'), part('feet') as T.InstancedMesh]
+    const of = (o: T.Object3D) => {
+      const [at, turn] = [new T.Vector3(), new T.Quaternion()]
+      im.multiplyMatrices(inverse, o.matrixWorld).decompose(at, turn, new T.Vector3())
+      return { at, turn }
+    }
+    const [trunk, skull] = [of(neck.parent!), of(head)]
+    const joints = (o: T.Object3D): T.Matrix4[] | null => (o.userData.joints as T.Matrix4[] | undefined)?.map((j) => new T.Matrix4().multiplyMatrices(inverse, o.matrixWorld).multiply(j)) ?? null
+    return {
+      hip: trunk.at,
+      trunk: trunk.turn,
+      head: skull.at,
+      skull: skull.turn,
+      tail: of(tail).turn,
+      feet: Array.from({ length: 4 }, (_, i) => {
+        const [at, turn] = [new T.Vector3(), new T.Quaternion()]
+        feet.getMatrixAt(i, im)
+        new T.Matrix4().multiplyMatrices(inverse, feet.matrixWorld).multiply(im).decompose(at, turn, new T.Vector3())
+        return { at, turn }
+      }),
+      neckJoints: joints(neck),
+      tailJoints: joints(tail),
+    }
   }
 
   /** A hurt one leaves a drop where it goes. */

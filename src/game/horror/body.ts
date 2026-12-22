@@ -7,6 +7,13 @@
  */
 import * as T from 'three'
 
+/**
+ * How each doing holds the body, over its own hip height: `h` hips, `pitch` the back (nose down), `up` and `ahead` the skull's
+ * hinge from where the body was cut, `lean` the hips' shift ahead. `still`: no breath, no sway.
+ */
+export interface Hold { readonly h: number; readonly pitch: number; readonly up: number; readonly ahead: number; readonly lean: number; readonly gape: number; readonly still: number; readonly arm: number; readonly tail: number }
+export type HoldName = 'ease' | 'walk' | 'look' | 'warn' | 'coil' | 'run' | 'spring' | 'feed'
+
 /** The bones, in the order the skin counts them. */
 export const BONE = { tail4: 0, tail3: 1, tail2: 2, tail1: 3, pelvis: 4, chest: 5, neck1: 6, neck2: 7, head: 8, thighL: 9, shinL: 10, metaL: 11, toesL: 12, thighR: 13, shinR: 14, metaR: 15, toesR: 16, upperL: 17, foreL: 18, upperR: 19, foreR: 20 } as const
 export const BONES = 21
@@ -14,8 +21,10 @@ export const BONES = 21
 export const SPINE = [BONE.tail4, BONE.tail3, BONE.tail2, BONE.tail1, BONE.pelvis, BONE.chest, BONE.neck1, BONE.neck2, BONE.head] as const
 
 /** A cross section of the body: how far along (z), how high over the hip (y), half its width, half its height. */
-type Ring = readonly [z: number, y: number, w: number, h: number]
-type Tone = readonly [number, number, number]
+export type Ring = readonly [z: number, y: number, w: number, h: number]
+export type Tone = readonly [number, number, number]
+/** The corners of a cross section, from the top round by +X: shares of half its width and half its height. */
+export type Section = readonly (readonly [number, number])[]
 
 export interface Build {
   /** How much larger it is drawn than the day's animal: held this low, one of the day's size would look up at you. */
@@ -28,14 +37,18 @@ export interface Build {
   readonly spine: readonly Ring[]
   /** Which ring each spine bone sits at (SPINE's order; may fall between two). */
   readonly at: readonly number[]
-  /** Where the skull hinges on the nape; how the cut skull (skull.ts) is stretched and set on it; its eyes from that hinge. */
+  /** Where the skull hinges on the nape; how the cut skull (skull.ts) is stretched and set on it, none for one whose head is in its skin (`mark.cut`); its eyes from that hinge. */
   readonly hinge: readonly [y: number, z: number]
-  readonly skull: { readonly scale: readonly [number, number, number]; readonly at: readonly [number, number, number] }
+  readonly skull?: { readonly scale: readonly [number, number, number]; readonly at: readonly [number, number, number] }
   readonly eye: readonly [x: number, y: number, z: number, r: number]
   /** The shoulder and the two lengths of the arm; none for one whose arms are lost in its breast. */
   readonly arm: { readonly at: readonly [x: number, y: number, z: number]; readonly upper: number; readonly fore: number; readonly thick: number; readonly claw: number } | null
   readonly coat: { readonly back: Tone; readonly flank: Tone; readonly belly: Tone }
   /** What the kind is known by in a light, drawn over the body. */
+  /** How it holds itself where that is not a hunter's way (pose.ts HOLDS). */
+  readonly holds?: Readonly<Partial<Record<HoldName, Hold>>>
+  /** Nothing it eats is you: it feeds as it stands about, watches you come, and its eyes give your light nothing back. */
+  readonly gentle?: true
   readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build) => void }
 }
 
@@ -108,6 +121,33 @@ export class Cutter {
     this.tri(a, b, t)
     this.tri(b, a, t)
   }
+  /** A closed form lying along +Z through `rings`, its corners by `section`: a head, a snout, a beak. */
+  form(rings: readonly Ring[], bones: readonly (readonly [number, number])[], tone: (i: number, j: number) => Tone, section: Section = SECTION): void {
+    const rows = rings.map(([z, y, w, h], i) => section.map(([sx, sy], j) => this.vertex([w * sx, y + h * sy, z], bones, tone(i, j))))
+    this.tube(rows.length, section.length, (i, j) => rows[i]![j]!)
+  }
+  /** A round thing that tapers along a line of points (x, y, z, half its thickness): a horn, a spike, a stalk. */
+  horn(points: readonly (readonly [x: number, y: number, z: number, r: number])[], bones: readonly (readonly [number, number])[], tone: (i: number) => Tone, corners = 5): void {
+    const rows = points.map(([x, y, z, r], i) => {
+      const [a, b] = [points[Math.max(0, i - 1)]!, points[Math.min(points.length - 1, i + 1)]!]
+      const way = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize()
+      const across = new T.Vector3(0, 1, 0).cross(way)
+      if (across.lengthSq() < 1e-4) across.set(1, 0, 0)
+      across.normalize()
+      const up = way.clone().cross(across)
+      return Array.from({ length: corners }, (_, j) => {
+        const t = (j / corners) * Math.PI * 2
+        const p = new T.Vector3(x, y, z).addScaledVector(up, r * Math.cos(t)).addScaledVector(across, r * Math.sin(t))
+        return this.vertex([p.x, p.y, p.z], bones, tone(i))
+      })
+    })
+    this.tube(rows.length, corners, (i, j) => rows[i]![j]!)
+  }
+  /** Both faces of a flat piece. */
+  sheet(a: number, b: number, c: number): void {
+    this.tri(a, b, c)
+    this.tri(b, a, c)
+  }
   geometry(): T.BufferGeometry {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.position, 3))
@@ -121,8 +161,33 @@ export class Cutter {
   }
 }
 
-/** The body's cross section, eight corners: a sharp back, a full flank, a keel. Share of half width, share of half height. */
-const SECTION: readonly (readonly [number, number])[] = [[0, 1], [0.6, 0.74], [1, 0.08], [0.72, -0.66], [0, -1], [-0.72, -0.66], [-1, 0.08], [-0.6, 0.74]]
+/** An eye: a dark wet bead in a dark ring, on both sides. It gives back a lamp and nothing more. */
+export function bead(c: Cutter, head: number, [x, y, z]: readonly [number, number, number], r: number): void {
+  for (const s of [1, -1]) {
+    const b = [[head, 1]] as const
+    const ring = Array.from({ length: 6 }, (_, i) => {
+      const t = (i / 6) * Math.PI * 2
+      return c.vertex([s * (x - 0.1 * r), y + 1.5 * r * Math.cos(t), z + 1.9 * r * Math.sin(t)], b, [0.05, 0.05, 0.05])
+    })
+    const wet = c.wet
+    c.wet = 2.4
+    const bead = Array.from({ length: 6 }, (_, i) => {
+      const t = (i / 6) * Math.PI * 2
+      return c.vertex([s * (x + 0.35 * r), y + 0.8 * r * Math.cos(t), z + 0.95 * r * Math.sin(t)], b, [0.035, 0.028, 0.02])
+    })
+    const tip = c.vertex([s * (x + 0.75 * r), y + 0.1 * r, z + 0.1 * r], b, [0.06, 0.05, 0.035])
+    c.wet = wet
+    for (let i = 0; i < 6; i++) {
+      const k = (i + 1) % 6
+      c.sheet(ring[i]!, ring[k]!, bead[i]!)
+      c.sheet(ring[k]!, bead[k]!, bead[i]!)
+      c.sheet(bead[i]!, bead[k]!, tip)
+    }
+  }
+}
+
+/** The body's cross section, eight corners: a sharp back, a full flank, a keel. */
+const SECTION: Section = [[0, 1], [0.6, 0.74], [1, 0.08], [0.72, -0.66], [0, -1], [-0.72, -0.66], [-1, 0.08], [-0.6, 0.74]]
 
 const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 export const ringAt = (rings: readonly Ring[], at: number): Ring => {
@@ -131,17 +196,15 @@ export const ringAt = (rings: readonly Ring[], at: number): Ring => {
   return [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k), mix(a[3], b[3], k)]
 }
 
-export interface Body {
-  readonly build: Build
+export interface Body<B = Build> {
+  readonly build: B
   readonly geometry: T.BufferGeometry
   /** Each bone's place as the skin was cut (bone frames are unturned): the inverse binds. */
   readonly bind: readonly T.Vector3[]
 }
 
-export function cutBody(build: Build): Body {
-  const c = new Cutter()
-  const { spine, at, coat } = build
-  // The skin along the back: each ring shared between the two bones it lies between.
+/** The skin along the back: one tube through `spine`, tail's end to nape, each ring shared between the two of `bones` it lies between (`at`: the ring each sits at). */
+export function skinSpine(c: Cutter, spine: readonly Ring[], at: readonly number[], bones: readonly number[], section: Section, tone: (i: number, j: number) => Tone): void {
   const slope = (i: number): [number, number] => {
     const a = spine[Math.max(0, i - 1)]!
     const b = spine[Math.min(spine.length - 1, i + 1)]!
@@ -150,23 +213,26 @@ export function cutBody(build: Build): Body {
     return [dy / l, dz / l]
   }
   const shares = (i: number): (readonly [number, number])[] => {
-    if (i <= at[0]!) return [[SPINE[0], 1]]
+    if (i <= at[0]!) return [[bones[0]!, 1]]
     for (let k = 1; k < at.length; k++) {
       if (i > at[k]!) continue
       const t = (i - at[k - 1]!) / (at[k]! - at[k - 1]!)
       const s = t * t * (3 - 2 * t)
-      return [[SPINE[k - 1]!, 1 - s], [SPINE[k]!, s]]
+      return [[bones[k - 1]!, 1 - s], [bones[k]!, s]]
     }
-    return [[SPINE[at.length - 1]!, 1]]
+    return [[bones[at.length - 1]!, 1]]
   }
   const rows = spine.map(([z, y, w, h], i) => {
     const [up, along] = slope(i)
-    return SECTION.map(([sx, sy], j) => {
-      const tone = j === 0 || j === 1 || j === 7 ? coat.back : j === 2 || j === 6 ? coat.flank : coat.belly
-      return c.vertex([w * sx, y + h * sy * along, z - h * sy * up], shares(i), tone)
-    })
+    return section.map(([sx, sy], j) => c.vertex([w * sx, y + h * sy * along, z - h * sy * up], shares(i), tone(i, j)))
   })
-  c.tube(rows.length, SECTION.length, (i, j) => rows[i]![j]!)
+  c.tube(rows.length, section.length, (i, j) => rows[i]![j]!)
+}
+
+export function cutBody(build: Build): Body {
+  const c = new Cutter()
+  const { coat } = build
+  skinSpine(c, build.spine, build.at, SPINE, SECTION, (_, j) => (j === 0 || j === 1 || j === 7 ? coat.back : j === 2 || j === 6 ? coat.flank : coat.belly))
 
   // The legs carry it: a deep haunch, a full calf, an ankle and foot thick enough to hold what is over them at ten paces and
   // 180 rows, three spread toes.
@@ -205,7 +271,7 @@ export function cutBody(build: Build): Body {
 
   const bind = Array.from({ length: BONES }, () => new T.Vector3())
   SPINE.forEach((bone, i) => {
-    const [z, y] = ringAt(spine, at[i]!)
+    const [z, y] = ringAt(build.spine, build.at[i]!)
     bind[bone]!.set(0, y, z)
   })
   bind[BONE.head]!.set(0, build.hinge[0], build.hinge[1])

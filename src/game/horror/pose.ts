@@ -12,7 +12,7 @@
  */
 import * as T from 'three'
 import type { EntityView } from '../../contract/view.ts'
-import { BONE, BONES, type Body } from './body.ts'
+import { BONE, BONES, type Body, type Hold, type HoldName } from './body.ts'
 
 const TAU = Math.PI * 2
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x))
@@ -39,11 +39,7 @@ export interface Puppet {
 /** The day's own fall or hold, kept: the body lies as that rig lies. */
 const FOLLOWED = /^(death|knockdown|stun|save|struggle|dartFall|sleep|seize|rise|stunned|hurt|mourn|stumble)/
 
-/**
- * How each doing holds the body, over its own hip height: `h` hips, `pitch` the back (nose down), `head` the skull's hinge
- * from where the body was cut (up, ahead), `lean` the hips' shift ahead. `still`: no breath, no sway.
- */
-interface Hold { readonly h: number; readonly pitch: number; readonly up: number; readonly ahead: number; readonly lean: number; readonly gape: number; readonly still: number; readonly arm: number; readonly tail: number }
+/** A hunter's holds; a kind's own (`Build.holds`) stand before them. */
 const HOLDS = {
   ease: { h: 0.93, pitch: 0.02, up: -0.12, ahead: 0.06, lean: 0, gape: 0, still: 0, arm: 0, tail: 0.02 },
   walk: { h: 0.88, pitch: 0.05, up: -0.2, ahead: 0.1, lean: 0.02, gape: 0, still: 0, arm: 0, tail: 0.03 },
@@ -53,7 +49,7 @@ const HOLDS = {
   run: { h: 0.88, pitch: 0.06, up: -0.24, ahead: 0.12, lean: 0.06, gape: 0.05, still: 0, arm: 0.1, tail: -0.02 },
   spring: { h: 0.86, pitch: 0.04, up: -0.3, ahead: 0.2, lean: 0.12, gape: 0.85, still: 0, arm: 1, tail: 0.05 },
   feed: { h: 0.78, pitch: 0.44, up: 0, ahead: 0, lean: -0.04, gape: 0.12, still: 0, arm: 0, tail: 0.3 },
-} as const satisfies Record<string, Hold>
+} as const satisfies Record<HoldName, Hold>
 
 interface Foot { at: T.Vector3; yaw: number; from: T.Vector3; to: T.Vector3; fromYaw: number; toYaw: number; t: number; seconds: number; swinging: boolean; lift: number }
 
@@ -117,7 +113,7 @@ const ONE = new T.Vector3(1, 1, 1)
 const X = new T.Vector3(1, 0, 0)
 const UP = new T.Vector3(0, 1, 0)
 
-const holdOf = (e: EntityView, looks: boolean): keyof typeof HOLDS => {
+const holdOf = (e: EntityView, looks: boolean): HoldName => {
   switch (e.clip) {
     case 'warn': case 'roar': case 'feint': case 'wait': return 'warn'
     case 'attack': return 'coil'
@@ -162,9 +158,11 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   const f = smooth(held.follow)
 
   // How it holds itself, eased toward what it is doing: down slowly, up quickly, and into the spring at once.
-  const name = holdOf(e, looks)
-  let want: Hold = HOLDS[name]
-  if (name === 'ease' && speed > 0.5) want = HOLDS.walk
+  let name = holdOf(e, looks)
+  // What nobody frightens feeds as it stands about, a while at a time.
+  if (build.gentle && !looks && name === 'ease' && speed < 0.4 && (now * 0.09 + held.seed * 3) % 1 < 0.6) name = 'feed'
+  const of = (n: HoldName): Hold => build.holds?.[n] ?? HOLDS[n]
+  const want = of(name === 'ease' && speed > 0.5 ? 'walk' : name)
   const rate = name === 'spring' ? 26 : name === 'coil' ? 9 : name === 'warn' ? 2.6 : name === 'run' ? 8 : 3.2
   const s = go(rate, dt)
   for (const key of Object.keys(held.hold) as (keyof Held['hold'])[]) held.hold[key] = fresh ? want[key] : held.hold[key] + (want[key] - held.hold[key]) * s
@@ -269,7 +267,7 @@ export function pose(body: Body, bones: readonly T.Bone[], held: Held, e: Entity
   }
 
   // The head: aimed first, then held.
-  const gazeYou = looks || name === 'warn' || name === 'coil' || name === 'spring'
+  const gazeYou = looks || (!build.gentle && (name === 'warn' || name === 'coil' || name === 'spring'))
   const hinge = v[5]!.set(0, build.hinge[0] + H.up * k, build.hinge[1] + H.ahead * k)
   if (name === 'feed') hinge.set(0, 0.2 * k - hip.y, build.hinge[1] * 0.92)
   hinge.add(hip)
@@ -498,7 +496,7 @@ function offsets(body: Body): T.Matrix4[] {
 
 const j = Array.from({ length: 4 }, () => new T.Vector3())
 /** The knee of a two-part limb from `a` to `c`, bent toward `pole`. */
-function joint(a: T.Vector3, c: T.Vector3, upper: number, lower: number, pole: T.Vector3, out: T.Vector3): void {
+export function joint(a: T.Vector3, c: T.Vector3, upper: number, lower: number, pole: T.Vector3, out: T.Vector3): void {
   const way = j[0]!.copy(c).sub(a)
   const d = Math.max(1e-4, way.length())
   way.multiplyScalar(1 / d)
@@ -512,7 +510,7 @@ function joint(a: T.Vector3, c: T.Vector3, upper: number, lower: number, pole: T
 
 const lm = new T.Matrix4()
 /** A part that runs down -Y of its own bone from `a` to `b`, its front toward `front`. */
-function limb(bone: T.Bone, a: T.Vector3, b: T.Vector3, front: T.Vector3): void {
+export function limb(bone: T.Bone, a: T.Vector3, b: T.Vector3, front: T.Vector3): void {
   const y = j[0]!.copy(a).sub(b)
   const l = y.length()
   if (l > 1e-6) y.multiplyScalar(1 / l)

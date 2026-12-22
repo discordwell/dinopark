@@ -16,12 +16,15 @@ export interface HideUniforms {
   /** Where rounds have met it: bind-space place and radius in metres, up to three. */
   readonly wounds: { value: T.Vector4[] }
   readonly markInk: { value: T.Color }
+  /** The coat the player painted it (rgb, display values); w 0 where he painted none (R257). */
+  readonly dye: { value: T.Vector4 }
 }
 
 export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUniforms } {
   const own: HideUniforms = {
     wounds: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
     markInk: { value: new T.Color().setHex(markInk, T.LinearSRGBColorSpace) },
+    dye: { value: new T.Vector4() },
   }
   const shop = lookStock('breach')
   const material = new T.ShaderMaterial({
@@ -60,6 +63,7 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
       uniform sampler2D scales;
       uniform vec4 wounds[3];
       uniform vec3 markInk;
+      uniform vec4 dye;
       varying vec4 vFlesh;
       varying float vMark;
       varying vec3 vWorld, vNorm, vBind;
@@ -77,18 +81,20 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         vec3 coat=vFlesh.rgb*(.78+.4*blot);
         coat=mix(coat,markInk*(.75+.4*scale),vMark);
         float film=vFlesh.a;
+        vec4 paint=dye;
         // A round's place: a dark wet hole that has run down from where it is.
         for(int i=0;i<3;i++) if(wounds[i].w>0.) {
           vec3 d=vBind-wounds[i].xyz;
           d.y=d.y<0.?d.y*.42:d.y*1.35;
           float in_=1.-smoothstep(wounds[i].w*.45,wounds[i].w,length(d)+.05*(blot-.5));
           coat=mix(coat,vec3(.13,.012,.010),in_*.94);
+          paint.a*=1.-in_;
           film=mix(film,.55,in_);
         }
         vec3 c, glow, bounce;
         vec2 spot;
         float colour, light, torch;
-        wetHide(coat,film,n,vWorld,eye,r,scale,c,glow,spot,colour,light,bounce,torch);
+        wetHide(coat,paint,film,n,vWorld,eye,r,scale,c,glow,spot,colour,light,bounce,torch);
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
       }`,
   })

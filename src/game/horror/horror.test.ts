@@ -38,7 +38,7 @@ const bodyIn = (root: T.Object3D): T.SkinnedMesh => {
 }
 
 describe('the horror look', () => {
-  for (const asset of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex', 'animal.triceratops', 'animal.gallimimus'] as const)
+  for (const asset of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex', 'animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.gallimimus', 'animal.compy'] as const)
     it(`draws ${asset} whole in every clip it has, and hit in the middle of it`, () => {
       const { root, horror } = look()
       const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')

@@ -20,7 +20,9 @@ export const hide = 90,
  */
 export const wetGLSL = `
 ${lightGLSL}
-void wetHide(vec3 base, float film, vec3 n, vec3 world, vec3 eye, float r, float scale,
+// R257. paint: the coat the player gave it by day (its a: it has one). In the fog it is one more dark wet hide; where a
+// light falls on it, or it stands within a few metres of you, his colour is there under the wet, its darks kept dark.
+void wetHide(vec3 base, vec4 paint, float film, vec3 n, vec3 world, vec3 eye, float r, float scale,
              out vec3 c, out vec3 glow, out vec2 spot, out float colour, out float light, out vec3 bounce, out float torch){
   float facing=clamp(dot(-eye,n),0.,1.);
   float sky=max(0.,n.y);
@@ -31,8 +33,11 @@ void wetHide(vec3 base, float film, vec3 n, vec3 world, vec3 eye, float r, float
   // on the upper edges. The underside has only the torch to show it.
   float grain=mix(.71+.47*scale,1.,smoothstep(3.,11.,r));
   colour=smoothstep(.06,.59,light+length(bounce));
-  base=mix(vec3(luma(base)),base,.19+.81*colour);
   torch=exp(-dot(spot,spot)*dp.eye.spread)*(1.-smoothstep(2.,dp.eye.by,r));
+  float known=paint.a*max(smoothstep(.09,.5,light+length(bounce)),.9-.9*smoothstep(3.5,9.,r));
+  float value=luma(base);
+  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.9)*(.1+1.25*value);
+  base=mix(mix(vec3(value),base,.19+.81*colour),his,known);
   vec3 skylight=vec3(.52,.70,.80);
   c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
   vec3 wet=skylight*(.295*side*side*(.24+sky)+.083*sky*sky);
@@ -76,7 +81,7 @@ export function wetSkin() {
     vertexShader: `
       attribute vec4 paint;
       varying vec3 world, norm, skin;
-      varying vec4 ink;
+      varying vec4 ink, coat;
       uniform vec3 swatches[6];
       void main(){
         mat4 part = modelMatrix;
@@ -97,14 +102,14 @@ export function wetSkin() {
         }
         int tin = int(uv.x+.5);
         if(tin>=152) tin-=52;
-        if(tin>=100 && tin<106 && (ink.w==90. || ink.w<8. || ink.w==26. || ink.w==27.))
-          ink.rgb=mix(ink.rgb,swatches[tin-100]*length(ink.rgb)*.8,.58);
+        coat=vec4(0.);
+        if(tin>=100 && tin<106 && (ink.w==90. || ink.w<8. || ink.w==26. || ink.w==27.)) coat=vec4(swatches[tin-100],1.);
         gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
       }`,
     fragmentShader: `
       ${wetGLSL}
       varying vec3 world, norm, skin;
-      varying vec4 ink;
+      varying vec4 ink, coat;
       uniform sampler2D scales;
       void main(){
         vec3 ray=world-cameraPosition;
@@ -118,7 +123,7 @@ export function wetSkin() {
         vec2 spot;
         float colour, light, torch;
         float grainAt=texture2D(scales,st*.61).r;
-        wetHide(ink.rgb,tissue==92?.21:1.,n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
+        wetHide(ink.rgb,coat,tissue==92?.21:1.,n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
         if(tissue==91) c*=.44;
         else if(tissue==92) c=ink.rgb*(.24+.24*torch*(1.-smoothstep(2.5,5.,r))+.3*light+.41*bounce);
         else if(tissue==93 || tissue==94) c=ink.rgb*clamp(.08+torch*1.3+light+length(bounce)*.6,0.,1.);

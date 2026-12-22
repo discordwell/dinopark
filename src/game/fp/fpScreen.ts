@@ -210,7 +210,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
     prepare?.(root, asset)
     if (asset === 'fp.map') mapFace.attach(root)
   }
-  const moving = createEntityLayer(movingGroup, { prepare: movingPrepare, look, packs: breach ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
+  const moving = createEntityLayer(movingGroup, { prepare: movingPrepare, look, packs: breach && !horror ? { 'animal.compy': compyPack } : {}, oneShots: (e) => e.key.startsWith('fx:'), placed: breach ? actors.placed : undefined })
   // Look round twenty (05 rule 3): the shot of the man who saves you flashes at his muzzle (manFlash.ts).
   const manFlash = createManFlash(movingGroup, look, prepare)
   // R42, R56: the map in your hands carries the park's picture on its face (mapFace.ts).
