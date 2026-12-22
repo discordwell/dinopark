@@ -10,7 +10,7 @@
 import { CONTROL_TICKS, GUESTS, HELI, KEEPERS, LASTS, SIGHT, TEAM, WILD, ticks } from '../data/control.ts'
 import { H, W, buildingsOf, doorOf, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
+import { type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
 import { comeIn, guest, newGuest, strollPlaces } from './crowd.ts'
 import { crew, drugs, hides, send, shoot } from './crew.ts'
 import { mind } from './minds.ts'
@@ -43,7 +43,7 @@ export function startEscape(park: FbPark, c: Case): Escape {
   const vc = park.buildings.find((b) => b.kind === 'visitorCenter')!
   const doors = [cellMiddle(doorOf(vc)), ...buildingsOf(park, 'shelter').map((b) => cellMiddle(doorOf(b)))].map((s) => footing(ground, 'foot', s))
   const e: Escape = {
-    park, case: c, ground, rng, tick: 0, beasts, units: unitsFor(park, from, c.rain), guests: [], doors, crowd: from, arms: 'stun', evacuated: false, evacuatedAt: 0,
+    park, case: c, ground, rng, tick: 0, beasts, units: unitsFor(park, ground, from, c.rain), guests: [], doors, crowd: from, arms: 'stun', evacuated: false, evacuatedAt: 0,
     orders: [], menHurt: 0, guestsHurt: 0, sentHome: 0, billM: 0, nextComing: ticks(GUESTS.every), events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
@@ -80,11 +80,13 @@ export function startEscape(park: FbPark, c: Case): Escape {
 }
 
 /** Who answers: the nearest keepers' yard (or the lab's), the two nearest stations (or the lab's guards), the helicopter of a staff shelter's pad. */
-function unitsFor(park: FbPark, from: Spot, rain: boolean): Unit[] {
+function unitsFor(park: FbPark, ground: Ground, from: Spot, rain: boolean): Unit[] {
   const units: Unit[] = []
   const add = (kind: UnitKind, building: number): void => {
     const b = park.buildings.find((x) => x.id === building)!
-    const post = cellMiddle(doorOf(b))
+    // Two that answer from one door stand beside each other at it.
+    const door = cellMiddle(doorOf(b)), beside = units.some((u) => u.building === building)
+    const post = beside ? footing(ground, 'truck', { x: door.x + 11, y: door.y - 11 }) : door
     units.push({
       id: units.length, kind, building, post, at: post, face: { x: 0, y: 1 }, truck: post, men: kind === 'team' ? TEAM.men : kind === 'keepers' ? KEEPERS.men : 1, down: 0,
       mode: 'post', until: 0, aim: null, stop: null, way: [], wayFor: null, wayAt: 0, covered: false, readyAt: 0, beast: -1, fuel: ticks(HELI.fuel), grounded: kind === 'helicopter' && rain, noiseAt: 0, moved: 0, used: false,
@@ -138,6 +140,8 @@ function look(e: Escape): void {
   }
 }
 function seenNow(e: Escape, b: Beast): boolean {
+  // The first of all is in everybody's sight: one thing to learn at a time.
+  if (e.case.kind === 'first') return true
   // A dart that has gone home is a light on the map: the keepers know where to go.
   if (b.mood === 'follow' || b.mood === 'maul' || b.mood === 'asleep' || b.mood === 'slowed' || b.downAt >= 0) return true
   const hidden = underTrees(e.ground, b.at)

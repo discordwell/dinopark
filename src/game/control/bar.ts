@@ -2,7 +2,7 @@
  * The control screen's own furniture: along the bottom a card for each unit, the switch between darts and rounds, the one
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
-import { ARMS_WORD, CREW_WORD, EVACUATE } from '../../core/view/controlWords.ts'
+import { ARMS_WORD, CREW_WORD, EVACUATE, LAB_CREW } from '../../core/view/controlWords.ts'
 import { HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
@@ -132,7 +132,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   for (const u of placed) {
     const card = make('ctl-card')
     const name: FigureName = u.kind === 'team' ? 'truck' : u.kind
-    const words = make('', `<b>${CREW_WORD[u.kind]}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`)
+    const words = make('', `<b>${u.kind === 'team' && e.park.buildings.find((b) => b.id === u.building)?.kind === 'lab' ? LAB_CREW : CREW_WORD[u.kind]}${numbers.has(u.id) ? ` <q>${numbers.get(u.id)}</q>` : ''}</b><i></i>`)
     card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 100 : 72, SIDE), words)
     card.dataset.unit = String(u.id)
     bar.append(card)
