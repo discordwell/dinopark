@@ -49,6 +49,8 @@ export interface Set {
 const use = (ctx: Ctx, s: Set): void => {
   ctx.font = `${s.size}px ${s.font}, "Arial Narrow", Arial, sans-serif`
   ctx.letterSpacing = `${s.track ?? 0}px`
+  // The narrow face's own space closes up at the size a legend is set in.
+  ctx.wordSpacing = `${s.size * 0.07}px`
 }
 
 /** The box a line of words takes, from its letters' own tops and feet. */
@@ -58,6 +60,14 @@ export function sizeOf(ctx: Ctx, s: Set): { readonly w: number; readonly h: numb
   const m = ctx.measureText(s.text)
   ctx.restore()
   return { w: m.width, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, up: m.actualBoundingBoxAscent }
+}
+
+/** A name in one line, and in two where it has a space: the split that leaves the shorter longest line. */
+export function linesOf(text: string): readonly (readonly string[])[] {
+  const parts = text.split(' ')
+  if (parts.length === 1) return [[text]]
+  const splits = parts.slice(1).map((_, i) => [parts.slice(0, i + 1).join(' '), parts.slice(i + 1).join(' ')] as const)
+  return [[text], splits.reduce((a, b) => (Math.max(a[0].length, a[1].length) <= Math.max(b[0].length, b[1].length) ? a : b))]
 }
 
 /** Sets a line of words with their box's top left at `x`, `y`. */

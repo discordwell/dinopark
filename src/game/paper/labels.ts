@@ -44,24 +44,24 @@ export const boxesOf = (boxes: readonly Box[]): Box => {
 const FORBIDDEN = 10_000
 
 /**
- * The places round `of` a name `w` by `h` may stand, `gap` off it: under it, beside it, over it, then its corners, then the
- * same a step further out at a time, `rings` times. `order` changes which side is best.
+ * The places round `of` a name `w` by `h` may stand, `gap` off it: its middle under it, beside it or over it, then slid along
+ * that side as far as the two still lie side by side, then the same a step further out at a time, `rings` times. `order`
+ * changes which side is best.
  */
 export function around(of: Box, w: number, h: number, gap: number, { rings = 4, step = 3, order = 'below' }: { readonly rings?: number; readonly step?: number; readonly order?: 'below' | 'right' | 'above' } = {}): Spot[] {
   const out: Spot[] = []
+  const best = { below: ['below', 'right', 'left', 'above'], right: ['right', 'left', 'below', 'above'], above: ['above', 'right', 'left', 'below'] }[order]
+  const slides = [0, -0.2, 0.2, -0.4, 0.4, -0.6, 0.6, -0.8, 0.8, -1, 1]
   for (let ring = 0; ring < rings; ring++) {
     const g = gap + ring * step
     const [cx, cy] = [of.x + (of.w - w) / 2, of.y + (of.h - h) / 2]
-    const [left, right, over, under] = [of.x - g - w, of.x + of.w + g, of.y - g - h, of.y + of.h + g]
-    const sides: Record<'below' | 'right' | 'above' | 'left', (readonly [number, number, number])[]> = {
-      below: [0, -0.25, 0.25, -0.5, 0.5].map((s, i) => [cx + s * Math.max(w, of.w), under, i * 0.7] as const),
-      above: [0, -0.25, 0.25, -0.5, 0.5].map((s, i) => [cx + s * Math.max(w, of.w), over, i * 0.7] as const),
-      right: [0, -0.35, 0.35].map((s, i) => [right, cy + s * (of.h + h) / 1.4, i * 0.7] as const),
-      left: [0, -0.35, 0.35].map((s, i) => [left, cy + s * (of.h + h) / 1.4, i * 0.7] as const),
-    }
-    const best = order === 'below' ? (['below', 'right', 'left', 'above'] as const) : order === 'right' ? (['right', 'left', 'below', 'above'] as const) : (['above', 'right', 'left', 'below'] as const)
     best.forEach((side, i) => {
-      for (const [x, y, more] of sides[side]) out.push({ x, y, cost: ring * 9 + i * 2 + more })
+      for (const s of slides) {
+        const cost = ring * 9 + i * 2 + Math.abs(s) * 5
+        // Slid no further than leaves a third of the shorter of the two alongside the other.
+        if (side === 'below' || side === 'above') out.push({ x: cx + s * ((w + of.w) / 2 - Math.min(w, of.w) / 3), y: side === 'below' ? of.y + of.h + g : of.y - g - h, cost })
+        else out.push({ x: side === 'right' ? of.x + of.w + g : of.x - g - w, y: cy + s * ((h + of.h) / 2 - Math.min(h, of.h) / 3), cost })
+      }
     })
   }
   return out

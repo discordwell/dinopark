@@ -65,10 +65,18 @@ export function drawPanel(c: SheetContext, area: Box): void {
   centred(ctx, { text: 'RESERVE', font: TYPE.name, size: 12, ink: INK.gold, track: 5 }, mid + 2.5, title.y + 86)
 
   // The legend: only what is on this sheet.
-  let y = title.y + title.h + 14
+  let y = title.y + title.h + 12
+  const foot = area.y + area.h
   const left = area.x + 2
   const swatch = 34
+  const rows: (() => void)[] = []
+  let tall = 0
+  let spare = 0
   const row = (text: readonly string[], draw: (mid: readonly [number, number]) => void, high = 15.5): void => {
+    tall += high
+    rows.push(() => put(text, draw, high))
+  }
+  const put = (text: readonly string[], draw: (mid: readonly [number, number]) => void, high: number): void => {
     ctx.save()
     draw([left + swatch / 2, y + high / 2])
     ctx.restore()
@@ -76,7 +84,7 @@ export function drawPanel(c: SheetContext, area: Box): void {
     const lines = text.map((t) => sizeOf(ctx, { text: t, font: TYPE.label, size }))
     const all = lines.length * 8.4 - 8.4 + 5.2
     text.forEach((t, i) => say(ctx, { text: t, font: i === 0 ? TYPE.label : TYPE.slant, size: i === 0 ? size : 6.6 }, left + swatch + 7, y + (high - all) / 2 + i * 8.4))
-    y += high
+    y += high + spare
   }
   const way = (width: number, edge: number, ink: string, line: string, dash = false) => ([mx, my]: readonly [number, number]): void => {
     for (const [w, colour] of [[width + edge, line], [width, ink]] as const) {
@@ -124,12 +132,16 @@ export function drawPanel(c: SheetContext, area: Box): void {
     cross(ctx, [box.x + box.w - 1, box.y + 3], 4.4)
   }, 25)
 
-  // North and the scale, over the part a hand holds.
-  const foot = area.y + area.h
-  compass(ctx, area.x + 19, foot - 84)
+  // Spread over the room there is, so a short legend does not leave a hole.
+  const end = foot - 142
+  spare = Math.max(0, Math.min(7, (end - y - tall) / Math.max(1, rows.length - 1)))
+  for (const draw of rows) draw()
+
+  // North and the scale, above the corner a hand holds.
+  compass(ctx, area.x + 19, foot - 112)
   const bar = BAR * c.k
   const sx = area.x + 2
-  const sy = foot - 50
+  const sy = foot - 76
   for (let i = 0; i < 2; i++) {
     ctx.fillStyle = INK.navy
     ctx.fillRect(sx + i * bar, sy, bar, 4.6)
@@ -142,8 +154,8 @@ export function drawPanel(c: SheetContext, area: Box): void {
     say(ctx, set, i === 0 ? sx : sx + i * bar - (i === 2 ? w - 3 : w / 2), sy - 7.4)
   })
   const note = { text: 'For visitors and staff', font: TYPE.slant, size: 7 }
-  say(ctx, note, area.x + 42, foot - 88)
-  say(ctx, { text: 'of Caldera Reserve', font: TYPE.slant, size: 7 }, area.x + 42, foot - 79)
+  say(ctx, note, area.x + 42, foot - 117)
+  say(ctx, { text: 'of Caldera Reserve', font: TYPE.slant, size: 7 }, area.x + 42, foot - 108)
 }
 
 const tile = (ctx: Ctx, mx: number, my: number, ink: string): void => {

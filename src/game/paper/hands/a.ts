@@ -12,12 +12,16 @@ import { SPECIES } from '../../../core/data/species.ts'
 import { FONT } from '../fonts/faces.ts'
 import { around, boxesOf, grown, placeWords, roomsIn, type Ground, type Wish } from '../labels.ts'
 import type { Box, PaperHand, PrintedThing, PrintedWord, SheetContext } from '../sheet.ts'
-import { INK, TYPE, say, sizeOf, type Set as Setting } from './a/ink.ts'
+import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './a/ink.ts'
 import { drawGround, WAY } from './a/ground.ts'
 import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stand } from './a/marks.ts'
 import { drawPanel, frame } from './a/panel.ts'
+import { wear } from './a/wear.ts'
 
 export const SHAPE_A = { width: 1060, height: 620, map: { x: 26, y: 30, w: 840, h: 560 } } as const
+
+/** Folded four across and two down, as it came off the wall (held.ts bends it there). */
+export const FOLDS = { across: [265, 530, 795], down: [310] } as const
 
 /** Each animal as it stands in its pen on the sheet: from its side, its head to the right. */
 export const ANIMAL: Readonly<Record<SpeciesId, AssetName>> = {
@@ -35,7 +39,7 @@ export const hunts = (s: SpeciesId): boolean => FB_SPECIES[s].tags.includes('hun
 export const BUILDING: Readonly<Record<PaperBuildingKind, { readonly asset: AssetName; readonly name: string; readonly width: number }>> = {
   visitorCenter: { asset: 'building.visitor-center', name: 'Visitor center', width: 50 },
   laboratory: { asset: 'building.lab', name: 'Laboratory', width: 44 },
-  controlRoom: { asset: 'building.bunker', name: 'Control room', width: 32 },
+  controlRoom: { asset: 'building.bunker', name: 'Control room', width: 30 },
   shelter: { asset: 'building.strongpoint', name: 'Staff shelter', width: 27 },
   station: { asset: 'station.security', name: 'Security', width: 17.5 },
 }
@@ -81,7 +85,12 @@ export const handA: PaperHand = {
         // The deck stands against the fence, before the cell guests stand on.
         const [fx, fy] = at(p.front.at)
         const half = (paper.site.cell * k) / 2
-        thing(`pen:${p.id}`, 'front', deck(ctx, [fx + p.front.to.x * half, fy + p.front.to.z * half], [-p.front.to.x, -p.front.to.z], p.front.tower))
+        const { to } = p.front
+        const spot: Point = [fx + to.x * half, fy + to.z * half]
+        // Where a gate stands in the same stretch of fence the two are drawn side by side.
+        const by = p.gates.map((g) => at(g.at)).find((g) => Math.abs((g[0] - spot[0]) * to.x + (g[1] - spot[1]) * to.z) < 3 && Math.hypot(g[0] - spot[0], g[1] - spot[1]) < 21)
+        const aside = by === undefined ? 0 : (21.5 - Math.hypot(by[0] - spot[0], by[1] - spot[1])) * ((spot[0] - by[0]) * to.z + (spot[1] - by[1]) * to.x >= 0 ? 1 : -1)
+        thing(`pen:${p.id}`, 'front', deck(ctx, [spot[0] + Math.abs(to.z) * aside, spot[1] + Math.abs(to.x) * aside], [-to.x, -to.z], p.front.tower))
       }
     }
 
@@ -107,10 +116,11 @@ export const handA: PaperHand = {
         const [x, y] = at(p.at)
         return {
           key: p.kind,
-          y: p.kind === 'airfield' ? y - 40 : y + 0.1,
+          // The apron lies flat under everything; the guard post stands before the control room's door, never behind the dome.
+          y: p.kind === 'airfield' ? y - 40 : p.kind === 'guardPost' ? y + 12 : y,
           draw: () => {
             if (p.kind === 'townGate') return stand(c, { asset: 'gate.containment', turn: 180, pitch: 35, clip: 'closed' }, [x, y], 40)
-            if (p.kind === 'guardPost') return stand(c, { asset: 'station.checkpoint', turn: 0, pitch: 35 }, [x, y + 3], 14)
+            if (p.kind === 'guardPost') return stand(c, { asset: 'station.checkpoint', turn: 0, pitch: 35 }, [x + 1.5, y + 3], 15)
             return airfield(c, [x, y])
           },
         }
@@ -137,13 +147,13 @@ export const handA: PaperHand = {
       ...paper.rock.map((q) => ({ box: cellBox(c, q), cost: 0.02 })),
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
-      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 9 } : { text: PLACE[p.kind], font: TYPE.name, size: 13, ink: INK.cream } })),
-      ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: 6.4 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: 8.6 } })),
+      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 11 } : { text: PLACE[p.kind], font: TYPE.name, size: 12.5, ink: INK.cream } })),
+      ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: 6.4 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 11 : 9 } })),
     ]
     const wishes = names.map(({ id, of, set, plate }): Wish => {
       const m = sizeOf(ctx, set)
       const pad = plate ? 3.4 : 0
-      return { id, w: m.w + 2 * pad, h: m.h + 2 * pad, spots: around(boxes.get(of)!, m.w + 2 * pad, m.h + 2 * pad, 1.6, { rings: plate ? 9 : 6, step: 2.6 }) }
+      return { id, w: m.w + 2 * pad, h: m.h + 2 * pad, spots: around(boxes.get(of)!, m.w + 2 * pad, m.h + 2 * pad, 1.4, { rings: 7, step: 2.4, order: plate ? 'above' : id === 'guardPost' ? 'right' : 'below' }) }
     })
     const field = grown(SHAPE_A.map, -3)
     const placed = placeWords(wishes, ground, field)
@@ -167,6 +177,7 @@ export const handA: PaperHand = {
 
     frame(c, SHAPE_A.map)
     drawPanel(c, { x: SHAPE_A.map.x + SHAPE_A.map.w + 16, y: 18, w: SHAPE_A.width - SHAPE_A.map.x - SHAPE_A.map.w - 34, h: SHAPE_A.height - 36 })
+    wear(ctx, SHAPE_A.width, SHAPE_A.height, FOLDS, { x: 902, y: 556, r: 36 })
     return { words, things }
   },
 }
@@ -226,55 +237,88 @@ function drawTrees(c: SheetContext): void {
   }
 }
 
-/** An animal and its name in its pen: the largest picture and the largest name its free ground holds, one above the other or side by side. */
+/** The size kinds of animal are set in, the smallest type in a pen. */
+const KIND = 6.4
+
+/**
+ * An animal and its name in its pen: the largest picture and the largest name its free ground holds, the words under the
+ * animal, or beside it where the ground is long and low; in a ground of odd shape, each in the best room of its own.
+ */
 function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly animal: Box | null; readonly words: readonly PrintedWord[] } {
   const { ctx } = c
   const of = { asset: ANIMAL[p.species], turn: 90, pitch: 0, clip: 'idle' as const, ...(p.coat === undefined ? {} : { coat: p.coat }) }
   const tall = shapeOf(c, of)
-  const kind = p.kind === 'ground' ? `${SPECIES[p.species].name}, ${p.head} animals` : SPECIES[p.species].name
+  const kinds = p.kind === 'ground' ? [`${p.head} ${SPECIES[p.species].name.toLowerCase()}s`] : [SPECIES[p.species].name]
   const cells = p.cells.map((q) => cellBox(c, q))
   const edge = p.fence === 'moat' ? MOAT + 3 : 4.2
   // The fence's own line, along every side of a cell that is the pen's edge.
   const line = cells.flatMap((q) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).flatMap(([dx, dy]) => (cells.some((o) => Math.abs(o.x - q.x - dx * q.w) < 1 && Math.abs(o.y - q.y - dy * q.h) < 1) ? [] : [dx !== 0 ? { x: dx > 0 ? q.x + q.w - edge : q.x, y: q.y, w: edge, h: q.h } : { x: q.x, y: dy > 0 ? q.y + q.h - edge : q.y, w: q.w, h: edge }])))
-  const rooms = roomsIn(cells, [...line, ...near], { w: 34, h: 18 })
-  interface Fit { readonly score: number; readonly animal: Box; readonly name: Box; readonly kind: Box; readonly size: number }
+  const keepOff = [...line, ...near.map((n) => grown(n, 1.4))]
+  const rooms = roomsIn(cells, keepOff, { w: 24, h: 14 })
+
+  /** The words as set at `size` on `lines`, their box's size and each line's place in it. */
+  interface Block { readonly w: number; readonly h: number; readonly size: number; readonly rows: readonly { readonly set: Setting; readonly x: number; readonly y: number }[] }
+  const block = (size: number, lines: readonly string[]): Block => {
+    const sets: Setting[] = [...lines.map((text) => ({ text, font: TYPE.name, size })), ...kinds.map((text) => ({ text, font: TYPE.slant, size: KIND }))]
+    const sizes = sets.map((s) => sizeOf(ctx, s))
+    const w = Math.max(...sizes.map((s) => s.w))
+    let y = 0
+    const rows = sets.map((set, i) => {
+      const row = { set, x: (w - sizes[i]!.w) / 2, y }
+      y += sizes[i]!.h + 2.2
+      return row
+    })
+    return { w, h: y - 2.2, size, rows }
+  }
+  interface Fit { readonly score: number; readonly animal: Box | null; readonly words: Box; readonly block: Block }
   let best: Fit | null = null
-  for (const size of [15, 14, 13, 12, 11, 10, 9]) {
-    const name = p.name === null ? null : sizeOf(ctx, { text: strong(p.name), font: TYPE.name, size })
-    const small = sizeOf(ctx, { text: kind, font: TYPE.slant, size: 6.4 })
-    const [tw, th] = [Math.max(name?.w ?? 0, small.w), (name ? name.h + 2 : 0) + small.h]
-    for (const r of rooms) {
-      // The words under the animal.
-      if (tw <= r.w && th + 14 <= r.h) {
-        const h = Math.min(r.h - th - 3, r.w * tall, 62)
-        const w = h / tall
-        const top = r.y + (r.h - h - 3 - th) / 2
-        const mid = r.x + r.w / 2
-        const score = w * h * 1 + size * size * 9
-        if (!best || score > best.score) best = { score, size, animal: { x: mid - w / 2, y: top, w, h }, name: { x: mid - (name?.w ?? 0) / 2, y: top + h + 3, w: name?.w ?? 0, h: name?.h ?? 0 }, kind: { x: mid - small.w / 2, y: top + h + 3 + (name ? name.h + 2 : 0), w: small.w, h: small.h } }
-      }
-      // Beside it, where the ground is long and low.
-      if (th <= r.h && tw + 24 <= r.w) {
-        const w = Math.min(r.w - tw - 5, r.h / tall, 92)
-        const h = w * tall
-        const left = r.x + (r.w - w - 5 - tw) / 2
-        const top = r.y + (r.h - th) / 2
-        const score = w * h * 0.9 + size * size * 8
-        if (!best || score > best.score) best = { score, size, animal: { x: left, y: r.y + (r.h - h) / 2, w, h }, name: { x: left + w + 5, y: top, w: name?.w ?? 0, h: name?.h ?? 0 }, kind: { x: left + w + 5, y: top + (name ? name.h + 2 : 0), w: small.w, h: small.h } }
+  const offer = (f: Fit): void => void (best = best === null || f.score > best.score ? f : best)
+  const worth = (w: number, size: number): number => Math.min(w, 96) * 1.5 + size * 9
+  const inRoom = (r: Box, w: number): Box => ({ x: r.x + (r.w - w) / 2, y: r.y + (r.h - w * tall) / 2, w, h: w * tall })
+  const names = p.name === null ? [[]] : linesOf(strong(p.name))
+  for (const lines of names)
+    for (const size of p.name === null ? [0] : [15, 14, 13, 12, 11, 10, 9, 8]) {
+      const b = block(size, lines)
+      for (const r of rooms) {
+        if (b.w > r.w || b.h > r.h) continue
+        if (b.h + 17 <= r.h) {
+          const h = Math.min(r.h - b.h - 3, r.w * tall, 64)
+          const w = h / tall
+          const top = r.y + (r.h - h - 3 - b.h) / 2
+          offer({ score: worth(w, size) - lines.length * 4, block: b, animal: { x: r.x + (r.w - w) / 2, y: top, w, h }, words: { x: r.x + (r.w - b.w) / 2, y: top + h + 3, w: b.w, h: b.h } })
+        }
+        if (b.w + 29 <= r.w) {
+          const w = Math.min(r.w - b.w - 5, r.h / tall, 92)
+          const left = r.x + (r.w - w - 5 - b.w) / 2
+          offer({ score: worth(w, size) - 6 - lines.length * 4, block: b, animal: { x: left, y: r.y + (r.h - w * tall) / 2, w, h: w * tall }, words: { x: left + w + 5, y: r.y + (r.h - b.h) / 2, w: b.w, h: b.h } })
+        }
       }
     }
-    // The first size at which anything fits a fair animal is the one a reader is served by.
-    if (best && best.animal.w >= 38) break
+  // Nowhere holds the two together well: the words in one room, the animal in what is left.
+  if (best === null || (best as Fit).block.size < 11 || (best as Fit).animal!.w < 34)
+    for (const lines of names)
+      for (const size of [13, 11, 9, 8]) {
+        const b = block(size, lines)
+        for (const r of rooms.slice(0, 10)) {
+          if (b.w > r.w || b.h > r.h) continue
+          for (const y of [r.y + r.h - b.h, r.y]) {
+            const words = { x: r.x + (r.w - b.w) / 2, y, w: b.w, h: b.h }
+            const left = roomsIn(cells, [...keepOff, grown(words, 3)], { w: 20, h: 12 }).map((q) => inRoom(q, Math.min(q.w, q.h / tall, 92)))
+            const animal = left.reduce<Box | null>((a, q) => (a === null || q.w > a.w ? q : a), null)
+            offer({ score: worth(animal?.w ?? 0, size) - 14 - lines.length * 4, block: b, animal, words })
+          }
+        }
+      }
+  const fit = best as Fit | null
+  if (fit === null) return { animal: null, words: [] }
+  let animal: Box | null = null
+  if (fit.animal !== null) {
+    // The shadow it stands on.
+    ctx.beginPath()
+    ctx.ellipse(fit.animal.x + fit.animal.w * 0.5, fit.animal.y + fit.animal.h - 0.8, fit.animal.w * 0.4, 2, 0, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(90,50,20,.28)'
+    ctx.fill()
+    animal = stand(c, of, [fit.animal.x + fit.animal.w / 2, fit.animal.y + fit.animal.h / 2], fit.animal.w, { middle: true, line: 0.9 })
   }
-  if (!best) return { animal: null, words: [] }
-  // The shadow it stands on.
-  ctx.beginPath()
-  ctx.ellipse(best.animal.x + best.animal.w * 0.5, best.animal.y + best.animal.h - 0.8, best.animal.w * 0.4, 2, 0, 0, Math.PI * 2)
-  ctx.fillStyle = 'rgba(90,50,20,.28)'
-  ctx.fill()
-  const animal = stand(c, of, [best.animal.x + best.animal.w / 2, best.animal.y + best.animal.h / 2], best.animal.w, { middle: true, line: 0.9 })
-  const words: PrintedWord[] = []
-  if (p.name !== null) words.push({ text: strong(p.name), of: `pen:${p.id}`, box: say(ctx, { text: strong(p.name), font: TYPE.name, size: best.size }, best.name.x, best.name.y) })
-  words.push({ text: kind, of: `pen:${p.id}`, box: say(ctx, { text: kind, font: TYPE.slant, size: 6.4 }, best.kind.x, best.kind.y) })
-  return { animal, words }
+  return { animal, words: fit.block.rows.map((row) => ({ text: row.set.text, of: `pen:${p.id}`, box: say(ctx, row.set, fit.words.x + row.x, fit.words.y + row.y) })) }
 }
