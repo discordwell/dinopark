@@ -19,7 +19,8 @@ import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { withWay } from '../mapNight.ts'
 import { doorRelaysOf, wayOut } from '../power.ts'
-import { inLampLight, walkAndLamps } from '../wayLamps.ts'
+import { inLampLight } from '../wayLamps.ts'
+import { breachView } from '../../view/firstPersonView.ts'
 import { bigOneStirs, stepBigOne } from './bigOneNight.ts'
 import { indexInPack } from './spawn.ts'
 import { stepAnimals } from './step.ts'
@@ -106,11 +107,22 @@ describe('R220: after the last sensor it hunts the walk to the gate', () => {
       return stepAnimals({ ...act.level, geometry: { ...act.level.geometry, colliders: [] } }, input).headline.phase
     }
     expect([phase(30, true), phase(30, false), phase(17, false)]).toEqual(['striking', 'called', 'striking'])
-    const { lamps } = walkAndLamps(act.level, act.park)
-    const burning = lamps.find((l) => act.level.way!.lamps!.includes(l.cell))!.at
-    const none = act.level.relays.map(() => false)
-    expect(inLampLight(act.level, act.park, none, { x: burning.x + 5, z: burning.z }, N.lampMetres)).toBe(true)
-    expect(inLampLight(act.level, act.park, none, { x: burning.x, z: burning.z + N.lampMetres + 1 }, N.lampMetres)).toBe(lamps.some((l) => act.level.way!.lamps!.includes(l.cell) && distance(l.at, { x: burning.x, z: burning.z + N.lampMetres + 1 }) <= N.lampMetres))
+  })
+
+  it('the light it goes by is the lamps the view draws burning, at every place round the last sensor', () => {
+    const act = night('compact', 'map')
+    const b = crossing(act, doorRelaysOf(act.level).length)
+    const { x, z } = boxOf(act, doorRelaysOf(act.level).length - 1)
+    let lit = 0
+    let dark = 0
+    for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) {
+      const at = { x: x + i * 6, z: z + j * 6 }
+      const drawn = breachView({ ...act, breach: { ...b, player: { ...b.player, at, inside: null, underground: null } } }, []).lamps.some((l) => l.on && distance({ x: l.at.x, z: l.at.z }, at) <= N.lampMetres)
+      expect(inLampLight(act.level, act.park, b.relaysOn, at, N.lampMetres), `${at.x},${at.z}`).toBe(drawn)
+      if (drawn) lit++
+      else dark++
+    }
+    expect(Math.min(lit, dark)).toBeGreaterThan(5)
   })
 
   /** The night's big one stepped alone for `seconds`, the player standing at `you` out of its sight (in a refuge): where it stood, and each errand. */

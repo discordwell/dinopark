@@ -13,6 +13,8 @@ import type { ParkState } from '../../contract/park.ts'
 import { FAR_LIGHTS, WALK_LAMP } from '../data/look.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { doorRelaysOf } from './power.ts'
+import { hidesAName } from './ringSight.ts'
+import { beforeTheGatesName } from './wayBodies.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellOfWorld, cellX, cellY } from '../ids.ts'
 import { lampSpot, pavedLayout } from '../view/dressing.ts'
@@ -102,6 +104,13 @@ export function burningAt(level: BreachLevel, relaysOn: readonly boolean[], at: 
   return level.stations.some((s) => s.cell === cell && !s.dark && (s.poweredBy === undefined || relaysOn[s.poweredBy] === true))
 }
 
+/**
+ * R208, WORDS_CLEAR: whether the walk lamp of `cell` stands at `at` on this night: under the map's night none whose post is before
+ * the town gate's name, or hides a place's, but one the cut leaves burning all night. The view draws those that do.
+ */
+export const lampStands = (level: BreachLevel, cell: SiteCell, at: Vec2): boolean =>
+  level.way === undefined || (level.way.lamps ?? []).includes(cell) || !(beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at))
+
 const standingLamps = new WeakMap<BreachLevel, ReturnType<typeof walkAndLamps>>()
 
 /**
@@ -110,7 +119,10 @@ const standingLamps = new WeakMap<BreachLevel, ReturnType<typeof walkAndLamps>>(
  */
 export function inLampLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], at: Vec2, metres: number): boolean {
   let all = standingLamps.get(level)
-  if (all === undefined) standingLamps.set(level, (all = walkAndLamps(level, park)))
+  if (all === undefined) {
+    const every = walkAndLamps(level, park)
+    standingLamps.set(level, (all = { ...every, lamps: every.lamps.filter((l) => lampStands(level, l.cell, l.at)) }))
+  }
   const near = (l: Vec2): boolean => exact.hypot2(l.x - at.x, l.z - at.z) <= metres
   if (all.stationLamps.some(near)) return true
   return all.lamps.some((l) => near(l.at) && (level.way?.lamps?.includes(l.cell) === true || level.relays.some((r) => relaysOn[r.id] === true && r.lamps.includes(l.cell))))

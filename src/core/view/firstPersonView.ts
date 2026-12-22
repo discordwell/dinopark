@@ -31,6 +31,7 @@ import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { hidesAName } from '../breach/ringSight.ts'
+import { lampStands } from '../breach/wayLamps.ts'
 import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre } from '../breach/animals/spawn.ts'
@@ -290,7 +291,7 @@ function walkLamps(level: BreachLevel, park: ParkState): readonly WalkLamp[] {
     // gate's name under the map's night (night-step-33 read "TOWN G.TE" behind one), but one the cut leaves burning all
     // night (WayLevel.lamps), without which a stretch of walk had no burning lamp in view (optimiser 13 and 37).
     // At the bodies' rejoin (WORDS_CLEAR): nor where its banner or lantern can hide a place's name, with the same exception.
-    if (level.way !== undefined && (beforeTheGatesName(level.way, at) || hidesAName(level.way, 'prop.lamp', at)) && !(level.way.lamps ?? []).includes(cell)) continue
+    if (!lampStands(level, cell, at)) continue
     lamps.push({ key: `lamp:${cell}`, at: v3(at.x, lampTop, at.z), relay, colour: LOOK.lampColour, lead: 0 })
   }
   // R60, R79: a dark station is a refuge with no light of its own; a lit one's post stands while it is staffed (stationStaffed).
