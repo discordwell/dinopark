@@ -7,6 +7,7 @@
  * walks and the breach's scenery, is registered.
  */
 import { describe, expect, it } from 'vitest'
+import { heartAssets } from './assets/looks/brochure/areas/nightHeart.ts'
 import { listAssets } from './assets/registry.ts'
 import { ASSETS } from './contract/asset-names.ts'
 import type { GameState } from './contract/game.ts'
@@ -18,7 +19,8 @@ import { scriptedInput } from './core/scripted/run.ts'
 import { breachScenery } from './core/view/firstPersonView.ts'
 import { IDLE_UI, viewOf } from './core/view/screen.ts'
 
-const registered = new Set<string>(listAssets().map((def) => def.name))
+// The areas' hearts are registered when the island of areas opens (startAreas.ts), the rest with the look.
+const registered = new Set<string>([...listAssets(), ...heartAssets].map((def) => def.name))
 
 /** Every `asset` field anywhere in a view, with where it was found. */
 function assetsIn(value: unknown, where: string, out: Map<string, string>): void {

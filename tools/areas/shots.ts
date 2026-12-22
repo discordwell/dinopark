@@ -1,6 +1,7 @@
 // Pictures of the island of areas, several from one opening, and what each frame costs. On a machine with a build:
 //   node tools/areas/shots.ts <outDir> 'seed=1&months=24' 'whole' 'landing' 'stables:120' 'safari:290:x,z'
 // A view is an area's name, with half its height in metres and a point of its site (metres) where given; `whole` is the island.
+import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
@@ -14,6 +15,7 @@ await new Promise((r) => setTimeout(r, 2500))
 const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await page.addInitScript(keepPointerInPage)
   page.setDefaultTimeout(600_000)
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
