@@ -7,7 +7,7 @@
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { penById, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { gateOf, nextCell, sightsOf, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import type { GuestView } from '../../contract/view.ts'
@@ -27,6 +27,9 @@ const DECK = [-3.6, 3.6, -5.2, 2]
 const DECK_Y = 2.83
 /** Metres from the platform's middle toward the pen of each row that stands at its fence, then behind the platform. */
 const ROWS = [9.6, 6.4, -5, -8]
+
+/** The film crew's places: metres along the fence and toward it from the platform's middle, and how each is turned from the pen. */
+const CREW = [[-2, 7, 0], [1.4, 6.4, 0.4], [4.6, 8.6, 2.4]] as const
 
 interface Figure {
   readonly slot: number
@@ -120,6 +123,14 @@ export function createPeople(): People {
     return { x: c.x + ux * metres - uz * across, y: 0, z: c.z + uz * metres + ux * across, facing: Math.atan2(-ux, -uz) }
   }
 
+  /** The film crew at the fence of the pen whose month it is (offers.ts), in the keepers' clothes. */
+  const crew = (run: Run): GuestView[] => [...run.fame].flatMap(([pen, { from }]) => {
+    const s = run.tick < from ? penById(run.park, pen) : undefined
+    if (!s) return []
+    const c = cellCentre(penEnds(s).front), to = towards(run.park, pen, c), facing = Math.atan2(to.x, to.z)
+    return CREW.map(([across, forward, turn], i): GuestView => ({ x: c.x - to.z * across + to.x * forward, z: c.z + to.x * across + to.z * forward, facing: facing + turn, variant: i % 2, clip: 'idle' }))
+  })
+
   return {
     frame(run, frac, seconds, called) {
       for (const [pen, left] of cheer) if (left > seconds) cheer.set(pen, left - seconds); else cheer.delete(pen)
@@ -170,7 +181,7 @@ export function createPeople(): People {
         const to = pen ? towards(run.park, pen.id, a) : null
         return { x: feeding ? a.x : a.x + (b.x - a.x) * t, z: feeding ? a.z : a.z + (b.z - a.z) * t, facing: to ? Math.atan2(to.x, to.z) : Math.atan2(b.x - a.x, b.z - a.z), variant: k.id % 2, ...(feeding ? { clip: 'idle' as const } : {}) }
       })
-      return { guests: people, keepers }
+      return { guests: people, keepers: [...keepers, ...crew(run)] }
     },
     at: () => places,
   }

@@ -349,12 +349,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const pictures = (life: number, called: readonly number[]): void => {
     nextPicture -= life
     const looking = people.at().filter((p) => p.party.doing === 'look')
+    // The film crew's lamp, at the rail of their star.
+    for (const [pen, f] of run.fame) {
+      const p = run.tick < f.from && nextPicture <= 0 ? penById(run.park, pen) : undefined
+      if (p) flashes.push({ ...cellCentre(penEnds(p).front), in: 0.4 })
+    }
     const at = looking.filter((p) => called.includes(p.party.pen))
     for (const p of at.filter((_, i) => i % 2 === 0).slice(0, 7)) flashes.push({ x: p.x, z: p.z, in: 0.25 + ((p.party.id * 37) % 100) / 80 })
-    if (nextPicture <= 0 && looking.length) {
+    if (nextPicture <= 0) {
       nextPicture = 1.4 + (run.tick % 7) * 0.3
-      const p = looking[run.tick % looking.length]!
-      flashes.push({ x: p.x, z: p.z, in: 0 })
+      const p = looking[run.tick % Math.max(1, looking.length)]
+      if (p) flashes.push({ x: p.x, z: p.z, in: 0 })
     }
     for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i]!.in -= life) <= 0) { const f = flashes.splice(i, 1)[0]!; over_.flash(f.x, f.z) }
   }
