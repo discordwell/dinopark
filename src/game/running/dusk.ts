@@ -3,7 +3,7 @@
  * and warm light stands on the ground round the lamps, the gate and every building while it is dark. One quad over the
  * whole frame and one batch of discs, both drawn last; by day neither is drawn. It is a town's evening and nothing more.
  */
-import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, PlaneGeometry, ShaderMaterial, type Scene } from 'three'
+import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MultiplyBlending, PlaneGeometry, ShaderMaterial, SRGBColorSpace, type Scene } from 'three'
 
 /** The wash at an hour: what the day's colours are multiplied by. */
 const WASH: readonly (readonly [number, string])[] = [
@@ -72,6 +72,8 @@ export function createDusk(scene: Scene): Dusk {
     g.fillRect(0, 0, 64, 64)
   }
   const texture = new CanvasTexture(glow)
+  // Painted in screen colours: read as linear, its orange came out white.
+  texture.colorSpace = SRGBColorSpace
   const material = new MeshBasicMaterial({ map: texture, blending: AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, opacity: 0 })
   const disc = new CircleGeometry(1, 20).rotateX(-Math.PI / 2)
   let pools: InstancedMesh | null = null
@@ -98,7 +100,7 @@ export function createDusk(scene: Scene): Dusk {
       quad.visible = wash.r < 0.995 || wash.g < 0.995 || wash.b < 0.995
       const lit = lampsAt(hour)
       if (lit > 0) lay(lights)
-      material.opacity = lit * 0.5
+      material.opacity = lit * 0.7
       if (pools) pools.visible = lit > 0
     },
     dispose() {
