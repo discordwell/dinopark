@@ -107,9 +107,9 @@ export function createFenceWire(caps: readonly RailCap[], posts: readonly GatePo
     const stems: T.BufferGeometry[] = []
     const lamps: T.BufferGeometry[] = []
     const m = new T.Matrix4()
-    for (const { x, z } of posts) {
-      stems.push(box.clone().applyMatrix4(m.makeScale(P.width, P.height, P.width).setPosition(x, P.height / 2, z)))
-      lamps.push(box.clone().applyMatrix4(m.makeScale(P.lamp, P.lamp, P.lamp).setPosition(x, P.height + P.lamp / 2, z)))
+    for (const { x, z, y = 0 } of posts) {
+      stems.push(box.clone().applyMatrix4(m.makeScale(P.width, P.height, P.width).setPosition(x, y + P.height / 2, z)))
+      lamps.push(box.clone().applyMatrix4(m.makeScale(P.lamp, P.lamp, P.lamp).setPosition(x, y + P.height + P.lamp / 2, z)))
     }
     box.dispose()
     const v = RAIL_CAP.value

@@ -1,4 +1,4 @@
-// Usage: node tools/look/land.ts <out dir> [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height[,seconds]] ...
+// Usage: node tools/look/land.ts <out dir> [--park compact] [--at seconds] [--time n] [--hud] name:x,z,yaw,pitch[,height[,seconds]] ...
 // Frames of the land world (src/contract/land.ts) from any place on it: the eye stands `height` metres (1.65) over the
 // ground at x, z and looks along `yaw` degrees (0 north, 90 west, 180 south, 270 east), `pitch` degrees up. The night runs
 // `--at` seconds first, its player standing where it begins, and on to an eye's own `seconds` when it has them (eyes in the
@@ -6,7 +6,8 @@
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { groundOf, surfaceAt } from '../../src/core/land/ground.ts'
-import { landNight } from '../../src/core/testing/landNight.ts'
+import { landNightOf } from '../../src/core/testing/landNight.ts'
+import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
 import { driveBuild } from '../drive.ts'
 
 const args = process.argv.slice(2)
@@ -17,9 +18,10 @@ const flag = (name: string): string | null => {
 const at = Number(flag('--at') ?? 1)
 const timed = Number(flag('--time') ?? 0)
 const hud = args.includes('--hud') && args.splice(args.indexOf('--hud'), 1).length > 0
-const address = flag('--address') ?? 'park=compact&attack=door&way=map&room=1&world=land'
+const park = (flag('--park') ?? 'compact') as ReferenceParkName
+const address = flag('--address') ?? `park=${park}&attack=door&way=map&room=1&world=land`
 const [out, ...eyes] = args as [string, ...string[]]
-const land = landNight().level.land!
+const land = landNightOf(park).level.land!
 await mkdir(resolve(out), { recursive: true })
 await driveBuild(3600, async (page, url) => {
   await page.setViewportSize({ width: 640, height: 400 })
