@@ -6,9 +6,13 @@ import type { NetInk } from './seam.ts'
 
 export interface Pin { readonly x: number; readonly z: number; readonly y: number }
 
-/** Metres between two knots of the web that settles, and how far its middle falls below a straight line for its length. */
+/** Metres between two knots of the web that settles. */
 const KNOT = 11
-const SAG = 0.1
+/** How far a rope's middle falls below a straight line, for its length: never so far that they have no room to fly under it. */
+const sagOf = (l: number): number => Math.min(16, 0.085 * l)
+/** How far, about, the web's middle hangs below the ropes round it, however wide it is. */
+const BELLY = 9
+const HOOP = 17
 
 export interface NetShape {
   /** The ground it covers: the outline of its outer masts, counter-clockwise from above. */
@@ -34,19 +38,30 @@ export function outlineOf(pins: readonly Pin[]): Pin[] {
 
 const inside = (o: readonly Pin[], x: number, z: number, by = 0): boolean => o.every((a, i) => { const b = o[(i + 1) % o.length]!; return (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x) >= -by * Math.hypot(b.x - a.x, b.z - a.z) })
 
+/** The triangles between the masts, no mast inside the circle through another three: so none of them is a sliver where it need not be. */
+function between(pins: readonly Pin[]): (readonly [Pin, Pin, Pin])[] {
+  // Masts on one circle (the heart's four are) are told apart by a hair, so that they part into two triangles and not four.
+  const at = pins.map((p, i) => ({ x: p.x + 0.02 * Math.sin(i * 12.9), z: p.z + 0.02 * Math.cos(i * 7.3) }))
+  const out: (readonly [Pin, Pin, Pin])[] = []
+  for (let i = 0; i < pins.length; i++) for (let j = i + 1; j < pins.length; j++) for (let k = j + 1; k < pins.length; k++) {
+    const [a, b, c] = [at[i]!, at[j]!, at[k]!], turn = (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)
+    if (Math.abs(turn) < 40) continue
+    const lone = at.every((p, q) => {
+      if (q === i || q === j || q === k) return true
+      const [ax, az, bx, bz, cx, cz] = [a.x - p.x, a.z - p.z, b.x - p.x, b.z - p.z, c.x - p.x, c.z - p.z]
+      const [A, B, C] = [ax * ax + az * az, bx * bx + bz * bz, cx * cx + cz * cz]
+      return (ax * (bz * C - B * cz) - az * (bx * C - B * cx) + A * (bx * cz - bz * cx)) * Math.sign(turn) <= 0
+    })
+    if (lone) out.push(turn > 0 ? [pins[i]!, pins[j]!, pins[k]!] : [pins[i]!, pins[k]!, pins[j]!])
+  }
+  return out
+}
+
 /** The net as it hangs from `pins`: null for fewer than three, or three in a row. */
 export function hang(pins: readonly Pin[]): NetShape | null {
   const outline = outlineOf(pins)
   if (outline.length < 3) return null
-  // Triangles between the masts: a fan over the outline, then each inner mast splits the triangle it stands in.
-  let tris: (readonly [Pin, Pin, Pin])[] = outline.slice(2).map((p, i) => [outline[0]!, outline[i + 1]!, p] as const)
-  const inTri = ([a, b, c]: readonly [Pin, Pin, Pin], p: Pin): boolean => cross(a, b, p) > 1e-6 && cross(b, c, p) > 1e-6 && cross(c, a, p) > 1e-6
-  for (const p of pins) {
-    const at = tris.findIndex((t) => inTri(t, p))
-    if (at < 0) continue
-    const [a, b, c] = tris[at]!
-    tris = [...tris.slice(0, at), ...tris.slice(at + 1), [a, b, p], [b, c, p], [c, a, p]]
-  }
+  const tris = between(pins)
   const id = new Map<string, number>()
   const knots: { x: number; y: number; z: number; free: number; near: Set<number>; held: boolean }[] = []
   const knot = (x: number, y: number, z: number): number => {
@@ -71,13 +86,18 @@ export function hang(pins: readonly Pin[]): NetShape | null {
   for (const k of knots) {
     const pin = pins.find((p) => Math.hypot(p.x - k.x, p.z - k.z) < 1)
     if (pin) { k.y = pin.y; k.held = true; k.free = 0; continue }
+    // A hoop holds it open round the head of a mast that stands within it.
+    const hoop = pins.find((p) => !outline.includes(p) && Math.hypot(p.x - k.x, p.z - k.z) < HOOP)
+    if (hoop) { k.y = hoop.y - 0.35 * Math.hypot(hoop.x - k.x, hoop.z - k.z); k.held = true; k.free = 0.1; continue }
     outline.forEach((a, i) => {
       const b = outline[(i + 1) % outline.length]!, l = Math.hypot(b.x - a.x, b.z - a.z)
       const t = ((k.x - a.x) * (b.x - a.x) + (k.z - a.z) * (b.z - a.z)) / (l * l), off = Math.abs((b.x - a.x) * (k.z - a.z) - (b.z - a.z) * (k.x - a.x)) / l
-      if (off < 0.5 && t > 0 && t < 1) { k.y = a.y + (b.y - a.y) * t - 4 * SAG * l * t * (1 - t); k.held = true; k.free = 0.45 * 4 * t * (1 - t) }
+      if (off < 0.5 && t > 0 && t < 1) { k.y = a.y + (b.y - a.y) * t - 4 * sagOf(l) * t * (1 - t); k.held = true; k.free = 0.45 * 4 * t * (1 - t) }
     })
   }
-  for (let r = 0; r < 260; r++) for (const k of knots) if (!k.held) { let sum = 0; for (const j of k.near) sum += knots[j]!.y; k.y += (sum / k.near.size - 0.16 - k.y) * 1.6 }
+  // A web n knots across, each a little under the mean of those round it, hangs about 0.3 n n times that little.
+  const under = BELLY / (0.3 * n * n)
+  for (let r = 0; r < 260; r++) for (const k of knots) if (!k.held) { let sum = 0; for (const j of k.near) sum += knots[j]!.y; k.y += (sum / k.near.size - under - k.y) * 1.6 }
   const over = (x: number, z: number): number => {
     if (!inside(outline, x, z, 2)) return 0
     let sum = 0, all = 0
@@ -145,7 +165,7 @@ export function drawNet(pins: readonly Pin[], ink: NetInk, ghost = false): NetDr
   shape.outline.forEach((a, i) => {
     const b = shape.outline[(i + 1) % shape.outline.length]!, l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(3, Math.round(l / 9))
     const free = (t: number): number => 0.45 * 4 * t * (1 - t)
-    const p = (t: number): readonly number[] => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - 4 * SAG * l * t * (1 - t), a.z + (b.z - a.z) * t]
+    const p = (t: number): readonly number[] => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - 4 * sagOf(l) * t * (1 - t), a.z + (b.z - a.z) * t]
     for (let j = 0; j < n; j++) {
       const t0 = j / n, t1 = (j + 1) / n, p0 = p(t0), p1 = p(t1)
       rope(p0, p1, free(t0), free(t1), 0.75)

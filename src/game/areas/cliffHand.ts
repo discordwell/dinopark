@@ -5,12 +5,12 @@
  */
 import type { Object3D } from 'three'
 import { tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
-import { coveredBy, ropeTo, takesMast, type SkyReading } from '../../core/areas/net.ts'
+import { coveredBy, fanOf, ropeTo, shadeOf, takesMast } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { LENT_M } from '../../core/areas/site.ts'
 import type { Area, Isle } from '../../core/areas/state.ts'
 import { NET } from '../../core/data/areas.ts'
-import { N, xOf, yOf } from '../../core/frontback/park.ts'
+import { N, TURNS, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { money } from '../builder/panels.ts'
 import { REFUSED, SHOW_SAYS } from './areasWords.ts'
 import { netInHand } from './cliffs.ts'
@@ -51,8 +51,7 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   const room = is.sky!.room - was.sky!.room
   lines.push(`<span class="n">${more.length} more squares under the net${room > 0 ? `, ${good(`room for ${room} more to fly`)}` : ''}</span>`)
   // What it gives them to do that they could not do before, whether or not a lookout sees it yet.
-  const water = (s: SkyReading): boolean => s.cells.some((c) => area.site.terrain[c] === 'water')
-  if (water(is.sky!) && !water(was.sky!)) lines.push(good(`Water under it: they will ${SHOW_SAYS.dive}`))
+  if (is.sky!.water && !was.sky!.water) lines.push(good(`Water under it: they will ${SHOW_SAYS.dive}`), ...(is.sky!.shows.includes('dive') ? [] : ['<span class="dim">No lookout sees it from where they stand</span>']))
   if (is.sky!.flight >= NET.glide && was.sky!.flight < NET.glide) lines.push(good(`Long enough to ${SHOW_SAYS.glide}`))
   for (const p of is.sky!.pens) if (!was.sky!.pens.some((q) => q.id === p.id)) lines.push(bad(`${area.site.pens.find((q) => q.id === p.id)!.name} goes dark: safe, and half seen`))
   const lost = is.sky!.lookouts.filter((l) => l.under).length - was.sky!.lookouts.filter((l) => l.under).length
@@ -61,6 +60,17 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   const w = Math.round(t.wanted)
   if (w !== 0) lines.push(guests(w))
   return { act, tried: t, washes: marks, lines, bad: short, three: netInHand(sky.masts, at) }
+}
+
+/** The way a lookout held here sees most of the net; null when no way sees any. */
+export function facesNet(area: Area, hover: number, moving: number): Turn | null {
+  const shade = shadeOf(area), had = new Set(area.sky!.lookouts.filter((l) => l.id !== moving).flatMap((l) => fanOf(l)))
+  let best: Turn | null = null, most = 0
+  for (const turn of TURNS) {
+    const fan = fanOf({ corner: hover, turn }).filter((c) => shade[c]), n = fan.length + fan.filter((c) => !had.has(c)).length
+    if (n > most) { most = n; best = turn }
+  }
+  return best
 }
 
 /** What the lookout with this id would see of the net: read in the area as it would be. */

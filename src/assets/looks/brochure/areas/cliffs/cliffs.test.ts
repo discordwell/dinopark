@@ -51,9 +51,14 @@ describe('the net', () => {
     for (const p of pins) expect(net.over(p.x, p.z)).toBeGreaterThan(44)
     const middle = net.over(60, 40)
     expect(middle).toBeLessThan(50)
-    expect(middle).toBeGreaterThan(20)
+    expect(middle).toBeGreaterThan(26)
     expect(net.over(-30, 70)).toBe(0)
     expect(net.outline).toHaveLength(4)
+  })
+  it('leaves them room to fly however wide it is hung', () => {
+    // Four masts at the corners of the whole site, and one in the middle: wider than the rope ever lets it be.
+    const wide = hang([[0, 0], [700, 0], [700, 460], [0, 460], [350, 230]].map(([x, z]) => ({ x: x!, z: z!, y: 52 })))!
+    for (const k of wide.knots) expect(k.y).toBeGreaterThan(22)
   })
   it('is nothing between two masts, or three in a row', () => {
     expect(hang(pins.slice(0, 2))).toBeNull()

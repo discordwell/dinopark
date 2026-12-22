@@ -172,7 +172,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       const herdsChanged = herds.draw(a, seconds, grow)
-      const flockChanged = cliffs?.move(a, seconds, grow, guestScale(half)) ?? false
+      const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half)) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       const hall = site.buildings.find((b) => b.kind === 'visitorCenter')!
       const people: readonly GuestView[] = half > 330 ? [] : walks(a, doorOf(hall), time)

@@ -43,7 +43,7 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
     case 'hunters': return yes(own.some((r) => r.jeeps && r.range.pack !== null && r.range.hunted))
     case 'breeding': return yes(own.some((r) => !r.jeeps && r.range.pack !== null && r.range.prey !== null))
     case 'lookout': return yes((a.sky?.wanted ?? 0) > 0)
-    case 'dive': return yes(a.sky?.shows.includes('dive') ?? false)
+    case 'dive': return yes(a.sky?.water ?? false)
     case 'flock': return count(a.area.sky?.flyers.length ?? 0, NET.flock)
     case 'cliffBeds': return yes(built.some((r) => r.views.includes('flyers')))
     case 'lodgeBeds': return yes(built.some((r) => r.loud === null))

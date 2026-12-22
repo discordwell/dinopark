@@ -36,7 +36,7 @@ import { createAreasScene, type IslandView } from './areasScene.ts'
 import { mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, LETTER_FROM, REFUSED, SAY, SIGHT_NAME, VIEW_NAME, WISH_SAYS } from './areasWords.ts'
 import { lookoutPiece } from './cliffs.ts'
-import { lookoutLines, mastInHand } from './cliffHand.ts'
+import { facesNet, lookoutLines, mastInHand } from './cliffHand.ts'
 import { createGroundMarks, type Wash } from './groundMarks.ts'
 
 export interface AreasStart {
@@ -81,6 +81,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const sound = (name: SoundCue['sound'], volume = 1): void => void cues.push({ sound: name, at: null, volume })
 
   let active: HeartId = 'landing'
+  /** An area for sale the view has gone down to: drawn whole and alive, as one of ours is. */
+  let looking: HeartId | null = null
   let tab: Tab = 'animals'
   let tool: Tool | null = null
   let turn: Turn = 'south'
@@ -180,15 +182,17 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     start.onChange?.(isle)
     return true
   }
-  const putDown = (): void => { tool = null; from = null; line = [] }
+  const putDown = (): void => { turned = false; tool = null; from = null; line = [] }
 
   const enter = (id: AreaId): void => {
     const owned = areaOf(isle, id)
+    looking = !owned && HEARTS.includes(id as HeartId) ? id as HeartId : null
     if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE)) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
     inspect = null
     sound('ui.pick', 0.6)
   }
   const setActive = (id: HeartId): void => {
+    looking = null
     if (id === active) return
     active = id
     inspect = null
@@ -277,7 +281,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const r = readIsle(isle).areas.find((a) => a.area.id === active)?.ranges.find((q) => q.range.id === id)
     if (r?.range.pack && r.starvesIn !== null && r.starvesIn < 6) say(active, SAY.tooMany(ANIMAL_PLURAL[r.range.pack.kind] ?? r.range.pack.kind, r.starvesIn), 7)
   }
-  const turnHand = (): void => { turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!; hand = null; sound('ui.turn', 0.7) }
+  /** The player has turned what is in the hand: a lookout then stays as he turned it. */
+  let turned = false
+  const turnHand = (): void => { turned = true; turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!; hand = null; sound('ui.turn', 0.7) }
 
   // ---------------------------------------------------------------- the hand
   /** The cell of the area in view under the pointer, or null. */
@@ -389,6 +395,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shade = area.sky ? shadeOf(area) : null
     if (shade) washes.push({ cells: coveredBy(area.sky!.masts), colour: 'lookout' in p.part ? '#1fb6e0' : '#0c3f52', opacity: 'lookout' in p.part ? 0.2 : 0.26, size: 1 })
     const side = partSide(p.part)
+    // A lookout faces the net wherever it is held, until the player turns it himself.
+    if ('lookout' in p.part && !turned && hover !== null) turn = facesNet(area, hover, p.ignore) ?? turn
     const fk = `${JSON.stringify(p)}:${turn}:${area.site.nextId}:${area.site.pens.length}:${area.resorts.length}:${area.ranges.map((r) => groundOf(area, r.id)!.cells.length).join()}:${area.ride?.length}`
     if (fits?.key !== fk) { const corners = fitCorners(area, p.part, turn, p.ignore); fits = { key: fk, corners, cells: fitCells(corners, side) } }
     washes.push({ cells: fits.cells, colour: '#fff7c9', opacity: 0.3 })
@@ -606,7 +614,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const followView = (): void => {
     if (glide || view.half > WHOLE_FROM) return
     const h = hoverArea({ x: view.x, z: view.z })
-    if (h && h !== active && areaOf(isle, h)) setActive(h as HeartId)
+    if (h && (h !== active || looking) && areaOf(isle, h)) setActive(h as HeartId)
+    else if (h && !areaOf(isle, h) && HEARTS.includes(h as HeartId)) looking = h as HeartId
   }
 
   // ---------------------------------------------------------------- the frame
@@ -647,7 +656,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (threeShown !== (now.three?.root ?? null)) { threeShown?.removeFromParent(); threeShown = now.three?.root ?? null; if (threeShown) three.add(threeShown) }
     marks.show(view.half > WHOLE_FROM ? [] : now.washes)
     const r = readIsle(isle)
-    scene.frame({ seconds, areas: r.areas, forSale: forSale(), active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, crates: isle.crates })
+    if (view.half > WHOLE_FROM * 1.6 || (looking && areaOf(isle, looking))) looking = null
+    scene.frame({ seconds, areas: r.areas, forSale: forSale(), active: looking ?? active, full: r.heldBy === 'beds', skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, guests: isle.guests, crates: isle.crates })
     // Lines wait for one another.
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
     // A wish done while its line waited is not said.
@@ -667,8 +677,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     ui.draw(model)
     // The pteranodons are heard where they are, and only from near enough to see them do it.
-    const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(active)
-    for (const h of scene.stageOf(active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
+    const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(looking ?? active)
+    for (const h of scene.stageOf(looking ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
     player?.play(cues, null, hears(r))
     cues = []
   }

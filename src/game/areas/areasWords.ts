@@ -43,7 +43,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   breeding: "They'll be shot faster than they breed. Fence a second range against this one and breed them there.",
   lookout: 'From underneath, all anybody sees is net. Build me a lookout beside it, facing in.',
   dive: "They're fishing birds and I've given them nothing to fish. Hang the net out over water.",
-  flock: "Two of them sulk. Eight of them fly together. They'll want a bigger net first.",
+  flock: "Two of them sulk. Ten of them fly together. They'll want a bigger net first.",
   cliffBeds: 'Somebody ought to wake up to this. Build a resort with its front door to the net.',
   lodgeBeds: "My hunters drive an hour to bed. Build a resort here, where you can't hear the guns.",
 }

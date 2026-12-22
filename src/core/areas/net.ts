@@ -104,6 +104,8 @@ export interface SkyReading {
   /** The share of the net somebody can see. */
   readonly seen: number
   readonly shows: readonly Show[]
+  /** Water lies under it, whether or not a lookout sees it. */
+  readonly water: boolean
   readonly wanted: number
   readonly feeM: number
   /** Pens under it. */
@@ -131,7 +133,7 @@ export function readSky(area: Area): SkyReading | null {
     || (s === 'hang' && cells.some((c) => had[c] && (gorge.has(c) || (site.terrain[c] === 'ridge' && !sky.masts.includes(c)))))
     || (s === 'dive' && cells.some((c) => had[c] && site.terrain[c] === 'water')))
   return {
-    cells, room: roomOf(sky.masts), flight, lookouts, seen, shows,
+    cells, room: roomOf(sky.masts), flight, lookouts, seen, shows, water: cells.some((c) => site.terrain[c] === 'water'),
     wanted: birdsWorth(n) * seen * (NET.draw + NET.showDraw * shows.length), feeM: NET.feeM + NET.showFeeM * shows.length,
     pens: site.pens.filter((p) => squareCells(p.corner, FB_SPECIES[p.species].side)!.some((c) => shade[c])).map((p) => ({ id: p.id, species: p.species })),
   }

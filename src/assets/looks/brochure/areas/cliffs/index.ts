@@ -8,7 +8,7 @@ import type { CliffHand } from './seam.ts'
 
 export const cliffs: CliffHand = {
   flyer, crag, mast, lookout, opening, gorge, rim, perches,
-  net: { rope: '#fffbdc', edge: '#c07a35', gap: 8, strand: 0.34, veil: 0.44, sides: 0.3, shade: '#0c3f52', dark: 0.2 },
+  net: { rope: '#fffbdc', edge: '#c07a35', gap: 8, strand: 0.34, veil: 0.38, sides: 0.3, shade: '#0c3f52', dark: 0.27 },
 }
 export { drawNet, type NetDrawn, type Pin } from './net.ts'
 export { CLIFF, sunk, unsunk, type FlyerClip, type Perch } from './seam.ts'
