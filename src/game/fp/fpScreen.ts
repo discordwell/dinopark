@@ -218,10 +218,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
   const mapFace = createMapFace(() => {
     if (!plan) return null
-    picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })
-    // The land world: its banks, ways, cuts and stream over the park's picture (landPlan.ts).
-    if (scenery.land !== undefined) landOnPlan(picture, scenery.land)
-    return picture
+    // The land world: the zone's own sheet, twice as fine, its banks, ways, cuts and stream over the park's picture (landPlan.ts).
+    const fine = scenery.land === undefined ? 1 : 2
+    picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0] * fine, height: MAP_FACE.picture[1] * fine }, { northUp: MAP_FACE.northUp })
+    if (scenery.land === undefined) return picture
+    landOnPlan(picture, scenery.land)
+    return { ...picture, frame: scenery.land.sheet }
   }, plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()

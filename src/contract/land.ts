@@ -106,6 +106,8 @@ export interface LandRound {
 export interface LandLevel {
   /** The ground laid: everything outside it is the park as it was, and out of reach. */
   readonly bounds: Bounds
+  /** The ground the held map's sheet shows: the zone, not the whole park. */
+  readonly sheet: Bounds
   /** The rim you can reach, a closed line of points; past it the ground goes up in rock. */
   readonly rim: readonly Vec2[]
   readonly pits: readonly LandPit[]

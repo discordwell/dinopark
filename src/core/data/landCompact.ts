@@ -17,9 +17,10 @@ export const PENS = { gallimimus: 2, diplodocus: 4, raptors: 6, dilophosaurus: 1
 /** The pairs of the park's own that walk here: the dilophosaurus pen's (it stands open), and raptors of the open ground beside the valley. */
 export const PROWLERS = { dilophosaurus: 1, raptors: 7 } as const
 
-type Ground = Pick<LandLevel, 'bounds' | 'rim' | 'ways' | 'crossings' | 'clearings' | 'mounds' | 'lamps'>
+type Ground = Pick<LandLevel, 'bounds' | 'sheet' | 'rim' | 'ways' | 'crossings' | 'clearings' | 'mounds' | 'lamps'>
 export const COMPACT_GROUND: Ground = {
   bounds: box(8, 70, 330, 476),
+  sheet: box(66, 92, 262, 430),
   rim: [
     at(191.5, 103), at(191.5, 97), at(199, 92), at(214, 91), at(226, 97), at(231, 108), at(232, 118), at(242, 124), at(242, 139), at(228, 146), at(207, 150),
     // Along the diplodocus's pen, whose level ground is seen past its fence.
