@@ -5,6 +5,7 @@
  */
 import type { LandLevel, LandZone } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
+import { LAND } from '../../data/land.ts'
 import type { ColliderSet } from '../../geom/colliders.ts'
 import { shapeBounds, signedDistance } from '../../geom/shapes.ts'
 import { add, distance, scale, type Vec2 } from '../../geom/vec2.ts'
@@ -40,12 +41,14 @@ export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts
   const going = (price: (k: number, p: Vec2) => number) => ({ keep: 0.5, room: 1.4, price, within: (_: number, p: Vec2) => inside(zone.box, p, 70) })
   const quick = going((k) => (paved[k]! < 0.8 ? 1 : 5))
   const hidden = going((k) => (paved[k]! < 0.8 ? 4 : trod[k]! < 0.8 ? 1 : 1.7) * (bare[k] === 1 ? 3 : 1))
+  /** The way by these prices; where there is no room to keep off every lip, the way there is. */
+  const by = (goals: readonly Vec2[], how: typeof quick): Vec2[] | null => route(tiles, start, goals, how) ?? route(tiles, start, goals, { ...how, keep: 0.02 })
   const out: { kind: 'quick' | 'hidden' | 'risk'; at: Vec2[] }[] = []
   const nearest = (p: Vec2): (typeof hatches)[number] => hatches.reduce((a, b) => (distance(b.hatch!.gate.outside, p) < distance(a.hatch!.gate.outside, p) ? b : a))
 
   // ---- quick: the walk to the yard's way down, and across it to a gate
   const heads = cuts.heads.filter((h) => h.zone === z)
-  const byWalk = route(tiles, start, heads.map((h) => h.at), quick)
+  const byWalk = by(heads.map((h) => h.at), quick)
   if (byWalk !== null) {
     const head = byWalk[byWalk.length - 1]!
     const down = cuts.ways.find((w) => (w.kind === 'steps' || w.id.startsWith('ramp:')) && onto(w.at, head).d < 3.5)!
@@ -57,14 +60,14 @@ export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts
   const into = drains.into.filter((d) => d.zone === z)
   const drain = into.find((d) => land.crossings.some((c) => c.id === `drain:${d.pen}`)) ?? null
   if (drain !== null) {
-    const found = route(tiles, start, [drain.from], hidden)
+    const found = by([drain.from], hidden)
     const pipe = land.crossings.find((c) => c.id === `drain:${drain.pen}`)!
     const ditch = land.ways.find((w) => w.id === `ditch:${drain.pen}`)!
     const hatch = hatches.find((p) => p.id === drain.pen)!.hatch!
     if (found !== null) out.push({ kind: 'hidden', at: [...found, ...[...ditch.at].reverse().map(([x, q]) => ({ x, z: q })), pipe.a, pipe.b, ...below(tiles, land, cuts, pipe.b, hatch.at)] })
   } else {
     const down = heads.filter((h) => h.kind === 'steps')
-    const found = route(tiles, start, (down.length > 0 ? down : heads).map((h) => h.at), hidden)
+    const found = by((down.length > 0 ? down : heads).map((h) => h.at), hidden)
     if (found !== null) out.push({ kind: 'hidden', at: found })
   }
   // ---- risk: over the guests' wall and through the pen to its hatch; with no such wall, the keepers' road
@@ -73,8 +76,8 @@ export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts
     const sides = land.haha.find((h) => h.pen === p.id)?.sides ?? []
     for (const side of sides) {
       const { out: o } = SIDES.find((s) => s.side === side)!
-      const goals = [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => along(p.box, side, t, o, 1.4)).filter((q) => tiles.clear[tiles.at(q)]! > 0.4)
-      const found = route(tiles, start, goals, hidden)
+      const goals = [0.2, 0.35, 0.5, 0.65, 0.8].map((t) => along(p.box, side, t, o, 1.4)).filter((q) => tiles.clear[tiles.at(q)]! > 0.2)
+      const found = by(goals, hidden)
       if (found === null) continue
       const edge = found[found.length - 1]!
       const drop = add(edge, scale(o, -3.2))
@@ -88,7 +91,7 @@ export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts
     for (const w of roads) {
       const mid = w.at[Math.floor(w.at.length / 2)]!
       const goals = SIDES.map((s) => add({ x: mid[0], z: mid[1] }, scale(s.out, w.half + 1.4))).filter((q) => outOfCuts(cuts, q) > 0.6 && tiles.clear[tiles.at(q)]! > 0.4)
-      const found = route(tiles, start, goals, hidden)
+      const found = by(goals, hidden)
       if (found === null) continue
       const p = nearest({ x: mid[0], z: mid[1] })
       best = { at: [...found, { x: mid[0], z: mid[1] }, ...below(tiles, land, cuts, { x: mid[0], z: mid[1] }, p.hatch!.gate.outside)], metres: 0 }
@@ -96,8 +99,32 @@ export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts
     }
   }
   if (best !== null) out.push({ kind: 'risk', at: best.at })
-  return out.map((w) => ({ kind: w.kind, at: w.at.filter((p, i) => i === 0 || distance(p, w.at[i - 1]!) > 0.05) }))
+  return out.map((w) => ({ ...w, at: overBridges(land, w.at) })).map((w) => ({ kind: w.kind, at: w.at.filter((p, i) => i === 0 || distance(p, w.at[i - 1]!) > 0.05) }))
 }
+
+/** A line of squares over a footbridge goes on at its end and off at its other, down its middle. */
+function overBridges(land: LandLevel, line: readonly Vec2[]): Vec2[] {
+  let out = [...line]
+  for (const c of land.crossings) {
+    if (c.kind !== 'deck') continue
+    const l = distance(c.a, c.b)
+    const u = { x: (c.b.x - c.a.x) / l, z: (c.b.z - c.a.z) / l }
+    const along = (p: Vec2): number => (p.x - c.a.x) * u.x + (p.z - c.a.z) * u.z
+    const on = (p: Vec2): boolean => along(p) > -1.2 && along(p) < l + 1.2 && Math.abs((p.x - c.a.x) * u.z - (p.z - c.a.z) * u.x) < c.half + 0.6
+    const first = out.findIndex(on)
+    if (first === -1) continue
+    let last = first
+    while (last + 1 < out.length && on(out[last + 1]!)) last++
+    // Only one gone over from end to end: not one passed by.
+    if (Math.abs(along(out[last]!) - along(out[first]!)) < l * 0.6) continue
+    const ends = along(out[last]!) > along(out[first]!) ? [add(c.a, scale(u, -0.8)), c.a, c.b, add(c.b, scale(u, 0.8))] : [add(c.b, scale(u, 0.8)), c.b, c.a, add(c.a, scale(u, -0.8))]
+    out = [...out.slice(0, first), ...ends, ...out.slice(last + 1)]
+  }
+  return out
+}
+
+/** How far a walker keeps from the edge of a cut he does not mean to drop into. */
+const LIP = 0.6
 
 /** What a walker on the ground goes round, near a zone: what stands, and every cut but where a bridge goes over it. */
 function walked(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, box: Site['bounds']): Tiles {
@@ -113,15 +140,23 @@ function walked(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, bo
     const by = s.half ?? 0
     t.solid({ min: { x: s.at.x - by, z: s.at.z - by }, max: { x: s.at.x + by, z: s.at.z + by } }, (p) => distance(p, s.at) - by * 0.8 - s.radius)
   }
+  for (const p of land.things) {
+    const b = LAND.things[p.asset]
+    if (b !== null && near(p.at)) t.solid({ min: { x: p.at.x - b.half, z: p.at.z - b.half }, max: { x: p.at.x + b.half, z: p.at.z + b.half } }, (q) => distance(q, p.at) - b.half * 0.8 - b.radius)
+  }
+  for (const l of land.lamps) if (near(l.at)) t.solid({ min: l.at, max: l.at }, (q) => distance(q, l.at) - LAND.post)
   for (const r of land.runs) if (r.kind === 'hedge' && near(r.a)) t.solid({ min: { x: Math.min(r.a.x, r.b.x), z: Math.min(r.a.z, r.b.z) }, max: { x: Math.max(r.a.x, r.b.x), z: Math.max(r.a.z, r.b.z) } }, (p) => fromSegment([r.a.x, r.a.z], [r.b.x, r.b.z], p) - r.half - 0.5)
-  for (const p of cuts.pits) if (near(middleOf(p.box))) t.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
+  for (const p of cuts.pits) if (near(middleOf(p.box))) t.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z) - LIP)
   for (const w of cuts.ways) for (let i = 0; i + 1 < w.at.length; i++) {
     const [a, b] = [w.at[i]!, w.at[i + 1]!]
     if (!near({ x: a[0], z: a[1] })) continue
-    t.solid({ min: { x: Math.min(a[0], b[0]), z: Math.min(a[1], b[1]) }, max: { x: Math.max(a[0], b[0]), z: Math.max(a[1], b[1]) } }, (p) => fromSegment(a, b, p) - w.half)
+    t.solid({ min: { x: Math.min(a[0], b[0]), z: Math.min(a[1], b[1]) }, max: { x: Math.max(a[0], b[0]), z: Math.max(a[1], b[1]) } }, (p) => fromSegment(a, b, p) - w.half - LIP)
   }
   for (const c of land.crossings) if (c.kind === 'deck' && near(c.a)) {
-    t.over({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } }, 1, (k, p) => { if (fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < 1.1) t.clear[k] = 1 })
+    // Over it, and a step before and after it.
+    const u = scale({ x: c.b.x - c.a.x, z: c.b.z - c.a.z }, 1.6 / distance(c.a, c.b))
+    const [a, b] = [add(c.a, scale(u, -1)), add(c.b, u)]
+    t.over({ min: { x: Math.min(a.x, b.x), z: Math.min(a.z, b.z) }, max: { x: Math.max(a.x, b.x), z: Math.max(a.z, b.z) } }, 1, (k, p) => { if (fromSegment([a.x, a.z], [b.x, b.z], p) < 1.1) t.clear[k] = Math.max(t.clear[k]!, 1) })
   }
   return t
 }

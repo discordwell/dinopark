@@ -81,7 +81,7 @@ export const LAND = {
   /** Water stands this deep over a stream's bed. */
   waterMetres: 0.32,
   /** An edge higher over your feet than this is not stepped up; lower, it is ground. */
-  stepUp: 0.5,
+  stepUp: 0.45,
   /** Dropping off an edge: metres a second down, and past `loud` metres the landing is heard as a run is. */
   drop: { speed: 7.5, loud: 1.2 },
   /**
@@ -114,8 +114,8 @@ export const LAND = {
   pipeHigh: 1.35,
   /** A footbridge's rail over its planks: seen through, not climbed. */
   railHigh: 1.1,
-  /** A footbridge longer than `from` metres is boarded up to its rail for `long` metres of every `every`, on one hand and then the other. */
-  boards: { from: 9, long: 3.4, every: 7 },
+  /** A footbridge longer than `from` metres is boarded up to its rail for `long` metres of every `every`, on one hand and then the other; its rails begin `open` metres in from each end. */
+  boards: { from: 9, long: 3.4, every: 7, open: 0.8 },
   /** How thick a footbridge's planks and beams are, over the head of whoever goes under it. */
   deckThick: 0.25,
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
