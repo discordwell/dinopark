@@ -8,7 +8,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HEART, NET, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { H, N, W, cellOf, endsOf, isPath, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
+import { N, cellOf, endsOf, isPath, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Area, Lookout } from './state.ts'
 
@@ -138,4 +138,3 @@ export function readSky(area: Area): SkyReading | null {
     pens: site.pens.filter((p) => squareCells(p.corner, FB_SPECIES[p.species].side)!.some((c) => shade[c])).map((p) => ({ id: p.id, species: p.species })),
   }
 }
-export const SITE_CELLS = { W, H }

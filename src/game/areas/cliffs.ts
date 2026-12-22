@@ -92,7 +92,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
   const rings = Array.from({ length: 3 }, () => { const a = cut((m) => { for (const [r, w] of [[3, 0.9], [5.4, 0.5]] as const) for (let i = 0; i < 18; i++) { const p = (k: number, q: number): [number, number, number] => [q * Math.sin((k * Math.PI) / 9), 0, q * Math.cos((k * Math.PI) / 9)]; m.quad(paper, p(i, r), p(i + 1, r), p(i + 1, r + w), p(i, r + w)) } }); a.root.visible = false; splashes.add(a.root); return { asset: a, age: 9 } })
 
   const roof = (x: number, z: number): number => net?.drawn?.shape.over(x, z) ?? 0
-  const pick = (cells: readonly number[]): number => cells[rng.int(cells.length)]!
+  const pick = <T,>(list: readonly T[]): T => list[rng.int(list.length)]!
   /** A place in the air: over a square well inside the net, between the ground and the net. */
   const aim = (b: Bird, cell = pick(air)): void => {
     const p = mid(cell)
@@ -123,12 +123,11 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     if (water.length && luck < 0.46) { const p = mid(pick(water)); b.mode = 'dive'; b.tx = p.x; b.tz = p.z; b.ty = 1; b.until = clock + 16; return }
     if (luck < 0.66) {
       const open = perches.filter(free)
-      if (open.length) { b.perch = pick2(open); b.mode = 'perch'; b.tx = b.perch.x; b.ty = b.perch.y; b.tz = b.perch.z; b.until = clock + 14; return }
+      if (open.length) { b.perch = pick(open); b.mode = 'perch'; b.tx = b.perch.x; b.ty = b.perch.y; b.tz = b.perch.z; b.until = clock + 14; return }
     }
     b.mode = 'fly'; b.until = clock + 5 + rng.next() * 7
     aim(b)
   }
-  const pick2 = (list: readonly Perch[]): Perch => list[rng.int(list.length)]!
   let sounds: { sound: 'sky.cry' | 'sky.plunge'; x: number; z: number }[] = [], cryAt = 2
   const splash = (x: number, z: number): void => { sounds.push({ sound: 'sky.plunge', x, z }); const r = rings.reduce((a, b) => (b.age > a.age ? b : a)); r.age = 0; r.asset.root.position.set(x, 0.9, z) }
 
@@ -166,9 +165,9 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
         old?.asset.dispose()
         const asset = hand.flyer(stock, f.coat ? coatInk[f.coat as Coat] ?? null : null)
         if (old) { old.asset = asset; old.coat = f.coat; return old }
-        // A new one comes out of the hatch, up from the gorge.
-        const p = birds.length ? perches[0]! : mid(pick(air)), y = birds.length ? p && 'y' in p ? (p as Perch).y : 20 : 14 + rng.next() * 14
-        const b: Bird = { id: f.id, asset, coat: f.coat, x: p.x, y, z: p.z, heading: rng.next() * 6.28, bank: 0, pitch: 0, mode: 'fly', tx: 0, ty: 0, tz: 0, until: 0, perch: null, beat: rng.next() }
+        // A new one comes up out of the gorge; those the area opens with are in the air already.
+        const p = birds.length ? pick(perches.filter((q) => q.y < 0)) : { ...mid(pick(air)), y: 14 + rng.next() * 14 }
+        const b: Bird = { id: f.id, asset, coat: f.coat, x: p.x, y: p.y, z: p.z, heading: rng.next() * 6.28, bank: 0, pitch: 0, mode: 'fly', tx: 0, ty: 0, tz: 0, until: 0, perch: null, beat: rng.next() }
         aim(b)
         return b
       })
