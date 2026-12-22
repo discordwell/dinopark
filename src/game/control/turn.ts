@@ -10,7 +10,7 @@
  * behind). The two pictures are the page's own elements, laid on the two glasses by the same lens as the room, so each is
  * the very screen that is played, and nothing jumps when the glass fills the view.
  */
-import { AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Fog, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, Vector2, Vector3, type Material, type WebGLRenderer } from 'three'
+import { AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Fog, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, TorusGeometry, Vector2, Vector3, type Material, type WebGLRenderer } from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js'
 
 /** Two seconds, his "cutscene" kept short: it is seen every time. */
@@ -98,7 +98,10 @@ function mug(): Group {
   const band = new Mesh(new CylinderGeometry(0.0438, 0.0438, 0.03, 12, 1, true), lambert(0xe9e2cf))
   band.position.y = 0.055
   g.add(cup, tea, band)
-  for (let i = 0; i < 5; i++) { const a = -1.2 + (i / 4) * 2.4; box(g, red, 0.043 + Math.cos(a) * 0.028, 0.052 + Math.sin(a) * 0.03, 0, 0.012, 0.022, 0.012) }
+  const grip = new Mesh(new TorusGeometry(0.029, 0.0065, 6, 10, Math.PI), red)
+  grip.position.set(0.04, 0.052, 0)
+  grip.rotation.z = -Math.PI / 2
+  g.add(grip)
   return g
 }
 
@@ -233,8 +236,8 @@ function doorway(into: Group, x: number, z: number, a: number, steel: Material, 
   box(leaf, plate, w / 2, h / 2, 0, w, h, 0.07)
   box(leaf, steel, w / 2, h * 0.72, 0.045, w * 0.7, 0.05, 0.02)
   box(leaf, steel, w / 2, h * 0.24, 0.045, w * 0.7, 0.05, 0.02)
-  const wheel = new Mesh(new CylinderGeometry(0.15, 0.15, 0.03, 10, 1, true), steel)
-  wheel.rotation.x = Math.PI / 2
+  const wheel = new Mesh(new TorusGeometry(0.15, 0.016, 6, 14), steel)
+  for (const spoke of [0, 1, 2]) { const bar = box(leaf, steel, w * 0.62, h * 0.48, 0.07, 0.29, 0.02, 0.015); bar.rotation.z = (spoke * Math.PI) / 3 }
   wheel.position.set(w * 0.62, h * 0.48, 0.07)
   leaf.add(wheel)
   g.add(leaf)
