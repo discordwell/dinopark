@@ -258,14 +258,16 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.
   const hlStunned = hl.stunned && hl.until !== undefined && hl.until > b.tick ? (hl.until - b.tick) / TICK_HZ : undefined
-  const big = SPECIES[(level.bigOne?.species ?? level.headline.species) as keyof typeof SPECIES].breach.speedWorld * (hl.damaged === true ? SAVE.damagedPace : 1)
+  // R221: in the big one's own voice: on a park whose headline is a pack hunter it is another animal.
+  const bigKind = level.bigOne?.species ?? level.headline.species
+  const big = SPECIES[bigKind as keyof typeof SPECIES].breach.speedWorld * (hl.damaged === true ? SAVE.damagedPace : 1)
   const hlComing = hl.phase === 'striking' ? framedNow(hl.framed, b.tick, Math.max(0, distance(hl.at, b.player.at) - REACH.largeMetres) / big) : undefined
-  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
+  if (hl.phase !== 'away' || o || hlStunned !== undefined) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, ...(hlStunned !== undefined ? { stunned: hlStunned } : {}), ...(hlComing !== undefined ? { coming: hlComing } : {}), ...(hl.damaged === true ? { limping: true as const } : {}) })
   // Sound eleven: the big one hurt, going home: its limp is heard (gait.ts), and it hunts no one as it goes.
-  else if (hl.damaged === true) animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, limping: true })
+  else if (hl.damaged === true) animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, hunts: false, limping: true })
   // Sound fourteen (gameplay's bigOneLeaves): whole and going home, not yet at its pen's middle, it is heard walking there.
   else if (level.bigOne && hl.until === undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) > HOMEWARD.homeMetres) {
-    animals.push({ ...animal(hl.at, level.headline.species), key: 'headline', alone: true, hunts: false, homeward: true })
+    animals.push({ ...animal(hl.at, bigKind), key: 'headline', alone: true, hunts: false, homeward: true })
   }
   // Sound fifteen: the pair heard where the view stages them (both at the bite's mark), so the lunge and the bite are
   // voiced as theirs; at the rules' places they stood 7 to 8 m off and the cry fell to the default animal's voice.

@@ -25,7 +25,7 @@ import { EYES, NIGHT_PRINT as P } from '../../core/data/look.ts'
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, TRUCE } from '../../core/data/animals.ts'
 import { COMPANION, PLAYER } from '../../core/data/breach.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { biteOf } from '../../level/generate.ts'
+import { biteOf } from '../../core/data/opening.ts'
 import { opening } from './opening.ts'
 import { dome, bite, detail, others, type Subject } from './views.ts'
 

@@ -273,7 +273,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
   }
 
   const byName = (act: BreachAct, by: string | number): string => {
-    if (by === 'headline') return `the big one (${SPECIES[act.level.headline.species].name})`
+    if (by === 'headline') return `the big one (${SPECIES[act.level.bigOne?.species ?? act.level.headline.species].name})`
     const kind = act.breach.actors[by as number]?.kind
     return kind === undefined ? 'something' : (SPECIES[kind as keyof typeof SPECIES]?.name ?? String(kind))
   }

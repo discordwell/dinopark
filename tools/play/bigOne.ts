@@ -119,8 +119,13 @@ export function bigNight(policy: NightPolicy, place: string, seedArg: number | u
     const scene = sceneOf(state, view)
     const hear = (key: string, gain: number, at: number, who: string | null): void => {
       if (!(key.startsWith('animal.') || key === 'big.call')) return
+      // A held growl and one coming end as one (quiet.ts); whose is not said at the stop.
+      if (key.endsWith(':stop')) {
+        const base = key.slice(0, -':stop'.length)
+        for (const name of base === 'animal.coming' ? [base, 'animal.growl:held'] : [base]) open.delete(name)
+        return
+      }
       if (who !== 'headline' && key !== 'big.call') return
-      if (key.endsWith(':stop')) return void open.delete(key.slice(0, -':stop'.length))
       if (gain < HEARING.leastGain) return
       if (key === 'animal.coming' || key === 'animal.growl:held' || key === 'animal.stun') open.add(key)
       part.heard.add(Math.floor(at))

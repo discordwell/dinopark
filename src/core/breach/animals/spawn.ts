@@ -95,7 +95,8 @@ export function feedingNow(level: BreachLevel, pack: LevelPack, a: Actor, tick: 
 /** A pack animal's place in its pack (ids run in spawn order, a pack's together); 0 for any other. */
 export function indexInPack(level: BreachLevel, a: Actor): number {
   if (a.pack === null) return 0
-  let first = level.animals.filter((x) => x.state !== 'headline' && !(x.state === 'loose' && SPECIES[x.species].breach.role.kind === 'fodder')).length
+  // As `spawnActors` has them: R221 found the big one counted here where it is not the headline, so each pack's places were one off.
+  let first = level.animals.filter((x) => x.state !== 'headline' && x.pen !== level.bigOne?.pen && !(x.state === 'loose' && SPECIES[x.species].breach.role.kind === 'fodder')).length
   for (const p of level.packs) {
     if (p.id === a.pack) return a.id - first
     first += p.count
