@@ -47,7 +47,8 @@ const shuns = (e: Escape, b: Beast, metres: number, more: number): Shun[] => {
 
 /** The people this animal sees, nearest first; none that stand under the guns of men it knows of. */
 function preyOf(e: Escape, b: Beast, metres: number, wary: boolean): Guest[] {
-  const guarded = wary ? [...b.knows].filter(([id, k]) => e.tick - k.tick < ticks(15) && e.units[id]!.kind !== 'helicopter').map(([, k]) => k.at) : []
+  // A man it ran over is kept under a number of his own below nought (tramples, `run`): no unit to look up.
+  const guarded = wary ? [...b.knows].filter(([id, k]) => id >= 0 && e.tick - k.tick < ticks(15) && e.units[id]!.kind !== 'helicopter').map(([, k]) => k.at) : []
   return e.guests
     .filter((g) => about(g) && sees(e, b.at, g.at, metres) && !guarded.some((s) => far(s, g.at) < HUNTER.guardM * b.nerve))
     .sort((p, q) => far(p.at, b.at) - far(q.at, b.at) || p.id - q.id)
