@@ -154,7 +154,7 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
     const then = input.from === undefined ? now : distance(a.at, input.from)
     if (gap === undefined || now < gap.now) gaps.set(key, { now, then })
     if (seen.get(key)) continue
-    seen.set(key, !hidden && now <= reach + EPSILON && hunterSees(level, a.at, player))
+    seen.set(key, !hidden && now <= reach + EPSILON && hunterSees(level, a.at, player, a.kind))
   }
   const out = new Map<string, number>()
   for (const [key, sees] of seen) {
@@ -444,7 +444,7 @@ function noticesYou(t: Tick, a: Actor): boolean {
   const pack = t.level.packs.find((p) => p.id === a.pack)
   if (pack?.behaviour === 'hunting' && cells <= FODDER.huntCells + EPSILON) return true
   const range = t.input.shotFrom !== null ? FODDER.noticeCellsAfterShot : t.player.stance === 'crouch' ? FODDER.noticeCellsCrouched : FODDER.noticeCells
-  return cells <= range + EPSILON && sees(t, a.at)
+  return cells <= range + EPSILON && sees(t, a.at, a.kind)
 }
 
 /** R87: an actor done with a relay's search, without the relay it searched. */
@@ -604,7 +604,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
       const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
       // Section 5: a hunting pack comes for you from 6 cells without sight.
-      const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
+      const seen = !t.packSafe && (sees(t, a.at, a.kind) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round
@@ -1513,8 +1513,8 @@ function aheadOfYou(t: Tick, metres: number): Vec2 {
   return { x: t.player.at.x + look.x * reach, z: t.player.at.z + look.z * reach }
 }
 
-function sees(t: Tick, from: Vec2): boolean {
-  return hunterSees(t.level, from, t.player)
+function sees(t: Tick, from: Vec2, kind?: Actor['kind']): boolean {
+  return hunterSees(t.level, from, t.player, kind)
 }
 
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */

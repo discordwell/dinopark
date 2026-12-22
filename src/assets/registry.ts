@@ -28,8 +28,9 @@ import { assets as groundsAssets } from './grounds/index.ts'
 import { assets as markersAssets } from './markers/index.ts'
 import { assets as openingStandIns } from './opening/standins.ts'
 import { assets as roomStandIns } from './room/standins.ts'
+import { assets as enclosureAssets } from './enclosure/index.ts'
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
-const registry = new Map<AssetName, LitDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets, ...openingStandIns, ...roomStandIns].map((def) => [def.name, def]))
+const registry = new Map<AssetName, LitDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets, ...openingStandIns, ...roomStandIns, ...enclosureAssets].map((def) => [def.name, def]))
 for (const def of brochure) registry.set(def.name, def)
 const placeholders = new WeakSet<AssetInstance>()
 

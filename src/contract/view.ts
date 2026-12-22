@@ -177,6 +177,8 @@ export interface CameraView {
   readonly walked: number
   /** Seconds since a hit to shake for, or null. */
   readonly hitSecondsAgo: number | null
+  /** home/world-enclosure: whether you are down on your haunches; the screen lowers the eye to it (WORLD_WALK.crouchedEye) and raises it. Absent: the eye keeps its height. */
+  readonly crouched?: boolean
 }
 
 /** R97: the strongpoint choice's card, in $M of the founder's share: two sums and one risk. */
@@ -632,6 +634,8 @@ export interface SceneryView {
    * the map's night, so no banner or bunting stands before them.
    */
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
+  /** home/world-enclosure: the pens the world walls and dresses itself: the night lays none of their built exhibit (the paper map still draws it). Absent: none. */
+  readonly walled?: readonly number[]
 }
 
 // ---------------------------------------------------------------- the builder

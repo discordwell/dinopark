@@ -79,7 +79,7 @@ export function keeperGaps(level: BreachLevel, entities: readonly EntityView[]):
 export function roomScenery(level: BreachLevel): EntityView[] {
   const room = level.room
   if (room === undefined) return []
-  const out: EntityView[] = [entity('room:mast', STAND_IN.mast, at3(room.mast.at, 0)), entity('room:floor', STAND_IN.floor, at3(room.room.at, FLOOR_Y))]
+  const out: EntityView[] = [entity('room:mast', level.world === undefined ? STAND_IN.mast : 'prop.mast', at3(room.mast.at, 0)), entity('room:floor', STAND_IN.floor, at3(room.room.at, FLOOR_Y))]
   // The walls, in 4 m bays, open where a tunnel comes in.
   const { at: c, half } = room.room
   const sides = [
@@ -129,11 +129,14 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   room.hatches.forEach((h, i) => {
     const turn = Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds)
     const ajar = night.hatches[i]?.state === 'ajar'
-    out.push(entity(`room:hatch:${i}`, STAND_IN.hatch, at3(h.at, 0), { facing: facingAlong(forward(h.facing)), ...(ajar ? { clip: 'open', clipTime: 1 } : { clip: 'turn', clipTime: turn }) }))
+    // home/world-enclosure: above ground the pieces are the art's own (art/rooms), not the stand-ins; its lid stands ajar a tenth of its swing.
+    const art = level.world !== undefined
+    if (art) out.push(entity(`room:hatch:${i}`, 'zone.hatch', at3(h.at, 0), { facing: facingAlong(forward(h.facing)), ...(ajar ? { clip: 'open', clipTime: 0.12 } : { clip: 'turn', clipTime: turn }) }))
+    else out.push(entity(`room:hatch:${i}`, STAND_IN.hatch, at3(h.at, 0), { facing: facingAlong(forward(h.facing)), ...(ajar ? { clip: 'open', clipTime: 1 } : { clip: 'turn', clipTime: turn }) }))
     const swung = night.gates[i]
     const age = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
     const gate = h.hold === 'out' ? { clip: 'bent' as const, clipTime: 0 } : age < KEEPER_GATE.openSeconds ? { clip: 'open' as const, clipTime: 1 - age / KEEPER_GATE.openSeconds } : { clip: 'closed' as const, clipTime: 0 }
-    out.push(entity(`room:wicket:${i}`, STAND_IN.wicket, at3(h.gate.at, 0), { facing: facingAlong(forward(h.gate.facing)), ...gate }))
+    out.push(entity(`room:wicket:${i}`, art ? 'gate.wicket' : STAND_IN.wicket, at3(h.gate.at, 0), { facing: facingAlong(forward(h.gate.facing)), ...gate }))
     if (belowRoom(level, b)) out.push(entity(`room:glass:${i}`, STAND_IN.glass, at3(h.at, FLOOR_Y + ROOM_LOOK.tunnelHeightMetres - 0.03), { variant: watched(level, b, i) ? 1 : 0 }))
   })
   const toWall = forward(room.lever.facing)

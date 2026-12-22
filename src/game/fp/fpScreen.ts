@@ -10,6 +10,8 @@ import type { EntityView, LightingPreset, SoundCue } from '../../contract/view.t
 import { HANDS, HURT_HELD, MAP_FACE, MOVING_REACH, NIGHT_PRINT } from '../../core/data/look.ts'
 import { createPairing } from './sockets.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { PLAYER } from '../../core/data/breach.ts'
+import { WORLD_WALK } from '../../core/data/enclosure.ts'
 import { builderDay, type SceneLighting } from '../../gfx/lighting.ts'
 import { compyPack } from '../../assets/looks/brochure/pack-stock.ts'
 import { landForms } from '../../assets/looks/brochure/land.ts'
@@ -78,7 +80,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
   const walk = breach && scenery.plan?.meadow && scenery.life ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.life) : { standing: scenery.entities, laid: [] }
   const stillViews = breach
-    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens?.filter((x) => !(scenery.walled ?? []).includes(x.pen)))), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -275,6 +277,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   let lighting: { preset: LightingPreset; scene: SceneLighting | NightAir } | null = null
   let time = 0
   let hurtSince: number | null = null
+  let stoop = 0
 
   return {
     draw(live, frameSeconds) {
@@ -294,7 +297,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         lighting?.scene.dispose()
         lighting = { preset: view.lighting, scene: printer ? createNightAir(scene) : builderDay(scene) }
       }
-      const { camera: eye } = view
+      // home/world-enclosure: crouched, the eye goes down where the rules hide you, and comes up again (WORLD_WALK).
+      const down = view.camera.crouched === undefined ? 0 : view.camera.crouched ? 1 : -1
+      stoop = down === 0 ? 0 : Math.min(1, Math.max(0, stoop + (down * frameSeconds) / WORLD_WALK.crouchSeconds))
+      const eye = stoop === 0 ? view.camera : { ...view.camera, at: { ...view.camera.at, y: view.camera.at.y - (PLAYER.eyeHeight - WORLD_WALK.crouchedEye) * stoop * stoop * (3 - 2 * stoop) } }
       lighting.scene.update(time)
       if ('follow' in lighting.scene) lighting.scene.follow(eye.at.x, eye.at.z)
       // A look tool may draw the night without its rain, to weigh what it costs (tools/look/door-parts.ts); play never sets it.

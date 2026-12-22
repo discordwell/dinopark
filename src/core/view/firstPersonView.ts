@@ -26,6 +26,9 @@ import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
+import { penOffWorld, prowlClip, standsOffWorld, worldScenery } from './worldView.ts'
+import { inWorldRegion } from '../breach/world.ts'
+import { inChute } from '../breach/player.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
@@ -580,22 +583,23 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // lane/room (src/contract/room.ts): the zone's mast, and under the ground its room and tunnels; none without &room=1.
   out.push(...roomScenery(level))
   // R213: a rail that stops no walk does not stand as one that does (WALK_RAIL).
-  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e)), level, park)).map(lowered), ...openingScenery(level)]
+  // home/world-enclosure: on the world's ground stands what the world lays, and none of this.
+  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && standsOffWorld(level, e)), level, park)).map(lowered), ...openingScenery(level), ...worldScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: parkEntities(park, risk), meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
-  const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
+  const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)].filter((run) => level.world === undefined || !run.some((q) => inWorldRegion(level, q)))
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
   const pens = park.pens.map((p) => ({ pen: p.id, species: p.species, x: cellX(p.corner) * m, z: cellY(p.corner) * m, span: penSide(p) * m }))
   // Look round twenty-six (stranger U: "Fences at night are invisible walls"): a pale cap along what stops the walk.
   // R213: and the fence's own wire under its cap, by each pen's fence as drawn (FENCES).
-  const caps = railCaps(level.geometry.colliders, new Map(park.pens.map((p) => [p.id as number, FENCE_WIRE[p.tier]] as const)))
+  const caps = railCaps(level.world === undefined ? level.geometry.colliders : level.geometry.colliders.filter((c) => !/:(keeper|wicket)/.test(c.id)), new Map(park.pens.map((p) => [p.id as number, FENCE_WIRE[p.tier]] as const)))
   // R212 (ruling S): the walk's life as the night leaves it, here where the rules can give it bodies (src/core/breach/bodies.ts).
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
-  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p)))
-  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}) }
+  const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p) || inWorldRegion(level, p, 3)))
+  return { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}), ...(level.world === undefined ? {} : { walled: pens.filter((p) => !penOffWorld(level, p.pen)).map((p) => p.pen) }) }
 }
 
 /**
@@ -1626,7 +1630,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
 
   const glints: Glint[] = []
   for (const a of b.actors) {
-    const e = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
+    const own = actorEntity(level, a, seconds, b.attention[a.id], b.player, b.armed, b.companion.seconds)
+    // home/world-enclosure: a pair on its round walks, and stands listening at its stops; it does not eat its way along.
+    const prowling = prowlClip(level, b, a)
+    const e = prowling === null || (b.attention[a.id]?.noticed ?? 0) > 0 ? own : { ...own, clip: clipOf(own.asset, prowling, 'idle') }
     entities.push(e)
     const watching = a.mode === 'dead' ? null : turnedEyeKind(a)
     // Look round twenty-eight (RUN_EYES): the first of a run, its eyes stay on the screen whichever way its head turns.
@@ -1722,7 +1729,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   for (const pen of park.pens) {
     if (FENCES[pen.tier].asset !== 'fence.electric' || penHold(level, pen) === 'loose') continue
     const live = level.relays.some((r, i) => r.pen === pen.id && (b.relaysOn[i] ?? false))
-    entities.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric')))
+    entities.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), 'held', m, live ? 'on' : 'dead').filter((e) => e.asset === 'fence.electric')).filter((e) => standsOffWorld(level, e)))
   }
   // R39, art/doors: a command center you did not sit in stands shut and dark, its front toward its
   // door (a refuge that saves); its doors slide open while you are at them or inside, so the dark room
@@ -1900,7 +1907,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // lane/way (R182 (5)): under the map's night the walk lamps the cut leaves burning all night (WayLevel.lamps) burn from the start.
   const allNight = new Set((level.way?.lamps ?? []).map((c) => `lamp:${c}`))
   const lamps: LampView[] = walkLamps(level, park)
-    .filter((l) => l.station === undefined || stationLit(level, b, l.station))
+    .filter((l) => (l.station === undefined ? !inWorldRegion(level, l.at, 1.5) : stationLit(level, b, l.station)))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) || allNight.has(l.key), lead: l.lead }))
   // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
   if (level.way === undefined) litWayLamps(level, b, lamps)
@@ -1941,7 +1948,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const hurt = hurtOf(b)
   return {
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
-    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
+    camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, ...(level.world === undefined || b.player.underground !== null ? {} : { crouched: b.player.stance === 'crouch' || inChute(level, b.player.at) }), hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,

@@ -39,7 +39,7 @@ export function heldAt(level: BreachLevel, a: Actor): boolean {
  * from the animal's eye to the top of you, so a parapet hides you crouched behind it, not standing, nor crouched in the open
  * far behind it. Leaves hide once the line runs WORLD_SIGHT.leavesMetres through them, from anything not at your elbow.
  */
-export function hunterSees(level: BreachLevel, from: Vec2, player: Pick<PlayerState, 'at' | 'stance'>): boolean {
+export function hunterSees(level: BreachLevel, from: Vec2, player: Pick<PlayerState, 'at' | 'stance'>, kind?: Actor['kind']): boolean {
   const set = levelColliders(level)
   if (!lineOfSight(set, from, player.at)) return false
   if (level.world === undefined) return true
@@ -47,7 +47,8 @@ export function hunterSees(level: BreachLevel, from: Vec2, player: Pick<PlayerSt
   const d = sub(from, player.at)
   const gap = distance(from, player.at)
   // The line runs from you (0) to its eye (1); its height there.
-  const lineAt = (t: number): number => top + (WORLD_SIGHT.animalEye - top) * t
+  const eye = (WORLD_SIGHT.eyes as Readonly<Partial<Record<string, number>>>)[kind ?? ''] ?? WORLD_SIGHT.animalEye
+  const lineAt = (t: number): number => top + (eye - top) * t
   let leaves = 0
   for (const c of collidersIn(set, spanOf(from, player.at), (x) => x.height !== undefined && !x.blocksSight)) {
     if (c.soft === true) {

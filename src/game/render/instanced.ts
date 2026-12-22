@@ -16,6 +16,9 @@ import type { EntityView } from '../../contract/view.ts'
 export const INSTANCED: ReadonlySet<AssetName> = new Set<AssetName>([
   'plant.sea-almond', 'plant.areca', 'plant.heliconia', 'plant.rosette',
   'fence.light', 'prop.bench', 'prop.crate', 'prop.debris', 'prop.carcass', 'prop.left',
+  // home/world-enclosure: every piece of its ground stands still and is repeated.
+  'world.rock', 'world.rock.joint', 'world.parapet', 'world.boulder', 'world.hedge', 'world.hedge.joint', 'world.bed', 'world.bamboo', 'world.log', 'world.ground',
+  'world.board', 'world.glass', 'world.slip', 'world.bridge', 'world.bridge.deck', 'world.skip', 'world.pallets', 'world.cart', 'world.tank', 'world.barrow', 'world.lamp.yard', 'world.lamp.wall',
 ])
 
 /** Metres on a side of one patch of instances, unless the caller asks for another size. */

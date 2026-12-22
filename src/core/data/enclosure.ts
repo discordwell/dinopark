@@ -13,6 +13,8 @@ export const WORLD_SIGHT = {
   uprightTop: 1.6,
   crouchedTop: 0.9,
   animalEye: 1.5,
+  /** By kind, where it is not that: a raptor's is under a person's, a dilophosaurus looks down over a parapet (its asset stands 2.9 m). */
+  eyes: { velociraptor: 1.3, dilophosaurus: 2.4, tyrannosaurus: 4.5 },
   /** This much of the line through leaves hides you. */
   leavesMetres: 1.2,
   /** Leaves hide you from nothing this near. */
