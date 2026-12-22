@@ -78,16 +78,16 @@ const hotel: Plan = {
     ...[[B, M0, M1], [38, M0, M1]].map(([z, a, b]) => wx(z!, a!, b!, 'hotel', { from: T, to: TOP + 5, thick: 0.4, open: [high(31, 3, 1, 2.6, 'glass'), high(41, 3, 1, 2.6, 'glass'), ...[36].map((x) => high(x, 2, 5, 7, 'glass'))] })), wz(M0, B, 38, 'hotel', { from: TOP, to: TOP + 5, thick: 0.4 }), wz(M1, B, 38, 'hotel', { from: TOP, to: TOP + 5, thick: 0.4 }),
     roof(M0, B, M1, 38, TOP + 5.3, 0.3), roof(L0, B, R1, F, T + 0.02, 0.26), roof(M0, F, M1, 38, T + 0.02, 0.26), gable(L0 - 1, B - 1, L1 + 0.4, F + 1, TOP, TOP + 3.4, 'x'), gable(R0 - 0.4, B - 1, R1 + 1, F + 1, TOP, TOP + 3.4, 'x'), dress('hotelSign', 36, 38.3, 0, T + 0.2),
     // The lobby: the desk and its keys, the lift, the great stair, the gallery round it.
-    wz(M0, B, F, 'hotel', { to: U, thick: 0.24, open: [door(29.4, 2, 'open', 2.4)] }), wz(M1, B, F, 'hotel', { to: U, thick: 0.24, open: [door(30.4, 3.4, 'open', 2.6), door(16, 1.6, 'open', 2.3)] }),
+    wz(M0, B, F, 'hotel', { to: U, thick: 0.24, open: [door(29.4, 2, 'open', 2.4)] }), wz(M1, B, F, 'hotel', { to: U, thick: 0.24, open: [door(32.4, 2.4, 'open', 2.6), door(16, 1.6, 'open', 2.3)] }),
     box(31, 19.6, 41, 20.6, 1.15, 'counter'), box(31, 17.4, 32, 19.6, 1.15, 'counter'), wx(16.6, 30, 42, 'papered', { to: 2.7, thick: 0.2 }), dress('keys', 36, 16.75, 0, 1.2), prop('chandelier', 35.4, 28.4, 0.3), prop('sofa', 30, 33.6, 0.3), prop('sofa', 40.6, 34.4, -0.5), prop('sofa', 32.6, 26, PI + 0.4), prop('porter', 38.8, 24.4, 0.7), box(27, 30.8, 29.4, 32.4, 1.3, 'cases'), prop('urn', 27.6, 36.6), prop('urn', 44.4, 36.6), prop('tableOver', 39, 30.6, 1.1), dress('shards', 36, 36.6), dress('shards', 30, 36.8), dress('paper', 34, 22), dress('rug', 36, 30.6, 0, 0, 1.6), dress('smear', 33, 22.4, 1.2), dress('leaves', 41, 37),
     // The lift, let into the west side of the lobby, upstairs and down.
     wz(28.4, 18.4, 23.6, 'papered', { to: U, thick: 0.2, open: [door(21, 1.9, 'open', 2.35)] }), wx(18.4, M0, 28.4, 'papered', { to: U, thick: 0.2 }), wx(23.6, M0, 28.4, 'papered', { to: U, thick: 0.2 }), dress('liftFrame', 28.5, 21, PI / 2), box(26.3, 20.1, 28.2, 21.9, 0.02, 'steel', { sight: false }),
     // The stair up its east side, to a gallery round three of its sides.
-    stair(42.8, 22, 45.6, 28.6, 'n', U), ...holed(M0, B, M1, F, U, [[30, 20.4, 42.6, F], [42.6, 22, 45.8, 28.6], [42.6, 28.6, 46, F]], 'carpet'),
-    rail(30, 20.4, 30, F, U), rail(30, 20.4, 42.6, 20.4, U), rail(42.6, 22, 42.6, 28.6, U), rail(26, F, 30, F, U),
+    stair(42.8, C1, 45.6, 31, 'n', U), ...holed(M0, B, M1, F, U, [[30, 20.4, 42.6, F], [42.6, C1, M1, F]], 'carpet'),
+    rail(30, 20.4, 30, F, U), rail(30, 20.4, 42.6, 20.4, U), rail(42.6, 20.4, 42.6, 31, U), rail(26, F, 30, F, U),
     ...[[30.2, 20.6], [30.2, 27], [30.2, 33.6], [42.4, 20.6]].map(([x, z]) => post(x!, z!, 0, U - 0.24, 0.24)),
     // Upstairs the lift again, its doors half open on a dark shaft; the corridor either way.
-    wz(M0, B, F, 'papered', { from: U, to: T, thick: 0.18, open: [door((C0 + C1) / 2, 2.4, 'open', 2.6), door(30, 1.6, 'open', 2.3)] }), wz(M1, B, F, 'papered', { from: U, to: T, thick: 0.18, open: [door((C0 + C1) / 2 - 1.4, 2.4, 'open', 2.6)] }),
+    wz(M0, B, F, 'papered', { from: U, to: T, thick: 0.18, open: [door((C0 + C1) / 2, 2.4, 'open', 2.6), door(30, 1.6, 'open', 2.3)] }), wz(M1, B, F, 'papered', { from: U, to: T, thick: 0.18, open: [door((C0 + C1) / 2, 2.4, 'open', 2.6)] }),
     ...holed(L0, B, L1, F, U, [[4.2, C1, 7, 31]], 'carpet'), deck(R0, B, R1, F, U, 'carpet'), ...rooms(L0, -1), ...rooms(R0, 1),
     // The back stair, from the baggage hall to the corridor's west end; the iron one outside at its east end.
     stair(4.4, C1, 6.8, 31, 'n', U), rail(7, C1, 7, 31, U), rail(4.2, 31, 7, 31, U),
@@ -169,7 +169,7 @@ const hotelNight: PieceNight = {
   cartridges: [{ at: { x: 39.6, z: 18 }, rounds: 3 }],
   rounds: [
     /** The corridor: up the great stair, to its east end, back past every door to its west, down by the back stair and round through the lobby. */
-    { fit: 'small', stops: [stop(37, 23, 3, [W, S, E]), stop(44.2, 30.4, 0), stop(44, 20.2, 0, [], U), stop(50, 23, 2.5, [E, S], U), stop(65, 23, 3.5, [W], U), stop(47.4, 22, 0, [], U), stop(28.2, 23, 2.5, [W, E], U), stop(11.4, 23, 3, [W, E], U), stop(5.6, 23.4, 0, [], U), stop(6, 32.6, 0), stop(17, 26.4, 2, [N, E]), stop(24.4, 29.4, 2, [E, N]), stop(33, 31.6, 0)] },
+    { fit: 'small', stops: [stop(37, 25, 3, [W, S, E]), stop(44.2, 32.4, 0), stop(44, 22, 0, [], U), stop(50, 23, 2.5, [E, S], U), stop(63, 23, 3.5, [W], U), stop(47.4, 23, 0, [], U), stop(28.2, 23, 2.5, [W, E], U), stop(11.4, 23, 3, [W, E], U), stop(5.6, 23.4, 0, [], U), stop(6, 32.6, 0), stop(17, 26.4, 2, [N, E]), stop(24.4, 29.4, 2, [E, N]), stop(33, 31.6, 0)] },
     /** The pool and the dining room. */
     { fit: 'small', stops: [stop(16, 44, 3, [S, E]), stop(36, 42.6, 0), stop(57, 37, 2, [N, S]), stop(57, 29, 3, [W, E, N]), stop(57, 39, 0), stop(56, 57, 3, [W, S]), stop(38, 61.4, 0), stop(17, 60, 3, [N, E]), stop(14, 50, 0)] },
     /** Behind the house. */

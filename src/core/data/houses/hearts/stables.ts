@@ -45,7 +45,7 @@ const barnA: Plan = {
     ...front(A0, 3, 13, 'gone'), ...front(A0, 13, 23), ...front(A0, 23, 33, 'gone'), ...front(A0, 33, 43), ...front(A0, 43, 56), ...front(A0, 56, 69, 'gone'),
     between(13, Z0, A0, 8.6), between(23, Z0, A0, 15.6), between(33, Z0, A0, 8.4), between(43, Z0, A0, 15.2), between(56, Z0, A0, 9),
     // South of it, two and two, the passage between them.
-    ...front(A1, 3, 13), ...front(A1, 13, 23, 'gone'), ...front(A1, 23, 33), ...front(A1, 39, 49), ...front(A1, 49, 59, 'gone'), ...front(A1, 59, 69),
+    ...front(A1, 3, 13), ...front(A1, 13, 23, 'gone'), ...front(A1, 23, 33), ...front(A1, 39, 49), ...front(A1, 49, 59, 'gone'), ...front(A1, 59, 69, 'gone'),
     between(13, A1, Z1, 33), between(23, A1, Z1, 26.6), wz(33, A1, Z1, 'stall', { to: LOFT - 0.24, thick: 0.16, open: [door(33.4, 1.4, 'open', 2.2)] }), wz(39, A1, Z1, 'stall', { to: LOFT - 0.24, thick: 0.16, open: [crawl(27)] }), between(49, A1, Z1, 33.4), between(59, A1, Z1, 26.4),
     // The loft: over both sides, two bridges, and the holes the hay goes down by.
     ...holed(X0, Z0, X1, A0, LOFT, [[3, 8.2, 5.6, 15], [16.6, 11, 19, 13.2], [47, 9, 49.4, 11.4]]),
@@ -169,8 +169,8 @@ export const STABLES_NIGHTS: Readonly<Record<string, PieceNight>> = {
     cartridges: [{ at: { x: 24.6, z: 30.4 }, rounds: 3 }],
     doors: [{ at: { x: 33, z: 0 }, out: { x: 0, z: -1 } }, { at: { x: 72, z: 31 }, out: { x: 1, z: 0 } }],
     rounds: [
-      /** Raptors that go up: along the aisle toward the breathing and no nearer, up to the loft, over the hay bridge, and down in the first barn. */
-      { fit: 'small', stops: [stop(20, 21, 0), stop(38, 21.4, 4, [E, S]), stop(39.3, 34.4, 0), stop(35, 31, 2, [N, W], LOFT), stop(24.6, 27, 0, [], LOFT), stop(6, 12, 3, [E, S], LOFT), stop(-12, 12.4, 0, [], LOFT), stop(-26, 16.4, 3, [S, E], LOFT), stop(-61, 17, 0, [], LOFT), stop(-60, 21, 0), stop(-20, 21, 3, [E, N, S]), stop(1.5, 21, 0)] },
+      /** Raptors that go up: along the aisle toward the breathing and no nearer, up to the loft, over the hay bridge, over the first barn's aisle, and down there. */
+      { fit: 'small', stops: [stop(20, 21, 0), stop(38, 21.4, 4, [E, S]), stop(39.3, 34.4, 0), stop(35, 31, 2, [N, W], LOFT), stop(24.6, 27, 0, [], LOFT), stop(6, 12, 3, [E, S], LOFT), stop(-12, 12.4, 0, [], LOFT), stop(-25.4, 17, 0, [], LOFT), stop(-25.4, 25.4, 3, [S, E, W], LOFT), stop(-12, 26, 0, [], LOFT), stop(-8.7, 34.9, 0), stop(-7, 21, 2.5, [W, E]), stop(1.5, 21, 0)] },
     ],
     stalls: [{ key: 'stall', box: { min: { x: 45.2, z: 6.2 }, max: { x: 68.8, z: 24.8 } }, gate: { x: 45, z: 21 }, out: { x: -1, z: 0 }, hatch: { x: 64.4, z: 10.4 }, bed: { x: 55.4, z: 14 }, who: 'mount' }],
   },

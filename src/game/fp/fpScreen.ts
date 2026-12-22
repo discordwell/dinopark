@@ -421,6 +421,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           // Branch home/room-art: the keepers' tunnels and rooms are drawn in the night's inks under their own lamps.
           below: view.room?.below === true,
           inRoom: view.room?.inRoom === true,
+          roofed: view.roofed === true,
           ...(scenery.land === undefined || view.room?.below === true ? {} : { feet: surfaceAt(groundOf(scenery.land), camera.position.x, camera.position.z) }),
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
             flash: shotLight,
