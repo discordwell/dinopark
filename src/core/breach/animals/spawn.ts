@@ -8,6 +8,7 @@ import { actorId, cellCentreWorld } from '../../ids.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderSpot } from '../roomPlace.ts'
+import { prowlStart, roundOf } from './prowlRounds.ts'
 
 /** Large animals hold -1 rounds: rifle fire does not stop them (r81). */
 export const UNSTOPPABLE = -1
@@ -47,6 +48,8 @@ export function spawnActors(level: BreachLevel): Actor[] {
         at: feedingSpot(level, pack, i),
         facing: 0,
         mode: 'feeding',
+        // R231: one that walks a round starts the night somewhere on it.
+        ...(roundOf(level, pack.id)?.habit === 'rounds' ? { ...prowlStart(roundOf(level, pack.id)!, i), mode: 'prowl' as const } : {}),
         timer: 0,
         rounds: FODDER.roundsToDrop,
         pack: pack.id,

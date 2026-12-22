@@ -32,6 +32,7 @@ import { doorSnapshot } from './start.ts'
 import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
+import { prowlersMind, startMinds } from './animals/prowl.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
@@ -152,8 +153,8 @@ export function mend(b: BreachState, inLitStation: boolean, minded = false): { r
 }
 
 /** Round nineteen (YOU_HURT.mendQuietFromMinded): an animal minds you, coming at you or awake to you; or the big one calls or strikes. */
-export function mindedNow(b: Pick<BreachState, 'actors' | 'attention' | 'headline' | 'player'>): boolean {
-  if (bigOneNear(b)) return true
+export function mindedNow(b: Pick<BreachState, 'actors' | 'attention' | 'headline' | 'player' | 'prowl'>): boolean {
+  if (bigOneNear(b) || prowlersMind(b)) return true
   return b.actors.some((a) => a.mode !== 'dead' && (MINDING.includes(a.mode) || (b.attention[a.id] !== undefined && b.attention[a.id]!.state !== 'ignoring')))
 }
 
@@ -398,6 +399,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     doorSince: b.tick,
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
     ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
+    // R231: every pair on its round again.
+    ...(level.prowl === undefined ? {} : { prowl: startMinds(level, b.tick) }),
   }
 }
 

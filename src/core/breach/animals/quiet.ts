@@ -74,7 +74,8 @@ const EPSILON = 1e-6
  */
 export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
   const after = Math.round(quietAfter(level) * TICK_HZ)
-  if (after <= 0) return b
+  // R231: prowling pairs are about by themselves.
+  if (after <= 0 || level.prowl !== undefined) return b
   const tick = b.tick as number
   const was = b.quiet ?? { since: b.tick, sent: 0 }
   const since = Math.max(was.since as number, (b.wokeAt as number | undefined) ?? -Infinity)

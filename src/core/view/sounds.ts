@@ -1,5 +1,7 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
+import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
+import type { ProwlEvent } from '../../contract/prowl.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
@@ -17,6 +19,11 @@ import type { Flow, Stamp } from './fbFlow.ts'
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
 const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
+
+/** R232: the voice of each thing a prowling pair does (src/game/sound/prowlVoices.ts). */
+const PROWL_SOUNDS: Readonly<Record<ProwlEvent['what'], SoundName>> = {
+  contact: 'animal.contact', huh: 'animal.huh', sniff: 'animal.sniff', letsGo: 'animal.snort', searches: 'animal.seek', lost: 'animal.seek', bark: 'animal.bark', givesUp: 'animal.longCall',
+}
 
 /**
  * What the breach's cues need from its state: where an animal or a pack is, and whether you carry a
@@ -334,6 +341,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'flaresTaken':
       return []
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
+    // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
+    case 'prowl':
+      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
     case 'footstep':
       return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
