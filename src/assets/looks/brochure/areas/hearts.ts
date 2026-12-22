@@ -6,6 +6,7 @@ import { Cut, blue, cream, glass, gold, green, ink, instance, lime, paper, PI, r
 import { flat } from '../terrain.ts'
 import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
+import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
@@ -153,6 +154,10 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'jeep': taxi(m); break
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
+    case 'nestHouse': nestHouse(m); break
+    case 'incubator': incubator(m); break
+    case 'nursery': nursery(m); break
+    case 'silo': silo(m); break
     case 'crate': return crate(m, v.name)
   }
   return instance(m.finish())

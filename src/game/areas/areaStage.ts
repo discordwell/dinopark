@@ -5,7 +5,7 @@
  * a layer of its own. Kept while the island's screen is open, hidden when another area is in view.
  */
 import { Group, type Mesh, type Object3D } from 'three'
-import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, type Coat } from '../../assets/looks/brochure/index.ts'
+import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
@@ -26,6 +26,7 @@ import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
 import { areaDay } from './dayOf.ts'
+import { callPose, createYard, yardMid } from './brood.ts'
 import { createHerds, guestWalks } from './herds.ts'
 
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
@@ -59,13 +60,14 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   root.add(stillRoot, flowerRoot, movingRoot, heldRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
   const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
-  let coats: ReadonlyMap<string, Coat> = new Map()
+  let coats: ReadonlyMap<string, string> = new Map()
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(e.key) ?? null) })
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set() })
   const stock = lookStock('builder')
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, 120)
   const flutter = createFlutter(movingRoot)
   const herds = createHerds(movingRoot)
+  const yard = createYard(movingRoot)
   const walks = guestWalks()
   const dayOf = areaDay(areaSpec(heart).land)
   const glow = commandGlow()
@@ -132,15 +134,17 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
         entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(site) }
-        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat as Coat] as const] : [])))
+        coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
       const { plans } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
+      const callers = new Set(a.brood?.young.flatMap((y) => (y.calls === null ? [] : [y.calls]))), to = a.brood ? yardMid(a) : null
       const byKey = new Map(plans.map((p) => [p.animal, p]))
       const posed = entityFor.entities.map((e) => {
         const pen = byKey.get(e.key)
         if (!pen) return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
-        const pose = roam(pen, time)
+        const called = callers.has(pen.pen as number) && to ? callPose(pen, time, to) : null
+        const pose = called ?? roam(pen, time)
         const d = penDisplay(pen.species, pen, pose, half)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
@@ -161,7 +165,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
-      const herdsChanged = herds.draw(a, seconds, grow)
+      const herdsChanged = herds.draw(a, seconds, grow), yardChanged = yard.draw(a, seconds, grow)
       const flagsChanged = flutter.draw(day.flags, time)
       const hall = site.buildings.find((b) => b.kind === 'visitorCenter')!
       const people: readonly GuestView[] = half > 330 ? [] : walks(a, doorOf(hall), time)
@@ -172,7 +176,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
-      if (movingKey !== pass.movingKey || crowdChanged || flagsChanged || herdsChanged) {
+      if (movingKey !== pass.movingKey || crowdChanged || flagsChanged || herdsChanged || yardChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
       } else pass.moving?.update()
@@ -192,7 +196,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); flutter.dispose(); herds.dispose()
+      guests.dispose(); flutter.dispose(); herds.dispose(); yard.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },
