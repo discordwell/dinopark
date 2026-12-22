@@ -105,12 +105,12 @@ export const RUN_STRIP = {
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number) => string>> = {
   met: () => 'More post in the morning.',
   late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
-  bridge: (day) => `${BRIDGE.days} more days: by day ${day}. The next grant is smaller.`,
+  bridge: (day) => `$${BRIDGE.loanM}M lent, and till day ${day}. Less money next time.`,
   missed: () => 'More post in the morning.',
 }
 
 /** The clock's buttons, read aloud and on hover. */
-export const CLOCK_WORDS = { pause: 'Pause (Space)', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, monthOf: (n: number): string => `Month ${n}` } as const
+export const CLOCK_WORDS = { pause: 'Pause (Space)', paused: 'Paused', speeds: ['Play (1)', 'Faster (2)', 'Fastest (3)'], day: (n: number): string => `Day ${n}`, monthOf: (n: number): string => `Month ${n}` } as const
 
 /** The day's money, under the cash. */
 export const TODAY_MONEY = (inM: number, outM: number): string => `Today +$${inM.toFixed(1)}M${outM >= 0.05 ? ` −$${outM.toFixed(1)}M` : ''}`

@@ -280,7 +280,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${clockText(v.hour)}</span></div>${keys}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">$${v.cashM.toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}${lobby}${move}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}`)
       postFrame(seconds)
       post.style.top = `${cash.offsetTop + cash.offsetHeight + 14}px`
     },
