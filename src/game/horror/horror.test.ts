@@ -9,8 +9,14 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { CHOMP } from '../../core/data/opening.ts'
+import { coatInk } from '../../assets/looks/brochure/index.ts'
+import { breachScenery } from '../../core/view/firstPersonView.ts'
+import { nightAtTheDoor } from '../../../tools/play/night.ts'
+import { beastBones } from './beast.ts'
+import { HORNED } from './beasts.ts'
 import { BONE } from './body.ts'
 import { makeHorror } from './index.ts'
+import { plateSpots } from './namePlates.ts'
 
 const animal = (asset: AssetName, z: number, clip: EntityView['clip'], clipTime: number, facing = Math.PI): EntityView =>
   ({ key: 'actor:1', asset, at: { x: 0, y: 0, z }, facing, clip, clipTime, scale: 1, length: null, tint: 'none' })
@@ -91,6 +97,74 @@ describe('the horror look', () => {
     horror.dispose()
     a.dispose()
   })
+
+  it("plants a large plant-eater's feet too, and has two of them on the ground at the least as it walks", () => {
+    const { root, horror } = look()
+    const a = getAsset('animal.triceratops', assetSpec('animal.triceratops').size, 0, 'breach')
+    root.add(a.root)
+    const last = [0, 1, 2, 3].map(() => new T.Vector3())
+    const { legs } = beastBones(HORNED)
+    let [slid, mostUp, planted] = [0, 0, 0]
+    for (let i = 0; i < 240; i++) {
+      const now = i / 30
+      const e = animal('animal.triceratops', 4 + now * 1.1, 'walk', now, 0)
+      horror.begin(view(), now)
+      put(a, e)
+      horror.animal(e, a)
+      const body = bodyIn(root)
+      let up = 0
+      last.forEach((was, k) => {
+        const at = new T.Vector3().applyMatrix4(body.skeleton.bones[legs + 3 * k + 2]!.matrixWorld).applyMatrix4(body.matrixWorld)
+        if (at.y > 0.02) up++
+        if (i > 30 && at.y < 0.004 && was.y < 0.004) {
+          planted++
+          slid = Math.max(slid, Math.hypot(at.x - was.x, at.z - was.z))
+        }
+        was.copy(at)
+      })
+      if (i > 30) mostUp = Math.max(mostUp, up)
+    }
+    expect(planted).toBeGreaterThan(300)
+    expect(slid).toBeLessThan(0.02)
+    expect(mostUp).toBeLessThan(3)
+    horror.dispose()
+    a.dispose()
+  })
+
+  it('has every animal of his wear the coat he painted it, and no other', () => {
+    for (const asset of ['animal.stegosaurus', 'animal.triceratops', 'animal.diplodocus', 'animal.gallimimus', 'animal.velociraptor'] as const) {
+      const { root, horror } = look()
+      const a = getAsset(asset, assetSpec(asset).size, 0, 'breach')
+      root.add(a.root)
+      const e = animal(asset, 8, 'idle', 0)
+      put(a, e)
+      const worn = (coats: Record<string, string>): readonly number[] => {
+        horror.begin({ ...view(), coats } as FirstPersonView, 0)
+        horror.animal(e, a)
+        return ((bodyIn(root).material as T.ShaderMaterial).uniforms.dye!.value as T.Vector4).toArray()
+      }
+      const slate = new T.Color().setStyle(coatInk.slate, T.LinearSRGBColorSpace)
+      expect(worn({ 'actor:1': 'slate' })).toEqual([slate.r, slate.g, slate.b, 1])
+      expect(worn({ 'actor:2': 'slate' })[3]).toBe(0)
+      horror.dispose()
+      a.dispose()
+    }
+  })
+
+  it('hangs the name he gave each animal on its pen: its deck and its gate, as the printed map calls it', () => {
+    for (const park of ['compact', 'sprawling', 'exposed'] as const) {
+      const { act } = nightAtTheDoor(park, undefined, { way: 'map', face: 'one' })
+      const { pens } = act.level.paper!
+      const spots = plateSpots(breachScenery(act.level, act.park, act.risk).entities, pens)
+      for (const p of pens.filter((x) => x.kind === 'pen' && x.name !== null)) {
+        const mine = spots.filter((s) => s.name === p.name)
+        expect([park, p.name, mine.filter((s) => s.on === 'gate').map((s) => s.by.key)]).toEqual([park, p.name, [`pen:${p.id}:gate`]])
+        expect(mine.filter((s) => s.on === 'board').length).toBe(p.front === null ? 0 : 1)
+      }
+      // No board says two names.
+      expect(new Set(spots.filter((s) => s.on === 'board').map((s) => s.by.key)).size).toBe(spots.filter((s) => s.on === 'board').length)
+    }
+  }, 60_000)
 
   /** How far a hunter's face is turned from the way its body lies, in radians, over ten seconds. */
   const faceOff = (e: (seconds: number) => EntityView, seen: (seconds: number) => FirstPersonView, seconds: number): number => {

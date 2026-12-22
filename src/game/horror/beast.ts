@@ -4,7 +4,7 @@
  * the puppeteer as it is for the hunters (pose.ts): it says where the animal is, what it is doing and where its head is. What
  * is said here is how that looks on five tonnes standing in the rain:
  * - the back hangs low between bent legs and comes down on each foot as it takes the weight;
- * - a foot stays where it fell until the body has gone over it, and one is lifted at a time;
+ * - a foot stays where it fell until the body has gone over it, and two at most are off the ground as it walks;
  * - the head is carried low and does not nod; now and then it stops, and listens. Near you it turns one eye on you and keeps
  *   it there, and that is all it does;
  * - threats, charges, falls and stuns keep the day's own timing and lie of the body (`follow`).
@@ -203,7 +203,7 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
   const stride = h * (0.72 + 0.42 * (speed / Math.sqrt(h)))
   const across = v[1]!.copy(held.velocity)
   if (across.lengthSq() > 1e-6) across.normalize()
-  const most = running > 0.5 ? 3 : 1
+  const most = running > 0.5 ? 3 : speed / Math.sqrt(h) > 0.5 ? 2 : 1
   let up = held.hooves.filter((x) => x.swinging).length
   // The one farthest behind its place goes next.
   const order = [0, 1, 2, 3].map((i) => {
@@ -244,7 +244,7 @@ export function poseBeast(body: Body<Beast>, bones: readonly T.Bone[], held: Car
       ft.to.copy(rest)
       ft.fromYaw = ft.yaw
       ft.toYaw = yaw
-      ft.seconds = going > 0.05 ? clamp((0.26 * stride) / Math.max(speed, 0.4), 0.16, 0.75) : 0.6
+      ft.seconds = going > 0.05 ? clamp((0.27 * stride) / Math.max(speed, 0.4), 0.16, 0.75) : 0.6
       up++
     }
   }

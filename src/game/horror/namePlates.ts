@@ -8,6 +8,7 @@ import * as T from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { SPECIES_IDS } from '../../core/data/species.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Metres: how a plate stands on each kind of thing, from its foot, turned with it; `lean`, as the board leans. */
@@ -26,7 +27,8 @@ export function plateSpots(still: readonly EntityView[], pens: ParkPaper['pens']
     const { name, front } = pen
     const gate = still.find((e) => e.key === `pen:${pen.id}:gate`)
     const far = (e: EntityView): number => (front === null ? Infinity : Math.hypot(e.at.x - front.at.x, e.at.z - front.at.z))
-    const board = boards.filter((e) => far(e) < BOARD_METRES).sort((a, b) => far(a) - far(b))[0]
+    // Two decks may stand back to back: the board that is this pen's names its kind.
+    const board = boards.filter((e) => far(e) < BOARD_METRES && e.variant === SPECIES_IDS.indexOf(pen.species) + 1).sort((a, b) => far(a) - far(b))[0]
     return [...(board ? [{ name, on: 'board' as const, by: board }] : []), ...(gate ? [{ name, on: 'gate' as const, by: gate }] : [])]
   })
 }
