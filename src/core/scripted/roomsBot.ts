@@ -30,7 +30,12 @@ export interface RoomsMind {
   readonly leaving?: true
   /** Hatches it looked out of and went back down from, and until when it lets them be. */
   readonly shunned: readonly { readonly hatch: number; readonly until: number }[]
+  /** Stopped by something its way would have it walk through, it walks this heading until then, as a person steps back and round. */
+  readonly round?: { readonly yaw: number; readonly until: number }
 }
+
+/** Walked this far against something solid it goes round, for so long (compact seed 3: 33 minutes between a table and a lamp post). */
+const ROUND = { stoppedMetres: 4, seconds: 1.5 } as const
 
 const FRESH: RoomsMind = { zone: -1, hatch: -1, shunned: [] }
 const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(to.z - from.z))
@@ -184,6 +189,15 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   }
 
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
+  if ((b.player.stoppedMetres ?? 0) >= ROUND.stoppedMetres && mind.round === undefined) {
+    // Back and to a side, another side each time.
+    mind = { ...mind, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
+  }
+  if (mind.round !== undefined) {
+    if (tick < mind.round.until) return { mind, input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, mind.round.yaw) } }
+    const { round: _done, ...rest } = mind
+    mind = rest
+  }
   if (aim === null) return { mind, input: null }
   if (mind.zone !== aim || mind.leaving === true || mind.hatch < 0) mind = { zone: aim, hatch: choose(level, b, aim, way, mind.zone === aim ? mind.shunned : []), shunned: mind.zone === aim ? mind.shunned : [] }
   const h = level.rooms![aim]!.hatches[mind.hatch]!
