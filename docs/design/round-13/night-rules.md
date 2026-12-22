@@ -86,7 +86,9 @@ place is kept too long (`PROWLERS.linger`: 9 m, 75 s); the pair that stands at t
 ## What playing it found, and what was mended
 
 Whole sneaking nights were photographed from what the player had before it (`tools/look/night-places.ts --played sneak --every
-20`), and played by keys through the screen (`tools/rooms/hand.ts` beside `tools/proof/hand.ts --step`).
+20`), and two were played to the ending card by the page's own keys (`tools/rooms/hand.ts` beside `tools/proof/hand.ts --step`: it
+steers by the page's record, goes bent double near a hunter and never shoots): sprawling in 15.5 minutes, hurt twice; compact in 19.6,
+with two men dead, four of those minutes stood at a fence by the steering tool's own mistake.
 
 - **Four hunters stood half an hour at a bridge's rail** over a yard they meant to leap into: the way knew the rail on the planks and not
   where it runs on over the bank. Rails now stop whoever is at their height; a bound goes over no rail and through no planks; a leap keeps
@@ -121,7 +123,7 @@ work by hand.
 
 ## Not done
 
-- No fresh player has played it.
+- No fresh player has played it. Whether it frightens, and whether a person finds the ways in, is not known.
 - The scripted players do not use the feed chutes or the drains by choice; they go by gates.
 - A heart stands on compact alone; the other parks, and the island's own hearts, are land throughout.
 - Nothing is told to a player that was not before: that C crouches and a tap of it stays is still said nowhere in first person.
