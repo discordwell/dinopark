@@ -226,4 +226,15 @@ describe('the clock, the save and the night', () => {
       expect(level.tour.cells.length).toBeGreaterThan(0)
     }
   })
+  it('is hunted at night by the kinds the player keeps, and by no raptor where none lives (R141)', () => {
+    // An island whose only pack hunters are dilophosaurs, in every heart's night.
+    const without = (kind: string) => (a: Isle['areas'][number]): Isle['areas'][number] => ({ ...a, ranges: a.ranges.map((r) => (r.pack?.kind === kind ? { ...r, pack: { ...r.pack, kind: 'dilophosaurus' as const } } : r)), site: { ...a.site, pens: a.site.pens.map((p) => (p.species === kind ? { ...p, species: 'dilophosaurus' as const } : p)) } })
+    const isle = { ...played.isle, areas: played.isle.areas.map(without('velociraptor')) }
+    expect(isle.areas.some((a) => a.site.pens.some((p) => p.species === 'dilophosaurus'))).toBe(true)
+    for (const a of isle.areas) {
+      const packs = cutArea(isle, a.id)!.act.level.packs.filter((p) => p.species !== 'compy')
+      expect(packs.length).toBeGreaterThan(0)
+      expect([...new Set(packs.map((p) => p.species))]).toEqual(['dilophosaurus'])
+    }
+  })
 })

@@ -69,12 +69,13 @@ try {
       w.__blind = true
       for (const hold of part) { w.__dino!.act({ hold }); w.__dino!.step(1 / 30) }
       w.__blind = false
-      w.__dino!.step(1 / 30)
+      w.__dino!.step(0)
       return w.__dino!.state().game.act
     }, inputs.slice(i, i + 1800))
-    if (i % 9000 === 0) await shot(`night-${String(i / 1800).padStart(2, '0')}`)
+    if (i % 5400 === 0) await shot(`night-${String(i / 1800).padStart(2, '0')}`)
     if (act !== 'breach') { console.log(`the page: ${act} by minute ${(i + 1800) / 1800}`); break }
   }
+  if (await page.evaluate(() => (window as unknown as Page).__dino!.state().game.act) === 'breach') throw new Error('the page and the rules played two nights')
   for (let i = 0; i < 3; i++) { await page.evaluate(() => { for (let k = 0; k < 40; k++) (window as unknown as Page).__dino?.step(0.1) }); await shot(`ending-${i}`) }
   console.log((await page.evaluate(() => document.body.innerText)).slice(0, 900))
   await page.locator('button', { hasText: /island|morning|zoo|back/i }).first().click({ timeout: 20_000 })
