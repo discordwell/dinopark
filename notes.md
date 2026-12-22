@@ -2432,3 +2432,4 @@ Three night lanes, a new rules lane and an art job share dinopark-w4 (load 11 to
 `e7d750434` (docs/play: three agent playtesters replay the map's night on b0b16a2a0, accounts night-step-41, 42, 43). Documents only; nothing built, nothing published by me. Live is still the home side's b0b16a2a0. 35 addenda; IDLE stands; disk 41%.
 - 2026-12-22T06:10Z DISK GUARD: this machine's / is at 81% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 16 GB. Remove finished trees and old /tmp folders now.
 - 2026-12-22T07:20Z DISK GUARD: this machine's / is at 87% (warns at 80, removes at 90). /tmp 1 GB, ~/trees 16 GB. Remove finished trees and old /tmp folders now.
+- 2026-12-22T08:00Z DISK GUARD acted: / was 91%, now 80%; 113 things removed (clean trees whose heads origin holds, idle six hours; /tmp entries nobody had open, idle six hours). The list is in ~/coordinator/disk-guard.log.
