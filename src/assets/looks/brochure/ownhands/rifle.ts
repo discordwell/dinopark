@@ -1,4 +1,4 @@
-import { Group, type BufferAttribute, Vector3 } from 'three'
+import { Group, type BufferAttribute, type Mesh } from 'three'
 import { Cut, loft, PI, tile, type Press, type V } from '../ink.ts'
 
 /**
@@ -6,17 +6,17 @@ import { Cut, loft, PI, tile, type Press, type V } from '../ink.ts'
  * park's own bolt rifle (assets/fp.rifle.ts), cut again at the hand's scale with its rear ring and front bead on one line, and its magazine free:
  * a slot down its side shows the brass in it.
  */
-export const RIFLE = { sightLine: 0.158, muzzle: [0, 0.061, -0.7] as V, well: [0, -0.012, -0.156] as V, high: 0.128 } as const
+export const RIFLE = { sightLine: 0.158, muzzle: [0, 0.061, -0.7] as V, well: [0, -0.042, -0.156] as V, high: 0.128 } as const
 
 const steel = '#26323a', dark = '#121a20', black = '#070b0e', edge = '#6d838c', cold = '#43555e'
 const wood = '#6e4029', worn = '#a06a43', grain = '#4f2c1d', brass = '#c9953f'
 
 export interface RifleParts {
   readonly gun: Group
-  /** The brass in the magazine's slot, `rounds` of `holds`, and how far out it is, 0 to 1. */
-  show(rounds: number, holds: number, out: number): void
-  /** The magazine's middle in the gun's frame, that far out. */
-  magazineAt(out: number): Vector3
+  /** The magazine, for the rig to stand: in its well (RIFLE.well, the gun's frame), or in the left hand. */
+  readonly magazine: Mesh
+  /** The brass in its slot, `rounds` of `holds`. */
+  show(rounds: number, holds: number): void
 }
 
 export function createRifle(press: Press): RifleParts {
@@ -65,16 +65,13 @@ export function createRifle(press: Press): RifleParts {
   const magazine = g.finish(false)
   magazine.name = 'magazine'
   const paint = magazine.geometry.getAttribute('paint') as BufferAttribute
-  gun.add(body, magazine)
+  magazine.frustumCulled = false
+  gun.add(body)
   let shown = -1
-  const at = (out: number): Vector3 => new Vector3(...RIFLE.well).add(new Vector3(0, -0.03, 0)).lerp(new Vector3(-0.115, 0.035, -0.02), out)
   return {
     gun,
-    magazineAt: at,
-    show(rounds, holds, out) {
-      magazine.position.copy(at(out))
-      // Its slot turned to the eye as it comes out.
-      magazine.rotation.set(-0.3 * out, -0.75 * out, -0.35 * out, 'YXZ')
+    magazine,
+    show(rounds, holds) {
       const n = Math.round((12 * rounds) / Math.max(1, holds))
       if (n === shown) return
       shown = n

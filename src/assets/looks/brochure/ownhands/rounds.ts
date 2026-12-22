@@ -64,7 +64,7 @@ export function cutRound(m: Cut): void {
 /** A fired case: the brass without its ball, open and black at the mouth. */
 export function cutCase(m: Cut): void {
   m.surface = tile.lens
-  turned(m, ['#0a0806', '#6b5531', '#7c6438', '#8a6f3d', '#8a6f3d'], [[0.001, -0.004], [0.0052, -0.0075], [0.0058, -0.0076], [0.0059, 0.0175], [0.0072, 0.0178], [0.0072, 0.021]])
+  turned(m, ['#050403', '#4a3a20', '#77602f', '#5c4826', '#94763d'], [[0.001, -0.004], [0.0052, -0.0075], [0.0058, -0.0076], [0.0059, 0.0175], [0.0072, 0.0178], [0.0072, 0.021]])
 }
 
 /** The carton, held: card, plain. */

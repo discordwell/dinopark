@@ -22,6 +22,8 @@ export interface TickInput extends FirstPersonInput {
   readonly mapPressed?: true
   /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
   readonly mapInjected?: true
+  /** lane/no-screen (R237): one of the other keys a hand tries for use is held or was tapped. Absent: none. */
+  readonly useToo?: true
 }
 
 export interface Input {
@@ -63,7 +65,13 @@ const SPRINT_KEYS = ['ShiftLeft', 'ShiftRight']
 // Not Ctrl: Ctrl+W, crouching while walking forward, closes the tab and no page can stop it.
 const CROUCH_KEYS = ['KeyC']
 const USE_KEYS = ['KeyE']
+// lane/no-screen (R237): in the night with no screen nothing names the key, so the others a hand tries first do it too (breachInput).
+const USE_TOO = ['KeyF', 'Enter', 'Space']
 const FIRE_CODES = ['Mouse0']
+// lane/no-screen (R238), read only under the night with no screen: the gun up at the eye, held; the cylinder out, held; the other gun, pressed.
+const AIM_CODES = ['Mouse2']
+const OPEN_KEYS = ['KeyR']
+const SWAP_CODES = ['KeyQ', 'Wheel']
 // R42, R56: held, the map up in your hand; under the map's night a press raises it and a press lowers it (breachInput).
 const MAP_KEYS = ['KeyM', 'Tab']
 const CHOOSE_CODES: Record<string, 'contain' | 'escape'> = { Digit1: 'contain', Digit2: 'escape' }
@@ -76,26 +84,32 @@ export const GAME_CODES: ReadonlySet<string> = new Set([
   ...USE_KEYS,
   ...MAP_KEYS,
   ...Object.keys(CHOOSE_CODES),
+  ...OPEN_KEYS,
+  'KeyQ',
+  'KeyF',
+  'Enter',
   'Space',
 ])
 
-type Held = { moveX: number; moveZ: number; sprint: boolean; crouch: boolean; use: boolean; map: boolean }
+type Held = { moveX: number; moveZ: number; sprint: boolean; crouch: boolean; use: boolean; map: boolean; aim: boolean; open: boolean }
 
 /** Input as plain state, fed by `bindInput` in the browser or by `act` from a headless player. */
 export function createInput(): Input {
   const keys = new Set<string>()
-  let held: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false, map: false }
+  let held: Held = { moveX: 0, moveZ: 0, sprint: false, crouch: false, use: false, map: false, aim: false, open: false }
   let yaw = 0
   let pitch = 0
   let fire = false
   let interact = false
   let mapPressed = false
+  let swap = false
+  let tapped = false
   let choose: FirstPersonInput['choose'] = null
   let lookSpeed: number = LOOK_SPEED.standard
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
-    fire = interact = mapPressed = false
+    fire = interact = mapPressed = swap = tapped = false
     choose = null
   }
 
@@ -123,6 +137,10 @@ export function createInput(): Input {
         fire,
         choose,
         interact,
+        ...(held.aim || anyKey(AIM_CODES) ? { aim: true } : {}),
+        ...(held.open || anyKey(OPEN_KEYS) ? { open: true } : {}),
+        ...(swap ? { swap: true } : {}),
+        ...(tapped || anyKey(USE_TOO) ? { useToo: true } : {}),
         ...(mapPressed ? { mapPressed: true } : {}),
         ...(held.map ? { mapInjected: true } : {}),
       }
@@ -139,11 +157,14 @@ export function createInput(): Input {
         crouch: input.crouch ?? held.crouch,
         use: input.use ?? held.use,
         map: input.map ?? held.map,
+        aim: input.aim ?? held.aim,
+        open: input.open ?? held.open,
       }
       yaw += input.yawDelta ?? 0
       pitch += input.pitchDelta ?? 0
       fire ||= input.fire === true
       interact ||= input.interact === true
+      swap ||= input.swap === true
       choose = input.choose ?? choose
     },
     press(code, repeat) {
@@ -152,6 +173,8 @@ export function createInput(): Input {
       fire ||= FIRE_CODES.includes(code)
       interact ||= USE_KEYS.includes(code)
       mapPressed ||= MAP_KEYS.includes(code)
+      swap ||= SWAP_CODES.includes(code)
+      tapped ||= USE_TOO.includes(code)
       choose = CHOOSE_CODES[code] ?? choose
     },
     release: (code) => keys.delete(code),
@@ -171,7 +194,7 @@ export function createInput(): Input {
 
 const AXES = ['moveX', 'moveZ'] as const
 const DELTAS = ['yawDelta', 'pitchDelta'] as const
-const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'interact'] as const
+const FLAGS = ['sprint', 'crouch', 'use', 'map', 'fire', 'interact', 'aim', 'open', 'swap'] as const
 const CHOICES = ['contain', 'escape', null] as const
 const isOneOf = <T extends string>(names: readonly T[], key: string): key is T => names.some((name) => name === key)
 
@@ -193,7 +216,7 @@ function parseAct(raw: unknown): Partial<TickInput> {
 }
 
 /** The contract's part of a tick: what goes to advanceGame. */
-export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, ...tick }: TickInput): FirstPersonInput {
+export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, useToo: _too, ...tick }: TickInput): FirstPersonInput {
   return tick
 }
 
@@ -206,7 +229,9 @@ export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapIn
  * night keeps R42's hold. An injected hold holds it up on either night.
  */
 export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
-  const fp = firstPersonOf(tick)
+  // lane/no-screen (R238): aiming, the cylinder and the change of guns belong to your own hands; no other night hears of them.
+  const { aim, open, swap, ...plain } = firstPersonOf(tick)
+  const fp: FirstPersonInput = b.hands === undefined ? plain : { ...plain, use: plain.use || tick.useToo === true, ...(aim ? { aim } : {}), ...(open ? { open } : {}), ...(swap ? { swap } : {}) }
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
   // R206 (ruling M, 2026-12-21): out of the door the map is down, so the first press raises it.
@@ -231,7 +256,19 @@ export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () =>
   })
   window.addEventListener('keyup', (e) => input.release(e.code))
   window.addEventListener('blur', () => input.releaseAll())
+  // lane/no-screen (R238): the other button raises the gun, the wheel changes it; the page's own menu stays away while the view has the mouse.
+  canvas.addEventListener('contextmenu', (e) => {
+    if (active()) e.preventDefault()
+  })
+  canvas.addEventListener('wheel', (e) => {
+    if (active() && locked()) {
+      e.preventDefault()
+      input.press('Wheel', false)
+      input.release('Wheel')
+    }
+  }, { passive: false })
   canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 2 && active() && locked()) input.press('Mouse2', false)
     if (e.button !== 0 || !active()) return
     if (locked()) {
       input.press('Mouse0', false)
@@ -242,6 +279,7 @@ export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () =>
     Promise.resolve(canvas.requestPointerLock()).catch(() => {})
   })
   window.addEventListener('mouseup', (e) => {
+    if (e.button === 2) input.release('Mouse2')
     if (e.button !== 0) return
     dragging = false
     input.release('Mouse0')

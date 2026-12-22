@@ -30,7 +30,8 @@
 //                                                         of the step before are let go); dx and dy, a turn by that much
 //                                                         mouse travel (at the standard look speed 100 px is about 14
 //                                                         degrees); click=1, the main button (at x,y while the pointer is
-//                                                         free). They reach the page REACTION_MS of game time after the
+//                                                         free); aim=1, the other button held down through the step (the
+//                                                         night with no screen raises the gun with it). They reach the page REACTION_MS of game time after the
 //                                                         step begins, a person's reaction to the picture before it; until
 //                                                         then the step before's keys stay held. A step shorter than that
 //                                                         leaves its inputs to land in the next.
@@ -228,12 +229,15 @@ interface StepInputs {
 let landing: { readonly frame: number; readonly inputs: StepInputs }[] = []
 /** The keys the last landed inputs hold down. */
 let held: readonly string[] = []
+/** The other mouse button, among the held keys. */
+const AIM = 'Mouse2'
 /** The last step's frames and the wall time they took, for op=fps. */
 let drawn: { frames: number; ms: number } | null = null
 
 async function land({ keys, dx, dy, click }: StepInputs): Promise<void> {
-  for (const key of held) if (!keys.includes(key)) await page.keyboard.up(key)
-  for (const key of keys) if (!held.includes(key)) await page.keyboard.down(key)
+  // lane/no-screen: the other mouse button is held as a key is (aim=1), and let go with the first step that does not ask for it.
+  for (const key of held) if (!keys.includes(key)) await (key === AIM ? page.mouse.up({ button: 'right' }) : page.keyboard.up(key))
+  for (const key of keys) if (!held.includes(key)) await (key === AIM ? page.mouse.down({ button: 'right' }) : page.keyboard.down(key))
   // A person's Escape lets the view's hold on the pointer go: their browser does it, a headless one does not
   // (check-step-r1 (e): the pause a person gets was out of reach). The night pauses on it.
   if (keys.includes('Escape') && !held.includes('Escape') && (await locked())) await page.evaluate(() => document.exitPointerLock())
@@ -251,7 +255,7 @@ async function land({ keys, dx, dy, click }: StepInputs): Promise<void> {
 
 /** Lets go of the keys a step held and forgets inputs not yet landed: a page loaded again starts its clock again. */
 async function forgetSteps(): Promise<void> {
-  for (const key of held) await page.keyboard.up(key)
+  for (const key of held) await (key === AIM ? page.mouse.up({ button: 'right' }) : page.keyboard.up(key))
   held = []
   landing = []
 }
@@ -263,7 +267,7 @@ function stepInputs(q: URLSearchParams): StepInputs {
     return value
   }
   return {
-    keys: (q.get('k') ?? '').split(',').filter(Boolean),
+    keys: [...(q.get('k') ?? '').split(',').filter(Boolean), ...(q.get('aim') === '1' ? [AIM] : [])],
     dx: number('dx', 0),
     dy: number('dy', 0),
     click: q.get('click') === '1' ? { x: number('x', CENTRE.x), y: number('y', CENTRE.y) } : null,

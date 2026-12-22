@@ -15,15 +15,15 @@ export const REAR_SIGHT = 0.004
 export const MUZZLE: V = [0, 0.063, -0.276]
 /** The cylinder's middle and half its length, shut; the crane it swings out on; the way its six stand round it. */
 export const CYLINDER = { at: [0, 0.041, -0.056] as V, half: 0.0295, radius: 0.0295, ring: 0.0178, chamber: 0.0078 } as const
-export const CRANE = { x: -0.004, y: 0.014 } as const
+export const CRANE = { x: -0.012, y: 0.0135 } as const
 /** How far the crane turns, radians, and the hammer from down to cocked, and the trigger drawn. */
-export const OPENS = 1.62
+export const OPENS = 2.05
 export const HAMMER = { at: [0, 0.028, 0.017] as V, falls: 0.86 } as const
 export const TRIGGER = { at: [0, 0.012, -0.045] as V, draws: 0.5 } as const
 /** The grip's middle at its top and at its foot, for the hand round it. */
 export const GRIP = { top: [0, -0.004, 0.017] as V, foot: [0, -0.104, 0.052] as V, half: 0.0175 } as const
 
-const steel = '#26323a', dark = '#121a20', black = '#070b0e', edge = '#6d838c', cold = '#43555e', bright = '#9db2b8'
+const steel = '#2f3e47', dark = '#17212a', black = '#070b0e', edge = '#7f969f', cold = '#526771', bright = '#a9bec4', faint = '#24323a'
 const wood = '#6e4029', worn = '#a06a43', grain = '#4f2c1d'
 const red = '#e2452c'
 
@@ -51,6 +51,12 @@ export function createRevolver(press: Press): RevolverParts {
   m.box(steel, 0, 0.0795, -0.18, 0.0155, 0.011, 0.19)
   m.panel(edge, 0, 0.0795, -0.2751, 0.0155, 0.011)
   m.quad(cold, [-0.0072, 0.0852, -0.086], [0.0072, 0.0852, -0.086], [0.0072, 0.0852, -0.274], [-0.0072, 0.0852, -0.274])
+  // Two cold edges that show in any dark: the rib's, and the strap's.
+  m.surface = tile.lens
+  for (const s of [-1, 1]) m.quad(faint, [s * 0.0078 - 0.0011, 0.0854, -0.088], [s * 0.0078 + 0.0011, 0.0854, -0.088], [s * 0.0078 + 0.0011, 0.0854, -0.272], [s * 0.0078 - 0.0011, 0.0854, -0.272])
+  for (const s of [-1, 1]) m.at([s * 0.01485, 0.0665, -0.183], (s * PI) / 2, () => m.panel(faint, 0, 0, 0, 0.186, 0.0024))
+  for (const s of [-1, 1]) m.at([s * 0.0136, 0.0772, -0.054], (s * PI) / 2, () => m.panel(faint, 0, 0, 0, 0.09, 0.0022))
+  m.surface = tile.enamel
   for (let i = 0; i < 9; i++) m.quad(dark, [-0.0058, 0.0856, -0.1 - i * 0.0165], [0.0058, 0.0856, -0.1 - i * 0.0165], [0.0058, 0.0856, -0.1078 - i * 0.0165], [-0.0058, 0.0856, -0.1078 - i * 0.0165])
   // The bore, and the crown's pale ring round it.
   const crown = (r: number, z: number, colour: string) => { for (let i = 0; i < 8; i++) { const p = (k: number): V => [Math.sin((tau * k) / 8) * r, 0.063 + Math.cos((tau * k) / 8) * r, z]; m.tri(colour, [0, 0.063, z], p(i + 1), p(i)) } }
@@ -163,7 +169,9 @@ export function createRevolver(press: Press): RevolverParts {
     const [p, q] = [loops[j]!, loops[j - 1]!]
     // The flat between two chambers' flutes is worn bright; the flute itself is the darkest thing on it.
     const flute = i % 2 === 1
-    c.quad(j === 1 ? edge : flute && j === 3 ? black : j === 3 ? cold : steel, p[n]!, p[i]!, q[i]!, q[n]!)
+    c.surface = j === 1 ? tile.lens : tile.enamel
+    c.quad(j === 1 ? faint : flute && j === 3 ? black : j === 3 ? cold : steel, p[n]!, p[i]!, q[i]!, q[n]!)
+    c.surface = tile.enamel
   }
   const disc = (z: number, facing: 1 | -1, r2: number, colour: string, x = 0, y = 0, n = 12): void => {
     for (let i = 0; i < n; i++) {

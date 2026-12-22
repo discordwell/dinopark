@@ -71,7 +71,7 @@ const PALM = [
 ] as const
 const ROUND = 8
 
-const SKIN = { light: '#c7a08a', skin: '#a87f6b', joint: '#7d5548', nail: '#d8bba8', palm: '#b78f7b' } as const
+const SKIN = { light: '#dcb8a2', skin: '#bb917c', joint: '#8d6354', nail: '#ecd3c2', palm: '#caa38e' } as const
 
 const x = new Vector3(), y = new Vector3(), z = new Vector3()
 

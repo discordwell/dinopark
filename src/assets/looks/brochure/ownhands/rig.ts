@@ -1,6 +1,6 @@
 import { Euler, Group, type BufferAttribute, type Mesh, Matrix4, type Object3D, Quaternion, Vector3 } from 'three'
 import type { OwnHands, Reach } from '../../../../contract/ownHands.ts'
-import { Cut, PI, tau, tile, type Press, type V } from '../ink.ts'
+import { Cut, PI, random, tau, tile, type Press, type V } from '../ink.ts'
 import { blend, createHand, HAND, handFrame, type HandPose } from './hand.ts'
 import { createRevolver, CYLINDER, CRANE, HAMMER, MUZZLE, OPENS, SIGHT_LINE, TRIGGER } from './revolver.ts'
 import { createPieces, cutCarton, cutCase, cutRound } from './rounds.ts'
@@ -37,15 +37,19 @@ const mix = (a: Hang, b: Hang, k: number): Hang => ({ at: a.at.clone().lerp(b.at
 
 /** The sights' line on the middle of the view, the rear sight this far from the eye. */
 const EYE = { pistol: 0.4, rifle: 0.29 } as const
-const HIP: Hang = { at: v(0.222, -0.208, -0.36), turn: turnOf(0.05, 0.34, 0.07) }
+const HIP: Hang = { at: v(0.212, -0.192, -0.385), turn: turnOf(0.07, 0.37, 0.07) }
 const HIP_RIFLE: Hang = { at: v(0.19, -0.215, -0.33), turn: turnOf(0.03, 0.42, -0.06) }
-/** The cylinder looked into: the barrel down and away, the back of the cylinder up to the eye, and where its middle comes to. */
-const LOOK = { turn: turnOf(-1.02, 0.12, 0.05), face: v(-0.004, -0.052, -0.235) } as const
-/** The rifle tipped for its magazine. */
-const TIPPED: Hang = { at: v(0.115, -0.2, -0.3), turn: turnOf(0.42, 0.62, 0.5) }
+/**
+ * The cylinder looked into: the gun laid over on its right side, the grip out to the right and the barrel away and down, so that the
+ * cylinder hangs open under it with its back to the eye; and where the middle of that back comes to.
+ */
+const LOOK = { turn: turnOf(-0.42, 0.3, 1.38), face: v(0.004, -0.07, -0.285) } as const
+/** The rifle put down to the right, and its magazine held up before the eye, its slot to it. */
+const TIPPED: Hang = { at: v(0.27, -0.27, -0.36), turn: turnOf(0.1, 0.5, -0.5) }
+const MAGAZINE = { at: v(-0.035, -0.045, -0.29), turn: turnOf(0.12, 0.16, -0.16) } as const
 
 /** An arm's length, wrist from the eye, at most. */
-const ARM = 0.6
+const ARM = 0.52
 
 interface Wrist {
   readonly at: Vector3
@@ -65,7 +69,7 @@ function sleeve(press: Press): Mesh {
   m.surface = tile.enamel
   // Wrist at y 0, elbow at 0.36: a turned-back cuff, wet folds, wider toward the elbow.
   m.lathe((i, j) => (j === 1 ? JACKET.edge : j === 2 ? JACKET.cuff : (i + j) % 3 === 0 ? JACKET.fold : JACKET.cloth), [
-    [0.004, 0.029, 0.026], [0.006, 0.037, 0.034], [0.016, 0.0395, 0.0365], [0.052, 0.04, 0.037], [0.056, 0.0355, 0.0335], [0.1, 0.041, 0.037], [0.13, 0.038, 0.036], [0.19, 0.046, 0.042], [0.27, 0.05, 0.047], [0.36, 0.056, 0.053],
+    [0.004, 0.026, 0.023], [0.006, 0.0325, 0.03], [0.014, 0.0345, 0.032], [0.044, 0.035, 0.0325], [0.048, 0.031, 0.029], [0.09, 0.036, 0.0325], [0.12, 0.0335, 0.0315], [0.18, 0.041, 0.037], [0.27, 0.046, 0.043], [0.36, 0.052, 0.049],
   ], 9)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
@@ -85,16 +89,27 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
   return { hand: h.finish(false), cuff: c.finish(false) }
 }
 
+/** The shot's own light: a blinding middle and torn tongues of fire thrown out of it, no two alike. */
 function star(press: Press): Mesh {
   const m = new Cut(press)
   m.surface = tile.lens
-  const ray = (n: number, turn: number, long: (i: number) => number, colour: string, z: number) => {
-    const p = (i: number): V => { const a = (tau * i) / n + turn; const r = long(((i % n) + n) % n); return [Math.sin(a) * r, Math.cos(a) * r, z] }
-    for (let i = 0; i < n; i++) m.tri(colour, [0, 0, z + 0.004], p(i + 1), p(i))
+  const dice = random(71)
+  const tongue = (a: number, long: number, wide: number, colour: string, z: number) => {
+    const [s, c] = [Math.sin(a), Math.cos(a)]
+    const side: V = [c * wide, -s * wide, z], other: V = [-c * wide, s * wide, z]
+    const bend = (dice() - 0.5) * long * 0.35
+    const mid = (k: number, w: number): V => [s * long * k + c * (bend * k + w), c * long * k - s * (bend * k + w), z]
+    m.quad(colour, other, side, mid(0.55, wide * 0.75), mid(0.55, -wide * 0.75))
+    m.tri(colour, mid(0.55, -wide * 0.75), mid(0.55, wide * 0.75), mid(1, 0))
   }
-  ray(18, 0.13, (i) => (i % 2 ? 0.035 : [0.15, 0.09, 0.12, 0.075, 0.165, 0.1, 0.085, 0.13, 0.11][i / 2]!), '#ff9a2b', 0)
-  ray(14, 0.4, (i) => (i % 2 ? 0.026 : [0.095, 0.06, 0.08, 0.055, 0.1, 0.066, 0.085][i / 2]!), '#ffdf8a', 0.002)
-  ray(9, 0.2, (i) => 0.026 + 0.006 * (i % 3), '#fffbe8', 0.004)
+  for (let i = 0; i < 9; i++) tongue((tau * i) / 9 + dice() * 0.5, 0.07 + 0.09 * dice() ** 1.5, 0.012 + 0.008 * dice(), i % 3 ? '#e8731c' : '#b8480f', 0)
+  for (let i = 0; i < 7; i++) tongue((tau * i) / 7 + 0.3 + dice() * 0.5, 0.045 + 0.045 * dice(), 0.013 + 0.007 * dice(), '#ffc25a', 0.002)
+  const blob = (r: number, colour: string, z: number) => {
+    const p = (k: number): V => { const a = (tau * k) / 10; const q = r * (0.82 + 0.3 * Math.abs(Math.sin(k * 2.7))); return [Math.sin(a) * q, Math.cos(a) * q, z] }
+    for (let i = 0; i < 10; i++) m.tri(colour, [0, 0, z + 0.003], p((i + 1) % 10), p(i))
+  }
+  blob(0.052, '#ffe7a6', 0.004)
+  blob(0.036, '#fffdf2', 0.006)
   const mesh = m.finish(false)
   mesh.frustumCulled = false
   return mesh
@@ -124,6 +139,7 @@ export function createHands(press: Press): OwnHandsRig {
   const revolver = createRevolver(press)
   const rifle = createRifle(press)
   aimed.add(revolver.gun, rifle.gun)
+  root.add(rifle.magazine)
   const muzzle = new Group()
   muzzle.name = 'muzzle'
   root.add(muzzle)
@@ -161,11 +177,11 @@ export function createHands(press: Press): OwnHandsRig {
     mesh.quaternion.copy(w.turn)
   }
   /** A sleeve from its wrist toward the elbow, out of the frame below on its side. */
-  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1): void => {
+  const dress = (mesh: Object3D, w: Wrist, side: 1 | -1, bent = 0): void => {
     const back = v(0, -1, 0).applyQuaternion(w.turn)
     const elbow = v(side * 0.3, -0.5, 0.12).sub(w.at).normalize()
-    // Mostly on in the line of the hand, for a wrist only bends so far.
-    const dir = back.multiplyScalar(0.62).add(elbow.multiplyScalar(0.75)).normalize()
+    // Mostly on in the line of the hand, for a wrist only bends so far (`bent`: as far as it goes).
+    const dir = back.multiplyScalar(0.62 - 0.42 * bent).add(elbow.multiplyScalar(0.75 + 0.2 * bent)).normalize()
     mesh.position.copy(w.at).addScaledVector(dir, -0.006)
     mesh.quaternion.setFromUnitVectors(v(0, 1, 0), dir)
   }
@@ -256,7 +272,21 @@ export function createHands(press: Press): OwnHandsRig {
         revolver.show(h.chambers)
         const cases = h.loading?.of === 'cases' ? h.loading.share : 0
         if (cases > 0) revolver.rod.position.z += 0.02 * Math.sin(PI * clamp(cases / 0.4))
-      } else rifle.show(h.magazine?.rounds ?? 0, h.magazine?.holds ?? 12, mag)
+      } else rifle.show(h.magazine?.rounds ?? 12, h.magazine?.holds ?? 12)
+      // The rifle's magazine: in its well, or out of it and up before the eye.
+      const magazineTo = (out: number): Hang => {
+        const well: Hang = { at: v(...RIFLE.well).applyMatrix4(gunTo), turn: gunTurn }
+        const k2 = between(out, 0.12, 0.95)
+        const to = mix(well, MAGAZINE, k2)
+        to.at.y -= 0.09 * Math.sin(PI * k2)
+        return to
+      }
+      rifle.magazine.visible = gunned && !pistol
+      if (rifle.magazine.visible) {
+        const m = magazineTo(mag)
+        rifle.magazine.position.copy(m.at)
+        rifle.magazine.quaternion.copy(m.turn)
+      }
 
       // ---- the right hand, on the gun
       const R = pistol ? RIGHT.pistol : RIGHT.rifle
@@ -276,7 +306,7 @@ export function createHands(press: Press): OwnHandsRig {
       if (gunned) {
         right.write(rightHand.pose)
         place(right.mesh, rightHand)
-        dress(cuffs[0], rightHand, 1)
+        dress(cuffs[0], rightHand, 1, open)
       }
       blood.hand.visible = blood.cuff.visible = h.hurt
 
@@ -297,9 +327,9 @@ export function createHands(press: Press): OwnHandsRig {
       } else if (pistol && open > 0.02) {
         // First it pushes the cylinder out; then it comes under it, palm up, the loose rounds in it, or closes under the frame.
         const face = inGun(v(-0.052, 0.012, -0.03))
-        const push = held(inGun(v(0.02, -0.03, 0.06)), gunWay(v(-0.4, 0.55, -0.7)), gunWay(v(-0.9, -0.3, 0)), HAND.point)
-        const under = held(v(-0.125, -0.158, -0.232), v(0.5, 0.36, -0.55), v(0.12, 0.9, 0.42), HAND.cup)
-        const bare = held(v(-0.12, -0.165, -0.24), v(0.62, 0.62, -0.25), v(0.65, -0.35, 0.6), HAND.rest)
+        const push = held(inGun(v(-0.1, -0.05, 0.03)), gunWay(v(0.75, 0.35, -0.6)), gunWay(v(0.5, 0.2, 0.7)), HAND.rest)
+        const under = held(v(-0.165, -0.178, -0.3), v(0.42, 0.42, -0.62), v(0.1, 0.88, 0.45), HAND.cup)
+        const bare = held(v(-0.215, -0.185, -0.29), v(0.6, 0.45, -0.5), v(0.45, 0.35, 0.8), HAND.rest)
         const rests = h.loose > 0 ? under : bare
         const out = between(h.open, 0.45, 1)
         want = { at: push.at.clone().lerp(rests.at, out), turn: push.turn.clone().slerp(rests.turn, out), pose: blend(push.pose, rests.pose, out) }
@@ -316,8 +346,7 @@ export function createHands(press: Press): OwnHandsRig {
         }
         near = 0.05
       } else if (mag > 0.02) {
-        const at = rifle.magazineAt(mag).applyMatrix4(gunTo)
-        want = held(at.clone().add(v(-0.075, -0.07, 0.05)), v(0.72, 0.5, -0.3), v(0.55, -0.1, 0.8), HAND.pinch)
+        want = held(magazineTo(mag).at.clone().add(v(-0.088, -0.112, 0.012)), v(0.62, 0.62, -0.42), v(0.72, -0.2, 0.55), HAND.pinch)
         near = 0.05
       } else if (h.reach !== null && h.reach.share > 0) want = reaching(h.reach, s, h.hurt)
       else if (gunned && pistol && up > 0.05) {
@@ -376,7 +405,7 @@ export function createHands(press: Press): OwnHandsRig {
           const at = inGun(local)
           const fall = Math.max(0, t - 0.12 - n * 0.02)
           at.add(v((n - 2.5) * 0.05 * fall - 0.05 * fall, 0.05 * fall - 1.35 * fall * fall, 0.02 * fall))
-          return new Matrix4().compose(at, gunTurn.clone().multiply(turnOf(fall * (7 + n), fall * 3 * (n % 2 ? 1 : -1), fall * 5)), v(1.1, 1.1, 1.1))
+          return new Matrix4().compose(at, gunTurn.clone().multiply(turnOf(fall * (7 + n), fall * 3 * (n % 2 ? 1 : -1), fall * 5)), v(0.95, 0.95, 0.95))
         }))
       } else fired.put([])
 
@@ -425,9 +454,10 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
   switch (r.grip) {
     case 'lever':
       // Over the bar from above, the fingers down its far side; leaning on it, the wrist high.
-      along = v(dir.x * 0.4 + 0.12, working ? -0.42 : -0.12, -1)
-      palm = v(0.05, -1, working ? -0.25 : -0.1)
-      wrist = at.clone().add(v(-0.012, working ? 0.062 : 0.075, 0.098))
+      // While it only waits, the palm is held up and out to it, so that it is seen to be a hand.
+      along = working ? v(dir.x * 0.3 + 0.16, -0.12, -1) : v(dir.x * 0.4 + 0.2, 0.75, -0.8)
+      palm = working ? v(0.05, -1, -0.12) : v(0.1, -0.75, -0.75)
+      wrist = at.clone().add(working ? v(-0.02, 0.045, 0.1) : v(-0.035, -0.05, 0.13))
       pose = working ? HAND.hook : HAND.open
       break
     case 'wheel': {
@@ -435,27 +465,27 @@ function reaching(r: Reach, s: number, hurt: boolean): Wrist {
       const turns = (r.done ?? 0) * 6
       const a = 0.9 - (turns % 1) * (tau / 6) * (working ? 1 : 0)
       const rim = at.clone().add(v(Math.sin(a) * 0.175, Math.cos(a) * 0.175, 0))
-      along = v(dir.x * 0.3 + 0.25, 0.35, -0.9)
-      palm = v(0.3, -0.45, -0.85)
-      wrist = rim.add(v(-0.03, -0.03, 0.1))
+      along = v(dir.x * 0.3 + 0.32, 0.72, -0.7)
+      palm = v(0.25, -0.6, -0.75)
+      wrist = rim.add(v(-0.045, -0.075, 0.07))
       pose = working ? blend(HAND.fist, HAND.open, Math.max(0, Math.sin(((turns % 1) - 0.82) * PI * 5)) * ((turns % 1) > 0.82 ? 1 : 0)) : HAND.open
       break
     }
     case 'press':
-      along = dir.clone().add(v(0.12, 0.05, 0))
-      palm = v(0.35, -0.9, 0.1)
+      along = dir.clone().add(v(0.2, 0.42, 0))
+      palm = v(0.35, -0.8, -0.35)
       wrist = at.clone().addScaledVector(dir, working ? -0.178 : -0.225)
       pose = HAND.point
       break
     default:
       // Down and out to something small, the palm under, the fingers about to close.
-      along = dir.clone().add(v(0.1, 0.06, -0.1))
-      palm = v(0.45, -0.88, 0.05)
-      wrist = at.clone().addScaledVector(dir, -0.15).add(v(-0.02, 0.05, 0))
+      along = dir.clone().add(v(0.18, 0.5, -0.1))
+      palm = v(0.35, -0.8, -0.4)
+      wrist = at.clone().addScaledVector(dir, -0.17).add(v(-0.03, 0.02, 0))
       pose = working ? HAND.pinch : HAND.open
   }
   const reach = wrist.length()
-  const most = r.grip === 'lever' && working ? ARM + 0.1 : ARM
+  const most = working ? ARM + 0.16 : ARM
   if (reach > most) wrist.multiplyScalar(most / reach)
   // Too near the eye it would fill the picture: a hand is never held against the face.
   if (far < 0.35) wrist.z = Math.min(wrist.z, -0.24)
