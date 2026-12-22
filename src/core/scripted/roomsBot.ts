@@ -16,7 +16,7 @@ import { cellOfWorld } from '../ids.ts'
 import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { gateAt, hatchAt, machineAt, waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
-import { costTo } from './feet.ts'
+import { costTo, onward } from './feet.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** The way in a player goes for where a zone has it: the pen's own night, or `shot`, a held pen's keepers put down from outside its fence. `any`: whichever costs it least. */
@@ -50,6 +50,11 @@ const turn = (from: number, to: number): number => {
   return d > Math.PI ? d - 2 * Math.PI : d
 }
 const toward = (b: BreachState, to: Vec2, more: Partial<FirstPersonInput> = {}): FirstPersonInput => ({ ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, to)), ...more })
+/** Above ground, round what stands in a pen and by the ways out of it. */
+const walkIn = (level: BreachLevel, b: BreachState, to: Vec2, more: Partial<FirstPersonInput> = {}): FirstPersonInput => {
+  const next = onward(level, b, to, 1)
+  return toward(b, next.at, { ...more, ...(next.low ? { crouch: true } : {}) })
+}
 /** E pressed: one tick down, one up. */
 const press = (b: BreachState, more: Partial<FirstPersonInput> = {}): FirstPersonInput => (b.useHeld ? { ...IDLE_INPUT, ...more } : { ...IDLE_INPUT, use: true, ...more })
 
@@ -202,14 +207,14 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
       return { mind, input: null }
     }
     if (threatened && distance(b.player.at, h.at) > 9) return { mind, input: null }
-    return { mind, input: toward(b, h.at, { crouch: quiet && !threatened }) }
+    return { mind, input: walkIn(level, b, h.at, { crouch: quiet && !threatened }) }
   }
   if (pen !== undefined && pen.h.fence === 'whole') {
     const g = pen.h.gate
     if (threatened && distance(b.player.at, g.inside) > 6) return { mind, input: null }
-    if (pen.h.hold === 'out') return { mind, input: toward(b, distance(b.player.at, g.inside) > 1 && distance(b.player.at, g.outside) > distance(g.inside, g.outside) ? g.inside : g.outside) }
+    if (pen.h.hold === 'out') return { mind, input: walkIn(level, b, g.outside) }
     if (gateAt(level, b.player) !== null && distance(b.player.at, g.inside) < 1.6) return { mind, input: press(b) }
-    return { mind, input: toward(b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
+    return { mind, input: walkIn(level, b, g.inside, { sprint: b.player.sprintLeft > PLAYER.sprintSeconds / 2 }) }
   }
 
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
@@ -233,7 +238,7 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   const g = h.gate
   const goal = { at: g.outside, cell: cellOfWorld(g.outside, level.cellWorldMetres)! }
   if (distance(b.player.at, g.outside) > 2.2 || threatened) return { mind, input: null, goal }
-  if (h.hold === 'out') return { mind, input: toward(b, g.inside) }
+  if (h.hold === 'out') return { mind, input: walkIn(level, b, h.at) }
   if (h.hold === 'held' && way === 'shot') {
     const standing = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest').sort((p, q) => distance(p.at, b.player.at) - distance(q.at, b.player.at))[0]
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }

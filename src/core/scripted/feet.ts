@@ -12,7 +12,7 @@ import { HEIGHTS } from '../data/ground.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { youSee } from '../ground/sight.ts'
-import { netOf, onwardTo, PERSON, walksStraight } from '../ground/ways.ts'
+import { netOf, onwardTo, openNear, PERSON, walksStraight } from '../ground/ways.ts'
 import { feetOf, fitsAt, floorAt, groundAt, worldOf } from '../ground/world.ts'
 
 /** Where it stands: its feet's height only where the rules have said it. */
@@ -48,3 +48,9 @@ export const openAhead = (level: BreachLevel, b: Walker, to: Vec2): boolean => {
 /** Whether nothing stands between it and an animal, or a place. */
 export const inSight = (level: BreachLevel, b: Pick<BreachState, 'player'>, body: Pick<Actor, 'at' | 'feet'>): boolean =>
   level.heights === undefined ? lineOfSight(levelColliders(level), b.player.at, body.at) : youSee(level, b.player, body)
+
+/** Where a player whose place on the paper is `offset` off takes a goal to be: as far off it the other way, on ground it can stand on. */
+export function takenFor(level: BreachLevel, goal: Vec2, offset: Vec2): Vec2 {
+  const at = { x: goal.x - offset.x, z: goal.z - offset.z }
+  return openNear(level, 'person', ground(level, at), 5) ?? goal
+}
