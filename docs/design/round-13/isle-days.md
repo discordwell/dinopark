@@ -74,6 +74,8 @@ answers is what stands there:
 | The command center and no station | Its guards, at once |
 | Neither | The nearest men of another area, by the road: 24 seconds for each road between. Their card fills as they drive |
 
+Nothing gets out from under the cliffs' net (R275): its pens are never asked for, and the needle does not count them.
+
 The station in the hand says so before it is paid for ("Men on the spot. Now they come by the road, 24 seconds").
 
 The first on the island is of a kind past the hardest the player met in the zoo. By hand it was two hunters at once on one
@@ -82,7 +84,7 @@ sooner the higher THREAT stands, no kind twice running.
 
 ## 4. The big one
 
-**When.** It is ripe at the dawn when three areas hold four things of the player's own each, two letters are answered, and
+**When.** It is ripe at the dawn when three areas each hold four things of the player's own, two letters are answered, and
 two animals or packs that hunt live there. It then waits three days, and one more for each 2.5 of the middling safety of
 his areas, four at most. It comes between 18:20 and 19:25. No escape comes in the minute before it. Nothing said, drawn or
 heard differs before that.
@@ -101,26 +103,29 @@ assistant says whom the night took. It comes once.
 ## 5. An hour
 
 `node tools/areas/table.ts 1-10 60 sensible --desk=first-timer --night`, ten seeds, first speed, medians (least to most). The
-night takes no time in it. A placement is a pen, a building, a resort, a range, a loop, an area, a tower or a move.
+night takes no time in it. A placement is a pen, a building, a resort, a range, a loop, a mast, a lookout, an area, a tower
+or a move. Four hearts are the landing, the stables, the open range and the cliffs; the fifth is a stand-in for the
+hatchery with nothing ready-built in it (`tools/areas/five.ts`, to be deleted when the real one joins).
 
-| | Three hearts | Five (stand-ins, `--five`) |
+| | Four hearts | Five |
 |---|---|---|
-| Placements in 60 minutes | 55 (43 to 76) | 66 (47 to 73) |
-| Longest time without one, minutes | 15 (3 to 27) | 4 (3 to 11) |
-| Two-minute stretches with none, of 30 | 10 (0 to 17) | 4 (0 to 7) |
-| Money at 20, 40, 60 minutes, $M | 6, 58, 456 | 0, -6, 19 |
-| Guests at 20, 40, 60 minutes | 166, 202, 201 | 114, 205, 316 |
-| Letters met, of 4 | 3 | 4 |
-| Small escapes | 9 | 10 |
-| The big one, minute | 25 (18 to 43) | 30 (18 to 41) |
+| Placements in 60 minutes | 65 (52 to 73) | 69 (52 to 72) |
+| Longest time without one, minutes | 8 (4 to 12) | 10 (4 to 27) |
+| Two-minute stretches with none, of 30 | 7 (3 to 11) | 5 (1 to 13) |
+| Money at 20, 40, 60 minutes, $M | -7, 0, 411 | -9, 0, 223 |
+| Guests at 20, 40, 60 minutes | 131, 253, 296 | 161, 239, 332 |
+| Letters met, of 4 | 4 | 4 |
+| Small escapes | 9 | 9 |
+| The big one, minute | 21 (16 to 36) | 21 (16 to 36) |
 
-**With five hearts the hour holds:** one stretch in eight is empty, and money never outruns what there is to want. **With the
-three that stand today it holds for about half of it.** From minute 30 on, a third to two thirds of the seeds have an empty
-stretch at a time, and the money goes toward the town ($604M, which ends the lease). The next two hearts are the
-cure, not more prices. The stand-ins (`tools/areas/five.ts`) are to be deleted when those join.
+**One stretch in five is empty** (61 of 300 with four, 62 of 300 with five), which is the limit that was set. They are not
+spread: before minute 34 it is one in twenty, after it two in five. Until minute 40 money is the limit, and there is always
+something wanted that it does not reach. After it the fourth letter is answered, every area is bought, and what is left to
+want is the town ($604M, which ends the lease). So the second half of the hour needs something to ask for: the hatchery's
+own wishes, and a fifth letter. The prices leave room for both. Before the cliffs came, with three hearts, it was one in three.
 
-A scripted player who never answers a letter by more than one placement a day (`zookeeper`) has 18 empty stretches of 30, and
-never meets the big one: he does not build three areas.
+A scripted player who builds one thing at a time and answers no wishes (`zookeeper`) has 9 empty stretches of 30, and
+meets the big one at minute 46: he comes late to a third area.
 
 ## 6. Played by hand
 
@@ -142,7 +147,11 @@ What was dull or unclear, and is mended:
 - The morning after opened on a line about starved raptors.
 - A debt read "$-4.16M".
 
-What is still dull: with three hearts, days 10 to 14 of a player who has built all three hold one large purchase a day.
+What is still dull: days 10 to 14 of a player who has built three areas hold one large purchase a day. Both plays were made
+before the cliffs joined; the fourth area was only looked at.
+
+The scripted hours found one thing by hand nobody would have: a hunter that ran a man over and then lay in wait stopped the
+page, in the zoo as well as here (`src/core/control/minds.ts`, tested).
 
 ## 7. What was deleted, and why
 
