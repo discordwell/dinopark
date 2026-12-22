@@ -281,7 +281,8 @@ export function shoot(e: Escape, u: Unit): void {
   if (!b) return
   const slow = u.kind === 'keepers' ? 1.7 : 1 + 0.25 * u.down
   u.readyAt = e.tick + ticks(a.every * slow)
-  const chance = a.hit[b.pace < 0.5 ? 0 : b.pace < b.wild.run * 0.65 ? 1 : 2]! * (e.case.rain ? ARMS.rain : 1) * (u.kind === 'keepers' ? KEEPERS.volley / 0.7 : 1)
+  const unseen = !air && u.kind === 'team' && u.covered && (b.knows.get(u.id)?.tick ?? -1e9) < e.tick - ticks(3)
+  const chance = (unseen ? ARMS.hidden : a.hit)[b.pace < 0.5 ? 0 : b.pace < b.wild.run * 0.65 ? 1 : 2]! * (e.case.rain ? ARMS.rain : 1) * (u.kind === 'keepers' ? KEEPERS.volley / 0.7 : 1)
   const hit = e.rng.next() < chance
   if (!air) turnTo(u, b.at)
   e.events.push({ kind: 'shot', unit: u.id, from: u.at, to: b.at, arms, hit, beast: b.id })

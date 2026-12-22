@@ -10,13 +10,16 @@
 import { CONTROL_TICKS, GUESTS, HELI, KEEPERS, LASTS, SIGHT, TEAM, WILD, ticks } from '../data/control.ts'
 import { H, W, buildingsOf, doorOf, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
+import { along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
 import { comeIn, guest, newGuest, strollPlaces } from './crowd.ts'
 import { crew, drugs, hides, send, shoot } from './crew.ts'
 import { mind } from './minds.ts'
 import { about, armed, inAir, onFoot, sees, type Beast, type Case, type Escape, type Order, type TimedOrder, type Unit, type UnitKind } from './state.ts'
 
 const mean = (cells: readonly Spot[]): Spot => ({ x: cells.reduce((n, s) => n + s.x, 0) / cells.length, y: cells.reduce((n, s) => n + s.y, 0) / cells.length })
+
+/** Metres from its gate a plant-eater is found. */
+const STRAYED = 110
 
 /** The escape as it stands at its first tick. */
 export function startEscape(park: FbPark, c: Case): Escape {
@@ -31,8 +34,8 @@ export function startEscape(park: FbPark, c: Case): Escape {
     return {
       id, pen: penId, name: pen.name, species: pen.species, wild, out: g.out, gate: g.gate, home: g.middle,
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
-      mood: 'wake', until: ticks(wild.nature === 'runner' ? 0.8 : 1.8) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
-      heard: null, heardAt: 0, fright: null, nervousTo: 0, prey: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0,
+      mood: 'wake', until: ticks(wild.nature === 'runner' ? 1 : 3) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
+      heard: null, heardAt: 0, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9,
       darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0,
     }
   })
@@ -45,11 +48,26 @@ export function startEscape(park: FbPark, c: Case): Escape {
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
   const places = strollPlaces(e).map((s) => ({ s, d: lengthOf(from, wayTo(ground, 'foot', from, s)), n: Math.min(...beasts.map((b) => far(b.at, s))) })).filter((p) => p.d > 0).sort((p, q) => p.d - q.d)
-  const wanted = c.kind === 'first' ? 80 : 105
-  const main = places.filter((p) => p.n > 55 && p.d >= wanted)[0] ?? places.at(-1)!
+  const wanted = beasts.some((b) => b.wild.nature === 'grazer') ? 165 : 115
+  const main = places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1)!
   const crowd = main.s
   ;(e as { crowd: Spot }).crowd = crowd
-  const near = places.filter((p) => p.n > 50 && far(p.s, crowd) < 190 && far(p.s, crowd) > 26)
+  // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
+  for (const b of beasts) {
+    if (b.wild.nature !== 'grazer') continue
+    const way = wayTo(ground, 'large', b.out, crowd)
+    b.at = along(b.out, [...way], Math.max(0, Math.min(STRAYED, lengthOf(b.out, way) - 55)))
+    b.shown = b.at
+    b.mood = 'graze'
+    b.until = ticks(3.5)
+  }
+  // One that runs has been running: it is a good way from the gate out, wherever its pen stands.
+  for (const b of beasts) {
+    if (b.wild.nature !== 'runner') continue
+    const at = places.map((p) => ({ s: p.s, out: lengthOf(p.s, wayTo(ground, 'small', p.s, doors[0]!)), d: far(p.s, b.out) })).filter((p) => p.out > 290 && p.out < 420).sort((p, q) => p.d - q.d)[0]
+    if (at && lengthOf(b.out, wayTo(ground, 'small', b.out, doors[0]!)) < 290) { b.at = at.s; b.shown = at.s }
+  }
+  const near = places.filter((p) => p.n > 82 && far(p.s, crowd) < 190 && far(p.s, crowd) > 26 && beasts.every((b) => far(b.at, p.s) > 40))
   for (let i = 0; i < GUESTS.about; i++) {
     const place = i < GUESTS.about * 0.55 || near.length === 0 ? crowd : near[rng.int(near.length)]!.s
     const at = footing(ground, 'foot', inSite({ x: place.x + (rng.next() - 0.5) * 26, y: place.y + (rng.next() - 0.5) * 26 }))

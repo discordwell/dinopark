@@ -26,7 +26,8 @@ function threatsTo(e: Escape, b: Beast): Threat[] {
       continue
     }
     if (u.mode === 'ride') {
-      if (d < 90 && sees(e, b.at, u.at, 90)) out.push({ unit: u, at: u.at, d, kind: 'truck' })
+      // The keepers' cart is small and quiet: only a truck is worth running from.
+      if (u.kind === 'team' && d < 90 && sees(e, b.at, u.at, 90)) out.push({ unit: u, at: u.at, d, kind: 'truck' })
       continue
     }
     if (!onFoot(u) || !armed(u)) continue
@@ -47,7 +48,7 @@ const shuns = (e: Escape, b: Beast, metres: number, more: number): Shun[] => {
 function preyOf(e: Escape, b: Beast, metres: number, wary: boolean): Guest[] {
   const guarded = wary ? [...b.knows].filter(([id, k]) => e.tick - k.tick < ticks(15) && e.units[id]!.kind !== 'helicopter').map(([, k]) => k.at) : []
   return e.guests
-    .filter((g) => about(g) && sees(e, b.at, g.at, metres) && !guarded.some((s) => far(s, g.at) < 26 * b.nerve))
+    .filter((g) => about(g) && sees(e, b.at, g.at, metres) && !guarded.some((s) => far(s, g.at) < HUNTER.guardM * b.nerve))
     .sort((p, q) => far(p.at, b.at) - far(q.at, b.at) || p.id - q.id)
 }
 
@@ -142,21 +143,31 @@ export function struck(e: Escape, b: Beast, from: Spot, lethal: boolean): void {
 function hide(e: Escape, b: Beast, from: readonly { readonly at: Spot }[], lurkShare = 1): void {
   const g = e.ground
   const people = hum(e, b)
+  for (const t of from) if ('unit' in t) b.bored.set(USED - (t as Threat).unit.id, e.tick + ticks(HUNTER.usedFor))
   const turn = e.rng.next() * 6.283
+  b.put = e.tick - b.putAt < ticks(HUNTER.again) ? b.put + 1 : 0
+  b.putAt = e.tick
+  const leaves = b.put >= HUNTER.leaves && lurkShare === 1
+  const clearOf = leaves ? HUNTER.leavesOf : HUNTER.clearOf
   let best: Spot | null = null, bestScore = Infinity
-  for (const metres of [HUNTER.hideM[0], 62, 95, HUNTER.hideM[1]]) {
+  for (const metres of leaves ? HUNTER.leavesM : [HUNTER.hideM[0], 62, 95, HUNTER.hideM[1]]) {
     for (let k = 0; k < 12; k++) {
       const dir = DIRECTIONS[(k * 2 + Math.floor(turn * 3.8)) % 24]!
       const want = { x: b.at.x + dir.x * metres, y: b.at.y + dir.y * metres }
       if (want.x < 6 || want.y < 6 || want.x > SITE_X - 6 || want.y > SITE_Y - 6) continue
       const at = coverNear(g, footing(g, 'small', want))
-      if (from.some((t) => far(t.at, at) < 30 || (clear(g, t.at, at) && far(t.at, at) < 110))) continue
+      if (from.some((t) => far(t.at, at) < clearOf || (clear(g, t.at, at) && far(t.at, at) < 110))) continue
       const near = Math.min(...from.map((t) => far(t.at, b.at)))
       // Never past what it runs from.
       if (from.some((t) => { const mid = toward(b.at, at, Math.min(far(b.at, at), near)); return far(t.at, mid) < near * 0.55 })) continue
-      const score = metres * 0.6 + (people ? far(at, people) * 0.45 : 0) - (underTrees(g, at) ? 26 : 0) + e.rng.next() * 18
+      const score = metres * (leaves ? 0.15 : 0.6) + (people ? far(at, people) * (leaves ? 0.9 : 0.45) : 0) - (underTrees(g, at) ? 26 : 0) + e.rng.next() * 18
       if (score < bestScore) { bestScore = score; best = at }
     }
+  }
+  if (!best && leaves) {
+    b.put = 0
+    b.putAt = -1e9
+    return hide(e, b, from, lurkShare)
   }
   if (!best) {
     const t = from[0]!
@@ -175,7 +186,7 @@ function hide(e: Escape, b: Beast, from: readonly { readonly at: Spot }[], lurkS
   setMood(e, b, 'shy')
   b.until = e.tick + ticks(12)
   // How long it lies there once it is in.
-  b.nervousTo = Math.round(ticks(between(e.rng, HUNTER.lurks)) * lurkShare)
+  b.nervousTo = Math.round(ticks(between(e.rng, HUNTER.lurks)) * (leaves ? 0.3 : lurkShare))
 }
 /** A cover square within two of `s`: trees, or a wall beside it; `s` when there is none. */
 function coverNear(g: Escape['ground'], s: Spot): Spot {
@@ -275,7 +286,7 @@ function hunter(e: Escape, b: Beast): void {
   if (b.mood === 'maul') {
     b.pace = 0
     if (e.tick < b.until) return
-    const t = threatsTo(e, b).filter((x) => x.d < SENSES.men)
+    const t = threatsTo(e, b).filter((x) => x.kind === 'men' && x.d < HUNTER.menM)
     if (t.length) hide(e, b, t)
     else setMood(e, b, 'seek')
     return
@@ -284,7 +295,11 @@ function hunter(e: Escape, b: Beast): void {
   if (think) {
     b.thinkAt = e.tick + ticks(SENSES.thinks)
     if (b.mood !== 'shy' && b.mood !== 'run') {
-      const near = threatsTo(e, b).filter((t) => t.d < (t.kind === 'men' ? (armedMost(t.unit) ? SENSES.men * b.nerve : 14) : t.kind === 'truck' ? HUNTER.truckM : HUNTER.rotorM * (underTrees(e.ground, b.at) ? 0.35 : 1)))
+      const near = threatsTo(e, b).filter((t) => {
+        if (t.kind === 'men') return t.d < (armedMost(t.unit) ? HUNTER.menM * b.nerve : 14)
+        const used = (b.bored.get(USED - t.unit.id) ?? -1) > e.tick ? HUNTER.usedTo : 1
+        return t.d < used * (t.kind === 'truck' ? HUNTER.truckM : HUNTER.rotorM * (underTrees(e.ground, b.at) ? 0.35 : 1))
+      })
       // A pack's one that shows itself lets them come nearer before it goes.
       if (near.length && !(b.mood === 'show' && near[0]!.d > 34 && near[0]!.kind === 'men')) return hide(e, b, near)
     }
@@ -309,14 +324,18 @@ function hunter(e: Escape, b: Beast): void {
       return
     }
     case 'shy':
-      if (goTo(e, b, b.goal!, w.run, 'small', 3, shuns(e, b, 30, 6)) || e.tick >= b.until) {
+      if (think) {
+        const g = preyOf(e, b, HUNTER.snatchM, true)[0]
+        if (g && !e.units.some((u) => onFoot(u) && armedMost(u) && far(u.at, b.at) < 26)) { b.prey = g.id; b.preyUnit = -1; b.preyAt = e.tick; setMood(e, b, 'chase'); return }
+      }
+      if (goTo(e, b, b.goal!, w.run, 'small', 3, shuns(e, b, 42, 7)) || e.tick >= b.until) {
         setMood(e, b, 'lurk')
         b.until = e.tick + b.nervousTo
       }
       return
     case 'lurk':
       b.pace = 0
-      if (think && preyOf(e, b, 24, true).length) { b.prey = preyOf(e, b, 24, true)[0]!.id; b.preyAt = e.tick; call(e, b, 'charge'); setMood(e, b, 'chase'); return }
+      if (think && preyOf(e, b, 24, true).length) { b.prey = preyOf(e, b, 24, true)[0]!.id; b.preyUnit = -1; b.preyAt = e.tick; call(e, b, 'charge'); setMood(e, b, 'chase'); return }
       if (e.tick < b.until) return
       if (!goesHome(e, b)) setMood(e, b, 'creep')
       return
@@ -332,6 +351,26 @@ function hunter(e: Escape, b: Beast): void {
     }
     case 'show': return show(e, b)
     case 'chase': {
+      if (b.preyUnit >= 0) {
+        // Two keepers by themselves are two people.
+        const u = e.units[b.preyUnit]!
+        if (onFoot(u) && armed(u) && sees(e, b.at, u.at, SENSES.prey)) b.preyAt = e.tick
+        if (!onFoot(u) || !armed(u) || e.tick - b.preyAt > ticks(HUNTER.persists) || standsBy(e, u)) { b.preyUnit = -1; setMood(e, b, 'seek'); return }
+        goTo(e, b, u.at, w.run, 'small', 1)
+        if (far(b.at, u.at) < w.reach + 1) {
+          hurtMen(e, b, u, 1)
+          b.had++
+          b.preyUnit = -1
+          // The one still standing gets away in the cart.
+          u.aim = null
+          u.beast = -1
+          u.mode = 'board'
+          u.until = e.tick + ticks(1)
+          u.aim = { spot: u.post }
+          setMood(e, b, 'maul', w.worry)
+        }
+        return
+      }
       const g = e.guests[b.prey]
       if (g && about(g) && sees(e, b.at, g.at, SENSES.prey + 15)) b.preyAt = e.tick
       if (!g || !about(g) || e.tick - b.preyAt > ticks(HUNTER.persists)) { setMood(e, b, 'seek'); return }
@@ -357,13 +396,27 @@ function hunter(e: Escape, b: Beast): void {
     }
   }
 }
+/** Keys in `bored` for what it has got used to running from: apart from the engines it has been to look at. */
+const USED = -100
 const armedMost = (u: Unit): boolean => u.men - u.down >= 3
+/** Whether a team stands near enough to these keepers to shoot over them. */
+const standsBy = (e: Escape, u: Unit): boolean => e.units.some((o) => o.kind === 'team' && onFoot(o) && armedMost(o) && far(o.at, u.at) < 30)
 /** Someone near enough to run at: it runs. */
 function preyThen(e: Escape, b: Beast, think: boolean): boolean {
   if (!think) return false
+  const metres = b.mood === 'creep' ? 42 : SENSES.prey
+  const g = preyOf(e, b, metres, true)[0]
   // Two keepers on their own are people like any other, unless a team stands by.
-  const g = preyOf(e, b, b.mood === 'creep' ? 42 : SENSES.prey, true)[0]
+  const k = e.units.find((u) => u.kind === 'keepers' && onFoot(u) && armed(u) && sees(e, b.at, u.at, 46) && !standsBy(e, u))
+  if (k && (!g || far(k.at, b.at) < far(g.at, b.at))) {
+    b.preyUnit = k.id
+    b.preyAt = e.tick
+    call(e, b, 'charge')
+    setMood(e, b, 'chase')
+    return true
+  }
   if (!g) return false
+  b.preyUnit = -1
   b.prey = g.id
   b.preyAt = e.tick
   call(e, b, 'charge')
@@ -569,11 +622,14 @@ function runner(e: Escape, b: Beast): void {
     return
   }
   if (!b.goal) {
-    const threats = [...threatsTo(e, b).map((t) => t.at), ...(b.fright ? [b.fright] : [])]
-    const wants = e.tick > ticks(RUNNER.wantsOut) ? 1 : 0.35
+    const threats = [...threatsTo(e, b).map((t) => t.at), ...[...b.knows.values()].filter((k) => e.tick - k.tick < ticks(9)).map((k) => k.at), ...(b.fright ? [b.fright] : [])]
     const now = far(b.at, gate)
     let best = b.at, bestScore = -Infinity
-    for (const dir of DIRECTIONS) {
+    // The way out, a stretch at a time, when nothing it knows of stands on it: what comes from behind only sends it on.
+    const out = wayTo(e.ground, 'small', b.at, gate, -1, shuns(e, b, 60, 8))
+    const next = out.length ? along(b.at, out, 58) : gate
+    if (out.length && threats.every((t) => far(t, next) > RUNNER.shyM && far(t, along(b.at, out, 28)) > 34)) { best = next; bestScore = Infinity }
+    if (bestScore < 0) for (const dir of DIRECTIONS) {
       let go = 0
       for (let m = 8; m <= 60; m += 8) {
         const s = { x: b.at.x + dir.x * m, y: b.at.y + dir.y * m }
@@ -582,20 +638,19 @@ function runner(e: Escape, b: Beast): void {
       }
       if (go < 16) continue
       const s = { x: b.at.x + dir.x * go, y: b.at.y + dir.y * go }
-      let score = go * 0.5 + e.rng.next() * 12 + (now - far(s, gate)) * wants
+      let score = go * 0.5 + e.rng.next() * 12 + (now - far(s, gate)) * 0.3
       for (const t of threats) score += Math.min(0, far(s, t) - 80) * 1.3
       for (const g of e.guests) if (about(g) && far(g.at, s) < RUNNER.guestsM) score -= 7
       if (score > bestScore) { bestScore = score; best = s }
     }
-    // Boxed in by what it can see, it goes round by the way to the gate.
-    if (best === b.at || (threats.length === 0 && wants === 1)) {
-      const way = wayTo(e.ground, 'small', b.at, gate, -1, shuns(e, b, 60, 8))
-      best = way.length ? along(b.at, way, 60) : gate
-    }
     b.goal = best
   }
   const there = goTo(e, b, b.goal, w.run, 'small', 3)
-  if (there || e.tick >= b.until) { b.goal = null; setMood(e, b, 'look', between(e.rng, RUNNER.looks)) }
+  if (there || e.tick >= b.until) {
+    b.goal = null
+    // It tires: it stands longer each time.
+    setMood(e, b, 'look', between(e.rng, RUNNER.looks) * (1 + e.tick / ticks(RUNNER.tires)))
+  }
 }
 const along = (from: Spot, way: readonly Spot[], metres: number): Spot => {
   let at = from, left = metres

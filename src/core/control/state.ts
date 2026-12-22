@@ -81,8 +81,9 @@ export interface Beast {
   /** What frightened it, and until when it is easily frightened again. */
   fright: Spot | null
   nervousTo: number
-  /** The guest it is after, and the tick it last saw them. */
+  /** The guest it is after, or the keepers, and the tick it last saw them. */
   prey: number
+  preyUnit: number
   preyAt: number
   /** Men it knows of, by unit: where, and when it saw them last. */
   readonly knows: Map<number, { at: Spot; tick: number }>
@@ -91,6 +92,9 @@ export interface Beast {
   /** 1 at first: how near it lets men come, as a share. */
   nerve: number
   had: number
+  /** How often running it has been put up again, and when last: hunted, it leaves the hunters behind and comes round to the people. */
+  put: number
+  putAt: number
   darts: number
   rounds: number
   /** The tick the darts take it, or -1. */

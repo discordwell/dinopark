@@ -5,7 +5,7 @@
  * feeds what can be fed, and stands ahead of what runs. Each reads only what the screen shows.
  */
 import { ticks } from '../data/control.ts'
-import { along, far, footing, wayTo, type Spot } from './ground.ts'
+import { along, clear, far, footing, inSite, underTrees, wayTo, type Spot } from './ground.ts'
 import { coverFor } from './crew.ts'
 import type { Commander } from './escape.ts'
 import { about, armed, loose, type Arms, type Beast, type Escape, type Order, type Unit } from './state.ts'
@@ -19,6 +19,8 @@ export interface Bent {
   /** Every unit straight at the animal. */
   readonly straight?: boolean
   readonly without?: Unit['kind']
+  /** Where the men lie in wait: on its way to the people, or by the people themselves. */
+  readonly wait?: 'way' | 'people'
 }
 
 export function commander(name: CommanderName, bent: Bent = {}): Commander {
@@ -59,26 +61,30 @@ export function commander(name: CommanderName, bent: Bent = {}): Commander {
         continue
       }
       if (n === 'runner') {
-        // Ahead of it on its way out, one after the other; the door last.
+        // Somebody on the way out before it gets there; the rest lie in wait beside its way; the keepers come up when it stands.
         const gate = e.doors[0]!
         const way = wayTo(e.ground, 'small', b.shown, gate)
-        teams.forEach((u, i) => {
-          if (since(u) < ticks(i === 0 ? 40 : 7)) return
-          give(u, { spot: i === 0 ? footing(e.ground, 'truck', stop(gate, b.shown, 26)) : footing(e.ground, 'foot', alongOf(b.shown, way, 75)) })
-        })
-        if (heli && b.seen && since(heli) > ticks(6)) give(heli, { beast: b.id })
+        const first = [...teams].sort((p, q) => far(p.at, gate) - far(q.at, gate))[0] ?? keepers
+        if (first && since(first) > ticks(60)) give(first, { spot: footing(e.ground, 'foot', stop(gate, alongOf(gate, [...way].reverse(), 30), 22)) })
+        for (const u of teams) if (u !== first && since(u) > ticks(16)) give(u, { spot: ambush(e, b, gate, 1) })
+        if (keepers && keepers !== first && b.seen && b.mood === 'look' && since(keepers) > ticks(7)) give(keepers, { beast: b.id })
         continue
       }
       const people = where(e)
       teams.forEach((u, i) => {
         const near = [...u.aim && 'spot' in u.aim ? [u.aim.spot] : []][0]
         // Where it will come: between it and the people, in cover, its line of sight to them clear.
-        const spot = ambush(e, b, people, i)
-        if (since(u) < ticks(i === 0 ? 14 : 18)) return
-        if (near && far(near, spot) < 45) return
+        const spot = bent.wait === 'way' ? ambush(e, b, people, i) : byPeople(e, b, i)
+        // They stay where they lie as long as it is about there.
+        if (since(u) < ticks(i === 0 ? 22 : 28) || (near && far(near, spot) < 45) || far(u.at, b.shown) < 60) return
         give(u, { spot })
       })
-      if (heli && b.seen && n === 'hunter' && since(heli) > ticks(5) && e.tick > ticks(6)) give(heli, { beast: b.id })
+      // The helicopter from behind it, so that it runs toward the men who wait.
+      const wait = teams.find((u) => u.mode === 'stand' && u.covered)
+      if (heli && wait && n === 'hunter' && since(heli) > ticks(6)) {
+        const d = Math.max(1, far(b.shown, wait.at))
+        if (d > 45) give(heli, { spot: inSite({ x: b.shown.x + ((b.shown.x - wait.at.x) / d) * 34, y: b.shown.y + ((b.shown.y - wait.at.y) / d) * 34 }) })
+      }
     }
     return out
   }
@@ -91,10 +97,39 @@ function where(e: Escape): Spot {
   if (!out.length) return e.doors[0]!
   return { x: out.reduce((n, g) => n + g.at.x, 0) / out.length, y: out.reduce((n, g) => n + g.at.y, 0) / out.length }
 }
+/** The best place to lie in wait: cover a truck can come close to, near the way it will take to the people, not in its sight. */
 function ambush(e: Escape, b: Beast, people: Spot, i: number): Spot {
   const way = wayTo(e.ground, 'small', b.shown, people)
   const long = Math.max(1, way.reduce((n, p, k) => n + far(p, k ? way[k - 1]! : b.shown), 0))
-  const at = alongOf(b.shown, way, Math.min(long * 0.7, i === 0 ? Math.max(45, long * 0.55) : Math.max(60, long * 0.8)))
-  const cover = coverFor(e, footing(e.ground, 'truck', at))
-  return cover
+  let best = coverFor(e, footing(e.ground, 'truck', alongOf(b.shown, way, long * 0.6))), bestScore = Infinity
+  for (let m = 40; m <= Math.max(48, Math.min(170, long + 20)); m += 12) {
+    const on = alongOf(b.shown, way, Math.min(m, long))
+    for (const [dx, dy] of AROUND) {
+      const at = footing(e.ground, 'truck', { x: on.x + dx * 24, y: on.y + dy * 24 })
+      const cover = coverFor(e, at)
+      const hidden = underTrees(e.ground, cover) || far(cover, at) > 0.5
+      if (!hidden || far(cover, b.shown) < 38) continue
+      const score = far(cover, on) + Math.abs(m - (i === 0 ? 70 : 105)) * 0.5 + (clear(e.ground, cover, on) ? 0 : 40)
+      if (score < bestScore) { bestScore = score; best = at }
+    }
+  }
+  return best
 }
+/** Cover beside where most people are, on the side it will come from. */
+function byPeople(e: Escape, b: Beast, i: number): Spot {
+  const out = e.guests.filter(about)
+  let heart = e.doors[0]!, most = 0
+  for (const g of out) { const n = out.filter((o) => far(o.at, g.at) < 26).length; if (n > most) { most = n; heart = g.at } }
+  const d = Math.max(1, far(heart, b.shown))
+  const side = { x: heart.x + ((b.shown.x - heart.x) / d) * (i === 0 ? 14 : -10), y: heart.y + ((b.shown.y - heart.y) / d) * (i === 0 ? 14 : -10) }
+  let best = footing(e.ground, 'truck', side), bestScore = Infinity
+  for (const [dx, dy] of AROUND) for (const m of [0, 14, 26]) {
+    const at = footing(e.ground, 'truck', { x: side.x + dx * m, y: side.y + dy * m })
+    const cover = coverFor(e, at)
+    if (!(underTrees(e.ground, cover) || far(cover, at) > 0.5)) continue
+    const score = far(cover, side) + (clear(e.ground, cover, heart) ? 0 : 25)
+    if (score < bestScore) { bestScore = score; best = at }
+  }
+  return best
+}
+const AROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]] as const

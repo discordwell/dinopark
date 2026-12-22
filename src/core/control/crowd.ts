@@ -26,7 +26,7 @@ function leaveBy(e: Escape, g: Guest, run: boolean): void {
   let best = 0, bestCost = Infinity
   e.doors.forEach((d, i) => {
     let cost = far(d, g.at)
-    for (const b of e.beasts) if (loose(b) && b.wild.nature !== 'runner') cost += Math.max(0, 80 - far(b.shown, d)) * 2 + Math.max(0, 60 - far(b.shown, toward(g.at, d, Math.min(60, far(g.at, d))))) * (run ? 4 : 2)
+    for (const b of e.beasts) if (loose(b) && b.wild.nature !== 'runner') cost += (far(b.shown, d) < 95 ? 260 : 0) + Math.max(0, 60 - far(b.shown, toward(g.at, d, Math.min(60, far(g.at, d))))) * (run ? 4 : 2)
     if (cost < bestCost) { bestCost = cost; best = i }
   })
   g.door = best
@@ -109,6 +109,8 @@ function panic(e: Escape, g: Guest, from: Spot, share = 1): void {
 export function comeIn(e: Escape): void {
   if (e.evacuated || e.tick < e.nextComing) return
   e.nextComing = e.tick + ticks(GUESTS.every)
+  // Nobody walks in past an animal at the gate.
+  if (e.beasts.some((b) => loose(b) && far(b.at, e.doors[0]!) < 95)) return
   if (e.guests.filter(about).length >= GUESTS.most || e.tick > ticks(120)) return
   for (let i = 0; i < GUESTS.comes; i++) {
     const at = inSite({ x: e.doors[0]!.x + (e.rng.next() - 0.5) * 8, y: e.doors[0]!.y + (e.rng.next() - 0.5) * 8 })

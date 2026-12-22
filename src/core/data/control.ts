@@ -37,8 +37,8 @@ export interface Wild {
 }
 
 export const WILD: Readonly<Record<SpeciesId, Wild>> = {
-  velociraptor: { nature: 'hunter', walk: 6.5, run: 14, darts: 1, rounds: 1, large: false, reach: 3.5, worry: 5, vetM: 0 },
-  dilophosaurus: { nature: 'hunter', walk: 6, run: 12.5, darts: 1, rounds: 1, large: false, reach: 3.5, worry: 6, vetM: 0 },
+  velociraptor: { nature: 'hunter', walk: 6.5, run: 15, darts: 1, rounds: 1, large: false, reach: 3.5, worry: 2.4, vetM: 0 },
+  dilophosaurus: { nature: 'hunter', walk: 6, run: 13.5, darts: 1, rounds: 1, large: false, reach: 3.5, worry: 3, vetM: 0 },
   gallimimus: { nature: 'runner', walk: 7, run: 16, darts: 1, rounds: 1, large: false, reach: 0, worry: 0, vetM: 0 },
   stegosaurus: { nature: 'grazer', walk: 4, run: 11, darts: 3, rounds: 3, large: true, reach: 7, worry: 0, vetM: 1.5 },
   triceratops: { nature: 'grazer', walk: 4.2, run: 12.5, darts: 3, rounds: 3, large: true, reach: 7, worry: 0, vetM: 1.5 },
@@ -76,13 +76,28 @@ export const NOISE = {
 
 export const HUNTER = {
   /** Seconds it stands at its gate before it goes. */
-  wakes: 1.6,
-  /** A truck coming this near, or the helicopter, sends it into cover. */
+  wakes: 3,
+  /** Armed men it sees this near send it into cover; people this near to them it leaves alone. */
+  menM: 42,
+  guardM: 20,
+  /** A truck coming this near, or the helicopter, does too. */
   truckM: 34,
   rotorM: 62,
+  /** What has just sent it running does so again only from this share of the way, for this many seconds: it learns what it can outrun. */
+  usedTo: 0.42,
+  usedFor: 9,
+  /** Running for cover it still takes someone this near, when no armed men stand by. */
+  snatchM: 15,
   /** It hides this near or far, and lies still this long. */
-  hideM: [35, 130],
-  lurks: [4.5, 8.5],
+  hideM: [40, 140],
+  /** And this far from what it hides from. */
+  clearOf: 44,
+  lurks: [2.4, 5],
+  /** Put up again within `again` seconds, this many times: it runs this far, right away from them, and comes round to the people. */
+  again: 16,
+  leaves: 2,
+  leavesM: [95, 135, 180, 225],
+  leavesOf: 78,
   /** Seconds it runs at someone it no longer sees. */
   persists: 2.2,
   /** Armed men this near, with nowhere to go, and it goes through them. */
@@ -90,7 +105,7 @@ export const HUNTER = {
   /** How much nearer it lets men come after each person it has had. */
   bolder: 0.82,
   /** It has had enough after this many, or this many seconds. */
-  sated: 8,
+  sated: 10,
   tires: 150,
 } as const
 
@@ -128,8 +143,8 @@ export const RUNNER = {
   /** It looks back after a run, for this long: it stands still then. */
   runs: [2.6, 4],
   looks: [1.3, 2.2],
-  /** Seconds after which the way out is what it wants. */
-  wantsOut: 14,
+  /** In this many seconds it stands twice as long to look. */
+  tires: 34,
   feedM: 20,
 } as const
 
@@ -172,7 +187,7 @@ export const TEAM = {
   stops: 46,
 } as const
 
-export const KEEPERS = { men: 2, cart: 17, foot: 4.6, loads: 3.6, leads: 4.6, loadM: 6, volley: 0.55 } as const
+export const KEEPERS = { men: 2, cart: 17, foot: 4.6, loads: 3.6, leads: 4.6, loadM: 6, volley: 0.4 } as const
 
 export const HELI = {
   speed: 46,
@@ -185,10 +200,12 @@ export const HELI = {
 
 /** How the men shoot: metres, seconds between volleys, and the chance of a hit on an animal standing, walking, running. */
 export const ARMS = {
-  stun: { metres: 34, every: 2.6, hit: [0.96, 0.7, 0.3] },
-  lethal: { metres: 62, every: 1.7, hit: [0.97, 0.72, 0.4] },
+  stun: { metres: 34, every: 2.6, hit: [0.96, 0.7, 0.14] },
+  lethal: { metres: 62, every: 1.7, hit: [0.97, 0.72, 0.3] },
+  /** Men it has not seen, in cover, take their time: standing, walking, running. */
+  hidden: [0.98, 0.9, 0.6],
   /** The gunner in the helicopter's door. */
-  door: { stun: { metres: 38, every: 2.4, hit: [0.7, 0.45, 0.22] }, lethal: { metres: 52, every: 1.5, hit: [0.75, 0.5, 0.3] } },
+  door: { stun: { metres: 38, every: 2.4, hit: [0.62, 0.32, 0.08] }, lethal: { metres: 52, every: 1.6, hit: [0.7, 0.4, 0.16] } },
   rain: 0.85,
 } as const
 
@@ -200,7 +217,7 @@ export const GUESTS = {
   most: 38,
   walk: 1.6,
   leaves: 3.6,
-  runs: 6.4,
+  runs: 5.8,
   /** They see an animal that hunts this far off, a harmless one running at them this near. */
   sees: 44,
   dodges: 13,
@@ -216,8 +233,8 @@ export const BILL = {
   team: 0.1,
   keepers: 0.05,
   helicopter: 0.4,
-  guestHurt: 0.4,
-  manHurt: 0.3,
+  guestHurt: 0.7,
+  manHurt: 0.4,
   /** A guest sent home gets the ticket back and a little more. */
   sentHome: 0.03,
   /** A new animal in a lost one's place, as a share of its price; and what the county asks for one that got away. */
