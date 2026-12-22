@@ -24,12 +24,14 @@ export function mast(m: Cut) {
 }
 
 function pennant(m: Cut, x: number, y: number, z: number) {
-  m.at([x, y, z], .46, () => {
-    m.box(ink, 0, 3.25, 0, .48, 6.5, .48)
-    m.panel(red, 1.25, 4.5, 0, 2.5, 3.8)
-    m.panel(paper, 2.9, 4.5, 0, .8, 3.8)
-    m.quad(red, [3.3, 2.6, 0], [6, 2.85, 1], [6, 6.05, 1], [3.3, 6.4, 0])
-    m.tri(red, [6, 2.85, 1], [10, 4.27, .55], [6, 6.05, 1])
+  m.at([x, y, z], 1.12, () => {
+    m.box(ink, 0, 4.25, 0, .48, 8.5, .48)
+    m.at([0, 2, 0], 0, () => {
+      m.panel(red, 1.25, 4.5, 0, 2.5, 3.8)
+      m.panel(paper, 2.9, 4.5, 0, .8, 3.8)
+      m.quad(red, [3.3, 2.6, 0], [6, 2.85, 1], [6, 6.05, 1], [3.3, 6.4, 0])
+      m.tri(red, [6, 2.85, 1], [10, 4.27, .55], [6, 6.05, 1])
+    })
   })
 }
 
@@ -103,7 +105,7 @@ export function lookout(m: Cut) {
     m.beam(gold, [17 * s, 18.19, 18.72], [17.3 * s, 18.28, 19.31], 1.58)
     m.beam(sea, [s * 6, 18, -5], [s * 16, 25.34, -5], .75)
   }
-  pennant(m, -18.4, 26, -4)
+  pennant(m, 18.4, 25.62, -8)
   m.shadowShape(p => {
     p.box(ink, 0, 14, 5, 40, 2, 31)
     p.box(ink, 0, 24, -4, 42, 1, 15)

@@ -45,10 +45,7 @@ function descent(m: Cut) {
     for (const d of [-3.3, 3.3]) {
       m.quad(ink, pt(0, d), pt(0, d, -1.25), pt(1, d, -1.25), pt(1, d))
       m.beam(cream, pt(0, d, -.36), pt(1, d, -.36), .42)
-      if (y === 0) {
-        rail(m, pt(.225, d), pt(1, d), 6)
-        m.box(ink, ...pt(.1125, d, .63), .35, 1.52, .35)
-      } else rail(m, pt(0, d), pt(1, d), 7)
+      rail(m, pt(0, d), pt(1, d), 7)
     }
     for (let i = 0; i < 20; i++) {
       const a = i / 20, b = (i + 1) / 20
@@ -56,19 +53,30 @@ function descent(m: Cut) {
       m.quad('#834532', pt(a, -3.3), pt(a + .004, -3.3), pt(a + .004, 3.3), pt(a, 3.3))
     }
     for (const t of [.18, .53, .88]) {
-      const wall = y === 0 ? -11 : -24
-      m.beam(ink, pt(t, wall, v === -25 && t > .75 ? -2.5 : -6), pt(t, 3, -1), .72)
-      m.beam(ink, pt(t, wall, -1), pt(t, 3, -1), .69)
+      // Cantilevered brackets under the upper walk, trestles below.
+      if (v > -20) {
+        m.beam(ink, pt(t, -12, -6), pt(t, 3, -1), .83)
+        m.beam(ink, pt(t, -12, -1), pt(t, 3, -1), .74)
+      } else {
+        const post = pt(t, 1.86, -1)
+        m.beam(ink, [post[0], -27, post[2]], post, 1.18)
+        m.beam(ink, pt(t, -3, -1), pt(t, 3, -1), .86)
+      }
     }
   }
-  run([10, 0, -29], [-27, -12.4, -22])
+  // Six steps take the keepers just below the lip so neither guardrail
+  // crosses the plane at which the cliff is clipped.
+  for (let i = 0; i < 6; i++) m.box(cream, 14, -.49 - i * .47, -34.73 + .45 * i, 8, .98, .45)
+  run([10, -2.82, -29], [-27, -12.4, -22])
   run([-27, -12.4, -12], [12, -25, -10])
-  for (const [x, y, z, w, d] of [[14, 0, -30.5, 8, 9.6], [-31, -12.4, -17, 8, 17], [19, -25, -11, 14, 9]] as const) {
+  for (const [x, y, z, w, d] of [[14, -2.82, -29, 8, 6.6], [-31, -12.4, -17, 8, 17], [19, -25, -11, 14, 9]] as const) {
     m.box('#85412b', x, y - .9, z, w, 1.2, d)
     for (let i = 0; i < 6; i++) {
       m.box(i % 3 === 1 ? '#dd9451' : '#f0aa61', x, y - .15, z + d * (i - 2.5) / 6, w, .3, d / 6)
     }
   }
+  rail(m, [10, -2.82, -25.7], [18, -2.82, -25.7], 2)
+  rail(m, [18, -2.82, -25.7], [18, -2.82, -32.3], 2)
   rail(m, [-35, -12.4, -25.5], [-27, -12.4, -25.5], 2)
   rail(m, [-27, -12.4, -18.7], [-27, -12.4, -15.3], 1)
   rail(m, [-35, -12.4, -25.5], [-35, -12.4, -8.6], 3)
@@ -121,9 +129,9 @@ export const perches = [
   { x: -77, y: -15, z: .5, facing: 1.78, hang: false },
   { x: -45, y: -16, z: -7.2, facing: -.32, hang: false },
   { x: -73, y: -10, z: -17, facing: .63, hang: true },
-  { x: -39, y: -9, z: -19, facing: .5, hang: true },
+  { x: -39.24, y: -9, z: -19.43, facing: .5, hang: true },
   { x: 45.4, y: -10, z: -11, facing: 1.26, hang: false },
-  { x: 66, y: -6, z: -18, facing: .2, hang: true },
+  { x: 65.86, y: -6, z: -18.68, facing: .2, hang: true },
   { x: 59, y: -17, z: -11, facing: -.35, hang: false },
 ]
 
@@ -161,7 +169,7 @@ export function gorge(m: Cut) {
   // of dark stone into which the keepers have driven their tunnel.
   const flutes = [
     [-85, -7, 10, 13, -4], [-74, -25, 10, 9, -1.2], [-56, -28, 11, 5, -2.7],
-    [-42, -26, 10, 8, -2], [-31, -30, 7, 6, -4], [-12, -33, 9, 6, -6],
+    [-42, -26, 10, 8, -2], [-31, -32, 7, 4.3, -5], [-12, -33, 9, 6, -6],
     [17, -30, 15, 9, -6.6], [29, -28, 7, 6, -4], [35, -28, 8, 6, -5.8],
     [51, -27, 9, 9, -2.2], [66, -26, 11, 10, -1.3], [79, -15, 12, 11, -6],
     [84, -3, 7, 9, -6], [53, -21, 7, 7, -13], [-69, -9, 7, 8, -22],
@@ -176,7 +184,7 @@ export function gorge(m: Cut) {
   garden(m, 26, -6.5, -25, .2, .89)
   garden(m, 52, -3.25, -22, -.2, 1.2)
   garden(m, 74, -7, -11, -.58, .92)
-  garden(m, 57, -16.9, -7, .38, 1.03)
+  garden(m, 54.6, -16.9, -7.4, .38, .76)
   for (const { x, y, z, hang } of perches) {
     if (hang) continue
     stack(m, x, x - 1, z - 1, 12, 10.85, -27, y, '#dccaa5', 9, true)
@@ -201,7 +209,7 @@ export function rim(m: Cut) {
   const rng = random(1411)
   const edge = opening.map(([x, z]) => {
     const out = (k: number, y: number): V => [x * (1 + k / 86), y, z * (1 + k / 35)]
-    return [out(-.36, .15), out(.45 + rng() * 3, .1 + rng() * 1.88), out(1.53 + rng() * 5, .01)]
+    return [out(-.36, .15), out(.45 + rng() * 3, Math.min(x === 19 ? .42 : 2, .1 + rng() * 1.88)), out(1.53 + rng() * 5, .01)]
   })
   edge.forEach((a, i) => {
     const b = edge[(i + 1) % edge.length]!
@@ -216,17 +224,8 @@ export function rim(m: Cut) {
     chip(m, x - 1.16 * h, 0, z, .53 * h, '#c4ccbf')
     tuft(m, x + .81 * h, y * .62, z, h * 1.64, i)
   })
-  // The first two railing bays project above ground, so they belong
-  // with the rim. The rest of the walk descends into the clipped mesh.
-  rail(m, [10, 0, -25.8], [18, 0, -25.8], 2)
-  rail(m, [18, 0, -25.8], [18, 0, -35], 2)
-  for (const d of [-3.3, 3.3]) {
-    m.box(ink, 10, 1.22, -29 + d, .35, 2.44, .35)
-    m.box(ink, 5.84, .56, -28.21 + d, .35, 1.12, .35)
-    m.beam(gold, [10, 2.44, -29 + d], [1.68, -.35, -27.42 + d], .46)
-  }
-  m.box('#a86031', 14, .67, -36.6, 9, 1.34, 4.5)
-  for (let i = 0; i < 4; i++) m.box(cream, 14, .2 + i * .29, -33.2 - i * .53, 8, .38, .62)
+  m.box('#d89d5a', 14, .32, -36.6, 9, .64, 4.5)
+  m.box(cream, 14, .42, -35.15, 8, .82, 1.17)
   for (const x of [10, 18]) {
     m.box(ink, x, 2, -36.7, .86, 4, .86)
     m.box(gold, x, 4.3, -36.7, 1.4, 1.35, 1.4)
