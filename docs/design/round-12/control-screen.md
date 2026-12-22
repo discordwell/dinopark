@@ -64,20 +64,47 @@ player's hands.
 
 ## Measured
 
-`node tools/play/control.ts --seeds=3`: scripted commanders on ten young zoos and the three test parks. Means a play.
+`node tools/play/control.ts --seeds=3 --parks=late` (18 plays a row, 6 for the large one) and `--seeds=1 --best` (6 and 2):
+guests hurt, $M, and the median seconds, on the three test parks. The last column is a ceiling, not a player: at eight
+moments of the escape it tries every order worth giving to the end and keeps the cheapest.
 
-| Kind (late parks) | Nobody: hurt, $M | First-timer: hurt, $M, seconds | Good: hurt, $M, seconds |
-|---|---|---|---|
-| first | 5.6, 4.3 | 1.8, 1.8, 46 | 1.2, 0.9, 41 |
-| hunter | 10.7, 7.7 | 1.3, 1.6, 49 | 1.4, 1.7, 58 |
-| runner (the animal lost) | 16 of 18, 2.6 | 8 of 18, 1.8, 26 | none, 0.5, 77 |
-| pair | 20.1, 14.2 | 2.7, 2.9, 112 | 2.8, 2.8, 81 |
-| rain | 10.2, 7.3 | 3.1, 2.6, 48 | 0.8, 1.2, 61 |
-| large | 9.0, 6.8 | 0 and 5.7 men, 2.9, 49 | 1.8 and 2.3 men, 2.7, 110 |
-| two | 12.3, 10.2 | 2.1, 3.4, 127 | 2.5, 2.9, 111 |
+| Kind | Nobody at the desk | A first-timer | A good one | The best hand |
+|---|---|---|---|---|
+| first | 5.9, 4.5 | 1.9, 1.9, 40 s | 1.2, 0.9, 35 s | 0, 0.1, 35 s |
+| hunter | 9.8, 7.1 | 0.9, 1.4, 45 s | 1.1, 1.6, 79 s | 0.2, 0.2, 63 s |
+| runner (animals lost) | 14 of 18, 2.2 | 10 of 18, 2.1, 27 s | none, 0.3, 58 s | none, 0.05, 24 s |
+| pair | 19.6, 14.1 | 2.5, 2.6, 66 s | 2.7, 2.8, 101 s | 0, 0.3, 64 s |
+| rain | 10.0, 7.2 | 2.8, 2.4, 53 s | 1.1, 1.3, 63 s | 0, 0.2, 34 s |
+| large | 7.8, 6.0 | 0 and 5.5 men, 2.9, 43 s | 1.7 and 2.2 men, 2.5, 106 s | 0 and 0 men, 0.3, 50 s |
+| two | 11.6, 9.7 | 1.6, 2.7, 106 s | 1.9, 2.5, 84 s | 0.2, 0.4, 52 s |
 
-The scripts are crude (the good one plans once and does not watch), so they show that orders matter and that no kind
-runs past its time; how good a good hand is, only hands show.
+So doing nothing costs four to five times what a clumsy answer does, and a clumsy answer about ten times what the best
+one would. The good script is no better than the first-timer against one hunter and against a pair, where many units
+sent straight at it keep it running: it plans once and does not watch. What a person who has understood it does lies
+between the third column and the last (played by hand, below).
+
+Speed: on a machine with no graphics card the control screen draws 6 to 8 frames a second where the builder behind it
+draws 1 to 1.4. The turn draws one small room.
+
+## Played by hand
+
+Ten escapes on the real screen on the three test parks and a new zoo (`docs/proof/control-1`): first (compact, and a new
+zoo's own), hunter (compact, twice), pair (exposed, sprawling), runner and rain (sprawling), large (compact, twice), two
+(exposed). What they changed:
+
+- Two stations' trucks could not be told apart: they carry a numeral, the same on card and map.
+- Men set down thirty-seven metres from a guest being pulled down stood and watched: they step out to it now.
+- Men in the middle of a wood saw nothing out of it: they lie at its edge.
+- A truck went half round the park to the far side of a wood by the crowd: it stops where its men are there soonest.
+- An animal darted and out of sight was a growing ring: it stays on the map.
+- What is left once nothing is loose (the fetching, the walk home) was half a minute of waiting: it runs by at three times
+  the pace.
+- A hunter kept the place it had hidden in as where it was going, and stood there. It thinks again.
+- The first escape of a new zoo began with the animal unseen under trees: the first is always in plain sight.
+
+The worst of them (compact, a hunter, ambushes in the wrong woods, no evacuation until five were hurt, then rounds) came to
+six hurt and $9.1M, and the park had a new animal under another name. The best (sprawling, a pair: the helicopter drove
+one onto hidden men, the other came in after it) to one hurt and $1.4M.
 
 ## The call for the running day
 
