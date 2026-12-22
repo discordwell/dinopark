@@ -181,9 +181,10 @@ export const handA: PaperHand = {
     for (const n of names) {
       const where = placed.get(n.id)!.box
       const own = boxes.get(n.of)!
-      const tied = between(where, own) > 9
+      const off = between(where, own)
+      const tied = off > 9 || [...boxes].some(([key, box]) => key !== n.of && between(where, box) + 1 < off)
       if (tied) {
-        // Moved off by a crowd: a line ties it to its thing.
+        // Moved off by a crowd, or nearer to a neighbour: a line ties it to its thing.
         const near = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v))
         const [ox, oy] = [own.x + own.w / 2, own.y + own.h / 2]
         ctx.beginPath()

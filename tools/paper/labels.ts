@@ -4,8 +4,8 @@
 //
 // Prints each sheet (src/game/paper) small and reads back where it put every word and thing on the map's field. For each it
 // counts: words over a word, words over a thing (an animal, a building, a gate, a front, a hatch, a place), words off the
-// field, pens and buildings with no name, and names whose nearest pen or building is not their own (but for a name a line ties to its thing). `--players=N` adds the
-// parks of the first N seeds of two scripted players at their cuts. Exits 1 when anything is found.
+// field, pens and buildings with no name, and names whose nearest pen or building is not their own and that no line ties to
+// it. `--players=N` adds the parks of the first N seeds of two scripted players at their cuts. Exits 1 when anything is found.
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import { resolve } from 'node:path'
