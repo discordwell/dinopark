@@ -101,7 +101,10 @@ export const PROWLERS = {
  * again (its head comes up once in `listen`). How far off its body still reads is NIGHT_BODY's and FAR_SHAPES' (look.ts).
  */
 export const PROWL_LOOK = {
-  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'listen', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep' } as const,
+  /** The owner, 2026-12-22: "too goofy and not horror enough": what has noticed something goes low and still, its eyes on the place; it does not stand up like a meerkat. */
+  clips: { walks: 'walk', goes: 'walk', listens: 'listen', looks: 'guardHatch', sniffs: 'sniff', calls: 'mourn', eats: 'eat', sleeps: 'sleep' } as const,
+  /** Listening on its round its head comes up this far into `listen` (0.37 s of it is all the way up) and stays. */
+  listensToSeconds: 0.17,
   /** The long call is `mourn` from here on: its head comes up, and the cry holds (art/second-fight: the cry at frame 25 of 64). */
   callFromSeconds: 0.55,
   /** From one of these to the next its body eases in so long. */
