@@ -212,6 +212,7 @@ function printShop(night: boolean) {
           }
           // The water and bank stay at grade over the full meadow at grazing angles.
           if(paint.w==${tile.water}. || paint.w==${tile.bank}.) gl_Position.z-=.0095;
+          else if(paint.w==${tile.deck}.) gl_Position.z-=.0125;
           else if(gl_Position.w>${print.snap.beyondMetres} && paint.w!=2. && paint.w!=3. && paint.w!=14. && paint.w!=${tile.socket}. && paint.w!=${tile.track}. && paint.w!=${tile.kerb}. && paint.w!=${tile.paving}.) {
             vec2 grid=viewport*${print.snap.perPixel / 2}.;
             gl_Position.xy=floor(gl_Position.xy/gl_Position.w*grid+.5)/grid*gl_Position.w;

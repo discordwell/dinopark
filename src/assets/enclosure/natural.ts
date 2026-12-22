@@ -8,6 +8,9 @@ import { arc, Cut, define, instance, PI, random, tile, type V } from '../looks/b
 import { cup as folded } from '../looks/brochure/foliage.ts'
 
 const ROCK = ['#4d5358', '#6f6d6c', '#8f877b', '#b3a68e'] as const
+/** Stone and leaf under an overcast sky: printed as they are, whatever lamp burns (tile.wicket). */
+const CREST = ['#1d2322', '#262c2a', '#191f1f'] as const
+const LEAF_CREST = ['#14201a', '#1b2a20', '#111b17'] as const
 const pick = <T>(xs: readonly T[], k: number): T => xs[((k % xs.length) + xs.length) % xs.length]!
 
 /** One moulded course after another, each set back on the one below: `depth` at a height, the same at both ends of a bay. */
@@ -33,8 +36,12 @@ function strata(m: Cut, half: number, tall: number, foot: number, seed: number, 
         const ledge = j === 1 || j === 3
         const col = ledge ? ROCK[3] : pick(ROCK, (j >> 1) + ((i * 7 + seed + j * 3) % 3 === 0 ? 1 : 0))
         const q: [V, V, V, V] = [p(side, j, i), p(side, j, i + 1), p(side, j + 1, i + 1), p(side, j + 1, i)]
-        if (side) m.quad(col, ...q)
-        else m.quad(col, q[1], q[0], q[3], q[2])
+        // Its crest stands in what light the sky has, so a wall is read as rock at 30 m, not as a hole in the mist.
+        const crest = j === rows.length - 2
+        m.surface = crest ? tile.wicket : tile.outcrop
+        const ink = crest ? CREST[(i + seed) % 3]! : col
+        if (side) m.quad(ink, ...q)
+        else m.quad(ink, q[1], q[0], q[3], q[2])
       }
   const last = rows.length - 1
   for (let i = 0; i < cols; i++) m.quad(ROCK[2], p(1, last, i), p(1, last, i + 1), p(0, last, i + 1), p(0, last, i))
@@ -59,7 +66,9 @@ function crag(m: Cut, tall: number, wide: number, seed: number): void {
       const k = (i + 1) % n
       m.quad(j === 1 || j === 3 ? ROCK[3] : pick(ROCK, (j >> 1) + ((i * 5 + seed) % 3 === 0 ? 1 : 0)), pts[j]![i]!, pts[j]![k]!, pts[j + 1]![k]!, pts[j + 1]![i]!)
     }
-  const cap = pts.at(-1)!
+  m.surface = tile.wicket
+  const [under, cap] = [pts.at(-2)!, pts.at(-1)!]
+  for (let i = 0; i < n; i += 2) m.quad(CREST[i % 3]!, under[i]!, under[(i + 1) % n]!, cap[(i + 1) % n]!, cap[i]!)
   for (let i = 1; i < n - 1; i++) m.tri(ROCK[3], cap[0]!, cap[i]!, cap[i + 1]!)
 }
 
@@ -129,6 +138,12 @@ const hedge = define('world.hedge', (press, variant) => {
         if (side) m.quad(col, ...q)
         else m.quad(col, q[1], q[0], q[3], q[2])
       }
+  m.surface = tile.wicket
+  for (const s of [-1, 1]) for (let i = 0; i < cols; i++) {
+    const [x0, x1] = [-2 + (4 * i) / cols, -2 + (4 * (i + 1)) / cols]
+    m.quad(LEAF_CREST[(i + variant) % 3]!, [x0, topY[i]! - 0.12, s * deep * 0.94], [x1, topY[i + 1]! - 0.12, s * deep * 0.94], [x1, topY[i + 1]! + 0.03, s * deep * 0.84], [x0, topY[i]! + 0.03, s * deep * 0.84])
+  }
+  m.surface = tile.enamel
   for (let i = 0; i < cols; i++) m.quad(LEAF[i % 3 === variant % 3 ? 3 : 2], p(1, rows, i), p(1, rows, i + 1), p(0, rows, i + 1), p(0, rows, i))
   // Sprigs the shears missed.
   for (let k = 0; k < 26; k++) {
@@ -152,16 +167,37 @@ const hedgeJoint = define('world.hedge.joint', (press) => {
   return instance(m.finish(false))
 })
 
-/** Two metres square of bed: overlapping clumps a person crouches in; near you the leaves fold aside (tile.brush). */
+/** Long leaves out of one crown: up, over and down, each folded along its rib. */
+function fern(m: Cut, wide: number, tall: number, n: number, seed: number, inks: readonly [string, string, string]): void {
+  const r = random(97 + seed * 57)
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * PI + r() * 0.5
+    const inner = i % 3 === 0
+    const [h, w] = [tall * (inner ? 1 : 0.78) * (0.88 + r() * 0.2), wide * (inner ? 0.55 : 1) * (0.86 + r() * 0.26)]
+    const [s, c] = [Math.sin(a), Math.cos(a)]
+    const at = (t: number, y: number, side: number): V => [s * w * t + c * side, y * h, c * w * t - s * side]
+    const broad = 0.15 + r() * 0.07
+    for (const side of [-1, 1]) {
+      const ink = inks[(i + (side > 0 ? 1 : 0)) % 3]!
+      m.tri(ink, at(0.04, 0, 0), at(0.42, 0.78, side * broad), at(0.44, 0.92, 0))
+      m.quad(ink, at(0.44, 0.92, 0), at(0.42, 0.78, side * broad), at(0.8, 0.72, side * broad * 0.7), at(0.78, 0.86, 0))
+      m.tri(ink, at(0.78, 0.86, 0), at(0.8, 0.72, side * broad * 0.7), at(1.05, 0.5, 0))
+    }
+  }
+}
+
+/** Two metres square of bed: ferns and broad leaves a person crouches in; near you they fold aside (tile.brush). */
 const bed = define('world.bed', (press, variant) => {
   const m = new Cut(press)
   const r = random(211 + variant * 97)
   m.surface = tile.enamel
   m.disc('#2b2419', 0, 0.025, 0, 1.42, 1.42, 8)
   m.surface = tile.brush
-  const flower = [undefined, '#c58c48', undefined, '#a8543c'][variant % 4]
-  for (const [x, z, w, h] of [[-0.45, -0.4, 0.82, 1.16], [0.5, 0.42, 0.86, 1.04], [0.52, -0.5, 0.6, 0.84], [-0.5, 0.55, 0.62, 0.9]] as const)
-    m.at([x + (r() - 0.5) * 0.3, 0, z + (r() - 0.5) * 0.3], r() * 6, () => folded(m, w, h * (0.94 + r() * 0.16), r() * 5, h > 1 ? flower : undefined))
+  const inks = ([['#1f5a38', '#3f8a40', '#74a83c'], ['#1a4f3d', '#2f7a4c', '#5d9a48'], ['#2a5a30', '#55883a', '#93a63e'], ['#1f4f35', '#3a7a44', '#6a9a44']] as const)[variant % 4]!
+  for (const [x, z, w, h, n] of [[-0.5, -0.45, 0.95, 1.2, 9], [0.55, 0.5, 1, 1.12, 9], [0.6, -0.55, 0.75, 0.95, 7], [-0.55, 0.6, 0.8, 1.02, 7]] as const)
+    m.at([x + (r() - 0.5) * 0.3, 0, z + (r() - 0.5) * 0.3], r() * 6, () => fern(m, w, h, n, Math.floor(r() * 40), inks))
+  // One in four in flower: a spike over the leaves.
+  if (variant === 3) for (let i = 0; i < 3; i++) { const [x, z] = [(r() - 0.5) * 1.2, (r() - 0.5) * 1.2]; m.beam('#5d9a48', [x, 0, z], [x + 0.1, 1.15, z], 0.035); m.tri('#b0563a', [x + 0.02, 1.05, z], [x + 0.2, 1.1, z + 0.05], [x + 0.12, 1.4, z]) }
   return instance(m.finish(false))
 })
 

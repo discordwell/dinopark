@@ -87,7 +87,13 @@ export const WORLD_PROPS: Readonly<Record<PropKind, PropSpec>> = {
   boulder: { half: [1.2, 1.2], byDay: 'rockwork' },
   staffGate: { half: null, byDay: 'the gate where a keepers’ lane meets the public walk' },
   chute: { half: null, byDay: 'the feed chute of a pen with a feed shed' },
-  awning: { half: null, byDay: 'the shade sail of a viewing place' },
+  bales: { half: [2, 1.2], byDay: 'a keepers’ yard: the pens’ straw, stacked' },
+  sail: { half: null, byDay: 'the shade sail a viewing place comes with' },
+  ribs: { half: null, byDay: 'the arch that marks where a garden begins' },
+  bulb: { half: null, byDay: 'a stall’s or a shed’s own light' },
+  sign: { half: [1, 0.25], height: 0, byDay: 'the plate a viewing place comes with' },
+  bench: { half: [0.95, 0.3], height: 0, byDay: 'a bench' },
+  bin: { half: [1.1, 0.5], height: 1.05, byDay: 'a pair of bins' },
   yardLamp: { half: [0.2, 0.2], height: 0, byDay: 'a path lamp' },
   wallLamp: { half: null, byDay: 'the lamp over a staff door or gate' },
   counter: { half: [1.7, 0.45], height: 1.1, byDay: 'a stall’s counter; the bins and barriers of a queue' },
@@ -125,12 +131,17 @@ const W = Math.PI / 2
 const S = Math.PI
 const E = -Math.PI / 2
 function prop(kind: PropKind, x: number, z: number, facing = N, variant = 0): void {
-  props.push({ kind, at: at(x, z), facing, variant })
+  // A stall's variants 2 and 3, and a shed's 1, have a bulb left burning in them.
+  const lit = (kind === 'stall' && variant >= 2) || (kind === 'shed' && variant === 1)
+  props.push({ kind, at: at(x, z), facing, variant: kind === 'stall' ? variant % 2 : kind === 'shed' ? 0 : variant })
+  if (!lit) return
+  props.push({ kind: 'bulb', at: at(x, z), facing, variant: 0 })
+  lamps.push({ at: at(x, z), radius: 3.6 })
 }
 /** A lamp on a post, or on a wall over a door, and the pool it throws. */
 function lamp(x: number, z: number, facing = N, on: 'yardLamp' | 'wallLamp' = 'yardLamp'): void {
   prop(on, x, z, facing)
-  lamps.push({ at: at(x, z), radius: on === 'yardLamp' ? 7 : 5 })
+  lamps.push({ at: at(x, z), radius: on === 'yardLamp' ? 6 : 4.5 })
 }
 function floor(kind: WorldGround['kind'], x0: number, z0: number, x1: number, z1: number): void {
   ground.push({ kind, area: { min: at(x0, z0), max: at(x1, z1) } })
@@ -189,45 +200,51 @@ line('rock', [[96, 408], [96, 456], [24, 456], [24, 384]], 1)
 line('bridge', [[209.2, 120], [209.2, 144.5]])
 line('bridge', [[214.8, 120], [214.8, 144.5]])
 floor('concrete', 208, 116, 216, 120)
-lamp(208, 118.6, N)
-line('hedge', [[196, 118], [205, 118]])
+lamp(207.6, 118.2, N)
+line('hedge', [[195, 118], [205, 118]])
 patch('bed', 218, 108, 229, 117)
+prop('bin', 217.6, 119, N)
 
 // ---- the arrival court, 168..224 by 144..168: public
 floor('paving', 172, 150, 220, 162)
 line('parapet', [[205, 145], [205, 151], [209.4, 153.6]])
 line('parapet', [[214.6, 153.6], [219, 151], [219, 145]])
-patch('bed', 188, 145, 202, 148.5)
-prop('stall', 193, 163.4, N)
-line('hedge', [[191, 151.5], [191, 158.5]])
-patch('bed', 211, 162.5, 222, 167)
-prop('counter', 203.5, 160, W)
-prop('log', 180, 147.4, 1.4)
-line('hedge', [[178, 150], [178, 157]], 1)
-lamp(180.5, 166, N)
+patch('bed', 189, 145, 203, 149)
+prop('stall', 196.6, 163.4, N, 2)
+line('hedge', [[190, 150.6], [190, 159]])
+patch('bed', 210, 163.6, 222, 167.4)
+prop('counter', 203.4, 157.6, W)
+prop('sign', 203, 166.4, N, 4)
+prop('log', 183.4, 147.2, 1.4)
+line('hedge', [[179, 149.4], [179, 157]], 1)
+lamp(186.4, 166.6, N)
+prop('bench', 216.6, 161.6, W)
 // The staff side begins: a shut gate, and beside it the keepers' slip.
 line('board', [[168, 143.5], [168, 150]])
 prop('staffGate', 168, 153, E, 0)
 line('board', [[168, 156], [168, 162]], 1)
 line('slip', [[168, 162], [168, 165]])
-line('hedge', [[168, 165], [168, 170], [176, 170]])
-line('hedge', [[184, 170], [191, 170]])
+line('hedge', [[168, 165], [168, 170], [175.4, 170]])
+line('hedge', [[184.6, 170], [191, 170]])
+prop('ribs', 180, 171, N)
 lamp(168.6, 156.6, E, 'wallLamp')
 
 // ---- the depot, 122..168 by 144..170: staff
 floor('concrete', 126, 146, 168, 168)
 line('board', [[168, 170], [133, 170]])
-prop('skip', 160.5, 146.5, N)
+prop('skip', 161.5, 146.5, N)
 prop('pallets', 163.5, 159)
 prop('pallets', 161.9, 159.6, 0.3, 1)
-line('board', [[154, 143.5], [154, 153]], 1)
-prop('cart', 147, 157, 0.5)
-prop('tank', 156.5, 166.6)
-prop('shed', 143, 149.5, S)
-line('board', [[139, 170], [139, 160]], 2)
-prop('pallets', 141.4, 166.4, 0.2)
-prop('skip', 131, 157, W)
-prop('log', 126, 164, 0.3)
+line('board', [[155.6, 143.5], [155.6, 153.6]], 1)
+prop('bales', 157.6, 162.6, 0.1)
+prop('cart', 149.4, 158.4, 0.5)
+prop('shed', 144.4, 149.5, S, 1)
+line('board', [[139, 170], [139, 158.6]], 2)
+prop('tank', 142.6, 166.8)
+prop('bales', 133.4, 148.4, 1.5)
+prop('skip', 130.6, 158, W)
+prop('log', 126, 165, 0.3)
+lamp(148.4, 169.6, N, 'wallLamp')
 
 // ---- the keepers' alley, 125..133 by 170..246: staff, blind to the gardens but for the slip half way
 floor('concrete', 126, 168, 132, 246)
@@ -235,10 +252,13 @@ line('board', [[133, 170], [133, 203]])
 line('slip', [[133, 203], [133, 206]])
 line('board', [[133, 206], [133, 246]], 1)
 prop('pallets', 131.7, 181.4)
-prop('skip', 126.6, 192.6, W)
+line('board', [[124, 189], [129.6, 189]], 2)
+prop('skip', 131.4, 196.4, W)
 prop('pallets', 131.9, 213.6, 0.2, 1)
-line('board', [[125, 224], [129.4, 224]])
-prop('cart', 128, 236, 0.1)
+line('board', [[124.6, 219.6], [129.4, 219.6]])
+prop('bales', 131, 229, 1.57)
+prop('cart', 128, 238.6, 0.1)
+lamp(132.6, 209.6, W, 'wallLamp')
 
 // ---- the gardens, 134..191 by 170..246: public, a walk round a rock mound
 floor('paving', 176, 168, 184, 196)
@@ -246,127 +266,149 @@ floor('paving', 172, 192, 180, 232)
 floor('paving', 144, 188, 176, 194)
 floor('paving', 142, 194, 148, 232)
 floor('paving', 146, 228, 180, 234)
-floor('paving', 176, 232, 184, 248)
-floor('paving', 139, 230, 144, 248)
+floor('paving', 162, 232, 170, 248)
 line('rock', [[153, 206], [160, 200.5], [168, 204], [170.5, 213], [166, 223], [157, 225], [150.5, 217], [153, 206]])
 prop('boulder', 160, 212, 0.4, 1)
-patch('bed', 154, 196.4, 166, 199.4)
+patch('bed', 154, 196, 166, 200)
 patch('bed', 171.6, 207, 174.6, 219)
-patch('bed', 151, 226, 163, 228.6)
+patch('bed', 151, 226, 163, 229)
 // Its north rooms.
 line('hedge', [[151, 177], [167, 177]])
-patch('bed', 152, 179, 168, 184)
-patch('bamboo', 143, 172, 149, 186)
+patch('bed', 152, 179, 168, 185)
+patch('bamboo', 142.6, 172, 149.4, 186)
 patch('bed', 134.4, 172, 140, 181)
-line('hedge', [[170.5, 178], [170.5, 187]], 1)
+line('hedge', [[171.4, 176], [171.4, 187]], 1)
 prop('log', 157, 173.6, 1.4)
+prop('bench', 164, 175.4, S)
 // Its east side, along the diplodocus.
 patch('bamboo', 186, 172, 191, 184)
 line('parapet', [[185.4, 187.5], [185.4, 200.5]])
-line('hedge', [[183.4, 204], [183.4, 214]])
-patch('bed', 185.6, 203, 190.8, 214)
-patch('bamboo', 185, 217, 191, 229)
+prop('sail', 188.4, 194, N, 0)
+prop('sign', 190.4, 186.6, W, 4)
+line('hedge', [[191, 203], [181.6, 203]])
+patch('bed', 183, 205, 190.8, 215)
+patch('bamboo', 184, 217, 191, 230)
 line('parapet', [[186, 234], [186, 243]])
+prop('counter', 181.4, 238.6, 1.4, 1)
 // Its west side: the play egg's lawn by the slip.
-line('hedge', [[139.6, 184], [139.6, 194]])
-prop('egg', 137, 199.4, E)
-patch('bed', 134.4, 209, 140, 218)
-patch('bamboo', 134.4, 221, 140, 231)
+line('hedge', [[139.6, 184], [139.6, 194.4]])
+prop('egg', 137, 199.8, E)
+prop('bench', 140.6, 206.4, 2.6)
+patch('bed', 134.4, 209, 140.4, 218)
+patch('bamboo', 134.4, 221, 140.4, 232)
 prop('log', 138.2, 237, 0.5)
 // Its south rooms.
-line('hedge', [[148, 237], [160, 237]], 1)
-patch('bed', 163, 236, 172, 241)
-prop('counter', 153, 242, N)
+line('hedge', [[146, 237], [158, 237]], 1)
+patch('bed', 172, 236, 180, 242)
+prop('counter', 151, 242, N)
 line('hedge', [[133, 246], [138.6, 246]])
-line('hedge', [[144.6, 246], [176, 246]])
-line('hedge', [[184, 246], [191, 246]])
-lamp(171.4, 190, N)
-lamp(147.6, 233.6, N)
+line('hedge', [[143.4, 246], [161, 246]])
+line('hedge', [[171, 246], [191, 246]])
+prop('ribs', 166, 246.4, N)
+lamp(174.6, 188.4, N)
+lamp(142, 234.6, N)
+lamp(182, 233.6, N)
 
 // ---- the north walk, 100..192 by 247..264: public, along pen 2's glass
 floor('paving', 102, 251, 192, 259)
-prop('stall', 157, 250.4, S)
+prop('stall', 180.4, 250.4, S, 3)
 line('parapet', [[105, 260], [119, 260]])
 line('parapet', [[137, 260], [151, 260]], 1)
-patch('bed', 122, 260, 134, 263)
-line('hedge', [[128.4, 247.4], [128.4, 254]])
-patch('bed', 108, 247.6, 122, 250.6)
-line('hedge', [[168, 263], [168, 256.6]])
-prop('counter', 133.6, 256.6, 1.2)
-patch('bed', 171, 248, 176, 252)
+prop('sail', 144, 259.4, N, 1)
+prop('sign', 136, 262.6, N, 1)
+patch('bed', 121, 259.6, 134, 263)
+line('hedge', [[129, 247.4], [129, 256]])
+patch('bed', 107, 247.6, 122, 251)
+line('hedge', [[155, 263], [155, 254.4]])
+prop('bench', 149, 249, S)
+prop('counter', 113, 256.4, 1.4)
+patch('bed', 141, 247.6, 147, 251)
+line('hedge', [[171.6, 263], [171.6, 255.4]], 1)
+prop('bin', 163.4, 262, N)
 line('board', [[100, 238], [100, 250]])
 prop('staffGate', 100, 253, E, 1)
 line('board', [[100, 256], [100, 264]], 1)
-lamp(135.4, 262.4, N)
+lamp(153, 262.4, N)
+lamp(100.6, 257.4, E, 'wallLamp')
 
 // ---- the junction and the bay before pen 18's broken front
 floor('paving', 172, 247, 188, 314)
 floor('paving', 188, 292, 260, 306)
-patch('bed', 175, 270, 183, 276)
-prop('boulder', 179, 273, 0.2, 1)
-line('hedge', [[169, 278], [175, 278]])
-line('hedge', [[191, 266], [184.6, 266]], 1)
-prop('counter', 187, 281, 0.4)
-patch('bed', 187, 270, 191, 277)
-line('parapet', [[171.6, 284], [171.6, 296]])
-line('hedge', [[186, 291], [186, 299]])
-patch('bed', 192.6, 289, 204, 292.4)
-line('parapet', [[204, 307.4], [212, 307.4]])
-line('parapet', [[224, 307.4], [232, 307.4]], 1)
+line('hedge', [[191, 263], [181, 263]], 1)
+patch('bed', 174, 269, 183, 276)
+prop('boulder', 178.4, 272.6, 0.2, 1)
+line('hedge', [[169, 280.6], [179.6, 280.6]])
+patch('bed', 186.6, 268, 191, 277)
+prop('counter', 187, 284, 0.4)
+line('parapet', [[171.6, 283], [171.6, 297]])
+prop('sign', 169.6, 298.4, E, 1)
+line('hedge', [[185.4, 287.6], [185.4, 298.4]])
+patch('bed', 192.6, 289, 204, 292.6)
+line('parapet', [[203, 307.4], [212, 307.4]])
+line('parapet', [[224, 307.4], [233, 307.4]], 1)
+prop('sign', 211.4, 310.6, N, 5)
 floor('glass', 212, 308, 224, 316)
-line('hedge', [[210, 289], [210, 297]], 1)
+line('hedge', [[208, 289], [208, 298.4]], 1)
 prop('stall', 222, 292.4, S, 1)
+line('hedge', [[238, 311], [238, 301.6]])
 patch('bamboo', 246, 289.4, 260, 297)
-patch('bed', 236, 301, 246, 307)
-prop('log', 196.6, 303.6, 1.2)
-prop('boulder', 254, 305, 0.7)
-lamp(213.6, 306, N)
+patch('bed', 240, 302, 250, 309)
+prop('log', 197, 303.8, 1.2)
+prop('boulder', 256, 305, 0.7)
+prop('sail', 228.6, 309, N, 1)
+lamp(213.4, 305.8, N)
 
-// ---- the promenade, 168..194 by 312..431, broken by hedges either side
+// ---- the promenade, 168..194 by 312..431, broken by hedges from either side
 floor('paving', 172, 312, 188, 431)
-line('hedge', [[169, 305], [177, 305]])
-line('hedge', [[191, 318], [183, 318]], 1)
-patch('bed', 169, 320, 174, 332)
-prop('counter', 187, 328, 1.3)
+line('hedge', [[169, 306], [181, 306]])
+line('hedge', [[191, 319], [178.6, 319]], 1)
+patch('bed', 169, 320, 174, 333)
+prop('counter', 187.6, 331, 1.3)
+prop('bench', 170.4, 316, E)
 // The keepers' porch before pen 18's gate.
 line('board', [[192, 339.6], [184, 339.6], [184, 344]])
 line('slip', [[184, 344], [184, 347]])
 line('board', [[184, 347], [184, 356.4], [192, 356.4]], 1)
 prop('pallets', 186, 354.4)
 floor('concrete', 184, 340, 192, 356)
-lamp(184.4, 343.2, W, 'wallLamp')
-line('hedge', [[169, 346], [176.6, 346]])
-patch('bed', 186.4, 360, 191, 371)
-line('hedge', [[191, 374], [183, 374]])
-patch('bed', 169, 366, 173.6, 378)
+lamp(183.4, 342.6, W, 'wallLamp')
+line('hedge', [[169, 341], [178.6, 341]])
+patch('bed', 186.4, 358, 191, 370)
+line('hedge', [[191, 374], [178.6, 374]])
+patch('bed', 169, 376, 174, 388)
+prop('bin', 170.6, 364, E)
 
 // ---- zoo control's yard, 97..168 by 337..386: staff, the middle of the zone, its mast over it
 floor('concrete', 98, 337, 168, 385)
 prop('control', 132, 349.4, S)
-lamp(134.6, 353.4, S, 'wallLamp')
+lamp(134.6, 353.2, S, 'wallLamp')
 line('board', [[168, 336], [168, 354]])
 prop('staffGate', 168, 357, E, 1)
 line('board', [[168, 360], [168, 370]], 1)
 line('slip', [[168, 370], [168, 373]])
 line('board', [[168, 373], [168, 385]], 2)
+lamp(167.4, 361.2, W, 'wallLamp')
+lamp(125.4, 337.2, S, 'wallLamp')
 prop('pallets', 146.6, 338.4)
 prop('pallets', 146.4, 340.2, 0.2, 1)
-prop('skip', 157, 343, 0.1)
-prop('skip', 118, 338.6, N)
-prop('tank', 108.6, 345.4)
-line('board', [[96.6, 352], [104, 352]], 1)
-prop('shed', 108, 362.6, E)
-prop('cart', 121, 361, 0.9)
-prop('pallets', 121.8, 372.4, 0.3)
-prop('pallets', 123.6, 372.8, 0, 1)
-line('board', [[139, 384], [139, 376]], 2)
-prop('skip', 134, 366, W)
-prop('counter', 147, 356, 0.2)
-line('board', [[150, 362], [150, 371]])
-prop('pallets', 156.6, 376, 0.4)
-prop('cart', 160.4, 364, 0.2)
-prop('log', 104, 377, 1.3)
-prop('pallets', 112.6, 380.4)
+prop('skip', 157, 343.4, 0.1)
+prop('bales', 163.4, 349, 1.5)
+prop('skip', 118.4, 338.6, N)
+prop('tank', 107.4, 345.4)
+line('board', [[96.6, 352], [105, 352]], 1)
+prop('shed', 108, 363, E, 1)
+prop('cart', 121.4, 360.6, 0.9)
+prop('bales', 121.6, 373.4, 0.2)
+prop('pallets', 125.4, 373.8, 0, 1)
+line('board', [[139, 384.6], [139, 375]], 2)
+prop('skip', 136, 362.6, 1.2)
+prop('counter', 147, 355, 0.2)
+line('board', [[151, 361], [151, 371]])
+prop('bales', 156.8, 377.6, 1.4)
+prop('cart', 160.4, 365.4, 0.2)
+prop('pallets', 146, 380.6, 0.3)
+prop('log', 104, 377.6, 1.3)
+prop('pallets', 113, 381, 0, 1)
 
 // ---- the station's court, 144..168 by 384..408, open to the south road
 line('hedge', [[168, 385], [144, 385]])
@@ -375,96 +417,114 @@ line('board', [[168, 385], [168, 398]], 1)
 line('board', [[144, 385], [129.6, 385]])
 prop('staffGate', 126.6, 385, S, 1)
 line('board', [[123.6, 385], [96, 385]], 1)
+lamp(130.6, 385.4, S, 'wallLamp')
 
 // ---- the south road, 97..194 by 386..431, to the town's gate
 floor('paving', 98, 400, 188, 420)
-patch('bed', 97.6, 387, 108, 391)
+patch('bed', 97.6, 387, 109, 391.6)
 line('parapet', [[100, 395], [100, 409]])
-line('hedge', [[112, 393], [121, 393]])
-patch('bed', 131, 388, 141, 394)
-line('parapet', [[110, 403.6], [119, 403.6]], 1)
-line('hedge', [[128, 401], [128, 411]])
-prop('stall', 136.4, 402, W, 1)
-line('parapet', [[133, 418], [143, 418]])
+line('hedge', [[111, 394], [121, 394]])
+patch('bed', 131, 387.6, 142, 394.6)
+line('parapet', [[108, 404], [119, 404]], 1)
+line('hedge', [[128, 400], [128, 413]])
+prop('stall', 136.6, 401.6, W, 1)
+line('parapet', [[132, 418], [143, 418]])
 patch('bed', 128, 423, 142, 429)
-line('hedge', [[150, 412], [150, 420]], 1)
+line('hedge', [[151, 409], [151, 421]], 1)
 patch('bed', 154, 424, 168, 430)
-line('parapet', [[158, 413], [166, 413]], 1)
-line('hedge', [[172, 398], [181, 398]])
-patch('bed', 186, 388, 191, 399)
-prop('counter', 176, 408, 0.3)
-line('hedge', [[176, 415], [176, 424]], 1)
-patch('bed', 183, 408, 192, 414)
-prop('boulder', 188, 424, 0.6)
-lamp(121.4, 414, N)
-lamp(171, 392, N)
+line('parapet', [[157, 413.6], [166, 413.6]], 1)
+line('hedge', [[169, 398], [180, 398]])
+patch('bed', 184, 386, 191, 398)
+prop('counter', 184, 404, 0.3, 1)
+line('hedge', [[175, 412], [175, 424.6]], 1)
+patch('bed', 182, 410, 192, 418)
+prop('boulder', 188, 425, 0.6)
+prop('bin', 122.6, 418, N)
+prop('bench', 162, 421.4, N)
+lamp(122, 411, N)
+lamp(180.4, 392.6, N)
 
 // ---- the keepers' lane, 70..100 by 239..364, and pen 6's front, 46..96 by 357..384: staff
 floor('concrete', 74, 242, 100, 262)
 floor('concrete', 76, 262, 92, 384)
 floor('concrete', 50, 362, 98, 382)
-prop('skip', 91, 243.4, 0.2)
-prop('pallets', 84.6, 252)
-line('board', [[71, 262], [80, 262]])
-prop('cart', 92.6, 270, 0)
+prop('skip', 92, 243.6, 0.2)
+prop('bales', 82.6, 251, 0.9)
+prop('pallets', 97.6, 262, 0.1)
+line('board', [[70.4, 262], [85, 262]])
+prop('cart', 92.6, 271, 0)
 patch('bamboo', 71, 271, 76, 281)
-prop('pallets', 83, 279, 0.4)
-line('board', [[95.8, 284], [87, 284]], 1)
-prop('shed', 90.4, 299.6, W)
+prop('pallets', 80, 278, 0.4)
+line('board', [[95.8, 284], [82.6, 284]], 1)
+prop('shed', 89.6, 294, W)
 prop('tank', 75, 293)
-prop('pallets', 85.6, 309, 0.2, 1)
-line('board', [[70.4, 314], [81, 314]], 2)
-prop('skip', 92.6, 319, W)
-prop('log', 77, 324, 0.8)
-line('board', [[95.8, 332], [86, 332]])
+prop('pallets', 85.6, 305.6, 0.2, 1)
+prop('skip', 77, 305, 1.4)
+line('board', [[70.4, 314], [85.4, 314]], 2)
+prop('bales', 92.6, 322, 1.57)
+prop('log', 78, 324, 0.8)
+line('board', [[95.8, 332], [82.6, 332]])
 patch('bamboo', 70.6, 334, 76, 346)
 prop('pallets', 91.6, 341.6, 0.1)
-prop('pallets', 84, 347, 0.4, 1)
+prop('bales', 82.6, 349, 0.3)
+lamp(95.4, 303.4, W, 'wallLamp')
 line('board', [[96, 336], [96, 366]], 1)
 prop('staffGate', 96, 369, W, 1)
 line('board', [[96, 372], [96, 384]])
 line('parapet', [[61, 379.6], [75, 379.6]])
-patch('bed', 49, 360, 60, 365)
-prop('skip', 78, 361.6, 0.1)
-prop('pallets', 70, 368, 0.3)
-line('board', [[82, 383.4], [82, 375]], 2)
-prop('log', 57, 374, 1.1)
+patch('bed', 49, 360, 60, 365.6)
+prop('skip', 76, 361.6, 0.1)
+prop('bales', 67, 369.4, 0.3)
+line('board', [[83, 383.4], [83, 374.6]], 2)
+prop('log', 56, 374.6, 1.1)
 prop('boulder', 50, 378.6, 0.3)
-lamp(92.4, 382.8, N, 'wallLamp')
+prop('sign', 60, 381.8, N, 6)
+lamp(92.6, 382.8, N, 'wallLamp')
 
 // ---- inside pen 18, empty: what its pair lay behind
-prop('boulder', 206, 324, 0.4)
-prop('boulder', 208.4, 325.4, 1.2, 1)
-patch('bed', 214, 325, 226, 331)
+prop('boulder', 206, 323, 0.4)
+prop('boulder', 208.4, 324.4, 1.2, 1)
+patch('bed', 214, 326, 226, 332)
 prop('log', 201, 336, 0.9)
 prop('boulder', 214, 341, 0.2, 1)
-patch('bed', 204, 352, 214, 358)
-prop('boulder', 230, 338, 0.9)
-patch('bamboo', 238, 322, 250, 334)
+patch('bed', 203, 352, 214, 358)
+prop('boulder', 230, 340, 0.9)
+prop('boulder', 232, 342, 0.1, 1)
+patch('bamboo', 238, 320, 250, 332)
 patch('bed', 224, 352, 236, 360)
 prop('log', 217, 368, 0.2)
 prop('boulder', 200, 370, 1.4)
-patch('bamboo', 244, 356, 258, 370)
+patch('bed', 205, 374, 217, 380)
+patch('bamboo', 244, 352, 258, 366)
+prop('log', 246, 341, 1.3)
+prop('boulder', 236, 374, 0.5)
 // ---- inside pen 2, the flock
 prop('boulder', 112, 276, 0.4, 1)
-patch('bed', 122, 272, 134, 279)
-prop('log', 146, 282, 0.7)
-prop('boulder', 104, 292, 0.8)
-patch('bed', 106, 303, 118, 309)
-prop('boulder', 126, 300, 0.1)
-prop('boulder', 128.4, 301.6, 1, 1)
-patch('bed', 142, 300, 154, 307)
-prop('log', 122, 320, 1.2)
+patch('bed', 122, 271, 134, 279)
+prop('log', 146, 279, 0.7)
+prop('boulder', 104, 288, 0.8)
+patch('bed', 104, 302, 117, 309)
+prop('boulder', 126, 298, 0.1)
+prop('boulder', 128.4, 299.6, 1, 1)
+patch('bed', 142, 300, 155, 307)
+prop('boulder', 140, 288, 0.5)
+prop('log', 122, 319, 1.2)
 prop('boulder', 145, 322, 0.3, 1)
 patch('bamboo', 154, 312, 165, 324)
-patch('bed', 100, 324, 110, 332)
-// ---- inside pen 6, the held pair on their round along its fence
-prop('boulder', 80.4, 398.6, 0.5, 1)
-patch('bed', 66, 394, 77, 400)
-prop('log', 83.4, 408, 0.1)
+patch('bed', 100, 322, 111, 331)
+patch('bed', 136, 327, 146, 333)
+// ---- inside pen 6, the held pair on their round along its fence; the earth they have worn
+floor('earth', 26, 386, 94, 390)
+floor('earth', 90, 390, 94, 454)
+floor('earth', 26, 450, 90, 454)
+floor('earth', 26, 390, 30, 450)
+prop('boulder', 80, 397.6, 0.5, 1)
+prop('boulder', 78, 399.6, 1.5)
+patch('bed', 62, 393, 75, 400)
+prop('log', 83.4, 409, 0.1)
 prop('boulder', 60, 412, 0.7)
 prop('boulder', 62.4, 413.6, 0.2, 1)
-patch('bed', 66, 416, 80, 423)
+patch('bed', 66, 418, 80, 426)
 patch('bamboo', 38, 398, 50, 410)
 prop('boulder', 46, 432, 0.9)
 patch('bed', 58, 434, 72, 441)
@@ -497,14 +557,14 @@ export const ENCLOSURE: WorldPlan = {
   ground,
   lamps,
   rounds: [
-    // The raptors of the gardens: round the mound, listening at the gate to the court and at the south arch.
+    // The raptors of the gardens: round the mound, listening at the gate to the court and before the south arch.
     {
       species: 'velociraptor',
       near: at(180, 300),
       round: [
-        { at: at(178, 191), stop: 4, face: N },
+        { at: at(177.4, 191), stop: 4, face: N },
         { at: at(177, 214) },
-        { at: at(177, 231), stop: 3, face: S },
+        { at: at(176, 231), stop: 3, face: S },
         { at: at(145, 231) },
         { at: at(145, 212), stop: 3, face: W },
         { at: at(146, 191) },
@@ -515,13 +575,13 @@ export const ENCLOSURE: WorldPlan = {
       species: 'dilophosaurus',
       near: at(150, 204),
       round: [
-        { at: at(152, 341) },
-        { at: at(132, 340.6), stop: 4, face: N },
+        { at: at(153, 340) },
+        { at: at(133, 340.4), stop: 4, face: N },
         { at: at(113, 342) },
-        { at: at(114, 357) },
-        { at: at(128, 370), stop: 4, face: S },
-        { at: at(145, 372) },
-        { at: at(154, 357), stop: 3, face: E },
+        { at: at(114.6, 357) },
+        { at: at(129, 369), stop: 4, face: S },
+        { at: at(146, 373) },
+        { at: at(156, 357), stop: 3, face: E },
       ],
     },
     // The raptors of the promenade; the town's gate opens loud, and they go to it.
@@ -530,19 +590,29 @@ export const ENCLOSURE: WorldPlan = {
       near: at(204, 396),
       round: [
         { at: at(217, 302), stop: 5, face: S },
-        { at: at(181, 302) },
-        { at: at(180, 334), stop: 3, face: S },
-        { at: at(179, 362), stop: 3, face: W },
-        { at: at(180, 334) },
-        { at: at(181, 302) },
+        { at: at(190, 302) },
+        { at: at(184.6, 309) },
+        { at: at(173.6, 313) },
+        { at: at(176, 334), stop: 3, face: S },
+        { at: at(181, 341) },
+        { at: at(177, 361), stop: 4, face: W },
+        { at: at(181, 341) },
+        { at: at(176, 334) },
+        { at: at(173.6, 313) },
+        { at: at(184.6, 309) },
+        { at: at(190, 302) },
       ],
       after: [
-        { at: at(180, 380), stop: 3, face: N },
-        { at: at(170, 404) },
-        { at: at(146, 408), stop: 4, face: W },
-        { at: at(124, 416), stop: 5, face: N },
-        { at: at(146, 408) },
-        { at: at(170, 404) },
+        { at: at(182, 382), stop: 3, face: N },
+        { at: at(184, 401) },
+        { at: at(170, 406) },
+        { at: at(147.6, 406), stop: 3, face: W },
+        { at: at(140, 414.4) },
+        { at: at(124, 415), stop: 5, face: N },
+        { at: at(140, 414.4) },
+        { at: at(147.6, 406) },
+        { at: at(170, 406) },
+        { at: at(184, 401) },
       ],
     },
   ],

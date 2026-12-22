@@ -36,7 +36,9 @@ const board = define('world.board', (press, variant) => {
   boards(m, -2, 2, 0.1, 2.75, 0.04, variant, 0.25, variant % 3 === 1 ? 6 : -1)
   for (const y of [0.55, 1.5, 2.4]) m.box('#4a3d2f', 0, y, -0.06, 4, 0.12, 0.08)
   for (const x of [-1.9, 0.1]) m.box('#3b3128', x, 1.42, -0.13, 0.16, 2.84, 0.16)
-  m.box('#3b3128', 0, 2.79, 0, 4, 0.07, 0.2)
+  m.surface = tile.wicket
+  m.box('#262a25', 0, 2.79, 0, 4, 0.07, 0.2)
+  m.surface = tile.enamel
   if (variant % 3 === 2) {
     // A notice, its corner lifted.
     m.box('#d8cfae', 0.75, 1.62, 0.09, 0.72, 0.5, 0.02)
@@ -66,17 +68,18 @@ function front(m: Cut, state: 'whole' | 'cracked' | 'out'): void {
     m.beam('#48605f', [0.2, 2.72, 0.12], [1.95, 3.0, 0], 0.13)
     m.beam('#48605f', [0.05, 2.7, 0.12], [0.42, 1.9, 0.75], 0.08)
   } else m.box('#48605f', 0, 3.02, 0, 4, 0.16, 0.24)
-  m.surface = tile.leaflet
-  const glare = '#7f9c9c'
+  m.surface = tile.wicket
+  const glare = '#24322f'
   if (!out) {
     for (const c of [-0.97, 0.97])
       for (const [x, w] of [[-0.42, 0.14], [-0.14, 0.05]] as const)
         for (const z of [-0.03, 0.03]) m.quad(glare, [c + x, 0.98, z], [c + x + w, 0.98, z], [c + x + w + 0.62, 2.9, z], [c + x + 0.62, 2.9, z])
     // The strip at hand height that keeps guests from walking into it.
-    for (let i = 0; i < 9; i++) for (const z of [-0.04, 0.04]) m.panel('#c9d6cf', -1.7 + i * 0.425, 1.42, z, 0.17, 0.05)
+    for (let i = 0; i < 9; i++) for (const z of [-0.04, 0.04]) m.panel('#5d6f69', -1.7 + i * 0.425, 1.42, z, 0.17, 0.05)
   } else {
     // What the frame still holds.
-    const shard = (a: V, b: V, c: V): void => { m.tri('#b9d6d2', a, b, c) }
+    m.surface = tile.wicket
+    const shard = (a: V, b: V, c: V): void => { m.tri('#31423f', a, b, c) }
     for (const s of sides) {
       shard([s * 1.88, 0.7, 0], [s * 1.88, 1.9, 0], [s * 1.2, 0.95, 0.03])
       shard([s * 1.88, 2.9, 0], [s * 1.88, 2.1, 0], [s * 1.35, 2.72, 0.02])
@@ -88,7 +91,7 @@ function front(m: Cut, state: 'whole' | 'cracked' | 'out'): void {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * 2 * PI
       const p = (r: number, t: number): V => [0.98 + Math.cos(a + t) * r, 1.7 + Math.sin(a + t) * r, 0.045]
-      m.tri('#d7e6e0', p(0.08, 0), p(0.42 + (i % 3) * 0.2, 0.05), p(0.3, 0.16))
+      m.tri('#8fa8a2', p(0.08, 0), p(0.42 + (i % 3) * 0.2, 0.05), p(0.3, 0.16))
     }
   }
 }
@@ -124,12 +127,10 @@ const bridge = define('world.bridge', (press) => {
 
 const deck = define('world.bridge.deck', (press) => {
   const m = new Cut(press)
-  m.surface = tile.enamel
+  m.surface = tile.deck
   const r = random(19)
   const n = 16
-  for (let i = 0; i < n; i++) m.box(TIMBER[Math.floor(r() * 4)]!, -2 + ((i + 0.5) * 4) / n, 0.0, 0, 4 / n - 0.025, 0.12, 5.9)
-  for (const z of [-2.4, 2.4]) m.box('#2b3435', 0, -0.2, z, 4, 0.3, 0.24)
-  for (const z of [-2.3, 2.3]) m.post('#2b3435', 0, -1.1, z, 0.16, 1.8, 0.16, 6)
+  for (let k = 0; k < n; k++) m.box(['#6d5a43', '#7d694e', '#8a7658', '#5e4e3b'][Math.floor(r() * 4)]!, -2 + ((k + 0.5) * 4) / n, 0.0, 0, 4 / n - 0.03, 0.12, 5.9)
   return instance(m.finish(false))
 })
 
@@ -173,6 +174,29 @@ const pallets = define('world.pallets', (press, variant) => {
     for (let j = 0; j < 9; j++) pallet(j * 0.155, (j % 3 - 1) * 0.06)
     m.box('#6b5842', 0.1, 1.55, 0.05, 0.7, 0.28, 0.5)
   }
+  return instance(m.finish(false))
+})
+
+/** The pens' straw, stacked over a person's head, one bale fallen. */
+const bales = define('world.bales', (press) => {
+  const m = new Cut(press)
+  const r = random(149)
+  const straw = ['#8f7a3f', '#a18a49', '#7f6b37', '#96803f'] as const
+  for (let y = 0; y < 5; y++) {
+    const across = y % 2 === 1
+    const [nx, nz] = across ? [4, 2] : [3, 3]
+    const [w, d] = [4 / nx, 2.4 / nz]
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      if (y === 4 && (i === 0 || (j === 0 && i === nx - 1))) continue
+      m.surface = tile.enamel
+      m.at([-2 + (i + 0.5) * w + (r() - 0.5) * 0.06, 0.26 + y * 0.52, -1.2 + (j + 0.5) * d + (r() - 0.5) * 0.06], (r() - 0.5) * 0.05, () => {
+        m.box(straw[Math.floor(r() * 4)]!, 0, 0, 0, w - 0.04, 0.5, d - 0.04)
+        for (const s of sides) m.box('#5b4a28', s * w * 0.22, 0, 0, 0.03, 0.515, d - 0.02)
+      })
+    }
+  }
+  m.surface = tile.enamel
+  m.at([2.75, 0.24, 0.7], 0.5, () => { m.box('#a18a49', 0, 0, 0, 1.2, 0.48, 0.7); for (const s of sides) m.box('#5b4a28', s * 0.28, 0, 0, 0.03, 0.495, 0.72) })
   return instance(m.finish(false))
 })
 
@@ -243,6 +267,47 @@ const stall = define('world.stall', (press, variant) => {
   // Shelves behind.
   for (const y of [1.2, 1.75]) m.box('#5a4833', -0.7, y, -d + 0.22, 2.9, 0.05, 0.34)
   for (let i = 0; i < 6; i++) m.box(['#7c3b2f', '#8a7a4a', '#37575a'][i % 3]!, -1.9 + i * 0.46, 1.34, -d + 0.22, 0.24, 0.24, 0.22)
+  return instance(m.finish(false))
+})
+
+/** The bulb somebody left on in a stall or a shed: its own small piece, so the light is where the bulb is seen. */
+const bulb = define('world.lamp.bulb', (press) => {
+  const m = new Cut(press)
+  m.surface = tile.enamel
+  m.box('#1d2422', 0, 2.62, 0, 0.03, 0.3, 0.03)
+  m.surface = tile.lit
+  m.post('#ffd68a', 0, 2.4, 0, 0.07, 0.16, 0.05, 6)
+  return instance(m.finish(false))
+}, () => [[0, 2.36, 0, 3.4, undefined, 'sodium']])
+
+/** A garden's arch: three pairs of ribs, taller than a hedge, met in at the top. */
+const ribs = define('world.ribs', (press) => {
+  const m = new Cut(press)
+  const bone = ['#a79f86', '#bdb498', '#8c856f'] as const
+  for (const [k, z] of [-1.7, 0, 1.7].entries())
+    for (const s of sides) {
+      const p = (t: number): V => [s * (3.9 * Math.cos(t * 1.32) ** 0.8), 0.1 + 5.3 * Math.sin(t * 1.57) - k * 0.18, z + 0.5 * t]
+      for (let j = 0; j < 7; j++) {
+        m.surface = j > 2 ? tile.wicket : tile.enamel
+        const w = 0.34 - j * 0.033
+        m.beam(j > 2 ? ['#4a4a40', '#52523f', '#45463c'][k]! : bone[(j + k) % 3]!, p(j / 7), p((j + 1.05) / 7), w, w * 0.7)
+      }
+      m.surface = tile.outcrop
+      m.box('#7d776c', s * 3.9, 0.22, z, 0.8, 0.44, 0.8)
+    }
+  return instance(m.finish(false))
+})
+
+/** A shade sail over a viewing place, three posts and a cloth. */
+const sail = define('world.sail', (press, variant) => {
+  const m = new Cut(press)
+  m.surface = tile.enamel
+  const posts: V[] = [[-2.9, 3.9, -2.6], [2.9, 3.1, -2.8], [2.7, 4.2, 2.7], [-2.8, 3.0, 2.6]]
+  for (const [x, y, z] of posts) m.beam('#2b3534', [x * 1.05, 0, z * 1.05], [x, y, z], 0.13)
+  const c: V = [0, 3.1, 0]
+  const cloth = variant % 2 ? ['#6f3a2c', '#5e3024'] : ['#2d5a55', '#244a47']
+  m.surface = tile.awning
+  posts.forEach((p, i) => { const q = posts[(i + 1) % 4]!; const edge: V = [(p[0] + q[0]) * 0.42, (p[1] + q[1]) / 2 - 0.25, (p[2] + q[2]) * 0.42]; m.tri(cloth[i % 2]!, c, p, edge); m.tri(cloth[(i + 1) % 2]!, c, edge, q) })
   return instance(m.finish(false))
 })
 
@@ -426,4 +491,4 @@ const counter = define('world.barrow', (press, variant) => {
   return instance(m.finish(false))
 })
 
-export const built = [board, glass, slip, bridge, deck, skip, pallets, cart, tank, stall, shed, control, egg, staffGate, chute, yardLamp, wallLamp, counter]
+export const built = [bulb, ribs, sail, bales, board, glass, slip, bridge, deck, skip, pallets, cart, tank, stall, shed, control, egg, staffGate, chute, yardLamp, wallLamp, counter]

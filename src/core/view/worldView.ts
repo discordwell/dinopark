@@ -23,9 +23,9 @@ const RUN_ASSET: Readonly<Record<Exclude<RunKind, 'bed' | 'bamboo'>, AssetName>>
 /** How many looks each has, for its bays to be told apart. */
 const LOOKS: Readonly<Partial<Record<AssetName, number>>> = { 'world.rock': 4, 'world.rock.joint': 3, 'world.parapet': 2, 'world.hedge': 2, 'world.board': 3, 'world.bed': 4, 'world.bamboo': 2 }
 
-const PROP_ASSET: Readonly<Record<PropKind, AssetName | null>> = {
+const PROP_ASSET: Readonly<Record<PropKind, AssetName>> = {
   skip: 'world.skip', pallets: 'world.pallets', cart: 'world.cart', tank: 'world.tank', stall: 'world.stall', shed: 'world.shed', control: 'world.control', egg: 'world.egg',
-  boulder: 'world.boulder', staffGate: 'world.gate.staff', chute: 'world.chute', awning: null, yardLamp: 'world.lamp.yard', wallLamp: 'world.lamp.wall', counter: 'world.barrow', log: 'world.log',
+  boulder: 'world.boulder', staffGate: 'world.gate.staff', chute: 'world.chute', bales: 'world.bales', sail: 'world.sail', ribs: 'world.ribs', bulb: 'world.lamp.bulb', sign: 'prop.sign.exhibit', bench: 'prop.bench', bin: 'prop.bin', yardLamp: 'world.lamp.yard', wallLamp: 'world.lamp.wall', counter: 'world.barrow', log: 'world.log',
 }
 
 /** The look a piece at `p` wears, the same every night: spread over the ground, not repeated along a wall. */
@@ -94,7 +94,7 @@ export function worldScenery(level: BreachLevel): EntityView[] {
   }
   world.props.forEach((p, i) => {
     const asset = PROP_ASSET[p.kind]
-    if (asset !== null) out.push(entity(`world:prop:${i}`, asset, v3(p.at.x, 0, p.at.z), { facing: propFacing(p.facing), variant: p.variant }))
+    out.push(entity(`world:prop:${i}`, asset, v3(p.at.x, 0, p.at.z), { facing: propFacing(p.facing), variant: p.variant }))
   })
   const FLOOR = { paving: 0, concrete: 1, earth: 2, glass: 3 } as const
   world.ground.forEach((g, i) => {

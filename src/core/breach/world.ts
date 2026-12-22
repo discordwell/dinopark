@@ -103,6 +103,10 @@ export function propBodies(p: WorldProp, i: number): Collider[] {
         { id: id('#hole'), shape: wall(onProp(p, -h, 0), onProp(p, h, 0), 0.5), blocksMove: true, blocksSight: true, stops: 'upright' },
       ]
     }
+    case 'ribs':
+      return [-1.7, 0, 1.7].flatMap((z, k) => [-3.9, 3.9].map((x): Collider => ({ id: id(`#${k}${x < 0 ? 'a' : 'b'}`), shape: { kind: 'circle', center: onProp(p, x, z), radius: 0.42 }, blocksMove: true, blocksSight: false })))
+    case 'sail':
+      return [[-3.05, -2.7], [3.05, -2.9], [2.85, 2.8], [-2.95, 2.7]].map(([x, z], k): Collider => ({ id: id(`#${k}`), shape: { kind: 'circle', center: onProp(p, x!, z!), radius: 0.12 }, blocksMove: true, blocksSight: false }))
     default: {
       if (spec.half === null) return []
       const [w, d] = spec.half

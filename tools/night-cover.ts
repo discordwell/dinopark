@@ -46,7 +46,7 @@ const AREA: Bounds = { min: { x: 24, z: 88 }, max: { x: 268, z: 434 } }
 /** The ways through: by name, from place to place on the walking grid. */
 const WAYS: readonly (readonly [string, Vec2, Vec2])[] = [
   ['post to pen 2’s gate', { x: 196, z: 108 }, { x: 132, z: 338 }],
-  ['post to pen 18’s gate', { x: 196, z: 108 }, { x: 189, z: 348 }],
+  ['post to pen 18’s broken front', { x: 196, z: 108 }, { x: 218, z: 305 }],
   ['post to pen 6’s gate', { x: 196, z: 108 }, { x: 89, z: 381 }],
   ['pen 2’s gate to the town’s gate', { x: 132, z: 338 }, { x: 108, z: 417 }],
 ]
@@ -101,7 +101,7 @@ export interface Cover {
   /** The share of directions a hunter RANGE off is hidden in, place by place, sorted. */
   readonly upright: readonly number[]
   readonly crouched: readonly number[]
-  readonly ways: readonly { readonly name: string; readonly metres: number; readonly longestOpen: number; readonly from: Vec2 }[]
+  readonly ways: readonly { readonly name: string; readonly metres: number; readonly longestOpen: number; readonly from: Vec2; /** Every stretch with no cover over 6 m: where it ends and how long it is. */ readonly open: readonly { readonly end: Vec2; readonly metres: number }[] }[]
   readonly at: readonly { readonly p: Vec2; readonly up: number; readonly down: number }[]
 }
 
@@ -140,13 +140,15 @@ export function coverOf(level: BreachLevel, area: Bounds = AREA): Cover {
       return eyes.every((h) => open.some((q) => !hunterSees(level, h, { at: q, stance: 'crouch' })))
     })
     let [metres, run, longest, where] = [0, 0, 0, from]
+    const open: { end: Vec2; metres: number }[] = []
     for (let i = 1; i < cells.length; i++) {
       const d = Math.hypot(cells[i]!.x - cells[i - 1]!.x, cells[i]!.z - cells[i - 1]!.z)
       metres += d
+      if (covered[i] && run > 6) open.push({ end: cells[i]!, metres: run })
       run = covered[i] ? 0 : run + d
       if (run > longest) [longest, where] = [run, cells[i]!]
     }
-    return { name, metres, longestOpen: longest, from: where }
+    return { name, metres, longestOpen: longest, from: where, open }
   })
   return { places: at.length, upright: at.map((x) => x.up).sort((a, b) => a - b), crouched: at.map((x) => x.down).sort((a, b) => a - b), ways, at }
 }
@@ -158,7 +160,7 @@ if (import.meta.main) {
   console.log(`${park}, world ${kind}: ${c.places} standing places every ${STEP} m; a hunter ${RANGE} m off in ${DIRECTIONS} directions, where one can stand`)
   for (const [name, xs] of [['on your feet', c.upright], ['crouched', c.crouched]] as const)
     console.log(`  ${name}: hidden in ${pct(mean(xs), 1)} of directions on average; hidden in half or more from ${pct(xs.filter((x) => x >= 0.5).length, xs.length)} of places`)
-  for (const w of c.ways) console.log(`  ${w.name}: ${Math.round(w.metres)} m, longest stretch without cover ${w.longestOpen.toFixed(1)} m (near ${Math.round(w.from.x)}, ${Math.round(w.from.z)})`)
+  for (const w of c.ways) console.log(`  ${w.name}: ${Math.round(w.metres)} m, longest stretch without cover ${w.longestOpen.toFixed(1)} m (to ${Math.round(w.from.x)}, ${Math.round(w.from.z)})${w.open.length > 1 ? `; over 6 m: ${w.open.map((o) => `${o.metres.toFixed(0)} m to ${Math.round(o.end.x)},${Math.round(o.end.z)}`).join('; ')}` : ''}`)
   const file = opt('--json')
   if (file !== undefined) writeFileSync(file, JSON.stringify({ colliders: level.geometry.colliders, world: level.world, room: level.room, at: c.at, ways: WAYS.map(([, from, to]) => wayCells(level, fieldTo(level, to, 1), from).map((k) => navCellCentre(level, k))) }))
 }

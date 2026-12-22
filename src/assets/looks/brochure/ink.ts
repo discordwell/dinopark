@@ -102,6 +102,7 @@ export const tile = {
   mast: 79,
   beaconWhite: 80,
   breath: 81,
+  deck: 82, // home/world-enclosure: planks over the river, drawn over its water at any range
 }
 export interface Press {
   night: boolean
