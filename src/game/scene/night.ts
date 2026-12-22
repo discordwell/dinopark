@@ -180,7 +180,9 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       if (!below) for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
-      lights.push(...near)
+      // A tunnel's far lamps are small in the frame: past the nearest few the room at its end has their slots.
+      let down = 0
+      lights.push(...(below ? near.filter((l) => l[5] !== 'tunnel' || ++down <= TUNNEL_LAMPS) : near))
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
@@ -200,6 +202,7 @@ const posed = new T.Object3D()
 const UNDER_METRES = -1
 /** From the room, a tunnel's lamp farther than this is behind its door. */
 const TUNNEL_SHUT_METRES = 6
+const TUNNEL_LAMPS = 6
 /** The night's own air, given back on coming up (setLights keeps what it was last told). */
 const OPEN_AIR = { ambient: nightDefaults.ambient, lambert: nightDefaults.lambert, mist: { strength: nightDefaults.mist.strength }, dyed: nightDefaults.dyed }
 /** The light under the ground (ROOM_ART.light): the lamps' own, no bank of fog and no mist, a weaker light at the eye. */

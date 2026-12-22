@@ -1,4 +1,4 @@
-// Usage: node tools/look/room-frames.ts [--out dir] [--only a,b] [--art name=name,...] [--park compact] [--size 1280x800] [--states] [--time n]
+// Usage: node tools/look/room-frames.ts [--out dir] [--only a,b] [--art name=name,...] [--park compact] [--size 1280x800] [--states] [--time n] [--zone z]
 // The keeper rooms' eye (branch home/room-art, 2026-12-22): photographs the way in and the room (&way=map&room=1) on the
 // built page from fixed places, the player stood there by hand: the hatch in its pen from 12, 4 and 1.3 m, its wheel at
 // rest, half turned and its lid up; the foot of the ladder, the tunnel, the room; the all-clear from 12, 4 m and at its
@@ -6,6 +6,7 @@
 // Each frame's draw calls and triangles are printed (window.__fpCost, as frames.ts prints them), `--time n` its cost.
 // `--only` keeps the frames whose name contains one of the words. `--art a=b` draws asset b wherever the view asks for a
 // (window.__fpArt, read by fpScreen.ts for this tool alone), so two sets are seen at the same places.
+// `--zone z` takes the z-th zone of the night of rooms (&rooms=1) in place of the prototype's one room.
 // `--states` only writes the states into dist/look-states/room-<name>.json, for tools/proof/hand.ts (`op=goto&u=?state=...`).
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -14,7 +15,7 @@ import type { Seed, Tick } from '../../src/contract/ids.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { withRoom } from '../../src/core/breach/room.ts'
 import { furnitureOf } from '../../src/core/breach/roomFurniture.ts'
-import { ROOM } from '../../src/core/data/room.ts'
+import { ALL_CLEAR, ROOM } from '../../src/core/data/room.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { nightOf } from '../../src/core/frontback/night.ts'
 import { fromCheckpoint } from '../../src/core/scripted/roomBot.ts'
@@ -33,9 +34,13 @@ const yawTo = (from: V, to: V): number => Math.atan2(-(to.x - from.x), -(to.z - 
 const along = (at: V, yaw: number, d: number, side = 0): V => ({ x: at.x - Math.sin(yaw) * d + Math.cos(yaw) * side, z: at.z - Math.cos(yaw) * d - Math.sin(yaw) * side })
 
 const found = referencePark((flag('--park') ?? 'compact') as never)
-const played = fromCheckpoint(withRoom(withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')))
+const zone = flag('--zone') === null ? null : Number(flag('--zone'))
+const door = atTheDoor(nightOf(found.park, found.seed as Seed).act)
+const played = fromCheckpoint(zone === null ? withRoom(withWay(door, 'map')) : withWay(door, 'map', { rooms: true }))
 const night: BreachAct = { ...played.act, breach: { ...played.act.breach, actors: played.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
-const room = night.level.room!
+const room = zone === null ? night.level.room! : night.level.rooms![zone]!
+const own = zone === null ? night.breach.room! : night.breach.rooms!.zones[zone]!
+const full = zone === null ? ROOM.leverSeconds : ALL_CLEAR.seconds
 
 interface Stand { readonly at: V; readonly look: V; readonly pitch?: number; readonly below?: number; readonly wheel?: number; readonly ajar?: boolean; readonly lever?: number; readonly done?: boolean; readonly watch?: boolean }
 const ago = (seconds: number): Tick => (night.breach.tick - Math.round(seconds * TICK_HZ)) as Tick
@@ -44,21 +49,21 @@ function stood(hatch: number, s: Stand): BreachAct {
   const h = room.hatches[hatch]!
   const player = { ...b.player, at: { ...s.at }, yaw: yawTo(s.at, s.look), pitch: s.pitch ?? 0, inside: null, underground: s.below === undefined ? null : h.pen }
   const r = {
-    ...b.room!,
-    wheels: b.room!.wheels.map((w, i) => (i === hatch ? (s.wheel ?? (s.below === undefined ? 0 : 1)) * ROOM.wheelSeconds : w)),
-    hatches: b.room!.hatches.map((x, i) => (i === hatch && s.ajar ? { state: 'ajar' as const, since: ago(1) } : x)),
-    lever: (s.done ? 1 : (s.lever ?? 0)) * ROOM.leverSeconds,
+    ...own,
+    wheels: own.wheels.map((w, i) => (i === hatch ? (s.wheel ?? (s.below === undefined ? 0 : 1)) * ROOM.wheelSeconds : w)),
+    hatches: own.hatches.map((x, i) => (i === hatch && s.ajar ? { state: 'ajar' as const, since: ago(1) } : x)),
+    lever: (s.done ? 1 : (s.lever ?? 0)) * full,
     ...(s.done ? { thrownAt: ago(6) } : {}),
   }
   // An animal at the hatch: the first hunter, alive, at its window.
   const at = along(h.at, h.facing, 1.2)
   let put = false
   const actors = !s.watch ? b.actors : b.actors.map((a) => (put || a.kind !== 'velociraptor' ? a : ((put = true), { ...a, mode: 'rest' as const, at })))
-  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, room: r, map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
+  return { ...night, breach: { ...b, actors: actors as typeof b.actors, player, ...(zone === null ? { room: r } : { rooms: { ...b.rooms!, zones: b.rooms!.zones.map((x, i) => (i === zone ? { ...x, ...r } : x)) } }), map: b.map && { ...b.map, raisedSeconds: 0 }, ...(b.mapNight ? { mapNight: { ...b.mapNight, lessonAt: ago(60) } } : {}) } }
 }
 
 const shots: [string, BreachAct][] = []
-const outHatch = room.hatches.findIndex((h) => h.hold === 'out')
+const outHatch = Math.max(0, room.hatches.findIndex((h) => (zone === null ? h.hold === 'out' : h.bend !== undefined)))
 room.hatches.forEach((h, i) => {
   const tag = i === outHatch ? 'a' : `p${i}`
   const front = (d: number, side = 0): V => along(h.at, h.facing, d, side)
@@ -68,17 +73,24 @@ room.hatches.forEach((h, i) => {
   if (i !== outHatch) return
   shots.push([`${tag}-hatch-side`, stood(i, { at: along(h.at, h.facing + 1.2, 3), look: h.at, pitch: -0.25 })])
   for (const w of [0, 0.5, 1]) shots.push([`${tag}-hatch-1-wheel${w * 100}`, stood(i, { at: front(1.9), look: h.at, pitch: -0.55, wheel: w, ajar: w === 1 })])
-  const back = yawTo(h.at, h.mouth)
-  const len = Math.hypot(h.at.x - h.mouth.x, h.at.z - h.mouth.z)
+  // The tunnel's leg at the hatch: straight to the mouth, or to its corner.
+  const end = h.bend ?? h.mouth
+  const back = yawTo(h.at, end)
+  const len = Math.hypot(h.at.x - end.x, h.at.z - end.z)
+  if (h.bend !== undefined) {
+    const first = yawTo(h.bend, h.mouth)
+    shots.push([`${tag}-corner-from-pen`, stood(i, { at: along(h.bend, yawTo(h.bend, h.at), 5), look: h.bend, below: i })])
+    shots.push([`${tag}-corner-from-room`, stood(i, { at: along(h.bend, first, 5, 0.3), look: h.bend, below: i })])
+  }
   shots.push([`${tag}-foot-up`, stood(i, { at: along(h.at, back, 0.35), look: h.at, pitch: 1.2, below: i })])
   shots.push([`${tag}-foot-up-watched`, stood(i, { at: along(h.at, back, 0.35), look: h.at, pitch: 1.2, below: i, watch: true })])
   shots.push([`${tag}-foot-up-ajar`, stood(i, { at: along(h.at, back, 0.35), look: h.at, pitch: 1.2, below: i, ajar: true })])
   shots.push([`${tag}-foot`, stood(i, { at: along(h.at, back, 3), look: h.at, pitch: 0.12, below: i })])
-  shots.push([`${tag}-tunnel-in`, stood(i, { at: along(h.at, back, 0.6), look: h.mouth, below: i })])
-  shots.push([`${tag}-tunnel-mid`, stood(i, { at: along(h.at, back, len / 2, 0.4), look: h.mouth, below: i })])
+  shots.push([`${tag}-tunnel-in`, stood(i, { at: along(h.at, back, 0.6), look: end, below: i })])
+  shots.push([`${tag}-tunnel-mid`, stood(i, { at: along(h.at, back, len / 2, 0.4), look: end, below: i })])
   shots.push([`${tag}-tunnel-wall`, stood(i, { at: along(h.at, back, len / 2 - 3, 0.7), look: along(h.at, back, len / 2, -1.6), below: i })])
-  shots.push([`${tag}-tunnel-end`, stood(i, { at: along(h.at, back, len - 5), look: h.mouth, below: i })])
-  shots.push([`${tag}-mouth`, stood(i, { at: along(h.mouth, back, -1.2), look: room.room.at, below: i })])
+  shots.push([`${tag}-tunnel-end`, stood(i, { at: along(h.mouth, yawTo(h.mouth, h.bend ?? h.at), 5), look: h.mouth, below: i })])
+  shots.push([`${tag}-mouth`, stood(i, { at: along(h.mouth, yawTo(h.mouth, h.bend ?? h.at), 1.2), look: room.room.at, below: i })])
   const c = room.room.at
   const { half } = room.room
   const face = along(room.lever.at, room.lever.facing, ROOM.leverOffWallMetres)
@@ -106,7 +118,7 @@ const wanted = shots.filter(([name]) => only === null || only.some((w) => name.i
 const served = join(root, 'dist', 'look-states')
 const write = async (): Promise<void> => {
   await mkdir(served, { recursive: true })
-  for (const [name, state] of wanted) await writeFile(join(served, `room-${name}.json`), JSON.stringify(state))
+  for (const [name, state] of wanted) await writeFile(join(served, `${zone === null ? 'room' : `zone${zone}`}-${name}.json`), JSON.stringify(state))
 }
 if (args.includes('--states')) {
   await write()
@@ -123,7 +135,7 @@ if (args.includes('--states')) {
     for (const [i, [name]] of wanted.entries()) {
       // The browser keeps the last few pages' scenes: let them go before they fill the machine.
       if (i % 6 === 5) await page.goto('about:blank').then(() => page.waitForTimeout(1500))
-      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/room-${name}.json`))
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/${zone === null ? 'room' : `zone${zone}`}-${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.evaluate(() => window.__dino!.step(0.1))
       await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })

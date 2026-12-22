@@ -23,8 +23,14 @@ export const ROOM_ART = {
    * frame by `handsDown` all the while.
    */
   climb: { upSeconds: 0.9, downSeconds: 1.3, outSeconds: 0.7, near: 0.8, far: 2, sag: 0.05, handsDown: 0.5 },
+  /**
+   * The hand on a hatch's wheel and on the crank, in the eye's space: the hands' `hold` at the share where they have closed,
+   * carried round a circle of `radius` metres as the thing turns (`turns` clockwise from its lowest, as the art turns), the wheel's `up`
+   * higher, where it stands in the frame.
+   */
+  grip: { closed: 0.12, radius: 0.045, wheel: { turns: 0.75, up: 0.1 }, crank: { turns: 3.5, up: 0 } },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
-  sight: { eye: [0, 0.341, -0.809], target: [0, 1.029, -0.328] },
+  sight: { eye: [0, 0.25, -0.6], target: [0, 1.029, -0.328] },
   /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */
   lid: { ajar: 0.03, seconds: 0.25, swingsAt: 0.4 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */

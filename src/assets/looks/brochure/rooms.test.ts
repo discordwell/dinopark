@@ -116,7 +116,7 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2253, 6, 1],
+    [2317, 6, 1],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>

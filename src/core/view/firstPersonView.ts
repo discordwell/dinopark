@@ -27,7 +27,7 @@ import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVa
 import { placeVariant } from './placeName.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
-import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomLamps, roomHoldShare, roomMoments, roomScenery, roomViewOf, zonePen } from './roomView.ts'
+import { belowRoom, eyeDrop, keeperGaps, ladderEye, roomEntities, roomLamps, roomGrip, roomHoldShare, roomMoments, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { holderOf, roomBelow } from '../breach/roomPlace.ts'
@@ -1909,10 +1909,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // The owner, 2026-12-19 (Addendum 14, "the guard who saves you": the scene plays with your hands in the frame; art/guard
     // 952d9935: "Keep the player's normal ready carry ... bypass the defended HANDS.drop"): a man taking a hit for you no
     // longer lowers your hands; they stay as they are, at the ready with the animal near, and yours to use.
-    // Branch home/room-art: a hatch's wheel and the all-clear's crank are worked with the hand as a job's lever is; on a ladder both hands are its own.
-    const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? roomHoldShare(level, b) : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
+    // Branch home/room-art: on a hatch's wheel and the all-clear's crank the hand goes round with it; on a ladder both hands are its own.
+    const grip = b.holding === null ? roomGrip(level, b) : null
+    const held = heldEntities(b.player.walkedMetres, b.player.stance === 'sprint', b.holding === null ? (grip?.closed ?? null) : (holdShare(level, b) ?? 0), firing, b.armed ? (way?.gun ?? 'rifle') : null, b.rounds, ready ? 0 : HANDS.drop)
     const climbing = ladderEye(level, b, { at: eye, yaw: b.player.yaw, pitch: b.player.pitch }) !== null
-    entities.push(...(climbing ? held.map((e) => ({ ...e, at: v3(e.at.x, e.at.y - ROOM_ART.climb.handsDown, e.at.z) })) : held))
+    entities.push(...held.map((e) => (climbing ? { ...e, at: v3(e.at.x, e.at.y - ROOM_ART.climb.handsDown, e.at.z) } : grip !== null && e.key === 'held:hands' ? { ...e, at: v3(e.at.x + grip.x, e.at.y + grip.y, e.at.z) } : e)))
   }
 
   // R79: a lit station (its panes, its post and its ammunition locker outside) while it has power, else
