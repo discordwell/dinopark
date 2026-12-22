@@ -45,7 +45,8 @@ export const CSS = `
 .ctl-evac svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-evac:hover{background:#1c2629}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
-.ctl-out{position:absolute;left:calc(16px*var(--u));top:calc(14px*var(--u));display:flex;flex-direction:column;gap:calc(6px*var(--u));pointer-events:none}
+.ctl-out{position:absolute;left:calc(16px*var(--u));top:calc(14px*var(--u));display:flex;flex-direction:column;gap:calc(6px*var(--u));pointer-events:none;transition:opacity .2s}
+.ctl-out.thin{opacity:.2}
 .ctl-beast{position:relative;width:calc(${INSET.w}px*var(--u));background:#050708;border:1px solid ${LOOK.out};border-left-width:calc(4px*var(--u));color:${LOOK.out};font-size:calc(14px*var(--u))}
 .ctl-beast canvas{width:100%;height:calc(${INSET.h}px*var(--u))}
 .ctl-beast span{position:absolute;left:calc(8px*var(--u));bottom:calc(6px*var(--u))}
@@ -116,6 +117,8 @@ export interface Bar {
   /** The bar's height in pixels, which the map keeps clear of. */
   height(): number
   sync(e: Escape, chosen: number | null): void
+  /** The cameras' pictures go faint while one of `over` (points of the page) is under them: the ground there counts. */
+  uncover(over: readonly { readonly x: number; readonly y: number }[]): void
   /** The cameras' pictures of what is out, `seconds` on. */
   roll(e: Escape, seconds: number): void
   /** The whole of it in pictures, once it is over. */
@@ -165,6 +168,10 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   return {
     root, cards, arms, evacuate,
     height: () => bar.getBoundingClientRect().height || 92,
+    uncover(over) {
+      const r = out.getBoundingClientRect()
+      out.classList.toggle('thin', over.some((p) => p.x > r.left - 12 && p.x < r.right + 12 && p.y > r.top - 12 && p.y < r.bottom + 24))
+    },
     sync(s, chosen) {
       s.units.forEach((u, i) => {
         const off = u.grounded || !armed(u)
