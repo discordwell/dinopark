@@ -38,7 +38,7 @@ export const RUN_GUESTS = {
   ticksACell: 18,
   hurryTicks: 12,
   /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
-  legs: [30, 60],
+  legs: [44, 80],
   /** Ticks a party stands at a platform, by the pen's stars. */
   lookTicks: [12, 28, 46, 70],
   /** Parties a platform holds at once: plain, a tower of three, of five. [measured] */
@@ -71,7 +71,7 @@ export const RUN_MONEY = {
   /** $M a guest pays at the gate. [measured: with `treatM` about the old day's 0.012 a guest] */
   gateM: 0.008,
   /** $M a guest spends at the stall by a platform after a look, by the pen's stars. */
-  treatM: [0, 0.001, 0.0022, 0.0036],
+  treatM: [0, 0.0015, 0.003, 0.005],
 } as const
 
 export const RUN_KEEPERS = {
@@ -109,8 +109,8 @@ export interface RunRound {
  */
 export const RUN_ROUNDS: readonly RunRound[] = [
   { days: 3, grantM: 25 },
-  { days: 4, grantM: 22 },
-  { days: 5, grantM: 20 },
+  { days: 4, grantM: 32 },
+  { days: 5, grantM: 30 },
   { days: 4, grantM: 30 },
   { days: 4, grantM: 35 },
   { days: 5, grantM: 35 },
