@@ -251,3 +251,23 @@ screen in step mode, the frames kept with the session that ran the round.
 
 Not done: a pen's own fence can hide a word and is not counted; from behind a feeding deck a sensor's word is still
 hidden (counted now); no cold player has seen this round.
+
+## The way out's last moment, its card, and breath (R222 to R224; 2026-12-22, branch `home/way-out`)
+
+After `night-step-51` to `-53`, all three out on foot. Each item was seen on the real screen in step mode; the frames are
+kept with the session that ran the round.
+
+- **The gate shuts behind you (R222).** `src/core/breach/gateLeave.ts` runs the last 3.3 or 4 seconds from
+  `BreachState.leaving`; `WayView.leaving` carries the leaves. `gate.containment`'s two leaves are its variants `GATE_LEAF`,
+  drawn as two entities (`way:gate:leaf:-1|1`) that slide, while the gate keeps its open pose for its lamps. The mouse does
+  not turn the look meanwhile (`betweenTicks`). `fx.dust` was tried at the slam and the blow and left out: up close at
+  night its puffs read as a heap of rocks. Moments: `node tools/look/gate-leave-states.ts`, then hold W.
+- **The card (R223).** `cards.ending.town`; `panel`'s `front` draws over the shore and leaves out the right palm.
+- **Breath (R224).** `FirstPersonView.breathing` is one clock for the sound (`winded.ts`) and the hands (`heave.ts`, on the
+  eye group after the flinch). The camera never moves for it.
+- **A letter's lines (the builder).** A title or sentence too wide for the sheet is set smaller as it is drawn
+  (`LETTER_LINES`, `fittedSize` in `fbScreen.ts`), measured with the fonts the machine has; one that fits keeps its size.
+  `node tools/look/letters.ts` shows every party's letter at 1280 by 720 and 1920 by 1080.
+
+Not done: no cold player has met any of it, and nobody has listened to the gate or the breath with ears, only through the
+table. At 6.5 m out the shut gate fills the frame, so its name is above it.

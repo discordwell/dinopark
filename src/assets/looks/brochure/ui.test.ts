@@ -12,7 +12,7 @@ import { glyph, icons } from './ui/icons.ts'
 
 it('supplies standalone, repeatable prints without words or dependencies', () => {
   const pictures = Object.values(cards).flatMap(group => Object.values(group))
-  expect(pictures).toHaveLength(7)
+  expect(pictures).toHaveLength(8)
   expect(Object.keys(icons)).toHaveLength(26)
   expect(new Set([icons.yard, icons.station, icons.strongpoint, icons.plot]).size).toBe(4)
   expect(icons.plot).toContain('class="ic"')

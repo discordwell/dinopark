@@ -4,7 +4,7 @@
  * darted animal's stumble and slurred call, its feet overhead) are in voices.ts, beside the calls and feet they bend.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { DESK_SOUND as D, ROOM_SOUND as R } from '../../core/data/sound.ts'
+import { DESK_SOUND as D, ROOM_SOUND as R, TOWN_GATE_SOUND as G } from '../../core/data/sound.ts'
 import { envelope, filter, gain, noise, osc, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => {
@@ -262,7 +262,71 @@ function gatesOf(s: Strike, shut: boolean): void {
   } else burst(end, v.stopHz, 3, 0.2, v.stop, 0.01)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'>
+// ---------------------------------------------------------------- the town's gate shutting behind you (R222)
+
+/** One struck plate: partials of `hz` at [ratio, seconds, gain], each dying away. */
+function plate(s: Strike, hz: number, partials: readonly (readonly [number, number, number])[]): void {
+  for (const [ratio, seconds, peak] of partials) {
+    burst(s, hz * ratio, 22, seconds, peak * 4, 0.004)
+    const o = osc(s, 'triangle', hz * ratio, s.t, seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, s.t, peak * 0.35, 0.004, seconds)
+    o.connect(e).connect(s.out)
+  }
+}
+
+/** The leaves rolling together, louder as they come. */
+const townRoll = (s: Strike): void => {
+  const v = G.roll
+  const come = envelope(s.ctx)
+  come.gain.setValueAtTime(0.0001, s.t)
+  come.gain.exponentialRampToValueAtTime(1, s.t + v.seconds * 0.9)
+  come.gain.linearRampToValueAtTime(0, s.t + v.seconds)
+  come.connect(s.out)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'lowpass', v.rumbleHz, 1.1)).connect(tremolo(s, v.wheelHz, 0.55, v.seconds)).connect(gain(s.ctx, v.rumble)).connect(come)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'bandpass', v.clatterHz, 1.6)).connect(tremolo(s, v.wheelHz * 2, 0.95, v.seconds, 'square')).connect(gain(s.ctx, v.clatter)).connect(come)
+  groan({ ...s, out: come }, v.groanHz[0], v.groanHz[1], v.groanBandHz, v.seconds, v.groan)
+}
+
+/** They meet, and the bolts fall. */
+const townSlam = (s: Strike): void => {
+  const v = G.slam
+  thud(s, v.thudHz[0], v.thudHz[1], v.thudSeconds, v.thud)
+  burst(s, v.crack.hz, v.crack.q, v.crack.seconds, v.crack.gain, 0.004)
+  plate(s, v.ringHz, v.ring)
+  for (const at of v.bolts) burst(later(s, at), v.boltHz, 5, 0.05, v.bolt, 0.001)
+}
+
+/** A large animal's weight against them. */
+const townHit = (s: Strike): void => {
+  const v = G.hit
+  thud(s, v.thudHz[0], v.thudHz[1], v.thudSeconds, v.thud)
+  burst(s, v.crack.hz, v.crack.q, v.crack.seconds, v.crack.gain, 0.004)
+  plate(s, v.ringHz, v.plate)
+  const at = later(s, v.shake.at)
+  const e = envelope(s.ctx)
+  strike(e.gain, at.t, v.shake.gain, 0.01, v.shake.seconds)
+  noise(s, at.t, v.shake.seconds).connect(filter(s.ctx, 'bandpass', v.shake.hz, v.shake.q)).connect(tremolo(at, v.shake.rattleHz, 0.95, v.shake.seconds, 'square')).connect(e).connect(s.out)
+}
+
+/** A pack's bodies against them, and claws down the steel. */
+const townClaws = (s: Strike): void => {
+  const v = G.claws
+  for (const after of v.bodies) {
+    const at = later(s, after)
+    thud(at, v.thudHz[0], v.thudHz[1], v.thudSeconds, v.thud)
+    burst(at, v.ringHz * (0.95 + s.rng() * 0.1), 14, v.ringSeconds, v.ring * 3, 0.004)
+  }
+  const r = later(s, v.rake.at)
+  const band = filter(s.ctx, 'bandpass', v.rake.hz[0], v.rake.q)
+  band.frequency.setValueAtTime(v.rake.hz[0], r.t)
+  band.frequency.exponentialRampToValueAtTime(v.rake.hz[1], r.t + v.rake.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, r.t, v.rake.gain, 0.05, v.rake.seconds, 0.2)
+  noise(s, r.t, v.rake.seconds).connect(band).connect(tremolo(r, v.rake.tinesHz, 0.8, v.rake.seconds, 'sawtooth')).connect(e).connect(s.out)
+}
+
+export type ProtoCue = Extract<SoundName, 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -280,5 +344,9 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'truck.arrive': (s) => truck(into(s, D.truck.level)),
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),
   'gates.shut': (s) => gatesOf(into(s, D.gates.level), true),
+  'gate.roll': (s) => townRoll(into(s, G.roll.level)),
+  'gate.slam': (s) => townSlam(into(s, G.slam.level)),
+  'gate.hit': (s) => townHit(into(s, G.hit.level)),
+  'gate.claws': (s) => townClaws(into(s, G.claws.level)),
   'gates.open': (s) => gatesOf(into(s, D.gates.level), false),
 }

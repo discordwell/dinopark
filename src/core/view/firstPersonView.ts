@@ -24,7 +24,10 @@ import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
-import { placeVariant } from './placeName.ts'
+import { GATE_LEAF, placeVariant } from './placeName.ts'
+import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { fromGateFrame, leavingFor } from '../breach/gateLeave.ts'
+import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
@@ -1014,8 +1017,8 @@ export function promptOf(act: BreachAct): Prompt | null {
     const c = centreOf(cell, m)
     return exact.hypot2(c.x - b.player.at.x, c.z - b.player.at.z) <= PLAYER.useRangeMetres
   }
-  // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter).
-  if (b.boarding !== undefined) return null
+  // Round nineteen, step 5: boarding asks nothing (input is ignored while you climb to the helicopter); R222: nor leaving by the town's gate.
+  if (b.boarding !== undefined || b.leaving !== undefined) return null
   if (b.phase === 'atStrongpoint') {
     const options = level.ending.containOffered ? (['contain', 'escape'] as const) : (['escape'] as const)
     const text = level.ending.containOffered ? 'Contain the park, or escape by helicopter' : 'Escape by helicopter'
@@ -1449,7 +1452,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/pack, 2026-12-19 (R167 (1)): a following pair refused at a station's door twice gives you up.
   packGivesUp: true,
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
-  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, rifleTaken: true, drawn: true, points: true,
+  mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
 }
@@ -1767,7 +1770,18 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // board on two posts (prop.sign.place), the town's on its gate's lintel; the name goes to the art as the variant.
     const named = (place: 'airfield' | 'town') => way.signs.find((s) => s.place === place)
     const town = named('town')
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    // R222: at a large one's blow the lamps under its lintel go out for an instant with its closed pose.
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 && way.leaving?.dark !== true ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    // R222 (GATE_LEAVE): out through it, its two leaves slide shut behind you and give at the blow: each its own entity, for the art's
+    // two poses stand still. The gate keeps its open pose, whose lamps under the lintel light them.
+    if (way.leaving !== undefined && level.way !== undefined) {
+      const half = TOWN_GATE.gap.half
+      for (const side of [-1, 1] as const) {
+        // The art's +X is the gate frame's minus.
+        const at = fromGateFrame(level.way, -side * (half / 2 + (half + 0.25) * way.leaving.open), -way.leaving.give)
+        entities.push(entity(`way:gate:leaf:${side}`, 'gate.containment', on(at), { facing: facingOfYaw(way.gate.facing), clip: 'closed', variant: GATE_LEAF[side] }))
+      }
+    }
     const airfield = named('airfield')
     if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name, { beside: airfield.beside === true }) }))
     // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
@@ -1908,6 +1922,16 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // lane/room: the zone's hatches, keeper's gates and lever, and below ground the room's own lamps (no lamp post: they hang in its ceiling).
   entities.push(...roomEntities(level, b))
   lamps.push(...roomLamps(level, b))
+  // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.
+  if (b.leaving !== undefined && level.way !== undefined) {
+    const { along, every } = GATE_LEAVE.lamps
+    for (const [i, [across, out]] of along.slice(0, Math.floor(leavingFor(b, b.leaving) / every)).entries()) {
+      const p = fromGateFrame(level.way, across, out)
+      const key = `way:town:lamp:${i}`
+      lamps.push({ key, at: v3(p.x, assetSpec('prop.lamp').size[1], p.z), colour: LOOK.lampColour, on: true })
+      entities.push(entity(key, 'prop.lamp', v3(p.x, 0, p.z), { clip: 'on', variant: WALK_LAMP.bare }))
+    }
+  }
   // Round ten (gameplay's 09:10Z, R114): the jobs are the errands the way out needs (`errands`); the silent lead is none of them.
   const intercept = interceptOf(b)
   const falls = fallsOf(b)
@@ -1928,7 +1952,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Look round twenty (05 rule 3): during a man's scene nothing of your own hit shows, its warning included.
     strikeTells: intercept === null ? strikeTellsOf(b) : [],
     // Look round twenty-nine (08 section 2.2): under the map's night the gun is lowered with the map up, and no sight stands over the paper.
-    crosshair: b.armed && b.phase !== 'ended' && !(level.way !== undefined && raised !== null),
+    crosshair: b.armed && b.phase !== 'ended' && b.leaving === undefined && !(level.way !== undefined && raised !== null),
     map: mapOf(act),
     caption: captionOf(act, happened),
     reloads: b.reloads,
@@ -1939,6 +1963,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // Round sixteen (R132 (2), actors' 20:53Z: "the only shake a player ever feels is a member's: it says 'I was hit'"): the
   // camera shakes for a hit you take, never for one a man takes for you.
   const hurt = hurtOf(b)
+  const breathing = breathingOf(b)
   return {
     ...(b.boarding === undefined ? {} : { boarding: { seconds: (b.tick - b.boarding) / TICK_HZ, of: HELI_BOARD.seconds } }),
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
@@ -1973,6 +1998,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...roomFrameOf(act),
     ...hurt,
     ...refusedOf(act, happened),
+    ...(breathing === undefined ? {} : { breathing }),
   }
 }
 

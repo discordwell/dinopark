@@ -184,7 +184,7 @@ unless section 3 marks it otherwise; the speeds in rules 49 and 80 are new and [
 
 ### 2.11 The breach: you, the rifle and the detail
 
-80. You walk at 3 m/s, sprint at 6 m/s for up to 6 seconds, and crouch silently at 1.5 m/s. **(R53: the walk is slower than every animal that hunts, the slowest being the T. rex at 5 m/s; the sprint is loud, rule 95.)**
+80. You walk at 3 m/s, sprint at 6 m/s for up to 6 seconds, and crouch silently at 1.5 m/s. **(R224: run right out, you walk until 2 seconds of it are back; it comes back while you do not run, the key held or not, and your breath and your hands say how much is left.)** **(R53: the walk is slower than every animal that hunts, the slowest being the T. rex at 5 m/s; the sprint is loud, rule 95.)**
 81. A pack is three animals, each animal falls to as many rounds as its strength (plus one if hungry), and rifle fire does not stop a large animal or the headline.
 82. A thrown flare draws a large animal to it and ends its attack; thrown during a strike it draws the headline to it for 20 seconds, and if by then you are inside a station, underground, or have been out of its sight for 5 seconds the strike ends, and otherwise it hunts you again (R17).
 83. Entering a station refills you to 24 rounds, saves the game, and hands over every member waiting there, every time; each station also holds one flare, which you take the first time you come in without one, and never again; the strongpoint counts as a station (R17). **(R60: a dark station only saves: no rounds, no flare, nobody.)**

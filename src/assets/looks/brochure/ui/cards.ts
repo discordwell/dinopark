@@ -9,7 +9,8 @@ const farPalm = '<g transform="translate(220 10) scale(-.72 .83)">' + palm + '</
 const shore =
   path(navy, 'M0 114 17 119 23 113 29 121 41 117 38 123 83 134 144 132 185 120 179 113 194 117 199 107 205 114 216 104V136H0Z') +
   path(sea, 'M0 120 28 130 24 121 53 136H0ZM166 136 206 120 200 131 216 122V136Z')
-function panel(sky: string, art: string, quiet = false) {
+/** `front`: drawn over the shore, on a print with no palm at its right. */
+function panel(sky: string, art: string, quiet = false, front = '') {
   return svg(216, 136,
     path(sky, 'M0 0H216V136H0Z') +
     dot(quiet ? '#ffe2ad' : lemon, 171, 50, 36) +
@@ -20,7 +21,7 @@ function panel(sky: string, art: string, quiet = false) {
     path(quiet ? '#769da1' : teal, 'M0 94H216V136H0Z') +
     path(quiet ? '#badbd3' : cream, 'M4 104 64 101 61 104ZM138 99H208L170 102ZM150 110H195L179 113H152ZM20 114H99L46 118Z') +
     (quiet ? '<g transform="translate(-6 22) scale(.82 .93)">' + palm + '</g>' : palm) +
-    farPalm + art + shore)
+    (front ? '' : farPalm) + art + shore + front)
 }
 const glints = path(cream, 'M39 25 41 33 48 35 41 37 39 45 37 37 30 35 37 33ZM174 66 176 73 184 75 176 77 174 84 172 77 165 75 172 73Z')
 const foot = path(navy, 'M-10-2Q-10 3-4 6L-5 14H5L4 6Q10 3 10-2L17-11 7-9 0-19-5-9-17-11Z')
@@ -135,8 +136,47 @@ const escape = panel('#a4c6c8',
   dot(navy, 33, 45, 4) + line(navy, 3, 'M23 52 43 38M26 35 40 55') + '</g>' +
   line(cream, 2.3, 'M46 103 81 99M140 97 181 102M151 104 163 106'), true)
 
+// Out by the town's gate on foot (R223, 2026-12-22): its two leaves shut behind, the road coming down out of it over the
+// shore, and somebody walking off it into the light. No palm at the right, which stood through the walker.
+const steel = '#62909a', pale = '#a6c3bf', dusk = '#badbd3'
+const road =
+  path(navy, 'M38 112H106L218 121V138H98Z') +
+  path(dusk, 'M45 114.5H104L218 125V138H106Z') +
+  path(cream, 'M84 116 94 117 108 121 97 120.5ZM122 122 138 125 158 131 141 129Z')
+const wall =
+  path(sea, 'M-4 52H20V110H-4ZM122 52H143L149 58V110H122Z', 3) +
+  path(steel, 'M-4 52H20V58H-4ZM122 52H142L147 58H122Z')
+const leaf = (x: number) =>
+  path(steel, `M${x} 34H${x + 36}V109H${x}Z`, 2.6) +
+  line(navy, 7.5, `M${x + 4} 40 ${x + 32} 104M${x + 32} 40 ${x + 4} 104`) +
+  line(cream, 3.6, `M${x + 4} 40 ${x + 32} 104M${x + 32} 40 ${x + 4} 104`) +
+  path(navy, `M${x} 65H${x + 36}V79H${x}Z`) +
+  path(gold, `M${x + 2} 77 ${x + 9} 67H${x + 17}L${x + 10} 77ZM${x + 20} 77 ${x + 27} 67H${x + 35}L${x + 28} 77Z`)
+const pier = (x: number) =>
+  path(cream, `M${x} 20H${x + 23}V113H${x}Z`, 3.2) +
+  path(pale, `M${x + 15} 21H${x + 21}V98H${x + 15}Z`) +
+  path(navy, `M${x} 97H${x + 23}V113H${x}Z`) +
+  path(gold, `M${x + 1} 111 ${x + 9} 99H${x + 17}L${x + 9} 111Z`) +
+  path(gold, `M${x - 3} 11H${x + 26}V22H${x - 3}Z`, 3)
+const gateway =
+  leaf(35) + leaf(71) +
+  line(navy, 4, 'M71 33V109') + path(navy, 'M35 107H107V114H35Z') +
+  path(navy, 'M33 22H109V37H33Z') + path(steel, 'M34 24H108V29H34Z') +
+  pier(14) + pier(105)
+const walker = '<g transform="translate(-9 -1)">' +
+  path(sea, 'M176 125 200 123 178 130 140 133Z') +
+  line(navy, 8, 'M184 98 177 110 166 116') + line(navy, 5, 'M165 116 163 122') +
+  line(navy, 8, 'M187 98 195 109 194 121') + line(navy, 5, 'M194 122.5H202') +
+  line(navy, 7.4, 'M181 82 173 90 175 98') +
+  path(red, 'M179 78Q186 73 193 79L194 101H178Z', 2.8) +
+  line(navy, 7.8, 'M188 83 195 92 203 90') + line(red, 3.2, 'M188 83 195 92 201 90.6') +
+  dot('#ffa66e', 188.5, 68.5, 6.2, 2.6) +
+  path(navy, 'M181 69Q180 60 189 60Q195 60 196 65L188 66.5 185.5 72Z') + '</g>'
+const town = panel('#a4c6c8', wall + gateway, true, road + walker)
+
 export const cards = {
   demoDay: { passed: funded, failed },
   ipo: { public: published, bridge, sold },
-  ending: { contain, escape },
+  /** `town`: escaped on foot, through the town's gate (the map's night). */
+  ending: { contain, escape, town },
 }

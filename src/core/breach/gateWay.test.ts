@@ -66,7 +66,8 @@ describe('the open town gate walked through (R214)', () => {
       for (let i = 0; i < 3 * TICK_HZ && !out; i++) {
         const next = advanceBreach(s, { ...IDLE_INPUT, moveZ: 1 })
         if (!next.ok) throw new Error('the walk was refused')
-        out = next.state.act !== 'breach'
+        // R222: out, the night closes by itself (gateLeave.test.ts).
+        out = next.state.act !== 'breach' || next.state.breach.leaving !== undefined
         if (next.state.act === 'breach') s = next.state
       }
       expect(out, `${across} m off the middle`).toBe(true)

@@ -22,7 +22,8 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { roomHolds, stepRoom } from '../breach/room.ts'
-import { armUnderMap, drawOther, heldMapInput, knocksMap, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
+import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
+import { passGate, stepLeave } from '../breach/gateLeave.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
@@ -54,6 +55,12 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push(...scene.events)
     if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }
     return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
+  }
+
+  // ---- R222: out through the town's gate, the night closing by itself (GATE_LEAVE): your input is ignored and nothing lands
+  if (b.leaving !== undefined && mapNightOn(level)) {
+    const left = stepLeave(level, b, b.leaving, events)
+    return left.done ? end(act, left.state, 'escape', events) : { ok: true, state: { ...act, breach: left.state }, events }
   }
 
   // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
@@ -272,8 +279,11 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   b = { ...b, map: stepMap(level, b, input.map === true, restored, bodies, knocksMap(level, warnedNear, hit.events.length > 0)) }
   // lane/way: the map's night's bearings, the map up and down, the points of interest (absent on today's night).
   b = stepMapNight(level, act.breach, b, clicked, events, input.use && !act.breach.useHeld)
-  // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open.
-  if (outAtTheGate(level, b)) return end(act, b, 'escape', events)
+  // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open; R222: as it shuts behind you.
+  if (mapNightOn(level) && outAtTheGate(level, b)) {
+    const leaving = passGate(level, b, events)
+    return leaving === null ? end(act, b, 'escape', events) : { ok: true, state: { ...act, breach: leaving }, events }
+  }
 
   // ---- the strongpoint (r92) and contain (r93)
   if (b.phase === 'atStrongpoint') {
@@ -402,7 +412,7 @@ function startSneak(level: BreachLevel, b: BreachState, events: GameEvent[]): Br
   events.push({ kind: 'armed', rounds: level.start.rounds }, { kind: 'rollCall', lines: level.rollCall })
   // Stranger F (round ten, both parks: "just after taking the map, the view pointed at the sky"): the look
   // you took the map with is kept, pitch too; the cut's level look snapped a player looking down at it upward.
-  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft }
+  const player = { ...b.save.snapshot.player, at: b.player.at, yaw: b.player.yaw, pitch: b.player.pitch, sprintLeft: b.player.sprintLeft, ...(b.player.winded === true ? { winded: true as const } : {}) }
   // 05 rule 1: the dead man's rifle lies by the map, part loaded; the same hand takes both. 05 rule 3: the
   // detail is with you, but for a man the cut cut off, who waits at his station.
   const sneak: BreachState = {

@@ -10,7 +10,7 @@
  * number named here lives in src/core/data/mapNight.ts.
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
-import type { RelayId, SiteCell, Tick } from './ids.ts'
+import type { ActorId, RelayId, SiteCell, Tick } from './ids.ts'
 
 /** The night's way of finding the way out. 'map': the held map's night; absent: today's (the lead, the marks, the sign). */
 export type Way = 'map'
@@ -262,6 +262,12 @@ export interface WayView {
   /** The town's gate across the road: `open` 0 locked to 1 open (it opens over MAP_LIE.gateOpenSeconds). */
   readonly gate: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly open: number }
   /**
+   * R222 (GateLeave): out through the gate, the night closing: `seconds` since you passed it; the leaves drawn as they slide
+   * shut, `open` 1 in the piers to 0 meeting, and `give` metres pushed toward the town by what hit them; `dark`, the
+   * lamps under its lintel out for an instant at a large one's blow. Absent before.
+   */
+  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean }
+  /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts
    * PLACE_SIGNS.postsApart apart (their colliders are the rules'), its face to the way you come (`facing`, a yaw); the
    * town's name on its gate, facing the park. R202 (ruling I): each sensor's sign at its box, on the same two posts and
@@ -311,6 +317,18 @@ export interface CheckpointView {
   readonly mapAt: number
 }
 
+/**
+ * R222 (GATE_LEAVE): the way out's last moment, from the tick the town's gate was passed until the night ends: your input is
+ * ignored, the rules walk you on and turn you back to the gate as its leaves shut, and nothing can hurt you.
+ */
+export interface GateLeave {
+  readonly since: Tick
+  /** You as you passed; `pace` in metres a second. */
+  readonly from: { readonly at: Vec2; readonly yaw: number; readonly pitch: number; readonly pace: number }
+  /** What was after you as you passed, which hits the shut leaves: the big one, or an animal of a pack. Absent: nothing was. */
+  readonly after?: 'headline' | ActorId
+}
+
 // ---------------------------------------------------------------- events (for sound)
 
 /**
@@ -333,6 +351,13 @@ export type WayEvent =
   | { readonly kind: 'lockdown'; readonly at: 'airfield' | 'town' }
   /** The last job is pulled: the town's gate starts to open, far off at `at`. */
   | { readonly kind: 'gateOpens'; readonly at: Vec2 }
+  /** R222: you are out through the town's gate and the night is closing (GateLeave). */
+  | { readonly kind: 'gatePassed'; readonly at: Vec2 }
+  /** R222: its leaves start to slide shut behind you, and meet. */
+  | { readonly kind: 'gateCloses'; readonly at: Vec2 }
+  | { readonly kind: 'gateSlams'; readonly at: Vec2 }
+  /** R222: what was after you, standing at `from`, hits the shut leaves at `at` from the park's side; `heavy`: one of the large ones. */
+  | { readonly kind: 'gateStruck'; readonly at: Vec2; readonly by: 'headline' | ActorId; readonly heavy: boolean; readonly from: Vec2 }
   /**
    * 08 section 3.3, R179 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): the rack gave the rifle with
    * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.

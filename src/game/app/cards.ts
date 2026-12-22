@@ -122,7 +122,7 @@ export const mountCard = ((host, morning: (() => void) | null = null) => {
     panel.dataset.card = view.card
     // Astra's print for the card (ui/cards.ts), beside the copy: how the round went, or how the night ended.
     const print = element('figure', 'print')
-    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : cards.ending[view.ending]
+    print.innerHTML = view.card === 'demoDay' ? cards.demoDay[view.passed ? 'passed' : 'failed'] : view.card === 'ipo' ? cards.ipo[view.outcome] : cards.ending[view.out ?? view.ending]
     print.style.margin = '0'
     const copy = element('div', 'copy')
     copy.append(...parts, button)

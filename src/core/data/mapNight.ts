@@ -278,6 +278,33 @@ export const TOWN_GATE = {
 } as const
 
 /**
+ * The coordinating session's ruling R222 (2026-12-22): the way out's last moment. night-step-52 wrote of the end: "A few
+ * steps past the gate, mid stride, a card. No last look back, no chase". Through the town's gate the night is won and closes by
+ * itself, no input asked and none heard, nothing able to hurt you: your walk goes on out of the gap, the leaves come together
+ * behind you, you look back, and what was after you as you passed hits the other side. Seconds are from the pass.
+ * - `seconds`: the night ends this long after it, `struck` with something after you, `quiet` with nothing.
+ * - `walk`: you go on to `out` metres past the gate's line on the town's side, over `seconds`, from the pace you came at to a stop.
+ * - `leaves`: they slide from the piers from `from` and meet at `to`.
+ * - `look`: your eyes come level and along your way within `ahead`, and turn back to the gate from `from` to `to`, `pitch` radians up. Facing the park
+ *   already (backing out, within `backing` radians of it), they stay on it.
+ * - `after`: what counts as after you: the big one coming within `big` metres of the gate, or an animal awake to you within
+ *   `pack`. `at`: when it hits the leaves; `jolt`: how far they give, metres, over how many `seconds`; at a large one's blow you start
+ *   back `recoil` metres and the lamps under the lintel go out from and to (`dark`, seconds after it).
+ * - `lamps`: the town's lamps, `along` its road ([across, out] in the gate's frame) down its open side, coming on one after
+ *   another, `every` seconds, from the pass: ahead of you as you come out, on the gate as you look round. None is there before it.
+ * Every number [guess]. Undo: `seconds` both 0 (the card on the tick you pass, as before 2026-12-22).
+ */
+export const GATE_LEAVE = {
+  seconds: { struck: 4, quiet: 3.3 },
+  walk: { out: 6.5, seconds: 2.6 },
+  leaves: { from: 0.9, to: 2 },
+  look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
+  after: { big: 30, pack: 20 },
+  hit: { at: 2.75, jolt: { big: 0.75, pack: 0.12 }, seconds: 0.55, recoil: 0.45, dark: [[0, 0.12], [0.24, 0.3]] },
+  lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37]] as readonly (readonly [number, number])[] },
+} as const
+
+/**
  * The coordinating session's ruling F (2026-12-20, R199): what stands in the map's night's way has a body, as every
  * built thing does (src/level/geometry.ts): the checkpoint's booth, each wrecked helicopter and the town's gate stop a
  * walk and the animals, and the booth, the wrecks and the gate's shut leaves stop sight (src/core/breach/wayBodies.ts).

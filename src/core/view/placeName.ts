@@ -10,6 +10,11 @@
  */
 const SORTS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-'.?"
 const NAMED = 1000
+/**
+ * R222 (GATE_LEAVE): gate.containment's variants that are one of its two leaves alone, by the side of its middle it shuts
+ * from (its own -X, +X), for the view to slide: under NAMED, so they name nothing.
+ */
+export const GATE_LEAF = { [-1]: 91, 1: 92 } as const
 /** The most letters a variant carries: 41^9 past NAMED stays a whole number a double holds exactly, eight times over (three flags). */
 export const PLACE_LETTERS = 9
 const PAST = Array.from({ length: PLACE_LETTERS }).reduce<number>((n) => n * SORTS.length, 1)

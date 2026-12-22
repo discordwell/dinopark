@@ -48,6 +48,14 @@ describe('cards', () => {
     expect(viewOf(ending, IDLE_UI, [])).toEqual({ screen: 'card', view: v })
   })
 
+  // R223 (night-step-51 to -53: "a picture of a helicopter flying", where they had left on foot and seen only wrecks).
+  test("the card of a night left by the town's gate says so to its picture, with a morning after it or none; another's does not", () => {
+    for (const morning of [true, false]) {
+      expect(cardView({ ...ending, card: { ...ending.card, out: 'town' } }, morning)).toMatchObject({ card: 'ending', ending: 'escape', out: 'town' })
+      expect(cardView(ending, morning)).not.toHaveProperty('out')
+    }
+  })
+
   test('a relay turning on and a station save make their sounds', () => {
     // Sound lane, 2026-12-18 (R115): the horn is the hold's start (the relay's noise), the relay coming on its breaker. Round four: the job's horn (05 rule 6).
     const cues = soundsFor([

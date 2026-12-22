@@ -36,9 +36,10 @@ export const SAVE_RULES = rulesStamp(RULES)
  * The events after which the browser saves, besides every discrete input (a builder command, a
  * card's continue): a new act, the end of an operations day, and in the breach a job pulled and a hit.
  * Never a plain tick. 05 step 4 (round twelve): the night has no saves, so a station's 'saved' and a
- * death's 'reloaded' are gone from here, and a night is written as it would begin again at the door.
+ * death's 'reloaded' are gone from here, and a night is written as it would begin again at the door. R222: passing the
+ * town's gate, for from there the night is won.
  */
-export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'jobPulled', 'hit'])
+export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'jobPulled', 'hit', 'gatePassed'])
 
 /** A run that can still be played: every act but the ending, which nothing saves. */
 export type LiveGame = Exclude<GameState, EndingAct>
@@ -85,7 +86,8 @@ function bodiesLeftOut(game: LiveGame): { readonly state: LiveGame; readonly bod
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
   // 05 step 4: a night left in the browser comes back at the door, whole (the opening, which has not yet reached the door, as it is).
-  const atTheDoor = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
+  // R222: out through the town's gate the night is won, and goes on closing where it was left.
+  const atTheDoor = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' && game.breach.leaving === undefined ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
   const { state, bodies } = bodiesLeftOut(atTheDoor)
   return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), state }, keepNegativeZero)
 }

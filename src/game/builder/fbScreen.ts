@@ -309,6 +309,16 @@ const RIBBON_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" 
 const tileIcon = (t: PaletteTile): string =>
   t.part.type === 'pen' ? glyph({ tool: 'pen', species: t.part.species }) : t.part.kind === 'station' ? glyph({ tool: 'station' }) ?? '' : glyph({ tool: 'building', building: t.part.kind === 'yard' ? 'lab' : t.part.kind === 'control' ? 'bunker' : 'strongpoint' }) ?? ''
 
+/**
+ * R224's round (2026-12-22): "The Animal Welfare Board" and "A tyrannosaur would make the headlines." ran past the letter's
+ * right edge. The lines of a letter that never wrap and where each one's room ends, in the sheet's own 352 px across: the title before the corner's
+ * mark, the sentence at the margin. How wide a line is depends on the fonts a machine has, so it is measured as it is set.
+ */
+const LETTER_LINES = [['strong', 326], ['.says:not(.wrap)', 334]] as const
+
+/** The size a line `width` wide at `size` is set at to stand in `room`: its own where it fits, else the most that does, to a tenth of a pixel. */
+export const fittedSize = (size: number, width: number, room: number): number => (width <= room ? size : Math.floor(((size * room) / width) * 10) / 10)
+
 /** A section of the Act as its stamp: the section's number in the Ministry's red, for its line and its letter. */
 const sectionStamp = (id: SectionId): string =>
   `<svg viewBox="0 0 40 30" aria-hidden="true"><rect x="2" y="2" width="36" height="26" rx="4" fill="#fff5d5" stroke="#b3261e" stroke-width="3" transform="rotate(-6 20 15)"/><text x="20" y="21" text-anchor="middle" font-family="Georgia,serif" font-weight="800" font-size="15" fill="#b3261e" transform="rotate(-6 20 15)">s.${id.slice(1)}</text></svg>`
@@ -814,6 +824,18 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     strip.setAttribute('aria-label', `${L.from}: ${says} Guests today ${f.bar.counted} of ${f.bar.demand}, by day ${f.bar.deadline}.`)
   }
 
+  /** The letter's title and sentence kept on its sheet: one too wide for its room is set smaller, one that fits is left as it is. */
+  const setLetter = (html: string): void => {
+    if (!letter.set(html)) return
+    for (const [line, right] of LETTER_LINES) {
+      const el = letter.el.querySelector<HTMLElement>(line)
+      if (el === null) continue
+      const size = parseFloat(getComputedStyle(el).fontSize)
+      const fits = fittedSize(size, el.offsetWidth, right - el.offsetLeft)
+      if (fits !== size) el.style.fontSize = `${fits}px`
+    }
+  }
+
   const drawLetter = (m: FbModel) => {
     const p = m.phase
     letter.el.hidden = p.kind !== 'letter' && p.kind !== 'verdict' && p.kind !== 'last' && p.kind !== 'landed'
@@ -845,7 +867,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const note = p.kind === 'letter' ? m.frame.letter.note : null
     const long = note !== null && note.length > FB_VIEW.letterNoteChars
     letter.el.classList.toggle('tall', long)
-    letter.set(`${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
+    setLetter(`${stationery(party, long ? 'tall' : false)}<div class="seal">${seal(party)}</div><strong>${esc(L.from)}</strong><div class="says">${esc(L.says)}</div>${note ? `<div class="note${long ? ' long' : ''}">${esc(note)}</div>` : ''}${missing}` +
       `<div class="guests">${guestsMark}${guests}</div>${day}${stamp}` +
       // With the Act's sections the button goes under them, where the reading ends (round thirteen's r3-letter: it sat on s.4).
       (act ? `<div class="secs">${act}${go}</div>` : go))
@@ -865,7 +887,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const key = `last:${counted}:${met.join()}:${lost.join()}`
     if (letter.el.dataset.key === key) return
     letter.el.dataset.key = key
-    letter.set(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(LAST_CARD.title)}</strong><div class="says">${esc(LAST_CARD.says)}</div><div class="note">${esc(LAST_NIGHT(lost))}</div>` +
+    setLetter(`${stationery(party)}<div class="seal">${seal(party)}</div><strong>${esc(LAST_CARD.title)}</strong><div class="says">${esc(LAST_CARD.says)}</div><div class="note">${esc(LAST_NIGHT(lost))}</div>` +
       `<div class="guests">${guestsMark}${counted} <em>${esc(GUESTS_A_DAY)}</em></div><div class="rounds">${rounds}</div>` +
       `<button class="go" data-action="close">${esc(LAST_CARD.button)} &#9656;</button>`)
   }
@@ -879,7 +901,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (letter.el.dataset.key === key) return
     letter.el.dataset.key = key
     const starRow = [0, 1, 2].map((i) => (i < stars ? '&#9733;' : '&#9734;')).join('')
-    letter.set(`${stationery('underwriters')}<div class="seal">${mammothSeal}</div><strong>${esc(LANDED_CARD.title)}</strong><div class="says wrap">${esc(LANDED_CARD.says)}</div>` +
+    setLetter(`${stationery('underwriters')}<div class="seal">${mammothSeal}</div><strong>${esc(LANDED_CARD.title)}</strong><div class="says wrap">${esc(LANDED_CARD.says)}</div>` +
       `<div class="guests">${guestsMark}${Math.round(herd?.guests ?? 0)} <em>${esc(GUESTS_A_DAY)}</em> <em aria-label="${stars} stars">${starRow}</em></div>` +
       `<button class="go" data-action="close">${esc(LANDED_CARD.button)} &#9656;</button>`)
   }

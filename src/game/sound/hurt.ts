@@ -13,7 +13,8 @@ import { breathe, heartbeat } from './voices.ts'
 
 export interface Hurting {
   /** `seconds` you have been hurt, or undefined when you are well. */
-  update(seconds: number | undefined, now: number, until: number): HeldStart[]
+  /** R224: `breathless`, the breath of a run is heard (winded.ts): one mouth, so this breath waits; the heart goes on. */
+  update(seconds: number | undefined, now: number, until: number, breathless?: boolean): HeldStart[]
   /** The gain the breath and the heart step aside through (sound thirteen: as NIGHT_ORDER says), or null when not hurt. */
   aside(): AudioParam | null
   /** Stopped at once (the night left). */
@@ -38,7 +39,7 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
     on = null
   }
   return {
-    update(seconds, now, until) {
+    update(seconds, now, until, breathless = false) {
       if (seconds === undefined) {
         const was = on !== null
         end(now)
@@ -69,7 +70,7 @@ export function createHurt(ctx: BaseAudioContext, into: AudioNode, rng: () => nu
         heartbeat({ ctx, out: on.heart, t: on.beat, rng }, H.beat * (1 - (1 - HURT.ease.softer) * easeOf(seconds + (on.beat - now))))
         on.beat += 60 / H.bpm
       }
-      on.next = Math.max(on.next, now)
+      on.next = Math.max(on.next, breathless ? until : now)
       while (on.next < until) {
         const cycle = between(rng, B.cycle) * (1 + (HURT.ease.slower - 1) * ease)
         const length = cycle * (on.inward ? B.inShare : 1 - B.inShare)

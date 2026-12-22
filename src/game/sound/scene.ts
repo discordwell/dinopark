@@ -4,15 +4,16 @@
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
 import type { Below } from './below.ts'
-import type { Actor, ActorAttention, Framed } from '../../contract/breach.ts'
+import type { Actor, ActorAttention, BreachState, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
-import type { GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
+import type { Breathing, GroundBox, GroundOutline, ScreenView } from '../../contract/view.ts'
 import { FODDER, HUNTER_SIGHT, REACH, STRIKE_WARNING } from '../../core/data/animals.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { penCentre, speedOf } from '../../core/breach/animals/spawn.ts'
 import { distance, type Vec2 } from '../../core/geom/vec2.ts'
 import { OPENING, OPENING_PLAN } from '../../core/data/opening.ts'
 import { openingPoint } from '../../core/breach/opening.ts'
+import { breathingOf } from '../../core/breach/breath.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { COMING_SOUND, DAY_BED, GROWTH, HOMEWARD, ISLAND_BED, RAIN, WALLED } from '../../core/data/sound.ts'
 import { lineOfSight } from '../../core/geom/ray.ts'
@@ -130,7 +131,7 @@ export type SoundScene =
    */
   | { readonly kind: 'hold'; readonly animals?: readonly HeardAnimal[] }
   /** The dome and the tunnel after the claw: the claw's animal and the raptor, where they are. */
-  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[] }
+  | { readonly kind: 'room'; readonly animals: readonly HeardAnimal[]; readonly breathing?: Breathing }
   /** Outside at night. */
   | {
       readonly kind: 'night'
@@ -159,6 +160,8 @@ export type SoundScene =
       readonly jobs?: number
       /** Sound seven (05 rule 3): the seconds you have been hurt (BreachState.hurt), while you are; absent well. */
       readonly hurt?: number
+      /** R224: your breathing as you run and as you get your breath back (winded.ts); absent at ease. */
+      readonly breathing?: Breathing
       /** Sound eight, R152: the way out from the frame every door relay is on; sound nine: the helicopter's flight in (wayOut.ts). */
       readonly wayOut?: Flight
       readonly solo?: NightPart
@@ -228,6 +231,12 @@ function framed(view: ScreenView | null, pens: readonly HeardAnimal[]): { readon
   return { centre: { x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }, span, coast: Math.max(DAY_BED.shore.nearest, Math.min(1, 1 - gap / span)) }
 }
 
+/** R224: your breathing, for the scene that is heard. */
+const breathOfYou = (b: BreachState): { readonly breathing?: Breathing } => {
+  const breathing = breathingOf(b)
+  return breathing === undefined ? {} : { breathing }
+}
+
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (game.act === 'ending') return { kind: 'quiet', card: true }
   if (game.act !== 'breach') {
@@ -251,7 +260,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
       const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
       inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
     }
-    return { kind: 'room', animals: inside }
+    return { kind: 'room', animals: inside, ...breathOfYou(b) }
   }
   const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick, b.player.at))
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
@@ -304,6 +313,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
+    ...breathOfYou(b),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),
   }
