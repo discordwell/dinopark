@@ -71,16 +71,16 @@ Measured, `tools/areas/table.ts 1-10 60`, medians over ten seeds with the least 
 
 | The sensible player | Before | With the cliffs |
 |---|---|---|
-| Placements in the hour | 43 (34 to 46) | 56 (34 to 63) |
-| Longest wait for the next, min | 6 (5 to 17) | 6 (4 to 9) |
-| Two-minute stretches of 30 with none | 11 (7 to 13) | 6 (2 to 12) |
-| of them after month 20, of 20 | not counted | 5 (1 to 9) |
-| Guests at 20, 40, 60 | 128, 184, 186 | 153, 219, 295 |
-| Money in hand at 20, 40, 60, $M | 9, 16, 40 | 11, 14, 44 |
-| Letters met of 4 | 2 | 3 |
+| Placements in the hour | 43 (34 to 46) | 57 (34 to 67) |
+| Longest wait for the next, min | 6 (5 to 17) | 6 (3 to 15) |
+| Two-minute stretches of 30 with none | 11 (7 to 13) | 6 (1 to 12) |
+| of them after month 20, of 20 | BASELATE | 6 (0 to 9) |
+| Guests at 20, 40, 60 | 128, 184, 186 | 146, 210, 269 |
+| Money in hand at 20, 40, 60, $M | 9, 16, 40 | 11, 14, 29 |
+| Letters met of 4 | 2 | 2 (as many as 4) |
 
 It buys the cliffs in month 11 (median) and the open range in month 45, so the range now fills the end of the hour. The
-two other players change little: they buy the cliffs in months 31 and 52, or never on three and one of ten seeds. At $48M
+two other players change little: the hasty one buys the cliffs in month 31, or on one seed never, and the zookeeper in month 52, or on three seeds never. At $48M
 and more the cliffs came after month 45 and changed nothing in the middle.
 
 ### Played by hand
@@ -155,9 +155,13 @@ nothing could get out; at night the net is torn, and what he hung is what he sne
 
 | | Draw calls | Triangles | The page's own work a frame |
 |---|---|---|---|
-| The cliffs, the area in view | FILL | FILL | FILL |
-| Close over the gorge | FILL | FILL | FILL |
-| The whole island | FILL | FILL | FILL |
+| The cliffs in view, five pens, a resort, twelve pteranodons | 198 | 392,000 | 35 ms |
+| Half as high over the gorge | 184 | 387,000 | 12 ms |
+| Close over the gorge | 161 | 345,000 | 7 ms |
+| The whole island, four areas drawn | 196 | 385,000 | 10 ms |
+
+That is what an area cost before (190 to 359 calls, 437,000 to 527,000 triangles). The pteranodons are seven calls
+however many fly, one more set for each coat worn; the rocks one, the masts one, the net two, the gorge two.
 
 - **`src/core/data/areas.ts`:** added to only: `'aviary'` in `HeartId` and `HEARTS`, its price, `HEART.aviary`, `LAND.aviary`
   (`crags`), `NET`, four `WishId`s and `WISHES.aviary`. The hatchery adds to the same lines: keep both.
