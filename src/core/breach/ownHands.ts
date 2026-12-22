@@ -290,7 +290,9 @@ export function pulledBy(seconds: number, dt: number): { readonly seconds: numbe
   const into = past.length === 0 ? Infinity : Math.min(...past)
   const stuck = into < width
   const event = into < crawl ? 'stick' : into >= width && into < width + dt / JOB.pullSeconds ? 'give' : null
-  return { seconds: seconds + (stuck ? crawl * JOB.pullSeconds : dt), stuck, event }
+  // It stops at a stick it comes to, however far a tick would have carried it.
+  const to = stuck ? at + crawl : Math.min(at + dt / JOB.pullSeconds, LEVER_FIGHTS.sticks.find((s) => s > at + 1e-9) ?? Infinity)
+  return { seconds: to * JOB.pullSeconds, stuck, event }
 }
 
 /** A job's bar let go: back toward the last stick it passed. */

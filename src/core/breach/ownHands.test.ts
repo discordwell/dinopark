@@ -1,0 +1,236 @@
+/**
+ * lane/no-screen, 2026-12-22 (R237, R238): the night with no screen as a player meets it: six and no more, a click on a fired chamber,
+ * loading one at a time that can be stopped, the sights as the sight, the hand that never lies, and every other night left as it was.
+ */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { Seed } from '../../contract/ids.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { AIM, ARM, LOOK_IN, LOOSE, REVOLVER } from '../data/ownHands.ts'
+import { JOB } from '../data/breach.ts'
+import { TRUCE } from '../data/animals.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { nightOf } from '../frontback/night.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { levelColliders } from '../../level/geometry.ts'
+import { collidersIn } from '../geom/colliders.ts'
+import { signedDistance } from '../geom/shapes.ts'
+import { leverStand } from '../scripted/ownHandsBot.ts'
+import { atTheDoor } from '../testing/cut.ts'
+import { referencePark } from '../testing/referenceParks.ts'
+import { breachView } from '../view/firstPersonView.ts'
+import { withWay } from './mapNight.ts'
+import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
+import { doorRelaysOf } from './power.ts'
+import { atTheDoorAgain } from './hits.ts'
+import { usableOf } from './usable.ts'
+import * as exact from '../geom/exactMath.ts'
+
+type Hold = Partial<FirstPersonInput>
+function step(act: BreachAct, input: Hold) {
+  const next = advanceBreach(act, { ...IDLE_INPUT, ...input })
+  if (!next.ok || next.state.act !== 'breach') throw new Error('left the breach')
+  return { act: next.state, events: next.events }
+}
+/** `ticks` of `hold`, every event met. */
+function run(act: BreachAct, hold: Hold, ticks: number, until: (a: BreachAct, e: readonly GameEvent[]) => boolean = () => false) {
+  const events: GameEvent[] = []
+  let now = act
+  let n = 0
+  for (; n < ticks; n++) {
+    const s = step(now, hold)
+    now = s.act
+    events.push(...s.events)
+    if (until(now, s.events)) { n++; break }
+  }
+  return { act: now, events, ticks: n }
+}
+const night = (park: Parameters<typeof referencePark>[0]): BreachAct => {
+  const found = referencePark(park)
+  return withWay(atTheDoor(nightOf(found.park, found.seed as Seed).act), 'map')
+}
+/** Out of the guard post's scene, with nothing alive near enough to matter. */
+const out = ((): BreachAct => {
+  let act = withNoScreen(night('compact'))
+  while (act.breach.opening !== null) act = step(act, {}).act
+  // The paper the scene put in the hands is down.
+  act = run(act, {}, 2 * TICK_HZ).act
+  return { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })) } }
+})()
+const withHands = (act: BreachAct, hands: Partial<NonNullable<BreachState['hands']>>, more: Partial<BreachState> = {}): BreachAct => ({ ...act, breach: { ...act.breach, ...more, hands: { ...act.breach.hands!, ...hands } } })
+const kinds = (events: readonly GameEvent[], ...of: string[]) => events.filter((e) => of.includes(e.kind))
+const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
+/** The player stood at `at` looking at `to`. */
+const stood = (act: BreachAct, at: Vec2, to: Vec2): BreachAct => ({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at, yaw: exact.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: 0, cooldown: 0 } } })
+
+describe('six rounds, counted by whoever fires them', () => {
+  it('fires six, each a pull of the trigger, and then clicks; nothing changes the gun when there is no other', () => {
+    let act = out
+    const events: GameEvent[] = []
+    for (let i = 0; i < 8; i++) {
+      const pulled = step(act, { fire: true, aim: true })
+      const after = run(pulled.act, { aim: true }, ticks(1))
+      events.push(...pulled.events, ...after.events)
+      act = after.act
+    }
+    expect(kinds(events, 'shot')).toHaveLength(REVOLVER.chambers)
+    expect(kinds(events, 'dryFire').length).toBeGreaterThanOrEqual(2)
+    expect(act.breach.rounds).toBe(0)
+    expect(act.breach.hands!.chambers.every((c) => c === 'spent')).toBe(true)
+  })
+
+  it('is heard farther than the rifle, and wakes no more than one shot does', () => {
+    const { events } = run(step(out, { fire: true }).act, {}, ticks(0.5))
+    const noise = kinds(events, 'noise').map((e) => (e.kind === 'noise' ? e.noise : null)).find((n) => n?.kind === 'shot')
+    expect(noise?.cells).toBeGreaterThan(TRUCE.noise.shot.cells)
+  })
+
+  it('at the click, with rounds in the rifle, the hands go to the rifle; before it they do not', () => {
+    const slung = withHands(out, { chambers: Array.from({ length: 6 }, (_, i) => (i === 0 ? 'live' : 'spent') as 'live' | 'spent') }, { rounds: 1, mapNight: { ...out.breach.mapNight!, holstered: { gun: 'rifle', rounds: 3 } } })
+    const last = run(step(slung, { fire: true }).act, {}, ticks(2))
+    expect(kinds(last.events, 'shot')).toHaveLength(1)
+    expect(last.act.breach.mapNight!.gun, 'nothing told you it was empty').toBe('pistol')
+    const click = run(step(last.act, { fire: true }).act, {}, ticks(2))
+    expect(kinds(click.events, 'dryFire')).toHaveLength(1)
+    expect(click.act.breach.mapNight!.gun).toBe('rifle')
+    expect(click.act.breach.rounds).toBe(3)
+  })
+})
+
+describe('the cylinder looked into and loaded', () => {
+  const two = withHands(out, { chambers: ['live', 'live', 'spent', 'spent', 'spent', 'spent'], loose: 5 }, { rounds: 2 })
+
+  it('a look alone loads nothing', () => {
+    const looked = run(two, { open: true }, ticks(LOOK_IN.openSeconds + LOOK_IN.lookSeconds) - 1)
+    const shut = run(looked.act, {}, ticks(1))
+    expect(shut.act.breach.hands!.open).toBe(0)
+    expect(shut.act.breach.rounds).toBe(2)
+    expect(shut.act.breach.hands!.loose).toBe(5)
+  })
+
+  it('held on, the cases fall out and rounds go in one at a time; let go after two, there are four in it and three in the coat', () => {
+    const loading = run(two, { open: true }, ticks(20), (a) => a.breach.rounds === 4)
+    expect(kinds(loading.events, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['open', 'cases', 'round', 'round'])
+    const shut = run(loading.act, {}, ticks(1)).act.breach
+    expect(shut.rounds).toBe(4)
+    expect(shut.hands!.loose).toBe(3)
+    // Shut with two chambers empty, a live one still comes up next: four shots, then the click.
+    let act = run(loading.act, {}, ticks(1)).act
+    const events: GameEvent[] = []
+    for (let i = 0; i < 5; i++) {
+      const r = run(step(act, { fire: true }).act, {}, ticks(1))
+      act = r.act
+      events.push(...r.events)
+    }
+    expect(kinds(events, 'shot')).toHaveLength(4)
+    expect(kinds(events, 'dryFire')).toHaveLength(1)
+  })
+
+  it('takes both hands: no shot, no run, no lever while it is open', () => {
+    const open = run(two, { open: true }, ticks(1)).act
+    const tried = run(open, { open: true, fire: true, sprint: true, moveZ: 1 }, ticks(1))
+    expect(kinds(tried.events, 'shot', 'dryFire')).toHaveLength(0)
+    expect(tried.act.breach.player.stance).toBe('walk')
+  })
+
+  it('puts the map down for it, and for the sights', () => {
+    const up = run(out, { map: true }, ticks(1)).act
+    expect(up.breach.map!.raisedSeconds).toBeGreaterThan(0)
+    expect(step(up, { map: true, open: true }).act.breach.map!.raisedSeconds).toBe(0)
+    expect(step(up, { map: true, aim: true }).act.breach.map!.raisedSeconds).toBe(0)
+  })
+})
+
+describe('the sights are the sight', () => {
+  it('at the eye a round goes exactly where the picture has the sights; from the hip it is a guess within its bounds', () => {
+    const eye = run(out, { aim: true, moveZ: 1 }, ticks(1)).act.breach
+    expect(eye.hands!.raised).toBe(1)
+    const at = aimOf(eye)
+    const line = lineOf(7, eye)
+    expect(line).toEqual({ yaw: eye.player.yaw + at.yaw, pitch: eye.player.pitch + at.pitch, atEye: true })
+    expect(breachView({ ...out, breach: eye }, []).hands!.aim).toEqual(at)
+    const off = Array.from({ length: 200 }, (_, i) => lineOf(7, { ...out.breach, tick: (out.breach.tick + i) as never }).yaw - out.breach.player.yaw)
+    expect(Math.max(...off.map(Math.abs))).toBeLessThanOrEqual(AIM.hip.pistol.across)
+    expect(Math.max(...off.map(Math.abs))).toBeGreaterThan(AIM.hip.pistol.across / 2)
+  })
+})
+
+describe('the hand never lies: it goes to what use does, and use does nothing else', () => {
+  const relay = out.level.relays.find((r) => r.id === doorRelaysOf(out.level)[0])!
+  const before = stood(out, leverStand(relay), relay.box)
+
+  it('goes to a lever before you and not from behind it, nor with your back to it', () => {
+    expect(usableOf(before.level, before.breach)?.kind).toBe('lever')
+    expect(breachView(before, []).hands!.reach?.grip).toBe('lever')
+    const away = stood(out, leverStand(relay), { x: 2 * leverStand(relay).x - relay.box.x, z: 2 * leverStand(relay).z - relay.box.z })
+    expect(breachView(away, []).hands!.reach).toBeNull()
+    expect(run(away, { use: true }, ticks(JOB.pullSeconds * 2)).act.breach.relaysOn[relay.id]).toBe(false)
+  })
+
+  it('the bar sticks, gives and comes home; let go half way it springs back, but not to the top', () => {
+    const half = run(before, { use: true }, ticks(20), (a) => (a.breach.relayProgress[relay.id] ?? 0) > 0.5 * JOB.pullSeconds)
+    const let1 = run(half.act, {}, ticks(2)).act.breach.relayProgress[relay.id]! / JOB.pullSeconds
+    expect(let1).toBeGreaterThan(0.2)
+    expect(let1).toBeLessThan(0.5)
+    const home = run(before, { use: true }, ticks(20), (a) => a.breach.relaysOn[relay.id] === true)
+    expect(home.ticks / TICK_HZ).toBeGreaterThan(JOB.pullSeconds)
+    expect(home.ticks / TICK_HZ).toBeLessThan(JOB.pullSeconds + 1.5)
+    expect(kinds(home.events, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['stick', 'give', 'stick', 'give'])
+  })
+
+  it('rounds on the ground go in the coat with one press, once', () => {
+    const lying = out.level.loose![0]!
+    const near = stood(out, { x: lying.at.x + 0.8, z: lying.at.z }, lying.at)
+    expect(breachView(near, []).hands!.reach?.grip).toBe('take')
+    const took = run(near, { use: true }, 2)
+    expect(took.act.breach.hands!.loose).toBe(lying.rounds)
+    expect(kinds(run(took.act, {}, 2).events, 'roundsTaken')).toHaveLength(0)
+    expect(breachView(took.act, []).hands!.reach).toBeNull()
+  })
+})
+
+describe('what lies in the night', () => {
+  it.each(['compact', 'sprawling', 'exposed'] as const)('%s: rounds lie on open ground, a night of them no more than the coat holds', (name) => {
+    const act = withNoScreen(night(name))
+    const loose = act.level.loose!
+    expect(loose.length).toBeGreaterThanOrEqual(4)
+    expect(loose.reduce((n, r) => n + r.rounds, 0)).toBeLessThanOrEqual(LOOSE.coat)
+    const set = levelColliders(act.level)
+    for (const r of loose) {
+      const near = collidersIn(set, { min: { x: r.at.x - 1, z: r.at.z - 1 }, max: { x: r.at.x + 1, z: r.at.z + 1 } }, (c) => c.blocksMove)
+      expect(near.every((c) => signedDistance(c.shape, r.at).distance > 0.4), `rounds ${r.id}`).toBe(true)
+    }
+  })
+})
+
+describe('the frame has nothing over the world', () => {
+  it('no key, no prompt, no mark, no old hands; and a night begun again has six and the ground as it was', () => {
+    const view = breachView(out, [])
+    expect(view.keycaps).toBeUndefined()
+    expect(view.foldedMap).toBeUndefined()
+    expect(view.mends).toBeUndefined()
+    expect(view.entities.filter((e) => e.key.startsWith('held:') && !e.key.startsWith('held:map'))).toEqual([])
+    const spent = withHands(out, { chambers: Array(6).fill('spent'), loose: 4, taken: [0, 1] }, { rounds: 0 })
+    const again = atTheDoorAgain(spent.breach, out.level)
+    expect(again.rounds).toBe(REVOLVER.chambers)
+    expect(again.hands!.taken).toEqual([])
+  })
+
+  it('without the switch no night has hands of its own, and withNoScreen does nothing off the map\'s night', () => {
+    const plain = night('compact')
+    expect(plain.breach.hands).toBeUndefined()
+    expect(breachView(plain, []).hands).toBeUndefined()
+    const found = referencePark('compact')
+    const today = atTheDoor(nightOf(found.park, found.seed as Seed).act)
+    expect(withNoScreen(today)).toBe(today)
+  })
+})
+
+it('an arm is an arm: nothing is reached from farther off than ARM says', () => {
+  for (const r of out.level.loose!) {
+    const far = stood(out, { x: r.at.x + ARM.metres.rounds + 0.2, z: r.at.z }, r.at)
+    const u = usableOf(far.level, far.breach)
+    expect(u === null || distance(far.breach.player.at, u.at) <= ARM.metres.rounds).toBe(true)
+  }
+})
