@@ -13,6 +13,7 @@ import { buildingsOf, penById, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { breakOut, endEscape, likelies, type Likely, type Restless } from '../running/escapes.ts'
+import { fieldOf } from './night.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
@@ -61,17 +62,18 @@ export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; rea
     const shut = new Set(isle.shut.filter((s) => s.area === area && s.until > tick).map((s) => s.pen))
     return (pen) => (shut.has(pen) ? 0 : chances.get(pen) ?? 0) * (isle.lastOut?.area === area && isle.lastOut.pen === pen ? RUN_ESCAPE.again : 1)
   }
+  // Asked of the ground it will be played on: a house of the heart's can shut a pen's gate off from everybody.
   const found = (area: HeartId, c: Case | null): { area: HeartId; case: Case } | null => (c ? { area, case: { ...c, road: roadTo(isle, area) } } : null)
   if (isle.outs === 0) {
     const past = Math.max(0, ...isle.met.map((k) => ORDER.indexOf(k)))
     for (const kind of [...ORDER.slice(past + 1), ...ORDER.slice(1, past + 1).reverse()]) for (const a of left) {
-      const c = found(a.id, caseOf(a.site, kind, seed, weigh(a.id, a.site)))
+      const c = found(a.id, caseOf(fieldOf(a), kind, seed, weigh(a.id, a.site)))
       if (c) return c
     }
   }
   const met: readonly CaseKind[] = ['first', ...isle.met]
   for (const a of left) {
-    const c = found(a.id, nextCase(a.site, met, weigh(a.id, a.site), seed))
+    const c = found(a.id, nextCase(fieldOf(a), met, weigh(a.id, a.site), seed))
     if (c) return c
   }
   return null

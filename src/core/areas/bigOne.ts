@@ -5,6 +5,7 @@
  */
 import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
 import { WILD } from '../data/control.ts'
+import { leadsOut } from '../control/cases.ts'
 import type { Case } from '../control/state.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { NightReport } from '../frontback/morning.ts'
@@ -14,6 +15,7 @@ import { createRng } from '../rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { roadTo } from './escapes.ts'
 import { givenMasts } from './net.ts'
+import { fieldOf } from './night.ts'
 import { ratingOf } from './reading.ts'
 import { tell, walkOf, type IsleRun } from './run.ts'
 import { areaOf, withArea, type Area, type Isle, type Range } from './state.ts'
@@ -56,9 +58,9 @@ export function bigNow(r: IsleRun, quiet: number): boolean {
 const SEEN_OUT = 6
 /** How the control screen sees it begin: every pen of the area open, what hunts first. Null with no pen to open. */
 export function bigCase(isle: Isle): Case | null {
-  const id = chairIn(isle), { site } = areaOf(isle, id)!
+  const id = chairIn(isle), area = areaOf(isle, id)!, { site } = area, field = fieldOf(area)
   const wild = (p: FbPen): number => { const { nature } = WILD[p.species]; return nature === 'tyrant' ? 0 : nature === 'hunter' ? 1 : 2 }
-  const pens = site.pens.filter((p) => penEnds(p).back >= 0).sort((a, b) => wild(a) - wild(b) || a.id - b.id).slice(0, SEEN_OUT).map((p) => p.id)
+  const pens = site.pens.filter((p) => penEnds(p).back >= 0 && leadsOut(field, p.id)).sort((a, b) => wild(a) - wild(b) || a.id - b.id).slice(0, SEEN_OUT).map((p) => p.id)
   return pens.length ? { kind: 'two', pens, rain: false, seed: isle.seed, road: roadTo(isle, id) } : null
 }
 

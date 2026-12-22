@@ -57,7 +57,12 @@ function cliffStands(area: Area): ParkStand[] {
 }
 
 /** An area as the ground of a small escape (core/control): its site, with what else stands in it. The cliffs' rocks are in the site's own ground, and their net hangs over it all. */
-export const fieldOf = (area: Area): FbPark => ({ ...area.site, stands: standsOf(area).filter((s) => !['net', 'mast', 'crag'].includes(s.what)) })
+export function fieldOf(area: Area): FbPark {
+  let field = fields.get(area)
+  if (!field) fields.set(area, (field = { ...area.site, stands: standsOf(area).filter((s) => !['net', 'mast', 'crag'].includes(s.what)) }))
+  return field
+}
+const fields = new WeakMap<Area, FbPark>()
 
 /** Stands a building the night needs on the free ground nearest `near`; the park as it was where none fits. */
 function stand(park: FbPark, kind: PlaceableBuilding, near: number, far = 0): FbPark {

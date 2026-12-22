@@ -47,10 +47,11 @@ export function startEscape(park: FbPark, c: Case): Escape {
     orders: [], menHurt: 0, guestsHurt: 0, sentHome: 0, billM: 0, nextComing: ticks(GUESTS.every), events: [], clearAt: -1, over: false,
   }
   // The people: most at one place on the path a run away from the gate, the rest along the paths about it.
-  const places = strollPlaces(e).map((s) => ({ s, d: lengthOf(from, wayTo(ground, 'foot', from, s)), n: Math.min(...beasts.map((b) => far(b.at, s))) })).filter((p) => p.d > 0).sort((p, q) => p.d - q.d)
+  // Measured from between those that are out; from the gate of one where that is ground nobody can walk from (six out at once, a house in their midst).
+  const placesFrom = (o: Spot) => strollPlaces(e).map((s) => ({ s, d: lengthOf(o, wayTo(ground, 'foot', o, s)), n: Math.min(...beasts.map((b) => far(b.at, s))) })).filter((p) => p.d > 0).sort((p, q) => p.d - q.d)
+  const places = [from, ...beasts.map((b) => b.out)].reduce<ReturnType<typeof placesFrom>>((found, o) => (found.length ? found : placesFrom(o)), [])
   const wanted = beasts.some((b) => b.wild.nature === 'grazer') ? 165 : 115
-  const main = places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1)!
-  const crowd = main.s
+  const crowd = (places.filter((p) => p.n > 75 && p.d >= wanted)[0] ?? places.at(-1))?.s ?? doors[0]!
   ;(e as { crowd: Spot }).crowd = crowd
   // A quiet one is not missed at once: it is well on its way to them when the alarm goes.
   for (const b of beasts) {

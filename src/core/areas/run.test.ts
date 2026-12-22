@@ -165,6 +165,23 @@ describe('a small escape on the island', () => {
     expect(isleRuns(r)).toBe(true)
   })
 
+  it('comes only from a pen whose gate leads to somebody on the ground it is played on, the heart\'s own houses in it', () => {
+    // A hatchery's three houses can shut a pen off that open ground would not: every place a hunter's pen fits, one after another.
+    const r = landed()
+    rich(r)
+    does(r, { do: 'buy', area: 'hatchery' })
+    const base = { ...r.isle, areas: r.isle.areas.filter((a) => a.id === 'hatchery').map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) }
+    let played = 0
+    for (let corner = 0; corner < 600; corner += 7) for (const turn of ['north', 'east', 'south', 'west'] as const) {
+      const t = tryAct({ ...base, cashM: 900 }, { do: 'site', area: 'hatchery', action: { type: 'pen', species: 'velociraptor', corner, turn, fence: 'wire' } })
+      if (!t.ok) continue
+      const isle = { ...t.isle, areas: t.isle.areas.map((a) => ({ ...a, site: { ...a.site, pens: a.site.pens.slice(-1) } })) }
+      const c = nextOut(isle, corner)
+      if (c) { expect(startEscape(fieldOf(isle.areas[0]!), c.case).guests.length).toBeGreaterThan(0); played++ }
+    }
+    expect(played).toBeGreaterThan(20)
+  })
+
   it('is answered by the stations of its own area at once, and from the next area only after the road', () => {
     const r = landed()
     rich(r)
