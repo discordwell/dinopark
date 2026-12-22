@@ -65,6 +65,9 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
   return Math.abs(exact.atan2(side, ahead))
 }
 
+/** Nearer a locker than this the hand goes to the lid this far before you, metres. */
+const LID_NEAR = 0.5
+
 const gap = (a: Vec2, b: Vec2): number => exact.hypot2(a.x - b.x, a.z - b.z)
 const radians = (degrees: number): number => (degrees * Math.PI) / 180
 
@@ -85,12 +88,15 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     const bar = barFrom(b, relay, at)
     if (bar !== null) add({ kind: 'lever', relay, at: bar }, ARM.metres.lever)
   }
-  const [, lockerHigh, lockerDeep] = assetSpec('station.ammo').size
+  const [lockerWide, lockerHigh, lockerDeep] = assetSpec('station.ammo').size
   for (const s of level.stations) {
     if (refugeDark(level, b.relaysOn, s.cell) || rackAt(level, b, s.cell) === 0) continue
     const p = rackPoint(level, s.cell)
-    if (at.z < p.z || gap(at, p) > ARM.metres.rack + 1) continue
-    add({ kind: 'rack', station: s.cell, at: { x: p.x, y: lockerHigh * 0.7, z: p.z + lockerDeep / 2 } }, ARM.metres.rack)
+    // Its lid, from any side, at the edge nearest you; stood against it or over it, the lid just before you. (It stops nobody, and a hand that
+    // wanted its front alone found it empty with its rounds in plain sight: the play of 2026-12-22.)
+    const edge = { x: Math.max(p.x - lockerWide / 2, Math.min(p.x + lockerWide / 2, at.x)), z: Math.max(p.z - lockerDeep / 2, Math.min(p.z + lockerDeep / 2, at.z)) }
+    const lid = gap(at, edge) < LID_NEAR ? { x: at.x - exact.sin(yaw) * LID_NEAR, z: at.z - exact.cos(yaw) * LID_NEAR } : edge
+    add({ kind: 'rack', station: s.cell, at: { x: lid.x, y: lockerHigh, z: lid.z } }, ARM.metres.rack)
   }
   const radio = level.way?.airfield.radio
   if (radio !== undefined) add({ kind: 'radio', at: { x: radio.x, y: assetSpec('prop.crate').size[1] * WAY_RADIO.crate + (assetSpec('prop.radio').size[1] * WAY_RADIO.scale) / 2, z: radio.z } }, ARM.metres.radio)

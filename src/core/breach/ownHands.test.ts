@@ -22,7 +22,7 @@ import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
 import { aimOf, lineOf, withNoScreen } from './ownHands.ts'
-import { doorRelaysOf } from './power.ts'
+import { doorRelaysOf, rackAt, rackPoint, refugeDark } from './power.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { usableOf } from './usable.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -177,6 +177,18 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     expect(home.ticks / TICK_HZ).toBeGreaterThan(JOB.pullSeconds)
     expect(home.ticks / TICK_HZ).toBeLessThan(JOB.pullSeconds + 1.5)
     expect(kinds(home.events, 'hands').map((e) => (e.kind === 'hands' ? e.did : ''))).toEqual(['stick', 'give', 'stick', 'give'])
+  })
+
+  it('a locker with rounds in it gives them from any side, and never says it is empty', () => {
+    const cell = out.level.stations.map((s) => s.cell).find((c) => rackAt(out.level, out.breach, c) > 0 && !refugeDark(out.level, out.breach.relaysOn, c))!
+    const p = rackPoint(out.level, cell)
+    for (const [dx, dz] of [[0, 1.4], [0, 0.6], [0.2, 0.1], [0, -0.3], [1.2, 0], [-1.2, 0.2]] as const) {
+      const near = stood(out, { x: p.x + dx, z: p.z + dz }, p)
+      expect(breachView(near, []).hands!.reach?.grip, `from ${dx}, ${dz}`).toBeDefined()
+      const events = step({ ...near, breach: { ...near.breach, player: { ...near.breach.player, inside: cell } } }, { use: true }).events
+      expect(kinds(events, 'refilled'), `from ${dx}, ${dz}`).toHaveLength(1)
+      expect(kinds(events, 'rackEmpty')).toHaveLength(0)
+    }
   })
 
   it('rounds on the ground go in the coat with one press, once', () => {

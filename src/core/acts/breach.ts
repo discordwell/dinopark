@@ -381,7 +381,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   const at = inside ?? (player.underground === null ? refuges.find((c) => distance(nearestOfRefuge(level, c, player.at), player.at) <= PLAYER.useRangeMetres) : undefined) ?? null
   if (at === null) return b
   if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: null })
-  else if (inside !== null) events.push({ kind: 'rackEmpty', station: inside })
+  // lane/no-screen (R237): with your own hands only a hand on an empty rack says it is empty, not a hand on nothing.
+  else if (inside !== null && (b.hands === undefined || rackAt(level, b, inside) === 0)) events.push({ kind: 'rackEmpty', station: inside })
   return b
 }
 
