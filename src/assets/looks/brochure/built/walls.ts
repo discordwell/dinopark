@@ -179,6 +179,13 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
     for (let z = z0 + 4; z < z1 - 1; z += 4) face('#434a44', x0, z, x1, z + 0.07, y + 0.005)
   }
   if (flat) return
+  if (p.skin === 'roof' && !m.night) {
+    // By day, from above, a roof is a colour of its own: the paper map knows a house by it.
+    const c = ['#d9573f', '#2a8f97', '#e2a13a', '#7b5aa6', '#c96f3c'][seed % 5]!
+    face(c, x0, z0, x1, z1, y + 0.02)
+    const alongX = w >= d
+    for (let s = 1; s < (alongX ? w : d); s += 2) alongX ? face('#f4e6bd', x0 + s, z0, x0 + s + 0.3, z1, y + 0.04) : face('#f4e6bd', x0, z0 + s, x1, z0 + s + 0.3, y + 0.04)
+  }
   // The slab itself: its edge and what is seen of it from below.
   const roofed = p.skin === 'roof'
   const low = p.top - p.thick

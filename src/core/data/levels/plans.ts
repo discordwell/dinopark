@@ -19,7 +19,7 @@ const riverHouse: Plan = {
     wall(0, 0, 0, 40, 'glasshouse', { to: G, open: [...panes(2.5, 12.5, 3.3, 2.6, ['glass', 'glass', 'broken'], 1.15, 3.2), door(16.6, 1.8), ...panes(23.5, 38, 3.4, 2.6, ['broken', 'glass', 'glass'], 1.15, 3.2)] }),
     wall(22, 0, 22, 40, 'glasshouse', { to: G, open: [...panes(2.5, 17, 3.4, 2.6, ['glass', 'glass'], 1.15, 3.2), ...panes(23.5, 38, 3.4, 2.6, ['glass', 'broken'], 1.15, 3.2)] }),
     gable(0, 0, 22, 40, G, 7.2, 'z', 'glasshouse'),
-    ...[4.5, 9, 13.5, 25, 30, 35].flatMap((z) => [post(7.2, z, 0, 5.2, 0.13), post(14.8, z, 0, 5.2, 0.13)]),
+    ...[4.75, 9.5, 14.25].flatMap((z) => [post(7.75, z, 0, 5.2, 0.13), post(14.25, z, 0, 5.2, 0.13)]), ...[25.1, 29.9, 34.7].flatMap((z) => [post(8.5, z, 0, 5.2, 0.13), post(13.5, z, 0, 5.2, 0.13)]),
     // The north hall: one great bed, a way round it either side.
     box(7.6, 4.6, 14.4, 14.4, 0.85, 'planter'),
     box(8.2, 5.2, 13.8, 13.8, 2.9, 'thicket', { from: 0.85 }),
@@ -218,7 +218,7 @@ const viewingDeck: Plan = {
   day: 'a viewing deck, placed on a pen as any deck is, joined to the house beside it by its bridge',
   parts: [
     // The bridge from the great house, then the deck.
-    deck(-14, 17.5, 0, 20.5, H.floor), rail(-14, 17.5, 0, 17.5, H.floor), rail(-14, 20.5, 0, 20.5, H.floor), post(-9.4, 17.7, 0, 2.96, 0.17), post(-9.4, 20.3, 0, 2.96, 0.17), post(-4.6, 17.7, 0, 2.96, 0.17), post(-4.6, 20.3, 0, 2.96, 0.17),
+    deck(-14, 17.5, 0, 20.5, H.floor), wall(-14, 17.5, 0, 17.5, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.12 }), rail(-14, 20.5, -9, 20.5, H.floor), wall(-9, 20.5, -3, 20.5, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.12 }), rail(-3, 20.5, 0, 20.5, H.floor), post(-9.4, 17.7, 0, 2.96, 0.17), post(-9.4, 20.3, 0, 2.96, 0.17), post(-4.6, 17.7, 0, 2.96, 0.17), post(-4.6, 20.3, 0, 2.96, 0.17),
     deck(0, 0, 25, 21, H.floor),
     wall(0, 0, 0, 17.5, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.14 }), rail(0, 20.5, 0, 21, H.floor),
     rail(0, 0, 15.6, 0, H.floor), rail(19, 0, 25, 0, H.floor), rail(25, 0, 25, 21, H.floor), rail(0, 21, 2, 21, H.floor), rail(4.4, 21, 25, 21, H.floor),

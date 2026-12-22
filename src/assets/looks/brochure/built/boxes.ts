@@ -7,13 +7,13 @@ type BoxPart = Extract<Part, { readonly k: 'box' }>
 const LEAF = ['#2f6b34', '#3f8040', '#26562f', '#54913f', '#1f4a2b'] as const
 
 /** Broad leaves thrown up from a point, filling a height and a radius. */
-export function clump(m: Cut, x: number, y: number, z: number, r: number, h: number, seed: number, n = 9): void {
+export function clump(m: Cut, x: number, y: number, z: number, r: number, h: number, seed: number, n = 12): void {
   const rng = random(seed)
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rng() * 0.6
     const out = r * (0.6 + 0.5 * rng())
     const up = h * (0.55 + 0.45 * rng())
-    const w = 0.12 + r * 0.26
+    const w = 0.09 + r * 0.15
     const [dx, dz] = [Math.sin(a), Math.cos(a)]
     const c = LEAF[(i + seed) % LEAF.length]!
     const mid = [x + dx * out * 0.5, y + up, z + dz * out * 0.5] as const
@@ -46,11 +46,11 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
       return along(() => {
         m.box('#8b8a74', 0, 0.36, 0, run, 0.72, deepIn)
         m.box('#a9a587', 0, 0.72, 0, run + 0.1, 0.12, deepIn + 0.1)
-        m.box('#2a2a1e', 0, 0.75, 0, run - 0.2, 0.1, deepIn - 0.2)
+        m.box('#3b3122', 0, 0.76, 0, run - 0.16, 0.1, deepIn - 0.16)
         for (let s = -run / 2 + 0.9; s < run / 2; s += 1.8) m.box(teal, s, 0.36, 0, 0.5, 0.3, deepIn + 0.04)
         const n = Math.max(2, Math.round((run * deepIn) / 0.42))
         const rng = random(seed + 11)
-        for (let i = 0; i < n; i++) clump(m, (rng() - 0.5) * (run - 0.3), 0.72, (rng() - 0.5) * (deepIn - 0.3), 0.55, Math.max(0.35, h - 0.72) * (0.85 + rng() * 0.45), seed + i * 17, 7)
+        for (let i = 0; i < n; i++) clump(m, (rng() - 0.5) * (run - 0.3), 0.72, (rng() - 0.5) * (deepIn - 0.3), 0.55, Math.max(0.35, h - 0.72) * (0.85 + rng() * 0.45), seed + i * 17, 9)
       })
     case 'thicket': {
       const n = Math.max(3, Math.round((w * d) / 0.9))
@@ -60,8 +60,8 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         const pz = p.min.z + 0.3 + rng() * (d - 0.6)
         const tall = h * (0.62 + 0.42 * rng())
         m.beam('#4d4a2c', [px, y, pz], [px + (rng() - 0.5) * 0.5, y + tall * 0.8, pz + (rng() - 0.5) * 0.5], 0.08)
-        clump(m, px, y + tall * 0.35, pz, 0.9, tall * 0.62, seed + i * 7, 9)
-        clump(m, px, y, pz, 0.8, tall * 0.5, seed + i * 31, 6)
+        clump(m, px, y + tall * 0.35, pz, 0.95, tall * 0.62, seed + i * 7, 13)
+        clump(m, px, y, pz, 0.85, tall * 0.5, seed + i * 31, 10)
       }
       return
     }
