@@ -238,7 +238,9 @@ const across = (c: LandCrossing, p: { x: number; z: number }): number => {
 function stand(m: Cut, g: Ground, s: LandStand): void {
   const y = surfaceAt(g, s.at.x, s.at.z)
   const r = random(Math.round(s.at.x * 97 + s.at.z * 3571))
-  if (s.kind === 'tree' || s.kind === 'thicket') return
+  if (s.kind === 'tree' || s.kind === 'thicket' || s.kind === 'bed') return
+  if (s.kind === 'skip') return skip(m, s, y, r)
+  if (s.kind === 'tank') return tank(m, s, y)
   if (s.kind === 'rock') return boulder(m, s, y, r)
   if (s.kind === 'stack') return bales(m, s, y, r)
   if (s.kind === 'seat') return seat(m, s, y, r)
@@ -260,6 +262,44 @@ function seat(m: Cut, s: LandStand, y: number, r: () => number): void {
     m.surface = tile.enamel
     m.box(INK.coping, 0, s.top - 0.12, 0, 2 * half + 0.3, 0.16, s.radius * 2.1)
     for (const e of [-1, 1]) m.box(INK.kerb, e * (half + 0.12), s.top - 0.02, 0, 0.12, 0.08, s.radius * 2.1)
+  })
+}
+
+/** An iron skip: sloped ends, ribbed sides, its paint gone at the rim, straw and rubbish over the top. */
+function skip(m: Cut, s: LandStand, y: number, r: () => number): void {
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    m.surface = tile.enamel
+    const [w, h, d] = [s.half! + s.radius, s.top - 0.12, s.radius]
+    const paint = r() > 0.5 ? '#c78a2e' : '#3f7f86'
+    const foot = 0.68
+    const f: V[] = [[-w * foot, 0.1, d], [w * foot, 0.1, d], [w, h, d], [-w, h, d]]
+    const b: V[] = f.map(([x, v, z]): V => [x, v, -z])
+    m.quad(paint, f[0]!, f[1]!, f[2]!, f[3]!)
+    m.quad(paint, b[1]!, b[0]!, b[3]!, b[2]!)
+    m.quad('#8a5a2c', b[0]!, f[0]!, f[3]!, b[3]!)
+    m.quad('#8a5a2c', f[1]!, b[1]!, b[2]!, f[2]!)
+    m.quad('#1c1a15', [-w * 0.96, h - 0.12, d * 0.94], [w * 0.96, h - 0.12, d * 0.94], [w * 0.96, h - 0.12, -d * 0.94], [-w * 0.96, h - 0.12, -d * 0.94])
+    for (const z of [d, -d]) {
+      m.box('#d9c9a0', 0, h, z, 2 * w + 0.1, 0.1, 0.1)
+      for (const x of [-0.5, 0, 0.5]) m.box('#6b4a25', x * w * 1.1, h * 0.52, z * 1.03, 0.1, h * 0.86, 0.08)
+    }
+    for (const x of [w, -w]) m.box('#d9c9a0', x, h, 0, 0.1, 0.1, 2 * d)
+    for (let i = 0; i < 4; i++) m.at([(r() - 0.5) * w * 1.3, h - 0.02, (r() - 0.5) * d], r() * 3, () => m.box(INK.bale[i % 3]!, 0, 0, 0, 0.75, 0.24, 0.5), 1, (r() - 0.5) * 0.5)
+  })
+}
+
+/** The keepers' water tank: a banded iron drum on a plinth, a ladder and a tap. */
+function tank(m: Cut, s: LandStand, y: number): void {
+  m.at([s.at.x, y, s.at.z], s.yaw, () => {
+    const rad = s.radius
+    m.surface = tile.outcrop
+    m.post(INK.wall[1], 0, 0.2, 0, rad * 1.02, 0.44, rad * 0.98, 10)
+    m.surface = tile.enamel
+    m.post('#5d7f7c', 0, 0.4 + (s.top - 0.6) / 2, 0, rad * 0.92, s.top - 0.6, rad * 0.92, 10)
+    for (const v of [0.7, 1.55, 2.4]) m.post('#c9b98f', 0, v, 0, rad * 0.95, 0.1, rad * 0.95, 10)
+    m.post(INK.tin, 0, s.top - 0.06, 0, rad * 0.98, 0.3, 0.2, 10)
+    for (const x of [-0.24, 0.24]) m.box('#c9b98f', x, s.top / 2, rad * 0.98, 0.06, s.top, 0.06)
+    for (let v = 0.5; v < s.top; v += 0.36) m.box('#c9b98f', 0, v, rad * 0.98, 0.48, 0.05, 0.05)
   })
 }
 

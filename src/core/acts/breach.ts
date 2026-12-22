@@ -37,7 +37,7 @@ import type { LandLevel } from '../../contract/land.ts'
 import { LAND } from '../data/land.ts'
 import { lampLights, playerSees } from '../land/sight.ts'
 import { flightOnLand, liftOf } from '../land/shot.ts'
-import { landed } from '../land/walk.ts'
+import { clanksOf, landed } from '../land/walk.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -152,6 +152,8 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // ---- R54: the loud acts of this tick
   const noises = loudActs(level, player, shotFrom, blast, landed(before, player))
   b = { ...b, noises }
+  // The land world: a hatch that comes open and the lever that goes over are heard by a pair on its round, which comes to look.
+  const clanks = level.land === undefined ? [] : clanksOf(level, events)
 
   // ---- R30: once you have the map, or restart at the door, no pack hunts you until you leave the
   // door's cell or 10 seconds pass
@@ -182,7 +184,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     from: before.at,
     shotFrom,
     shotHit,
-    noises,
+    noises: clanks.length === 0 ? noises : [...noises, ...clanks],
     actors: b.actors,
     attention: b.attention,
     headline: b.headline,

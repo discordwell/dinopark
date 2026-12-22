@@ -77,6 +77,10 @@ export const COMPACT_GROUND: Ground = {
     { at: at(118, 448), radius: 27 },
   ],
   mounds: [
+    // The yard's heaps, sand and bark tipped off a truck.
+    { at: at(137.5, 372.5), radius: 5.2, rise: 1.7 },
+    { at: at(118, 358.5), radius: 4.4, rise: 1.5 },
+    { at: at(149, 341.5), radius: 4.6, rise: 1.6 },
     // The dilophosaurus's hill, its den under it; the gallimimus's look-out; the bank by the raptors' trough.
     { at: at(218, 349), radius: 15, rise: 2.3 },
     { at: at(240, 332), radius: 10, rise: 1.6 },
@@ -124,38 +128,69 @@ export const COMPACT_ROUNDS: LandLevel['rounds'] = [
   {
     // The pair whose pen stands open: the yard, its own den, up the ramp, along the walk, over the bridge, and down into the yard again.
     pack: PROWLERS.dilophosaurus as never,
-    speed: 2.8,
+    speed: 3.9,
     ring: [
-      at(126, 358), at(142, 362), at(160, 352), at(176, 348), at(190, 348), at(203, 351), at(190, 347.4), at(170, 346.6), at(150, 366), at(123, 372), at(116.4, 384), at(110, 398),
+      at(127, 357), at(142, 362), at(160, 352), at(176, 348), at(190, 348), at(203, 351), at(190, 347.4), at(170, 347), at(157, 362), at(143, 366), at(123, 372), at(116.4, 384), at(110, 398),
       at(114, 407), at(136, 409), at(154, 412), at(169, 408), at(177, 397), at(180, 380), at(181, 366), at(180, 352), at(180, 343), at(177.5, 334), at(170.5, 339), at(163, 343), at(146, 343),
     ],
-    stops: [{ at: 2, seconds: 4 }, { at: 5, seconds: 8 }, { at: 11, seconds: 4 }, { at: 21, seconds: 6 }],
+    stops: [{ at: 2, seconds: 4 }, { at: 5, seconds: 7 }, { at: 12, seconds: 4 }, { at: 22, seconds: 6 }],
   },
   {
-    // The raptors of the open ground beside the valley: over the bank, down to drink, round by the station, back by the track.
+    // The raptors of the open ground beside the valley: over the bank, down to drink, along the stream's bed, up by the station, back by the track.
     pack: PROWLERS.raptors as never,
-    speed: 2.8,
+    speed: 3.4,
     ring: [
-      at(181, 166), at(178, 181), at(180, 197), at(178, 207), at(168, 205.6), at(159, 204), at(147, 200), at(134.5, 199), at(121, 195), at(118.5, 205), at(122, 215), at(123, 231), at(119, 243),
+      at(181, 166), at(178, 181), at(180, 197), at(178, 207), at(168, 205.6), at(159, 204), at(147, 200), at(135, 199.4), at(137.6, 205), at(133.4, 219), at(131, 228.6), at(122.6, 230.4), at(118.6, 243),
       at(131, 255), at(150, 256), at(155.5, 250), at(160, 239), at(156.4, 225), at(162.6, 211), at(157.6, 197), at(162.4, 182), at(160, 168), at(168, 155), at(181, 152),
     ],
     stops: [{ at: 3, seconds: 5 }, { at: 7, seconds: 7 }, { at: 13, seconds: 4 }, { at: 21, seconds: 4 }],
   },
 ]
 
+/** What the guests had here: a kiosk where the walks meet, its tables, seats and signs at the places to look from, and a jeep where its driver left it. */
+export const COMPACT_THINGS: LandLevel['things'] = [
+  { id: 'kiosk', asset: 'prop.ices', at: at(173.4, 263.6), facing: 0.9 },
+  { id: 'table:a', asset: 'prop.parasol', at: at(173, 287.5), facing: 0.3 },
+  { id: 'table:b', asset: 'prop.parasol', at: at(171.4, 293.4), facing: 1.1 },
+  { id: 'bin:a', asset: 'prop.bin', at: at(176, 285), facing: 1.57 },
+  { id: 'sign:gallimimus', asset: 'prop.sign.exhibit', at: at(170.2, 290.4), facing: 1.57 },
+  { id: 'sign:gallimimus:west', asset: 'prop.sign.exhibit', at: at(93.6, 300), facing: -1.57 },
+  { id: 'bench:west', asset: 'prop.bench', at: at(90, 303.6), facing: 1.57 },
+  { id: 'sign:dilophosaurus', asset: 'prop.sign.exhibit', at: at(236, 309), facing: 3.14 },
+  { id: 'bench:east', asset: 'prop.bench', at: at(231.4, 304.4), facing: 0 },
+  { id: 'balloons', asset: 'prop.balloons', at: at(233.6, 306.2), facing: 0.4 },
+  { id: 'sign:yard', asset: 'prop.sign.exhibit', at: at(173.8, 330), facing: 1.2 },
+  { id: 'bench:yard', asset: 'prop.bench', at: at(181.6, 328.4), facing: -1.57 },
+  { id: 'flags', asset: 'prop.flags', at: at(191.4, 151.6), facing: 0.55 },
+  { id: 'jeep:post', asset: 'prop.jeep', at: at(213.5, 102), facing: 0.7 },
+  { id: 'jeep:yard', asset: 'prop.jeep', at: at(160.6, 345.4), facing: 1.9 },
+  { id: 'crate:post:a', asset: 'prop.crate', at: at(208.6, 97.8), facing: 0.3 },
+  { id: 'crate:post:b', asset: 'prop.crate', at: at(209.9, 98.6), facing: 0.9 },
+  { id: 'crate:yard:a', asset: 'prop.crate', at: at(119.5, 352.2), facing: 0.2 },
+  { id: 'crate:yard:b', asset: 'prop.crate', at: at(120.6, 353.1), facing: 1 },
+  { id: 'carcass:den', asset: 'prop.carcass', at: at(206.6, 353.6), facing: 0.8 },
+]
+
 const rock = (id: string, x: number, z: number, radius: number, top: number, yaw = 0): LandStand => ({ id: `rock:${id}`, kind: 'rock', at: at(x, z), radius, top, yaw })
 const thicket = (id: string, x: number, z: number, radius = 1.5, top = 1.5, yaw = 0): LandStand => ({ id: `thicket:${id}`, kind: 'thicket', at: at(x, z), radius, top, yaw })
+const skip = (id: string, x: number, z: number, yaw = 0): LandStand => ({ id: `skip:${id}`, kind: 'skip', at: at(x, z), radius: 0.85, half: 1.05, top: 1.35, yaw })
 const stack = (id: string, x: number, z: number, top: number, yaw = 0): LandStand => ({ id: `stack:${id}`, kind: 'stack', at: at(x, z), radius: 1.2, top, yaw })
 
 /** What was put down by hand: the yard's store and bales, the pens' rocks and planting, the rock that closes the park's other ways. */
 export const COMPACT_STANDS: readonly LandStand[] = [
-  { id: 'shed:yard', kind: 'shed', at: at(152, 355), radius: 2.6, top: 3, yaw: 0.12 },
-  stack('a', 114, 343, 1.3, 0.2),
-  stack('b', 122.5, 364.5, 1.3, 1.1),
-  stack('c', 141, 354.5, 1.3, 0.4),
-  stack('d', 164, 361.5, 1.9, 0.9),
-  stack('e', 166.6, 342.2, 1.3, 0.1),
-  stack('f', 143.5, 371, 1.3, 1.4),
+  { id: 'shed:yard', kind: 'shed', at: at(148.5, 352.5), radius: 2.6, top: 3, yaw: 0.12 },
+  { id: 'tank:yard', kind: 'tank', at: at(113.5, 341.5), radius: 1.7, top: 3.2, yaw: 0 },
+  stack('a', 119.5, 345.5, 1.3, 0.2),
+  stack('b', 123.6, 351.4, 1.9, 1.1),
+  stack('c', 136, 353.4, 1.3, 0.4),
+  stack('d', 164.6, 360.4, 1.9, 0.9),
+  stack('f', 143.5, 371.6, 1.3, 1.4),
+  stack('g', 155.6, 340.4, 1.3, 1.2),
+  skip('a', 127.6, 342.8, 0.5),
+  skip('b', 140.5, 353, 1.75),
+  skip('c', 133.6, 366.8, 0.12),
+  skip('d', 158.4, 368.6, -0.5),
+  skip('e', 112.6, 356.4, 1.4),
   // ---- the gallimimus's pen: planting along its stream, a rock by the hatch
   thicket('g1', 125, 271, 1.8), thicket('g2', 137, 283, 1.8), thicket('g3', 125.5, 294, 1.8), thicket('g4', 141, 300, 2), thicket('g5', 157, 311, 1.8), thicket('g6', 139.5, 318, 1.8), thicket('g7', 124, 316, 1.8),
   rock('g1', 116, 284, 2.2, 2.3, 0.4), rock('g2', 150, 290, 1.8, 1.7, 1.9), rock('g3', 126.4, 325.2, 1.6, 1.5, 0.9), rock('g4', 104, 306, 2.1, 2.2, 2.4), rock('g5', 143.5, 329.5, 1.5, 1.4, 0.1), rock('g6', 162, 272, 2, 2.1, 1.2),

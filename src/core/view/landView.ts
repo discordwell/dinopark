@@ -49,11 +49,11 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities.push(e.key.startsWith('room:') ? { ...e, at: { ...e.at, y: e.at.y - LAND.cutMetres }, ...(e.asset === 'standin.room.mast' ? { asset: 'prop.mast' as const } : {}) } : e)
   }
   entities.push(...planting(land, g))
+  for (const t of land.things) entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
     entities,
     land,
-    pens: (flat.pens ?? []).filter((p) => !sunk.has(p.pen as number)),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: (flat.cables ?? []).filter((run) => !run.some((p) => within(land, p))),
     gatePosts: (flat.gatePosts ?? []).filter((p) => !within(land, p)),
@@ -103,6 +103,7 @@ function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
 function planting(land: LandLevel, g: Ground): EntityView[] {
   return land.stands.flatMap((s) => {
     if (s.kind === 'tree') return [entity(`land:${s.id}`, noise(s.at.x, s.at.z) > 0.45 ? 'plant.sea-almond' : 'plant.areca', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.1, s.at.z), { facing: s.yaw, scale: 0.85 + 0.3 * noise(s.at.z, s.at.x) })]
+    if (s.kind === 'bed') return [entity(`land:${s.id}`, 'prop.flowerbed', v3(s.at.x, surfaceAt(g, s.at.x, s.at.z) - 0.06, s.at.z), { facing: s.yaw })]
     if (s.kind !== 'thicket') return []
     const r = (k: number): number => noise(s.at.x * 3.1 + k * 7.7, s.at.z * 2.3 + k * 5.3)
     const put = (k: number, asset: 'plant.rosette' | 'plant.heliconia', x: number, z: number, scale: number): EntityView =>

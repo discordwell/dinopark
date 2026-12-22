@@ -22,7 +22,7 @@ import { createMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand } from '../scene/land.ts'
-import { landOnPlan } from '../scene/landPlan.ts'
+import { landOnPlan, penFloors } from '../scene/landPlan.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints } from '../scene/points.ts'
@@ -81,7 +81,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // Round nine: a banner beside a lit kiosk comes down (walkNight.ts).
   const walk = breach && scenery.plan?.meadow && scenery.life ? walkNight(scenery.plan.site, scenery.plan.meadow, scenery.entities, scenery.life) : { standing: scenery.entities, laid: [] }
   const stillViews = breach
-    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.pens)), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens))), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
     : scenery.entities
   const printer = breach ? createNightPrint(renderer) : null
   const night = printer ? createNightLight(printer.viewport, stillViews) : null
@@ -216,7 +216,13 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   let picture: ParkPicture | null = null
   // art/exhibits: the paper shows each pen as the exhibit built by day.
   const plan = scenery.plan && { ...scenery.plan, entities: exhibitsOnPaper(scenery.plan.entities, scenery.pens) }
-  const mapFace = createMapFace(() => (plan ? (picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })) : null), plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
+  const mapFace = createMapFace(() => {
+    if (!plan) return null
+    picture = parkPicture(renderer, plan, { width: MAP_FACE.picture[0], height: MAP_FACE.picture[1] }, { northUp: MAP_FACE.northUp })
+    // The land world: its banks, ways, cuts and stream over the park's picture (landPlan.ts).
+    if (scenery.land !== undefined) landOnPlan(picture, scenery.land)
+    return picture
+  }, plan?.site.cellWorldMetres ?? CELL_WORLD_METRES)
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.
   ;(window as unknown as { __fpMapFace?: unknown }).__fpMapFace = () => mapFace.canvas.toDataURL()
   ;(window as unknown as { __fpMapKnot?: unknown }).__fpMapKnot = () => mapFace.knot()

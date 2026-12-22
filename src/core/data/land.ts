@@ -13,6 +13,23 @@ export const LAND = {
   swell: { rise: 1.25, every: 10, level: 4 },
   /** Along a way, something to get behind every so many metres, on one side and then the other. */
   beside: { walk: 7, track: 7, stream: 7.5, road: 10 },
+  /** The bodies of the park's own pieces (LandThing): half its length along its own X, its radius round that, and the height it hides up to; no body: walked through. */
+  things: {
+    'prop.ices': { half: 1.1, radius: 1.45, top: 4 },
+    'prop.parasol': { half: 0, radius: 1.85, top: 0 },
+    'prop.bench': { half: 0.75, radius: 0.32, top: 0 },
+    'prop.bin': { half: 0.55, radius: 0.55, top: 1.1 },
+    'prop.sign.exhibit': { half: 0.9, radius: 0.3, top: 1.35 },
+    'prop.flags': null,
+    'prop.jeep': { half: 0, radius: 1.5, top: 1.7 },
+    'prop.crate': { half: 0, radius: 0.72, top: 1.15 },
+    'prop.carcass': null,
+    'prop.balloons': null,
+  },
+  /** The bodies of the keepers' hatch (its concrete collar), the mast's foot and a lamp's post. */
+  hatch: { radius: 1.1, top: 1.2 },
+  mast: 1.7,
+  post: 0.28,
   /** The rock past the rim: it starts at the rim and goes up at `slope` to `high`. */
   cliff: { slope: 2.1, high: 6.5, every: 5, rough: 1.3 },
   /** The stream's banks: up from its bed at this slope. */
@@ -23,6 +40,11 @@ export const LAND = {
   stepUp: 0.5,
   /** Dropping off an edge: metres a second down, and past `loud` metres the landing is heard as a run is. */
   drop: { speed: 7.5, loud: 1.2 },
+  /**
+   * 09 rule 3 ("a wheel or a gate in its pen"), 10 section 2 ("the all-clear ... slow and loud"): how far off a pair on its
+   * round hears a hatch come open and the lever go over. It comes to see: to the pen's keepers' gate, to the mast.
+   */
+  clank: { hatch: 30, lever: 60 },
   /** The eye's height standing, crouched and in a culvert; it moves between them at `ease` metres a second. */
   eye: { stand: 1.65, crouch: 0.95, pipe: 0.8, ease: 4 },
   /** What an animal looks for: the top of your head, a hand under the eye's height. */

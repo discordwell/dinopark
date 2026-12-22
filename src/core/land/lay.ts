@@ -7,7 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel, LandPit, LandStand } from '../../contract/land.ts'
 import type { BreachLevel, LevelPack } from '../../contract/level.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { COMPACT_GROUND, COMPACT_ROUNDS, COMPACT_STANDS, HAHA, MOUTH, PENS, YARD } from '../data/landCompact.ts'
+import { COMPACT_GROUND, COMPACT_ROUNDS, COMPACT_STANDS, COMPACT_THINGS, HAHA, MOUTH, PENS, YARD } from '../data/landCompact.ts'
 import { LAND } from '../data/land.ts'
 import { SITE } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -33,8 +33,14 @@ export function landOf(level: BreachLevel): LandLevel | null {
     { id: `pen:${PENS.diplodocus}`, box: penSquare(cells(PENS.diplodocus)!, m), y: 0, round: 0, pen: PENS.diplodocus as never },
   ]
   const flat = level.room.hatches.flatMap((h) => [h.at, h.gate.inside])
-  const bare: LandLevel = { ...COMPACT_GROUND, pits, level: flat, stands: COMPACT_STANDS, rounds: COMPACT_ROUNDS, haha: HAHA }
+  const bare: LandLevel = { ...COMPACT_GROUND, pits, level: flat, stands: COMPACT_STANDS, things: COMPACT_THINGS, rounds: COMPACT_ROUNDS, haha: HAHA }
   return { ...bare, stands: [...COMPACT_STANDS, ...scattered(bare)] }
+}
+
+/** How far a thing's body reaches from its middle, metres. */
+const bodyReach = (t: LandLevel['things'][number]): number => {
+  const b = LAND.things[t.asset]
+  return b === null ? 1 : b.half + b.radius
 }
 
 /** A stand's reach from its middle, metres. */
@@ -55,11 +61,12 @@ function scattered(land: LandLevel): LandStand[] {
     if (!insideRim(land.rim, p)) return false
     const here = sampleAt(g, p.x, p.z)
     if (Math.abs(here.out) < reach + 0.7) return false
-    if (rings.some((r) => alongWay(r, p.x, p.z).d < s.radius + 1.1)) return false
+    if (rings.some((r) => alongWay(r, p.x, p.z).d < s.radius + (s.half ?? 0) * 0.6 + 1.1)) return false
     if (land.ways.some((w) => alongWay(w, p.x, p.z).d < (w.kind === 'stream' ? w.half * 0.4 : w.half) + (w.id === own ? s.radius : reach) + 0.1)) return false
     if (land.clearings.some((c) => distance(c.at, p) < c.radius - 1)) return false
     if (land.level.some((l) => distance(l, p) < reach + 2.6)) return false
     if (land.lamps.some((l) => distance(l.at, p) < reach + 0.9) || land.crossings.some((c) => distance(c.a, p) < reach + 2.6 || distance(c.b, p) < reach + 2.6)) return false
+    if (land.things.some((t) => distance(t.at, p) < bodyReach(t) + reach + 0.6)) return false
     return ![...land.stands, ...out].some((o) => distance(o.at, p) < reachOf(o) + reach + 0.5)
   }
   // ---- beside the ways
@@ -113,7 +120,7 @@ function scattered(land: LandLevel): LandStand[] {
 
 /** What is found beside a way of this kind: the guests' has stone seats and tubs of planting, a track fallen trunks and rock, a stream its boulders. */
 function beside(kind: 'walk' | 'track' | 'road' | 'stream', pick: number): Pick<LandStand, 'kind' | 'radius' | 'half' | 'top'> {
-  if (kind === 'walk') return pick < 0.5 ? { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02 } : pick < 0.72 ? { kind: 'rock', radius: 1.05, top: 1.5 } : { kind: 'thicket', radius: 1.35, top: 1.45 }
+  if (kind === 'walk') return pick < 0.32 ? { kind: 'seat', radius: 0.3, half: 1.5, top: 1.02 } : pick < 0.6 ? { kind: 'bed', radius: 0.8, half: 1.6, top: 1.12 } : pick < 0.78 ? { kind: 'rock', radius: 1.05, top: 1.5 } : { kind: 'thicket', radius: 1.35, top: 1.45 }
   if (kind === 'track') return pick < 0.38 ? { kind: 'log', radius: 0.42, half: 1.9, top: 0.98 } : pick < 0.66 ? { kind: 'rock', radius: 1.1, top: 1.6 } : { kind: 'thicket', radius: 1.4, top: 1.5 }
   if (kind === 'stream') return pick < 0.3 ? { kind: 'log', radius: 0.45, half: 1.8, top: 1.05 } : { kind: 'rock', radius: 0.95 + 0.4 * pick, top: 1.35 + 0.5 * pick }
   return { kind: 'stack', radius: 1.1, top: 1.3 }
@@ -122,18 +129,28 @@ function beside(kind: 'walk' | 'track' | 'road' | 'stream', pick: number): Pick<
 /** What stays of the flat night inside the rim: its buildings, the pens' fences, and what the way and the room put there. */
 const KEPT = /^(stationBody|visitorCenter|lab|bunker|way:booth|way:gate|site|fence|gate):?/
 
-function standsAs(land: LandLevel): Collider[] {
+function standsAs(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
-  return land.stands.flatMap((s): Collider[] => {
-    if (s.kind === 'thicket') return []
-    const { top, floor, out } = sampleAt(g, s.at.x, s.at.z)
-    const foot = out < 0 ? floor : top
-    const u = { x: cos(s.yaw), z: -sin(s.yaw) }
-    const shape: Shape = s.half === undefined
-      ? { kind: 'circle', center: s.at, radius: s.kind === 'rock' ? s.radius * 0.92 : s.radius }
-      : { kind: 'wall', a: { x: s.at.x - u.x * s.half, z: s.at.z - u.z * s.half }, b: { x: s.at.x + u.x * s.half, z: s.at.z + u.z * s.half }, thickness: s.radius * 2 }
-    return [{ id: `land:${s.id}`, shape, blocksMove: true, blocksSight: true, top: foot + s.top }]
-  })
+  /** A round or long body on the ground, hiding what is behind it up to `top` over its foot (0: nothing). */
+  const body = (id: string, at: Vec2, facing: number, half: number, radius: number, top: number): Collider => {
+    const s = sampleAt(g, at.x, at.z)
+    const foot = s.out < 0 ? s.floor : s.top
+    const u = { x: cos(facing), z: -sin(facing) }
+    const shape: Shape = half === 0
+      ? { kind: 'circle', center: at, radius }
+      : { kind: 'wall', a: { x: at.x - u.x * half, z: at.z - u.z * half }, b: { x: at.x + u.x * half, z: at.z + u.z * half }, thickness: radius * 2 }
+    return { id: `land:${id}`, shape, blocksMove: true, blocksSight: top > 0, ...(top > 0 ? { top: foot + top } : {}) }
+  }
+  return [
+    ...land.stands.flatMap((s) => (s.kind === 'thicket' ? [] : [body(s.id, s.at, s.yaw, s.half ?? 0, s.kind === 'rock' ? s.radius * 0.92 : s.radius, s.top)])),
+    ...land.things.flatMap((t) => {
+      const b = LAND.things[t.asset]
+      return b === null ? [] : [body(t.id, t.at, t.facing, b.half, b.radius, b.top)]
+    }),
+    ...level.room!.hatches.map((h, i) => body(`hatch:${i}`, h.at, 0, 0, LAND.hatch.radius, LAND.hatch.top)),
+    body('mast', level.room!.mast.at, 0, 0, LAND.mast, 0),
+    ...land.lamps.map((l, i) => body(`lamp:${i}`, l.at, 0, 0, LAND.post, 0)),
+  ]
 }
 
 /**
@@ -183,7 +200,7 @@ export function withLand(act: BreachAct): BreachAct {
     ...(level.way.signs === undefined ? {} : { signs: level.way.signs.filter((s) => s.place !== 'sensor' || !insideRim(land.rim, s.at)) }),
     ...(level.way.lamps === undefined ? {} : { lamps: level.way.lamps.filter((c) => !inRim(c)) }),
   }
-  const laid: BreachLevel = { ...level, way, land, relays, packs, geometry: { ...level.geometry, colliders: [...kept, ...rim, ...standsAs(land)] } }
+  const laid: BreachLevel = { ...level, way, land, relays, packs, geometry: { ...level.geometry, colliders: [...kept, ...rim, ...standsAs(level, land)] } }
   const place = <S extends Pick<BreachState, 'actors' | 'player' | 'tick'>>(s: S): S => ({
     ...s,
     player: { ...s.player, land: standing(laid, s.player)! },

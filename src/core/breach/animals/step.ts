@@ -972,6 +972,8 @@ function wander(t: Tick, a: Actor, area: ReadonlySet<SiteCell>): Actor {
 
 /** r71: a loose gallimimus flock is harmless; it wanders its pen and runs from you when you come close. */
 function stepFlock(t: Tick, a: Actor): Actor {
+  // The land world: a flock keeps to its sunk pen, and bolts across it from you, or a loud act, at a nearer distance (LAND.flockMetres).
+  if (t.level.land !== undefined && a.pen !== null) return flockInPen(t, a)
   // R72: a loud act scatters it as it does the compies.
   const noise = t.scatter.get(a.id)
   if (noise !== undefined) return scatterFrom(t, a, noise)
@@ -979,8 +981,6 @@ function stepFlock(t: Tick, a: Actor): Actor {
   // The coordinator's ruling of 2026-12-17 13:15Z: warned by the companion, it shadows you before it runs.
   if (attentionOf(t, a).state === 'warning' && !t.safe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'wander' }
   const gap = distance(a.at, t.player.at)
-  // The land world: a flock keeps to its sunk pen, and bolts across it from you at a nearer distance (LAND.flockMetres).
-  if (t.level.land !== undefined && a.pen !== null) return flockInPen(t, a, gap)
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
     const pen = a.pen === null ? [] : penCells(t.level, a.pen)
     return { ...wander(t, a, new Set(pen)), mode: 'wander' }
@@ -989,9 +989,10 @@ function stepFlock(t: Tick, a: Actor): Actor {
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
 }
 
-function flockInPen(t: Tick, a: Actor, gap: number): Actor {
+function flockInPen(t: Tick, a: Actor): Actor {
   const pen = penCells(t.level, a.pen!)
-  const bolts = !t.safe && gap <= LAND.flockMetres && gap > EPSILON && (a.mode === 'flee' || sees(t, a.at, a.kind))
+  const gap = distance(a.at, t.player.at)
+  const bolts = t.scatter.has(a.id) || (!t.safe && gap <= LAND.flockMetres && (a.mode === 'flee' || sees(t, a.at, a.kind)))
   if (!bolts) return { ...wander(t, a, new Set(pen)), mode: 'wander' }
   // The far corner of its pen from you, inside its wall.
   const m = t.level.cellWorldMetres

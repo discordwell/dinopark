@@ -3,7 +3,8 @@
  * him while his feet are below it and lets him drop while they are above it; a slope and the ground under him set his pace;
  * on a footbridge its rails hold him, in a culvert its walls do and he goes bent double.
  */
-import type { FirstPersonInput, PlayerState } from '../../contract/breach.ts'
+import type { FirstPersonInput, Noise, PlayerState } from '../../contract/breach.ts'
+import type { GameEvent } from '../../contract/game.ts'
 import type { LandFooting } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { LAND } from '../data/land.ts'
@@ -83,6 +84,18 @@ export function stepOnLand(level: BreachLevel, player: PlayerState, input: First
 /** Metres a player has just dropped, landed this tick; 0 for none. Heard as a run is past LAND.drop.loud. */
 export function landed(before: PlayerState, after: PlayerState): number {
   return before.land?.fell !== undefined && after.land?.fell === undefined ? before.land.fell + Math.max(0, before.land.y - (after.land?.y ?? 0)) : 0
+}
+
+/**
+ * What the keepers' iron is heard as (LAND.clank): a hatch come open under its wheel, at its pen's keepers' gate, where what
+ * heard it comes to look in; the lever gone over, at the mast over the room. As a job's horn calls: the nearest pair not yet
+ * called comes, warning, and searches there.
+ */
+export function clanksOf(level: BreachLevel, events: readonly GameEvent[]): Noise[] {
+  const room = level.room
+  if (room === undefined) return []
+  const call = (at: Vec2, metres: number): Noise => ({ kind: 'relay', at, cells: metres / level.cellWorldMetres })
+  return events.flatMap((e) => (e.kind === 'wheel' && e.share === 1 ? [call(room.hatches[e.hatch]!.gate.outside, LAND.clank.hatch)] : e.kind === 'leverThrown' ? [call(room.mast.at, LAND.clank.lever)] : []))
 }
 
 /** Whether the player's step rings (paving, gravel, planks) or falls on earth, for its sound. */

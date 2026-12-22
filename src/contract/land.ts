@@ -67,9 +67,10 @@ export interface LandStand {
   readonly id: string
   /**
    * `rock`: a boulder. `thicket`: planting you can creep into. `tree`: its trunk. `seat`: a low stone wall the guests sit on.
-   * `log`: a trunk left lying. `stack`: the yard's bales. `shed`: the yard's store.
+   * `bed`: a raised flower bed. `log`: a trunk left lying. `stack`: the yard's bales. `skip`: its iron container. `tank`: its
+   * water tank. `shed`: its store.
    */
-  readonly kind: 'rock' | 'thicket' | 'tree' | 'seat' | 'log' | 'stack' | 'shed'
+  readonly kind: 'rock' | 'thicket' | 'tree' | 'seat' | 'bed' | 'log' | 'stack' | 'skip' | 'tank' | 'shed'
   readonly at: Vec2
   readonly radius: number
   /** A long thing: half its length, lying along its own X (`yaw` as three.js turns it). Absent: round. */
@@ -77,6 +78,15 @@ export interface LandStand {
   readonly top: number
   /** Its turn and its look. */
   readonly yaw: number
+}
+
+/** One of the park's own pieces, as the day places it, put on the land: a kiosk, a bench, a sign, a jeep. */
+export interface LandThing {
+  readonly id: string
+  readonly asset: 'prop.ices' | 'prop.parasol' | 'prop.bench' | 'prop.bin' | 'prop.sign.exhibit' | 'prop.flags' | 'prop.jeep' | 'prop.crate' | 'prop.carcass' | 'prop.balloons'
+  readonly at: Vec2
+  /** Its facing, as an entity's (0 leaves its front at +Z). */
+  readonly facing: number
 }
 
 export interface LandLamp {
@@ -108,6 +118,7 @@ export interface LandLevel {
   /** Earth heaped on the ground it lies on (a cut's floor where that is a cut): a mound in a pen, a bank thrown up by hand. */
   readonly mounds: readonly { readonly at: Vec2; readonly radius: number; readonly rise: number }[]
   readonly stands: readonly LandStand[]
+  readonly things: readonly LandThing[]
   readonly lamps: readonly LandLamp[]
   readonly rounds: readonly LandRound[]
   /** The sides of a sunk pen with no fence on them, the guests': `north`, `south`, `west`, `east`. */

@@ -4,6 +4,7 @@
  * footbridges. The pens keep the exhibits the builder's picture has of them, and the buildings theirs.
  */
 import type { LandLevel } from '../../contract/land.ts'
+import type { SceneryView } from '../../contract/view.ts'
 import { groundOf, insideRim, surfaceAt } from '../../core/land/ground.ts'
 
 /** What of the builder's picture this needs (src/game/builder/parkPicture.ts). */
@@ -82,3 +83,7 @@ export function landOnPlan(plan: Plan, land: LandLevel): void {
   for (const k of land.crossings) if (k.kind === 'deck') stroke([[k.a.x, k.a.z], [k.b.x, k.b.z]], k.half * 2 + 2, INK.bridge)
   c.restore()
 }
+
+/** The pens whose floor the night draws as the day's exhibit: not a sunk one, whose ground is the land's own (the map keeps every pen's). */
+export const penFloors = (land: LandLevel, pens: SceneryView['pens']): SceneryView['pens'] =>
+  pens?.filter((p) => !land.pits.some((q) => q.y < 0 && (q.pen as number | undefined) === (p.pen as number)))
