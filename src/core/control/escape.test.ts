@@ -60,8 +60,10 @@ describe('a small escape', () => {
       while (!e.over) {
         for (const o of orders(e)) giveOrder(e, o)
         stepEscape(e)
-        for (const b of e.beasts) if (b.mood !== 'in' && b.fate === null && b.mood !== 'follow') expect([GROUND.building, GROUND.rock], `${b.name} ${b.mood}`).not.toContain(e.ground.kind[squareAt(b.at)])
-        for (const g of e.guests) if (about(g)) expect(e.ground.kind[squareAt(g.at)]).not.toBe(GROUND.building)
+        // A corner may be brushed by less than a step.
+        const inWall = (s: { x: number; y: number }): boolean => [-0.8, 0.8].every((dx) => [-0.8, 0.8].every((dy) => ([GROUND.building, GROUND.rock] as number[]).includes(e.ground.kind[squareAt({ x: s.x + dx, y: s.y + dy })]!)))
+        for (const b of e.beasts) if (b.mood !== 'in' && b.fate === null) expect(inWall(b.at), `${b.name} ${b.mood}`).toBe(false)
+        for (const g of e.guests) if (about(g)) expect(inWall(g.at), `a guest who is to ${g.mood}`).toBe(false)
       }
     }
   })

@@ -536,6 +536,8 @@ function grazer(e: Escape, b: Beast): void {
     if (b.mood !== 'run' && b.mood !== 'startle') {
       const t = threatsTo(e, b).find((x) => x.unit.kind !== 'keepers' && x.d < nerve * (x.kind === 'truck' ? GRAZER.truckM : x.kind === 'men' ? GRAZER.menM : GRAZER.rotorM) * (w.reach > 8 ? 0.6 : 1))
       if (t) return startle(e, b, t.at)
+      const round = e.guests.filter((g) => about(g) && far(g.at, b.at) < GRAZER.pressM)
+      if (round.length >= GRAZER.pressed && e.rng.next() < GRAZER.pressChance * SENSES.thinks) return startle(e, b, round[Math.floor(e.rng.next() * round.length)]!.at)
     }
     if (e.tick > ticks(GRAZER.tires)) { setMood(e, b, 'in'); return }
   }

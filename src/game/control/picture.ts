@@ -16,6 +16,15 @@ type Ctx = CanvasRenderingContext2D
 const rgba = (hex: string, a: number): string => `rgba(${parseInt(hex.slice(1, 3), 16)},${parseInt(hex.slice(3, 5), 16)},${parseInt(hex.slice(5, 7), 16)},${a})`
 
 /** What the hand is doing, for the picture: the unit held or chosen and where it would go. */
+/** The first time of all, how a unit is sent: from its card to where it is wanted, drawn over and over until one is. */
+export interface Shown {
+  readonly from: { readonly x: number; readonly y: number }
+  readonly unit: number
+  readonly beast: number
+  /** 0 to 1 along it, again and again. */
+  readonly t: number
+}
+
 export interface Hand {
   readonly unit: number | null
   readonly at: Spot | null
@@ -35,7 +44,7 @@ export interface Picture {
   take(events: readonly Happening[], now: number): void
   /** Where everything stood before the tick that is being drawn towards. */
   before(e: Escape): void
-  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand): void
+  draw(c: Ctx, e: Escape, k: number, now: number, hand: Hand, shown: Shown | null): void
   /** Where a unit's figure is drawn now, for the pointer. */
   unitAt(e: Escape, u: Unit, k: number): { x: number; y: number }
   beastAt(e: Escape, b: Beast, k: number): { x: number; y: number }
@@ -46,6 +55,7 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
   const was = new Map<string, Spot>()
   const lerp = (key: string, at: Spot, k: number): Spot => { const a = was.get(key); return a && far(a, at) < 12 ? { x: a.x + (at.x - a.x) * k, y: a.y + (at.y - a.y) * k } : at }
   const strideOf = new Map<string, number>()
+  let screamed = -1
 
   const ring = (c: Ctx, v: Lens, s: Spot, metres: number): void => {
     const p = onScreen(v, s)
@@ -80,7 +90,14 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
       for (const g of e.guests) was.set(`g${g.id}`, g.at)
     },
     take(events, now) {
-      for (const h of events) flashes.push({ born: now, h })
+      for (const h of events) {
+        // A crowd screams as one: a ring for each of them is a tangle.
+        if (h.kind === 'noise' && h.noise === 'scream') {
+          if (now - screamed < 0.28) continue
+          screamed = now
+        }
+        flashes.push({ born: now, h })
+      }
       if (flashes.length > 400) flashes = flashes.slice(-300)
     },
     unitAt(e, u, k) {
@@ -88,7 +105,7 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
       return inAir(u) ? { x: p.x, y: p.y - HIGH * lens().k } : p
     },
     beastAt: (_e, b, k) => onScreen(lens(), b.seen ? lerp(`b${b.id}`, b.at, k) : b.shown),
-    draw(c, e, k, now, hand) {
+    draw(c, e, k, now, hand, shown) {
       const v = lens(), { w, h, u: ui } = size()
       const map = base()
       c.imageSmoothingEnabled = true
@@ -160,7 +177,7 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
             c.setLineDash([])
           }
           const hides = !air && (underTrees(e.ground, stand) || far(stand, place) > 0.5)
-          const f = figures.get(air ? 'helicopter' : u.kind === 'keepers' ? 'keepers' : 'team', 'stand', 0, { x: 0, y: 1 }, 'crew')
+          const f = figures.get(air ? 'helicopter' : u.kind === 'keepers' ? 'keepers' : 'team', air ? 'fly' : 'stand', 0, { x: 0, y: 1 }, 'crew')
           c.globalAlpha = hides ? 0.95 : 0.6
           const p = onScreen(v, stand)
           stamp(c, f, { x: p.x, y: p.y - (air ? HIGH * v.k : 0) }, figures.pixels(air ? 'helicopter' : u.kind === 'keepers' ? 'keepers' : 'team') * ui)
@@ -329,6 +346,26 @@ export function createPicture(lens: () => Lens, base: () => { readonly canvas: H
         const p = onScreen(v, b.seen ? lerp(`b${b.id}`, b.at, k) : b.shown)
         const tall = (b.wild.large ? 40 : 26) * ui
         plate(c, b.name.toUpperCase(), { x: p.x, y: p.y - tall }, ui, b.fate === 'dead' ? LOOK.dim : loose(b) ? LOOK.out : LOOK.asleep, b.seen ? 1 : 0.7)
+      }
+      if (shown) {
+        const b = e.beasts[shown.beast]!
+        const to = onScreen(v, lerp(`b${b.id}`, b.at, k)), s = shown.t < 0.75 ? shown.t / 0.75 : 1
+        const along = { x: shown.from.x + (to.x - shown.from.x) * (s * s * (3 - 2 * s)), y: shown.from.y + (to.y - shown.from.y) * (s * s * (3 - 2 * s)) }
+        c.globalAlpha = Math.min(1, shown.t * 6, (1 - shown.t) * 6)
+        c.beginPath()
+        c.moveTo(shown.from.x, shown.from.y)
+        c.lineTo(along.x, along.y)
+        c.strokeStyle = rgba(LOOK.crew, 0.55)
+        c.lineWidth = 3 * ui
+        c.setLineDash([2 * ui, 8 * ui])
+        c.lineCap = 'round'
+        c.stroke()
+        c.setLineDash([])
+        c.lineCap = 'butt'
+        if (s === 1) { c.beginPath(); c.ellipse(to.x, to.y, 26 * ui, 13 * ui, 0, 0, Math.PI * 2); c.lineWidth = 3 * ui; c.strokeStyle = LOOK.crew; c.stroke() }
+        const u = e.units[shown.unit]!, name: FigureName = u.kind === 'team' ? 'truck' : u.kind
+        stamp(c, figures.get(name, u.kind === 'team' ? 'ride' : 'stand', 0, { x: 0, y: -1 }, 'crew'), along, figures.pixels(name) * ui * 1.15)
+        c.globalAlpha = 1
       }
       if (e.case.rain) rain(c, w, h, now, ui)
       lastNow = now

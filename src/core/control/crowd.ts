@@ -63,6 +63,13 @@ export function guest(e: Escape, g: Guest): void {
   if (g.mood === 'stroll') {
     if (e.tick < g.until) return
     if (!g.way.length) {
+      // A quiet animal out on the path is the best thing they have seen all day: they come up to it.
+      const tame = e.beasts.find((b) => b.wild.nature === 'grazer' && loose(b) && b.pace < b.wild.walk * 1.3 && b.mood !== 'startle' && sees(e, g.at, b.at, GUESTS.gathers))
+      if (tame && e.rng.next() < 0.7) {
+        if (far(g.at, tame.at) < 15) { g.until = e.tick + ticks(1.5 + e.rng.next()); g.face = toward({ x: 0, y: 0 }, { x: tame.at.x - g.at.x, y: tame.at.y - g.at.y }, 1); return }
+        g.way = wayTo(e.ground, 'foot', g.at, footing(e.ground, 'foot', { x: tame.at.x + ((g.id * 37) % 21) - 10, y: tame.at.y + ((g.id * 53) % 21) - 10 }))
+        return
+      }
       if (e.rng.next() < 0.6) { g.until = e.tick + ticks(between(e.rng, [2, 6])); g.place = inSite({ x: g.place.x, y: g.place.y }); return }
       g.way = wayTo(e.ground, 'foot', g.at, footing(e.ground, 'foot', { x: g.place.x + (e.rng.next() - 0.5) * 22, y: g.place.y + (e.rng.next() - 0.5) * 22 }))
     }

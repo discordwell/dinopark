@@ -49,6 +49,6 @@ export const RAMP: Readonly<Record<Tint, readonly [readonly [number, number, num
 
 /** Screen pixels a metre at which figures stand at 720 high: the map's own scale is smaller, so they stay readable. */
 export const SIZE = {
-  velociraptor: 16, dilophosaurus: 9.2, gallimimus: 10, stegosaurus: 9.4, triceratops: 9.4, diplodocus: 5.2, tyrannosaurus: 8.6,
-  guest: 11.5, team: 1.25, keepers: 1.35, truck: 1.6, helicopter: 1.3,
+  velociraptor: 19.5, dilophosaurus: 10.6, gallimimus: 11.4, stegosaurus: 9.8, triceratops: 9.8, diplodocus: 5.2, tyrannosaurus: 9.2,
+  guest: 11.5, team: 1.25, keepers: 1.35, truck: 1.5, helicopter: 1.35,
 } as const

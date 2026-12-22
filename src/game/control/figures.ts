@@ -67,7 +67,7 @@ function instanceOf(name: FigureName, variant: number): { readonly root: AssetIn
     : name === 'keepers' || name === 'truck' || name === 'helicopter' ? responsePiece(name)
       : name === 'guest' ? getAsset('person.guest', assetSpec('person.guest').size, variant)
         : getAsset(SPECIES[name].asset, assetSpec(SPECIES[name].asset).size, 0)
-  root.setPose(clipOf(name, 'stand').clip, 0)
+  root.setPose(clipOf(name, name === 'helicopter' ? 'post' : 'stand').clip, 0)
   root.root.updateMatrixWorld(true)
   const box = new Box3().setFromObject(root.root)
   const size = box.getSize(new Vector3())
@@ -107,7 +107,8 @@ function bake(renderer: WebGLRenderer, wants: readonly Want[]): void {
       it.root.setPose(w.clip, Math.min(w.t, Math.max(0, length - 1e-3)))
       const angle = (w.way / WAYS) * Math.PI * 2
       it.root.root.rotation.y = angle
-      it.root.root.position.set(0, 0, 0)
+      // The kit flies it high over its own ground; here it is brought down to it, and the screen lifts it.
+      it.root.root.position.set(0, w.clip === 'hover' ? -FLOWN : 0, 0)
       scene.add(it.root.root)
       camera.left = camera.bottom = -it.half
       camera.right = camera.top = it.half
@@ -203,6 +204,8 @@ export function createFigures(renderer: WebGLRenderer, animals: readonly Species
     pixels: (name) => SIZE[name],
   }
 }
+/** Metres over its ground the kit's helicopter hovers (docs/art/looks/brochure.md, "The second screen"). */
+const FLOWN = 42
 /** These face eight ways only: they are small. */
 const COARSE: readonly FigureName[] = ['guest', 'team', 'keepers', 'helicopter']
 /** Facing the screen's right (plan x east, y north). */

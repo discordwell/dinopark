@@ -6,8 +6,11 @@ import { ARMS_WORD, CREW_WORD, EVACUATE } from '../../core/view/controlWords.ts'
 import { HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Beast, type Escape, type Fate } from '../../core/control/state.ts'
-import type { FigureName, Figures } from './figures.ts'
+import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
+
+/** The picture the park's cameras have of each animal that is out: pixels at 720 high. */
+const INSET = { w: 176, h: 112 } as const
 
 export const CSS = `
 .ctl{position:absolute;inset:0;overflow:hidden;background:${LOOK.glass};color:${LOOK.line};font:700 14px/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none;cursor:default}
@@ -40,9 +43,11 @@ export const CSS = `
 .ctl-evac:hover{background:#1c2629}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
 .ctl-out{position:absolute;left:calc(16px*var(--u));top:calc(14px*var(--u));display:flex;flex-direction:column;gap:calc(6px*var(--u));pointer-events:none}
-.ctl-beast{display:flex;align-items:center;gap:calc(6px*var(--u));height:calc(40px*var(--u));padding-right:calc(14px*var(--u));background:rgba(9,13,14,.82);border-left:calc(4px*var(--u)) solid ${LOOK.out};color:${LOOK.out};font-size:calc(15px*var(--u))}
-.ctl-beast canvas{width:calc(52px*var(--u));height:calc(40px*var(--u))}
-.ctl-beast svg{width:calc(22px*var(--u));height:calc(18px*var(--u));margin-left:calc(6px*var(--u))}
+.ctl-beast{position:relative;width:calc(${INSET.w}px*var(--u));background:#050708;border:1px solid ${LOOK.out};border-left-width:calc(4px*var(--u));color:${LOOK.out};font-size:calc(14px*var(--u))}
+.ctl-beast canvas{width:100%;height:calc(${INSET.h}px*var(--u))}
+.ctl-beast span{position:absolute;left:calc(8px*var(--u));bottom:calc(6px*var(--u))}
+.ctl-beast span+span{left:auto;right:calc(7px*var(--u));bottom:calc(4px*var(--u))}
+.ctl-beast svg{display:block;width:calc(20px*var(--u));height:calc(17px*var(--u))}
 .ctl-beast.calm{border-color:${LOOK.asleep};color:${LOOK.asleep}}
 .ctl-beast.over{border-color:${LOOK.dim};color:${LOOK.dim}}
 .ctl-sum{position:absolute;right:calc(16px*var(--u));top:calc(14px*var(--u));display:flex;align-items:center;gap:calc(16px*var(--u));height:calc(40px*var(--u));padding:0 calc(14px*var(--u));background:rgba(9,13,14,.82);font-size:calc(18px*var(--u));font-variant-numeric:tabular-nums;pointer-events:none}
@@ -101,6 +106,8 @@ export interface Bar {
   /** The bar's height in pixels, which the map keeps clear of. */
   height(): number
   sync(e: Escape, chosen: number | null): void
+  /** The cameras' pictures of what is out, `seconds` on. */
+  roll(e: Escape, seconds: number): void
   /** The whole of it in pictures, once it is over. */
   bill(r: EscapeResult, share: number): void
 }
@@ -113,7 +120,7 @@ export function createBar(e: Escape, figures: Figures): Bar {
     const card = make('ctl-card')
     const name: FigureName = u.kind === 'team' ? 'truck' : u.kind
     const words = make('', `<b>${CREW_WORD[u.kind]}</b><i></i>`)
-    card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 74 : 72, SIDE), words)
+    card.append(portrait(figures, name, u.kind === 'team' ? 'ride' : u.kind === 'helicopter' ? 'post' : 'stand', 'crew', 66, 66, u.kind === 'helicopter' ? 74 : 72, SIDE), words)
     card.dataset.unit = String(u.id)
     bar.append(card)
     return card
@@ -126,10 +133,13 @@ export function createBar(e: Escape, figures: Figures): Bar {
   const out = make('ctl-out')
   const beasts = e.beasts.map((b) => {
     const row = make('ctl-beast')
-    row.append(portrait(figures, b.species, 'stand', 'out', 52, 40, 48, SIDE), make('', b.name, 'span'), make('', '', 'span'))
+    const film = document.createElement('canvas')
+    film.width = INSET.w * 2
+    film.height = INSET.h * 2
+    row.append(film, make('', '', 'span'), make('', '', 'span'))
     ;(row.children[1] as HTMLElement).textContent = b.name
     out.append(row)
-    return { row, was: '' }
+    return { row, was: '', film, gone: 0, strode: 0 }
   })
   const sum = make('ctl-sum')
   const bill = make('ctl-bill')
@@ -168,6 +178,9 @@ export function createBar(e: Escape, figures: Figures): Bar {
       const text = `${s.guestsHurt ? `<span class="hurt">${ICON.hurt}${s.guestsHurt}</span>` : ''}${s.menHurt ? `<span class="hurt">${ICON.man}${s.menHurt}</span>` : ''}<span>${money(billNow(s))}</span>`
       if (text !== sumWas) sum.innerHTML = sumWas = text
     },
+    roll(s, seconds) {
+      s.beasts.forEach((b, i) => film(beasts[i]!, b, figures, seconds, s.case.rain))
+    },
     bill(r, share) {
       if (bill.style.display === 'none') {
         bill.hidden = false
@@ -188,4 +201,49 @@ export function createBar(e: Escape, figures: Figures): Bar {
       bill.lastElementChild!.textContent = money(r.billM * Math.min(1, share))
     },
   }
+}
+
+/**
+ * What the nearest camera has of an animal: its own body as it goes, the ground passing under it; and when nothing sees
+ * it, snow. The far side of the glass, so it is dark, coarse and a little behind.
+ */
+function film(at: { readonly film: HTMLCanvasElement; gone: number; strode: number }, b: Beast, figures: Figures, seconds: number, wet: boolean): void {
+  const k = at.film.getContext('2d')!
+  const w = at.film.width, h = at.film.height
+  at.gone = Math.max(0, Math.min(1, at.gone + (b.seen ? -seconds * 5 : seconds * 3)))
+  at.strode += b.pace * seconds
+  k.fillStyle = '#0a1012'
+  k.fillRect(0, 0, w, h)
+  const right = b.face.x - b.face.y >= 0 ? 1 : -1
+  const down = h * 0.74
+  // The ground: marks going by, nearer ones faster.
+  for (let r = 0; r < 5; r++) {
+    const y = down - 16 + r * r * 5.2, gap = 46 + r * 26
+    k.fillStyle = `rgba(120,150,150,${0.1 + r * 0.05})`
+    for (let x = -((at.strode * (9 + r * 5) * right) % gap) - gap; x < w + gap; x += gap) k.fillRect(x + r * 13, y, 12 + r * 6, 1.5 + r * 0.5)
+  }
+  // Something upright behind it goes by too.
+  k.fillStyle = 'rgba(95,125,120,.2)'
+  for (let i = -1; i < 4; i++) { const x = i * 130 - ((at.strode * 6 * right) % 130); k.fillRect(x, down - 96, 5, 84); k.beginPath(); k.ellipse(x + 2, down - 100, 24, 20, 0, 0, 7); k.fill() }
+  if (b.fate !== 'gone' && at.gone < 1) {
+    const asleep = b.mood === 'asleep', moving = b.pace > 0.4
+    const pose = b.fate === 'dead' ? 'dead' : asleep ? 'sleep' : b.mood === 'maul' ? 'eat' : moving ? 'run' : 'stand'
+    const n = framesOf(b.species, pose)
+    const frame = n <= 1 ? 0 : Math.floor(pose === 'eat' ? at.gone + performance.now() / 160 : (at.strode / (b.wild.run * clipSeconds(b.species, 'run') * (b.wild.large ? 1.1 : 0.85))) * n)
+    const f = figures.get(b.species, pose, frame, { x: right, y: -right }, b.fate === 'dead' ? 'home' : asleep || b.mood === 'follow' || b.mood === 'slowed' || b.fate !== null ? 'asleep' : 'out')
+    const wide = b.species === 'diplodocus' ? h * 1.35 : h * 1.08
+    k.imageSmoothingEnabled = false
+    k.drawImage(f.sheet, f.x, f.y, 128, 128, w / 2 - wide / 2, down - wide * f.foot + 4, wide, wide)
+  }
+  if (wet) { k.fillStyle = 'rgba(150,190,205,.22)'; for (let i = 0; i < 26; i++) k.fillRect(Math.random() * w, Math.random() * h, 1.5, 22) }
+  if (at.gone > 0) {
+    // Snow.
+    k.fillStyle = `rgba(6,8,9,${0.75 * at.gone})`
+    k.fillRect(0, 0, w, h)
+    for (let i = 0; i < 520 * at.gone; i++) { k.fillStyle = `rgba(200,215,215,${0.08 + Math.random() * 0.3})`; k.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 2) }
+  }
+  k.fillStyle = 'rgba(0,0,0,.28)'
+  for (let y = 0; y < h; y += 4) k.fillRect(0, y, w, 1.5)
+  k.fillStyle = 'rgba(5,7,8,.7)'
+  k.fillRect(0, h - 48, w, 48)
 }

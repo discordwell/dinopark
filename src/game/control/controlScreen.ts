@@ -21,7 +21,7 @@ import { CSS, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
 import { drawMap, lensFor, onGround, onScreen, type Lens, type Standing } from './map.ts'
-import { createPicture, type Hand, type Picture } from './picture.ts'
+import { createPicture, type Hand, type Picture, type Shown } from './picture.ts'
 import { TURN_CSS, TURN_SECONDS, createTurn, type Turn } from './turn.ts'
 
 export interface ControlHost {
@@ -261,14 +261,24 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (id === null || !point || overBar || !moved) return { unit: id, at: null, beast: null, dragging: held !== null }
     return { unit: id, at: onGround(lens, point), beast: beastNear(point), dragging: held !== null }
   }
+  /** On a park's first escape, until a unit has been sent: the keepers' card to the animal (his, 2026-12-19: tutorials only as they are needed; no words). */
+  const teaches = park.breakouts.length === 0 || c.kind === 'first'
+  const shown = (): Shown | null => {
+    if (!teaches || beat !== 'fight' || t < 1.6 || held !== null || chosen !== null || e.orders.some((o) => o.order.kind === 'send')) return null
+    const unit = e.units.find((x) => x.kind === 'keepers')!, card = bar.cards[unit.id]!.getBoundingClientRect()
+    return { from: { x: card.left + card.width / 2, y: card.top }, unit: unit.id, beast: 0, t: ((t - 1.6) % 2.4) / 2.4 }
+  }
+  let rolled = 0
   const paint = (): void => {
     // A play-test's step shows its last frame alone (tools/proof/stepClock.ts).
     if (beat === 'fight' && (window as { __handClock?: { readonly unseen?: boolean } }).__handClock?.unseen) return
     const k = mapEl.getContext('2d')!
     const ratio = mapEl.width / width
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
-    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand())
+    picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
     bar.sync(e, held ?? chosen)
+    bar.roll(e, clock - rolled)
+    rolled = clock
   }
   paint()
 

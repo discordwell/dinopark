@@ -128,6 +128,10 @@ export const GRAZER = {
   /** Seconds it is easily frightened after a fright, and the share of the distance that is enough then. */
   nervous: 9,
   nerve: 1.35,
+  /** With this many people pressed round it within `pressM`, it takes fright by itself: the chance a second. */
+  pressed: 6,
+  pressM: 17,
+  pressChance: 0.06,
   /** The keepers' feed is smelt within this, and it follows them this close. */
   feedM: 34,
   followM: 9,
@@ -221,6 +225,8 @@ export const GUESTS = {
   /** They see an animal that hunts this far off, a harmless one running at them this near. */
   sees: 44,
   dodges: 13,
+  /** A quiet one they come up to from this far. */
+  gathers: 75,
   /** Seconds they run once they no longer see it. */
   panics: 5.5,
 } as const
