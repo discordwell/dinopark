@@ -2,7 +2,7 @@
 //
 //   node tools/paper/inhand.ts [--park=compact] [--paper=2] [--size=1280x720] [--looks=far_near:8,5_0.5:15,10] [--ticks=600] [--more=&room=1]
 //
-// Builds nothing: serves dist/ (made if it is not there). Opens the night at the door, plays its opening to the guard post on
+// The full browser (HAND_CHANNEL), since the headless shell will not hold the pointer. Serves dist/ (made if it is not there). Opens the night at the door, plays its opening to the guard post on
 // the step clock, raises the map with M and saves a picture for each look under $OUT: `far` at arm's length, `near:x,y` at
 // the face over a site cell, `0.5:x,y` part way. Also prints how long the sheet took to print and draw.
 import { existsSync, mkdirSync } from 'node:fs'
@@ -23,7 +23,7 @@ const root = resolve(import.meta.dirname, '../..')
 if (!existsSync(join(root, 'dist/index.html'))) await build({ root, logLevel: 'warn' })
 const server = await preview({ root, preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
 const base = server.resolvedUrls!.local[0]!
-const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || 'chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
 const page = await browser.newPage({ viewport: { width, height } })
 page.setDefaultTimeout(600_000)
 await page.addInitScript(keepPointerInPage)
