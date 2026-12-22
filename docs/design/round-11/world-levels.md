@@ -97,9 +97,12 @@ Two walks from the guard's post to the ending's card, played a step at a time on
 - **Straight on, stopping for nothing**: 4.4 minutes. Warned at in the river house, hurt on the river's walk; met by the dilophosaurs in
   the back lane, where a man pulled you out and did not get up; hurt again outside the shop; out.
 
-What playing it changed: a warned pair crowded you in a doorway, a metre off (it holds 6.5 m off now, with a test); the rounds were too
-long to learn (a lap of 90 to 130 s now); crates shut the river's walk; two pairs met in one lane; 'a lit station mends you' was said
-where no station stands; the houses were brown on the paper map; and the staff's sign could not be read from the lane.
+The sneaking walk was worked out against the rounds in the rules before it was played, by somebody who built the place. It proves
+the zone can be crossed unseen, not that a newcomer will do it.
+
+What playing it changed: a warned pair crowded you in a doorway, a metre off (it holds 6.5 m off now, with a test); crates shut the
+river's walk; posts beside a planter caught you; 'a lit station mends you' was said where no station stands; the houses were brown
+on the paper map; the staff's sign could not be read from the lane; the way out of the post's yard had no lamp over its door.
 
 ## What it would take for every zone of every park
 
