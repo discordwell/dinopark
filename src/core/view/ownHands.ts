@@ -46,7 +46,7 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
   // Under a hatch's lid: the hand is on its rim, before you.
   if (b.rooms?.peek !== undefined) {
     const look = forward(b.player.yaw)
-    return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.1, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
+    return { grip: 'lever', at: { x: b.player.at.x + look.x * 0.62, y: groundAt(level, b.player.at) + HATCH_PEEK.eyeMetres + 0.17, z: b.player.at.z + look.z * 0.62 }, done: null, strain: 0 }
   }
   // The opening's door: what the other nights drew an E on.
   const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)

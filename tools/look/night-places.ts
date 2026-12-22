@@ -110,6 +110,8 @@ if (args.includes('--states')) {
       if (i % 6 === 5) await page.goto('about:blank').then(() => page.waitForTimeout(1500))
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/night-${park}-${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+      // The map in the hands is printed a moment after the page is ready.
+      await page.waitForFunction(() => (window as unknown as { __paperLook?: unknown }).__paperLook !== undefined, undefined, { timeout: 0 })
       await page.evaluate(() => window.__dino!.step(0.5))
       await page.screenshot({ path: join(out, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 300_000 })
       const cost = await page.evaluate(() => (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.() ?? null)

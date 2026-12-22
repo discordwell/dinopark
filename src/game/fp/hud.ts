@@ -71,11 +71,6 @@ body:has(.fp-hud) .help{background:rgba(3,7,7,${BREACH_HUD.promptPlate});padding
 /* Look round twenty-nine (R182 (3)): the setting's sound marks at the frame's edge (soundMarks.ts); off by default. */
 .fp-hud .heard{position:absolute;inset:0}
 .fp-hud .heard svg{position:absolute;display:block}
-/* home/rooms (R235): the lid's steel over your eyes and the rim under them; between, the hand's width it is up. */
-.fp-hud .lid{position:absolute;inset:0;pointer-events:none}
-.fp-hud .lid i{position:absolute;left:0;right:0;background:#050606}
-.fp-hud .lid i:first-child{top:0;height:calc(37% * var(--lid,1));border-bottom:6px solid #23292a}
-.fp-hud .lid i:last-child{bottom:0;height:calc(33% * var(--lid,1));border-top:8px solid #2b2f2c}
 /* Look round twenty-nine (08 section 2.5): the lesson, once, in the top third over the raised map, his words as he wrote them (lesson.ts). */
 /* Look round thirty-one, step 2 (.audit/r30/step3-montage.png: its plate covered the faces row): its line under the faces row. */
 .fp-hud .lesson{position:absolute;inset:0;pointer-events:none;text-transform:none;letter-spacing:.02em;font-weight:400;font-size:16px}
@@ -149,7 +144,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   const root = document.createElement('div')
   root.className = 'fp-hud'
   root.innerHTML = `<style>${CSS}</style>
-    <div class="lid" hidden><i></i><i></i></div>
     <div class="hurt" hidden></div>
     <div class="dying" hidden></div>
     <div class="wake" hidden></div>
@@ -170,7 +164,7 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   overlay.append(root)
   const q = <E extends HTMLElement>(sel: string) => root.querySelector(sel) as E
   const el = {
-    lid: q('.lid'), hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), slung: q('.slung'),
+    hurt: q('.hurt'), dying: q('.dying'), wake: q('.wake'), near: q('.near'), strikes: q('.strikes'),  faces: q('.faces'), ammo: q('.ammo'), rounds: q('.rounds'), slung: q('.slung'),
     corner: q('.corner'), door: q('.door'), fold: q('.fold'), heard: q('.heard'), lesson: q('.lesson'), told: q('.told'), fly: q('.fly'), keys: q('.keys'), cross: q('.cross'), hold: q('.hold'), holdBar: q('.hold i'), choose: q('.choose'),
   }
 
@@ -218,10 +212,6 @@ export function createHud(overlay: HTMLElement, host: Pick<ScreenHost, 'hold'>):
   return {
     draw(view, frameSeconds, red = 0, line = null, woke = false, pulse = null) {
       const hud = view.hud
-      // home/rooms (R235; 09 rule 2: "it opens a hand's width to listen"): under a hatch's lid, the night between the steel and the rim.
-      const lid = view.room?.lid
-      show(el.lid, lid !== undefined)
-      if (lid !== undefined) el.lid.style.setProperty('--lid', lid.toFixed(3))
       show(el.dying, red > 0)
       if (red > 0) el.dying.style.opacity = (BREACH_HUD.deathRed * red).toFixed(2)
       show(el.wake, line !== null)

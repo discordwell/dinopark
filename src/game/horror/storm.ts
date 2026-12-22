@@ -27,6 +27,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   stage.root.add(drops)
   const indoors = { value: false }
   const buried = { value: false }
+  /** A hatch's lid over your eyes, how far it still shuts the view (RoomView.lid). */
+  const lid = { value: 0 }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
   const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
@@ -89,6 +91,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       drops.visible = !interior && (view.rain || ground.roofOver(x, z) !== null)
       feet.value = lie
       buried.value = below
+      lid.value = view.room?.lid ?? 0
       shelter(roofBy(view.entities, stage.camera.position))
       passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
       indoors.value = interior || passage.value
@@ -110,6 +113,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         indoors,
         passage,
         buried,
+        lid,
         earthMap: ground.map,
         earthFrame: ground.frame,
         soil: ground.soil,
@@ -129,7 +133,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ${earthGLSL}
       uniform mat3 basis;
       uniform vec3 origin;
-      uniform float span;
+      uniform float span, lid;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
@@ -199,6 +203,20 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
           c += vec3(.018,.026,.038)*bank;
+        }
+        // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
+        // in your own hands is this side of it.
+        if (lid>0. && metres>1.05) {
+          float bow = .16*spot.x*spot.x;
+          float over = spot.y-(.5-.36*lid-bow), low = (-.5+.31*lid-bow*.7)-spot.y;
+          if (max(over,low)>0.) {
+            float worn = texture2D(textureWear,over>0.?vec2(spot.x*1.9,spot.y*3.1):vec2(spot.x*2.6,spot.y*4.7)).r;
+            float into = over>0.?over:low;
+            // The tunnel's lamp comes up from under you and is lost along the lid; the seal is black, its lip rubbed bright.
+            vec3 steel = vec3(.105,.082,.05)*(.35+1.1*worn)*exp(-into*(over>0.?5.:9.));
+            steel += vec3(.11,.16,.185)*(1.-smoothstep(.004,.013,into));
+            c = mix(steel,vec3(.004),smoothstep(.013,.018,into)*(1.-smoothstep(.03,.036,into)));
+          }
         }
         // Blood on your own hands is dark too.
         float gore = smoothstep(.45,.72,(c.r-max(c.g,c.b))/max(.02,c.r))*(1.-smoothstep(1.1,1.9,metres));
