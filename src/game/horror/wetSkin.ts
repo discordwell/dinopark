@@ -37,7 +37,7 @@ void wetHide(vec3 base, vec4 paint, float film, vec3 n, vec3 world, vec3 eye, fl
   float near=1.-smoothstep(3.5,9.,r);
   float known=paint.a*max(smoothstep(.09,.5,light+length(bounce)),.9*near);
   float value=luma(base);
-  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.86)*(.03+1.55*value);
+  vec3 his=mix(vec3(luma(paint.rgb)),paint.rgb,.78)*(.03+1.4*value)*(1.-.3*smoothstep(.35,1.1,light+luma(bounce)));
   base=mix(mix(vec3(value),base,.19+.81*colour),his,known);
   c=base*(light+bounce+(.165+.27*sky)*skylight)*grain;
   // A few steps off, the eyes have got used to the dark.

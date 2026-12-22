@@ -157,7 +157,7 @@ export const HORNED: Beast = {
     ], H, (i, j) => (i > 4 ? [0.085, 0.08, 0.075] : j > 2 && j < 7 ? grey(0.34, 0.12) : i === 1 || i === 3 ? grey(0.085) : grey(0.25, 0.03)), SKULL)
     // The cheeks' own small horns.
     for (const s of [1, -1]) c.horn([[0.5 * s, y - 0.3, z + 0.22, 0.13], [0.74 * s, y - 0.5, z + 0.1, 0.06], [0.84 * s, y - 0.64, z + 0.02, 0.012]], H, () => grey(0.3, 0.1), 5)
-    bead(c, head, [0.5, y + 0.12, z + 0.52], 0.05)
+    bead(c, head, [0.475, y + 0.03, z + 0.64], 0.058)
     // The shield: a dish of bone leaning back, its rim cut in points, one of them gone.
     const { places, from, to } = SHIELD
     const at = (i: number, r: number, off = 0): P => {
