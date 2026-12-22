@@ -25,6 +25,7 @@ import { CLOSED_CENTER, DRESSING, HAND_LAMP, HELD_LIGHT, MUZZLE_FLASH, NIGHT_PRI
 import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
+import type { HorrorFrame, HorrorLook } from '../horror/look.ts'
 
 const P = NIGHT_PRINT
 const f = (n: number) => n.toFixed(4)
@@ -49,6 +50,8 @@ export interface NightFrame {
   readonly interior?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
+  /** A look's own lamps and light over the night's (src/game/horror/look.ts); none today. */
+  readonly look?: Pick<HorrorLook, 'lamps' | 'light'> & { readonly at: HorrorFrame }
 }
 
 /** Look round eighteen (MUZZLE_FLASH): the eye's light and the fog's near edge with the flash at `k`, 0 the night's own. */
@@ -165,7 +168,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, flash = 0, look } = {}) {
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -178,7 +181,8 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      shop.setLights({ ...P.lighting, ...flashLight(interior ? 0 : flash), lamps: lights, time, viewport: [viewport.x, viewport.y], interior })
+      const base = { ...P.lighting, ...flashLight(interior ? 0 : flash), interior }
+      shop.setLights({ ...(look ? look.light(base, look.at) : base), lamps: look ? look.lamps(lights, look.at) : lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
       for (const m of clones) m.dispose()

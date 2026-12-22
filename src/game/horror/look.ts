@@ -1,0 +1,56 @@
+/**
+ * The night's look behind `&look=horror` (R242 to R244, docs/design/round-12/night-look.md): the seam between the first
+ * person screen and a direction of it. Two directions were made side by side (`&hand=a|b`) and one is kept.
+ *
+ * A direction changes only what is drawn. The day's rigs stay the puppeteers: every clip, turn, blend and staged scene
+ * poses them as it does without the switch (src/game/fp/actors.ts), and a direction takes each animal last, once it is
+ * whole, to draw it its own way. The rules, the sounds' timing and the player's hands are not its own.
+ */
+import type { Camera, Object3D, Scene, Vector2 } from 'three'
+import type { Gaze, Light, LightControls } from '../../assets/looks/brochure/index.ts'
+import type { AssetInstance } from '../../contract/assets.ts'
+import type { EntityView, FirstPersonView, SceneryView } from '../../contract/view.ts'
+
+export interface HorrorStage {
+  readonly scene: Scene
+  readonly camera: Camera
+  /** The screen's own group: what a direction adds to the world goes under it, and leaves with it. */
+  readonly root: Object3D
+  /** The print's size in pixels (NIGHT_PRINT.rows high). */
+  readonly viewport: Vector2
+  readonly scenery: SceneryView
+  /** The scenery as the night draws it (exhibits, wrecks, walk life). */
+  readonly still: readonly EntityView[]
+}
+
+export interface HorrorFrame {
+  readonly view: FirstPersonView
+  /** The screen's own clock, which only runs forward. */
+  readonly seconds: number
+  /** The opening's room and tunnel, or a keeper room: a lit inside, printed on paper today. */
+  readonly interior: boolean
+  /** The muzzle's flash this frame, 0 to 1. */
+  readonly flash: number
+}
+
+export interface HorrorLook {
+  /** Before any entity of the frame is placed. */
+  begin(view: FirstPersonView, seconds: number): void
+  /** An animal posed and placed by everything that poses it today, the opening's too; drawn last by this. */
+  animal(e: EntityView, instance: AssetInstance): void
+  /** A round has met it: true when the direction shows that itself, so today's pale flash is not drawn. */
+  struck(e: EntityView, instance: AssetInstance): boolean
+  /** The frame's eyes, from today's pairs. */
+  gazes(pairs: readonly Gaze[]): readonly Gaze[]
+  /** The lamps that light the frame, nearest first or not: changed in place or replaced. */
+  lamps(lights: readonly Light[], frame: HorrorFrame): readonly Light[]
+  /** The light's numbers for the frame, over today's (`base`). */
+  light(base: LightControls, frame: HorrorFrame): LightControls
+  /** Everything is placed and lit; the last word before the frame is drawn. */
+  frame(frame: HorrorFrame): void
+  /** The last pass's own word on the picture (GLSL): `vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres)`, before it is stepped to the print's levels. */
+  readonly grade?: { readonly glsl: string; readonly uniforms: Readonly<Record<string, { value: unknown }>> }
+  dispose(): void
+}
+
+export type MakeHorror = (stage: HorrorStage) => HorrorLook

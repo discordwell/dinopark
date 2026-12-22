@@ -1,0 +1,176 @@
+// Usage: node tools/look/horror-moments.ts <out dir> [--looks today,a,b] [--only control,door] [--park compact] [--strip] [--cost]
+// The night's look (docs/design/round-12/night-look.md): the same eight moments of the map's night, photographed on the
+// built page under each look: today's, and `&look=horror` in either direction (`&hand=a|b`). The moments are staged from
+// one scripted night on a test park, so a look is judged against the same second of the same night:
+//   control  the raptor in the control room            door   the door swung shut on it
+//   kill     the large one's kill outside the door     rain   two raptors 20 m off in the rain
+//   close    one 5 m off, about to come                hit    an animal a round has just met
+//   past     an animal seen from behind as it walks    empty  the zone with nothing in it
+// Writes <out>/<moment>-<look>.png (1280 x 720, the print at 4x). `--strip` also writes four frames a third of a second apart
+// (<moment>-<look>-<n>.png); `--cost` prints each frame's draw calls, triangles and milliseconds.
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
+import type { Actor, ActorAttention, FirstPersonInput } from '../../src/contract/breach.ts'
+import type { BreachAct } from '../../src/contract/game.ts'
+import { withWay } from '../../src/core/breach/mapNight.ts'
+import { HUNTER_SIGHT } from '../../src/core/data/animals.ts'
+import { COMPANION } from '../../src/core/data/breach.ts'
+import { advanceGame } from '../../src/core/game.ts'
+import { forward } from '../../src/core/geom/vec2.ts'
+import { actorId, packId } from '../../src/core/ids.ts'
+import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
+import { cutAt } from '../../src/core/testing/cut.ts'
+import type { ReferenceParkName } from '../../src/core/testing/referenceParks.ts'
+import { driveBuild, root } from '../drive.ts'
+import { buildReferencePark } from '../test-door/parks.ts'
+
+const args = process.argv.slice(2)
+const flag = (name: string): string | null => {
+  const i = args.indexOf(name)
+  return i >= 0 ? (args[i + 1] ?? null) : null
+}
+if (!args[0] || args[0].startsWith('--')) throw new Error('usage: node tools/look/horror-moments.ts <out dir> [--looks today,a,b] [--only ...]')
+const out = resolve(args[0])
+const looks = (flag('--looks') ?? 'today,a,b').split(',')
+const only = flag('--only')?.split(',') ?? null
+const park = (flag('--park') ?? 'compact') as ReferenceParkName
+/** Where the field's moments stand, by park: a lit lamp, a banner and something to stand behind within a few metres. */
+const FIELD: Readonly<Record<ReferenceParkName, { x: number; z: number; yaw: number }>> = {
+  compact: { x: 238.6, z: 97.4, yaw: -1.57 },
+  sprawling: { x: 0, z: 0, yaw: 0 },
+  exposed: { x: 0, z: 0, yaw: 0 },
+}
+
+interface Moment {
+  readonly name: string
+  readonly state: BreachAct
+  /** Game seconds the page runs before the frame, so every eased pose and clock has settled as in play. */
+  readonly run: number
+  /** Pull the trigger this many seconds before the frame. */
+  readonly shot?: number
+  readonly eye?: { x: number; y: number; z: number; yaw: number; pitch: number }
+}
+
+/** One scripted night: its states tick by tick to the end of the opening, and one in the field with control back. */
+function night(): { opening: BreachAct[]; field: BreachAct } {
+  let s = withWay(cutAt(buildReferencePark(park)).act, 'map')
+  let mind: BotMind = FRESH_MIND
+  const opening: BreachAct[] = []
+  for (let tick = 0; tick < 1200; tick++) {
+    if (s.breach.opening) opening.push(s)
+    const step = nextBreachStep(s, 0.3, 'escape', 'screen', mind)
+    mind = step.mind
+    const next = advanceGame(s, { act: 'breach', input: step.input })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('the scripted night stopped in the opening')
+    s = next.state
+  }
+  return { opening, field: s }
+}
+
+/** The cut watched without a step: the raptor comes in and waits in front of you. */
+function watching(from: BreachAct, seconds: number): BreachAct {
+  let s = from
+  const still: FirstPersonInput = { moveX: 0, moveZ: 0, yawDelta: 0, pitchDelta: 0, sprint: false, crouch: false, use: false, fire: false, choose: null }
+  for (let t = 0; t < seconds * 30; t++) {
+    const next = advanceGame(s, { act: 'breach', input: still })
+    if (!next.ok || next.state.act !== 'breach') throw new Error('the cut stopped')
+    s = next.state
+  }
+  return s
+}
+
+type Placed = { kind: Actor['kind']; metres: number; bearing: number; facing: 'you' | 'away' | 'left' | 'right'; mode: Actor['mode']; state: 'ignoring' | 'warning' | 'hostile'; timer?: number }
+
+function staged(field: BreachAct, at: { x: number; z: number; yaw: number }, animals: readonly Placed[], crouched = false): BreachAct {
+  const actors: Actor[] = []
+  const attention: ActorAttention[] = []
+  animals.forEach((a, i) => {
+    const turn = at.yaw - (a.bearing * Math.PI) / 180
+    const f = forward(turn)
+    const p = { x: at.x + f.x * a.metres, z: at.z + f.z * a.metres }
+    const toYou = Math.atan2(-(at.x - p.x), -(at.z - p.z))
+    const facing = toYou + { you: 0, away: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[a.facing]
+    actors.push({ id: actorId(i), kind: a.kind, at: p, facing, mode: a.mode, timer: a.timer ?? 0, rounds: 3, pack: packId(0), pen: null, cause: null } as Actor)
+    attention.push(a.state === 'ignoring' ? { state: 'ignoring', seconds: 0, by: null, noticed: 0 } : ({ state: a.state, seconds: a.state === 'hostile' ? HUNTER_SIGHT.hostileForSeconds : 0, by: 'companion', noticed: 0 } as ActorAttention))
+  })
+  const b = field.breach
+  const warned = attention.some((a) => a.state === 'warning')
+  return {
+    ...field,
+    breach: {
+      ...b,
+      player: { ...b.player, at: { x: at.x, z: at.z }, yaw: at.yaw, pitch: 0, ...(crouched ? { crouched: true } : {}) },
+      actors,
+      attention,
+      party: [],
+      withYou: [],
+      map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null, knocked: false },
+      companion: warned ? { ...b.companion, seconds: COMPANION.warnSeconds + 1, stage: 'warning' } : b.companion,
+    } as BreachAct['breach'],
+  }
+}
+
+function moments(): Moment[] {
+  const { opening, field } = night()
+  const shut = opening.find((s) => s.breach.opening!.doorShut >= 0.25)!
+  const outside = opening.find((s) => s.breach.opening!.beat === 'outside')!
+  const at = FIELD[park]
+  return [
+    { name: 'control', state: watching(opening[0]!, 5.4), run: 1.2 },
+    { name: 'door', state: shut, run: 0.4 },
+    { name: 'kill', state: outside, run: 3.2 },
+    { name: 'rain', state: staged(field, at, [
+      { kind: 'velociraptor', metres: 20, bearing: -7, facing: 'you', mode: 'feeding', state: 'warning' },
+      { kind: 'velociraptor', metres: 19, bearing: 6, facing: 'you', mode: 'feeding', state: 'warning' },
+    ]), run: 1 },
+    { name: 'close', state: staged(field, at, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
+    { name: 'hit', state: staged(field, at, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.55, shot: 0.2 },
+    { name: 'past', state: staged(field, at, [{ kind: 'velociraptor', metres: 5, bearing: -4, facing: 'away', mode: 'home', state: 'ignoring' }], true), run: 1 },
+    { name: 'empty', state: staged(field, at, []), run: 1 },
+  ]
+}
+
+const wanted = moments().filter((m) => only === null || only.includes(m.name))
+await mkdir(out, { recursive: true })
+await driveBuild(3600, async (page, url) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  const served = join(root, 'dist', 'look-states')
+  await mkdir(served, { recursive: true })
+  for (const m of wanted) await writeFile(join(served, `horror-${m.name}.json`), JSON.stringify(m.state))
+  for (const m of wanted)
+    for (const look of looks) {
+      const query = look === 'today' ? '' : `&look=horror&hand=${look}`
+      await page.goto(url(`index.html?headless=1&seed=1&state=look-states/horror-${m.name}.json${query}`))
+      await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
+      if (m.eye) await page.evaluate((eye) => ((window as unknown as { __fpEye?: unknown }).__fpEye = eye), m.eye)
+      const step = (s: number) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__dino!.step(1 / 30) }, Math.round(s * 30))
+      await page.evaluate(() => window.__dino!.step(0))
+      await step(m.run - (m.shot ?? 0))
+      if (m.shot !== undefined) {
+        await page.mouse.move(640, 360)
+        await page.mouse.down()
+        await step(1 / 30)
+        await page.mouse.up()
+        await step(m.shot)
+      }
+      const shoot = (tag: string) => page.screenshot({ path: join(out, `${m.name}-${look}${tag}.png`), timeout: 300_000 })
+      await shoot('')
+      if (args.includes('--strip')) for (let i = 1; i <= 4; i++) {
+        await step(1 / 3)
+        await shoot(`-${i}`)
+      }
+      let cost = ''
+      if (args.includes('--cost'))
+        cost = await page.evaluate(() => {
+          const c = (window as unknown as { __fpCost?: () => { calls: number; triangles: number } }).__fpCost?.()
+          const gl = document.querySelector<HTMLCanvasElement>('body > canvas')!.getContext('webgl2')!
+          const pixel = new Uint8Array(4)
+          const one = () => (window.__dino!.step(0), gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel))
+          one()
+          const t0 = performance.now()
+          for (let i = 0; i < 10; i++) one()
+          return ` calls ${c?.calls} triangles ${c?.triangles} ${((performance.now() - t0) / 10).toFixed(0)} ms a frame here`
+        })
+      console.log(`${m.name}-${look}${cost}`)
+    }
+})

@@ -22,6 +22,7 @@ import { AMMO, SAVE, SCENE_HOLD } from '../../core/data/breach.ts'
 import { BODY_ROOM, EYES, FALLEN, FAR_SHAPES, GAIT, GIVE_WAY, GUARD_SCENE, HIT_READ, HOLD, HURT_GAIT, LIFE, MANTLE, NIGHT_BODY, NOTICE, RISE, SAVE_LIGHT, STANCE, TURNED_READ, WATCH, WATCHER, WITNESS } from '../../core/data/look.ts'
 import { PACKS, SPECIES } from '../../core/data/species.ts'
 import { guardSceneSeconds } from '../../core/guardScene.ts'
+import type { HorrorLook } from '../horror/look.ts'
 import { eyeTone, facesYou } from './eyes.ts'
 import { placeOf, playSave, shotsOf, struggleOf, type Save, type Struck } from './save.ts'
 
@@ -52,7 +53,7 @@ export interface Actors {
 }
 
 /** `pens`: the level's, for the dome's monitor. */
-export function createActors(pens: SceneryView['animals'] = []): Actors {
+export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLook | null = null): Actors {
   let looking: ReadonlyMap<string, Glint['kind']> = new Map()
   let you = { x: 0, z: 0 }
   let eye = { x: 0, y: 0, z: 0 }
@@ -67,6 +68,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   let pairs: Gaze[] = []
   let bite: OpeningView['bite']
   let large: AssetInstance | null = null
+  let largeAs: EntityView | null = null
   let post: { key: string; lights: Light[] } | null = null
   let posted = false
   let intercept: FirstPersonView['intercept']
@@ -112,6 +114,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
   return {
     begin(view, seconds) {
       now = seconds
+      horror?.begin(view, seconds)
       bare = (globalThis as { __fpBare?: 'eyes' | 'animals' | 'mask' }).__fpBare
       only = (globalThis as { __fpBareOnly?: string }).__fpBareOnly
       looking = new Map(view.glints.map((g) => [g.key, g.kind]))
@@ -177,7 +180,7 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       // The man at the console panics as the claw comes through, is hooked at half sweep and lifted with it, in the dome's frame.
       if (e.key.startsWith('opening:member:') && dome) stageGrab(dome, instance, claw?.instance, e.clipTime, claw?.sweep)
       // R82, art/night-life: the bite, staged by the kit after ordinary placement; the opening's chase stays as it is.
-      if (e.key === 'opening:large') large = instance
+      if (e.key === 'opening:large') [large, largeAs] = [instance, e]
       if (e.key === 'opening:small' && bite && large) {
         const eyes = stageBite(bite.large, large, instance, bite.mark, bite.facing, bite.seconds)
         if (eyes) pairs.push(eyes)
@@ -202,6 +205,11 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
         playSave(marked, sceneSeconds(marked), eye)
       }
       if (marked && e.key.endsWith(':rifle')) instance.root.visible = false
+      if (e.key.startsWith('opening:') && isAnimal(e.asset)) {
+        // The bite poses the large one when the small one comes: both are whole only then.
+        if (e.key === 'opening:small' && bite && large) horror?.animal(largeAs ?? e, large)
+        if (e.key !== 'opening:large' || !bite) horror?.animal(e, instance)
+      }
       if (e.key.startsWith('opening:') || !isAnimal(e.asset)) return
       if (bare === 'animals' && (only === undefined || only === e.key)) return void instance.root.scale.setScalar(0)
       animals.set(e.key, instance)
@@ -280,7 +288,8 @@ export function createActors(pens: SceneryView['animals'] = []): Actors {
       shapes.place(e, instance, eye, (turn !== undefined && PAIR.has(e.asset)) || reads(e, looking.has(e.key)), coat)
       // The mask's colour stays on the meshes: the tool draws it last, then loads the page again.
       if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
-      else hits.flash(e, instance, now)
+      else if (!horror?.struck(e, instance)) hits.flash(e, instance, now)
+      horror?.animal(e, instance)
       // The eyes on you go out as it turns to him, and a dead or stunned one has none.
       // Round seventeen, step 3 (R162 (2): "the pairs that follow are seen: two lit points ... so that a player can count who is
       // waiting"; art/second-fight's handoff): a follower watching or pacing carries Astra's watcher's eyes (watcherGaze, its
