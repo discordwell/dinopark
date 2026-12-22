@@ -181,7 +181,7 @@ A cold player's three nights (stranger A, `docs/play/nights-a` on lane/proofpa, 
 | Wait for the sight to close | none | both | Not a key and not taught: Addendum 31 (3) drops it (the stranger's finding came from 12 frames a second; R186 (4)) | - |
 | Show the racks on the paper | the left button with the map up | the map's | Not shown yet (way's rule, `pointsShown`); asked of way for a kept "clicked once" | - |
 | Crouch | C | both | Not shown. Halves how far a hunter sees you in the dark (`HUNTER_SIGHT.crouchShare`); no account found it. Left for the owner: teach it or drop it | - |
-| Crouch | Hold C | the night of rooms (`&rooms=1`) | C HOLD over a hatch's wheel as a sleeper in its pen sighs at it, the one time a quieter pair of hands is wanted (`zonesKeycaps`) | Never again once a wheel has been turned crouched (`RoomsNight.quiet`) |
+| Crouch | Hold C | the one night (`&night=one`) | C HOLD over a hatch's wheel as a sleeper in its pen sighs at it, the one time a quieter pair of hands is wanted (`zonesKeycaps`) | Never again once a wheel has been turned crouched (`RoomsNight.quiet`) |
 | Go through a keeper's gate, turn a hatch's wheel, come up a ladder, wind the all-clear | E; Hold E; E; Hold E | the night of rooms | E on the first of each to be reached | Never again once done |
 | Out from under the lid, or down again | E, S | the night of rooms | E and S side by side in the gap, the first time up a ladder | Never again once out (`RoomsNight.outs`) |
 | Go down a keeper tunnel | Hold E in the hatch's cell | both | Not shown; only on a park that built one (none of the test parks) | - |

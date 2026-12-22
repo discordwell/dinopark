@@ -124,7 +124,7 @@ describe('the zones (R234), on every test park and island', () => {
   // Found by a scripted player (exposed, seed 2): an empty pen's bent gate stood in the bay its big gate hangs in, which is laid without a gap for it.
   it('an empty pen\'s bent gate is walked through, and a shut one only by its latch', () => {
     for (const name of ['exposed', 'sprawling'] as const) {
-      const act = roomed(today(name, 2))
+      const act = nights.find(([k]) => k === `${name} 2`)![1]
       const n = night(act, rooms[0]!.hatches[0]!)
       const whole = act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole')
       // Every bent gate, and two shut ones.

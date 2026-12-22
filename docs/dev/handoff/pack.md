@@ -111,7 +111,9 @@ either (`huntsTheNight`). `withBigOne` in `mapNight.ts` chooses the animal.
 - `level.headline` is not the big one. Ask `level.bigOne` for its kind.
 - Numbers and what was tried: `docs/design/round-10/big-one.md`. Undo: `BIG_ONE_NIGHT.on` false.
 
-## R231 to R233: the pairs prowl (`&way=map&prowl=1`, 2026-12-22)
+## R231 to R233: the pairs prowl (`&way=map&night=one`, 2026-12-22)
+
+Joined by `home/night-rules`: `docs/design/round-13/night-rules.md` (one mind, over ground with heights, the pens' pairs too).
 
 Laid by the coordinating session's prowl lane on `home/prowl`, which starts from `home/big-one`. Design, numbers and how it
 was measured: `docs/design/round-11/prowl.md`. What a pack is while it does not hunt you is no longer this page's: a round, a

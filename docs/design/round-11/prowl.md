@@ -1,5 +1,9 @@
 # The hunters prowl (R231, R232, R233)
 
+**Joined, 2026-12-22 (`home/night-rules`, R260 to R262).** This night is now `&way=map&night=one`, over the land and through the houses, with the keepers' rooms under it;
+`&prowl=1` is gone, and so is `Collider.tall` (now `Collider.band`). What was kept and what gave way:
+[`../round-13/night-rules.md`](../round-13/night-rules.md). The numbers below are the prowl's own, on flat ground.
+
 For: whoever plays, tunes or merges the night's animals. Written by the coordinating session's prowl lane, 2026-12-22. The
 rulings are R231 to R233 in [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md): the session's, not the
 owner's, and reversible. To play it: `/?park=compact&attack=door&way=map&prowl=1` (or `sprawling`, `exposed`). Without

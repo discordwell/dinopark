@@ -1,5 +1,9 @@
 # The built world: houses, floors and stairs (`&world=levels`)
 
+**Joined, 2026-12-22 (`home/night-rules`, R260 to R262).** The houses stand now as a ready-built heart, compact's western zone on `&way=map&night=one`, among the land;
+`&world=levels` is gone, with its own walk, sight and rounds: [`../round-13/night-rules.md`](../round-13/night-rules.md). What follows is
+what the houses are and how they were made.
+
 Round eleven, one of three ways to make the night's zone a place (R229). `/?park=compact&attack=door&way=map&room=1&world=levels`.
 Without `&world=levels` nothing changes. Everything here is this branch's guess and reversible.
 
