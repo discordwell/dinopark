@@ -9,7 +9,7 @@
 import * as T from 'three'
 import type { FirstPersonView, JobsView, MapGround, MapView, PlaceShape } from '../../contract/view.ts'
 import type { MapNightView } from '../../contract/way.ts'
-import { bearingShapes, MARK_INK, MARK_TINT, pencilBearing, pencilPlace, pencilRing, pencilSign, relayInk, RING, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
+import { bearingShapes, MARK_INK, MARK_TINT, pencilBearing, pencilLoop, pencilPlace, pencilRing, pencilSign, relayInk, RING, wayOutInk, type Projection } from '../../assets/looks/brochure/index.ts'
 import { MAP } from '../../core/data/breach.ts'
 import { MAP_FACE, ONE_LEAD, PENCIL, SOCKETS } from '../../core/data/look.ts'
 import { SITE } from '../../core/data/scale.ts'
@@ -138,6 +138,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
         }
         shoreline(sheetCtx, onSheet, map.ground, metres)
         blockLines(sheetCtx, onSheet, night.blocks, metres)
+        hatchMarks(sheetCtx, onSheet, night.hatches ?? [], metres)
         drawPencil(sheetCtx, onSheet, map, night, metres)
         texture.needsUpdate = true
         return
@@ -750,6 +751,8 @@ export interface SheetPlace {
   readonly at: readonly [number, number]
   readonly oval: readonly [number, number]
   readonly name: string
+  /** home/rooms: its ring is a loop round what stands there (`oval` its half reach), which goes nowhere else. */
+  readonly round?: true
 }
 
 /** Where a place's name is printed (namePlaces): its plate, and the short stroke that ties it to its ring, or null where it touches it. */
@@ -855,7 +858,7 @@ export function sideBySide(places: readonly SheetPlace[]): readonly SheetPlace[]
   const out = places.map((p) => ({ ...p }))
   places.forEach((p, i) =>
     places.forEach((o, j) => {
-      if (j <= i) return
+      if (j <= i || p.round === true || o.round === true) return
       const apart = PENCIL.name.side * Math.max(p.oval[0], o.oval[0])
       if (Math.hypot(o.at[0] - p.at[0], o.at[1] - p.at[1]) >= apart) return
       const middle = (p.at[0] + o.at[0]) / 2
@@ -876,9 +879,15 @@ export function sideBySide(places: readonly SheetPlace[]): readonly SheetPlace[]
 export function namesForTheNight(c: CanvasRenderingContext2D, at: Projection, night: Pick<MapNightView, 'places' | 'rings'>, metres: number): { readonly places: readonly SheetPlace[]; readonly names: readonly NamePlace[]; placeOf(r: MapNightView['rings'][number]): number } {
   const same = (p: { readonly x: number; readonly y: number; readonly name?: string }, r: { readonly x: number; readonly y: number; readonly name?: string }) => p.name === r.name && Math.abs(p.x - r.x) < 1e-6 && Math.abs(p.y - r.y) < 1e-6
   const known = night.places ?? []
-  const all = [...known, ...night.rings.flatMap((r) => (r.name === undefined || known.some((p) => same(p, r)) ? [] : [{ x: r.x, y: r.y, name: r.name, ...(r.radius === undefined ? {} : { radius: r.radius }) }]))]
+  const all = [...known, ...night.rings.flatMap((r) => (r.name === undefined || known.some((p) => same(p, r)) ? [] : [{ x: r.x, y: r.y, name: r.name, ...(r.radius === undefined ? {} : { radius: r.radius }), ...(r.loop === undefined ? {} : { loop: r.loop }) }]))]
   const places = sideBySide(
     all.map((p): SheetPlace => {
+      if (p.loop !== undefined) {
+        const pts = p.loop.map((q) => at(q.x * metres, q.y * metres))
+        const [l, r] = [Math.min(...pts.map(([u]) => u)), Math.max(...pts.map(([u]) => u))]
+        const [t, b] = [Math.min(...pts.map(([, v]) => v)), Math.max(...pts.map(([, v]) => v))]
+        return { at: [(l + r) / 2, (t + b) / 2], oval: [(r - l) / 2, (b - t) / 2], name: p.name, round: true }
+      }
       const [x, y] = at(p.x * metres, p.y * metres)
       return { at: [x, y], oval: p.radius === undefined ? [PENCIL.name.ringHalf, PENCIL.name.ringHalf] : ovalOf(at, p.x * metres, p.y * metres, p.radius * metres), name: p.name }
     }),
@@ -960,6 +969,35 @@ export function blockLines(c: CanvasRenderingContext2D, at: Projection, blocks: 
   c.restore()
 }
 
+/**
+ * home/rooms (R234): each pen's hatch as the park's own map prints it (MapNightView.hatches): its wheel, a small ring with a
+ * cross-bar, on the paper's own colour; and the keeper's gate it is reached by, a gap in the fence with its two posts.
+ */
+export function hatchMarks(c: CanvasRenderingContext2D, at: Projection, hatches: NonNullable<MapNightView['hatches']>, metres: number): void {
+  if (hatches.length === 0) return
+  c.save()
+  c.lineCap = 'butt'
+  for (const h of hatches) {
+    const [x, y] = at(h.x * metres, h.y * metres).map(Math.round) as [number, number]
+    const [gx, gy] = at(h.gate.x * metres, h.gate.y * metres).map(Math.round) as [number, number]
+    c.fillStyle = F.block
+    c.fillRect(gx - 2, gy - 1, 4, 3)
+    c.fillStyle = MAP_HATCH.paper
+    c.fillRect(gx - 1, gy - 1, 2, 3)
+    c.beginPath()
+    c.arc(x + 0.5, y + 0.5, MAP_HATCH.radius, 0, 2 * Math.PI)
+    c.fillStyle = MAP_HATCH.paper
+    c.fill()
+    c.strokeStyle = F.line
+    c.lineWidth = 1.1
+    c.stroke()
+    c.fillStyle = F.line
+    c.fillRect(x, y, 1, 1)
+  }
+  c.restore()
+}
+const MAP_HATCH = { radius: 2.4, paper: '#f4ecd0' } as const
+
 /** Look round thirty, step 4 (art/post-scene's handoff): how far a ring's pencil has gone on, 0 to 1, from its `since`. */
 function drawnOf(since: number): number {
   return Math.min(1, Math.max(0, since / PENCIL.drawSeconds))
@@ -1019,10 +1057,14 @@ export function drawPencil(c: CanvasRenderingContext2D, at: Projection, map: Map
   // it, and the airfield read as ringed again): the rings first, then each cross over them all.
   const laps = (some: typeof rings, halo?: number) => {
     for (const { r, at: [x, y], drawn, oval } of some) {
+      if (r.loop !== undefined) {
+        pencilLoop(c, r.loop.map((p) => at(p.x * metres, p.y * metres)), r.crossed ? 1 : drawn, halo)
+        continue
+      }
       if (!r.crossed) ring(x, y, oval, 'go', drawn, halo)
       else if (drawn < 1) ring(x, y, oval, 'go', 1, halo)
     }
-    for (const { r, at: [x, y], drawn, oval } of some) if (r.crossed) ring(x, y, oval, 'done', drawn, halo)
+    for (const { r, at: [x, y], drawn, oval } of some) if (r.crossed) ring(x, y, r.loop === undefined || r.radius === undefined ? oval : ovalOf(at, r.x * metres, r.y * metres, r.radius * metres), 'done', drawn, halo)
   }
   laps(rings)
   // Look round thirty-one, step 5: the airfield's ring and the town's read apart at the paper's size (PENCIL.sign).

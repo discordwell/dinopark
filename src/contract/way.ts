@@ -245,6 +245,11 @@ export interface MapNightView {
    * checkpoint's booth, the town's gate. Pristine: whole as built, whatever the night broke; never the wrecks.
    */
   readonly blocks: readonly { readonly a: { readonly x: number; readonly y: number }; readonly b: { readonly x: number; readonly y: number } }[]
+  /**
+   * home/rooms (R234): each pen's hatch and the keeper's gate beside it, site cells, part of the park as built and so on the
+   * paper from the start: the way in there is to choose among. Never what the night left in the pen. Absent: none.
+   */
+  readonly hatches?: readonly { readonly x: number; readonly y: number; readonly gate: { readonly x: number; readonly y: number } }[]
 }
 
 /**

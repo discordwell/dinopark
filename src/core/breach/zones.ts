@@ -136,7 +136,7 @@ function holdsOf(pens: readonly PenChoice[], seed: number, zone: number): readon
     return (
       (kinds.size < 2 && held === 0 ? 200 : 0) + (opens === holds.length ? 120 : 0) + Math.max(0, opens - 1) * 60 +
       (wantsOpen ? (opens === 0 ? 10 : 0) : opens * 25) + (held === 0 ? 15 : (held - 1) * 8) - kinds.size * 6 +
-      holds.reduce((s, h, i) => s + (h === 'feeding' ? 3 : 0) + taste[i]!.get(h)!, 0)
+      holds.reduce((s, h, i) => s + (h === 'feeding' ? 8 : 0) + taste[i]!.get(h)!, 0)
     )
   }
   let best: { holds: PenHold[]; cost: number } | null = null

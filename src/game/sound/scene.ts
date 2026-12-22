@@ -289,7 +289,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
-    if (!eatingNow(a.mode, b.attention[id])) return
+    // home/rooms (R235): a pen's animal asleep, on its round or lying at a hatch is in the mode of one at its food, and is not.
+    if (!eatingNow(a.mode, b.attention[id]) || (a.penned !== undefined && a.penned !== 'eats')) return
     const key = a.pack === null ? `actor:${id}` : `pack:${a.pack}`
     const metres = Math.hypot(a.at.x - p.x, a.at.z - p.z)
     const best = eating.get(key)
@@ -308,6 +309,8 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     feeding: [...eating.values()].map(({ key, at, kind }) => ({ key, at, kind })),
     ...holdOf(game),
     jobs: b.relaysOn.filter(Boolean).length,
+    // home/rooms: below, its hum, the feet overhead and what lies at a hatch (below.ts).
+    ...(b.rooms !== undefined && view?.screen === 'firstPerson' && view.view.room?.below === true ? { below: { inRoom: view.view.room.inRoom, hatches: view.view.room.at ?? [] } } : {}),
     ...(b.hurt ? { hurt: (b.tick - b.hurt.at) / TICK_HZ } : {}),
     // Sound thirteen (round nineteen's HELI_BOARD): and the seconds since you began to board it.
     ...(level.relays.length > 0 && doorOpen(level, b.relaysOn) ? { wayOut: { ...wayOutOf(cellCentreWorld(level.strongpoint, level.cellWorldMetres), view), ...(b.boarding !== undefined ? { boarding: (b.tick - b.boarding) / TICK_HZ } : {}) } } : {}),

@@ -117,6 +117,10 @@ export const ROOM_LOOK = {
    * grey void round the eye's light.
    */
   lampMetres: 3.6,
+  /** home/rooms: a hatch, a keeper's gate or a mast is drawn this near you (the night's fog is black by about 30 m); the gate's E this high; a mast's lamp this high (prop.mast). */
+  seenMetres: 64,
+  gateKeyMetres: 1.25,
+  mastLampMetres: 27.5,
   lampsAcross: 3,
   lampsDown: 2,
   tunnelEveryMetres: 7,
@@ -178,8 +182,8 @@ export const KEEPER_EARS = {
   walk: { metres: 9, share: 0.35 },
   run: { metres: 28, share: 1.2 },
   crouch: { metres: 2.5, share: 0.2 },
-  gate: { metres: 18, share: 0.45 },
-  wheel: { metres: 16, share: 0.35 },
+  gate: { metres: 18, share: 0.6 },
+  wheel: { metres: 16, share: 0.5 },
   wheelQuiet: { metres: 8, share: 0.16 },
   lid: { metres: 10, share: 0.12 },
   quietWheel: 0.5,
@@ -217,3 +221,6 @@ export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } 
 
 /** Looking out from under the lid: the eye's height over the pen's ground. [mine] */
 export const HATCH_PEEK = { eyeMetres: 0.5 } as const
+
+/** R234: what the paper calls a zone's ring, and the plate on its keeper's gates: the thing itself. [mine] */
+export const ZONE_NAME = 'Keeper room'

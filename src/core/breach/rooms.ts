@@ -127,6 +127,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
       if (move.kind === 'back') lid(x, 'shut')
       if (move.kind === 'up') {
         lid(x, 'shut')
+        n = { ...n, outs: (n.outs ?? 0) + 1 }
         go({ at: move.to, underground: null, inside: null })
         events.push({ kind: 'hatchUp', hatch: x.hatch, at: x.h.at })
         s = sprungOn(level, s, x)

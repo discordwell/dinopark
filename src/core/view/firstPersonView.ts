@@ -29,6 +29,8 @@ import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomScenery, roomViewOf, zonePen } from './roomView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
+import { holderOf } from '../breach/roomPlace.ts'
+import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { hidesAName } from '../breach/ringSight.ts'
 import { lampStands } from '../breach/wayLamps.ts'
@@ -444,6 +446,8 @@ function relayRigs(level: BreachLevel, park: ParkState): readonly RelayRig[] {
   const m = level.cellWorldMetres
   const lamps = walkLamps(level, park)
   const rigs = level.relays.map((r): RelayRig => {
+    // home/rooms (R234): a zone's all-clear has no box above the ground, and no cable to one.
+    if (r.zone !== undefined) return { facing: 0, cable: null }
     const box = r.box
     const first = lamps.find((l) => l.key === `lamp:${r.lamps[0]}`) ?? lamps.find((l) => l.relay === r.id)
     // Gameplay's round eleven (look's ask of 14:27Z): the level turns the case as it collides (LevelRelay.facing); the box stands so.
@@ -525,7 +529,10 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Where a pack feeds: its carcass, and at the lab's hatchery or an incident a keeper who did not get out.
   for (const p of level.packs) {
     if (p.behaviour !== 'feeding') continue
-    const c = centreOf(p.cell, m)
+    // home/rooms (R235): a pair that lies asleep in its pen, or walks its fence, has no food by it.
+    const keeper = level.rooms === undefined ? undefined : holderOf(level, p.id)
+    if (keeper !== undefined && keeper.hold !== 'feeding') continue
+    const c = keeper === undefined || p.at === undefined ? centreOf(p.cell, m) : on(p.at)
     out.push(entity(`carcass:${p.id}`, 'prop.carcass', v3(c.x + LOOK.carcassOffset, 0, c.z), { facing: p.id * 1.3 }))
     // Round twelve (stranger P: "a guard kneeling at a post ... never moved or spoke; I could not tell guards from scenery"):
     // only a pack the level set feeding at the lab's hatchery or an incident (its compys, level/generate.ts) lies by a keeper.
@@ -681,6 +688,14 @@ const MODE_CLIPS: Readonly<Record<ActorMode, readonly ClipName[]>> = {
   // Edited by the gameplay lane, 2026-12-19 (05 rule 3, Addendum 15, asked by actors at 02:00Z): down where a man's shot stunned it.
   stunned: ['stunned', 'idle'],
 }
+/** home/rooms: what a zone's penned animal does, in the first of these clips it has (a large one asleep lies as one stunned does, breathing). */
+const PENNED_CLIPS: Readonly<Record<NonNullable<Actor['penned']>, readonly ClipName[]>> = {
+  lies: ['sleep', 'stunHold', 'idle'],
+  eats: ['eat', 'idle'],
+  walks: ['walk'],
+  listens: ['listen', 'idle'],
+  guards: ['guardHatch', 'sniff', 'idle'],
+}
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
 
@@ -763,6 +778,8 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   // Edited by the actors lane, round thirteen: stunned, it falls, lies breathing and rises on the rules' clock (stunPose).
   const stun = a.mode === 'stunned' ? stunPose(a.timer) : null
   if (stun && clipOf(asset, stun.clip)) [clip, clipTime] = [stun.clip, stun.clipTime]
+  // home/rooms (R235): an animal of a zone's pen as its night has it: asleep, at its food, on its round, listening, or lying at a hatch.
+  if (a.penned !== undefined && !warning && !looking && !stun) [clip, clipTime] = [clipOf(asset, ...PENNED_CLIPS[a.penned]), seconds + a.id * 0.37]
   if (a.mode === 'swing' && gentle(a)) clipTime = STAMP.clipSeconds * (1 - Math.max(0, a.timer) / LARGE.stampSeconds)
   // Actors round twenty (R182 (1), 08 section 10.1; the owner: "You will hear that before they're going to attack: you hear
   // them growl"): a hunter crouched on its growl (the rules' `toldAt`) turns to you and calls where it stands, in
@@ -801,6 +818,14 @@ function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2
   const out: OpeningMoment[] = []
   // R215: one of a pair the quiet sent is heard on its feet farther off than it is seen, as it comes and as it goes round
   // (its warning's clip has no footfall of its own). One that has seen you stands still.
+  // home/rooms (R235): a sleeper in a pen is heard breathing, so it is known for asleep before it is seen.
+  const S = CLEAR_SOUND.sleep
+  for (const a of b.actors) {
+    if (a.penned !== 'lies' || a.mode === 'dead' || distance(a.at, player) > S.metres) continue
+    const t = seconds + a.id * 0.37 * S.everySeconds
+    const k = Math.floor(t / S.everySeconds)
+    if (t - k * S.everySeconds < WARNING.momentWindow) out.push({ key: `sleep:${a.id}:${k}`, cue: { sound: 'animal.sleep', at: v3(a.at.x, 0, a.at.z), volume: 1 } })
+  }
   const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
   for (const e of entities) {
     const steps = (FOOTFALLS as Readonly<Record<string, { everySeconds: number; metres: number; volume: number }>>)[e.asset]
@@ -1723,6 +1748,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const rigs = relayRigs(level, park)
   const errands = doorRelaysOf(level)
   level.relays.forEach((r, i) => {
+    if (r.zone !== undefined) return
     const lit = b.relaysOn[i] ?? false
     const at = on(r.box)
     const facing = rigs[i]?.facing ?? 0

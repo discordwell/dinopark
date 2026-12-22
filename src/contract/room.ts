@@ -112,6 +112,10 @@ export interface RoomView {
   readonly hatches: readonly { readonly turn: number; readonly ajar: boolean; readonly watched: boolean }[]
   /** The lever's share held, 0 to 1, and whether it is thrown (its alarm light dead). */
   readonly lever: { readonly share: number; readonly thrown: boolean }
+  /** home/rooms: where each of `hatches` stands (world x, z). Absent under the prototype. */
+  readonly at?: readonly { readonly x: number; readonly z: number }[]
+  /** home/rooms: your eye is under a hatch's lid, a hand's width up: how far it still shuts the view, 1 to 0 as you climb out. Absent: not there. */
+  readonly lid?: number
 }
 
 // ---------------------------------------------------------------- events (for sound)
@@ -198,6 +202,8 @@ export interface RoomsNight {
   readonly peek?: { readonly zone: number; readonly hatch: number; readonly since: Tick }
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
+  /** The times you have come up out of a hatch. Absent: never. */
+  readonly outs?: number
   /** Where a lost night begins again: the last room reached, and the night as you came into it. Absent: at the checkpoint. */
   readonly last?: { readonly zone: number; readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered'] }
 }

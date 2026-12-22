@@ -187,6 +187,7 @@ export const ASSETS = [
   { name: 'standin.room.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: "STAND-IN for zone.floor: the zone room's floor, ceiling and ceiling lights, origin at the floor's middle, under the ground." },
   { name: 'standin.room.wall', size: [4, 5, 0.3], pivot: 'span', clips: [], what: "STAND-IN for zone.wall: one 4 m bay of the zone room's wall, laid along x with gaps where the tunnels come in." },
   { name: 'standin.room.tunnel', size: [4, 3, 3.2], pivot: 'span', clips: [], what: 'STAND-IN: one 4 m bay of a tunnel from a hatch to the room, floor, walls and ceiling and no ends, laid along x.' },
+  { name: 'standin.room.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'STAND-IN: where a tunnel turns a right angle (home/rooms): floor, ceiling and the two outer walls; come into along +X, left toward +Z (variant 0) or -Z (variant 1).' },
   { name: 'standin.room.cap', size: [3.2, 3, 0.3], pivot: 'base', clips: [], what: "STAND-IN: the blind end of a tunnel past its hatch's ladder." },
   { name: 'standin.room.ladder', size: [1.3, 5, 0.5], pivot: 'base', clips: [], what: "STAND-IN for zone.ladder: the ladder from a tunnel's floor up to its hatch." },
   { name: 'standin.room.panel', size: [3, 4, 1.4], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "STAND-IN for zone.panel: the room's lever on its panel with the zone's alarm light; hold 0 to 1 the lever's travel, dead thrown." },
