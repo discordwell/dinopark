@@ -131,7 +131,7 @@ export const COMPACT_ROUNDS: LandLevel['rounds'] = [
     pack: PROWLERS.dilophosaurus as never,
     speed: 3.9,
     ring: [
-      at(127, 357), at(142, 362), at(160, 352), at(176, 348), at(190, 348), at(203, 351), at(190, 347.4), at(170, 347), at(157, 362), at(143, 366), at(123, 372), at(116.4, 384), at(110, 398),
+      at(127, 357), at(142, 362), at(160, 352), at(176, 348), at(190, 348), at(195.4, 352.8), at(190, 347.4), at(170, 347), at(157, 362), at(143, 366), at(123, 372), at(116.4, 384), at(110, 398),
       at(114, 407), at(136, 409), at(154, 412), at(169, 408), at(177, 397), at(180, 380), at(181, 366), at(180, 352), at(180, 343), at(177.5, 334), at(170.5, 339), at(163, 343), at(146, 343),
     ],
     stops: [{ at: 2, seconds: 4 }, { at: 5, seconds: 7 }, { at: 12, seconds: 4 }, { at: 22, seconds: 6 }],
@@ -169,7 +169,7 @@ export const COMPACT_THINGS: LandLevel['things'] = [
   { id: 'crate:post:b', asset: 'prop.crate', at: at(209.9, 98.6), facing: 0.9 },
   { id: 'crate:yard:a', asset: 'prop.crate', at: at(119.5, 352.2), facing: 0.2 },
   { id: 'crate:yard:b', asset: 'prop.crate', at: at(120.6, 353.1), facing: 1 },
-  { id: 'carcass:den', asset: 'prop.carcass', at: at(206.6, 353.6), facing: 0.8 },
+  { id: 'carcass:den', asset: 'prop.carcass', at: at(195.6, 355.6), facing: 0.8 },
 ]
 
 const rock = (id: string, x: number, z: number, radius: number, top: number, yaw = 0): LandStand => ({ id: `rock:${id}`, kind: 'rock', at: at(x, z), radius, top, yaw })

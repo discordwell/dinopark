@@ -130,10 +130,10 @@ const hatchOf = (level: BreachLevel, key: string) => level.room!.hatches[Number(
 
 /**
  * The room's pieces above ground in the accepted art in place of the prototype's grey ones (docs/art/looks/brochure.md "Rooms
- * and hatches"): the hatch, whose lid stands ajar by the kit's own share, and the keepers' gate with its pen's portrait.
+ * and hatches"): the hatch, its lid and wheel to the pen and its block to the fence, whose lid stands ajar by the kit's own share, and the keepers' gate with its pen's portrait.
  */
 const ART = {
-  'standin.room.hatch': (_: BreachLevel, e: EntityView): EntityView => ({ ...e, asset: 'zone.hatch', ...(e.clip === 'open' ? { clip: 'open', clipTime: 0.05 } : { clip: 'turn', clipTime: e.clipTime }) }),
+  'standin.room.hatch': (_: BreachLevel, e: EntityView): EntityView => ({ ...e, asset: 'zone.hatch', facing: e.facing + Math.PI, ...(e.clip === 'open' ? { clip: 'open', clipTime: 0.05 } : { clip: 'turn', clipTime: e.clipTime }) }),
   'standin.room.wicket': (level: BreachLevel, e: EntityView): EntityView => {
     const species = level.animals.find((a) => a.pen === hatchOf(level, e.key).pen)!.species
     return { ...e, asset: 'gate.wicket', variant: PORTRAITS[species] ?? 200, ...(e.clip === 'open' ? { clipTime: Math.min(0.6, (1 - Math.abs(2 * e.clipTime - 1)) * 1.2) } : {}) }

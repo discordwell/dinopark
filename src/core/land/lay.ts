@@ -10,7 +10,7 @@ import type { SiteCell } from '../../contract/ids.ts'
 import { COMPACT_GROUND, COMPACT_ROUNDS, COMPACT_STANDS, COMPACT_THINGS, HAHA, MOUTH, PENS, YARD } from '../data/landCompact.ts'
 import { LAND } from '../data/land.ts'
 import { SITE } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { atan2, cos, sin } from '../geom/exactMath.ts'
 import { shapeBounds, type Collider, type Shape } from '../geom/shapes.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -147,7 +147,10 @@ function standsAs(level: BreachLevel, land: LandLevel): Collider[] {
       const b = LAND.things[t.asset]
       return b === null ? [] : [body(t.id, t.at, t.facing, b.half, b.radius, b.top)]
     }),
-    ...level.room!.hatches.map((h, i) => body(`hatch:${i}`, h.at, 0, 0, LAND.hatch.radius, LAND.hatch.top)),
+    ...level.room!.hatches.map((h, i) => {
+      const to = forward(h.facing)
+      return body(`hatch:${i}`, { x: h.at.x + to.x * LAND.hatch.back, z: h.at.z + to.z * LAND.hatch.back }, atan2(-to.x, -to.z), LAND.hatch.half, LAND.hatch.radius, LAND.hatch.top)
+    }),
     body('mast', level.room!.mast.at, 0, 0, LAND.mast, 0),
     ...land.lamps.map((l, i) => body(`lamp:${i}`, l.at, 0, 0, LAND.post, 0)),
   ]

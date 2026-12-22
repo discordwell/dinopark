@@ -26,8 +26,8 @@ export const LAND = {
     'prop.carcass': null,
     'prop.balloons': null,
   },
-  /** The bodies of the keepers' hatch (its concrete collar), the mast's foot and a lamp's post. */
-  hatch: { radius: 1.1, top: 1.2 },
+  /** The bodies of the keepers' hatch (its concrete block, `back` metres behind the wheel toward the fence), the mast's foot and a lamp's post. */
+  hatch: { back: 1.05, half: 1.2, radius: 0.7, top: 1.15 },
   mast: 1.7,
   post: 0.28,
   /** A station is a refuge this far from its middle: its hut and its porch. */
