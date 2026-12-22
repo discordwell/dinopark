@@ -35,7 +35,7 @@ const CSS = `
 .run-ask .date b{position:absolute;left:0;right:0;top:4px;text-align:center;color:#fff5d5;font-size:8px;letter-spacing:.06em}
 .run-ask .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
 .run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
-.run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:17px;top:10px}
+.run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034;font-size:17px;top:10px}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:17px;top:10px}
 @keyframes run-stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 .run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
 .run-why{display:flex;justify-content:center;margin-top:3px}
@@ -62,6 +62,7 @@ const CSS = `
 .run-post .fb-letter button.go{right:10px;bottom:-16px}
 .run-post .fb-letter .secs{position:relative;left:0;right:0;top:178px;margin:0 6px}
 .run-post .fb-letter .stamp{left:210px}
+.run-post .fb-letter .stamp.missed{left:178px;font-size:25px}
 .run-post .fb-letter .grant{left:28px;top:147px;font:800 15px Arial,sans-serif;color:#0b6b3a}
 .run-post.going .fb-letter,.run-post.going .run-card{opacity:0;transform:translateX(60px);transition:.3s ease-in}
 .run-post .run-card{pointer-events:auto;background:#fff8e0;border:3px solid #123849;border-radius:12px;padding:12px 14px 14px;box-shadow:3px 5px 0 #03263366;color:#123849;font:15px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
