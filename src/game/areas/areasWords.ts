@@ -2,7 +2,7 @@
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
-import type { Isle } from '../../core/areas/state.ts'
+import type { IsleLog } from '../../core/areas/run.ts'
 import type { AreaId, HeartId, LetterId, WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
@@ -12,7 +12,10 @@ import { money } from '../builder/panels.ts'
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors', airline: 'The airline' }
 
 /** The first screen's Continue card for an island. */
-export const WHERE_ISLE = (isle: Isle): string => `The island, day ${isle.day + 1}, ${isle.areas.length === 1 ? 'one area' : `${isle.areas.length} areas`}`
+export const WHERE_ISLE = (log: IsleLog): string => {
+  const areas = log.began.areas.length + log.entries.filter((e) => e.kind === 'act' && e.act.do === 'buy').length
+  return `The island, day ${log.began.day + 1}, ${areas === 1 ? 'one area' : `${areas} areas`}`
+}
 
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {

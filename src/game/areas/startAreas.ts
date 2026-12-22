@@ -71,6 +71,6 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
   }
   const own = page.save && !built
   const found = own && params.get('seed') === null ? isleKept(AREAS_KEY) : null
-  const goOn = found && (await firstBuilderScreen(WHERE_ISLE(found.log.began), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
+  const goOn = found && (await firstBuilderScreen(WHERE_ISLE(found.log), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
   playIsleDay(stage, { seed: goOn ? found.log.began.seed : seed, headless: page.headless, zoo: landingZoo(seed), ...(goOn ? { log: found.log } : { isle: built }), ...(own ? { onLog: isleKeeper(AREAS_KEY, page.tellNoSave) } : {}) })
 }

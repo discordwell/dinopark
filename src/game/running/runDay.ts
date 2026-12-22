@@ -155,7 +155,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     const run = replay(found.log)
     const [{ playIsleDay }, { isleKeeper, isleKept }] = await isle()
     const held = run.stage === 'moved' ? isleKept(ISLAND) : null
-    const where = held ? WHERE_ISLE(held.log.began) : WHERE_RUN.zoo(run.park.day + 1, run.park.pens.length)
+    const where = held ? WHERE_ISLE(held.log) : WHERE_RUN.zoo(run.park.day + 1, run.park.pens.length)
     if (await firstBuilderScreen(where, held ? held.savedAt : found.savedAt, Date.now(), () => { write(KEY, null); write(ISLAND, null) })) {
       if (held) return playIsleDay(stage, { seed: held.log.began.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, log: held.log, onLog: isleKeeper(ISLAND, start.tellNoSave) })
       return play({ seed: found.log.seed, endsAt: found.log.endsAt }, found.log)
