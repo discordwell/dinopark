@@ -35,6 +35,8 @@ const toRoad = (x: number, z: number, roads: readonly Line[]): number => {
   return least
 }
 
+/** The wild land lies this far under an area's own ground, so the two never fight for the picture. */
+const LOW = -1.4
 const RAYS = 240
 /** The shore: how far the land runs from the island's middle along each of RAYS bearings, every site and the town well inside. */
 export function shoreOf(plan: IslandPlan): { readonly x: number; readonly z: number; readonly reach: readonly number[] } {
@@ -78,6 +80,20 @@ function ribbon(m: Cut, line: Line, edges: readonly number[], inks: readonly str
   }
 }
 
+/** The riders' way: worn earth between two lines of white stones, turning as a horse turns. In the site's metres. */
+export function bridlePath(line: Line): AssetInstance {
+  const m = new Cut(lookStock('builder'))
+  const way = rounded(line, 11)
+  ribbon(m, way, [-5.4, -4.4, -1.6, 1.6, 4.4, 5.4], ['#8d5a2c', '#c78b4c', '#b87a3f', '#c78b4c', '#8d5a2c'], 0.13)
+  let left = 5
+  for (let i = 1; i < way.length; i++) {
+    const [ax, az] = way[i - 1]!, [bx, bz] = way[i]!, l = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / l, uz = (bz - az) / l
+    for (; left < l; left += 7.5) for (const s of [-1, 1]) m.box(paper, ax + ux * left + uz * 6.1 * s, 0.5, az + uz * left - ux * 6.1 * s, 1.1, 1, 1.1)
+    left -= l
+  }
+  return instance(m.finish(false))
+}
+
 /** A line with its corners rounded, so a road turns as a road does. */
 export function rounded(line: Line, r = 46): Line {
   const out: (readonly [number, number])[] = [line[0]!]
@@ -119,7 +135,7 @@ export function islandGround(plan: IslandPlan): AssetInstance {
     for (let j = 1; j < bands.length; j++) {
       const [b0] = bands[j - 1]!, [b1, c1] = bands[j]!
       const c0 = bands[j - 1]![1]
-      const y = b1 > 10 ? -0.4 : -0.1
+      const y = LOW - (b1 > 10 ? 0.6 : 0.2)
       m.wash([0, 1, 2].includes(j - 1) ? c0 : c0, [0, 1, 2].includes(j - 1) ? c0 : c1, at(i, wob(i, b0), y), at(i + 1, wob(i + 1, b0), y), at(i + 1, wob(i + 1, b1), y), at(i, wob(i, b1), y))
     }
   }
@@ -128,8 +144,8 @@ export function islandGround(plan: IslandPlan): AssetInstance {
   const rings = 34
   for (let j = 1; j <= rings; j++) for (let i = 0; i < RAYS; i++) {
     const d = (k: number, q: number): number => (reach[k % RAYS]! - 30) * (q / rings)
-    if (j === 1) m.tri(paper, at(i, 0, -0.08), at(i, d(i, 1), -0.08), at(i + 1, d(i + 1, 1), -0.08))
-    else m.quad(paper, at(i, d(i, j), -0.08), at(i + 1, d(i + 1, j), -0.08), at(i + 1, d(i + 1, j - 1), -0.08), at(i, d(i, j - 1), -0.08))
+    if (j === 1) m.tri(paper, at(i, 0, LOW), at(i, d(i, 1), LOW), at(i + 1, d(i + 1, 1), LOW))
+    else m.quad(paper, at(i, d(i, j), LOW), at(i + 1, d(i + 1, j), LOW), at(i + 1, d(i + 1, j - 1), LOW), at(i, d(i, j - 1), LOW))
   }
   const last = m.vertexCount
   for (const line of plan.roads) {

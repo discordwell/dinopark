@@ -226,17 +226,18 @@ export function readIsle(isle: Isle): IsleReading {
   const seats = seatsOf(isle.planes)
   const guests = Math.min(wanted, rooms, seats)
   const share = wanted > 0 ? guests / wanted : 0
-  const roomM = rooms > 0 ? rows.reduce((n, a) => n + a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0), 0) / rooms : RESORT.roomM
   const areas = rows.map((a, i): AreaReading => {
     const come = wants[i]! * share
     const { plain, feesM, ...rest } = a
-    return { ...rest, road: roads[i]!, wanted: wants[i]!, guests: come, takesM: plain > 0 ? come * (feesM / plain) : 0 }
+    // What its rooms let is the area's the rooms stand in.
+    const let$ = rooms > 0 ? a.resorts.reduce((m, r) => m + r.rooms * r.roomM, 0) * (guests / rooms) : 0
+    return { ...rest, road: roads[i]!, wanted: wants[i]!, guests: come, takesM: (plain > 0 ? come * (feesM / plain) : 0) + let$ }
   })
   const costsM = HOLD.leaseM + areas.reduce((n, a) => n + a.costsM, 0)
   const outs = areas.reduce((n, a) => n + a.area.site.pens.reduce((m, p) => m + FB_SPECIES[p.species].menace * BREAKOUT.months, 0), 0)
   out = {
     areas, seats, beds, rooms, wanted, guests, heldBy: guests >= wanted - 1e-9 ? 'wanted' : rooms <= seats ? 'beds' : 'seats',
-    takesM: guests * roomM + areas.reduce((n, a) => n + a.takesM, 0), costsM, outs,
+    takesM: areas.reduce((n, a) => n + a.takesM, 0), costsM, outs,
   }
   isles.set(isle, out)
   return out

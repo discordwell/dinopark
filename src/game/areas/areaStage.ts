@@ -7,6 +7,7 @@
 import { Group, type Mesh, type Object3D } from 'three'
 import { batchWays, commandGlow, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, type Coat } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
+import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { HEART, areaSpec } from '../../core/data/areas.ts'
@@ -15,8 +16,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { doorOf } from '../../core/frontback/park.ts'
-import { fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
-import { fbExhibits } from '../builder/fbScene.ts'
+import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd } from '../builder/crowd.ts'
 import { createFlutter } from '../builder/flutter.ts'
 import { roam } from '../builder/roam.ts'
@@ -24,7 +24,7 @@ import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
-import { areaEntities, areaPieces, type PlacedPiece } from './areaEntities.ts'
+import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
 import { areaDay } from './dayOf.ts'
 import { createHerds, guestWalks } from './herds.ts'
 
@@ -35,6 +35,8 @@ const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower']
 export interface Held {
   readonly entities: readonly EntityView[]
   readonly pieces: readonly PlacedPiece[]
+  /** The riders' line being drawn, in place of the one laid. */
+  readonly trail?: { readonly line: readonly number[]; readonly home: boolean }
 }
 
 export interface AreaStage {
@@ -88,6 +90,21 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
     }
   }
   const pieces = placeAll(pieceRoot), heldPieces = placeAll(heldRoot)
+  /** The riders' way, laid and in the hand. */
+  const trail = (parent: Group): ((line: readonly number[] | null, home: boolean) => boolean) => {
+    let key = '', made: AssetInstance | null = null
+    return (line, home) => {
+      const next = line && line.length > 1 ? `${line.join()}:${home}` : ''
+      if (next === key) return false
+      key = next
+      made?.root.removeFromParent()
+      made?.dispose()
+      made = next ? bridlePath(rideLine(line!, home)) : null
+      if (made) parent.add(made.root)
+      return true
+    }
+  }
+  const laidTrail = trail(root), heldTrail = trail(heldRoot)
 
   type Pass = ReturnType<typeof shadowPass>
   const pass: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
@@ -141,6 +158,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       movers.sync(moving)
       heldLayer.sync(held?.entities ?? [])
       heldPieces(held?.pieces ?? [])
+      laidTrail(held?.trail ? null : a.area.ride, true)
+      heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       const herdsChanged = herds.draw(a, seconds, grow)
       const flagsChanged = flutter.draw(day.flags, time)
@@ -169,7 +188,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
     },
     boards: () => seated,
     dispose() {
-      pieces([]); heldPieces([])
+      pieces([]); heldPieces([]); laidTrail(null, false); heldTrail(null, false)
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()

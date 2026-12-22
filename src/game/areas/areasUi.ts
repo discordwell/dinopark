@@ -99,7 +99,7 @@ const CSS = `
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 .ar .tabs{display:flex;gap:4px}
-.ar .tabs button{flex:1;padding:4px 0;font-size:13px}
+.ar .tabs button{flex:1;padding:4px 0;font-size:12.5px;letter-spacing:-.2px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
 .ar .tile span{flex:1;min-width:0}
@@ -257,9 +257,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawAcct = (m: UiModel): void => {
     hidden(acct, !acctOpen)
     if (!acctOpen) return
-    const r = m.reading, rooms = r.takesM - r.areas.reduce((n, a) => n + a.takesM, 0)
+    const r = m.reading
     const row = (name: string, inM: number, outM: number, extra = ''): string => `<tr class="${extra}"><td>${name}</td><td class="n good">${inM ? `+${inM.toFixed(1)}` : ''}</td><td class="n bad">${outM ? `-${outM.toFixed(1)}` : ''}</td><td class="n"><b>${moneyDelta(inM - outM).replace('$', '').replace('M', '')}</b></td></tr>`
-    set(acct, `<b>A month, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row('Rooms', rooms, 0)}${row('The lease', 0, r.costsM - r.areas.reduce((n, a) => n + a.costsM, 0))}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
+    set(acct, `<b>A month, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row('The lease', 0, r.costsM - r.areas.reduce((n, a) => n + a.costsM, 0))}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
   }
 
   const drawWishes = (m: UiModel): void => {
@@ -314,7 +314,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           const c = r.resort.corner, k = r.resort.side / 2
           const p = on3(((c % 30) + k) * 24, (Math.floor(c / 30) + k) * 24, 44)
           const full = m.reading.heldBy === 'beds'
-          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
+          // A resort says something only while it has something to say: rooms nobody takes, no path, or no room left.
+          if (!full && !r.loud && r.joined) continue
+          pin(`resort:${r.resort.id}`, `chip${r.loud || !r.joined ? ' warn' : ''}`, `<div class="ic">${buildIcon('resort')}</div><span class="n">${r.joined ? `${r.rooms}${r.rooms < r.beds ? ` of ${r.beds}` : ''} rooms${full && !r.loud ? ', full' : ''}${r.loud === 'strip' ? ': the planes' : r.loud === 'guns' ? ': the guns' : ''}` : 'No path to it'}</span>`, p, { a: 'inspect', kind: 'resort', id: String(r.resort.id) })
         }
         for (const r of a.ranges) {
           const c = r.ground.cells

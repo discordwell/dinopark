@@ -28,7 +28,7 @@ import { money, moneyDelta } from '../builder/panels.ts'
 import { mountMute, rememberedMute } from '../sound/mute.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
-import { mid, rangeFence, resortPiece, rideEntities } from './areaEntities.ts'
+import { mid, rangeFence, resortPiece } from './areaEntities.ts'
 import type { Held } from './areaStage.ts'
 import { createAreasScene, type IslandView } from './areasScene.ts'
 import { mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
@@ -84,7 +84,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The corner a fence began at, and the loop drawn so far. */
   let from: number | null = null
   let line: number[] = []
-  let line$: { who: HeartId | null; text: string; until: number } | null = { who: null, text: SAY.landed, until: Infinity }
+  let line$: { who: HeartId | null; text: string; until: number } | null = start.isle ? null : { who: null, text: SAY.landed, until: 14 }
   const waiting: { who: HeartId | null; text: string; seconds: number }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0, dayDue = 0, cashShown = isle.cashM
@@ -105,7 +105,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- saying things
   const say = (who: HeartId | null, text: string, seconds = 6): void => {
-    if (line$ && line$.until !== Infinity && clock < line$.until - 1.5 && line$.text !== text) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds }); return }
+    if (line$ && clock < line$.until - 1.5 && line$.text !== text) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds }); return }
     line$ = { who, text, until: clock + seconds }
     sound('advisor.say', 0.8)
   }
@@ -342,7 +342,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         ...(r.wanted > 0 ? [`<span class="n good">${Math.round(r.wanted)} would ride</span>${r.saddles < r.wanted ? `, <span class="n">saddles for ${r.saddles}</span>` : ''}`] : []),
         ...(t ? [t.ok ? money2(t) : `<span class="bad">${REFUSED(t.refusal)}</span>`] : []),
       ]
-      return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, held: { entities: ghost(rideEntities(whole, 'none', !home), true), pieces: [] } })
+      return done({ act, tried: t, stretch, lines, bad: hover !== null && !stretch, held: { entities: [], pieces: [], trail: { line: whole, home } } })
     }
     const p = partOf(tool)
     if (!p) return done({})

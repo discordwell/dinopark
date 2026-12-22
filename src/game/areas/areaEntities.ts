@@ -69,7 +69,6 @@ export function areaEntities(area: Area, skip = -1): EntityView[] {
     if (b.kind === 'visitorCenter' && area.id === 'landing') out.push(...buildingEntities(b).map((e) => ({ ...e, key: 'arrivals' })))
   }
   for (const r of area.ranges) out.push(...rangeFence(groundOf(area, r.id)!, area.id))
-  if (area.ride) out.push(...rideEntities(area.ride))
   return out
 }
 
@@ -104,17 +103,9 @@ export function rangeFence(g: Pick<FbGround, 'id' | 'cells' | 'front'>, heart: H
   return out
 }
 
-const JOIN = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]] as const
-/** The loop as laid: a lane's tile on each of its cells, joined along the way it runs. */
-export function rideEntities(line: readonly number[], tint: EntityView['tint'] = 'none', open = false): EntityView[] {
-  return line.map((c, i) => {
-    let mask = 0
-    for (const n of [line[i - 1], line[i + 1]]) {
-      if (n === undefined) continue
-      for (const [dx, dy, bit] of JOIN) if (xOf(n) - xOf(c) === dx && yOf(n) - yOf(c) === dy) mask |= bit
-    }
-    // Its two ends run up into the yard.
-    if (i === 0 || (i === line.length - 1 && !open)) mask |= 1
-    return entity(`ride:${c}`, 'ground.path', mid(c).x, mid(c).z, { at: { x: mid(c).x, y: 0.06, z: mid(c).z }, variant: mask, tint } as Partial<EntityView>)
-  })
+/** The riders' line in the site's metres, its ends run up into the yard. */
+export function rideLine(line: readonly number[], home: boolean): (readonly [number, number])[] {
+  const at = line.map((c) => { const p = mid(c); return [p.x, p.z] as const })
+  const first = at[0]!, last = at[at.length - 1]!
+  return [[first[0], first[1] - 20], ...at, ...(home ? [[last[0], last[1] - 20] as const] : [])]
 }

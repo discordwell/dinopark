@@ -5,7 +5,7 @@
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
 import {
-  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
+  Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
   type Light, type OrthographicCamera,
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
@@ -25,6 +25,7 @@ export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
 const PICTURE_ROOM = 0.09
 const PICTURE_WIDTH = 1536
+const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
 
 /** The roads as they run on the island, round the areas and up to each one's halt. */
 export const ROADS: readonly Line[] = ([
@@ -139,6 +140,10 @@ export function createAreasScene(stage: Stage): AreasScene {
   const stages = new Map<HeartId, AreaStage>()
   const pictures = new Map<HeartId, { of: unknown; crates: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
+  const plate = new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: true, stencilBuffer: true, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
+  const print = new Scene(), printLens = new OrthoLens(-1, 1, 1, -1, 0, 2)
+  print.add(new Mesh(new PlaneGeometry(2, 2), pictureShader(plate)))
+  printLens.position.z = 1
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
     if (!s) { s = createAreaStage(id); s.root.visible = false; root.add(s.root); stages.set(id, s) }
@@ -152,7 +157,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     s.draw(a, 0, high / 2, PICTURE_WIDTH / 1.72, { full, skip: -1, held: null, occupied: false, crates })
     let p = pictures.get(id)
     if (!p) {
-      const target = new WebGLRenderTarget(PICTURE_WIDTH, Math.round(PICTURE_WIDTH / 1.72), { depthBuffer: true, stencilBuffer: true, samples: 4, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
+      const target = new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
       const mesh = new Mesh(new PlaneGeometry(wide, high), pictureShader(target))
       mesh.quaternion.copy(lens.quaternion)
       mesh.position.set(spec.x + SITE_M.w / 2, 0, spec.z + SITE_M.d / 2)
@@ -165,10 +170,14 @@ export function createAreasScene(stage: Stage): AreasScene {
     const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
     s.root.visible = true
     studio.add(s.root)
-    renderer.setRenderTarget(p.target)
+    // Taken on one large plate with its edges smoothed, and kept as a plain picture.
+    renderer.setRenderTarget(plate)
     renderer.setClearColor(0x000000, 0)
     renderer.clear()
     renderer.render(studio, lens)
+    renderer.setRenderTarget(p.target)
+    renderer.clear()
+    renderer.render(print, printLens)
     renderer.setRenderTarget(was.target)
     renderer.setClearColor(was.colour, was.alpha)
     root.add(s.root)
@@ -297,10 +306,11 @@ export function createAreasScene(stage: Stage): AreasScene {
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
     stageOf: (id) => stages.get(id),
-    cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4 * 9) / 1048576, 0) }),
+    cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) + (PICTURE_WIDTH * PICTURE_HEIGHT * 4 * 9) / 1048576 }),
     dispose() {
       for (const s of stages.values()) s.dispose()
       for (const p of pictures.values()) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); (p.mesh.material as ShaderMaterial).dispose(); p.target.dispose() }
+      plate.dispose()
       made?.dispose()
       plane.dispose()
       for (const j of jeeps) j.dispose()
