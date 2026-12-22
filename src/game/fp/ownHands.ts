@@ -1,0 +1,78 @@
+/**
+ * lane/no-screen, 2026-12-22 (R237): your own hands on the camera: the art's rig (src/assets/looks/brochure/ownHands.ts) posed each
+ * frame from what the view says they do (FirstPersonView.hands). This file adds only what belongs to frames and not to rules: the gun comes up and
+ * goes down over a moment, the free hand goes out and comes back, and a place in the world becomes a place before the eye.
+ */
+import * as T from 'three'
+import type { OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
+import { createOwnHands, lookStock } from '../../assets/looks/brochure/index.ts'
+
+/** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
+const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12 } as const
+
+/** Moves `from` toward `to` by at most `step`. */
+export const toward = (from: number, to: number, step: number): number => (Math.abs(to - from) <= step ? to : from + Math.sign(to - from) * step)
+
+/** The free hand's reach as frames go: the last thing it went to, how far out it is, and where that is now. */
+export function createReach(): (want: WorldReach | null, seconds: number) => { readonly to: WorldReach; readonly share: number } | null {
+  let last: WorldReach | null = null
+  let share = 0
+  return (want, seconds) => {
+    if (want !== null) {
+      // From one thing to another it swings over; a bar it holds it goes down with at once.
+      const k = last === null || share === 0 || want.done !== null ? 1 : 1 - Math.exp(-seconds / EASE.follow)
+      const was = last?.at ?? want.at
+      last = { ...want, at: { x: was.x + (want.at.x - was.x) * k, y: was.y + (want.at.y - was.y) * k, z: was.z + (want.at.z - was.z) * k } }
+      share = toward(share, 1, seconds / EASE.out)
+    } else {
+      share = toward(share, 0, seconds / EASE.back)
+      if (last !== null && last.done !== null) last = { ...last, done: null, strain: 0 }
+    }
+    if (share <= 0 || last === null) return null
+    return { to: last, share: share * share * (3 - 2 * share) }
+  }
+}
+
+export interface OwnHandsLayer {
+  /** The rig's root, under the eye. */
+  readonly root: T.Object3D
+  /** Poses the hands, or hides them (`hands` null: the night has none, or the guard post's scene plays its own). */
+  draw(hands: OwnHandsView | null, camera: T.Camera, seconds: number): void
+  /** Seconds since the shot whose light is still out there, or null. */
+  readonly flash: () => number | null
+  dispose(): void
+}
+
+export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D) => void): OwnHandsLayer {
+  const rig = createOwnHands(lookStock('breach'))
+  prepare(rig.root)
+  rig.root.visible = false
+  eye.add(rig.root)
+  const reach = createReach()
+  let drawn = 0
+  let shot: number | null = null
+  const p = new T.Vector3()
+  return {
+    root: rig.root,
+    draw(hands, camera, seconds) {
+      rig.root.visible = hands !== null
+      if (hands === null) {
+        drawn = 0
+        shot = null
+        reach(null, 1)
+        return
+      }
+      drawn = toward(drawn, hands.gun === null ? 0 : hands.drawn, seconds / EASE.drawn)
+      shot = hands.shot
+      const out = reach(hands.reach, seconds)
+      camera.updateMatrixWorld()
+      const at = out === null ? null : p.set(out.to.at.x, out.to.at.y, out.to.at.z).applyMatrix4(camera.matrixWorldInverse)
+      rig.pose({ ...hands, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, share: out.share } })
+    },
+    flash: () => shot,
+    dispose() {
+      rig.root.removeFromParent()
+      rig.dispose()
+    },
+  }
+}

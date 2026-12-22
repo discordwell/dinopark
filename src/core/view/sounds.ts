@@ -48,6 +48,17 @@ export interface BreachHearing {
  */
 export const ROLL_CALL = { answered: /, with you[.,]/, silent: /, (no answer|taken in [^.]*)\.$/ } as const
 
+/** lane/no-screen (R238): what each of the hands' doings sounds like, with the revolver and with the rifle. */
+const HANDS_CUE: Readonly<Record<Extract<GameEvent, { kind: 'hands' }>['did'], readonly [SoundName, SoundName]>> = {
+  cock: ['revolver.cock', 'revolver.cock'],
+  open: ['revolver.open', 'magazine.out'],
+  shut: ['revolver.shut', 'magazine.in'],
+  cases: ['revolver.cases', 'revolver.cases'],
+  round: ['revolver.round', 'revolver.round'],
+  stick: ['lever.stick', 'lever.stick'],
+  give: ['lever.give', 'lever.give'],
+}
+
 /** The cues one event starts; most start one, some none. */
 function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
   const where = (p: Vec2 | null | undefined): Vec3 | null => (p ? ground(p) : null)
@@ -92,9 +103,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Sound sixteen (Addendum 32 (4): a cold player in step mode heard their own rifle `ahead near`): the gun is in your
     // hands, so its shot is at you, as your steps and your reload are, not placed where you stand.
     case 'shot':
-      return [cue(event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', null), ...(event.bigOne ? [cue('animal.flinch', ground(hearing?.headlineAt ?? event.to))] : [])]
+      // lane/no-screen (R238): the revolver's own (`heavy`): its last round sounds as every other; the click after it says it was the last.
+      return [cue(event.heavy === true ? 'revolver.shot' : event.gun === 'pistol' ? (hearing?.rounds === 0 ? 'pistol.lock' : 'pistol.shot') : 'rifle.shot', null), ...(event.bigOne ? [cue('animal.flinch', ground(hearing?.headlineAt ?? event.to))] : [])]
     case 'dryFire':
-      return [cue('rifle.dry')]
+      return [cue(event.heavy === true ? 'revolver.click' : 'rifle.dry')]
+    // lane/no-screen (R238): your hands on the gun, a lever's bar that sticks and gives, and rounds picked up, all at you.
+    case 'hands':
+      return [{ ...cue(HANDS_CUE[event.did][event.gun === 'rifle' ? 1 : 0]), ...(event.count === undefined ? {} : { count: event.count }) }]
+    case 'roundsTaken':
+      return [{ ...cue(event.what === 'box' ? 'rounds.box' : 'rounds.take'), count: event.rounds }]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
     // died with him in his scene (`guardSaves`, its `down` beat), as the scene ends; its body dropping off him is silent.
     case 'actorDown':

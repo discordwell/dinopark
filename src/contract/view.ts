@@ -16,6 +16,7 @@ import type { Rounds } from './park.ts'
 import type { MapNoteKind, OpeningBeat } from './breach.ts'
 import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
+import type { OwnHandsView } from './ownHands.ts'
 import type { DayReport } from './operations.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 
@@ -141,6 +142,11 @@ export type SoundName =
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
+  // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
+  | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give'
+  // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
+  | 'voice.say'
 
 export interface SoundCue {
   readonly sound: SoundName
@@ -166,6 +172,8 @@ export interface SoundCue {
   readonly by?: SpeciesId | PackSpecies
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
+  /** lane/no-screen (R239): on `voice.say`, the line spoken (src/core/data/speech.ts, by its id). */
+  readonly line?: string
 }
 
 // ---------------------------------------------------------------- first person: the breach
@@ -568,6 +576,11 @@ export interface FirstPersonView {
    * `boarding` and `hud.jobs` are absent and the arrow is not drawn.
    */
   readonly way?: WayView
+  /**
+   * lane/no-screen, 2026-12-22 (R237; src/contract/ownHands.ts): the night with nothing drawn over the picture: your own hands,
+   * and no screen draws `hud`, keycaps, prompts or marks. Absent: the night as it was.
+   */
+  readonly hands?: OwnHandsView
 }
 
 /**

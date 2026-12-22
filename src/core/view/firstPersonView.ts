@@ -25,6 +25,7 @@ import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { GATE_LEAF, placeVariant } from './placeName.ts'
+import { withoutScreen } from './ownHands.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { fromGateFrame, leavingFor } from '../breach/gateLeave.ts'
 import { breathingOf } from '../breach/breath.ts'
@@ -1454,6 +1455,8 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // lane/way, 2026-12-19 (src/contract/way.ts): the map's night's events, sent only under it.
   mapUp: true, mapDown: true, checkpoint: true, rings: true, wrecksFound: true, gateShut: true, radio: true, lockdown: true, gateOpens: true, gatePassed: true, gateCloses: true, gateSlams: true, gateStruck: true, rifleTaken: true, drawn: true, points: true,
   // lane/room, 2026-12-20 (src/contract/room.ts): the room's events, sent only under it.
+  // lane/no-screen, 2026-12-22 (R238): your own hands, and rounds taken from the ground.
+  hands: true, roundsTaken: true,
   wheel: true, hatchAjar: true, hatchDown: true, hatchUp: true, keeperGate: true, roomEntered: true, leverHold: true, leverThrown: true,
 }
 const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT_KIND))
@@ -1546,7 +1549,8 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
-  return openingFrame(act, parkFrame(act, events))
+  // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
+  return withoutScreen(act, openingFrame(act, parkFrame(act, events)), events)
 }
 
 /**
@@ -1942,7 +1946,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // lane/way (08 section 3.3): under the map's night, what the gun in your hands holds (the pistol's, until a rack's rifle).
     roundsMax: b.armed ? gunHolds(b) : 0,
     // R207: the slung gun's rounds beside them.
-    ...(b.armed && b.mapNight?.holstered !== undefined ? { holstered: { ...b.mapNight.holstered, max: gunHolds({ mapNight: { ...b.mapNight, gun: b.mapNight.holstered.gun } }) } } : {}),
+    ...(b.armed && b.mapNight?.holstered !== undefined ? { holstered: { ...b.mapNight.holstered, max: gunHolds({ ...(b.hands === undefined ? {} : { hands: b.hands }), mapNight: { ...b.mapNight, gun: b.mapNight.holstered.gun } }) } } : {}),
     detail: detailRows(act),
     prompt: promptOf(act),
     // A hold's share as a bar under the crosshair: the gate's, and (look's ask of 2026-12-18 07:48Z, both

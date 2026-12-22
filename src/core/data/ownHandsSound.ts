@@ -1,0 +1,31 @@
+/**
+ * lane/no-screen, 2026-12-22 (R238): what your own hands and the revolver sound like (src/game/sound/ownHandsVoices.ts). With nothing
+ * drawn over the picture these say what the screen said: a hammer cocked, a chamber that was already fired, a round home. Every number
+ * [guess], set by measure (tools/sound) and by eye on the waveform, since no agent hears.
+ *
+ * - `shot`: the heaviest thing you can do: a crack over a long low body (`bodyHz` 120 to 38), a second blow of air (`boom`), and the park
+ *   throwing it back farther and longer than the rifle's (`echoes`, `roll`). The ears it leaves ringing are the engine's (EARS_RING).
+ * - `click`: the hammer on a fired case: the same fall of steel as a shot's, and nothing after it: a hard dead snap and the frame's short ring.
+ * - `cock`: two catches, the second the harder; `open`: the latch and the cylinder's arm coming round; `shut`: home, one flat clap;
+ *   `cases`: the rod struck and up to six fired cases on the paving, each its own small bell; `round`: brass sliding into a chamber, its rim seating.
+ * - `take`: rounds picked up: brass on brass in a palm, as many as there are; `carton`: card and a dull rattle.
+ * - `stick`, `give`: a lever's bar stopping against its catch, a groan of iron under a load; and letting go with a jolt.
+ */
+export const HANDS_SOUND = {
+  shot: {
+    level: 0.82,
+    crackSeconds: 0.022, crackHz: 2400, bodyHz: 120, toHz: 38, bodySeconds: 0.42, body: 1.1, boomHz: 300,
+    echoes: [[0.19, 0.42, 2400], [0.44, 0.31, 1500], [0.86, 0.2, 900], [1.5, 0.1, 600]] as readonly (readonly [number, number, number])[],
+    rollSeconds: 3.4, rollHz: 130, roll: 0.5,
+  },
+  click: { level: 0.5, snapHz: 1150, snapQ: 3, snap: 1.5, seconds: 0.03, frameHz: 380, frame: 0.8, ringHz: 2100, ring: 0.18, ringSeconds: 0.16 },
+  cock: { level: 0.42, at: [0, 0.085], hz: [1500, 1050], gain: [0.7, 1.2], seconds: 0.026, q: 5 },
+  open: { level: 0.4, latch: { hz: 2300, gain: 1, seconds: 0.02, q: 6 }, arm: { at: 0.08, hz: 900, seconds: 0.16, gain: 0.45, q: 1.2 }, stop: { at: 0.26, hz: 700, gain: 0.9, seconds: 0.04, q: 3 } },
+  shut: { level: 0.55, hz: 820, gain: 1.4, seconds: 0.045, q: 2.4, latchAt: 0.03, latchHz: 2100, latch: 0.8 },
+  cases: { level: 0.34, rod: { hz: 620, gain: 1.2, seconds: 0.05, q: 2.5 }, fallAt: 0.34, spread: 0.5, bellHz: [3100, 4600], bellQ: 24, bell: 1.1, bellSeconds: 0.22, bounce: 0.13 },
+  round: { level: 0.36, slide: { hz: 2600, seconds: 0.09, gain: 0.35, q: 1.4 }, seat: { at: 0.1, hz: 1750, gain: 1, seconds: 0.022, q: 6 } },
+  take: { level: 0.36, apart: 0.07, hz: [2700, 3900], q: 14, gain: 0.9, seconds: 0.09 },
+  carton: { level: 0.4, card: { hz: 1400, seconds: 0.12, gain: 0.5, q: 0.8 }, rattles: 5, apart: 0.05, hz: [1500, 2300], q: 5, gain: 0.6 },
+  stick: { level: 0.5, knockHz: 260, knock: 1, groanHz: [92, 74], groanSeconds: 0.42, groan: 0.5, grainHz: 17 },
+  give: { level: 0.6, jolt: 210, joltGain: 1.2, clackHz: 1300, clack: 0.9, seconds: 0.05 },
+} as const

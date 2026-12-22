@@ -8,6 +8,8 @@
  * The words are the sound lane's to write and change. Play seeded this table on 2026-12-20 from the sound data's own
  * descriptions (src/core/data/sound.ts) so the tools could print it at once; a name missing here prints alone.
  */
+import { lineHeard } from './speech.ts'
+
 export const HEARD_WORDS: Readonly<Record<string, string>> = {
   // Animals.
   'animal.hiss': 'a hiss',
@@ -44,6 +46,20 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'rack.take': 'metal lifted off a rack',
   'rack.empty': 'a hand on an empty rack',
   'rack.full': 'metal knocking on metal',
+  // lane/no-screen, 2026-12-22 (R238): the revolver and your hands.
+  'revolver.shot': 'a huge gunshot, yours, and your ears ringing',
+  'revolver.click': 'the hammer falling on nothing: a hard dead click',
+  'revolver.cock': 'the hammer drawn back: two clicks',
+  'revolver.open': 'a latch, and the cylinder swinging out',
+  'revolver.shut': 'the cylinder clapped shut',
+  'revolver.cases': 'empty cases falling on the ground',
+  'revolver.round': 'a round pushed into a chamber',
+  'magazine.out': 'a magazine drawn out',
+  'magazine.in': 'a magazine pushed home',
+  'rounds.take': 'cartridges chinking in your hand',
+  'rounds.box': 'a small box of cartridges picked up',
+  'lever.stick': 'iron groaning: the bar stops',
+  'lever.give': 'the bar gives with a jolt',
   'relay.hold': 'a motor winding up and a ratchet',
   'relay.breaker': 'a heavy switch thrown',
   'relay.already': 'a dull knock of a lever',
@@ -104,6 +120,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
  */
 export function heardWords(key: string): string | null {
   const [name, as] = key.split(':') as [string, string | undefined]
+  // lane/no-screen (R239): a spoken line, who says it and the words, as anyone hears them.
+  if (name === 'voice.say' && as !== undefined) return lineHeard(as)
   const words = HEARD_WORDS[key] ?? HEARD_WORDS[name] ?? null
   return words !== null && as === 'stop' ? `${words}, stopping` : words
 }

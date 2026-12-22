@@ -7,7 +7,10 @@
  *
  * Eye space: the camera's own (x right, y up, -z ahead), metres, the eye at the origin.
  */
+import type { Tick } from './ids.ts'
 import type { Vec3 } from './view.ts'
+import type { Gun } from './way.ts'
+import type { Vec2 } from '../core/geom/vec2.ts'
 
 /** What a chamber of the cylinder holds: a round, a fired case, or nothing. */
 export type Chamber = 'live' | 'spent' | 'empty'
@@ -66,4 +69,57 @@ export interface OwnHands {
   /** The night's own seconds, for what never stops: a breath, a tremble. */
   readonly seconds: number
   readonly hurt: boolean
+}
+
+/** What the free hand goes out to, as the view has it: where in the world, before the screen turns it into eye space. */
+export type WorldReach = Omit<Reach, 'share'>
+/** The hands as the view writes them (`FirstPersonView.hands`): the screen eases the free hand out and turns its place into eye space. */
+export type OwnHandsView = Omit<OwnHands, 'reach'> & { readonly reach: WorldReach | null }
+
+// ---------------------------------------------------------------- the rules' side (src/core/breach/ownHands.ts)
+
+/** The hands' own state under the night with no screen (`BreachState.hands`, present exactly there). */
+export interface HandsState {
+  /** The revolver's six, in the order they come up. As many are 'live' as the revolver has rounds (`BreachState.rounds` in hand, `MapNight.holstered.rounds` slung). */
+  readonly chambers: readonly Chamber[]
+  /** Chambers the cylinder has turned in all. */
+  readonly turned: number
+  /** Loose .44 rounds in the coat. */
+  readonly loose: number
+  /** 0 at the hip, 1 at the eye. */
+  readonly raised: number
+  /** Seconds it has stood at the eye with nothing pulled: the thumb cocks it (REVOLVER.cockAfterSeconds). */
+  readonly steady: number
+  /** The hammer, 0 down to 1 cocked. */
+  readonly hammer: number
+  /** A double-action pull under way: ticks since it began. Absent: none. */
+  readonly pull?: number
+  /** How much your walking stirs them, 0 standing to 1 walking, eased. */
+  readonly stir: number
+  /** Where the kick still has the sights, radians, yaw left and pitch up. */
+  readonly kick: { readonly yaw: number; readonly pitch: number }
+  /** The tick of the last shot. Absent: none yet. */
+  readonly shotAt?: Tick
+  /** The cylinder (or the rifle's magazine) out, 0 to 1. */
+  readonly open: number
+  /** Seconds since it stood wholly open. */
+  readonly looked: number
+  /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
+  readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
+  /** The guns changing hands: ticks into it, and the gun coming up. Absent: not. */
+  readonly swap?: { readonly ticks: number; readonly to: Gun }
+  /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
+  readonly taken: readonly number[]
+  /** The last taking: when, what. Absent: none. */
+  readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
+}
+
+/** R238: rounds for the revolver lying in the night (src/core/breach/looseRounds.ts): a few loose, or a small carton. */
+export interface LooseRounds {
+  readonly id: number
+  readonly at: Vec2
+  /** Which way they lie, radians about up. */
+  readonly facing: number
+  readonly what: 'rounds' | 'box'
+  readonly rounds: number
 }
