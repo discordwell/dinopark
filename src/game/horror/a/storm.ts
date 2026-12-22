@@ -1,9 +1,14 @@
+import { squall } from './rain.ts'
 import * as T from 'three'
 import type { HorrorLook, HorrorStage } from '../look.ts'
 import { lookStock } from '../../../assets/looks/brochure/press.ts'
 
 export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
   const { lightUniforms: u } = lookStock('breach')
+  // At the wheel the player is outdoors, still looking into the tunnel.
+  const passage = { value: false }
+  const drops = squall()
+  stage.root.add(drops)
   const indoors = { value: false }
   const basis = { value: new T.Matrix3() }
   const origin = { value: new T.Vector3() }
@@ -19,20 +24,26 @@ export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 
       wet: { strength: .56, exponent: 76 },
       eye: { power: (interior ? .19 : .61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6 },
     }),
-    frame({ interior }) {
-      indoors.value = interior
+    frame({ interior, view }) {
+      drops.visible = view.rain && !interior
+      passage.value = view.opening?.beat==='door' || view.opening?.beat==='tunnel'
+      indoors.value = interior || passage.value
       stage.camera.updateWorldMatrix(true, false)
       origin.value.setFromMatrixPosition(stage.camera.matrixWorld)
       basis.value.setFromMatrix4(stage.camera.matrixWorld)
       for (let i = 0; i < u.lampCount.value; i++) {
         const c = u.tint.value[i]!
-        if (c.x === 1 && c.z === 1 && !interior) c.set(1, .64, .32, c.w)
+        const pool=u.falloff.value[i]!
+        if (passage.value && c.x===1 && c.z===1) {
+          c.set(.47,.73,.84,c.w*.46)
+          pool.y*=.52
+        } else if (c.x === 1 && c.z === 1 && !interior) c.set(1, .64, .32, c.w)
       }
     },
     grade: {
-      uniforms: { indoors, basis, origin, seconds: u.time },
+      uniforms: { indoors, passage, basis, origin, seconds: u.time },
       glsl: `
-      uniform bool indoors;
+      uniform bool indoors, passage;
       uniform mat3 basis;
       uniform vec3 origin;
       uniform float seconds;
@@ -47,15 +58,32 @@ export function storm(stage: HorrorStage): Pick<HorrorLook, 'lamps' | 'light' | 
         vec3 c = mix(y*mix(cold,sodium,amber),lit,.36);
         if (indoors) {
           c = mix(c,lit,.12);
+          if (passage) {
+            c*=.78+.44*smoothstep(5.,11.,r);
+            c+=vec3(.04,.078,.09)*smoothstep(6.,14.,r);
+          }
           c *= (.72+.26*smoothstep(.65,1.23,y))*(1.-.55*edge);
         } else {
           c *= 1.-.19*edge;
+          float range = smoothstep(19.,32.,r);
+          c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
+          vec3 pos=origin+metres*ray;
+          if(abs(pos.y)<.14 && ray.y<-.04){
+            float wave = sin(pos.x*5.3+pos.z*8.7+.73*sin(3.9*pos.x))
+                       + .5*sin(pos.z*32.+pos.x*5.1)+.32*sin(pos.x*27.+pos.z*54.+seconds*.3);
+            float damp = smoothstep(-.57,1.44,wave);
+            c+=vec3(.055,.094,.116)*(.35+damp)*smoothstep(-.51,-.19,ray.y)*(1.-smoothstep(10.,21.,r));
+          }
           float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
-          c += vec3(.032,.051,.069)*bank;
+          c += vec3(.018,.026,.038)*bank;
         }
         return max(vec3(0.), c * (1.09 - .16*smoothstep(.63,1.2,y)) - .013);
       }`,
     },
-    dispose() {},
+    dispose() {
+      drops.removeFromParent()
+      drops.geometry.dispose()
+      drops.material.dispose()
+    },
   }
 }
