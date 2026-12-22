@@ -32,7 +32,7 @@ declare global {
  * a step of 15 ticks shows its last picture alone, and drawing the other 14 in software was nearly all of its time. In an
  * unseen frame a draw into a surface the page has already drawn in `KEPT_AFTER` frames is not made: such a surface is
  * drawn again in the next frame seen. A surface drawn once and kept (the paper map's picture of the park,
- * src/game/builder/parkPicture.ts) is always drawn. Rules, time, words and sounds never wait on a draw.
+ * src/game/builder/parkPicture.ts) is always drawn. Only for a screen that draws itself whole each frame: the night. Rules, time, words and sounds never wait on a draw.
  *
  * Put into the page with `page.addInitScript(installStepClock, frameMs)`: it runs in the page, so it uses nothing from
  * outside itself.

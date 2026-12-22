@@ -284,7 +284,10 @@ async function step(q: URLSearchParams): Promise<string> {
   // A loop's first frame moves it no time (src/game/tech/loop.ts); one drawn now, at no time, lets every tick of the
   // step count, a loop started since the last step's included (2026-12-20, the tool's choice, as the draw before
   // op=shot and op=text).
-  await page.evaluate((unseen) => window.__handClock!.redraw(unseen), !DRAW_ALL)
+  // Only the night draws itself whole each frame. A day screen draws what changed and keeps it (the island showed two
+  // players nothing but sea, 2026-12-22: it had drawn itself in a frame that was not made), so there every frame is drawn.
+  const spare = !DRAW_ALL && (await page.evaluate(() => window.__dino?.state().game.act === 'breach'))
+  await page.evaluate((unseen) => window.__handClock!.redraw(unseen), spare)
   const start = await page.evaluate(() => window.__handClock!.frame)
   landing.push({ frame: start + REACTION_TICK, inputs })
   const end = start + ticks
@@ -295,7 +298,7 @@ async function step(q: URLSearchParams): Promise<string> {
     const next = Math.min(end, (landing[0]?.frame ?? Infinity) - 1)
     const began = performance.now()
     // The step shows its last frame alone; the rest run unseen (stepClock.ts).
-    await page.evaluate(([count, unseen]) => window.__handClock!.run(count!, unseen), [next - at, DRAW_ALL ? 0 : next - at - (next === end ? 1 : 0)])
+    await page.evaluate(([count, unseen]) => window.__handClock!.run(count!, unseen), [next - at, spare ? next - at - (next === end ? 1 : 0) : 0])
     ms += performance.now() - began
     at = next
   }
