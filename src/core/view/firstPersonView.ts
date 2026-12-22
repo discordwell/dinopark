@@ -1769,7 +1769,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // board on two posts (prop.sign.place), the town's on its gate's lintel; the name goes to the art as the variant.
     const named = (place: 'airfield' | 'town') => way.signs.find((s) => s.place === place)
     const town = named('town')
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    // R222: at a large one's blow the lamps under its lintel go out for an instant with its closed pose.
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 && way.leaving?.dark !== true ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
     // R222 (GATE_LEAVE): out through it, its two leaves slide shut behind you and give at the blow: each its own entity, for the art's
     // two poses stand still. The gate keeps its open pose, whose lamps under the lintel light them.
     if (way.leaving !== undefined && level.way !== undefined) {
@@ -1823,10 +1824,6 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     } else if (e.kind === 'charge') {
       const a = b.actors.find((x) => x.id === e.actor)
       if (a) entities.push(entity(`${key}:dust`, 'fx.dust', on(a.at, assetSpec('fx.dust').size[1] / 2), { clip: 'charge' }))
-    } else if ((e.kind === 'gateSlams' || (e.kind === 'gateStruck' && e.heavy)) && level.way !== undefined) {
-      // R222: the dust off the leaves' feet on the town's side, where they meet and where they are struck.
-      const { scale, slam, hit, out } = GATE_LEAVE.dust
-      for (const [i, across] of (e.kind === 'gateSlams' ? slam : hit).entries()) entities.push(entity(`${key}:dust:${i}`, 'fx.dust', on(fromGateFrame(level.way, across, -out), (assetSpec('fx.dust').size[1] / 2) * scale), { clip: 'charge', scale }))
     }
   })
 

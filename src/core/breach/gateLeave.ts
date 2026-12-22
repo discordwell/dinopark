@@ -66,11 +66,13 @@ const smooth = (k: number): number => k * k * (3 - 2 * k)
 const turned = (from: number, to: number, k: number): number => wrapAngle(from + wrapAngle(to - from) * k)
 
 /** Where you stand and look `t` seconds after you passed, on from where you passed (GATE_LEAVE.walk and look). */
-export function leavingPose(way: Pick<WayLevel, 'town'>, l: GateLeave, t: number): { readonly at: Vec2; readonly yaw: number; readonly pitch: number } {
+export function leavingPose(way: Pick<WayLevel, 'town'>, l: GateLeave, t: number, struck = false): { readonly at: Vec2; readonly yaw: number; readonly pitch: number } {
   const { walk, look } = GATE_LEAVE
   const start = gateFrame(way, l.from.at)
   const k = 1 - (1 - share(t, 0, walk.seconds)) ** walk.ease
-  const at = fromGateFrame(way, start.across * (1 - k), start.out + (-walk.out - start.out) * k)
+  const { hit } = GATE_LEAVE
+  const started = struck ? hit.recoil * smooth(share(t, hit.at, hit.at + 0.2)) : 0
+  const at = fromGateFrame(way, start.across * (1 - k), start.out + (-walk.out - start.out) * k - started)
   // The gate seen from the town's side is along its own yaw; the way out is the other way.
   const back = way.town.gate.yaw
   const backing = Math.abs(wrapAngle(l.from.yaw - back)) <= look.backing
@@ -106,13 +108,17 @@ function heldBack(way: Pick<WayLevel, 'town'>, at: Vec2, kind: keyof typeof BITE
   return out <= -TOWN_GATE.gap.deep || out >= least || Math.abs(across) > TOWN_GATE.gap.half + 2 ? at : fromGateFrame(way, across, least)
 }
 
+/** Whether the lamps under the lintel are out, at a large one's blow (GATE_LEAVE.hit.dark). */
+export const lampsOut = (b: Pick<BreachState, 'actors'>, l: GateLeave, t: number): boolean =>
+  l.after !== undefined && heavy(b, l.after) && GATE_LEAVE.hit.dark.some(([from, to]) => t - GATE_LEAVE.hit.at >= from! && t - GATE_LEAVE.hit.at < to!)
+
 /** One tick of leaving: you go on and look back, what is after you runs to the leaves, and `done` says the night ends now. */
 export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events: GameEvent[]): { readonly state: BreachState; readonly done: boolean } {
   const t = leavingFor(b, l)
   const was = t - 1 / TICK_HZ
   const now = (at: number): boolean => was < at - 1e-9 && t >= at - 1e-9
   const gate = level.way.town.gate.at
-  const pose = leavingPose(level.way, l, t)
+  const pose = leavingPose(level.way, l, t, l.after !== undefined && heavy(b, l.after))
   const before = b.player
   const step = distance(before.at, pose.at)
   const { fireHeld: _held, stoppedMetres: _stopped, ...body } = before
@@ -134,7 +140,7 @@ export function stepLeave(level: GateLevel, b: BreachState, l: GateLeave, events
     const by: 'headline' | ActorId = l.after
     const at = fromGateFrame(level.way, 0, reach(by === 'headline' ? big! : state.actors[by]!.kind))
     state = by === 'headline' ? { ...state, headline: { ...state.headline, at } } : { ...state, actors: state.actors.map((a) => (a.id === by ? { ...a, at } : a)) }
-    events.push({ kind: 'gateStruck', at, by, heavy: large })
+    events.push({ kind: 'gateStruck', at: fromGateFrame(level.way, 0, 0.4), by, heavy: large, from: at })
   }
   return { state, done: t >= lasts(l) - 1e-9 }
 }

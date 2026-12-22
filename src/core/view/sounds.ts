@@ -287,8 +287,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('gate.slam', ground(event.at))]
     case 'gateStruck':
       return event.heavy
-        ? [cue('gate.hit', ground(event.at)), { ...cue('animal.roar', ground(event.at), TOWN_GATE_SOUND.voice.heavy), after: TOWN_GATE_SOUND.voice.after }]
-        : [cue('gate.claws', ground(event.at)), { ...cue('animal.call', ground(event.at), TOWN_GATE_SOUND.voice.pack), after: TOWN_GATE_SOUND.voice.after }]
+        ? [cue('gate.hit', ground(event.at)), { ...cue('animal.roar', ground(event.from), TOWN_GATE_SOUND.voice.heavy), after: TOWN_GATE_SOUND.voice.after }]
+        : [cue('gate.claws', ground(event.at)), { ...cue('animal.call', ground(event.from), TOWN_GATE_SOUND.voice.pack), after: TOWN_GATE_SOUND.voice.after }]
     case 'rifleTaken':
       return [{ ...cue('rack.take'), count: event.rounds }]
     case 'drawn':

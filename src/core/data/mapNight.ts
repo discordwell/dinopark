@@ -288,8 +288,8 @@ export const TOWN_GATE = {
  * - `look`: your eyes come level and along your way within `ahead`, and turn back to the gate from `from` to `to`, `pitch` radians up. Facing the park
  *   already (backing out, within `backing` radians of it), they stay on it.
  * - `after`: what counts as after you: the big one coming within `big` metres of the gate, or an animal awake to you within
- *   `pack`. `at`: when it hits the leaves; `jolt`: how far they give, metres, and for how long.
- * - `dust`: off the leaves' feet, `out` metres on the town's side: where they meet (`slam`) and where a large one strikes (`hit`), metres across.
+ *   `pack`. `at`: when it hits the leaves; `jolt`: how far they give, metres, over how many `seconds`; at a large one's blow you start
+ *   back `recoil` metres and the lamps under the lintel go out from and to (`dark`, seconds after it).
  * - `lamps`: the town's lamps, `along` its road ([across, out] in the gate's frame) down its open side, coming on one after
  *   another, `every` seconds, from the pass: ahead of you as you come out, on the gate as you look round. None is there before it.
  * Every number [guess]. Undo: `seconds` both 0 (the card on the tick you pass, as before 2026-12-22).
@@ -300,8 +300,7 @@ export const GATE_LEAVE = {
   leaves: { from: 0.9, to: 2 },
   look: { ahead: 0.45, from: 1.1, to: 1.9, pitch: 0.12, backing: 1.05 },
   after: { big: 30, pack: 20 },
-  hit: { at: 2.75, jolt: { big: 0.34, pack: 0.09 }, seconds: 0.5 },
-  dust: { scale: 0.45, out: 0.9, slam: [0], hit: [-2.4, 0.4, 2.8] },
+  hit: { at: 2.75, jolt: { big: 0.75, pack: 0.12 }, seconds: 0.55, recoil: 0.45, dark: [[0, 0.12], [0.24, 0.3]] },
   lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37]] as readonly (readonly [number, number])[] },
 } as const
 

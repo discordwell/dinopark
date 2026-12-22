@@ -1823,7 +1823,7 @@ export const TOWN_GATE_SOUND = {
   slam: { level: 0.75, thudHz: [62, 30], thudSeconds: 0.55, thud: 1.5, crack: { hz: 900, q: 0.7, seconds: 0.05, gain: 1.1 }, ringHz: 176, ring: [[1, 1.5, 0.9], [2.76, 1.1, 0.5], [5.4, 0.6, 0.25]], bolts: [0.19, 0.27], boltHz: 1350, bolt: 0.8 },
   hit: { level: 0.95, thudHz: [48, 24], thudSeconds: 0.8, thud: 1.7, crack: { hz: 420, q: 0.8, seconds: 0.09, gain: 1.4 }, ringHz: 118, plate: [[1, 1.4, 1.2], [1.83, 1.1, 0.8], [3.1, 0.7, 0.4]], shake: { at: 0.12, seconds: 0.9, hz: 1700, q: 1.4, rattleHz: 15, gain: 0.5 } },
   claws: { level: 0.7, bodies: [0, 0.21], thudHz: [120, 62], thudSeconds: 0.2, thud: 1.1, ringHz: 260, ring: 0.5, ringSeconds: 0.5, rake: { at: 0.34, seconds: 0.42, hz: [3400, 1900], q: 2.2, tinesHz: 41, gain: 0.9 } },
-  voice: { after: 0.5, heavy: 1, pack: 0.9 },
+  voice: { after: 0.5, heavy: 1.3, pack: 0.9 },
 } as const
 
 /**

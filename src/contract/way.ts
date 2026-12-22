@@ -263,9 +263,10 @@ export interface WayView {
   readonly gate: { readonly at: { readonly x: number; readonly z: number }; readonly facing: number; readonly open: number }
   /**
    * R222 (GateLeave): out through the gate, the night closing: `seconds` since you passed it; the leaves drawn as they slide
-   * shut, `open` 1 in the piers to 0 meeting, and `give` metres pushed toward the town by what hit them. Absent before.
+   * shut, `open` 1 in the piers to 0 meeting, and `give` metres pushed toward the town by what hit them; `dark`, the
+   * lamps under its lintel out for an instant at a large one's blow. Absent before.
    */
-  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number }
+  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean }
   /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts
    * PLACE_SIGNS.postsApart apart (their colliders are the rules'), its face to the way you come (`facing`, a yaw); the
@@ -355,8 +356,8 @@ export type WayEvent =
   /** R222: its leaves start to slide shut behind you, and meet. */
   | { readonly kind: 'gateCloses'; readonly at: Vec2 }
   | { readonly kind: 'gateSlams'; readonly at: Vec2 }
-  /** R222: what was after you hits the shut leaves from the park's side; `heavy`: one of the large ones. */
-  | { readonly kind: 'gateStruck'; readonly at: Vec2; readonly by: 'headline' | ActorId; readonly heavy: boolean }
+  /** R222: what was after you, standing at `from`, hits the shut leaves at `at` from the park's side; `heavy`: one of the large ones. */
+  | { readonly kind: 'gateStruck'; readonly at: Vec2; readonly by: 'headline' | ActorId; readonly heavy: boolean; readonly from: Vec2 }
   /**
    * 08 section 3.3, R179 (the owner, 23:10Z: "you have to find a rifle at a weapon station"): the rack gave the rifle with
    * `rounds` (the rack's, not the pistol's); the pistol is holstered with what it held.
