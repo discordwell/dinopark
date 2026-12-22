@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { parkAtRound } from '../frontback/play.ts'
 import type { FbPark } from '../frontback/park.ts'
-import { LASTS } from '../data/control.ts'
-import { ORDER, caseFrom, caseOf, nextCase } from './cases.ts'
+import { LASTS, WILD } from '../data/control.ts'
+import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
 import { stopFor } from './crew.ts'
@@ -152,28 +152,33 @@ describe('a small escape', () => {
 })
 
 describe('which escape comes next', () => {
-  it('is the asked pen\'s own when a day\'s dice named one, and its result is that pen\'s (the running zoo waits for it)', () => {
-    for (const park of PARKS) for (const pen of park.pens) for (const past of [0, 1, 2, 3, 4]) {
-      const p = { ...park, breakouts: Array.from({ length: past }, () => ({ day: 1, round: 1, pen: pen.id, team: -1, rounds: 'stun' as const, steps: 0, billM: 0 })) }
-      const c = caseFrom(p, pen.id)
-      expect(c.pens[0]).toBe(pen.id)
-      expect(resultOf(startEscape(p, c)).pen).toBe(pen.id)
+  it('is a quiet one first, then each kind the park has the animals for, and none twice before all have come', () => {
+    for (const park of PARKS) {
+      const met: CaseKind[] = []
+      for (let i = 0; i < 9; i++) met.push(nextCase(park, met, () => 1, i * 77 + 1)!.kind)
+      expect(met[0]).toBe('first')
+      const here = ORDER.filter((k) => caseOf(park, k, 1) !== null)
+      expect(new Set(met.slice(0, here.length)).size).toBe(here.length)
     }
   })
 
+  // The kinds were counted off by how many had come, so a park that got its first hunter met its runner twice (2026-12-22).
+  it('is one not met yet when the park has grown since the last', () => {
+    const [park] = LATE
+    const mine = park!
+    const few = { ...mine, pens: mine.pens.filter((p) => WILD[p.species].nature === 'grazer' || WILD[p.species].nature === 'runner') }
+    const met: CaseKind[] = []
+    while (met.length < 2) met.push(nextCase(few, met, () => 1, met.length)!.kind)
+    for (let i = 0; i < 3; i++) met.push(nextCase(mine, met, () => 1, 50 + i)!.kind)
+    expect(new Set(met).size).toBe(met.length)
+  })
 
-  it('is a quiet one first, then each kind the park has the animals for, and none twice before all have come', () => {
-    for (const park of PARKS) {
-      const kinds: CaseKind[] = []
-      let p: FbPark = { ...park, breakouts: [] }
-      for (let i = 0; i < 7; i++) {
-        const c = nextCase(p)!
-        kinds.push(c.kind)
-        p = { ...p, breakouts: [...p.breakouts, { day: p.day, round: p.round, pen: c.pens[0]!, team: -1, rounds: 'stun', steps: 0, billM: 0 }] }
-      }
-      expect(kinds[0]).toBe('first')
-      const kindsHere = ORDER.filter((k) => caseOf(park, k, 1) !== null)
-      expect(new Set(kinds.slice(0, kindsHere.length)).size).toBe(kindsHere.length)
-    }
+  it('leaves a pen of no weight shut, and a zoo of quiet animals has more than one kind', () => {
+    const [park] = LATE
+    const mine = park!
+    const shut = mine.pens[0]!.id
+    for (let s = 0; s < 40; s++) expect(nextCase(mine, [], (id) => (id === shut ? 0 : 1), s)!.pens).not.toContain(shut)
+    const quiet = { ...mine, pens: mine.pens.filter((p) => WILD[p.species].nature === 'grazer') }
+    expect(nextCase(quiet, ['first'], () => 1, 3)!.kind).not.toBe('first')
   })
 })

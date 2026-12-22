@@ -9,10 +9,14 @@ import type { Action } from '../frontback/actions.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { PLAYER, TOUCH, newMemo, type PlayerName } from '../frontback/players.ts'
 import { moreDraw } from './advice.ts'
-import { answersNow, askOf, resultOf } from './rounds.ts'
+import { commander, type CommanderName } from '../control/commanders.ts'
+import { playEscape } from '../control/escape.ts'
+import { resultOf, type EscapeResult } from '../control/result.ts'
+import { dueEscape } from './escapes.ts'
+import { askOf } from './rounds.ts'
 import { drawsOf } from './sights.ts'
 import { enter, runs, startRun, tickRun, type Entry } from './step.ts'
-import { cashOf, type Run } from './state.ts'
+import { cashOf, type Escape, type Run } from './state.ts'
 
 export interface Pace {
   /** Seconds a person takes over a click, at least and at most; the choice is made when they are up. */
@@ -30,6 +34,8 @@ export interface Played {
   readonly entries: readonly Entry[]
   /** Seconds at the first speed at which each click was made. */
   readonly clicks: readonly { readonly at: number; readonly action: Action }[]
+  /** Each escape: the second it came at, and what it came to. */
+  readonly escapes: readonly { readonly at: number; readonly result: EscapeResult }[]
 }
 
 export interface PlayRunning {
@@ -37,15 +43,20 @@ export interface PlayRunning {
   readonly pace?: Pace
   /** Stop at the news of the closure, or after this many days. */
   readonly days?: number
+  /** Who sits at the control screen (control/commanders.ts). */
+  readonly answers?: CommanderName
   /** Hears each tick, for the measures. */
   readonly onTick?: (run: Run) => void
 }
 
 export function playRunning(seed: number, player: PlayerName, options: PlayRunning = {}): Played {
-  const { endsAt = 3, pace = PERSON, days = 30, onTick } = options
+  const { endsAt = 3, pace = PERSON, days = 30, answers = 'first-timer', onTick } = options
   const run = startRun({ seed, endsAt })
   const entries: Entry[] = []
   const clicks: { at: number; action: Action }[] = []
+  const escapes: { at: number; result: EscapeResult }[] = []
+  /** The tick the player's quiet began, his time being the clock's at the first speed. */
+  let quietFrom = run.tick
   const memo = newMemo()
   const rng = createRng(seed).fork(`pace:${player}`)
   const S = RUN_CLOCK.ticksASecond
@@ -58,15 +69,18 @@ export function playRunning(seed: number, player: PlayerName, options: PlayRunni
     return ok
   }
   while (run.park.day < days && run.stage === 'rounds' && !run.cut) {
-    if (run.escape) {
-      enterNow({ tick: run.tick, kind: 'result', result: resultOf(run.escape.pen, answersNow(run)[0]!) })
+    if (run.escape && !runs(run)) {
+      const result = playedBy(run, run.escape, answers)
+      escapes.push({ at: run.tick / S, result })
+      enterNow({ tick: run.tick, kind: 'result', result })
+      quietFrom = run.tick
       continue
     }
     if (run.park.round !== letters) {
       letters = run.park.round
       due = Math.max(due, run.tick + pace.letter * S)
     }
-    if (run.tick >= due) {
+    if (run.tick >= due && !run.escape) {
       const park: FbPark = { ...run.park, cashM: cashOf(run) }
       // Nothing he would do, and the day still short of the ask: what the walk kept away is made up for.
       const ask = askOf(run)
@@ -79,7 +93,12 @@ export function playRunning(seed: number, player: PlayerName, options: PlayRunni
     }
     if (!runs(run)) break
     tickRun(run)
+    const out = dueEscape(run, (run.tick - quietFrom) / S)
+    if (out) enterNow({ tick: run.tick, kind: 'out', case: out })
     onTick?.(run)
   }
-  return { run, entries, clicks }
+  return { run, entries, clicks, escapes }
 }
+
+/** The escape the run stands at, played to its end by a scripted hand. */
+export const playedBy = (run: Run, escape: Escape, who: CommanderName): EscapeResult => resultOf(playEscape(run.park, escape.case, commander(who)))

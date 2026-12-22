@@ -1,14 +1,12 @@
 /**
- * The control screen (`?desk=2`; docs/design/round-12/control-screen.md): the chair turns from the builder to it, a small
- * escape is played on it, and the chair turns back. main.ts loads this behind that switch only.
+ * The control screen (docs/design/round-12/control-screen.md): the chair turns from the builder to it, a small escape is
+ * played on it, and the chair turns back.
  *
  * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),
- * and what to do with the result. The builder's flow of today opens it through `controlDesk` at a siren; the running day
- * can call it the same way from its own clock.
+ * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { ORDER, caseOf, nextCase } from '../../core/control/cases.ts'
 import { giveOrder, startEscape, stepEscape } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, far, type Spot } from '../../core/control/ground.ts'
@@ -16,7 +14,6 @@ import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import type { DeskOpen } from '../app/fbGame.ts'
 import { CSS, createBar, type Bar } from './bar.ts'
 import { createFigures, type Figures } from './figures.ts'
 import { createControlSound } from './hear.ts'
@@ -267,7 +264,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   host.overlay.style.visibility = 'hidden'
   // Drawn at once: the page is never seen between two pictures.
   roomPrint.render()
-  sound.play('park.siren', 0.8)
   sound.play('chair.roll', 1, 0.7)
   const onResize = (): void => { if (beat !== 'back') fit() }
   window.addEventListener('resize', onResize)
@@ -395,11 +391,4 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       style.remove()
     },
   }
-}
-
-/** Today's builder opens it where the siren's card stood (fbGame's `desk`): the escape the park has come to, whichever pen the day's siren named. */
-export const controlDesk = (kind: string | null): DeskOpen => (host, park, pen, answer) => {
-  const asked = ORDER.find((k) => k === kind)
-  const c = (asked && caseOf(park, asked, park.mapSeed * 31 + park.day + park.breakouts.length)) ?? nextCase(park) ?? { kind: 'first', pens: [pen], rain: false, seed: park.mapSeed + park.day }
-  return openControl(host, park, c, (result) => answer({ kind: 'escape', result }))
 }

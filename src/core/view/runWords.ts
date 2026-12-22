@@ -4,6 +4,9 @@
  */
 import { BRIDGE, NEAR_MISS } from '../data/frontBack.ts'
 import type { Need } from '../frontback/players.ts'
+import type { EscapeResult } from '../control/result.ts'
+import type { Fate } from '../control/state.ts'
+import type { Restless } from '../running/escapes.ts'
 import type { GaveUp } from '../running/state.ts'
 import type { WhyKind } from './runView.ts'
 
@@ -25,6 +28,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   far: (p) => `${p} is too far to walk to`,
   full: (p) => `No room to see ${p}`,
   shut: (p) => `${p}’s pen was shut`,
+  hurt: (p) => `They talk about ${p} and the hurt`,
+  calm: (p) => `${p} is in the papers`,
 }
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */
@@ -90,10 +95,43 @@ export const SHORT_DRAW = (draws: number, ask: number, why: string): string => `
 /** After it, the animal that would make it up (running/advice.ts). */
 export const WOULD_BRING = (kind: string, gain: number): string => `A ${kind} would bring ${gain} more`
 
-/** The advisor at every escape after the first. */
-export const IS_OUT = (pen: string): string => `${pen}’s out!`
-/** The advisor as an animal that was out is home, however it was brought back, with what it cost (three strangers looked for a stun's price in the day's sum). */
-export const BACK_HOME = (pen: string, billM: number): string => `${pen} is home again. That cost $${billM.toFixed(1)}M.`
+/** "Fig", "Fig and Juno". */
+const both = (names: readonly string[]): string => names.join(' and ')
+
+/** The advisor as the siren goes. */
+export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
+/**
+ * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
+ * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now.
+ */
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): string => {
+  const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
+  const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
+  const home = of(['home', 'carried']), shot = of(['shot'])
+  const hurt = r.hurt + r.menHurt
+  return [
+    ...(home.length ? [`${both(home)} ${are(home)} home${hurt ? '.' : ', and nobody was hurt.'}`] : []),
+    ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${newcomer(a.pen)} has the pen now.`),
+    ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
+    ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
+    `That cost $${r.billM.toFixed(1)}M.`,
+  ].join(' ')
+}
+
+/**
+ * The THREAT needle, said when it is clicked: which animal is likeliest to be out next, and what makes it so. The needle is
+ * how near that is (R259, R268: four players could not say what it promised).
+ */
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pen: string) => string>> = {
+  hungry: (p) => `Likeliest to get out next: ${p}. A hungry one tries the fence.`,
+  hunter: (p) => `Likeliest to get out next: ${p}. What hunts tries the fence.`,
+  calm: (p) => `Likeliest to get out next: ${p}, and not very. All fed, nothing hunting.`,
+  rest: (p) => `Nothing will try the fence for a while. ${p} would be the first.`,
+  none: () => 'Nothing to get out yet.',
+}
+/** The same, in the needle's own few words, on hover. */
+export const THREAT_IS = 'How near the next animal is to getting out. Click it.'
 
 /** The strip while no party asks. */
 export const RUN_STRIP = {

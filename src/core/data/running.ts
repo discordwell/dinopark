@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 1
+export const RUN_EDITION = 2
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -34,9 +34,10 @@ export const RUN_ARRIVALS: readonly (readonly [number, number])[] = [[7.5, 0.5],
 export const RUN_GUESTS = {
   /** People who come together: drawn from these. [guess] */
   party: [1, 2, 2, 3, 3, 4, 4, 5],
-  /** Ticks a party takes to walk a cell; going home after closing. */
+  /** Ticks a party takes to walk a cell; going home after closing; and running from an animal that is out. */
   ticksACell: 13,
   hurryTicks: 9,
+  runTicks: 5,
   /** Cells a party walks before it is tired, at least and at most; it keeps enough of them to get home. [measured] */
   legs: [48, 84],
   /** Ticks a party stands at a platform, by the pen's stars. */
@@ -81,19 +82,43 @@ export const RUN_KEEPERS = {
   feedTicks: 26,
 } as const
 
+/**
+ * When a small escape comes (R268). The page keeps the seconds of play since the last one was over, so the spacing is a
+ * person's own time at any speed; everything else is the park's. [the session's; measured by tools/play/running.ts]
+ */
 export const RUN_ESCAPE = {
-  /** The hours an animal can get out: the day's chance (frontback/day.ts breakoutChance) is spread over them. */
-  from: 9,
-  to: 18,
-  /** At most this many a day. */
-  aDay: 1,
-  /** The first is forced on this day of the first round with keepers, at this hour, if none came before (frontBack's firstSirenRound). */
+  /** Seconds of play after an escape before another can come: never more than one in four minutes. */
+  restSeconds: 240,
+  /** The hours an animal can get out, with the zoo full. */
+  from: 10,
+  to: 16.5,
+  /** The first comes on this day of the first round with keepers, at an hour of its own, once so many seconds have been played. */
   firstDay: 2,
-  firstHour: 12.5,
-  /** Ticks the pen stays shut after its animal is back. */
+  firstSeconds: 150,
+  /** After the rest, the chance an hour with the THREAT needle at nothing, and what a full needle adds. */
+  anHour: 0.035,
+  threatAdds: 0.11,
+  /** The pens' chances of a day (frontback/day.ts breakoutChance) added up that make the needle full: two hungry hunters and a fed one. */
+  fullThreat: 0.25,
+  /** The animal that was out last is this much less likely to be the next. */
+  again: 0.1,
+  /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
+  beforeTicks: 16,
+  /** Ticks the pen stays shut after its animal was led home and nobody was hurt. Any other end leaves it broken (control/result.ts). */
   shutTicks: 105,
   /** Guests within this many path cells of an animal that is out run for the gate. */
-  scareCells: 4,
+  scareCells: 5,
+} as const
+
+/** What people say of an escape: the share of its guests the zoo loses or gains the next hours, going back to nothing over so many days. [guess] */
+export const RUN_TALK = {
+  /** For each guest hurt, and at most. */
+  aHurt: 0.05,
+  most: 0.3,
+  hurtDays: 2,
+  /** For one that was over with nobody hurt and every animal home. */
+  clean: 0.08,
+  cleanDays: 1,
 } as const
 
 /**

@@ -27,7 +27,7 @@ const size = { width: 1280, height: 800 }
 mkdirSync(out, { recursive: true })
 
 const game = playRunning(seed, player)
-console.log(`${player} on seed ${seed}: ${game.entries.length} entries, ends on day ${game.run.park.day + 1}, ${game.run.escapes} out`)
+console.log(`${player} on seed ${seed}: ${game.entries.length} entries, ends on day ${game.run.park.day + 1}, ${game.run.met.length} out`)
 
 /** The moments worth a picture, by tick. */
 const marks: { tick: number; name: string }[] = []

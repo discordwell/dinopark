@@ -8,8 +8,8 @@ import { dater, guestsMark, seal, stationery, type Party as Seal } from '../../a
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { CLOCK_WORDS, RUN_STRIP, TODAY_MONEY } from '../../core/view/runWords.ts'
-import { LETTER, PER_DAY, STAMP, THREAT_FIRST, THREAT_NAME } from '../../core/view/fbWords.ts'
+import { CLOCK_WORDS, RUN_STRIP, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, CalendarDay, ClosingView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -45,7 +45,7 @@ const CSS = `
 .run-money .m{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
 .run-money .m.low{color:#c0341f}
 .run-money .t{font-size:12px;text-align:right;color:#45616a;font-variant-numeric:tabular-nums}
-.run-money .threat{width:150px;height:56px;align-self:flex-end}
+.run-money .threat{width:150px;height:56px;align-self:flex-end;padding:0;border:0;background:none;cursor:pointer}
 .run-money .threat svg{display:block;width:100%;height:100%}
 .run-money .now{display:flex;align-items:baseline;justify-content:space-between;font-weight:800;font-size:15px;border-top:1.5px solid var(--rule);padding-top:5px}
 .run-money .now span{font-variant-numeric:tabular-nums;font-weight:600;color:#45616a}
@@ -122,6 +122,8 @@ export interface HudHandlers {
   pause(): void
   speed(i: number): void
   why(pen: number): void
+  /** The THREAT needle clicked: which animal it means. */
+  threat(): void
   /** The ask's strip clicked: its letter again. */
   letter(): void
   lobby(): void
@@ -215,6 +217,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     if (!b) return
     if (b.dataset.do === 'pause') on.pause()
     else if (b.dataset.do === 'speed') on.speed(Number(b.dataset.i))
+    else if (b.dataset.do === 'threat') on.threat()
     else if (b.dataset.do === 'lobby') on.lobby()
     else if (b.dataset.do === 'move') on.move()
   })
@@ -276,7 +279,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
       set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
-      const threat = v.threat === null ? '' : `<div class="threat" role="img" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_FIRST)}">${threatMeter(v.threat)}</div>`
+      const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}" title="${esc(THREAT_IS)}">${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''

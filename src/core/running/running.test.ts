@@ -8,19 +8,18 @@ import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
 import { best, penSpots } from '../testing/runningSpots.ts'
 import { DAY_TICKS, OPEN_TICKS, tickAt } from './clock.ts'
+import { breakOut, caseNow, dueEscape, threatNow } from './escapes.ts'
+import { pull } from './guests.ts'
 import { playRunning } from './play.ts'
-import { answersNow, breakOut, resultOf } from './rounds.ts'
 import { gateOf, stepsTo } from './sights.ts'
-import { enter, replay, runs, startRun, tickRun, type Entry } from './step.ts'
+import { enter, replay, runs, startRun, tickRun } from './step.ts'
+import type { EscapeResult } from '../control/result.ts'
 import { cashOf, type Run } from './state.ts'
 
 const zoo = (seed = 7): Run => startRun({ seed, endsAt: 3 })
-/** Ticks on, an escape on the way answered by the cheapest team. */
+/** Ticks on. No escape comes but by `breakOut`: when one is due is the page's to ask. */
 function go(run: Run, ticks: number): void {
-  for (let i = 0; i < ticks && (runs(run) || run.escape); i++) {
-    if (run.escape) enter(run, { tick: run.tick, kind: 'result', result: resultOf(run.escape.pen, answersNow(run)[0]!) })
-    tickRun(run)
-  }
+  for (let i = 0; i < ticks && runs(run); i++) tickRun(run)
 }
 const toDay = (run: Run, day: number, tick = 0): void => go(run, (day - 1) * DAY_TICKS + tick - run.tick)
 const put = (run: Run, species: 'triceratops' | 'stegosaurus' | 'gallimimus'): boolean => {
@@ -154,31 +153,74 @@ describe('the guests', () => {
 })
 
 describe('an escape', () => {
-  it('stops the clock till a result is handed back, takes its bill, and leaves the pen shut a while', () => {
+  const led = (pen: number, name: string, more: Partial<EscapeResult> = {}): EscapeResult => ({
+    pen, billM: 0.2, rounds: 'stun', team: 1, hurt: 0, kind: 'first', rain: false, seconds: 40, menHurt: 0, sentHome: 0, animals: [{ pen, name, fate: 'home', hurt: false }], ...more,
+  })
+  const outAtNoon = (): Run => {
     const run = zoo()
     put(run, 'triceratops')
-    toDay(run, 1, tickAt(12))
-    const pen = run.park.pens[0]!.id
-    breakOut(run, pen)
-    const at = run.tick, cash = cashOf(run)
+    toDay(run, 1, tickAt(13))
+    expect(breakOut(run, caseNow(run)!)).toBe(true)
+    return run
+  }
+
+  it('lets people run for a moment, stops the clock till a result is handed back, takes its bill, and leaves the pen shut a while', () => {
+    const run = outAtNoon()
+    const pen = run.park.pens[0]!
+    const at = run.tick
+    go(run, 500)
+    expect(run.tick).toBe(at + RUN_ESCAPE.beforeTicks)
+    const cash = cashOf(run)
+    expect(enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name) })).toBe(true)
+    expect(cashOf(run)).toBeCloseTo(cash - 0.2, 9)
     tickRun(run)
-    expect(run.tick).toBe(at)
-    expect(enter(run, { tick: at, kind: 'result', result: { pen, billM: 2, rounds: 'stun', team: 1 } } as Entry)).toBe(true)
-    expect(cashOf(run)).toBeCloseTo(cash - 2, 9)
-    tickRun(run)
-    expect(run.tick).toBe(at + 1)
-    expect(run.shut.has(pen)).toBe(true)
+    expect(run.tick).toBe(at + RUN_ESCAPE.beforeTicks + 1)
+    expect(run.shut.has(pen.id)).toBe(true)
+    expect(run.park.broken).toEqual([])
     go(run, RUN_ESCAPE.shutTicks + 1)
-    expect(run.shut.has(pen)).toBe(false)
+    expect(run.shut.has(pen.id)).toBe(false)
   })
 
-  it('comes once by the day after keepers do, and never twice in a day', () => {
+  it('that hurt people breaks the pen, empties the zoo when they were sent out, and keeps some away for a day or two', () => {
+    const run = outAtNoon()
+    const pen = run.park.pens[0]!
+    go(run, 500)
+    enter(run, { tick: run.tick, kind: 'result', result: led(pen.id, pen.name, { hurt: 4, sentHome: 20 }) })
+    expect(run.park.broken).toEqual([pen.id])
+    expect(run.parties.every((p) => p.pen < 0)).toBe(true)
+    expect(pull(run)).toBeCloseTo(0.8, 6)
+    go(run, 2 * DAY_TICKS + 5)
+    expect(pull(run)).toBe(1)
+  })
+
+  it('goes into the log with its result, and the same log gives the same zoo', () => {
+    const { run, entries } = playRunning(5, 'follower', { days: 9 })
+    expect(entries.some((e) => e.kind === 'out')).toBe(true)
+    const again = replay({ seed: 5, endsAt: 3, entries: JSON.parse(JSON.stringify(entries)), tick: run.tick })
+    expect(cashOf(again)).toBe(cashOf(run))
+    expect(again.park.pens).toEqual(run.park.pens)
+    expect(again.met).toEqual(run.met)
+  })
+
+  it('comes first a day after the keepers do, then never within four minutes of play of the last, and none is like the one before', () => {
     for (const seed of [1, 2, 3, 4]) {
-      const { run } = playRunning(seed, 'careful', { days: 9 })
-      expect(run.escapes).toBeGreaterThanOrEqual(1)
-      const days = run.park.breakouts.map((b) => b.day)
-      expect(new Set(days).size).toBe(days.length)
+      const { run, escapes } = playRunning(seed, 'careful', { days: 14 })
+      expect(escapes.length).toBeGreaterThanOrEqual(1)
+      expect(escapes[0]!.result.kind).toBe('first')
+      for (let i = 1; i < escapes.length; i++) expect(escapes[i]!.at - escapes[i - 1]!.at).toBeGreaterThanOrEqual(RUN_ESCAPE.restSeconds)
+      for (let i = 1; i < run.met.length; i++) expect(run.met[i]).not.toBe(run.met[i - 1])
     }
+  })
+
+  it('cannot come while the THREAT needle is at nothing, and is likelier the higher it stands', () => {
+    const run = outAtNoon()
+    go(run, 500)
+    enter(run, { tick: run.tick, kind: 'result', result: led(run.park.pens[0]!.id, 'x') })
+    let came = 0
+    for (let i = 0; i < 3 * DAY_TICKS; i++) { tickRun(run); if (dueEscape(run, RUN_ESCAPE.restSeconds - 1)) came++ }
+    expect(came).toBe(0)
+    expect(threatNow(run.park, 0)).toBe(0)
+    expect(threatNow(run.park, 120)).toBeLessThan(threatNow(run.park, 240))
   })
 })
 

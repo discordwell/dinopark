@@ -6,19 +6,16 @@
  */
 import { BRIDGE, DAY, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_GUESTS, RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
-import { createRng } from '../rng.ts'
+import { RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS } from '../data/running.ts'
 import { act, layLanesForStandingPens, type Action, type Outcome } from '../frontback/actions.ts'
-import { answersFor, breakoutChance, type Answer } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
 import { morningAfter, type NightReport } from '../frontback/morning.ts'
 import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
-import { draftOf, penById, penEnds, type FbPark, type RoundRecord } from '../frontback/park.ts'
+import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
-import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay, tickAt } from './clock.ts'
-import { scatter } from './guests.ts'
-import { cashOf, emptyDay, tell, type Result, type Run } from './state.ts'
+import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
+import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
 export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt'>): number | null {
@@ -28,8 +25,8 @@ export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt'>): number | n
 }
 
 /** The park with the clock's money settled into its cash. */
-const settled = (run: Run, change: Partial<FbPark> = {}): FbPark => ({ ...run.park, cashM: cashOf(run), ...change })
-function setPark(run: Run, park: FbPark): void {
+export const settled = (run: Run, change: Partial<FbPark> = {}): FbPark => ({ ...run.park, cashM: cashOf(run), ...change })
+export function setPark(run: Run, park: FbPark): void {
   run.park = park
   run.flowM = 0
 }
@@ -158,65 +155,6 @@ export function datesTick(run: Run): void {
     judge(run)
   }
   if (run.letterAt !== null && run.tick >= run.letterAt) letterComes(run)
-}
-
-// ---------------------------------------------------------------- an animal out of its pen
-
-const ESCAPE_HOURS = RUN_ESCAPE.to - RUN_ESCAPE.from
-/** On the hour, each pen's share of its day's chance; and the first one of the game, forced. */
-export function escapesTick(run: Run): void {
-  const day = run.park.day + 1
-  if (run.lastEscapeDay === day || run.stage === 'moved' || !run.park.pens.length) return
-  const t = ofDay(run.tick)
-  const pens = reading(run.park).pens.filter((p) => !p.broken && !run.shut.has(p.pen.id))
-  if (run.escapes === 0 && run.firstEscapeOn !== null && day >= run.firstEscapeOn && t === tickAt(RUN_ESCAPE.firstHour) && pens.length) {
-    let top = pens[0]!, chance = -1
-    for (const p of pens) {
-      const c = breakoutChance(run.park, p.pen.id, p.kept)
-      if (c > chance) { chance = c; top = p }
-    }
-    return breakOut(run, top.pen.id)
-  }
-  if (t % RUN_CLOCK.hourTicks !== 0 || t < tickAt(RUN_ESCAPE.from) || t >= tickAt(RUN_ESCAPE.to)) return
-  for (const p of pens) {
-    if (createRng(run.seed).fork(`out:${day}:${t}:${p.pen.id}`).next() < breakoutChance(run.park, p.pen.id, p.kept) / ESCAPE_HOURS) return breakOut(run, p.pen.id)
-  }
-}
-
-export function breakOut(run: Run, pen: number): void {
-  run.escape = { pen, tick: run.tick }
-  run.escapes++
-  run.lastEscapeDay = run.park.day + 1
-  const p = penById(run.park, pen)
-  if (p) scatter(run, penEnds(p).front, RUN_ESCAPE.scareCells)
-  tell(run, { kind: 'out', pen })
-}
-
-/** The present card's answers, cheapest first (frontback/day.ts): what the clock waits on until a screen takes the escape. */
-export const answersNow = (run: Run): readonly Answer[] => {
-  const pen = run.escape ? penById(run.park, run.escape.pen) : undefined
-  return pen ? answersFor(run.park, pen) : []
-}
-export const resultOf = (pen: number, a: Answer): Result => ({ pen, billM: a.billM, rounds: a.rounds, team: a.team })
-
-/**
- * The escape is over, however it was played: its bill, its line in the park's history, and the pen shut a while. The one
- * place a result touches the park: what the control screen's says of each animal goes in here (its `afterEscape`).
- */
-export function endEscape(run: Run, r: Result): boolean {
-  if (!run.escape || run.escape.pen !== r.pen) return false
-  const draft = draftOf(settled(run))
-  draft.cashM -= r.billM
-  draft.breakouts.push({ day: run.park.day + 1, round: run.park.round, pen: r.pen, team: r.team, rounds: r.rounds, steps: 0, billM: r.billM })
-  setPark(run, draft)
-  run.today.escapesM += r.billM
-  run.shut.set(r.pen, run.tick + RUN_ESCAPE.shutTicks)
-  // Guests hurt tell the rest: each party of them is one who came and did not see it.
-  const d = run.draw.get(r.pen)
-  if (d && r.hurt) d.word = Math.max(0, d.word - r.hurt / (RUN_GUESTS.party.length * 4))
-  run.escape = null
-  tell(run, { kind: 'back', pen: r.pen, billM: r.billM })
-  return true
 }
 
 // ---------------------------------------------------------------- the player's acts

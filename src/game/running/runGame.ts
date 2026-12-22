@@ -8,17 +8,22 @@ import { ICE_AGE, LAND, ROUNDS, TOWER, type PartyId } from '../../core/data/fron
 import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
-import type { Answer } from '../../core/frontback/day.ts'
+import { caseOf } from '../../core/control/cases.ts'
+import { commander } from '../../core/control/commanders.ts'
+import { playEscape } from '../../core/control/escape.ts'
+import { resultOf, type EscapeResult } from '../../core/control/result.ts'
+import type { Case, CaseKind } from '../../core/control/state.ts'
 import { TURNS, buildingsOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette } from '../../core/frontback/view.ts'
 import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
 import { moreDraw, type More } from '../../core/running/advice.ts'
-import { answersNow, askOf, resultOf } from '../../core/running/rounds.ts'
+import { dueEscape } from '../../core/running/escapes.ts'
+import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
-import { cashOf, type Result, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
+import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
-import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, shortOf, whyToday, type Says } from '../../core/view/runView.ts'
+import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, CLOSING_LINE, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -30,8 +35,8 @@ import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { esc } from '../builder/panels.ts'
 import { landingOf, saidInOrder } from '../move/moveView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
+import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
-import type { EscapeScreen, TakesEscape } from './escape.ts'
 import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
 import { createOverheads, picture } from './overheads.ts'
 import { createPeople } from './people.ts'
@@ -48,8 +53,8 @@ export interface RunGameOptions {
   readonly onCut?: (run: Run) => void
   /** The player has left the zoo, or the year ran out: the island is next. */
   readonly onMoved?: (run: Run) => void
-  /** The screen that takes a small escape; absent, the present card stands there (escape.ts). */
-  readonly escape?: TakesEscape
+  /** Escapes of this kind and no other, a few seconds apart (the test page's `&escape=`). */
+  readonly escape?: CaseKind
 }
 
 export interface RunHooks {
@@ -62,8 +67,10 @@ export interface RunHooks {
   enter(e: Entry): boolean
   /** The clock `ticks` on with nothing drawn; it stops where the clock does. */
   skip(ticks: number): void
-  /** The present card's cheapest answer to the animal that is out. */
+  /** The animal that is out brought home by a scripted hand, with no screen. */
   answer(): void
+  /** The control screen, while it is up. */
+  control(): ControlView | null
   speed(i: number): void
   screenAt(cell: number): { x: number; y: number } | null
 }
@@ -78,6 +85,8 @@ const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${t
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
+/** Seconds between two escapes the test page asks for. */
+const ASKED_GAP = 6
 
 export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const run = options.log ? replay(options.log, options.start) : startRun(options.start)
@@ -93,7 +102,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let naming: number | null = null
   let builtUnder: number | null = null
   let asked: Asked | null = null
-  let desk: EscapeScreen | null = null
+  /** The control screen, from the chair's turn to its turn back. */
+  let control: ControlView | null = null
+  /** Seconds of play since the last escape was over: what spaces them (core/running/escapes.ts). A reload counts the clock's. */
+  let quiet = (run.tick - run.lastOver) / RUN_CLOCK.ticksASecond
   let acted = false
   let over = false
   /** How many of the clock's events this page has shown. */
@@ -183,7 +195,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return best
   }
 
-  const building = (): boolean => !run.escape && !run.cut && !desk
+  const building = (): boolean => !run.escape && !run.cut && !control
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (!building()) return
@@ -247,17 +259,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       else if (!lift()) held = { kind: 'stake' }
     },
     turn() {
+      if (control) return
       turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
     },
     putDown() {
+      if (control) return
       held = null
       inspecting = null
       asked = null
     },
     runDay() {},
-    answer(a: Answer) {
-      if (run.escape) finishEscape(resultOf(run.escape.pen, a))
-    },
+    answer() {},
     closeLetter() {},
     closeVerdict() {},
     rename: (pen, name) => void doAct({ type: 'rename', id: pen, name }),
@@ -322,6 +334,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
       if (building() && !held) inspecting = pen
     },
+    threat() {
+      const t = threatView(run, quiet)
+      if (!t) return
+      screen.react(t.says, FB_VIEW.reactSeconds * 1.5)
+      const p = t.pen === null ? undefined : penById(run.park, t.pen)
+      if (p) screen.look((xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M)
+    },
     letter: letterAgain,
     lobby() {
       if (take({ tick: run.tick, kind: 'lobby' })) sound?.play('move.lobby')
@@ -330,7 +349,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     move: () => void take({ tick: run.tick, kind: 'move' }),
   })
   const onKey = (e: KeyboardEvent): void => {
-    if (e.target instanceof HTMLInputElement || e.repeat) return
+    // On the control screen the numbers are its cards' (controlScreen.ts).
+    if (e.target instanceof HTMLInputElement || e.repeat || control) return
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
@@ -388,18 +408,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       }
       case 'back': {
-        const p = penById(run.park, e.pen)
-        if (p) screen.react(BACK_HOME(p.name, e.billM), FB_VIEW.reactSeconds)
-        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M, -e.billM)
+        const r = e.result, p = penById(run.park, r.pen)
+        screen.react(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? ''), FB_VIEW.reactSeconds * 1.6)
+        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M, -r.billM)
         break
       }
       case 'out':
-        held = null
+        // What is in hand stays in hand: the builder is as it was left when the chair turns back.
         inspecting = null
         asked = null
+        naming = null
         hud.putAway()
-        // The first is told whole by the screen (SIREN_FIRST); every one after it by its name.
-        if (run.escapes > 1) screen.react(IS_OUT(penById(run.park, e.pen)?.name ?? ''), FB_VIEW.reactSeconds)
+        screen.react(IS_OUT(run.escape!.case.pens.map((id) => penById(run.park, id)?.name ?? '')), FB_VIEW.reactSeconds)
         break
       case 'news':
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
@@ -415,14 +435,20 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   // ---------------------------------------------------------------- an escape goes out, a result comes back
 
-  function finishEscape(result: Result): void {
-    // Played on a screen of its own it was heard there.
-    if (take({ tick: run.tick, kind: 'result', result }) && !options.escape) sound?.play(result.rounds === 'lethal' ? 'day.lethal' : 'day.stun')
+  /** The kind the test page asks for, from this park; the last pen out is let be. */
+  const askedFor = (kind: CaseKind): Case | null => (quiet < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
+  const escapes = (): void => {
+    if (run.escape) return
+    const c = options.escape ? askedFor(options.escape) : dueEscape(run, quiet)
+    if (c) take({ tick: run.tick, kind: 'out', case: c })
+  }
+  const finish = (result: EscapeResult): void => {
+    quiet = 0
+    take({ tick: run.tick, kind: 'result', result })
   }
   const giveEscape = (): void => {
-    if (!run.escape || desk || !options.escape) return
-    const inside = run.parties.reduce((n, p) => n + p.size, 0)
-    desk = options.escape({ stage, overlay, screenAt: (c) => screen.screenAt(c), park: { ...run.park, cashM: cashOf(run) }, pen: run.escape.pen, seed: run.seed, hour: hourAt(run.tick), guests: inside }, finishEscape)
+    if (!run.escape || control || runs(run) || options.headless) return
+    control = openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish)
   }
 
   // ---------------------------------------------------------------- a frame
@@ -473,7 +499,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
-    const own = desk?.holds() ? 0 : seconds
     const free = building()
     const at = screen.hover()
     if (at !== builtUnder) builtUnder = null
@@ -494,12 +519,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life)
-    // With a screen of its own the siren's view is still drawn under it: the picture it draws back from.
-    const phase: FbPhase = run.escape ? { kind: 'siren', siren: { pen: run.escape.pen, answers: answersNow(run) }, t: 0 } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
+    const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
       running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, penRows: penRow, gain: (before, after) => drawsOf(after) - drawsOf(before) },
-    }, own)
+    }, seconds)
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
@@ -507,7 +531,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
-      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: frame.threat, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : speed,
+      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: threatView(run, quiet)?.needle ?? null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : speed,
       closing, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(run.seed, cashOf(run)).priceM, landingOf(run.seed, cashOf(run)).leftM) : null, stampedNow: stamped,
     }, seconds)
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
@@ -520,7 +544,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const where = new Map(people.at().map((p) => [p.party.id, p]))
     over_.frame(seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => hud.panels.some((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && x > r.left - 14 && x < r.right + 14 && y > r.top - 10 && y < r.bottom + 10 }))
     dusk.frame(hourAt(run.tick + owed), lightsOf(run.park))
-    if (!desk?.hushes) sound?.frame({
+    sound?.frame({
       park, acted, events: news, inside: run.parties.reduce((n, p) => n + p.size, 0), open: t > GATE_FROM && t < OPEN_TICKS, paused: paused || run.escape !== null, screenAt: screen.screenAt,
       hand: { held: held ? handKey(held, 'north') : null, turn, hover: held ? hover : null, ok: held && frame.hand ? frame.hand.preview.ok : null, inspecting, line: frame.line, lost: screen.lostOpen() },
     })
@@ -528,7 +552,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (gpuBehind()) return
     shown = sent
     stage.render()
-    desk?.rendered()
+    control?.rendered()
     sent = ghost
     if (gl instanceof WebGL2RenderingContext) {
       drawing = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -539,29 +563,37 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
-    if (paused || desk?.holds()) return 0
+    if (paused || control) return 0
+    // People are seen to run, whatever the speed, before the chair turns.
+    if (run.escape) return RUN_CLOCK.ticksASecond
     const chosen = RUN_CLOCK.speeds[speed]!
     return (hud.slows() ? (chosen > 1 ? 1 : RUN_CLOCK.letterSpeed) : chosen) * RUN_CLOCK.ticksASecond
   }
   const advance = (seconds: number): void => {
     clock += seconds
-    if (desk && desk.frame(seconds) === 'closed') {
-      desk.dispose()
-      desk = null
+    if (control && control.frame(seconds) === 'closed') {
+      control.dispose()
+      control = null
+    }
+    if (control && !control.holds()) {
+      // The zoo behind it stands and is not drawn: its picture is made again as the chair begins to turn back.
+      stage.render()
+      return control.rendered()
     }
     const ticks = rate()
     if (runs(run)) {
+      if (!paused) quiet += seconds
       owed += seconds * ticks
-      while (owed >= 1 && runs(run)) { tickRun(run); owed-- }
+      while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes() }
       if (!runs(run)) owed = 0
     } else owed = 0
     const news = run.told > heardTo ? run.events.slice(heardTo - run.told) : []
     heardTo = run.told
     for (const e of news) hear(e)
-    giveEscape()
     if (chat.length && hud.empty()) screen.react(chat.shift()!, FB_VIEW.reactSeconds * 2)
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
-    draw(seconds, paused || run.escape ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
+    draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
+    giveEscape()
     if (over) return
     if (run.cut) { over = true; options.onCut?.(run) }
     else if (run.stage === 'moved') { over = true; options.onMoved?.(run) }
@@ -586,7 +618,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     act: doAct,
     enter: (e) => take({ ...e, tick: run.tick }),
     skip(ticks) { for (let i = 0; i < ticks && runs(run); i++) tickRun(run) },
-    answer() { if (run.escape) finishEscape(resultOf(run.escape.pen, answersNow(run)[0]!)) },
+    answer() { if (run.escape && !control) finish(resultOf(playEscape(run.park, run.escape.case, commander('good')))) },
+    control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
   }
@@ -594,7 +627,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hooks,
     dispose() {
       cancelAnimationFrame(raf)
-      desk?.dispose()
+      control?.dispose()
       if (drawing && gl instanceof WebGL2RenderingContext) gl.deleteSync(drawing)
       window.removeEventListener('pointermove', onPointer, { capture: true })
       window.removeEventListener('pointerdown', onPointer, { capture: true })

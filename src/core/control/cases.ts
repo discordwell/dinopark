@@ -1,7 +1,7 @@
 /**
  * Which escape comes next. They grow with the park and none asks what the one before it asked (R249): the first is one
- * quiet animal and forced; then one that hunts; then, as the park has them, a runner, a pair, one in the rain, a large
- * hunter, two at once. After each has been met the park's own pens and the dice choose.
+ * quiet animal; then one that hunts; then, as the park has them, a runner, a pair, one in the rain, a large hunter, two
+ * at once. Each kind the park has the animals for is met before any comes again.
  */
 import { WILD, type Nature } from '../data/control.ts'
 import type { FbPark, FbPen } from '../frontback/park.ts'
@@ -14,80 +14,60 @@ export const ORDER: readonly CaseKind[] = ['first', 'hunter', 'runner', 'pair', 
 
 const nature = (p: FbPen): Nature => WILD[p.species].nature
 
+/** How likely each pen is to be the one, as weights: a pen of no weight stays shut. */
+export type Weigh = (pen: number) => number
+const alike: Weigh = () => 1
+
 /** The pens that can give a case of this kind, or null when the park has none. */
-export function pensFor(park: FbPark, kind: CaseKind, seed: number): readonly number[] | null {
+export function pensFor(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh = alike): readonly number[] | null {
   const rng = createRng(seed).fork(`case:${kind}`)
-  const of = (n: (p: FbPen) => boolean): FbPen[] => park.pens.filter(n)
-  const pick = (ps: readonly FbPen[]): FbPen | null => (ps.length ? ps[rng.int(ps.length)]! : null)
+  const of = (n: (p: FbPen) => boolean): FbPen[] => park.pens.filter((p) => weigh(p.id) > 0 && n(p))
+  /** One of `xs` by its weight. */
+  const draw = <T>(xs: readonly T[], w: (x: T) => number): T | null => {
+    let left = rng.next() * xs.reduce((n, x) => n + w(x), 0)
+    for (const x of xs) if ((left -= w(x)) < 0) return x
+    return xs.at(-1) ?? null
+  }
+  const one = (ps: readonly FbPen[]): FbPen | null => draw(ps, (p) => weigh(p.id))
   const gap = (a: FbPen, b: FbPen): number => far(gateOf(park, a.id).out, gateOf(park, b.id).out)
-  const hunters = of((p) => nature(p) === 'hunter'), grazers = of((p) => nature(p) === 'grazer')
+  const both = (pairs: readonly { readonly a: FbPen; readonly b: FbPen }[]): readonly number[] | null => {
+    const p = draw(pairs, (x) => weigh(x.a.id) * weigh(x.b.id))
+    return p && [p.a.id, p.b.id]
+  }
+  const hunters = of((p) => nature(p) === 'hunter'), quiet = of((p) => nature(p) === 'grazer'), runners = of((p) => nature(p) === 'runner')
+  const single = (p: FbPen | null): readonly number[] | null => p && [p.id]
   switch (kind) {
-    case 'first': {
-      const p = pick(grazers.filter((x) => x.species !== 'diplodocus')) ?? pick(grazers) ?? pick(of((x) => nature(x) === 'runner'))
-      return p && [p.id]
-    }
-    case 'hunter':
-    case 'rain': {
-      const p = pick(hunters)
-      return p && [p.id]
-    }
-    case 'runner': {
-      const p = pick(of((x) => nature(x) === 'runner'))
-      return p && [p.id]
-    }
-    case 'large': {
-      const p = pick(of((x) => nature(x) === 'tyrant'))
-      return p && [p.id]
-    }
-    case 'pair': {
-      const pairs = hunters.flatMap((a, i) => hunters.slice(i + 1).map((b) => ({ a, b, d: gap(a, b) }))).filter((x) => x.d < 330).sort((x, y) => x.d - y.d)
-      const p = pairs.length ? pairs[rng.int(Math.min(3, pairs.length))]! : null
-      return p && [p.a.id, p.b.id]
-    }
+    case 'first': return single(one(quiet.filter((x) => x.species !== 'diplodocus')) ?? one(quiet) ?? one(runners))
+    case 'hunter': return single(one(hunters))
+    // A zoo with nothing that hunts has a quiet one in the rain, whom nobody sees.
+    case 'rain': return single(one(hunters) ?? one(quiet))
+    case 'runner': return single(one(runners))
+    case 'large': return single(one(of((x) => nature(x) === 'tyrant')))
+    case 'pair': return both(hunters.flatMap((a, i) => hunters.slice(i + 1).map((b) => ({ a, b, d: gap(a, b) }))).filter((x) => x.d < 330).sort((x, y) => x.d - y.d).slice(0, 3))
     case 'two': {
-      const others = [...grazers, ...of((x) => nature(x) === 'runner')]
-      const pairs = hunters.flatMap((a) => others.map((b) => ({ a, b, d: gap(a, b) }))).filter((x) => x.d > 150 && x.d < 380)
-      const p = pairs.length ? pairs[rng.int(pairs.length)]! : null
-      return p && [p.a.id, p.b.id]
+      const others = [...quiet, ...runners]
+      const apart = <T extends { readonly d: number }>(xs: readonly T[]): T[] => xs.filter((x) => x.d > 150 && x.d < 380)
+      const pairs = apart(hunters.flatMap((a) => others.map((b) => ({ a, b, d: gap(a, b) }))))
+      // Nothing that hunts: two that do not, far apart.
+      return both(pairs.length ? pairs : apart(others.flatMap((a, i) => others.slice(i + 1).map((b) => ({ a, b, d: gap(a, b) })))))
     }
   }
 }
 
-export function caseOf(park: FbPark, kind: CaseKind, seed: number): Case | null {
-  const pens = pensFor(park, kind, seed)
+export function caseOf(park: FbPark, kind: CaseKind, seed: number, weigh: Weigh = alike): Case | null {
+  const pens = pensFor(park, kind, seed, weigh)
   return pens && { kind, pens, rain: kind === 'rain', seed }
 }
 
-const seedOf = (park: FbPark): number => createRng(park.mapSeed).fork(`escape:day:${park.day + 1}:${park.breakouts.length}`).int(2147483648)
-
-/** The next escape of this park, by how many it has had: each kind it has the animals for once, in their order, then by the dice. */
-export function nextCase(park: FbPark): Case | null {
-  const seed = seedOf(park)
-  const had = park.breakouts.length
-  const possible = ORDER.filter((k) => pensFor(park, k, seed) !== null)
-  if (had < possible.length) return caseOf(park, possible[had]!, seed)
-  const later = possible.filter((k) => k !== 'first')
-  if (later.length) return caseOf(park, later[createRng(seed).fork('which').int(later.length)]!, seed)
-  return possible.length ? caseOf(park, possible[0]!, seed) : null
-}
-
-/** What a pen's animal can be part of, by its nature, in the order they are met. */
-const PARTS: Readonly<Record<Nature, readonly CaseKind[]>> = { grazer: ['first', 'two'], hunter: ['hunter', 'pair', 'rain', 'two'], runner: ['runner', 'two'], tyrant: ['large'] }
-
 /**
- * The escape a given pen's animal makes: for a day whose own dice chose the pen (the running zoo). The pen is the case's
- * first, so the result is that pen's. What it is part of grows with how often its like has been out before.
+ * The next escape of a park that has met `met`, oldest first: the first kind in the order that it has the animals for and
+ * has not met; once it has met them all, the one it met longest ago, and never the first again while there is another.
  */
-export function caseFrom(park: FbPark, penId: number): Case {
-  const pen = park.pens.find((p) => p.id === penId)
-  if (!pen) throw new Error(`no pen ${penId} to get out of`)
-  const seed = seedOf(park), rng = createRng(seed).fork(`from:${penId}`), mine = nature(pen)
-  const before = park.breakouts.filter((b) => { const p = park.pens.find((q) => q.id === b.pen); return p !== undefined && nature(p) === mine }).length
-  const parts = PARTS[mine]
-  const kind = before < parts.length ? parts[before]! : parts[rng.int(parts.length)]!
-  const gap = (p: FbPen): number => far(gateOf(park, p.id).out, gateOf(park, penId).out)
-  const others = (want: (n: Nature) => boolean, least: number, most: number): FbPen[] => park.pens.filter((p) => p.id !== penId && want(nature(p)) && gap(p) >= least && gap(p) < most).sort((p, q) => gap(p) - gap(q))
-  const mate = kind === 'pair' ? others((n) => n === 'hunter', 0, 330)[0] : kind === 'two' ? others((n) => (mine === 'hunter' ? n === 'grazer' || n === 'runner' : n === 'hunter'), 150, 380)[0] : undefined
-  if ((kind === 'pair' || kind === 'two') && !mate) return { kind: parts[0]!, pens: [penId], rain: false, seed }
-  return { kind, pens: mate ? [penId, mate.id] : [penId], rain: kind === 'rain', seed }
+export function nextCase(park: FbPark, met: readonly CaseKind[], weigh: Weigh, seed: number): Case | null {
+  const possible = ORDER.filter((k) => pensFor(park, k, seed, weigh) !== null)
+  const lastMet = (k: CaseKind): number => met.lastIndexOf(k)
+  const later = possible.filter((k) => k !== 'first' || !met.length)
+  const from = later.length ? later : possible
+  const kind = from.find((k) => lastMet(k) < 0) ?? [...from].sort((a, b) => lastMet(a) - lastMet(b))[0]
+  return kind ? caseOf(park, kind, seed, weigh) : null
 }

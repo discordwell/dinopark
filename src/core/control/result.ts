@@ -45,12 +45,16 @@ export function resultOf(e: Escape): EscapeResult {
 /** What the bill stands at while it runs, for the screen's corner. */
 export const billNow = (e: Escape): number => e.billM + e.guestsHurt * BILL.guestHurt + e.menHurt * BILL.manHurt
 
+/** Over with nobody hurt, no round fired and every animal home: its pen is only shut again. */
+export const cleanEnd = (r: EscapeResult): boolean => r.hurt === 0 && r.menHurt === 0 && r.rounds === 'stun' && r.animals.every((a) => a.fate === 'home' || a.fate === 'carried')
+
 /**
- * The park after it, the bill aside (the day takes that off with its own money): every pen that broke stands broken until
- * its keepers mend it, as after the night (04 8.5), and in the place of an animal that is dead or gone stands a new one
- * under a new name.
+ * The park after it, the bill aside (the day takes that off with its own money). After a clean end nothing is broken. Else
+ * every pen it began at stands broken until its keepers mend it, as after the night (04 8.5), and in the place of an
+ * animal that is dead or gone stands a new one under a new name.
  */
 export function afterEscape(park: FbPark, r: EscapeResult): FbPark {
+  if (cleanEnd(r)) return park
   const draft = draftOf(park)
   const standing = new Set(park.pens.map((p) => p.id))
   draft.broken = [...new Set([...park.broken, ...r.animals.map((a) => a.pen).filter((id) => standing.has(id))])].sort((a, b) => a - b)

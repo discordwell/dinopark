@@ -5,18 +5,19 @@
  */
 import { NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import { isPath, penById, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
-import { drawNow, staysOn } from '../running/guests.ts'
+import { drawNow, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
+import { likelies, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type DayTally, type GaveUp, type Party, type Run } from '../running/state.ts'
 import { animalName } from './fbWords.ts'
-import { GUEST_SAYS, HELD_BY, LEAVING, PATH_SAYS, PEN_SAYS, SHORT_DRAW, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { GUEST_SAYS, HELD_BY, LEAVING, PATH_SAYS, PEN_SAYS, SHORT_DRAW, THREAT_SAYS, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -38,7 +39,7 @@ export function expected(run: Run): number {
   let left = 0
   for (let i = Math.max(t, GATE_FROM); i <= GATE_TO; i++) left += ARRIVAL_SHARE[i]!
   // The draw is still climbing to what the stars promise: count it halfway there.
-  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1), 0) * staysOn(run)
+  const promise = sightsOf(run.park).reduce((n, s) => n + s.guests * wordShare(run.draw.get(s.pen)?.word ?? 1), 0) * pull(run)
   return Math.round(run.today.guests + run.owed + left * (drawNow(run) + promise) * 0.5)
 }
 
@@ -97,7 +98,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | GaveUp
+export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -138,8 +139,11 @@ export function whyToday(run: Run): Why {
     if (worst) put(s.pen, worst.why, -s.guests * (1 - wordShare(d.word)))
   }
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
+  // What is said of the last escape, against everything the zoo draws.
+  const talk = talkNow(run) - 1
+  if (run.talk && Math.abs(talk) > 0.02) put(run.talk.pen, talk < 0 ? 'hurt' : 'calm', talk * sightsOf(park).reduce((n, s) => n + s.guests, 0))
   const found = top as { pen: number; kind: WhyKind; by: number } | null
-  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](nameOf(park, found.pen) || 'A pen') : '' }
+  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](found.kind === 'hurt' || found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen') : '' }
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
@@ -259,4 +263,22 @@ export function closingView(run: Run): ClosingView | null {
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
     canMove: stage === 'located',
   }
+}
+
+// ---------------------------------------------------------------- the THREAT needle
+
+export interface ThreatView {
+  /** The needle, 0 to 1. */
+  readonly needle: number
+  /** The pen likeliest to be got out of, and the line that says so. */
+  readonly pen: number | null
+  readonly says: string
+}
+/** What the needle says and which animal it means, `quiet` seconds of play after the last escape. Null before the first pen. */
+export function threatView(run: Run, quiet: number): ThreatView | null {
+  const [top] = likelies(run.park)
+  if (!run.park.pens.length) return null
+  if (!top) return { needle: 0, pen: null, says: THREAT_SAYS.none('') }
+  const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && run.met.length > 0
+  return { needle: threatNow(run.park, quiet), pen: top.pen, says: THREAT_SAYS[rest ? 'rest' : top.why](nameOf(run.park, top.pen)) }
 }

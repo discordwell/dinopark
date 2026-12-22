@@ -54,7 +54,7 @@ for (const player of players) {
     end.push(run.tick / S / 60)
     cash.push(cashOf(run))
     clicks.push(g.clicks.length)
-    escapes.push(run.escapes)
+    escapes.push(run.met.length)
     peak.push(most)
     dull.push(longest)
     worth.push(doing / looks)

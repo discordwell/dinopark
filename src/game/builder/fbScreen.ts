@@ -56,6 +56,8 @@ export type FbPhase =
   | { readonly kind: 'day'; readonly t: number }
   /** `t`: the share of the day run when the siren stopped it (the strip's count stands there). */
   | { readonly kind: 'siren'; readonly siren: Siren; readonly t: number }
+  /** Animals out of these pens in the running zoo, before the chair turns: seen, and answered on the control screen (R268). */
+  | { readonly kind: 'out'; readonly pens: readonly number[] }
   | { readonly kind: 'verdict'; readonly party: PartyId; readonly stamp: Stamp; readonly late: boolean; readonly nearMiss: NearMiss | null; readonly counted: number; readonly demand: number; readonly byDay: number }
   | { readonly kind: 'end' }
   /** The last card, after the bell on a park whose night is behind it. */
@@ -1390,11 +1392,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       threatAt = f.threat
       // The breakout is seen: while its card is up the view glides to the animal outside its gate, and back after
       // (round twelve's frames: at the far zoom a stranger could miss it, "I still do not know what happened").
-      const sirenPen = m.phase.kind === 'siren' ? m.phase.siren.pen : null
-      if (sirenPen !== null && sirenPen !== sirenShown && !firstSaid.has('siren')) {
+      const outPens = m.phase.kind === 'siren' ? [m.phase.siren.pen] : m.phase.kind === 'out' ? m.phase.pens : []
+      const sirenPen = outPens[0] ?? null
+      if (m.phase.kind === 'siren' && sirenPen !== null && sirenPen !== sirenShown && !firstSaid.has('siren')) {
         firstSaid.add('siren')
         const pen = penById(m.park, sirenPen)
-        if (pen) advisor.react(SIREN_FIRST(pen.name, m.running ? f.signs.find((x) => x.pen === pen.id)?.lack === 'bowl' : m.park.round >= STAR_ROUND.kept), FB_VIEW.reactSeconds * 2)
+        if (pen) advisor.react(SIREN_FIRST(pen.name, m.park.round >= STAR_ROUND.kept), FB_VIEW.reactSeconds * 2)
       }
       if (sirenPen !== sirenShown) {
         const at = sirenPen === null ? null : looseAt(m.park, sirenPen)
@@ -1570,7 +1573,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (shutKey !== null) shutShown = shutKey
       const hand = m.phase.kind === 'build' ? f.hand : null
       const skip = hand?.held.kind === 'moving' ? hand.held.id : -1
-      const base = m.phase.kind === 'siren' ? loose(entitiesOf(m.park, skip, lanes), m.park, m.phase.siren.pen) : entitiesOf(m.park, skip, lanes)
+      const base = outPens.reduce((all, pen) => loose(all, m.park, pen), entitiesOf(m.park, skip, lanes))
       const ghost = hand ? ghostOf(m.park, hand) : []
       const marks: CellMark[] = []
       // The ground beyond the round's parcel is shaded: it opens in a later round (04 5).
@@ -1610,11 +1613,11 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         const owner = m.park.owner[hand.preview.refusal.cell]
         for (let c = 0; c < m.park.owner.length; c++) if (m.park.owner[c] === owner) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.3 })
       }
-      if (m.phase.kind === 'siren') {
-        const pen = penById(m.park, m.phase.siren.pen)
+      for (const id of outPens) {
+        const pen = penById(m.park, id)
         if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
         // The ground the animal stands on outside, ringed brighter than its pen.
-        const at = looseAt(m.park, m.phase.siren.pen)
+        const at = looseAt(m.park, id)
         const cell = at ? Math.floor(at.z / M) * W + Math.floor(at.x / M) : -1
         if (at && cell >= 0 && cell < W * H) marks.push({ cell: cell as never, colour: '#ed4034', opacity: 0.6 })
       }
