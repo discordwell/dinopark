@@ -21,23 +21,22 @@ export function stencil(m: Cut, text: string, x: number, y: number, z: number, w
   lettering(m, text, x, y, z, w, cap / 0.8, col, stroke)
 }
 
-/** The way to a pen, `x0` its left end, reading toward +X (`to` 1) or -X (-1): the animal's plate, the pen's number, an arrow. */
+/** The way to a pen, clear of a bay's middle rib, reading toward +X (`to` 1) or -X (-1): the animal's plate, the pen's number, an arrow. */
 export function penSign(m: Cut, plate: number, pen: number, y: number, z: number, to: 1 | -1, tall = 0.74) {
   const before = m.surface
   const label = String(pen)
-  const wide = 0.52 * tall * label.length * 1.25
+  const wide = Math.min(0.96, 0.62 * tall * label.length)
   const p = (u: number): number => u * to
   m.surface = tile.enamel
-  m.panel(K.soot, 0, y, z, 3.1, tall + 0.24)
-  m.panel(K.green, 0, y, z + 0.006, 3.0, tall + 0.14)
+  m.panel(K.soot, 0, y, z, 3.8, tall + 0.24)
+  m.panel(K.green, 0, y, z + 0.006, 3.7, tall + 0.14)
   m.surface = tile.kerb
-  stencil(m, label, p(-0.1), y, z + 0.014, wide, tall, tall * 0.19)
+  stencil(m, label, p(-0.6), y, z + 0.014, wide, tall, tall * 0.19)
   // The shaft and the head of the arrow.
-  const a = p(0.62)
-  const b = p(1.36)
-  m.panel(K.bone, (a + b) / 2 - p(0.12), y, z + 0.014, 0.52, tall * 0.2)
-  m.tri(K.bone, [b, y, z + 0.014], [b - p(0.36), y + tall * 0.42, z + 0.014], [b - p(0.36), y - tall * 0.42, z + 0.014])
-  plateOf(m, plate, p(-0.98), y, z + 0.014, tall + 0.04)
+  const b = p(1.6)
+  m.panel(K.bone, p(0.78), y, z + 0.014, 0.94, tall * 0.2)
+  m.tri(K.bone, [b, y, z + 0.014], [b - p(0.42), y + tall * 0.44, z + 0.014], [b - p(0.42), y - tall * 0.44, z + 0.014])
+  plateOf(m, plate, p(-1.47), y, z + 0.014, tall + 0.04)
   m.surface = before
 }
 

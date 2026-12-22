@@ -48,6 +48,22 @@ describe('a keeper room\'s furniture', () => {
     }
   })
 
+  // The step-mode walk, 2026-12-22 (frames 027 to 035): a hand's width off the tunnel's middle, W held, nobody could step
+  // out of the door into the room.
+  it('nobody is held in a doorway, wherever in the tunnel he walks', () => {
+    for (const [name, room] of rooms) for (const h of room.hatches) for (const off of [-0.8, -0.5, 0.3, 0.8]) for (const way of [1, -1]) {
+      const [mouth, next] = tunnelLegs(h)[0]!
+      const d = distance(mouth, next)
+      const inward = { x: (mouth.x - next.x) / d, z: (mouth.z - next.z) / d }
+      const start = { x: mouth.x - inward.x * 2 * way - inward.z * off, z: mouth.z - inward.z * 2 * way + inward.x * off }
+      if (!clearBelow(room, start)) continue
+      let at: Vec2 = start
+      const step = PLAYER.walk * TICK_SECONDS
+      for (let i = 0; i < 60; i++) at = walkBelow(room, at, { x: inward.x * step * way, z: inward.z * step * way })
+      expect(((at.x - mouth.x) * inward.x + (at.z - mouth.z) * inward.z) * way, `${name}, pen ${h.pen}, ${off} off, ${way > 0 ? 'in' : 'out'}`).toBeGreaterThan(1)
+    }
+  })
+
   it('you do not walk through it, and you do walk up to it', () => {
     for (const [name, room] of rooms) for (const f of furnitureOf(room)) {
       if (f.box === null) continue

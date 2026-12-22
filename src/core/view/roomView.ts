@@ -166,7 +166,10 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const turn = Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds)
     const hatch = night.hatches[i]
     const age = hatch === undefined ? 0 : (b.tick - hatch.since) / TICK_HZ
-    const lid = hatch?.state === 'ajar' ? { clip: 'open' as const, clipTime: ROOM_ART.lid.ajar * ease(age / ROOM_ART.lid.seconds) } : { clip: 'turn' as const, clipTime: turn }
+    // A hand's width, and from the pen, with E held on, right up as you go (ROOM.ajarSeconds).
+    const L = ROOM_ART.lid
+    const up = !below && b.useHeld ? ease((age - L.swingsAt) / (ROOM.ajarSeconds - L.swingsAt)) : 0
+    const lid = hatch?.state === 'ajar' ? { clip: 'open' as const, clipTime: L.ajar * ease(age / L.seconds) + (1 - L.ajar) * up } : { clip: 'turn' as const, clipTime: turn }
     out.push(entity(`room:hatch:${i}`, ART.hatch, at3(h.at, 0), { facing: hatchFacing(h), variant: below ? windowOf(level, b, i) : 0, ...lid }))
     const swung = night.gates[i]
     const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ

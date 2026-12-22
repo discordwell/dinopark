@@ -120,7 +120,9 @@ if (args.includes('--states')) {
     await write()
     await page.setViewportSize({ width, height })
     await page.addInitScript((art) => ((window as unknown as { __fpArt?: unknown }).__fpArt = art), swap)
-    for (const [name] of wanted) {
+    for (const [i, [name]] of wanted.entries()) {
+      // The browser keeps the last few pages' scenes: let them go before they fill the machine.
+      if (i % 6 === 5) await page.goto('about:blank').then(() => page.waitForTimeout(1500))
       await page.goto(url(`index.html?headless=1&seed=1&state=look-states/room-${name}.json`))
       await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0 })
       await page.evaluate(() => window.__dino!.step(0.1))

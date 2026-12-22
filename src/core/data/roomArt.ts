@@ -22,10 +22,10 @@ export const ROOM_ART = {
   climb: { upSeconds: 0.9, downSeconds: 1.3, outSeconds: 0.7, near: 0.8, far: 2, sag: 0.05 },
   /** The window in the hatch's lid, in the hatch's frame (kit porthole.ts hatchSight): the eye under it and what it looks at. */
   sight: { eye: [0, 0.341, -0.809], target: [0, 1.029, -0.328] },
-  /** The lid's share open: a hand's width, and how long it takes to come up to it. */
-  lid: { ajar: 0.03, seconds: 0.25 },
+  /** The lid's share open: a hand's width, how long it takes to come up to it, and when, E held on, it swings right up. */
+  lid: { ajar: 0.03, seconds: 0.25, swingsAt: 0.4 },
   /** Lights under the ground: amber lamps in the dark, no fog bank, no mist, a weaker light at the eye. */
-  light: { ambient: 0.05, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85 },
+  light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85 },
 } as const
 
 export type FurnitureKind = 'bay' | 'rack' | 'board' | 'bench' | 'lockers' | 'stores' | 'trolley'
