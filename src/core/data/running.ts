@@ -42,9 +42,9 @@ export const RUN_GUESTS = {
   /** Ticks a party stands at a platform, by the pen's stars. */
   lookTicks: [12, 28, 46, 70],
   /** Parties a platform holds at once: plain, a tower of three, of five. [measured] */
-  room: { plain: 18, 3: 36, 5: 60 },
+  room: { plain: 28, 3: 48, 5: 72 },
   /** Ticks a party waits for room at a platform before it gives up. */
-  patience: 90,
+  patience: 120,
   /** How many animals a party would like to see: drawn from these. [guess] */
   wants: [1, 2, 2, 3, 3, 4],
   /** The chance a party stops at a platform it passes on its way to another. */
