@@ -66,10 +66,25 @@ standing place 3 m apart, a hunter 30 m off in 16 directions.
 both, as it is a paddock; its hatch stands 9 m inside the fence, in the dark under the deck.
 
 `node tools/built-walk.ts` walks it in the rules alone, begun at eight moments ten seconds apart, and never fires. `straight`
-walks on whatever is near. `watcher` gets out of a near hunter's sight, waits and goes on; it is a poor watcher (it hides beside
-the way the pair walks) and no person.
+walks on whatever is near. `watcher` crouches out of a near hunter's sight, off its way, and goes on when it has turned; it is a
+poor watcher (it never looks at where the pair will turn next) and no person.
 
-WALKS
+| Way | Who | Post to the town's gate | Pairs that noticed it | Hurts | Out |
+|---|---|---|---|---|---|
+| By the street | straight | 4.4 min | 2.3 | 0.8 | 8 of 8 |
+| By the street | watcher | 5.5 min | 2.0 | 0.6 | 8 of 8 |
+| Over the top | straight | 5.4 min | 2.4 | 0.8 | 8 of 8 |
+| Over the top | watcher | 7.2 min | 4.9 | 1.1 | 8 of 8 |
+| By the staff's side | straight | 4.8 min | 1.3 | 0.4 | 8 of 8 |
+| By the staff's side | watcher | 5.6 min | 1.5 | 0.9 | 8 of 8 |
+
+What the walkers say:
+
+- The ways differ: the staff's side is noticed about half as often as the street.
+- **Ducking where you stand does not pay.** The watcher does no better than walking on: hidden from where the pair is now, it is seen as
+  the pair comes round. In all 24 notices looked at, an animal's eyes met the walker's; out of its sight nobody was found. What
+  pays is knowing the round: the sneaking run below did, and was never noticed. A fresh player may well play like the watcher at
+  first, so this is the thing to ask playtesters about.
 
 ## Played on the real screen
 
