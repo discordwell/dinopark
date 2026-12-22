@@ -13,7 +13,7 @@ import { LEVELS } from '../data/levels/tuning.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { builtNav, fitsAt, wayBetween, worldOf } from '../../level/built.ts'
-import { eyesMeet, lapSeconds, roundOf, roundSpot } from './rounds.ts'
+import { eyesMeet, lapSeconds, roundHome, roundOf, roundSpot } from './rounds.ts'
 import { withLevels } from './levels.ts'
 import { withWay } from './mapNight.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
@@ -136,6 +136,17 @@ describe('the rounds', () => {
     for (let i = 0; i < 20 * TICK_HZ; i++) act = step(act, { crouch: true }).act
     const round = roundOf(act.level, act.breach.actors.find((a) => a.pack === pack)!.pack)!
     for (const [i, a] of act.breach.actors.filter((x) => x.pack === pack).entries()) expect(distance(a.at, roundSpot(round, i, act.breach.tick, a.roundLag ?? 0).at)).toBeLessThan(0.6)
+  })
+})
+
+describe('a pair that warns you', () => {
+  it('holds off from you wherever on its round you stand, so its bodies never shut a doorway on you', () => {
+    for (const round of laid.level.levels!.rounds) {
+      for (let i = 0; i < 24; i++) {
+        const you = roundSpot(round, 0, Math.round((i / 24) * lapSeconds(round) * TICK_HZ), 0).at
+        expect(distance(roundHome(round, you, you), you)).toBeGreaterThanOrEqual(LEVELS.round.holdsMetres)
+      }
+    }
   })
 })
 
