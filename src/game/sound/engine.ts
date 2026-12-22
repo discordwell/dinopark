@@ -28,6 +28,8 @@ import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
 import { filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
+import { createSpeech } from './speech.ts'
+import { EARS_RING } from '../../core/data/ownHands.ts'
 import { alarmOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
 export interface Listener {
@@ -104,7 +106,8 @@ const into = (s: Strike, level: number): Strike => {
 }
 
 /** Your death and what you wake to, heard over the world your death has ducked. */
-const OVER_THE_DUCK: ReadonlySet<SoundCue['sound']> = new Set(['player.die', 'player.wake', 'contain.failed'])
+// lane/no-screen (R238): and the revolver's shot, over the world it deafens you to (EARS_RING).
+const OVER_THE_DUCK: ReadonlySet<SoundCue['sound']> = new Set(['player.die', 'player.wake', 'contain.failed', 'revolver.shot'])
 
 /** Sound seven: the animals' sounds your hurt breath steps aside for, within a pack's reach (HUNTER_SIGHT.litMetres is 05's). */
 
@@ -126,6 +129,8 @@ export interface Engine {
   /** Starts a cue at `now`; returns how it was heard (null when it was dropped as a repeat). */
   cue(cue: SoundCue, scene: SoundScene, listener: Listener | null, now: number): Heard | null
   setMuted(muted: boolean, now: number): void
+  /** lane/no-screen (R239): fetches the spoken lines now and settles when they are here, for a render that cannot wait for them as it goes. */
+  voices(): Promise<void>
   /** Sound fifteen (EARS_OUT): speakers or headphones, for every sound placed from now. */
   setEars(mode: EarsMode): void
   /** Everything down and the engine's nodes let go. */
@@ -335,6 +340,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       if (g === 'followers') (follow ??= createFollow()).hold(h.from, h.to)
     }
   }
+  /** lane/no-screen (R239): the lines spoken aloud. */
+  const speech = createSpeech(ctx)
   /** When each sound last started, by name and, for a placed one, the metre it came from. */
   const lastStarted = new Map<string, number>()
   let hissing: Sounding[] = []
@@ -529,6 +536,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           break
         case 'night':
+          if (scene.speaks) void speech.prepare()
           surface = scene.surface
           if (mode !== 'night') {
             cutDay(now)
@@ -739,6 +747,12 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Round six: a cue that says so is heard a moment after its frame (a horn's blast, a called pack's answer).
       const at = AT_THE_BEAT.has(cue.sound) && now - diedAt < WAKE.holdSeconds ? diedAt + WAKE.holdSeconds : now + (cue.after ?? 0)
       // Round five: by day a cue is heard from where it is on the screen (scene.ts onScreen), through the day's cues.
+      // lane/no-screen (R239): a spoken line is a recording through its own mouth; said over or twice, it is not said.
+      if (cue.sound === 'voice.say') {
+        const { node, heard } = place(cue)
+        return cue.line !== undefined && speech.say(cue.line, { ctx, out: node, t: at, rng }, cues) ? { ...heard, as: cue.line } : null
+      }
+      if (cue.sound === 'animal.growl' || cue.sound === 'animal.hiss') speech.yieldTo(at)
       const byDay = scene.kind === 'day' || scene.kind === 'island'
       const seen = byDay && cue.at ? onScreen(scene, cue.at) : null
       const dayInto = byDay ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
@@ -758,6 +772,15 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         world.gain.linearRampToValueAtTime(D.to, now + D.downSeconds)
         world.gain.setValueAtTime(D.to, now + D.downSeconds + D.holdSeconds)
         world.gain.linearRampToValueAtTime(1, now + D.downSeconds + D.holdSeconds + D.backSeconds)
+      }
+      if (cue.sound === 'revolver.shot') {
+        // lane/no-screen (R238): it leaves your ears ringing: the world is gone for a moment and comes back.
+        const to = 10 ** (EARS_RING.db / 20)
+        world.gain.cancelScheduledValues(now)
+        world.gain.setValueAtTime(world.gain.value, now)
+        world.gain.linearRampToValueAtTime(to, now + 0.03)
+        world.gain.setValueAtTime(to, now + 0.03 + EARS_RING.holdSeconds)
+        world.gain.linearRampToValueAtTime(1, now + 0.03 + EARS_RING.holdSeconds + EARS_RING.backSeconds)
       }
       const who = cue.sound.startsWith('animal.') || cue.sound.startsWith('pack.') ? animalAt(scene, cue.at, cue.by) : null
       // Sound twelve: a follower's chuckle from its event (packFollows) is one of the followers' turns (follow.ts).
@@ -809,6 +832,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       return count !== undefined ? { ...heard, as: String(count) } : heard
     },
+    voices: () => speech.prepare(),
     setMuted(muted, now) {
       mute.gain.setTargetAtTime(muted ? 0 : 1, now, MIX.declick)
     },

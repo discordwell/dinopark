@@ -41,7 +41,9 @@ import { INSTANCED } from '../render/instanced.ts'
 import { createNightEye, type ProbeEye } from './eye.ts'
 import { createCheckpoint } from './checkpoint.ts'
 import { createDeathBeat } from './death.ts'
-import { createHud } from './hud.ts'
+import { createHud, type Hud } from './hud.ts'
+import { createBareHud } from './bareHud.ts'
+import { createLean, createOwnHandsLayer, type OwnHandsLayer } from './ownHands.ts'
 import { createArming, createDrawing, createHeldOverWorld } from './held.ts'
 import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
@@ -267,7 +269,11 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const keyed = new Set<string>()
   ;(window as unknown as { __fpHeard?: unknown }).__fpHeard = () => heard.splice(0)
   const eyeOn = createNightEye(camera)
-  const hud = createHud(overlay, host)
+  // lane/no-screen (R237): the night with no screen has its own hands and next to nothing over the picture; which night this is
+  // the first frame says (FirstPersonView.hands).
+  let hud: Hud | null = null
+  let own: OwnHandsLayer | null = null
+  const lean = createLean()
   // R80: after a death the last sight is drawn again, turned to what killed you, then a red beat (death.ts).
   const death = createDeathBeat()
   const checkpoint = createCheckpoint()
@@ -315,8 +321,16 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       }
       // A look tool (tools/look/frames.ts) may stand the eye elsewhere to judge the dressing; play never sets it.
       // Look round twenty-three: the camera is the rules' eye, unbobbed and unshaken, so the sight is the round's line (eye.ts).
-      eyeOn(eye, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
+      // lane/no-screen (R237): your weight goes on to a lever's bar and down with it, and your eye with it; no round is fired then.
+      const bent = lean(view.hands ?? null, eye.at, frameSeconds)
+      eyeOn(bent === null ? eye : { ...eye, at: { x: eye.at.x + bent.x, y: eye.at.y + bent.y, z: eye.at.z + bent.z } }, (window as unknown as { __fpEye?: ProbeEye }).__fpEye)
 
+      // lane/no-screen (R237): your own hands, but through the guard post's scene, whose clips have theirs.
+      if (view.hands !== undefined) own ??= createOwnHandsLayer(eyeGroup, (rig) => {
+        night?.apply(rig, 'fp.own')
+        overWorld.over(rig)
+      })
+      own?.draw(view.hands === undefined || view.way?.scene != null ? null : view.hands, camera, frameSeconds)
       const inEye: EntityView[] = []
       const inWorld: EntityView[] = []
       // Reading the night: a relay held part way poses its box and beacon at the hold's share (relayHold.ts).
@@ -324,8 +338,10 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       // what of an animal they cover; play never sets it.
       const unheld = (window as unknown as { __fpNoHeld?: boolean }).__fpNoHeld === true
       const entities = flight(heldRelays(unheld ? view.entities.filter((e) => e.asset !== 'fx.muzzle') : view.entities, view.holds), frameSeconds, view.camera, view.boarding !== undefined)
-      for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(e)
-      inWorld.push(...shelf)
+      // R238: what lies on the guard post's shelf and is taken from it is the revolver.
+      const his = (e: EntityView): EntityView => (view.hands !== undefined && e.asset === 'fp.pistol' ? { ...e, asset: 'fp.revolver' } : e)
+      for (const e of horror?.entities?.(entities) ?? entities) (assetSpec(e.asset).pivot === 'eye' ? inEye : inWorld).push(his(e))
+      inWorld.push(...shelf.map(his))
       eyeGroup.visible = !unheld
       actors.begin(view, time)
       // A member dead for you lies as the prone cut, with his mark and his rifle once he is down (actors.ts).
@@ -341,16 +357,20 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) {
         const carriedNow = [...movingLights(entities), ...actors.lights(), ...manFlash.frame(actors.shots(), time)]
         const interior = view.opening?.beat === 'dome' || view.opening?.beat === 'tunnel' || view.room?.below === true
-        const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(view.entities)
+        // lane/no-screen: your own shot lights what an old gun's did (brief.ts reads the held rifle's fire).
+        const shot = own?.flash() ?? null
+        const firing: EntityView[] = shot === null || shot > 0.3 ? [] : [{ key: 'held:rifle', asset: 'fp.rifle', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'fire', clipTime: shot, scale: 1, length: null, tint: 'none' }]
+        const shown = firing.length === 0 ? view.entities : [...view.entities, ...firing]
+        const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(shown)
         const at = { view, seconds: time, interior, flash: shotLight }
         horrorSize.copy(printer!.viewport)
         // R102: the opening's room and tunnel keep their paper print.
-        night.frame(lamps, brief.frame(view, camera.position, time), camera.position, time, carriedNow, {
+        night.frame(lamps, brief.frame({ ...view, entities: shown }, camera.position, time), camera.position, time, carriedNow, {
           // lane/room: under the zone's room, its tunnels and room keep the paper print as the opening's do.
           interior,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
-          flash: shotLight,
-          ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
+            flash: shotLight,
+            ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),
         })
         horror?.frame(at)
         // A look tool may draw the frame without its marks, to find them by difference (tools/look/errand-marks.ts); play never sets it.
@@ -369,12 +389,14 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       const raisedMap = view.entities.find((e) => e.key === 'held:map' && e.at.y === MAP_FACE.lift)
       const pair = pairing(raisedMap ? raisedMap.clipTime : null, view.hud.jobs)
       if (view.hud.map && (view.entities.some((e) => e.key === 'held:map') || shelf.some((e) => e.asset === 'fp.map'))) mapFace.draw(view.hud.map, pair)
+      hud ??= view.hands === undefined ? createHud(overlay, host) : createBareHud(overlay)
       hud.draw(view, frameSeconds, dying.red, dying.line, dying.woke, pair?.socket ?? null)
       heard.push(...live.sounds.map((s) => ({ ...s, time })))
       for (const m of live.moments) if (!keyed.has(m.key)) keyed.add(m.key) && heard.push({ ...m.cue, time })
     },
     dispose() {
-      hud.dispose()
+      hud?.dispose()
+      own?.dispose()
       lighting?.scene.dispose()
       still.dispose()
       if (kerb) {

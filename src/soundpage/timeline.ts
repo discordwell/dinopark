@@ -67,7 +67,8 @@ function stepper(ctx: BaseAudioContext, timeline: Timeline, seed: number, start:
 /** Renders `timeline` offline at `sampleRate`: the left and right channels, and what was played. */
 export async function renderTimeline(timeline: Timeline, sampleRate: number, seed: number, ears?: EarsMode): Promise<{ readonly channels: Float32Array[]; readonly played: Played }> {
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: Math.ceil(timeline.seconds * sampleRate), sampleRate })
-  const { step, played } = stepper(ctx, timeline, seed, 0, ears)
+  const { step, played, engine } = stepper(ctx, timeline, seed, 0, ears)
+  if (timeline.slices.some((s) => s.scene.kind === 'night' && s.scene.speaks === true)) await engine.voices()
   step(0)
   // The offline clock stops at each slice (on a render quantum) so the engine schedules as it does live.
   const quantum = 128 / sampleRate

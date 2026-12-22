@@ -15,6 +15,7 @@ import { cellCentreWorld } from '../ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { relayBoxGap } from '../../level/pads.ts'
 import { huntsBySight } from './sight.ts'
+import { usableOf, type UsableFrom } from './usable.ts'
 
 /** R39: a command center you did not sit in is a refuge with nothing in it. 05 rule 10: every station is lit. */
 export function refugeDark(level: BreachLevel, _relaysOn: readonly boolean[], cell: SiteCell): boolean {
@@ -75,12 +76,18 @@ export function stationState(level: BreachLevel, _relaysOn: readonly boolean[], 
  * pulled whose lever is within `PLAYER.relayReachMetres` of you, from any side and whatever way you face, the
  * nearest if two are. The rules' pull and the screen's prompt both ask this.
  */
-export function relayInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): LevelRelay | null {
+export function relayInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'> | UsableFrom): LevelRelay | null {
+  // lane/no-screen (R237): with your own hands, the bar your free hand goes to and nothing else (usable.ts).
+  if ('hands' in b && b.hands !== undefined) {
+    const u = usableOf(level, b)
+    return u?.kind === 'lever' ? u.relay : null
+  }
   return boxInReach(level, b.player, (r) => !b.relaysOn[r.id])
 }
 
 /** R95(d): a job already pulled whose lever is in reach as `relayInReach` has it, if any. */
-export function relayOnInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): LevelRelay | null {
+export function relayOnInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'> | UsableFrom): LevelRelay | null {
+  if ('hands' in b && b.hands !== undefined) return null
   return boxInReach(level, b.player, (r) => b.relaysOn[r.id] === true)
 }
 
@@ -124,7 +131,11 @@ export function rackPoint(level: BreachLevel, station: SiteCell): Vec2 {
 }
 
 /** Round nineteen (RACK): the lit station whose rack you stand at (within reach of its locker, or inside it); null if none. */
-export function rackInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'>): SiteCell | null {
+export function rackInReach(level: BreachLevel, b: Pick<BreachState, 'player' | 'relaysOn'> | UsableFrom): SiteCell | null {
+  if ('hands' in b && b.hands !== undefined) {
+    const u = usableOf(level, b)
+    return u?.kind === 'rack' ? u.station : null
+  }
   if (b.player.underground !== null) return null
   const st = level.stations.find((s) => b.player.inside === s.cell || distance(rackPoint(level, s.cell), b.player.at) <= PLAYER.useRangeMetres)
   return st === undefined || refugeDark(level, b.relaysOn, st.cell) ? null : st.cell

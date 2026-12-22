@@ -29,4 +29,6 @@ it('an open rack shows the rounds it holds, from the bottom row up, and full whe
   expect(slotsShown(9)).toEqual(all.slice(0, 9))
   expect(slotsShown(1)).toEqual([0])
   expect(slotsShown(30)).toEqual(all)
+  // lane/no-screen, 2026-12-22: open and bare, what an empty one looks like with nothing written over it.
+  expect(slotsShown(15)).toEqual([])
 })

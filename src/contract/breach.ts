@@ -10,6 +10,7 @@ import type { PackSpecies, SpeciesId } from './park.ts'
 import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomNight } from './room.ts'
+import type { HandsState, LooseRounds } from './ownHands.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -35,6 +36,12 @@ export interface FirstPersonInput {
   readonly map?: boolean
   /** Round twenty-four (Addendum 25): pressed since the previous tick, throw a flare (FLARE). Absent: not pressed. */
   readonly flare?: boolean
+  /** lane/no-screen (R238): held, the gun up at the eye. Read only under `BreachState.hands`. Absent: at the hip. */
+  readonly aim?: boolean
+  /** lane/no-screen (R238): held, the cylinder (or the rifle's magazine) out to be looked into, and loose rounds loaded. Absent: shut. */
+  readonly open?: boolean
+  /** lane/no-screen (R238): pressed since the previous tick, the other gun. Absent: not pressed. */
+  readonly swap?: boolean
 }
 
 /** Round twenty-four (Addendum 25, flares come back, red): a thrown flare burning where it lies until `until`. */
@@ -610,6 +617,12 @@ export interface BreachState extends BreachSnapshot {
    * is sent, where you stood as they began: where it will be sent. Absent while `QUIET_SENDS` is off for the night.
    */
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2 }
+  /**
+   * lane/no-screen, 2026-12-22 (R237, R238; src/contract/ownHands.ts): the night with nothing drawn over the picture, and its
+   * revolver: your hands' own state, the one field that night is read from. Set only by the test door's `&screen=none` on the
+   * map's night (`withNoScreen`). Absent: the night as it was, to the hash.
+   */
+  readonly hands?: HandsState
 }
 
 /**
@@ -696,8 +709,16 @@ export interface CompanionSignal {
 export type BreachEvent =
   /** `bigOne`: the round hit the big one (05 rule 8); `hit` is then null. */
   /** `gun`, `rounds` (lane/way): under the map's night, the gun that fired and the rounds left in it after; absent on today's night (the rifle). */
-  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number }
-  | { readonly kind: 'dryFire' }
+  /** `heavy` (lane/no-screen, R238): the .44 revolver's. */
+  | { readonly kind: 'shot'; readonly from: Vec2; readonly to: Vec2; readonly hit: ActorId | null; readonly bigOne?: true; readonly gun?: Gun; readonly rounds?: number; readonly heavy?: true }
+  | { readonly kind: 'dryFire'; readonly heavy?: true }
+  /**
+   * lane/no-screen (R238): what your hands did this tick, for the ear: the hammer drawn back; the cylinder (or the rifle's
+   * magazine, `gun`) out and shut; the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
+   */
+  | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
+  /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
+  | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }
   | { readonly kind: 'packAlerted'; readonly pack: PackId }

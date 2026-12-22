@@ -8,6 +8,7 @@
  * clicks) where the map shows them.
  * Fights, racks and the rest are the bot's own (breachBot.ts); only its sense of place is the map's.
  */
+import { usableOf } from '../breach/usable.ts'
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -210,5 +211,7 @@ export function mapReading(act: BreachAct, profile: BreachProfile, given: WayMin
 /** R178 (1): at the airstrip's radio, a player that has not tried it presses use once. */
 export function radioPress(level: BreachLevel, b: BreachState, mind: WayMind | undefined): boolean {
   const way = level.way
-  return way !== undefined && mind !== undefined && !mind.radioed && b.mapNight?.wrecksFound !== undefined && distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres
+  if (way === undefined || mind === undefined || mind.radioed || b.mapNight?.wrecksFound === undefined) return false
+  // lane/no-screen (R237): with its own hands, once its hand is out to it.
+  return b.hands === undefined ? distance(b.player.at, way.airfield.radio) <= PLAYER.useRangeMetres : usableOf(level, b)?.kind === 'radio'
 }

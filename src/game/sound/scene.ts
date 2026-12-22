@@ -164,6 +164,8 @@ export type SoundScene =
       readonly hurt?: number
       /** R224: your breathing as you run and as you get your breath back (winded.ts); absent at ease. */
       readonly breathing?: Breathing
+      /** lane/no-screen (R239): the night that speaks, so its recordings are fetched as it begins (speech.ts). Absent: it does not. */
+      readonly speaks?: true
       /** Sound eight, R152: the way out from the frame every door relay is on; sound nine: the helicopter's flight in (wayOut.ts). */
       readonly wayOut?: Flight
       readonly solo?: NightPart
@@ -309,6 +311,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   return {
     kind: 'night',
     tick: b.tick as number,
+    ...(b.hands === undefined ? {} : { speaks: true as const }),
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
     surface: cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass',

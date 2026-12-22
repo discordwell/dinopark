@@ -14,6 +14,7 @@ import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId }
 import type { PackSpecies, SpeciesId } from './park.ts'
 import type { WayLevel } from './way.ts'
 import type { RoomLevel } from './room.ts'
+import type { LooseRounds } from './ownHands.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -299,6 +300,8 @@ export interface BreachLevel {
   }
   /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
   readonly way?: WayLevel
+  /** lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night, laid by `withNoScreen` only. Absent: none. */
+  readonly loose?: readonly LooseRounds[]
   /** lane/room, 2026-12-20 (src/contract/room.ts): prototype 1's zone, room and hatches, laid by `withRoom` only. Absent: no room. */
   readonly room?: RoomLevel
 }

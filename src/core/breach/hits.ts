@@ -32,6 +32,7 @@ import { doorSnapshot } from './start.ts'
 import { mapNightAtTheDoor } from './mapNight.ts'
 import { clearLine } from './way.ts'
 import { bigOneNear } from './animals/bigOneNight.ts'
+import { freshHands } from './ownHands.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What a hit that lands now does (AnimalTickInput.landing): hurts you well, brings a man's scene hurt, else ends the night. */
@@ -398,6 +399,8 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     doorSince: b.tick,
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
     ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
+    // lane/no-screen (R238): and the revolver whole, six in it, the coat empty and the night's loose rounds where they lay.
+    ...(b.hands === undefined ? {} : { hands: freshHands() }),
   }
 }
 
