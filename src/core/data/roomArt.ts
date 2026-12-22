@@ -9,10 +9,11 @@ export const ROOM_ART = {
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**
-   * The pressure door where a tunnel meets the room: this far into the tunnel from the wall; it stands wide open while you
-   * are within `open` metres of it and is shut again by `shut`, so it swings to behind you whichever way you go.
+   * The pressure door where a tunnel meets the room: it stands wide open while you are within `open` metres of it and is
+   * shut again by `shut`, so it swings to behind you whichever way you go; metres to its side count `aside` times over, past
+   * `lane`, so it does not stir as you walk along the wall.
    */
-  door: { inMetres: 0.45, open: 2.4, shut: 4.4 },
+  door: { open: 2.4, shut: 4.2, aside: 2.5, lane: 0.8 },
   /**
    * The ladder: from below, E at its foot takes the eye up to the hatch's window, `under` it along its glass (the look's
    * hatchSight), in `upSeconds`; walking off within `near` to `far` metres of its foot takes it down. Coming down from the

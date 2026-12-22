@@ -27,6 +27,7 @@ export const ART = {
   lamp: 'zone.lamp',
   shaft: 'zone.shaft',
   corner: 'keeper.corner',
+  door: 'keeper.door',
   clear: 'zone.clear',
   floor: 'zone.floor',
   wall: 'zone.wall',
@@ -75,6 +76,24 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
   out.push(...walls(room, key))
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`)))
   return out
+}
+
+/** How far open the pressure door at a tunnel's mouth stands with you at `p`, 0 shut to 1 (ROOM_ART.door). */
+export function doorOpen(h: RoomHatch, p: Vec2): number {
+  const D = ROOM_ART.door
+  const { dir } = legsOf(h)[0]!
+  const [dx, dz] = [p.x - h.mouth.x, p.z - h.mouth.z]
+  const off = Math.abs(dx * dir.x + dz * dir.z) + D.aside * Math.max(0, Math.abs(dz * dir.x - dx * dir.z) - D.lane)
+  const t = Math.min(1, Math.max(0, (D.shut - off) / (D.shut - D.open)))
+  return t * t * (3 - 2 * t)
+}
+
+/** The doors of a room with you at `p` below it. */
+export function roomDoors(level: BreachLevel, room: RoomLevel, p: Vec2, key = 'room'): EntityView[] {
+  return room.hatches.map((h, i) => {
+    const { dir } = legsOf(h)[0]!
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen), clip: 'open', clipTime: doorOpen(h, p) })
+  })
 }
 
 /** The room's four sides: which way each lies from its middle, how far, and half its length. */
