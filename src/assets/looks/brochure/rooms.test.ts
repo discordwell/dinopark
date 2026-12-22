@@ -33,6 +33,7 @@ it('builds the keeper way and all-clear within their art budgets', () => {
     const cost = count(a.root)
     expect(cost[0]).toBeLessThanOrEqual(maxFaces)
     expect(cost[1]).toBeLessThanOrEqual(maxCalls)
+    if (name === 'zone.shaft') expect(cost[2]).toBe(1)
     if (name === 'zone.clear') {
       a.setPose('on', 0)
       expect(worldLights(a.root).length).toBe(1)
