@@ -288,7 +288,7 @@ export interface BigHunt {
   readonly since: Tick
   readonly sets?: Tick
   readonly by?: Tick
-  /** Standing: the tick it stands until. */
+  /** Standing: the tick it stands until; 'gone': the tick until which it hears no sensor. */
   readonly until?: Tick
   /** 'waits', 'crosses': where it crosses your way, and the far side it walks to. */
   readonly over?: { readonly at: Vec2; readonly to: Vec2 }

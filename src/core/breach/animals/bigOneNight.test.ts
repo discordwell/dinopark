@@ -162,6 +162,22 @@ describe('R220: after the last sensor it hunts the walk to the gate', () => {
     }
   })
 
+  // Seen on the real screen, compact, 2026-12-22: turned by three rounds it stood where it was for its minute's rest, a
+  // tyrannosaur two metres off doing nothing; and so it did over a player it had just bitten.
+  it('turned, or having bitten, it goes off at once, and hears no sensor for its minute', () => {
+    const act = night('compact', 'map')
+    const b = crossing(act, 1)
+    const rest = tickOf(b.tick + 60 * TICK_HZ)
+    const at = { x: 300, z: 240 }
+    const { goal: _g, ...was } = hunting(at, { leg: 'comes', sensors: 1 })
+    const turned: BreachState = { ...b, headline: { ...was, phase: 'away', until: rest, turnedAt: b.tick } }
+    const off = stepBigOne(act.level, turned, [])
+    const { headline } = stepAnimals(act.level, { tick: tickOf(b.tick + 1), player: b.player, shotFrom: null, shotHit: null, noises: [], actors: [], attention: [], headline: off.headline, walkedCells: 0, doorGrace: false, lit: false })
+    expect(distance(headline.at, at)).toBeGreaterThan(0.1)
+    expect(bigOneStirs(act.level, { ...off, headline }, 2).events).toEqual([])
+    expect(bigOneStirs(act.level, { ...off, tick: rest, headline }, 2).events).toHaveLength(1)
+  })
+
   it('the open gate ends the night with it charging at your back', () => {
     const act = night('compact', 'map')
     const gate = act.level.way!.town.gate.at

@@ -78,7 +78,8 @@ export function bigOneStirs(level: BreachLevel, b: BreachState, done: number): {
   const h = b.headline
   const none = { headline: h, events: [] }
   if (!huntsTheNight(level) || h.phase === 'striking' || h.phase === 'contain' || done <= (h.hunt?.sensors ?? 0)) return none
-  if (h.phase === 'away' && h.until !== undefined && b.tick < h.until) return none
+  const rests = h.until ?? h.hunt?.until
+  if (h.phase === 'away' && rests !== undefined && b.tick < rests) return none
   return { headline: errand(h, b, 'about', h.at, { sensors: done, crossed: h.hunt?.crossed ?? 0 }), events: [{ kind: 'bigOneCalls', from: h.at }] }
 }
 
@@ -106,7 +107,12 @@ export function stepBigOne(level: BreachLevel, b: BreachState, events: BreachEve
   if (h.phase === 'away') {
     // Turned, fed or stunned, the errand is over; a night begun again at the door sets it about afresh.
     if (h.hunt === undefined) return h.until !== undefined ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
-    return h.hunt.leg === 'gone' ? b : { ...b, headline: { ...h, hunt: { leg: 'gone', since: b.tick, ...kept(h.hunt) } } }
+    if (h.hunt.leg === 'gone') return b
+    // It goes off at once, turned or having bitten, and hears no sensor while it would have rested; it stood where it was a
+    // minute, a tyrannosaur over a player it had just bitten (seen on the real screen, compact). Stunned, it lies its time.
+    const { until, ...off } = h
+    const rests = until === undefined || h.stunned === true ? h : off
+    return { ...b, headline: { ...rests, hunt: { leg: 'gone', since: b.tick, ...kept(h.hunt), ...(until === undefined ? {} : { until }) } } }
   }
   if (h.hunt === undefined) return b
   const next = nextErrand(level, b, h, h.hunt, events)
