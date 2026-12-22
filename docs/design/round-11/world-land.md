@@ -32,16 +32,18 @@ A player goes down to hide and up to see:
 4. By the dilophosaurus's own gate, bent open, into the pen its pair comes home to on every round.
 
 **What walks there.** Two pairs, both the park's own: the dilophosaurus of the open pen, and raptors of the open ground beside
-the valley. Each walks the same round all night with stops to look about, 2 minutes the one and a little less the other, and
-calls at every stop. A hatch that comes open and the lever that goes over are heard: the nearest pair comes to look, so the
-way you went in is not a quiet way out.
+the valley. Each walks the same round all night, 120 and 109 seconds long, with four stops to look about, and calls at every
+stop. The raptors come up the walk toward you and go back by the track and the stream's bed. The dilophosaurus go through the
+yard and their own den, up the ramp, and over the bridge. A pair that has begun to warn you and loses you comes to where it
+last had you and looks round there, so you have to be somewhere else. A hatch that comes open and the lever that goes over are
+heard: the nearest pair comes to look, so the way you went in is not a quiet way out.
 
 ## 2. The smallest honest height
 
 Two layers and the places where one passes over the other (`src/contract/land.ts`):
 
-- **The top.** Guests' ground at 0. Between one way and the next the spoil is thrown up: a bank rises at 29 degrees with the
-  distance from the nearest path, pen or clearing, to a crest of 2.3 to 3.4 m. This one rule makes nearly all the ground of
+- **The top.** Guests' ground at 0. Between one way and the next the spoil is thrown up: a bank rises at 32 degrees with the
+  distance from the nearest path, pen or clearing, to a crest of 2.8 to 4 m. This one rule makes nearly all the ground of
   the zone out of where the paths and pens are. The stream's bed lies 2.6 m down with sloping banks.
 - **The cut.** What a zoo digs, with an upright wall: a pen, the yard, a keepers' road, a ramp, steps.
 - **A crossing.** A footbridge over a cut, or a culvert under a path. Feet carry their height, so the same spot can be
@@ -85,18 +87,30 @@ what its animals should look with.
 `node tools/night-cover.ts --world none|land`, the measures `home/world-enclosure` made, so the worlds compare. Places every
 3 m on ground a player can reach; a hunter 30 m off in 16 directions.
 
-COVER_TABLE
+| | Today's zone | The land | Mark (10 section 6) |
+|---|---|---|---|
+| Hidden in half the directions or more, on your feet | 1% of places | 76% | 80% |
+| The same, crouched | 1% | 89% | 80% |
+| Longest stretch with no cover within 3 m, by the guests' walk | 239 m | 18 m, across the yard | 12 m |
+| By the track and the west steps | | 13 m | 12 m |
+| By the stream and the culvert | | 6 m | 12 m |
+| From the hatch to the town's gate | 88 m | 22 m, down the yard to the ramp | 12 m |
+
+The yard is the crossing without cover that 10 asks to be rare and seen to be so. On its own floor a man on his feet is hidden
+from half the directions at only 38% of places.
 
 A scripted hand that does not look (`src/core/testing/landWays.ts`), walking upright, started at six moments of the rounds:
 
-| Way | Bitten, by when it set out (0, 20, 40, 60, 80, 100 s) |
+| Way | Bites, by when it set out (0, 20, 40, 60, 80, 100 s) |
 |---|---|
-| By the guests' walk | 4, 4, 4, 2, 2, 0 times; the night was lost and begun again in five of the six |
-| By the track and the west steps | 2, 1, 2, 2, 1, 2; out at the gate each time, after 200 s |
-| By the stream and the culvert | 1, 0, 0, 2, 1, 0; out at the gate each time, after 209 s |
+| By the guests' walk, walking | 2, 0, 2, 2, 2, 2 |
+| By the guests' walk, running whenever it can | 2, 2, 2, 1, 2, 2 |
+| By the track and the west steps | 3, 1, 1, 2, 1, 2 |
+| By the stream and the culvert | 0, 0, 1, 1, 1, 0 |
 
-So the straight way is the worst, and the way the map shows but no sign names is the best. None is free: the pairs' rounds
-cross all three.
+A bite is one on you or one a man of the detail takes for you. So a player who never looks pays nearly two bites a night on the
+two ways he can see from the post, a run saves him nothing, and the way that only the map shows is the cheapest. A hand that
+waits for the pairs to pass pays none (section 5).
 
 `src/core/land/land.test.ts` holds what the rules promise: edges, crossings, sight, the rounds clear of what stands, each
 way walked through, and the night ended at the gate. From every place a player can reach he can reach the gate.
@@ -115,14 +129,24 @@ usually bound it, are the same. The grids take about 0.3 s to build when a night
 
 ## 5. Played on the real screen
 
-PLAYED
+Two whole nights in step mode on the built page, from the guard post to the ending card, steps kept in
+`docs/proof/world-land/`:
+
+- **Sneaking**, 243 steps. Followed the raptors down the track, crouched by the bank while they went round, went over the
+  culvert and by the west steps into the empty yard. The hatch brought the dilophosaurus to the pen's gate; the lever brought
+  them to the mast. Waited half a minute by the hatch until they had gone. Never bitten, no round fired.
+- **Walking straight on** by the guests' walk. The raptors came after him and bit him past the
+  kiosk; the dilophosaurus caught him at the bridge, where a man of the detail died for him. Out all the same.
+
+Both hands steer by the page's own record, so they say nothing of whether a person finds the way. That is for the fresh
+players.
 
 ## 6. What was tried and changed
 
 - **Height alone was not cover.** The first ground, banks and cuts and nothing on them, hid a hunter in half the directions
   from 63% of places on your feet and 76% crouched, and left stretches of 135 m on the walk with nothing to duck behind.
-  Banks break sight at 30 m; at 18 m, on the path, a person needs a thing at hand. Something to get behind every 7 m along
-  every way brought the longest stretch down to CROSSING.
+  Banks break sight at 30 m; at 18 m, on the path, a person needs a thing at hand. Something to get behind every 6 m along
+  every way, its long side across the way as a planter narrows a path, brought the longest down to 18 m.
 - **Black pits.** From the edge of a sunk pen its floor printed solid black. The night's low mist now lies at the height of
   your feet and fills every cut below you, so a pit is a pool of mist with shapes in it. The sky's light is a little
   stronger, so a slope shows which way it faces.
@@ -171,6 +195,9 @@ No ruling numbers were given to this branch, so these are not in 03. All show on
 | | Undo |
 |---|---|
 | On the land a hunter that has not noticed you sees ahead of it and not behind | `LAND.view.half` 180 |
+| Walking away from a pair on its round, in its sight, does not settle it, and it rises and turns a third sooner than one at its food | `prowls` in `sightClocks`, `LAND.view.rate` 1 |
+| A pair that loses you searches where it last had you | the block after `inHeldPen` in `attend` |
+| E shows at a keepers' gate until the first has swung | `roomKeycaps` |
 | A pair hears a hatch come open and the lever go over, and comes | `LAND.clank` 0 and 0 |
 | Nothing is sent to look for a quiet player (R215), since two pairs walk the zone all night | the line in `src/core/acts/breach.ts` |
 | A station is a refuge within 5.5 m of its middle, not in its whole cell | `LAND.stationMetres` 17 |
