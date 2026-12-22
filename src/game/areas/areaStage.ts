@@ -37,6 +37,8 @@ const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower']
 /** What is held over the area before a click: laid on its own layer, so the still scenery is not laid again. */
 export interface Held {
   readonly entities: readonly EntityView[]
+  /** The coat of the animal among them. */
+  readonly coat?: string | undefined
   readonly pieces: readonly PlacedPiece[]
   /** The riders' line being drawn, in place of the one laid. */
   readonly trail?: { readonly line: readonly number[]; readonly home: boolean }
@@ -76,7 +78,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
   let coats: ReadonlyMap<string, string> = new Map()
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? null) })
-  const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set() })
+  let heldCoat: string | null = null
+  const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
   const stock = lookStock('builder')
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2, 24)
@@ -192,6 +195,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       flowers.sync(day.flowers)
       pieces(pieceSet)
       movers.sync(moving)
+      heldCoat = held?.coat ?? null
       heldLayer.sync(held?.entities ?? [])
       heldPieces(held?.pieces ?? [])
       laidTrail(held?.trail ? null : a.area.ride, true)

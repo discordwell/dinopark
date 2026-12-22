@@ -5,7 +5,8 @@
  * out. The rules are src/core/areas; the drawing is areasScene.ts and areasUi.ts. Loaded for those addresses alone.
  */
 import { Group, type Object3D } from 'three'
-import { handPreview, type Placement } from '../../assets/looks/brochure/index.ts'
+import { handPreview, penDisplay, type Placement } from '../../assets/looks/brochure/index.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
 import { HATCHERY, HEART, HEARTS, ISLE_DAY, LETTERS, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
@@ -616,11 +617,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (Math.abs(t.netM) >= 0.05) out.push(`<span class="n ${t.netM > 0 ? 'good' : 'bad'}">${moneyDelta(t.netM)} a day</span>`)
     return out
   }
-  const ghost = (e: readonly EntityView[], ok: boolean): EntityView[] => e.map((x) => ({
-    ...x, key: `held:${x.key}`, tint: ok ? 'ghostOk' : 'ghostBad', clip: x.clip === 'idle' ? null : x.clip,
-    // Its animal at the size the pens' stand at this height of the view.
-    ...(x.asset.startsWith('animal.') ? { scale: Math.max(1, Math.min(3, view.half / 45)), facing: 0.5 } : {}),
-  }))
+  const ghost = (e: readonly EntityView[], ok: boolean): EntityView[] => e.map((x) => ({ ...x, key: `held:${x.key}`, tint: ok ? 'ghostOk' : 'ghostBad', clip: x.clip === 'idle' ? null : x.clip }))
+  /** A pen in the hand with its animal in it, as large as the plan draws one there and in its own coat: who it is, before the click. */
+  const penInHand = (species: SpeciesId, corner: number, ok: boolean): EntityView[] => {
+    const span = sideOf(species) * M, pen = { x: xOf(corner) * M, z: yOf(corner) * M, span }
+    const d = penDisplay(species, pen, { x: pen.x + span / 2, z: pen.z + span / 2, facing: 0.5 }, view.half)
+    return ghost(penEntities({ id: 998, corner, species, turn, fence: 'wire' }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: d.scale, facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
+  }
 
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number): { x: number; z: number; y: number }[] | null => {
     if (!cells.length) return null
@@ -709,7 +712,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // What its rooms would look over.
     if ('resort' in p.part) washes.push({ cells: viewCells({ corner, side, turn }), colour: '#1fb6e0', opacity: 0.42, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
-      ? ghost(penEntities({ id: 998, corner, species: p.part.pen, turn, fence: 'wire' }), t.ok)
+      ? penInHand(p.part.pen, corner, t.ok)
       : 'building' in p.part ? ghost(builtEntities({ id: 998, kind: tool.kind === 'building' ? tool.what : area.site.buildings.find((b) => b.id === p.ignore)!.kind, corner, turn, armoury: false }), t.ok) : []
     const pieces = 'resort' in p.part ? [resortPiece({ corner, side, turn }, 'held')] : []
     let three: HandNow['three'] = null
@@ -770,7 +773,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
     }
     if (short && t.ok) lines[0] = `<span class="bad">${REFUSED((asked as Extract<Tried, { ok: false }>).refusal)}</span>`
-    done({ act, tried: t, lines, bad: !t.ok || short, three, held: { entities, pieces } })
+    done({ act, tried: t, lines, bad: !t.ok || short, three, held: { entities, pieces, coat: tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool.kind === 'move' ? area.site.pens.find((q) => q.id === p.ignore)?.coat : undefined } })
   }
 
   const click = (): void => {
