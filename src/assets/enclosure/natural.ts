@@ -164,7 +164,14 @@ const hedge = define('world.hedge', (press, variant) => {
 
 const hedgeJoint = define('world.hedge.joint', (press) => {
   const m = new Cut(press)
-  m.lathe((i, j) => pick(LEAF, (j < 1 ? 0 : j < 3 ? 1 : 2) + (i % 3 === 0 ? 1 : 0)), [[0.12, 0.72, 0.72], [0.9, 0.84, 0.84], [2.2, 0.82, 0.82], [2.9, 0.66, 0.66], [3.05, 0.3, 0.3]], 8)
+  const r = random(733)
+  m.lathe((i, j) => pick(LEAF, (j < 1 ? 0 : 1) + ((i * 3 + j) % 5 === 0 ? 1 : 0)), [[0.12, 0.72, 0.72], [0.7, 0.84, 0.82], [1.3, 0.8, 0.85], [1.9, 0.85, 0.81], [2.5, 0.8, 0.82], [2.9, 0.66, 0.66], [3.05, 0.3, 0.3]], 10)
+  for (let k = 0; k < 54; k++) {
+    const [a, y, s, turn] = [r() * 2 * PI, 0.3 + r() * 2.3, 0.05 + r() * 0.07, r() * 6]
+    const [ux, uz] = [Math.sin(a), Math.cos(a)]
+    const p = (t: number, w: number): V => { const [u, v] = [Math.cos(turn + t) * s * w, Math.sin(turn + t) * s * w]; return [ux * 0.875 + uz * u, y + v, uz * 0.875 - ux * u] }
+    m.tri(pick(LEAF, 1 + (k % 3)), p(0, 1.7), p(2.2, 1), p(4, 1))
+  }
   return instance(m.finish(false))
 })
 
