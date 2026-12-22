@@ -99,7 +99,19 @@ unsaid.
 
 **Five moments** (`moments`; one night on compact, loudness in LUFS, the loudest 400 ms of each half second):
 
-MOMENTS_HERE
+| Moment | The whole | Voices | Animals | Your own body | The bed |
+|---|---|---|---|---|---|
+| The roll call, a man speaking | -15 to -19 | -15 to -19 | -25 | -32 | -31 |
+| A hunter comes round you, 6 s before its growl | -16 to -26 | none | -17 to -27 | -35 | from -32 down to -50 |
+| Its growl | -12 to -15 | none | -12 to -15 | -35 | -56, then -64 |
+| The bite | -11 | none | -12 | -14 | -57 |
+| Your line, 2.2 s after it | -22 to -25 | -22 to -25 | -45 | -27 | -34 to -32 |
+| A man runs in for you: his growling raptor, then his shout | -11, then -12 | -14 | -11 | -23 | -44 |
+| The radio at the airfield | -19 to -21 | the same | none near | -30 to -70 | -30 |
+| A lever home, and "That's one." | -15 to -19 | -16 | -25, a pack far off | -20 | -30 |
+
+For six seconds before a growl there is the animal and nothing else: the whole of what is heard is as loud as the animal alone. The growl is the
+loudest thing of its half minute but the bite, 45 dB over the bed.
 
 ## Seen in play
 
