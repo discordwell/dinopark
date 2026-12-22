@@ -1,0 +1,221 @@
+/**
+ * The zoo that runs (R245, R246): what one clock carries from the first morning. The park itself stays the builder's
+ * value (src/core/frontback); beside it stand the guests now inside, the keepers on their rounds, the day's count and
+ * money, the party's ask, and what an animal that got out left the clock waiting for.
+ *
+ * A Run is changed in place, tick by tick, by step.ts and rounds.ts alone. It is a function of its seed and its log:
+ * the same acts at the same ticks give the same zoo on every machine, so a save is the log (log.ts).
+ */
+import type { MoveState } from '../frontback/move.ts'
+import type { FbPark } from '../frontback/park.ts'
+
+/** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
+export type Thought =
+  /** Stood at a three-star platform. */
+  | 'lovely'
+  /** The animal they saw was hungry and hung back. */
+  | 'hungry'
+  /** Lanes or yards in the view. */
+  | 'works'
+  /** One more of a kind the zoo already has. */
+  | 'same'
+  /** Too tired to reach the pen they came for. */
+  | 'far'
+  /** Waited at a full platform and gave up. */
+  | 'full'
+  /** The pen is shut: its animal got out, or it is gone. */
+  | 'shut'
+  /** An animal is loose close by. */
+  | 'scared'
+  /** Done, and going home. */
+  | 'home'
+
+/** What sends a guest away from a pen unseen: each costs the pen its word (RUN_DRAW). */
+export type GaveUp = 'far' | 'full' | 'shut'
+
+export interface Party {
+  readonly id: number
+  readonly size: number
+  /** The path cell it stands on or is leaving. */
+  at: number
+  /** The cell it walks to; `at` while it stands. */
+  to: number
+  /** Ticks walked of the `of` this step takes. */
+  step: number
+  of: number
+  doing: 'walk' | 'look' | 'wait'
+  /** The tick the look or the wait ends. */
+  until: number
+  /** Its place at the platform or in the line for it. */
+  slot: number
+  /** The pen it walks to, looks at or waits for; -1 on its way home. */
+  pen: number
+  /** The pen it came for. */
+  readonly came: number
+  /** Whether it has had, or missed, what it came for. */
+  answered: boolean
+  readonly seen: number[]
+  wants: number
+  /** Cells it can still walk. */
+  legs: number
+  spentM: number
+  thought: Thought | null
+  thoughtAt: number
+}
+
+export interface Keeper {
+  readonly id: number
+  /** The yard (or the lab) it set out from. */
+  readonly yard: number
+  /** Lane cells to walk, and the pen fed on reaching each (or -1). */
+  route: readonly { readonly cell: number; readonly feeds: number }[]
+  i: number
+  step: number
+  feedUntil: number
+}
+
+/** What one pen did today. */
+export interface PenDay {
+  /** Guests who stood at its platform, and those who came for it and gave up. */
+  looked: number
+  readonly gaveUp: Record<GaveUp, number>
+  earnedM: number
+  /** Its guests a day by its stars, summed over the day's ticks (divided by them: the day's mean promise). */
+  promised: number
+}
+
+/** One day's count. */
+export interface DayTally {
+  readonly day: number
+  /** Guests through the gate, and those of them the party counts (none while the Act shuts the park). */
+  guests: number
+  counted: number
+  /** Guests in by each hour of the open day, from the first. */
+  readonly byHour: number[]
+  /** Taken at the gate and the stalls; paid to keepers and stations; paid for animals that got out. */
+  takenM: number
+  keptM: number
+  escapesM: number
+  readonly pens: Map<number, PenDay>
+  /** How many thought what as they left a platform or turned back. */
+  readonly thoughts: Partial<Record<Thought, number>>
+}
+
+/** What draws guests to a pen now: its promise reached so far, and the word of those who came for it (0 to 1). */
+export interface Draw {
+  now: number
+  word: number
+}
+
+/** An animal out of its pen. The clock stands until a Result comes (rounds.ts endEscape). */
+export interface Escape {
+  readonly pen: number
+  readonly tick: number
+}
+
+/**
+ * What an escape comes back as, whoever played it: the present card, the response screen, or the control screen
+ * (home/control-screen). The log keeps this and nothing of how it was reached.
+ */
+export interface Result {
+  readonly pen: number
+  readonly billM: number
+  readonly rounds: 'stun' | 'lethal'
+  /** The building the team left from, or -1. */
+  readonly team: number
+  /** Guests hurt, when the screen that played it counts them. */
+  readonly hurt?: number
+}
+
+/** What happened, for the screen and the sound; kept for a while and never read by a rule. */
+export type RunEvent =
+  | { readonly kind: 'letter'; readonly round: number; readonly grantM: number }
+  | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number }
+  | { readonly kind: 'night'; readonly day: number }
+  | { readonly kind: 'morning'; readonly day: number }
+  | { readonly kind: 'pay'; readonly cell: number; readonly m: number }
+  | { readonly kind: 'spend'; readonly cell: number; readonly m: number }
+  | { readonly kind: 'gaveUp'; readonly pen: number; readonly why: GaveUp }
+  | { readonly kind: 'out'; readonly pen: number }
+  | { readonly kind: 'back'; readonly pen: number; readonly billM: number }
+  | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' }
+  | { readonly kind: 'cut' }
+
+export type Timed<T> = T & { readonly tick: number }
+
+/** Where the run stands in the game: the parties' rounds, the year the zoo has to close, or gone from the zoo. */
+export type Stage = 'rounds' | 'closing' | 'moved'
+
+export interface Run {
+  readonly seed: number
+  tick: number
+  /** The park as the last act left it. Its cash is that moment's: `cashOf` adds what has come and gone since. */
+  park: FbPark
+  /** $M come in and gone out since the last act. */
+  flowM: number
+  stage: Stage
+  /** The round whose letter is the closure's instead, or null: every round, and the night at the end. */
+  readonly endsAt: number | null
+  /** The year the zoo has to close (move.ts), from its news on. */
+  move: MoveState | null
+  parties: Party[]
+  nextParty: number
+  /** Guests the draw owes the gate, a fraction of a party among them. */
+  owed: number
+  readonly draw: Map<number, Draw>
+  /** Pens shut until a tick. */
+  readonly shut: Map<number, number>
+  keepers: Keeper[]
+  nextKeeper: number
+  today: DayTally
+  /** Every day before this one, oldest first. */
+  readonly past: DayTally[]
+  /** Parties that crossed each path cell today. */
+  readonly passed: Uint16Array
+  escape: Escape | null
+  /** Animals that got out so far, and the day of the last. */
+  escapes: number
+  lastEscapeDay: number
+  /** The day from which the game's first is forced if none has come; null before the first round with keepers. */
+  firstEscapeOn: number | null
+  /** The tick the next letter comes, while a stamp waits for it; null otherwise. */
+  letterAt: number | null
+  /** The day the round's letter came: the calendar's first. */
+  openedOn: number
+  /** The cut has come (04 8.3): the night is ahead and the clock is over. */
+  cut: boolean
+  readonly events: Timed<RunEvent>[]
+}
+
+/** The cash at this tick. */
+export const cashOf = (run: Run): number => run.park.cashM + run.flowM
+
+export const emptyDay = (day: number): DayTally => ({
+  day, guests: 0, counted: 0, byHour: [], takenM: 0, keptM: 0, escapesM: 0, pens: new Map(), thoughts: {},
+})
+
+export function penDay(tally: DayTally, pen: number): PenDay {
+  let p = tally.pens.get(pen)
+  if (!p) tally.pens.set(pen, (p = { looked: 0, gaveUp: { far: 0, full: 0, shut: 0 }, earnedM: 0, promised: 0 }))
+  return p
+}
+
+/** How many events a run keeps for the screen to read. */
+const EVENTS_KEPT = 400
+export function tell(run: Run, event: RunEvent): void {
+  run.events.push({ ...event, tick: run.tick })
+  if (run.events.length > EVENTS_KEPT * 2) run.events.splice(0, run.events.length - EVENTS_KEPT)
+}
+
+/** Money in or out on the clock, counted in the day. */
+export function pay(run: Run, m: number, cell: number): void {
+  run.flowM += m
+  run.today.takenM += m
+  tell(run, { kind: 'pay', cell, m })
+}
+export function spend(run: Run, m: number, cell: number): void {
+  if (m <= 0) return
+  run.flowM -= m
+  run.today.keptM += m
+  tell(run, { kind: 'spend', cell, m })
+}

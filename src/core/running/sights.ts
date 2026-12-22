@@ -1,0 +1,62 @@
+/** What a park offers its guests (R246): each pen seen, with where it is looked at from, and the ways between by steps. */
+import { doorOf, isPath, penEnds, xOf, yOf, H, W, type FbPark } from '../frontback/park.ts'
+import { reading } from '../frontback/hand.ts'
+import { stepsFrom } from '../frontback/ways.ts'
+import type { Lack } from '../frontback/rules.ts'
+import { RUN_GUESTS } from '../data/running.ts'
+
+export interface Sight {
+  /** The pen's id, or the mammoths'. */
+  readonly pen: number
+  /** The path cell its platform is reached from. */
+  readonly front: number
+  readonly stars: 0 | 1 | 2 | 3
+  readonly lack: Lack
+  /** Guests a day its stars promise. */
+  readonly guests: number
+  /** Which of its kind it is, from 1. */
+  readonly nth: number
+  /** Parties its platform holds. */
+  readonly room: number
+}
+
+const kept = new WeakMap<FbPark, readonly Sight[]>()
+/** Every pen guests can see, in the order they were placed; remembered per park. */
+export function sightsOf(park: FbPark): readonly Sight[] {
+  let out = kept.get(park)
+  if (!out) {
+    const r = reading(park)
+    const pens = r.pens.filter((p) => p.seen && p.stars > 0).map((p): Sight => ({
+      pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: p.guests, nth: p.nth, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'],
+    }))
+    if (park.herd && r.herd && r.herd.seen) pens.push({ pen: park.herd.id, front: park.herd.front, stars: r.herd.stars, lack: r.herd.lack, guests: r.herd.guests, nth: 1, room: RUN_GUESTS.room[5] })
+    kept.set(park, (out = pens))
+  }
+  return out
+}
+
+export const gateOf = (park: FbPark): number => doorOf(park.buildings.find((b) => b.kind === 'visitorCenter')!)
+
+const fields = new WeakMap<Uint8Array, Map<number, Int16Array>>()
+/** Path steps from every cell to `cell`, -1 where no path leads; remembered while the ground stays as it is. */
+export function stepsTo(park: FbPark, cell: number): Int16Array {
+  let of = fields.get(park.kind)
+  if (!of) fields.set(park.kind, (of = new Map()))
+  let f = of.get(cell)
+  if (!f) of.set(cell, (f = stepsFrom(park, [cell], isPath)))
+  return f
+}
+
+/** The cell a walker on `at` goes to next along `field`, or -1 at its end or off it. `lean` picks between equal ways. */
+export function nextCell(field: Int16Array, at: number, lean: number): number {
+  const d = field[at]!
+  if (d <= 0) return -1
+  const x = xOf(at), y = yOf(at)
+  for (let k = 0; k < 4; k++) {
+    const s = (k + lean) & 3
+    const nx = x + (s === 0 ? 1 : s === 2 ? -1 : 0), ny = y + (s === 1 ? 1 : s === 3 ? -1 : 0)
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
+    if (field[ny * W + nx] === d - 1) return ny * W + nx
+  }
+  return -1
+}
