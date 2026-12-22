@@ -81,6 +81,7 @@ export function chute(m: Cut, w: number): void {
   for (const s of [-1, 1]) m.box('#5b6e6c', s * (h + 0.07), 0.62, 0, 0.15, 1.24, 0.6)
   m.box('#5b6e6c', 0, 1.27, 0, 2 * h + 0.3, 0.16, 0.6)
   m.box('#7f8f8b', 0, 1.75, 0, 2 * h + 0.5, 0.8, 0.34)
+  m.box('#6b7b78', 0, 2.4, 0, 2 * h + 0.34, 0.55, 0.16)
   m.surface = tile.enamel
   m.box('#7a817c', 0, 0.03, 0, 2 * h, 0.06, 1.5)
   for (let i = 0; i < 5; i++) for (const z of [-0.2, 0.2]) m.at([-h * 0.8 + (i * h * 1.6) / 4, 1.18, z], 0, () => m.panel('#171d1e', 0, -0.36 + (i % 2) * 0.05, 0, h * 0.36, 0.72), 1, (i - 2) * 0.04)

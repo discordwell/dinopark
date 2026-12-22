@@ -89,6 +89,18 @@ function baysOf(e: EntityView): EntityView[] {
   })
 }
 
+/** A run of fence, or the two lengths of it either side of a chute that goes through it. */
+function parted(e: EntityView, chute: LandLevel['runs'][number] | undefined): EntityView[] {
+  if (chute === undefined) return [e]
+  const u = { x: exact.cos(e.facing), z: -exact.sin(e.facing) }
+  const [dx, dz] = [(chute.a.x + chute.b.x) / 2 - e.at.x, (chute.a.z + chute.b.z) / 2 - e.at.z]
+  const along = dx * u.x + dz * u.z
+  if (Math.abs(dx * u.z - dz * u.x) > 0.6 || Math.abs(along) > e.length! / 2) return [e]
+  const half = exact.hypot2(chute.b.x - chute.a.x, chute.b.z - chute.a.z) / 2 + 0.2
+  return ([[-e.length! / 2, along - half, 'a'], [along + half, e.length! / 2, 'b']] as const).filter(([from, to]) => to - from > 0.8)
+    .map(([from, to, end]) => ({ ...e, key: `${e.key}:${end}`, at: v3(e.at.x + (u.x * (from + to)) / 2, e.at.y, e.at.z + (u.z * (from + to)) / 2), length: to - from }))
+}
+
 /** A pen's fence in bays of its own length, each at the foot of its own ground; none on a side guests look in from, or where its wall fell. */
 function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityView[] {
   const pit = land.pits.find((p) => (p.pen as number | undefined) === pen)!
@@ -96,7 +108,9 @@ function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityV
   const lies = /:(broken|debris)/.test(e.key)
   const open = lies ? [] : (land.haha.find((h) => (h.pen as number) === pen)?.sides ?? [])
   const fell = land.ramps.filter((r) => r.pit === pit.id && r.fallen === true)
-  return (e.length === null ? [e] : baysOf(e))
+  // Where a feed chute goes through it, it stands in two lengths.
+  const chute = land.runs.find((r) => r.kind === 'chute' && r.id === `chute:${pen}` && !land.crossings.some((c) => c.id === r.id))
+  return (e.length === null ? [e] : parted(e, chute).flatMap(baysOf))
     .filter((b) => !open.includes(sideOf(pit, b.at)) && !fell.some((r) => Math.abs(r.head[0] - b.at.x) + Math.abs(r.head[1] - b.at.z) < r.half + 1.5))
     .map((b) => ({ ...b, at: { ...b.at, y: fenceFoot(g, b.at, across(b)) } }))
 }

@@ -259,7 +259,9 @@ function build(land: LandLevel): Ground {
 
   // ---- the cuts: the nearest thing dug, how far out of it, and its bed there
   land.pits.forEach((p, i) => over(p.box, REACH, (k, x, z) => {
-    const d = outOfBox(p.box, p.round, x, z)
+    let d = outOfBox(p.box, p.round, x, z)
+    // A yard that lies against a pen: the line they share is floor, with the pen's fence on it, and no wall between them.
+    if (d >= 0 && d < 0.01 && out[k]! < 0.01) d = -0.5
     if (d < out[k]!) {
       out[k] = d
       floor[k] = p.y
