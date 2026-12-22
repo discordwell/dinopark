@@ -265,4 +265,3 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
   for (const s of standing) s.draw(c)
   return { canvas, standing }
 }
-export { GROUND }

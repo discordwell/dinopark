@@ -7,10 +7,10 @@
  *   playEscape(park, c, orders)         it is played without a screen, from orders or by a scripted commander
  *   afterEscape(park, result)           the park as it leaves it (result.ts)
  */
-import { CONTROL_TICKS, GUESTS, HELI, KEEPERS, LASTS, SIGHT, TEAM, WILD, ticks } from '../data/control.ts'
-import { H, W, buildingsOf, doorOf, type FbPark } from '../frontback/park.ts'
+import { GUESTS, HELI, KEEPERS, LASTS, SENSES, SIGHT, TEAM, WILD, ticks } from '../data/control.ts'
+import { buildingsOf, doorOf, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
-import { type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
+import { SITE_X, SITE_Y, type Ground, along, cellMiddle, far, footing, gateOf, groundOf, inSite, lengthOf, underTrees, wayTo, type Spot } from './ground.ts'
 import { comeIn, guest, newGuest, strollPlaces } from './crowd.ts'
 import { crew, drugs, hides, send, shoot } from './crew.ts'
 import { mind } from './minds.ts'
@@ -34,8 +34,8 @@ export function startEscape(park: FbPark, c: Case): Escape {
     return {
       id, pen: penId, name: pen.name, species: pen.species, wild, out: g.out, gate: g.gate, home: g.middle,
       at: g.out, face: { x: (g.out.x - g.middle.x) / d, y: (g.out.y - g.middle.y) / d }, pace: 0,
-      mood: 'wake', until: ticks(wild.nature === 'runner' ? 1 : 3) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
-      heard: null, heardAt: 0, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9,
+      mood: 'wake', until: ticks(wild.nature === 'runner' ? SENSES.bolts : SENSES.wakes) + id * 12, goal: null, way: [], wayFor: null, wayAt: 0,
+      heard: null, fright: null, nervousTo: 0, prey: -1, preyUnit: -1, preyAt: 0, knows: new Map(), bored: new Map(), nerve: 1, had: 0, put: 0, putAt: -1e9,
       darts: 0, rounds: 0, downAt: -1, wakesAt: 0, thinkAt: id * 2, seen: true, shown: g.out, shownAt: 0, callAt: ticks(6), fate: null, decoy: c.kind === 'pair' && id === 0,
     }
   })
@@ -110,7 +110,7 @@ export function takes(e: Escape, order: Order): boolean {
   if (!u || u.grounded || !armed(u) || u.mode === 'load') return false
   if ('beast' in order.aim) return e.beasts[order.aim.beast]?.fate === null
   const { x, y } = order.aim.spot
-  return x >= 0 && y >= 0 && x < W * 24 && y < H * 24
+  return x >= 0 && y >= 0 && x < SITE_X && y < SITE_Y
 }
 
 /** The player's order, given now. False when it does nothing. */
@@ -188,4 +188,3 @@ export function playEscape(park: FbPark, c: Case, orders: readonly TimedOrder[] 
   }
   return e
 }
-export { CONTROL_TICKS }

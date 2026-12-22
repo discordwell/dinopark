@@ -7,7 +7,7 @@
 import { ARMS, BILL, CONTROL_TICKS, DRUG, GRAZER, HELI, KEEPERS, NOISE, RUNNER, TEAM, ticks } from '../data/control.ts'
 import { FINE, GROUND, SITE_X, SITE_Y, along, clear, far, footing, goes, lengthOf, paceOn, squareAt, toward, underTrees, wayTo, type Spot } from './ground.ts'
 import { beside, hear, struck } from './minds.ts'
-import { LOOKS_OUT, armed, inAir, loose, makeNoise, onFoot, sees, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
+import { LOOKS_OUT, armed, loose, makeNoise, onFoot, sees, turnTo, type Aim, type Arms, type Beast, type Escape, type Unit } from './state.ts'
 
 /** Where an aim is now, as the screen has it: an animal out of sight is where it was last seen. */
 export const aimAt = (e: Escape, aim: Aim): Spot => ('spot' in aim ? aim.spot : e.beasts[aim.beast]!.shown)

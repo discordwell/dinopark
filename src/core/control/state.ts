@@ -4,7 +4,7 @@
  * orders with their ticks: the same ones give the same escape on every machine.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { CONTROL_TICKS, GRAZER, NOISE, SENSES, WILD, type Wild } from '../data/control.ts'
+import { CONTROL_TICKS, GRAZER, NOISE, SENSES, type Wild } from '../data/control.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { powInt } from '../geom/exactMath.ts'
 import type { Rng } from '../rng.ts'
@@ -77,7 +77,6 @@ export interface Beast {
   wayFor: Spot | null
   wayAt: number
   heard: Heard | null
-  heardAt: number
   /** What frightened it, and until when it is easily frightened again. */
   fright: Spot | null
   nervousTo: number
@@ -259,4 +258,3 @@ export const turnTo = (b: { at: Spot; face: Spot }, to: Spot): void => {
   if (d > 0.01) b.face = { x: (to.x - b.at.x) / d, y: (to.y - b.at.y) / d }
 }
 
-export const wildOf = (s: SpeciesId): Wild => WILD[s]

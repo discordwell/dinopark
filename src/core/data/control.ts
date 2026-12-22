@@ -47,6 +47,9 @@ export const WILD: Readonly<Record<SpeciesId, Wild>> = {
 }
 
 export const SENSES = {
+  /** Seconds it stands at its open gate before it goes: a hunter or a large one, and one that runs. */
+  wakes: 3,
+  bolts: 1,
   /** Metres an animal sees a person, a truck or men in the open; and men in cover (they show themselves by shooting). */
   prey: 65,
   men: 52,
@@ -75,8 +78,6 @@ export const NOISE = {
 } as const
 
 export const HUNTER = {
-  /** Seconds it stands at its gate before it goes. */
-  wakes: 3,
   /** Armed men it sees this near send it into cover; people this near to them it leaves alone. */
   menM: 45,
   guardM: 20,
@@ -155,7 +156,6 @@ export const RUNNER = {
 } as const
 
 export const TYRANT = {
-  wakes: 2.4,
   /** It goes for men it sees within this, a truck driving within this. */
   menM: 48,
   truckM: 80,
