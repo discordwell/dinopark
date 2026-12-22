@@ -83,8 +83,11 @@ export const PROWLERS = {
    * to, how many spots each of the two takes, and the seconds it searches at most.
    */
   search: { pace: 3, sniffSeconds: 2.2, looksSeconds: 1.5, nearMetres: 13, widerMetres: [13, 20], spotsEach: 4, seconds: 26, againSeconds: 1.5, glimpseSeconds: 12 },
-  /** Coming: how far off it can still see you as it hunts you, by what you do; and the seconds out of its senses that lose you. */
-  hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 12 },
+  /**
+   * Coming: how far off it can still see you as it hunts you, by what you do; the seconds out of its senses that lose you; and how far off your running
+   * feet hold it (12 until 2026-12-22: one who ran through the night was hurt no more than one who sneaked, 3.4 times to 2.7; at 24, 4.2).
+   */
+  hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 24 },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
   /** R215 under the prowl (QUIET_SENDS says when and how far off): the pace a pair comes by at, how long it stands there, and how far it may live from you. */
