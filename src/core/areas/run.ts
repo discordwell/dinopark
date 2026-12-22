@@ -40,7 +40,7 @@ export interface IsleRun {
   outM: number
   /** An animal is out: where, and since when. The clock goes on a moment, then stands until its result comes. */
   escape: { readonly area: HeartId; readonly case: Case; readonly tick: number } | null
-  /** The big one has come: the night is ahead and the clock is over. */
+  /** The big one has come: the night is ahead, and the clock is over once what is out has been seen. */
   cut: boolean
   /** The island as it was when this day began: a save's first half. */
   began: Isle
@@ -89,8 +89,8 @@ export const hereFor = (isle: Isle, read: IsleReading, a: AreaReading): number =
 /** Those who would come, less or more by what people say. */
 export const comingTo = (r: Pick<IsleRun, 'isle' | 'tick'>): number => Math.round(readIsle(r.isle).guests * talkOf(r.isle, r.tick))
 
-/** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come. */
-export const isleRuns = (r: IsleRun): boolean => !r.cut && (r.escape === null || r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
+/** Whether the clock moves: not while an animal is out, but for the moment people run from it, nor once the big one has come, which begins the same way. */
+export const isleRuns = (r: IsleRun): boolean => (r.escape === null ? !r.cut : r.tick < r.escape.tick + RUN_ESCAPE.beforeTicks)
 
 export function tickIsle(r: IsleRun): void {
   if (!isleRuns(r)) return

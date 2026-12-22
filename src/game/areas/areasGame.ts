@@ -287,8 +287,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (before) { view = before; before = null; glide = null }
   }
   const giveEscape = (): void => {
-    if (!r.escape || control || isleRuns(r) || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish)
+    if (control || over || isleRuns(r)) return
+    // The big one comes the same way, and does not turn back.
+    const cut = r.cut ? (): void => { over = true; start.onCut?.(r, logOf()) } : null
+    if (cut && (!r.escape || start.headless)) return cut()
+    if (!r.escape || start.headless) return
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, false, cut)
   }
 
   // ---------------------------------------------------------------- acts
@@ -866,7 +870,6 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     news()
     draw(seconds, life)
     giveEscape()
-    if (r.cut && !over) { over = true; start.onCut?.(r, logOf()) }
   }
 
   const draw = (seconds: number, life: number): void => {

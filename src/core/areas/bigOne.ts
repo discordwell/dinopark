@@ -5,12 +5,16 @@
  */
 import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
 import { WILD } from '../data/control.ts'
+import type { Case } from '../control/state.ts'
+import { RUN_ESCAPE } from '../data/running.ts'
 import type { NightReport } from '../frontback/morning.ts'
-import { buildingsOf } from '../frontback/park.ts'
+import { buildingsOf, penById, penEnds, type FbPen } from '../frontback/park.ts'
+import { scatter } from '../running/guests.ts'
 import { createRng } from '../rng.ts'
 import { DAY_TICKS, ofDay, tickAt } from '../running/clock.ts'
+import { roadTo } from './escapes.ts'
 import { ratingOf } from './reading.ts'
-import { tell, type IsleRun } from './run.ts'
+import { tell, walkOf, type IsleRun } from './run.ts'
 import { areaOf, withArea, type Area, type Isle } from './state.ts'
 
 /** Things of the player's own in an area. */
@@ -47,10 +51,27 @@ export function bigNow(r: IsleRun, quiet: number): boolean {
   return ofDay(r.tick) === tickAt(from + createRng(seed).fork('the big one').next() * (to - from))
 }
 
+/** The most animals the control screen shows out at once as it goes. */
+const SEEN_OUT = 6
+/** How the control screen sees it begin: every pen of the area open, what hunts first. Null with no pen to open. */
+export function bigCase(isle: Isle): Case | null {
+  const id = chairIn(isle), { site } = areaOf(isle, id)!
+  const wild = (p: FbPen): number => { const { nature } = WILD[p.species]; return nature === 'tyrant' ? 0 : nature === 'hunter' ? 1 : 2 }
+  const pens = site.pens.filter((p) => penEnds(p).back >= 0).sort((a, b) => wild(a) - wild(b) || a.id - b.id).slice(0, SEEN_OUT).map((p) => p.id)
+  return pens.length ? { kind: 'two', pens, rain: false, seed: isle.seed, road: roadTo(isle, id) } : null
+}
+
+/** It has come. It begins as any escape does: the siren, one animal out, people who run, and the clock has a moment left. */
 export function bigComes(r: IsleRun): boolean {
   if (r.cut || r.escape || !r.isle.big) return false
   r.isle = { ...r.isle, big: { ...r.isle.big, came: r.isle.day + 1 } }
   r.cut = true
+  const area = chairIn(r.isle), c = bigCase(r.isle), run = walkOf(r, area)
+  if (c && run) {
+    r.escape = { area, case: c, tick: r.tick }
+    for (const id of c.pens) scatter(run, penEnds(penById(run.park, id)!).front, RUN_ESCAPE.scareCells)
+    tell(r, { kind: 'out', area, pens: c.pens.slice(0, 1) })
+  }
   tell(r, { kind: 'big' })
   return true
 }
@@ -74,6 +95,7 @@ export function morningAfterBig(r: IsleRun, report: NightReport): boolean {
     lastOver: (r.isle.day + 1) * DAY_TICKS,
   }
   r.cut = false
+  r.escape = null
   // The night the player had was this day's.
   r.tick = (r.isle.day + 1) * DAY_TICKS - 1
   return true
