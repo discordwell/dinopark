@@ -24,6 +24,8 @@ export interface NightTuning {
     readonly speaker: null | { readonly everySeconds: Between; readonly metres: Between; readonly volume: number; readonly sag: number; readonly slower: number; readonly crackle: number; readonly hz: number; readonly gurgleHz: number }
   }
   readonly duck: { readonly db: number; readonly nearMetres: number; readonly seconds: number; readonly backSeconds: number }
+  /** R265: while a hunter near you growls: the bed's level, how fast it goes there, and how long past the growl it stays; null, it does not. */
+  readonly worst: null | { readonly bedDb: number; readonly seconds: number; readonly afterSeconds: number }
   /** What is said in place of a sound, how loud, and past how many metres it is not said at all. */
   readonly as: Readonly<Partial<Record<SoundCue['sound'], { readonly sound: SoundCue['sound']; readonly volume: number; readonly withinMetres: number }>>>
 }
@@ -31,6 +33,7 @@ export interface NightTuning {
 export const SPOKEN: NightTuning = {
   bed: { insects: NIGHT_BED.insects, calls: NIGHT_BED.calls, whistle: NIGHT_BED.wind.whistle, rain: 0, speaker: null },
   duck: { db: PROWL.duckDb, nearMetres: EARS.nearMetres, seconds: PROWL.duckSeconds, backSeconds: PROWL.backSeconds },
+  worst: null,
   as: {},
 }
 
@@ -43,6 +46,7 @@ export const HUSHED: NightTuning = {
     speaker: { everySeconds: [150, 280], metres: [6, 24], volume: 0.5, sag: 0.42, slower: 1.75, crackle: 0.25, hz: 760, gurgleHz: 5.5 },
   },
   duck: { db: -19, nearMetres: 22, seconds: 1.4, backSeconds: 7 },
+  worst: { bedDb: -34, seconds: 0.18, afterSeconds: 0.7 },
   as: {
     'pack.chitter': { sound: 'animal.prowl', volume: 0.8, withinMetres: 14 },
     'pack.follow': { sound: 'animal.prowl', volume: 0.7, withinMetres: 18 },

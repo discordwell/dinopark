@@ -96,6 +96,23 @@ export const SPEECH_SOUND = {
   shout: { level: 1.1, lowHz: 260, highHz: 5200, drive: 2.2 },
   /** The same line is not said again within this long, nor one mouth's two lines at once: the later waits for nobody and is not said. */
   againSeconds: 20,
-  /** An animal's growl or its coming takes the air from what you or a radio are saying: down by this share, for so long. */
-  yields: { to: 0.35, seconds: 1.6 },
+  /**
+   * R265: nobody talks over an animal. While one has the air (it growls, it is coming, or a hunter awake to you is within `withinMetres`)
+   * no line begins, and the clock of everything still to be said stands: a line waits for up to `waits` of its own, and once it has been quiet for
+   * `afterSeconds` they go on from where they stood; one that has waited longer is never said. What you are saying is broken off (`breaksSeconds`)
+   * and, where it matters (`again`), said from the start once it is over. A radio is not yours to stop: it goes down to `to` of itself until it is.
+   * A man shouting as he runs in is part of what is happening and waits for nobody.
+   */
+  yields: { withinMetres: 14, afterSeconds: 1.4, breaksSeconds: 0.09, to: 0.06 },
+  waits: { you: 9, rescue: 90, here: 40, lost: 14, still: 16, shout: 0 },
+  again: { 'you.lockdown': 120, 'you.last': 120, 'you.hurt': 60, 'you.wreck': 40 } as Readonly<Record<string, number>>,
 } as const
+
+/** How long a line waits for the animals before it is not said at all, seconds. */
+export function waitsFor(line: string): number {
+  const again = SPEECH_SOUND.again[line]
+  if (again !== undefined) return again
+  const [kind] = line.split('.') as [string]
+  const W = SPEECH_SOUND.waits as Readonly<Record<string, number>>
+  return W[LINES[line]?.by === 'rescue' ? 'rescue' : (kind in W ? kind : 'you')] ?? 0
+}

@@ -29,6 +29,7 @@ import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.t
 import { filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { createSpeech } from './speech.ts'
+import { SPEECH_SOUND } from '../../core/data/speech.ts'
 import { EARS_RING } from '../../core/data/ownHands.ts'
 import { alarmOf, callOf, limpStepOf, overheadOf, rumbleOf, stepOn, tellOf, VOICE, warningOf } from './voices.ts'
 
@@ -180,7 +181,13 @@ export function eventDice(cue: SoundCue, scene: SoundScene, who: HeardAnimal | n
   return seeded(h >>> 0)
 }
 
-export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number): Engine {
+/** What a sound of the night comes from, for a measure of one against the rest (tools/sound/night-mix.ts). */
+export type Part = 'voices' | 'animals' | 'body' | 'bed' | 'world'
+export const partOf = (sound: string): Part =>
+  sound === 'voice.say' ? 'voices' : /^(animal|pack|big)\./.test(sound) ? 'animals' : /^(step|player|revolver|rifle|pistol|rounds|magazine|breath|map)\./.test(sound) ? 'body' : 'world'
+
+/** `only`: everything goes as it does and one part of it is let through, for a measure; play never asks. */
+export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed: number, only?: Part): Engine {
   const rng = seeded(seed)
   /** Round three: each pack's own dice (by its voice and the night's seed), so two packs, or two nights, never warn alike. */
   const packDice = new Map<number, () => number>()
@@ -218,6 +225,14 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     return g
   }
   const cues = bus(MIX.buses.cues)
+  /** Where what the engine keeps sounding itself goes: your breath and what you hold are yours, a run in your frame an animal's. */
+  const cuesOf = (part: Part): AudioNode => {
+    if (only === undefined) return cues
+    const g = gain(ctx, only === part ? 1 : 0)
+    g.connect(cues)
+    return g
+  }
+  const [mine, theirs, spokenInto] = [cuesOf('body'), cuesOf('animals'), cuesOf('voices')]
   // A pack hissing round you: every hiss through one compressor, so one near hiss is the loudest
   // thing in its moment and six at once are a pack, not a wall.
   const P = MIX.pack
@@ -238,6 +253,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   const stepsAside: Record<'horn' | 'siren', GainNode[]> = { horn: [], siren: [] }
   const ASIDE: Partial<Record<SoundCue['sound'], 'horn' | 'siren'>> = { 'job.horn': 'horn', 'night.siren': 'siren' }
   const buses = { tune: bus(MIX.buses.tune), day: bus(MIX.buses.day), night: bus(MIX.buses.night), room: bus(MIX.buses.room) }
+  if (only !== undefined && only !== 'bed') for (const b of Object.values(buses)) b.disconnect()
   /**
    * Round five: the cues heard by day go through a gain of their own, so the cut stops them with the day
    * (a verdict's phrase, a set-down still ringing) as a thing cut off; a new one takes the next day's.
@@ -254,7 +270,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
    */
   function place(cue: SoundCue, into: AudioNode = cues, law?: Law, walled = false): { readonly node: AudioNode; readonly heard: Heard } {
     const heard = hearCue(cue, listener, law)
-    const input = gain(ctx, heard.gain * (walled && cue.at && listener ? 10 ** (WALLED.db / 20) : 1))
+    const input = gain(ctx, heard.gain * (walled && cue.at && listener ? 10 ** (WALLED.db / 20) : 1) * (only !== undefined && partOf(cue.sound) !== only ? 0 : 1))
     const wet = cue.at && listener ? PLACE.wetNear + (PLACE.wetFar - PLACE.wetNear) * Math.min(1, heard.metres / PLACE.wetMetres) : PLACE.wetUnplaced
     // The space holds up with distance as the voice falls away: the reverb falls as the square root of the voice.
     const share = cue.volume > 0 ? heard.gain / cue.volume : 1
@@ -322,6 +338,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   /** Sound fifteen (PROWL): each animal awake to you and near, heard prowling; and whether the bed has stepped down for one. */
   const prowl = createProwl(seeded((seed ^ 0x5f3759df) >>> 0))
   let ducked = false
+  /** R265: the instant before the worst: a hunter near is growling or coming, and everything else has stopped. */
+  let still = false
   /**
    * Sound thirteen (NIGHT_ORDER): `sound`, heard `metres` off from `at`, holds the air; who gives way to it does, each
    * until the latest hold on it is over.
@@ -531,7 +549,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           }
           room?.update(scene.kind === 'room' ? scene : { kind: 'room', animals: [] }, now, until)
           // Sound nine: the opening's raptor in your frame, its second before it may catch you (R139).
-          coming ??= createComing(ctx, cues, reverb, rng)
+          coming ??= createComing(ctx, theirs, reverb, rng)
           started.push(...coming.update(scene.kind === 'room' ? scene.animals.filter((a) => a.coming !== undefined) : [], listener, now))
           break
         case 'night': {
@@ -589,18 +607,18 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
             called = new Set(nearest.keys())
           }
-          holding ??= createHold(ctx, cues, reverb, rng)
+          holding ??= createHold(ctx, mine, reverb, rng)
           started.push(...holding.update(scene.hold, scene.jobs ?? 0, listener, now, until))
-          feeding ??= createFeeding(ctx, cues, reverb, rng)
+          feeding ??= createFeeding(ctx, theirs, reverb, rng)
           started.push(...feeding.update(!scene.solo || scene.solo === 'feeding' ? (scene.feeding ?? []) : [], listener, now, until))
           // Sound seven (05 rule 3): your breath while hurt, and a stunned animal where it lies.
-          hurting ??= createHurt(ctx, cues, rng)
+          hurting ??= createHurt(ctx, mine, rng)
           started.push(...hurting.update(scene.hurt, now, until, winded?.heard() === true))
-          stun ??= createStun(ctx, cues, reverb, rng)
+          stun ??= createStun(ctx, theirs, reverb, rng)
           started.push(...stun.update(scene.animals.filter((a) => a.stunned !== undefined), listener, now, until))
           started.push(...hearBelow(scene, now))
           // Sound nine (R139, R154): each striker's second in your frame, rising to the strike.
-          coming ??= createComing(ctx, cues, reverb, rng)
+          coming ??= createComing(ctx, theirs, reverb, rng)
           {
             // Sound fifteen (GROWL): and each animal growling, its growl rising over its lead, one voice with its coming.
             const live = new Set(scene.animals.map((a) => a.key))
@@ -663,11 +681,20 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
               holdFor('animal.prowl', t, heard.metres, now)
               started.push({ ...heldAt('animal.prowl', heard), at: t, ...(a.key ? { who: a.key } : {}) })
             }
-            const near = heardNow.some((a) => a.hunts && a.stirred !== undefined && Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) <= tuning.duck.nearMetres)
-            if (near !== ducked) {
-              ducked = near
-              buses.night.gain.setTargetAtTime(MIX.buses.night * (near ? 10 ** (tuning.duck.db / 20) : 1), now, (near ? tuning.duck.seconds : tuning.duck.backSeconds) / 3)
-              started.push(heldAtYou(near ? 'bed.duck' : 'bed.duck:stop', near ? 10 ** (tuning.duck.db / 20) : 1))
+            const W = tuning.worst
+            const within = (a: HeardAnimal, metres: number): boolean => Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) <= metres
+            const worst = W !== null && [...growling].some(([key, g]) => now >= g.from && now <= g.from + g.lead + W.afterSeconds && heardNow.some((a) => a.key === key && within(a, tuning.duck.nearMetres)))
+            const near = heardNow.some((a) => a.hunts && a.stirred !== undefined && within(a, tuning.duck.nearMetres))
+            if (near !== ducked || worst !== still) {
+              const [db, seconds] = worst ? [W!.bedDb, W!.seconds] : near ? [tuning.duck.db, still ? tuning.duck.backSeconds : tuning.duck.seconds] : [0, tuning.duck.backSeconds]
+              if (near !== ducked) started.push(heldAtYou(near ? 'bed.duck' : 'bed.duck:stop', near ? 10 ** (tuning.duck.db / 20) : 1))
+              ;[ducked, still] = [near, worst]
+              buses.night.gain.setTargetAtTime(MIX.buses.night * 10 ** (db / 20), now, seconds / 3)
+            }
+            // R265: and nobody talks over an animal (SPEECH_SOUND.yields).
+            if (scene.speaks) {
+              const taken = worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && a.stirred !== undefined && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)))
+              for (const l of speech.update(taken, now, until)) started.push({ ...heldAtYou(`voice.say:${l.line}${l.broken ? ':stop' : ''}`, 1), at: l.at })
             }
           }
           // Sound eight, R152: the way out over the shelter once the door is open.
@@ -709,7 +736,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
           break
       }
       // R224: your breath, in the opening's rooms and through the night.
-      if (scene.kind === 'night' || scene.kind === 'room') started.push(...(winded ??= createWinded(ctx, cues, rng)).update(scene.breathing, now, until))
+      if (scene.kind === 'night' || scene.kind === 'room') started.push(...(winded ??= createWinded(ctx, mine, rng)).update(scene.breathing, now, until))
       return started
     },
     cue(given, scene, heardBy, now) {
@@ -750,10 +777,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Round five: by day a cue is heard from where it is on the screen (scene.ts onScreen), through the day's cues.
       // lane/no-screen (R239): a spoken line is a recording through its own mouth; said over or twice, it is not said.
       if (cue.sound === 'voice.say') {
-        const { node, heard } = place(cue)
-        return cue.line !== undefined && speech.say(cue.line, { ctx, out: node, t: at, rng }, cues) ? { ...heard, as: cue.line } : null
+        const { node } = place(cue)
+        if (cue.line !== undefined) speech.say(cue.line, { ctx, out: node, t: at, rng }, spokenInto)
+        // It is heard, and told of, when it is said (update).
+        return null
       }
-      if (cue.sound === 'animal.growl' || cue.sound === 'animal.hiss') speech.yieldTo(at)
       const byDay = scene.kind === 'day' || scene.kind === 'island'
       const seen = byDay && cue.at ? onScreen(scene, cue.at) : null
       const dayInto = byDay ? (seen ? new StereoPannerNode(ctx, { pan: seen.pan * 0.8 }) : dayCues) : null
@@ -763,7 +791,13 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       if (owner?.key) prowl.heard(owner.key, at)
       const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? intoOf(cue.sound), undefined, owner?.walled === true)
       // Sound fifteen (GROWL): the rules' growl rises from now over its lead, where its animal is, until its bite lands.
-      if (cue.sound === 'animal.growl' && owner?.key) growling.set(owner.key, { from: at, lead: cue.lead ?? GROWL.leadSeconds })
+      if (cue.sound === 'animal.growl' && owner?.key) {
+        const lead = cue.lead ?? GROWL.leadSeconds
+        growling.set(owner.key, { from: at, lead })
+        // R265: you hold your breath for it.
+        if (scene.kind === 'night' && tuningOf(scene).worst !== null && heard.metres <= NIGHT_ORDER.gives.breath.withinMetres)
+          for (const [g, p] of [['hurt', hurting?.aside()], ['breath', winded?.aside()]] as const) if (p) stepAside(p, g, at, (asideUntil[g] = Math.max(asideUntil[g], at + lead)), now)
+      }
       if (BITES.has(cue.sound)) growling.clear()
       if (cue.sound === 'player.die') {
         // R80: your death is heard over everything: the world drops away under it and comes back.

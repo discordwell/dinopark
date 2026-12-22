@@ -15,7 +15,7 @@ const bare = new T.ShaderMaterial({
     #include <common>
     #include <skinning_pars_vertex>
     attribute vec4 flesh; attribute float mark; varying vec3 vCoat, vWorld; varying float vMark;
-    void main(){ vCoat=flesh.rgb; vMark=mark; vec3 objectNormal=normal; vec3 transformed=position;
+    void main(){ vCoat=flesh.rgb; vMark=max(0.,mark); vec3 objectNormal=normal; vec3 transformed=position;
       #include <skinbase_vertex>
       #include <skinning_vertex>
       vec4 w=modelMatrix*vec4(transformed,1.); vWorld=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,

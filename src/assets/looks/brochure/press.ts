@@ -564,7 +564,8 @@ function printShop(night: boolean) {
           // Leave the paper treatment on held kit. Only leaflet and red
           // enamel occur both in the hand and further out in the scene.
           float colour=dp.interior?0.:(kind==15||kind==11?smoothstep(.59,.91,distanceToEye):1.);
-          if(kind==15) light+=mix(.41,.20,colour);
+          // In the rain (R265) reflective paint gives back what falls on it, not a light of its own.
+          if(kind==15) light+=mix(.41,.20,colour)*(dp.rain.film>0.?.4:1.);
           // Edited by look (round thirty, 2026-12-20, step 5: "bright silver filling the lower right quarter in the dark"):
           // a held piece drawn with LOOK_HELD_TONE (night.ts, PISTOL_HELD.tone) takes that share of its light. Round
           // thirty-one, step 6: taken after the held kit's paper lift just above (+.41 on the leaflet tile the pistol and
