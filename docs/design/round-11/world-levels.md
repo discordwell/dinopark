@@ -88,7 +88,18 @@ What the walkers say:
 
 ## Played on the real screen
 
-PLAYED
+Two walks from the guard's post to the ending's card, played a step at a time on the real page, their steps kept.
+
+- **Sneaking**: 8.7 minutes of night, no shot, never noticed, no hurt. Watched the raptors cross the
+  river house from behind a case, went when they had turned; under the feeding walk past the court; waited behind a hoarding for the
+  dilophosaurs to leave the back lane; under the deck by the bent gate; down, the wheel, up; through the great house past the pair that
+  feeds; waited out the pair at the shop; the town's gate.
+- **Straight on, stopping for nothing**: 4.4 minutes. Warned at in the river house, hurt on the river's walk; met by the dilophosaurs in
+  the back lane, where a man pulled you out and did not get up; hurt again outside the shop; out.
+
+What playing it changed: a warned pair crowded you in a doorway, a metre off (it holds 6.5 m off now, with a test); the rounds were too
+long to learn (a lap of 90 to 130 s now); crates shut the river's walk; two pairs met in one lane; 'a lit station mends you' was said
+where no station stands; the houses were brown on the paper map; and the staff's sign could not be read from the lane.
 
 ## What it would take for every zone of every park
 
