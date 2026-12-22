@@ -114,13 +114,13 @@ Measured on compact (`node tools/rooms/cost.ts compact`, the same place with and
 
 | Where you stand | Draw calls, with rooms / without | Triangles, with / without |
 |---|---|---|
-| Outside a keeper's gate, four places | 45 to 68 / 41 to 51 | 23,000 to 32,000 / 23,000 to 29,000 |
+| Outside a keeper's gate, six places | 44 to 68 / 33 to 51 | 20,500 to 32,200 / 19,700 to 28,800 |
 | In a pen beside its hatch | 45 / 31 | 22,000 / 19,600 |
 | In a tunnel; in the room; at the siren | 26; 42; 29 | 11,000; 11,400; 9,300 |
 | Under a lid, looking out | 83 | 37,000 |
 
-So a zone adds 3 to 25 draw calls above ground, and below ground is cheaper than the park. The rules' tick is 0.21 ms against 0.22 without, the view's
-0.25 against 0.22, and laying a night takes no longer. Nobody has counted frames a second on a real graphics card: the rented machines draw in software.
+So a zone adds 3 to 25 draw calls above ground, and below ground is cheaper than the park. A tick of the rules, a view and the laying of the
+night each take no longer than without rooms (0.21 ms, 0.22 ms and 2.1 s on compact, against 0.22, 0.25 and 2.5). Nobody has counted frames a second on a real graphics card: the rented machines draw in software.
 
 Every park gets this from the same call (`layZones`, from the park's own pens), so there is nothing to make by hand for another park.
 
