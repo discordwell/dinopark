@@ -42,7 +42,7 @@ const LIGHT = {
   lantern: { power: 11, pool: 'street' },
   red: { power: -3 },
   glow: { power: 2.6 },
-  ember: { power: 5, pool: 'sodium' },
+  ember: { power: 7.5, pool: 'hall' },
   beam: { power: 7, pool: 'hall' },
   lit: { power: 4.5, pool: 'hall' },
 } as const

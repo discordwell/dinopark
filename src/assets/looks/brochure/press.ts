@@ -354,13 +354,15 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=air(eye,time);
-          if(kind!=16 && kind!=${tile.skyline}) haze*=1.-dp.roofed;
+          // R279: a house's own faces (built.house, two fifths over their kind) go black in the fog, as its outline is that takes over from them.
+          float gone=smoothstep(95.,210.,distanceToEye);
+          if(kind==${tile.skyline} || abs(fract(ink.w)-.4)<.05) haze*=mix(.24*smoothstep(25.,40.,distanceToEye),1.,gone);
+          else if(kind!=16) haze*=1.-dp.roofed;
           if(kind==${tile.skyline}) {
             // R279: a heart is known by its shape: what is left of a house in the fog is where the lit air stops.
             // It takes over from the house itself where that is all but black, and comes out of the black as the air comes between.
             if(distanceToEye<25.) discard;
-            float gone=smoothstep(95.,210.,distanceToEye);
-            outputInk(haze*mix(.24*smoothstep(25.,40.,distanceToEye),1.,gone),1.,gone);
+            outputInk(haze,1.,gone);
             return;
           }
           if(kind>=${tile.wicket} && kind<=${tile.beaconWhite}) {
