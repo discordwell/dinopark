@@ -137,5 +137,7 @@ export const PROWL_VOICES = {
   bark: { level: 1.9, hz: 640, seconds: 0.15, gapSeconds: 0.23 },
   longCall: { level: 1.7, fromHz: 330, toHz: 165, seconds: 1.75 },
   asleep: { level: 1.6, inSeconds: 1.1, outSeconds: 1.6 },
+  /** From a keepers' room, a voice up in the pens is this share as loud. */
+  throughEarth: 0.3,
   volume: { contact: 0.55, huh: 1, sniff: 0.9, letsGo: 0.8, searches: 1, casts: 0.75, lost: 1, bark: 1, givesUp: 1, asleep: 0.8, step: { walks: 0.8, goes: 1, runs: 1 } },
 } as const

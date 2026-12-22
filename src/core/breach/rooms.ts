@@ -128,7 +128,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still
-      if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick } }
+      if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick, ...(asked.crouch ? { low: true as const } : {}) } }
       if (move.kind === 'back') lid(x, 'shut')
       if (move.kind === 'up') {
         lid(x, 'shut')
@@ -149,6 +149,11 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     if (pressed) {
       n = down
       start('up', x, outAt(x.h))
+    } else if (n.peek.low === true && asked.moveZ >= 0) {
+      if (!asked.crouch) {
+        const { low: _let, ...peek } = n.peek
+        n = { ...n, peek }
+      }
     } else if (asked.crouch || asked.moveZ < 0) {
       n = down
       start('back', x, x.h.at)

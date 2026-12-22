@@ -77,11 +77,13 @@ const hatchOf = (s: string) => {
   const [z, h] = s.split('.').map(Number)
   return { room: rooms[z!]!, h: rooms[z!]!.hatches[h!]! }
 }
+/** Which way something lies, in degrees off straight ahead: right is plus. */
+const side = (at: Vec2, yaw: number, to: Vec2): string => `${Math.round((-wrap(yawTo(at, to) - yaw) * 180) / Math.PI)}deg`
 async function say(): Promise<void> {
   const r = await read()
   const at = { x: r.p[0]!, z: r.p[1]! }
   const near = r.a.map((a) => ({ id: a[0], kind: a[1], at: { x: a[2] as number, z: a[3] as number }, mode: a[4], minds: a[5] })).filter((a) => distance(a.at, at) < 60 && a.mode !== 'dead')
-  console.log(`t ${r.t} at ${at.x.toFixed(1)},${at.z.toFixed(1)} yaw ${r.p[2]!.toFixed(2)} hits ${r.hits} lost ${r.lost} rounds ${r.rounds}; ${near.map((a) => `${a.id}:${a.kind} ${distance(a.at, at).toFixed(0)}m ${a.mode} ${a.minds}`).join(', ')}`)
+  console.log(`t ${r.t} at ${at.x.toFixed(1)},${at.z.toFixed(1)} yaw ${r.p[2]!.toFixed(2)} hits ${r.hits} lost ${r.lost} rounds ${r.rounds}; ${near.map((a) => `${a.id}:${a.kind} ${distance(a.at, at).toFixed(0)}m ${side(at, r.p[2]!, a.at)} ${a.mode} ${a.minds}`).join(', ')}`)
 }
 for (const v of verbs) {
   const [verb, arg = ''] = [v.split(' ')[0], v.split(' ').slice(1).join(' ')]

@@ -238,6 +238,20 @@ describe('the watched hatch (R235; 09 rule 7)', () => {
   })
 })
 
+// Found playing it (2026-12-22): crouched on the way to the ladder, E took you up to the lid and at once down again.
+it('C held as you come up to the lid leaves you there; let go and pressed again it takes you down', () => {
+  const { h } = find(compact, 'out')
+  const crouch = { crouch: true }
+  let p = goIn(placed(night(compact, h), h.gate.outside), h, false)
+  p = hold(tick(p, { ...IDLE_INPUT, use: true, ...crouch }), ROOM_MOVES.peek + 1, crouch)
+  expect(p.act.breach.rooms!.peek).toBeDefined()
+  p = hold(p, 0.2)
+  expect(p.act.breach.rooms!.peek).toBeDefined()
+  p = hold(p, ROOM_MOVES.back + 0.2, crouch)
+  expect(p.act.breach.rooms!.peek).toBeUndefined()
+  expect(p.act.breach.player.underground).toBe(h.pen)
+})
+
 describe('the all-clear (R236)', () => {
   const { z, h } = find(compact, 'out')
   const room = rooms[z]!

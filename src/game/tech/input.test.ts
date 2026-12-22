@@ -171,6 +171,15 @@ describe('R233: C under the prowling night', () => {
     input.release('KeyC')
     expect(crouched(input)).toBe(false)
   })
+  // Found playing it (2026-12-22): crouched by a tap on the way to the ladder, E took you up to the lid and at once down again, every time.
+  it('a tap does not hold on a ladder or under a lid, where C means down again', () => {
+    const input = createInput()
+    input.press('KeyC', false); input.take(); input.release('KeyC')
+    expect(crouched(input)).toBe(true)
+    expect(crouched(input, { ...b, rooms: { zones: [], peek: { zone: 0, hatch: 0, since: 0 } } } as unknown as BreachState)).toBe(false)
+    input.press('KeyC', false)
+    expect(crouched(input, { ...b, rooms: { zones: [], peek: { zone: 0, hatch: 0, since: 0 } } } as unknown as BreachState)).toBe(true)
+  })
   it('without the prowl a tap is what it always was', () => {
     const input = createInput()
     const today = { map: null } as unknown as BreachState
