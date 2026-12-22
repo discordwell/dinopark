@@ -18,7 +18,8 @@ all them signal all-clear)".
 - Each zone has at least two ways in that differ, and which pen is which is seen and heard from outside its fence.
 - What saw you go in waits at that hatch. Winding the siren wakes the zone. So the way out is never quite the way in.
 - A lost night begins again in the last room.
-@@SHORT@@
+- Scripted players going in by each way finish all 54 nights on the three test parks at the town's gate, in 20 to 22 minutes on average (14
+  on the map's night with its sensors), with 2 to 3 hurts, a man lost every fourth night and no death. A zone takes them two minutes.
 
 ## What a player meets
 
@@ -46,14 +47,22 @@ all them signal all-clear)".
 
 | Park | Pens | Zones | What its pens hold (own seed) |
 |---|---|---|---|
-@@ZONES@@
+| compact | 9 | 3 | 4 pens: kept, asleep, asleep, held; 3: asleep, held, out; 2: out, held |
+| sprawling | 12 | 4 | 3: out, held, asleep; 2: out, feeding; 4: held, feeding, asleep, asleep; 3: feeding, held, asleep |
+| exposed | 13 | 3 | 4: kept, held, feeding, asleep; 4: feeding, held, asleep, feeding; 5: asleep, asleep, out, held, asleep |
+| thin | 6 | 3 | 2: out, feeding; 2: held, feeding; 2: held, out |
+| rich | 7 | 3 | 2: out, feeding; 2: held, out; 3: out, held, asleep |
+| fenced | 7 | 3 | 2: held, feeding; 2: feeding, held; 3: asleep, held, feeding |
 
 A zone for every three pens or so, three at least and five at most. Pens near together go together. Where the zones would lie so far
 apart that the straight way from the airstrip through them to the gate is over 1,250 m, there are fewer (exposed: three, not four).
 **A park with fewer pens:** four or five make two zones, two or three make one, and the night is as much shorter; a lone pen is a zone by
 itself, held, so it can be waited out or shot out. With no pen at all the night keeps its sensors.
 
-@@BUILT@@
+Forty parks the scripted builders made (`node tools/rooms/zones.ts --places= --built=40 --brief`) make 128 zones of two to five pens: every one has two ways
+in that differ, every gate can be walked to from the night's door, and none stands open whichever pen you try. 93 have a pen open to anyone:
+more than the half the rule asks for, since many of their pens belong to an animal that is out for good (the big one, the one that broke in on
+you). A tunnel is 39 m long in the median, 117 m at the ninetieth, 260 m at the longest.
 
 Each zone has two or more ways in that differ, by rule. No more than one of its pens is open to anyone (out, or kept by something that minds
 nobody) unless its animals leave no other choice, and the seed gives about half the zones one: see it before you count on it.
@@ -64,7 +73,32 @@ The scripted first-timer, asked to go in by one way wherever a zone has it, on s
 reads the whole state and waits as long as it takes, so its minutes are a floor for a person's care and say nothing of what
 a person sees.
 
-@@NIGHTS@@
+| Asked to go in by | Nights ended at the gate | Minutes | Rounds fired | Hurts | Men lost |
+|---|---|---|---|---|---|
+| whichever costs it least | 9 of 9 | 19.0 | 9.6 | 1.7 | 0.2 |
+| an empty pen | 9 of 9 | 19.4 | 8.4 | 1.6 | 0.3 |
+| a sleeping one | 9 of 9 | 25.5 | 11.0 | 3.8 | 0.2 |
+| a feeding one | 9 of 9 | 19.7 | 10.4 | 1.8 | 0.2 |
+| a held one, waited out | 9 of 9 | 20.7 | 9.7 | 2.0 | 0.2 |
+| a held one, shot or stunned first | 9 of 9 | 21.3 | 11.2 | 3.6 | 0.3 |
+
+By park: compact 21.0 minutes, sprawling 22.3, exposed 19.5; nobody died. (One night of compact spent 33 minutes wedged between a parasol's
+table and a lamp post on the way to a zone, under two raptors: the walker's fault and the park's bodies', and it holds the sleepers'
+mean up by itself. The islands, seeds 1 to 3, two ways: 18 of 18 ended, 17 to 25 minutes.)
+
+| Went in by | Zones | To the lid | Below | Left by another hatch | Hurts in the zone |
+|---|---|---|---|---|---|
+| held, waited out | 54 | 61 s | 56 s | 85% | 0.19 |
+| asleep | 44 | 54 s | 52 s | 82% | 0.34 |
+| out | 35 | 40 s | 38 s | 0% | 0.03 |
+| feeding | 27 | 50 s | 69 s | 100% | 0 |
+| held, shot first | 7 | 90 s | 56 s | 57% | 0.14, and 2.6 rounds |
+| asleep, woken | 6 | 106 s | 36 s | 83% | 0.83 |
+| held, a large one stunned first | 4 | 99 s | 51 s | 50% | 0, and 5.3 rounds |
+| kept | 3 | 44 s | 59 s | 0% | 0 |
+
+"To the lid" counts from 60 m off the zone. Four zones in five take a scripted player under three minutes in all. An empty pen is the cheapest
+way by a good deal, which is why only about half the zones have one; a woken sleeper is the dearest.
 
 ## What stays, what goes
 
@@ -80,4 +114,12 @@ a person sees.
 
 ## What is not done
 
-@@NOTDONE@@
+- **No fresh player has played it.** The scripted players know where everything is; what a person makes of the paper's loops, the bent
+  gate and the lamp over a bed is not known.
+- **Zones do not worsen.** 09 rule 10 has a zone's pens change while you are below, later zones held harder. Only the siren changes one now.
+- **The pens' animals see all round them**, as every hunter does today; home/prowl gives the night's animals eyes that face a way.
+- **The ground is as flat as it was.** A chosen world (home/world-*) shapes what lies between the zones.
+- **Darts, flares, jeeps, mounts** and the men holding out (09 rules 5, 8, 9, 11, 12) are not here. home/room-art stands a dart rack in the room; nothing takes from it.
+- **The bed under its lamp** should be the day's too: a thing the player sees in every pen by day, or it is a lamp the night put there.
+- **The town's gate says nothing of how many are left**; the paper and the bolts on each machine's little gate do.
+- A pen's rocks and pond are drawn with no body, so a hatch or a bed can stand in one.
