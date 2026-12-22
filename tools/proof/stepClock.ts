@@ -10,10 +10,13 @@
 export interface HandClock {
   /** Frames run since the page loaded. */
   readonly frame: number
-  /** Runs `count` frames, frame k at k * frameMs of the page's time, with the page's own tasks run between two frames. */
-  run(count: number): Promise<void>
-  /** Runs the page's frame callbacks once at the time it is: the page draws as it stands and no clock on it moves. */
-  redraw(): void
+  /**
+   * Runs `count` frames, frame k at k * frameMs of the page's time, with the page's own tasks run between two frames.
+   * The first `unseen` of them are frames nobody will look at: the game runs them whole, and the GPU is spared (below).
+   */
+  run(count: number, unseen?: number): Promise<void>
+  /** Runs the page's frame callbacks once at the time it is: the page draws as it stands and no clock on it moves; `unseen` as above. */
+  redraw(unseen?: boolean): void
   /** Waits until every pointer lock asked for or given up has been answered, or 3 s of wall time have passed since it was. */
   settle(): Promise<void>
 }
@@ -25,6 +28,12 @@ declare global {
 }
 
 /**
+ * An unseen frame (2026-12-22; the owner: move the heavy part of play-testing to the rented machines, which have no GPU):
+ * a step of 15 ticks shows its last picture alone, and drawing the other 14 in software was nearly all of its time. In an
+ * unseen frame a draw into a surface the page has already drawn in `KEPT_AFTER` frames is not made: such a surface is
+ * drawn again in the next frame seen. A surface drawn once and kept (the paper map's picture of the park,
+ * src/game/builder/parkPicture.ts) is always drawn. Rules, time, words and sounds never wait on a draw.
+ *
  * Put into the page with `page.addInitScript(installStepClock, frameMs)`: it runs in the page, so it uses nothing from
  * outside itself.
  *
@@ -64,7 +73,33 @@ export function installStepClock(frameMs: number): void {
       }
     }
   }
+  const KEPT_AFTER = 4
+  let blind = false
+  let drawing = 0
+  /** For each surface drawn into (null: the page's own), the frames it was drawn in, and the last of them. */
+  const surfaces = new Map<WebGLFramebuffer | null, { frames: number; last: number }>()
+  const gl = WebGL2RenderingContext.prototype
+  const bind = gl.bindFramebuffer
+  const bound = new WeakMap<WebGL2RenderingContext, WebGLFramebuffer | null>()
+  gl.bindFramebuffer = function (target, surface) {
+    if (target !== this.READ_FRAMEBUFFER) bound.set(this, surface)
+    bind.call(this, target, surface)
+  }
+  const drawn = (context: WebGL2RenderingContext): boolean => {
+    const on = bound.get(context) ?? null
+    const known = surfaces.get(on) ?? { frames: 0, last: -1 }
+    if (blind && known.frames >= KEPT_AFTER) return false
+    if (known.last !== drawing) surfaces.set(on, { frames: known.frames + 1, last: drawing })
+    return true
+  }
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) {
+    const draw = gl[name] as (...args: number[]) => void
+    ;(gl as unknown as Record<string, unknown>)[name] = function (this: WebGL2RenderingContext, ...args: number[]) {
+      if (drawn(this)) draw.apply(this, args)
+    }
+  }
   const callFrame = (): void => {
+    drawing++
     running = queued
     queued = new Map()
     for (const [id, callback] of running) {
@@ -139,17 +174,23 @@ export function installStepClock(frameMs: number): void {
     get frame() {
       return frame
     },
-    async run(count) {
+    async run(count, unseen = 0) {
       for (let k = 0; k < count; k++) {
         frame++
         now = frame * frameMs
+        blind = k < unseen
         callFrame()
+        blind = false
         await nextTask()
         // A lock the page itself asked for or gave up in this frame is answered before the next, whatever the load.
         if (locking > 0) await settle()
       }
     },
-    redraw: callFrame,
+    redraw(unseen = false) {
+      blind = unseen
+      callFrame()
+      blind = false
+    },
     settle,
   }
   async function settle(): Promise<void> {

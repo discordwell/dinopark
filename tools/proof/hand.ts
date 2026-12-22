@@ -101,6 +101,8 @@ const stepMode = flags.includes('--step')
 // of a second later, so a step's inputs reach the page this long into the step. --reaction-ms sets it.
 const REACTION_MS = Number(flags.find((flag) => flag.startsWith('--reaction-ms='))?.split('=')[1] ?? 250)
 const TICK_MS = TICK_SECONDS * 1000
+/** HAND_DRAW=all draws every frame of a step as before 2026-12-22, for comparing the two. */
+const DRAW_ALL = process.env.HAND_DRAW === 'all'
 /** The first tick of a step that reads its inputs: the first that comes at or after REACTION_MS. */
 const REACTION_TICK = Math.max(1, Math.ceil(REACTION_MS / TICK_MS - 1e-9))
 
@@ -282,7 +284,7 @@ async function step(q: URLSearchParams): Promise<string> {
   // A loop's first frame moves it no time (src/game/tech/loop.ts); one drawn now, at no time, lets every tick of the
   // step count, a loop started since the last step's included (2026-12-20, the tool's choice, as the draw before
   // op=shot and op=text).
-  await page.evaluate(() => window.__handClock!.redraw())
+  await page.evaluate((unseen) => window.__handClock!.redraw(unseen), !DRAW_ALL)
   const start = await page.evaluate(() => window.__handClock!.frame)
   landing.push({ frame: start + REACTION_TICK, inputs })
   const end = start + ticks
@@ -292,7 +294,8 @@ async function step(q: URLSearchParams): Promise<string> {
     while (landing[0] && landing[0].frame <= at + 1) await land(landing.shift()!.inputs)
     const next = Math.min(end, (landing[0]?.frame ?? Infinity) - 1)
     const began = performance.now()
-    await page.evaluate((count) => window.__handClock!.run(count), next - at)
+    // The step shows its last frame alone; the rest run unseen (stepClock.ts).
+    await page.evaluate(([count, unseen]) => window.__handClock!.run(count!, unseen), [next - at, DRAW_ALL ? 0 : next - at - (next === end ? 1 : 0)])
     ms += performance.now() - began
     at = next
   }
