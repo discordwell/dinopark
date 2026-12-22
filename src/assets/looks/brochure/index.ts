@@ -32,7 +32,7 @@ export { escapeBay, loosePieces, type DayLoose, type DayOrder } from './day-loos
 export { gateSign, brokenSign, wreathName, signName, type Stars } from './signs.ts'
 export { handPreview, viewCrosses, type Placement } from './hand.ts'
 export { sceneBanner, sceneTags, type SceneTag } from './scene.ts'
-export { spaceSigns } from './sign-spacing.ts'
+export { seatedFace, spaceSigns } from './sign-spacing.ts'
 export { repairPieces, brokenRun, wreathPieces, memorialPieces, fallenPieces, spoorLamp } from './morning.ts'
 export { stageSave, clearSaveSide, saveFlash, saveBeats, saveClearance, windUp, riseSeconds, isSave, type SaveClip, type SaveHunter } from './save.ts'
 export { batchWays } from './plan-ways.ts'
