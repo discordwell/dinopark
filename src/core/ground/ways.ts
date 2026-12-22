@@ -293,13 +293,13 @@ function leapClear(net: Net, g: Gait, n: number, m: number): boolean {
   const by = net.cell[m]! - net.cell[n]!
   const row = Math.round(by / net.cols)
   const key = (n * 9 + (row + 1) * 3 + by - row * net.cols + 1) * 5 + BIT[g.fit]
-  let clear = net.leaps.get(key)
+  const known = net.leaps.get(key)
+  if (known !== undefined) return known
   const [low, high] = [Math.min(net.y[n]!, net.y[m]!), Math.max(net.y[n]!, net.y[m]!)]
-  const floors = (k: number): boolean => {
-    for (let q = k; q !== -1; q = net.next[q]!) if (net.y[q]! > low + HEIGHTS.step && net.y[q]! <= high + HEIGHTS.step && q !== n && q !== m) return true
-    return false
-  }
-  if (clear === undefined) net.leaps.set(key, (clear = !floors(net.y[n]! > net.y[m]! ? net.cell[m]! : net.cell[n]!) && openAlong(net, g, nodeCentre(net, n), nodeCentre(net, m), high, Math.min(HEIGHTS.fits[g.fit].radius, 0.3))))
+  let clear = true
+  for (let q = net.cell[net.y[n]! > net.y[m]! ? m : n]!; q !== -1; q = net.next[q]!) if (net.y[q]! > low + HEIGHTS.step && net.y[q]! <= high + HEIGHTS.step && q !== n && q !== m) clear = false
+  clear &&= openAlong(net, g, nodeCentre(net, n), nodeCentre(net, m), high, Math.min(HEIGHTS.fits[g.fit].radius, 0.3))
+  net.leaps.set(key, clear)
   return clear
 }
 /**
