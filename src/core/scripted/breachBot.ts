@@ -110,6 +110,9 @@ export function learned(profile: BreachProfile, deaths: number): Profile {
   return { ...p, reactionSeconds: p.reactionSeconds + (s.reactionSeconds - p.reactionSeconds) * k, hitShare: p.hitShare + (s.hitShare - p.hitShare) * k }
 }
 
+/** home/rooms: a pen is known by its fence and the lamp over its bed from this far, where a box in the open was found by its sign. [guess] */
+const PEN_SEEN_METRES = 28
+
 type Goal = { readonly at: Vec2; readonly why: 'relay' | 'station' | 'strongpoint' | 'gate' | 'tunnel' | 'look'; readonly cell: SiteCell }
 
 /**
@@ -658,7 +661,7 @@ export function nextBreachStep(
   // lane/way: an animal at it, it moves by what it sees, as it faces and fights: by its belief it turned between the two
   // frames every tick (exposed 1 and 3, the first-timer: dry, a raptor crouched 5 m off was never a second in its frame,
   // and it spun on the spot for 38 minutes).
-  const nb = b.mapNight === undefined || goal === null || urgent || sees(level, b, goal, profile) ? b : believed(b, next.way)
+  const nb = b.mapNight === undefined || goal === null || urgent || sees(level, b, goal, profile) || (rooms?.goal !== undefined && distance(b.player.at, goal.at) <= PEN_SEEN_METRES) ? b : believed(b, next.way)
   // Round nineteen (RACK): at a rack with rounds, nothing on it, it asks (use) when the rifle has room for them all or is low.
   const rack = rackInReach(level, b)
   const inRack = rack === null ? 0 : rackAt(level, b, rack)
