@@ -7,6 +7,7 @@
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen } from '../app/continue.ts'
 import { landingZoo } from '../island/islandStart.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -52,10 +53,10 @@ export interface AreasPage {
 export async function startAreas(stage: Stage, params: URLSearchParams, page: AreasPage): Promise<void> {
   const seed = Number(params.get('seed') ?? 1)
   // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` on the night of an area as it
-  // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come within the minute.
+  // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
   const days = Number(params.get('days') ?? 0), cut = params.get('cut') as HeartId | null
   let built: Isle | undefined = days > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, days).isle : undefined
-  if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null } }
+  if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   if (cut !== null) {
     registerAssets(heartAssets)
     // With no seed and no days it is the island last played in this browser: the night on what you built.
