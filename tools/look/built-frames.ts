@@ -29,9 +29,14 @@ await page.goto(url)
 await page.waitForLoadState('networkidle')
 await page.evaluate(() => new Promise<void>((done) => requestIdleCallback(() => done())))
 const run = (ticks: number) => page.evaluate(([n, unseen]) => window.__handClock!.run(n!, unseen), [ticks, ticks - 1])
+// A click before the page has made its view is lost: clicked again until the night's own clock runs.
+const tick = () => page.evaluate(() => (window as unknown as { __dino?: { state(): { game: { breach?: { tick: number } } } } }).__dino?.state().game.breach?.tick ?? 0)
 await run(2)
-await page.mouse.click(480, 300)
-await page.evaluate(() => window.__handClock!.settle())
+for (let began = await tick(), i = 0; i < 8 && (await tick()) <= began; i++) {
+  await page.mouse.click(480, 300)
+  await page.evaluate(() => window.__handClock!.settle())
+  await run(4)
+}
 await run(Math.round(Number(first) * TICK_HZ))
 for (const { name, eye, wait } of eyes) {
   await page.evaluate((e) => {

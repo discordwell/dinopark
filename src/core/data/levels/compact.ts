@@ -7,7 +7,7 @@ import type { Bounds, Vec2 } from '../../geom/vec2.ts'
 import { H } from './build.ts'
 
 const b = (x0: number, x1: number, z0: number, z1: number): Bounds => ({ min: { x: x0, z: z0 }, max: { x: x1, z: z1 } })
-const house = (plan: string, x: number, z: number, key = plan): House => ({ key, plan, at: { x, z }, turn: 0 })
+const house = (plan: string, x: number, z: number, key = plan, turn: House['turn'] = 0): House => ({ key, plan, at: { x, z }, turn })
 const [N, S, E, W] = [0, Math.PI, -Math.PI / 2, Math.PI / 2]
 const stop = (x: number, z: number, wait: number, look: readonly number[], feet = 0, calls = false): RoundStop => ({ at: { x, z }, feet, wait, look, ...(calls ? { calls: true as const } : {}) })
 
@@ -21,6 +21,7 @@ export const COMPACT_LEVELS = {
   houses: [
     house('riverHouse', 206, 114), house('riverWalk', 168, 146), house('foodCourt', 130, 178), house('courtYard', 120, 166), house('carousel', 146, 234), house('feedingWalk', 186.4, 174),
     house('overwalk', 150, 200), house('corridor', 168.6, 268), house('backLane', 168, 264), house('greatHouse', 118, 354), house('viewingDeck', 178, 345.5), house('giftShop', 122, 396), house('shed', 96.5, 386), house('heart', 96, 336),
+    house('washroom', 122, 210.6), house('kiosk', 178, 170.5, 'kiosk:walk'), house('kiosk', 233, 161, 'kiosk:end', 1), house('kiosk', 176.4, 224, 'kiosk:street', 3), house('kiosk', 133, 254, 'kiosk:court', 2), house('kiosk', 108.5, 340.6, 'kiosk:west'), house('kiosk', 173.4, 349, 'kiosk:heart', 1), house('kiosk', 106, 366.6, 'kiosk:shed', 3),
     house('wallYard', 0, 0), house('wallWalk', 0, 0), house('wallLane', 0, 0), house('wallHeart', 0, 0),
   ],
   /** Each pen's keeper's gate as the houses have it, its hatch, by pen id. `out` is the way out of the pen through it. */
@@ -41,7 +42,7 @@ export const COMPACT_LEVELS = {
     ] },
     /** The dilophosaurs whose own pen stands open: round the great house by its streets. */
     { pack: 1, speed: 1.9, stops: [
-      stop(172.4, 351, 4, [S, E, N], 0, true), stop(146, 345, 3, [S, N]), stop(121, 345.4, 0, []), stop(107, 350, 3, [N, S]), stop(107.4, 374, 0, []), stop(110, 389.6, 4, [E, S], 0, true), stop(142, 389.6, 3, [N, S]), stop(171, 388, 4, [N, S], 0, true),
+      stop(171, 354, 4, [S, E, N], 0, true), stop(146, 345, 3, [S, N]), stop(121, 345.4, 0, []), stop(107, 350, 3, [N, S]), stop(107.4, 374, 0, []), stop(110, 389.6, 4, [E, S], 0, true), stop(142, 389.6, 3, [N, S]), stop(171, 388, 4, [N, S], 0, true),
     ] },
   ],
   /** A pair that does not walk: at its food under the bones, in the great house. */

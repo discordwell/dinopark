@@ -4,7 +4,7 @@
  * (src/assets/looks/brochure/assets/built.house.ts), so a plan is the one place a house is written down.
  */
 import type { Part, Plan } from '../../../contract/levels.ts'
-import { H, box, bulb, deck, door, dress, gable, glow, ground, lantern, legs, pane, panes, post, prop, rail, redLamp, roof, stair, tube, wall } from './build.ts'
+import { H, bed, box, bulb, deck, door, dress, gable, glow, ground, hoard, lantern, legs, pane, panes, post, prop, rail, redLamp, roof, stair, tube, wall } from './build.ts'
 
 const PI = Math.PI
 const G = 3.6
@@ -63,15 +63,15 @@ const foodCourt: Plan = {
     deck(0, 0, 34, 26, H.floor, 'tiles'),
     wall(0, 0, 34, 0, 'panel', { from: H.floor, to: H.floor + 1.2 }),
     wall(0, 0, 0, 8, 'panel', { from: H.floor, to: H.floor + 1.2 }), wall(0, 10.6, 0, 26, 'panel', { from: H.floor, to: H.floor + 1.2 }),
-    rail(34, 0, 34, 8, H.floor), rail(34, 10.6, 34, 26, H.floor), rail(0, 26, 28, 26, H.floor), rail(31, 26, 34, 26, H.floor),
-    stair(34, 10.6, 36.4, 17.2, 'n'), deck(34, 8, 36.4, 10.6, H.floor, 'tiles'), rail(34, 8, 36.4, 8, H.floor), rail(36.4, 8, 36.4, 10.6, H.floor), post(36.2, 8.2, 0, 3), post(36.2, 10.4, 0, 3),
+    rail(34, 0, 34, 8, H.floor), rail(34, 10.6, 34, 16, H.floor), wall(34, 16, 34, 26, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.14 }), rail(0, 26, 6, 26, H.floor), wall(6, 26, 14, 26, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.14 }), rail(14, 26, 28, 26, H.floor), rail(31, 26, 34, 26, H.floor),
+    stair(34, 10.6, 36.4, 17.2, 'n'), deck(34, 8, 36.4, 10.6, H.floor, 'tiles'), wall(34, 8, 36.4, 8, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.14 }), wall(36.4, 8, 36.4, 10.6, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.14 }), post(36.2, 8.2, 0, 3), post(36.2, 10.4, 0, 3),
     stair(-2.4, 10.6, 0, 17.2, 'n'), deck(-2.4, 8, 0, 10.6, H.floor, 'tiles'), rail(-2.4, 8, 0, 8, H.floor), rail(-2.4, 8, -2.4, 10.6, H.floor), post(-2.2, 8.2, 0, 3), post(-2.2, 10.4, 0, 3),
     // The terrace's bar, its planters and its tables.
     box(4, 9.6, 9.6, 10.6, H.floor + 1.2, 'counter', { from: H.floor }), box(4, 14, 9.6, 15, H.floor + 1.2, 'counter', { from: H.floor }), box(3, 9.6, 4, 15, H.floor + 1.2, 'counter', { from: H.floor }),
     ...[[3.4, 10], [9.2, 10], [3.4, 14.6], [9.2, 14.6]].map(([x, z]) => post(x!, z!, H.floor, H.floor + 2.7, 0.1)),
     roof(2.4, 9, 10.2, 15.6, H.floor + 2.9, 0.2),
-    box(13, 6, 14.4, 12, H.floor + 1.25, 'planter', { from: H.floor }), box(19, 15, 25, 16.4, H.floor + 1.25, 'planter', { from: H.floor }),
-    prop('table', 18, 4, 0, H.floor), prop('table', 24, 6, 0, H.floor), prop('tableOver', 28.6, 11.4, 1.1, H.floor), prop('table', 13.6, 20, 0, H.floor), prop('tableOver', 19, 21, 0.3, H.floor), prop('table', 27, 22, 0, H.floor),
+    box(13, 6, 14.4, 12, H.floor + 1.25, 'planter', { from: H.floor }), box(19, 15, 25, 16.4, H.floor + 1.25, 'planter', { from: H.floor }), box(31, 11.6, 32.4, 16.4, H.floor + 1.25, 'planter', { from: H.floor }), box(24.6, 9.4, 29, 10.6, H.floor + 1.25, 'planter', { from: H.floor }),
+    prop('table', 18, 4, 0, H.floor), prop('table', 24, 6, 0, H.floor), prop('tableOver', 27.6, 13, 1.1, H.floor), prop('table', 13.6, 20, 0, H.floor), prop('tableOver', 19, 21, 0.3, H.floor), prop('table', 27, 22, 0, H.floor),
     dress('foodSign', 23, -0.25, PI, H.floor + 0.1), dress('streamer', 17, 13, 0, H.floor), dress('streamer', 27, 9, 0.8, H.floor),
     dress('menu', 12.14, 12.6, PI / 2, 1.3), dress('paper', 22, 4), dress('paper', 28, 16, 0, H.floor), dress('shards', 8.4, 4), dress('pipes', 6, 3.2, 0, 2.6), dress('poster', 32, 26.1, 0, H.floor + 0.05),
   ],
@@ -114,14 +114,34 @@ const feedingWalk: Plan = {
   lamps: [lantern(2.5, 22, 5), lantern(2.5, 66, 5, false)],
 }
 
+/** The side of a raised walk from (x1, z1) to (x2, z2), along an axis: boards to cover height, a rail over each stretch of `open` (its long axis' own metres). */
+function sided(x1: number, z1: number, x2: number, z2: number, open: readonly (readonly [number, number])[]): Part[] {
+  const alongX = z1 === z2
+  const [from, to] = alongX ? [x1, x2] : [z1, z2]
+  const at = (a: number, b: number, closed: boolean): Part => {
+    const [p, q] = alongX ? [[a, z1], [b, z1]] : [[x1, a], [x1, b]]
+    return closed ? wall(p![0]!, p![1]!, q![0]!, q![1]!, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.12 }) : rail(p![0]!, p![1]!, q![0]!, q![1]!, H.floor)
+  }
+  const out: Part[] = []
+  let done = from
+  for (const [a, b] of open) {
+    if (a > done) out.push(at(done, a, true))
+    out.push(at(a, b, false))
+    done = b
+  }
+  if (done < to) out.push(at(done, to, true))
+  return out
+}
+
 /** The overwalk: from the terrace over the street and down the back lane, a floor up. Its frame is the world's from (150, 200). */
 const overwalk: Plan = {
   day: 'a boardwalk, placed as a walk is, lifted a floor where it leaves a terrace',
   parts: [
     deck(8, 4, 11, 52, H.floor), deck(8, 52, 33, 55, H.floor), deck(30, 55, 33, 100, H.floor),
-    rail(8, 4, 8, 55, H.floor), rail(11, 4, 11, 24, H.floor), wall(11, 24, 11, 40, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.12 }), rail(11, 40, 11, 52, H.floor),
-    rail(8, 55, 30, 55, H.floor), rail(11, 52, 33, 52, H.floor), rail(33, 52, 33, 62, H.floor), wall(33, 62, 33, 78, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.12 }), rail(33, 78, 33, 100, H.floor),
-    rail(30, 55, 30, 70, H.floor), wall(30, 70, 30, 84, 'panel', { from: H.floor, to: H.floor + 1.2, thick: 0.12 }), rail(30, 84, 30, 90, H.floor), rail(30, 93, 30, 100, H.floor),
+    // Its sides: boards most of the way, a rail where there was something to see. One leans to look, and is seen looking.
+    ...sided(8, 4, 8, 55, [[4, 9], [22, 27], [40, 44]]), ...sided(11, 4, 11, 52, [[4, 7], [16, 21], [34, 38]]),
+    ...sided(8, 55, 30, 55, [[16, 20]]), ...sided(11, 52, 33, 52, [[24, 28]]),
+    ...sided(33, 52, 33, 100, [[60, 64], [78, 83]]), ...sided(30, 55, 30, 90, [[66, 71], [84, 90]]), rail(30, 93, 30, 100, H.floor),
     stair(30.3, 100, 32.7, 106.6, 'n'),
     ...[10, 18, 26, 34, 42, 50].flatMap((z) => [post(8.2, z, 0, 2.96, 0.17), post(10.8, z, 0, 2.96, 0.17)]),
     ...[18, 25].flatMap((x) => [post(x, 52.2, 0, 2.96, 0.17), post(x, 54.8, 0, 2.96, 0.17)]),
@@ -244,9 +264,39 @@ const shed: Plan = {
   lamps: [redLamp(0.5, 7, 2.7), tube(6, 10, 2.85, false)],
 }
 
-/** What stands on a stretch of open walk so it is not open: stalls, planters, benches, a boat hauled out. Its frame is the world's from (168, 146). */
+/** A kiosk, shut up for the night: its hatch in front (south), its door behind, room for one inside. Its frame's origin is its middle. */
+const kiosk: Plan = {
+  day: 'a kiosk on a walk square',
+  parts: [
+    ground(-2.2, -2, 2.2, 2, 'boards'),
+    wall(-2.2, 2, 2.2, 2, 'panel', { to: 2.9, open: [pane(2.2, 3, 'open', 1.15, 2.2)] }),
+    wall(-2.2, -2, 2.2, -2, 'panel', { to: 2.9, open: [door(1.2, 1.3, 'open', 2.2)] }),
+    wall(-2.2, -2, -2.2, 2, 'panel', { to: 2.9 }), wall(2.2, -2, 2.2, 2, 'panel', { to: 2.9 }),
+    roof(-2.6, -2.4, 2.6, 2.7, 3.14),
+    box(-1.9, 1.2, 1.9, 1.75, 1.15, 'counter'), box(1.5, -1.6, 1.98, 0.8, 1.9, 'shelf'),
+    dress('awning', 0, 2.5, 0, 2.2, 0.5), dress('menu', 0, 2.14, 0, 2.24, 0.6), dress('paper', 0, -0.4),
+  ],
+}
+
+/** The washrooms: a door at each end, a wall between you and either. */
+const washroom: Plan = {
+  day: 'a washroom block: a small house on the walk',
+  parts: [
+    ground(0, 0, 14, 7, 'tiles'),
+    wall(0, 0, 14, 0, 'panel', { open: [door(12.4, 1.6), pane(4, 1.6, 'mesh', 1.9, 2.5), pane(8, 1.6, 'broken', 1.9, 2.5)] }),
+    wall(0, 7, 14, 7, 'panel', { open: [door(1.6, 1.6), pane(6, 1.6, 'mesh', 1.9, 2.5), pane(10, 1.6, 'mesh', 1.9, 2.5)] }),
+    wall(0, 0, 0, 7, 'panel'), wall(14, 0, 14, 7, 'panel'),
+    roof(-0.3, -0.3, 14.3, 7.3),
+    wall(3.4, 2.4, 3.4, 7, 'tile'), wall(10.6, 0, 10.6, 4.6, 'tile'), wall(3.4, 3.5, 10.6, 3.5, 'tile', { open: [door(3.6, 1.6)] }),
+    box(4, 0.25, 10, 0.9, 1.15, 'counter'), box(4, 5.4, 4.2, 6.9, 2, 'panel'), box(5.8, 5.4, 6, 6.9, 2, 'panel'), box(7.6, 5.4, 7.8, 6.9, 2, 'panel'), prop('bin', 13.2, 6.2), prop('cart', 12.6, 3.4, 0.6),
+    dress('shards', 6, 1.6), dress('drip', 9, 2.2), dress('pipes', 7, 6.7, Math.PI, 2.5), dress('paper', 2, 3),
+  ],
+  lamps: [tube(7, 2, 2.85), tube(2, 5, 2.85, false)],
+}
+
+/** What stands on a stretch of open walk so it is not open: stalls, tall beds, hoardings, benches, a boat hauled out. Its frame is the world's from (168, 146). */
 const riverWalk: Plan = {
-  day: 'the walk\'s stalls, planters and benches, and the arcade along the water',
+  day: 'the walk\'s stalls, beds, hoardings and benches, and the arcade along the water',
   parts: [
     ground(-48, 4, 72, 20, 'paving'),
     // The arcade along the river, west of the river house.
@@ -254,31 +304,33 @@ const riverWalk: Plan = {
     ...[-44, -38, -32, -26, -20, -14, -8, -2, 4, 10, 16, 22, 28, 34].map((x) => post(x, 4.8, 0, 3, 0.2)),
     roof(-46, 0.6, 36, 5.4, 3.24),
     ...[[-42, -34], [-30, -22], [-18, -12], [-6, 2], [8, 14], [20, 27]].map(([a, b]) => wall(a!, 4.8, b!, 4.8, 'tile', { to: 1.2, thick: 0.3 })),
-    prop('stall', 26, 13.4, 0), prop('stall', 14, 12, PI), prop('stall', -4, 14.6, 0), box(4, 9.4, 9, 11.2, 1.25, 'planter'), box(-16, 12.6, -10.4, 14.4, 1.25, 'planter'), box(-32, 9.4, -27, 11.2, 1.25, 'planter'),
-    prop('ferry', 58, 14, 0.4), prop('stall', 48, 18.6, PI), prop('cart', 40, 18.8, 0.2), prop('barrier', 66, 9, PI / 2), prop('barrier', 66, 12, PI / 2 + 0.2),
-    prop('bench', -22, 3, 0), prop('bench', 18, 3, 0), prop('bin', -8, 11.6), prop('vending', 33.4, 2.2, PI / 2), prop('tableOver', 21, 17, 0.8),
-    prop('lampPost', 20, 9.6), prop('lampPost', -20, 9.6), prop('lampPost', 62, 7),
-    dress('paper', 10, 16), dress('leaves', 0, 8), dress('leaves', 44, 9), dress('poster', 2, 5, PI, 1.4), dress('poster', -26, 5, PI, 1.4), dress('streamer', 26, 10),
+    ...[-34, -12, 15].map((x) => wall(x, 1, x, 4.7, 'tile', { to: 3, open: [door(2.5, 1.6)] })),
+    ...bed(6, 8.6, 11.6, 10.6), ...bed(-16, 12.6, -10.4, 14.4), ...bed(-32, 8.6, -27, 10.6), ...bed(28.6, 12, 30.4, 18.6), ...bed(-24, 14, -22.2, 19.6), ...bed(41.4, 11, 43.2, 16.6),
+    hoard(17, 11.4, 17, 18), hoard(-3, 7.4, -3, 13), hoard(-38.6, 11, -38.6, 17),
+    prop('stall', 24, 9.4, 0), prop('stall', 11, 16.4, PI), prop('stall', -8, 17, 0), prop('ferry', 60, 14, 0.4), prop('cart', 40, 18.8, 0.2), prop('barrier', 66, 9, PI / 2), prop('barrier', 66, 12, PI / 2 + 0.2),
+    prop('bench', -22, 3, 0), prop('bench', 18, 3, 0), prop('bin', -8, 11.6), prop('vending', 33.4, 2.2, PI / 2), prop('tableOver', 21, 17, 0.8), prop('barrier', 36, 14, 1.2),
+    prop('lampPost', 20.6, 9), prop('lampPost', -20, 9.6), prop('lampPost', 62, 7),
+    dress('paper', 10, 14), dress('leaves', 0, 8), dress('leaves', 44, 9), dress('poster', 17.14, 14, PI / 2, 0.5), dress('poster', 16.86, 15.4, -PI / 2, 0.5), dress('poster', -2.86, 10, PI / 2, 0.5), dress('poster', -38.46, 14, PI / 2, 0.5), dress('streamer', 26, 10),
   ],
-  lamps: [lantern(20, 9.6), lantern(-20, 9.6, 4.2, false), lantern(62, 7), tube(-40, 3, 2.9), tube(8, 3, 2.9, false), glow(34.1, 2.2)],
+  lamps: [lantern(20.6, 9), lantern(-20, 9.6, 4.2, false), lantern(62, 7), tube(-40, 3, 2.9), tube(8, 3, 2.9, false), glow(34.1, 2.2)],
 }
 
 /** The ground between the food court and the back lane. Its frame is the world's from (120, 166). */
 const courtYard: Plan = {
-  day: 'the walk\'s paving, planters and play ground',
+  day: 'the walk\'s paving, beds and hoardings, and the ground a carousel stands on',
   parts: [
     ground(0, 0, 66, 12, 'paving'), ground(47, 12, 66, 98, 'paving'), ground(0, 40, 47, 98, 'paving'), ground(0, 12, 7, 40, 'paving'),
     // The street east of the court, broken up along its length.
-    box(52, 20, 54, 27, 1.25, 'planter'), prop('stall', 58, 14, PI / 2), box(56, 34, 62, 35.8, 1.25, 'planter'), prop('stall', 52.6, 44, -PI / 2), prop('cage', 62, 46, 0.2), box(54, 54, 55.8, 60, 1.25, 'planter'), prop('ferry', 60.6, 66, PI / 2 + 0.1), prop('vending', 48.2, 34, PI / 2), prop('vending', 48.2, 35.2, PI / 2),
+    ...bed(50, 8, 56, 10), ...bed(60.4, 13, 62.2, 19), hoard(52, 20, 58, 20), prop('stall', 53, 26, PI / 2), ...bed(57.4, 27, 63.6, 29), prop('vending', 48.2, 34, PI / 2), prop('vending', 48.2, 35.2, PI / 2), hoard(55, 36, 55, 42), ...bed(58.6, 40, 60.4, 47), ...bed(48.6, 47, 54, 49), prop('cage', 62.4, 36, 0.2), prop('stall', 62.4, 53, -PI / 2), hoard(56, 55, 62, 55), ...bed(49, 58, 50.8, 65), prop('ferry', 59.6, 62, PI / 2 + 0.1), ...bed(54.6, 69, 60.4, 71), hoard(50, 77, 55, 77), ...bed(60.6, 78, 62.4, 85), prop('cart', 56, 83, 0.7), ...bed(48, 85, 52.6, 86.8),
     // West of it and south, round the carousel.
-    box(2, 18, 4, 24, 1.25, 'planter'), prop('bin', 5, 30), prop('bench', 2, 34, PI / 2), box(6, 44, 12, 45.8, 1.25, 'planter'), box(20, 43, 26, 44.8, 1.25, 'planter'), prop('stall', 8, 56, PI / 2), prop('stall', 8, 78, PI / 2), box(16, 84, 22, 85.8, 1.25, 'planter'), box(32, 86, 38, 87.8, 1.25, 'planter'),
-    prop('tableOver', 27, 52, 0.4), prop('bench', 40, 60, PI / 2), prop('tableOver', 43, 72, 1), box(44, 76, 45.8, 82, 1.25, 'planter'), prop('urn', 14, 90), prop('urn', 27, 92), prop('stall', 46, 91, 0),
-    prop('lampPost', 50, 30), prop('lampPost', 57, 76), prop('lampPost', 14, 50), prop('lampPost', 24, 93),
+    ...bed(2, 14, 4, 22), prop('bin', 5, 30), prop('bench', 1.6, 26, PI / 2), ...bed(1.6, 32, 6, 34), ...bed(20, 44, 26, 45.8), hoard(32, 44, 32, 51), hoard(12, 57, 12, 63), ...bed(4.6, 66, 6.4, 74), ...bed(13, 82, 19, 84), hoard(24, 80, 31, 80), ...bed(36, 77, 37.8, 84), prop('stall', 26, 90, PI),
+    prop('tableOver', 26, 52, 0.4), prop('bench', 43.4, 58, PI / 2), prop('tableOver', 43, 72, 1), ...bed(41.6, 62, 45.6, 63.8), box(44, 76, 45.8, 82, 1.25, 'planter'), prop('urn', 33, 92),
+    prop('lampPost', 50, 30), prop('lampPost', 57, 76), prop('lampPost', 36.6, 73),
     // The turnstiles of the south gate of this ground: three ways through a low wall.
-    wall(46, 97, 50, 97, 'tile', { to: 1.2 }), prop('turnstile', 51.4, 97), prop('turnstile', 54.2, 97), wall(55.6, 97, 60, 97, 'tile', { to: 1.2 }),
-    dress('paper', 50, 40), dress('leaves', 30, 48), dress('leaves', 58, 50), dress('streamer', 36, 50), dress('paper', 12, 70), dress('poster', 58, 97.2, 0, 0.1),
+    wall(46, 97, 50, 97, 'tile', { to: 2.4 }), prop('turnstile', 51.4, 97), prop('turnstile', 54.2, 97), wall(55.6, 97, 60, 97, 'tile', { to: 2.4 }),
+    dress('paper', 50, 40), dress('leaves', 30, 48), dress('leaves', 58, 50), dress('streamer', 38, 50), dress('paper', 10, 70), dress('poster', 55, 20.14, 0, 0.5), dress('poster', 55.14, 39, PI / 2, 0.5), dress('poster', 59, 54.86, PI, 0.5), dress('poster', 32.14, 47.6, PI / 2, 0.5), dress('poster', 11.86, 60, -PI / 2, 0.5), dress('poster', 27.4, 80.14, 0, 0.5), dress('poster', 52.4, 76.86, PI, 0.5),
   ],
-  lamps: [glow(48.9, 34), lantern(50, 30, 4.2, false), lantern(57, 76), lantern(14, 50, 4.2, false), lantern(24, 93, 4.2, false)],
+  lamps: [glow(48.9, 34), lantern(50, 30, 4.2, false), lantern(57, 76), lantern(36.6, 73, 4.2, false)],
 }
 
 /** The back lane's east side: the staff's clutter against the fence. Its frame is the world's from (168, 264). */
@@ -286,32 +338,32 @@ const backLane: Plan = {
   day: 'a service yard along a keeper lane',
   parts: [
     ground(4.6, 0, 24, 72, 'concrete'),
-    box(17, 4, 19.4, 10, 2.6, 'container'), box(8, 12, 10.4, 14, 1.3, 'crates'), box(16.6, 16, 18.4, 19, 1.35, 'skip'), prop('cage', 20.4, 24, 0.1), prop('cage', 20.6, 26.4, -0.1), box(8.4, 27, 9.8, 31, 1.25, 'planter'),
-    box(17, 33, 23, 35.4, 2.6, 'container'), box(9.4, 41, 11.4, 43, 1.3, 'crates'), prop('cart', 16, 44, 0.8), box(19, 49, 21, 52, 1.35, 'skip'), box(8.6, 55, 10, 59, 1.25, 'planter'), prop('barrier', 15, 60, 0.3), prop('barrier', 18, 60.6, -0.2), box(19.6, 64, 22.6, 66, 1.3, 'crates'),
-    prop('lampPost', 6.4, 36), dress('pipes', 22, 40, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('cables', 20, 56, 0, 0.1), dress('drip', 12, 48),
+    box(17, 4, 19.4, 10, 2.6, 'container'), box(7.4, 11, 10.6, 13.4, 2, 'crates'), box(16.6, 16, 18.4, 19, 1.35, 'skip'), prop('cage', 20.4, 24, 0.1), prop('cage', 20.6, 26.4, -0.1), hoard(9.6, 21, 9.6, 27), ...bed(14, 27, 19.6, 28.8),
+    box(17, 33, 23, 35.4, 2.6, 'container'), box(8.6, 41, 11.4, 43.6, 2, 'crates'), prop('cart', 15.6, 44.6, 0.8), box(19, 41, 21.4, 47, 2.6, 'container'), box(10, 50, 16, 52.4, 2.6, 'container'), hoard(18.6, 54, 18.6, 60), ...bed(7.6, 58, 9.4, 64), prop('barrier', 15, 61, 0.3), box(19.6, 64, 22.6, 66, 2, 'crates'), hoard(11, 67.6, 16.4, 67.6),
+    prop('lampPost', 6.4, 36), dress('pipes', 22, 38, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('cables', 20, 56, 0, 0.1), dress('drip', 12, 47), dress('poster', 9.74, 24, PI / 2, 0.5), dress('poster', 13.6, 67.46, PI, 0.5), dress('arrowsSign', 17.8, 69, 0.6),
   ],
   lamps: [lantern(6.4, 36), lantern(20.6, 62, 4.2, false)],
 }
 
 /** The ground round the great house. Its frame is the world's from (96, 336). */
 const heart: Plan = {
-  day: 'the zone\'s own square, its planters, stalls and yard',
+  day: 'the zone\'s own square, its beds, kiosks and yard',
   parts: [
     ground(0, 0, 96, 18, 'paving'), ground(0, 18, 22, 50, 'paving'), ground(68, 18, 82, 88, 'paving'), ground(0, 48, 68, 88, 'concrete'),
     // North: the mast's own ring, and the ground either side of it.
     wall(30.5, 14.6, 41.5, 14.6, 'tile', { to: 1.2, open: [door(5.5, 2.4, 'open', 1.2)] }), wall(30.5, 9, 30.5, 14.6, 'tile', { to: 1.2 }), wall(41.5, 9, 41.5, 14.6, 'tile', { to: 1.2 }),
-    box(8, 5, 14, 6.8, 1.25, 'planter'), box(20, 9.6, 26, 11.4, 1.25, 'planter'), box(47, 4, 48.8, 10, 1.25, 'planter'), prop('stall', 55, 5, 0), box(58, 11, 64, 12.8, 1.25, 'planter'), prop('urn', 69, 5), prop('stall', 72.6, 12, PI / 2), prop('bench', 52, 13.6, 0), prop('tableOver', 27, 3.6, 0.6), prop('barrier', 4, 11, 0.2),
+    ...bed(18, 3, 19.8, 9.6), ...bed(21, 11.4, 27, 13.2), hoard(29, 1.4, 34.6, 1.4), ...bed(50, 2, 51.8, 9), hoard(44, 14.4, 44, 8.6), ...bed(56.4, 11.6, 62.4, 13.4), hoard(61, 1.6, 61, 7), ...bed(66, 2, 67.8, 8), prop('stall', 73, 5.4, PI / 2), prop('bench', 47, 3, 0), prop('tableOver', 24.6, 3.6, 0.6),
     // West street.
-    box(4, 22, 5.8, 28, 1.25, 'planter'), prop('stall', 13, 25, PI / 2), prop('urn', 9, 33), prop('vending', 21, 37, -PI / 2), prop('vending', 21, 38.3, -PI / 2), box(4, 39, 5.8, 44, 1.25, 'planter'), prop('stall', 13.6, 43, PI / 2),
+    ...bed(3.4, 16.6, 5.2, 24), hoard(14.6, 22, 14.6, 28), ...bed(3, 31, 8.6, 32.8), prop('stall', 14.4, 35, PI / 2), prop('vending', 21, 37, -PI / 2), prop('vending', 21, 38.3, -PI / 2), ...bed(15.4, 43, 17.2, 49.4), hoard(3, 40, 7.4, 40),
     // East street.
-    prop('stall', 71.6, 32, PI / 2), box(75, 40, 80, 41.8, 1.25, 'planter'), prop('cage', 71, 47, 0.2), prop('bench', 76, 47, PI),
+    ...bed(71, 34.6, 72.8, 41), hoard(75.6, 44, 81, 44), prop('cage', 78.6, 40, 0.2), ...bed(77, 49, 78.8, 56), ...bed(83, 2, 88.6, 3.8),
     // South: the staff's yard and the way to the town's gate.
-    box(50, 56, 58, 58.5, 2.6, 'container'), box(62, 62, 64.5, 70, 2.6, 'container'), box(52, 66, 55, 68, 1.35, 'skip'), box(56.6, 74, 59.6, 76, 1.35, 'skip'), box(66, 78, 68, 80, 1.3, 'crates'), box(47, 75, 49, 77, 1.3, 'crates'), prop('ferry', 80, 70, PI / 2), prop('cart', 59, 64, 0.4), prop('cage', 70, 74, 0), prop('cage', 72, 74.2, 0.1), prop('barrier', 45, 66, PI / 2), prop('barrier', 45.4, 69, PI / 2 + 0.3),
-    box(2, 66, 3.8, 72, 1.25, 'planter'), box(18, 74, 19.8, 80, 1.25, 'planter'), prop('barrier', 8, 74, 0.2), prop('barrier', 16, 73.4, -0.3), prop('bench', 22.6, 76, PI / 2), prop('urn', 34, 78), box(28, 80, 36, 81.6, 1.25, 'planter'),
-    prop('lampPost', 16, 16), prop('lampPost', 66, 16), prop('lampPost', 18, 48), prop('lampPost', 70, 52), prop('lampPost', 24, 72), prop('lampPost', 60, 72),
-    dress('paper', 40, 6), dress('leaves', 16, 12), dress('leaves', 60, 8), dress('streamer', 50, 10), dress('paper', 74, 26), dress('leaves', 10, 40), dress('drip', 60, 60), dress('paper', 30, 66), dress('leaves', 14, 78),
+    box(49, 56.4, 57, 58.9, 2.6, 'container'), box(61, 60, 63.4, 68, 2.6, 'container'), box(50.4, 64, 52.8, 71, 2.6, 'container'), box(56, 74, 59, 76, 1.35, 'skip'), box(66, 74, 68.4, 77, 2, 'crates'), box(47, 76.4, 49.6, 79, 2, 'crates'), hoard(70, 60, 75.6, 60), box(72, 66, 78, 68.4, 2.6, 'container'), prop('ferry', 80, 77, PI / 2), prop('cart', 58, 64, 0.4), prop('cage', 82, 58, 0), prop('cage', 84, 58.2, 0.1), ...bed(85, 66, 90, 68), hoard(64, 80, 70, 80),
+    ...bed(2, 65, 3.8, 72), ...bed(15.6, 63, 17.4, 69.6), ...bed(27.6, 75, 34, 77), hoard(25, 79, 25, 84), hoard(41, 75, 41, 81.6), prop('barrier', 8, 73, 0.2), prop('bench', 22.6, 74, PI / 2), prop('urn', 38, 73),
+    prop('lampPost', 16, 13), prop('lampPost', 66, 16), prop('lampPost', 18.4, 53), prop('lampPost', 70, 52), prop('lampPost', 23, 77), prop('lampPost', 60, 71.6),
+    dress('paper', 40, 6), dress('leaves', 16, 12), dress('leaves', 60, 8), dress('streamer', 52, 11), dress('paper', 74, 26), dress('leaves', 10, 37), dress('drip', 55, 62), dress('paper', 30, 73), dress('leaves', 14, 78), dress('poster', 32, 1.54, 0, 0.5), dress('poster', 43.86, 11.6, -PI / 2, 0.5), dress('poster', 61.14, 4.4, PI / 2, 0.5), dress('poster', 14.74, 25, PI / 2, 0.5), dress('poster', 78.4, 43.86, PI, 0.5), dress('poster', 72.8, 59.86, PI, 0.5),
   ],
-  lamps: [glow(20.3, 37), lantern(16, 16, 4.2, false), lantern(66, 16), lantern(18, 48), lantern(70, 52, 4.2, false), lantern(24, 72), lantern(60, 72, 4.2, false)],
+  lamps: [glow(20.3, 37), lantern(16, 13, 4.2, false), lantern(66, 16), lantern(18.4, 53), lantern(70, 52, 4.2, false), lantern(23, 77), lantern(60, 71.6, 4.2, false)],
 }
 
 /** A zone's wall: each plan a stretch of it, in the world's own frame. */
@@ -319,10 +371,10 @@ const zoneWall = (parts: Part[]): Plan => ({ day: 'nothing: a zone\'s wall comes
 const Z = { to: H.zone, thick: 0.45 }
 
 export const PLANS: Readonly<Record<string, Plan>> = {
-  riverHouse, foodCourt, carousel, feedingWalk, overwalk, corridor, greatHouse, viewingDeck, giftShop, shed, riverWalk, courtYard, backLane, heart,
+  riverHouse, foodCourt, carousel, feedingWalk, overwalk, corridor, greatHouse, viewingDeck, giftShop, shed, kiosk, washroom, riverWalk, courtYard, backLane, heart,
   wallYard: zoneWall([
     wall(191, 93, 240, 93, 'zone', Z), wall(191, 93, 191, 104, 'zone', Z), wall(191, 112, 191, 120, 'zone', Z), wall(240, 93, 240, 120.4, 'zone', Z),
-    ground(191, 94, 240, 114, 'paving'), box(231, 98, 233.4, 104, 2.6, 'container'), box(222, 106, 226, 107.8, 1.25, 'planter'), prop('barrier', 212, 100, 0.3), prop('barrier', 215, 100.4, 0), prop('cart', 226, 97, 0.3), prop('bench', 203, 95.4, 0), box(198, 112, 203, 113.4, 1.25, 'planter'), prop('lampPost', 220, 104),
+    ground(191, 94, 240, 114, 'paving'), box(233, 97, 235.4, 104, 2.6, 'container'), ...bed(224, 105, 230, 107), hoard(207, 97.6, 213, 97.6), hoard(220, 95.6, 220, 101), prop('barrier', 226, 100.4, 0), prop('cart', 226, 97, 0.3), prop('bench', 200, 95.4, 0), ...bed(197.4, 111.6, 203, 113.4), prop('lampPost', 219, 104.6), dress('poster', 210, 97.74, 0, 0.5), dress('poster', 219.86, 98, -PI / 2, 0.5),
     dress('paper', 208, 103), dress('leaves', 230, 110), dress('poster', 224, 93.3, 0, 0.9, 1.5), dress('poster', 208, 93.3, 0, 0.9, 1.5), dress('arrowsSign', 214, 112, PI, 0),
   ]),
   wallWalk: zoneWall([

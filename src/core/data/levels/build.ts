@@ -47,6 +47,10 @@ export const box = (x0: number, z0: number, x1: number, z1: number, to: number, 
   k: 'box', min: p2(x0, z0), max: p2(x1, z1), from: more.from ?? 0, to, skin,
   ...(more.sight === false ? { sight: false as const } : {}), ...(more.move === false ? { move: false as const } : {}),
 })
+/** A raised bed of tall growth: nothing is seen through or over it. */
+export const bed = (x0: number, z0: number, x1: number, z1: number, tall = 2.6): Part[] => [box(x0, z0, x1, z1, 0.85, 'planter'), box(x0 + 0.25, z0 + 0.25, x1 - 0.25, z1 - 0.25, tall, 'thicket', { from: 0.85 })]
+/** A hoarding: a standing wall of boards, a head higher than a man, with the park's pictures on it. */
+export const hoard = (x1: number, z1: number, x2: number, z2: number, to = 2.75): Part => wall(x1, z1, x2, z2, 'timber', { to, thick: 0.18 })
 export const post = (x: number, z: number, from = 0, to: number = H.floor, r = 0.16): Part => ({ k: 'post', at: p2(x, z), r, from, to })
 /** Posts at every `every` metres of a rectangle's four sides. */
 export function legs(x0: number, z0: number, x1: number, z1: number, to: number, every = 4, r = 0.16): Part[] {

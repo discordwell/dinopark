@@ -22,6 +22,8 @@ export const LEVELS = {
   fits: {
     small: { radius: 0.4, tall: 1.55, eye: 1.3 },
     big: { radius: 1.05, tall: 2.9, eye: 2.35 },
+    /** You, crouched: for the tools that ask where you can get to (tools/night-cover.ts). */
+    person: { radius: 0.35, tall: 1.15, eye: 0.95 },
   },
   /** The walking grid for them, metres a cell. */
   navMetres: 0.5,

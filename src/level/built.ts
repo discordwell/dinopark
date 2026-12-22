@@ -589,6 +589,23 @@ function nearestReach(nav: BuiltNav, start: number, to: Vec2): number {
   return best
 }
 
+/** The places a body walks to from one: asked by plan and height. */
+export function placesReached(nav: BuiltNav, from: { readonly at: Vec2; readonly feet: number }): (at: Vec2, feet: number) => boolean {
+  const seen = new Uint8Array(nav.y.length)
+  const start = nodeNear(nav, from.at, from.feet)
+  const queue = start === -1 ? [] : [start]
+  if (start !== -1) seen[start] = 1
+  for (let head = 0; head < queue.length; head++) stepsFrom(nav, queue[head]!, (m) => {
+    if (seen[m] === 1) return
+    seen[m] = 1
+    queue.push(m)
+  })
+  return (at, feet) => {
+    const n = nodeIn(nav, Math.floor((at.x - nav.origin.x) / LEVELS.navMetres), Math.floor((at.z - nav.origin.z) / LEVELS.navMetres), feet, 0.2)
+    return n !== -1 && seen[n] === 1
+  }
+}
+
 const yawTo = (a: Vec2, b: Vec2): number => {
   const d = sub(b, a)
   return d.x === 0 && d.z === 0 ? 0 : exact.atan2(-d.x, -d.z) + 0
