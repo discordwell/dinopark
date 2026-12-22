@@ -10,7 +10,6 @@ import { attackOn, land, landsOn, nightAhead, projectOf } from './iceAge.ts'
 import { parkOpen } from './morning.ts'
 import { layLanesForStandingPens } from './actions.ts'
 import { STAR_ROUND, mendTurns, readPark, teamSteps } from './rules.ts'
-import { breakoutSeed, outcomeOf, playBreakout, type TimedOrder } from '../desk/breakout.ts'
 
 /** R118 (2): the rounds a team carries to a breakout. */
 export type Rounds = 'stun' | 'lethal'
@@ -40,17 +39,8 @@ export interface Breakout {
   readonly billM: number
 }
 
-/**
- * A siren answered on the response screen (the test page's `?desk=1`; docs/design/09 section 7): the orders given
- * there, which the core plays again (src/core/desk/breakout.ts) for the breakout's bill and record.
- */
-export interface Response {
-  readonly kind: 'response'
-  readonly orders: readonly TimedOrder[]
-}
-
 /** How a player answers a siren. The screen asks the person; the scripted players answer by policy. */
-export type AnswerPolicy = (park: FbPark, siren: Siren) => Answer | Response
+export type AnswerPolicy = (park: FbPark, siren: Siren) => Answer
 
 /** The scripted players' standing order: the cheapest answer. */
 export const cheapestAnswer: AnswerPolicy = (_park, siren) => siren.answers[0]!
@@ -166,11 +156,6 @@ export function runDay(park: FbPark, answer: AnswerPolicy = cheapestAnswer): { p
   const breakouts: Breakout[] = []
   for (const siren of sirensOf(park)) {
     const a = answer(park, siren)
-    if ('kind' in a) {
-      const o = outcomeOf(playBreakout(park, siren.pen, breakoutSeed(park, siren.pen), a.orders))
-      breakouts.push({ pen: siren.pen, team: o.team, rounds: o.rounds, steps: 0, billM: o.billM })
-      continue
-    }
     if (!siren.answers.includes(a)) throw new Error('an answer must be one of the siren\'s answers')
     breakouts.push({ pen: siren.pen, team: a.team, rounds: a.rounds, steps: a.steps, billM: a.billM })
   }

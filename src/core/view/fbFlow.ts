@@ -8,8 +8,7 @@ import { FB_VIEW } from '../data/fbLook.ts'
 import { ICE_AGE, ROUNDS } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { runDay, sirensOf, type Answer, type NearMiss, type Response, type Siren } from '../frontback/day.ts'
-import { breakoutSeed, outcomeOf, playBreakout, type TimedOrder } from '../desk/breakout.ts'
+import { runDay, sirensOf, type Answer, type NearMiss, type Siren } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { morningAfter, parkOpen, type NightReport } from '../frontback/morning.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
@@ -19,11 +18,8 @@ import { DAY_END, DAY_LATE, DAY_MONEY, FIRST_STAR, MENDED, MENDED_NOW, MET_LATE_
 /** One thing the player did, in the order they did it: the run. */
 export type Step =
   | { readonly kind: 'act'; readonly action: Action }
-  /**
-   * A day run, with the answer given to each siren: [pen, team, rounds]; a siren answered on the response screen
-   * (`?desk=1`) has its orders in `responses` instead: [pen, orders].
-   */
-  | { readonly kind: 'day'; readonly answers: readonly (readonly [number, number, Answer['rounds']])[]; readonly responses?: readonly (readonly [number, readonly TimedOrder[]])[] }
+  /** A day run, with the answer given to each siren: [pen, team, rounds]. */
+  | { readonly kind: 'day'; readonly answers: readonly (readonly [number, number, Answer['rounds']])[] }
   /** A letter, a verdict or the last card put away. */
   | { readonly kind: 'read' }
   /**
@@ -77,7 +73,7 @@ export type Verdict = {
 export type Beat =
   | { readonly kind: 'letter' }
   | { readonly kind: 'build' }
-  | { readonly kind: 'day'; readonly t: number; readonly queue: readonly { readonly siren: Siren; readonly at: number }[]; readonly answers: ReadonlyMap<number, Answer | Response>; readonly waiting: Siren | null }
+  | { readonly kind: 'day'; readonly t: number; readonly queue: readonly { readonly siren: Siren; readonly at: number }[]; readonly answers: ReadonlyMap<number, Answer>; readonly waiting: Siren | null }
   /** The day is over and its line is being read; nothing can be placed until the verdict (or the build) comes. `shown` as the verdict's. */
   | { readonly kind: 'closing'; readonly left: number; readonly next: Verdict | { readonly kind: 'build' } | { readonly kind: 'landed'; readonly then: Verdict | { readonly kind: 'build' } }; readonly shown: FbPark }
   | Verdict
@@ -174,26 +170,8 @@ export function flowMorning(f: Flow, report: NightReport): Flow | null {
   return recorded(f, { kind: 'night', report }, { park, beat: park.over ? { kind: 'last' } : { kind: 'build' } })
 }
 
-/** The park the screen draws by a day's answers: kept per answers, so a frame draws the same park object as the last. */
-const answeredPark = new WeakMap<ReadonlyMap<number, Answer | Response>, { readonly of: FbPark; readonly shown: FbPark }>()
-
-/**
- * The park the screen draws: between a day's end and its card put away, the day's own (see Verdict). During a day, a
- * siren answered on the response screen has had its bill rise into the cash there (09 7.1), so the cash drawn after it
- * has that bill off already; a card's bill is paid at the day's end, as before.
- */
-export function parkOnScreen(f: Flow): FbPark {
-  const b = f.beat
-  if (b.kind === 'closing' || b.kind === 'verdict') return b.shown
-  if (b.kind !== 'day') return f.park
-  const kept = answeredPark.get(b.answers)
-  if (kept && kept.of === f.park) return kept.shown
-  let billM = 0
-  for (const [pen, a] of b.answers) if ('kind' in a) billM += outcomeOf(playBreakout(f.park, pen, breakoutSeed(f.park, pen), a.orders)).billM
-  const shown = billM === 0 ? f.park : { ...f.park, cashM: f.park.cashM - billM }
-  answeredPark.set(b.answers, { of: f.park, shown })
-  return shown
-}
+/** The park the screen draws: between a day's end and its card put away, the day's own (see Verdict). */
+export const parkOnScreen = (f: Flow): FbPark => (f.beat.kind === 'closing' || f.beat.kind === 'verdict' ? f.beat.shown : f.park)
 
 export function flowRunDay(f: Flow): Flow {
   // R138 (1): after the last card the days run on, with no number to meet.
@@ -201,26 +179,24 @@ export function flowRunDay(f: Flow): Flow {
   return { ...f, said: null, beat: { kind: 'day', t: 0, queue: sirenTimes(sirensOf(f.park)), answers: new Map(), waiting: null } }
 }
 
-/** The player's answer to the siren that stopped the day (R118 (2)), or the orders given on the response screen. */
-export function flowAnswer(f: Flow, answer: Answer | Response): Flow {
+/** The player's answer to the siren that stopped the day (R118 (2)). */
+export function flowAnswer(f: Flow, answer: Answer): Flow {
   const b = f.beat
   if (b.kind !== 'day' || !b.waiting) return f
   return { ...f, said: null, beat: { ...b, answers: new Map([...b.answers, [b.waiting.pen, answer]]), waiting: null } }
 }
 
 /** The core settles the day with the answers given. */
-function settle(f: Flow, answers: ReadonlyMap<number, Answer | Response>): { park: FbPark; next: Verdict | { kind: 'build' } | Extract<Beat, { kind: 'landed' }>; step: Step; line: string; shown: FbPark; stamped: number | undefined } {
+function settle(f: Flow, answers: ReadonlyMap<number, Answer>): { park: FbPark; next: Verdict | { kind: 'build' } | Extract<Beat, { kind: 'landed' }>; step: Step; line: string; shown: FbPark; stamped: number | undefined } {
   const sirens = sirensOf(f.park)
   // The day's sirens are read again here, so an answer is matched by its team and rounds.
-  const chosen = sirens.map((s): Answer | Response => {
+  const chosen = sirens.map((s) => {
     const given = answers.get(s.pen)
-    if (given !== undefined && 'kind' in given) return given
     return s.answers.find((a) => given !== undefined && a.team === given.team && a.rounds === given.rounds) ?? s.answers[0]!
   })
   const demand = roundOf(f.park).guests
   const ran = runDay(f.park, (_p, s) => {
     const c = chosen[sirens.findIndex((x) => x.pen === s.pen)]
-    if (c !== undefined && 'kind' in c) return c
     return s.answers.find((a) => c !== undefined && a.team === c.team && a.rounds === c.rounds) ?? s.answers[0]!
   })
   const r = ran.report
@@ -240,26 +216,13 @@ function settle(f: Flow, answers: ReadonlyMap<number, Answer | Response>): { par
   return {
     park: ran.park,
     next: r.landed ? { kind: 'landed', then: decided } : decided,
-    step: dayStep(sirens, chosen),
+    step: { kind: 'day', answers: sirens.map((s, i) => [s.pen, chosen[i]!.team, chosen[i]!.rounds] as const) },
     line: (open ? OPEN_DAY(r) : r.late ? DAY_LATE(r, demand) : r.verdict === 'met' && f.park.late ? MET_LATE_LINE(r, demand) : DAY_END[r.verdict](r, demand)) +
       DAY_MONEY(r.takingsM - r.upkeepM - billsM) +
       MENDED(r.mended.map((id) => f.park.pens.find((p) => p.id === id)?.name ?? '').filter((n) => n !== '')),
     shown,
     stamped: early ? f.park.round : f.stamped,
   }
-}
-
-/** The day's step: each siren's answer, and the orders of those answered on the response screen. */
-function dayStep(sirens: readonly Siren[], chosen: readonly (Answer | Response)[]): Step {
-  const answers = sirens.flatMap((s, i) => {
-    const c = chosen[i]!
-    return 'kind' in c ? [] : [[s.pen, c.team, c.rounds] as const]
-  })
-  const responses = sirens.flatMap((s, i) => {
-    const c = chosen[i]!
-    return 'kind' in c ? [[s.pen, c.orders] as const] : []
-  })
-  return responses.length ? { kind: 'day', answers, responses } : { kind: 'day', answers }
 }
 
 /** The clock moves on: the day runs to its next siren or its end; the day's line gives way to the verdict. */
@@ -290,9 +253,7 @@ export function flowReplay(run: FbRun): Flow {
     } else if (step.kind === 'read') f = flowRead(f)
     else if (step.kind === 'night') f = flowMorning(f, step.report) ?? { ...f, steps: [...f.steps, step] }
     else {
-      const answers = new Map<number, Answer | Response>(sirensOf(f.park).flatMap((s): (readonly [number, Answer | Response])[] => {
-        const orders = step.responses?.find(([pen]) => pen === s.pen)?.[1]
-        if (orders) return [[s.pen, { kind: 'response', orders }] as const]
+      const answers = new Map(sirensOf(f.park).flatMap((s) => {
         const given = step.answers.find(([pen]) => pen === s.pen)
         const a = given && s.answers.find((x) => x.team === given[1] && x.rounds === given[2])
         return a ? [[s.pen, a] as const] : []
