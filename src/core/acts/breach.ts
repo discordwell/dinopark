@@ -82,7 +82,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   const stop = stoppedShort(level, before, player, input, TICK_SECONDS)
   // R213: walked into the town's gate before it opens, it is heard locked.
   const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined
-  if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(stop.blocker === undefined ? {} : { blocker: stop.blocker }), ...(locked ? { locked: true as const } : {}) })
+  // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
+  const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
+  const blocker = walled ? 'penWall' : stop.blocker
+  if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), cooldown: Math.max(0, before.cooldown - 1) }
   // lane/room (src/contract/room.ts): the keeper's gates, the hatches, the room and its lever (absent without the room).

@@ -280,7 +280,7 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
  * or out of a refuge or a tunnel), against the water's edge or anything solid. `stoppedMetres` counts the asked metres
  * stopped in a row, and `bump` is said once per PLAYER.strideMetres of them.
  */
-export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind } {
+export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind; /** Whose fence, where it was a pen's. */ readonly pen?: number } {
   // Sound's 12:30Z line (stranger T's step.bump four times a second standing still): the pace times the push, so no key down asks for no metres.
   const s = stride(before, input, dt)
   const asked = s.metres * length(s.dir)
@@ -296,5 +296,5 @@ export function stoppedShort(level: BreachLevel, before: PlayerState, after: Pla
   // Round twenty-one (sound's 17:39Z ask): the kind of the nearest of them, so a shut pen gate can rattle on its latch.
   const nearest = near.map((c) => ({ c, d: signedDistance(c.shape, after.at).distance })).sort((a, b) => a.d - b.d)[0]
   const blocker = nearest === undefined ? undefined : blockerKindOf(nearest.c)?.kind
-  return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }) }
+  return { stoppedMetres: now, bump: water ? 'water' : 'solid', ...(blocker === undefined ? {} : { blocker }), ...(blocker === 'penFence' ? { pen: Number(nearest!.c.id.split(':')[1]) } : {}) }
 }

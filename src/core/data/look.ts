@@ -389,7 +389,7 @@ export const MUZZLE_FLASH = { eyePower: 2.4, eyeSpread: 1.6, eyeBy: 60, fogNear:
  * whatever stood out there. It is the mist at `near` of its light to `fromMetres` out and the whole of it by `toMetres`
  * (src/assets/looks/brochure/illumination.ts `air`). Undo: near 1.
  */
-export const FAR_GROUND = { near: 0.3, fromMetres: 26, toMetres: 170 } as const
+export const FAR_GROUND = { near: 0.42, fromMetres: 26, toMetres: 170 } as const
 
 /**
  * R226: a station and the shelter past the fog are flat paintings of themselves (src/assets/looks/brochure/frontage.ts). The
@@ -1257,8 +1257,12 @@ export const SITE_EDGE = { asset: 'fence.light', gap: 0.05 } as const
  * stops (PLAYER.radius 0.35 out from the water), so the player stood in the rail and saw open water; at 0.16 its water face
  * is the water's edge and the walk stops at its near face (look-shots r1: before, base/028; after, the frames of water-*).
  * Undo: 0.4.
+ * R213 as amended (the coordinating session's, 2026-12-22; the cold check's frame 893: a whole timber rail 10 m off, and
+ * pressed against it "the rail is below the frame: open water and mud, 'a splash'"): it stands 0.3 m past the water's edge,
+ * 0.65 m before the eye of a walker stopped there, and by night as tall as the park's edge (prop.rail.bank), so its top
+ * plank crosses the frame. Undo: 0.16.
  */
-export const BANK_RAIL = { asset: 'prop.rail.bank', out: 0.16, bay: 0, end: 1, turn: 2 } as const
+export const BANK_RAIL = { asset: 'prop.rail.bank', out: -0.3, bay: 0, end: 1, turn: 2 } as const
 
 /**
  * Round nine, stranger B through the test door: "the red diamond is the only guide on the night and it

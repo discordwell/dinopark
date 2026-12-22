@@ -345,7 +345,7 @@ function printShop(night: boolean) {
           vec3 eye=normalize(ray);
           float fog=fogAmount(distanceToEye);
           // R226 (FAR_FRONT): a station's own walls (a quarter over their kind) cut the fog out to where its far painting takes over.
-          if(fract(ink.w)>.2) fog*=1.-${f(1 - front.hutFog)}*smoothstep(${f(front.clearFrom)},${f(front.clearBy)},distanceToEye);
+          if(abs(fract(ink.w)-.25)<.1) fog*=1.-${f(1 - front.hutFog)}*smoothstep(${f(front.clearFrom)},${f(front.clearBy)},distanceToEye);
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=air(eye,time);
