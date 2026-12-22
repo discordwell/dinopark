@@ -647,6 +647,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             for (const { animal: a, t } of prowl.update(heardNow, scene.player, keys, now, until)) {
               const { node, heard } = place({ sound: 'animal.prowl', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 }, cues, PROWL.law, a.walled === true)
               VOICE['animal.prowl'](animalStrike({ ctx, out: node, t, rng }, a), a.kind)
+              holdFor('animal.prowl', t, heard.metres, now)
               started.push({ ...heldAt('animal.prowl', heard), at: t, ...(a.key ? { who: a.key } : {}) })
             }
             const near = heardNow.some((a) => a.hunts && a.stirred !== undefined && Math.hypot(a.at.x - scene.player.x, a.at.z - scene.player.z) <= EARS.nearMetres)

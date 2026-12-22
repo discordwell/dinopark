@@ -372,6 +372,8 @@ export const NIGHT_ORDER = {
     'big.call': { before: 0, seconds: 2.4, gives: ['followers', 'horn', 'siren', 'hurt'] },
     'pack.chitter': { before: 0, seconds: 1.4, gives: ['horn', 'hurt'] },
     'animal.step': { before: 0, seconds: 1.4, gives: ['hurt'] },
+    // R224: one prowling near, over the breath of a run.
+    'animal.prowl': { before: 0, seconds: 0.8, gives: ['breath'] },
   },
   /** Every other cue of the night (your own steps, a step that goes nowhere and the followers' own chuckles apart). */
   rest: { before: 0, seconds: 1, gives: ['hurt'] },
@@ -552,7 +554,7 @@ export const VOICES = {
    * catches (`catch`) and is dragged back in with a wheeze.
    */
   breath: {
-    level: 0.44, easyShare: 0.45, leastHeavy: 0.04, offSeconds: 0.3, formants: [480, 950, 1700], formantQ: 2.8, lowpassHz: 1900, lowpasses: 2,
+    level: 0.5, easyShare: 0.7, leastHeavy: 0.04, offSeconds: 0.3, formants: [480, 950, 1700], formantQ: 2.8, lowpassHz: 1900, lowpasses: 2,
     rasp: { hz: 235, bend: 1.25, formants: [700, 1300], q: 6, gain: 0.5 },
     groan: { hz: 122, bend: 0.8, formants: [430, 820], q: 5, gain: 0.7 },
     choke: { catch: 1.6, catchHz: 900, catchSeconds: 0.09, dragAt: 0.13, dragSeconds: 0.5, drag: 1.7, wheezeHz: [260, 390], wheeze: 0.7 },
