@@ -46,6 +46,8 @@ export interface HeardAnimal {
    * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). R153: a flare's `lured` went with flares.
    */
   readonly stirred?: 'found' | 'roused'
+  /** R267: one of a prowling pair that is not coming (yet): `about` you, looking or searching for you, or `round`, on its own business. A line waits for either (SPEECH_SOUND.yields). */
+  readonly prowls?: 'about' | 'round'
   /** Round three: crouched to leap (FODDER.crouchSeconds), the last moment before it strikes. */
   readonly crouching?: boolean
   /** Round six (05 rule 6): its pack called by a job's horn (attention by 'relay'), awake or not before it. */
@@ -271,7 +273,11 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     }
     return { kind: 'room', animals: inside, ...breathOfYou(b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
-  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => actorHeard(a, b.attention[a.id], b.tick, b.player.at))
+  const animals: HeardAnimal[] = b.actors.filter((a) => a.mode !== 'dead').map((a) => {
+    const knows = a.pack === null ? undefined : b.prowl?.find((m) => m.pack === a.pack)?.knows
+    const prowls = knows === undefined || knows === 'coming' || a.prowl?.does === 'sleeps' ? undefined : knows === 'curious' || knows === 'searching' || knows === 'guarding' ? ('about' as const) : ('round' as const)
+    return { ...actorHeard(a, b.attention[a.id], b.tick, b.player.at), ...(prowls === undefined ? {} : { prowls }) }
+  })
   const fallen: HeardAnimal[] = b.actors.filter((a) => a.mode === 'dead').map((a) => animal(a.at, a.kind))
   const hl = b.headline
   // Sound seven: the big one stunned lies 'away' where a man's shot put it down, and is heard there until it is up.

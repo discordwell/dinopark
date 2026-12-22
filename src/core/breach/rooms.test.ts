@@ -192,7 +192,7 @@ describe('the ways in (R235)', () => {
     let hurt = -1
     for (let t = 0; t < 40 * TICK_HZ && hurt < 0; t++) {
       const from = q.events.length
-      q = tick(q, { ...IDLE_INPUT, use: t === 0 })
+      q = tick(q, t === 0 ? using(q) : IDLE_INPUT)
       for (const e of q.events.slice(from)) {
         if (e.kind === 'prowl' && e.what === 'bark' && barked < 0) barked = t
         if (e.kind === 'hurt') hurt = t

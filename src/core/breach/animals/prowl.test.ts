@@ -6,6 +6,7 @@ import { IDLE_INPUT, type Actor, type FirstPersonInput } from '../../../contract
 import type { BreachAct, GameEvent } from '../../../contract/game.ts'
 import type { PackId, Seed } from '../../../contract/ids.ts'
 import type { PairMind, ProwlEvent } from '../../../contract/prowl.ts'
+import { REVOLVER } from '../../data/ownHands.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { SITE, TICK_HZ } from '../../data/scale.ts'
 import { nightOf } from '../../frontback/night.ts'
@@ -198,6 +199,8 @@ describe('R232: what it knows', () => {
     const { act, pack, spot } = watched('compact', 30)
     let a = put({ ...act, breach: { ...act.breach, armed: true, rounds: 5 } }, spot, true)
     a = step(a, { ...CROUCH, fire: true }).act
+    // R238: the finger lifts the revolver's hammer before it falls.
+    for (let i = 0; i <= REVOLVER.pullSeconds * TICK_HZ + 1; i++) a = step(a, CROUCH).act
     const gone = a.breach.prowl!.filter((m) => m.knows === 'searching')
     expect(gone).toHaveLength(1)
     expect(distance(gone[0]!.sensed!, spot)).toBeLessThan(1)

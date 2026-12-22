@@ -105,11 +105,11 @@ describe('the test door', () => {
     expect(said.join(' ')).not.toMatch(/\(\d+, \d+\)/)
   })
 
-  // home/night-face, 2026-12-22 (R264).
-  it('gives the map\'s night its face with &face=one, all of it, and does nothing with it anywhere else', () => {
-    const faced = door('park=compact&attack=door&way=map&face=one').night!
+  // home/one-night, 2026-12-22 (R264, R266).
+  it('gives the one night its face, all of it, and no other night any of it', () => {
+    const faced = door('park=compact&attack=door&way=map&night=one').night!
     expect([faced.breach.hands, faced.level.paper, faced.level.loose].every((x) => x !== undefined)).toBe(true)
-    for (const q of ['park=compact&attack=door&way=map', 'park=compact&attack=door&face=one']) {
+    for (const q of ['park=compact&attack=door&way=map', 'park=compact&attack=door&night=one', 'park=compact&attack=door&way=map&face=one']) {
       const plain = door(q).night!
       expect([plain.breach.hands, plain.level.paper, plain.level.loose]).toEqual([undefined, undefined, undefined])
     }

@@ -90,7 +90,8 @@ describe('the rooms in the frame', () => {
   it("your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go", () => {
     const h = room.hatches[out]!
     const handOf = (p: Played) => breachView(p.act, []).hands!.reach
-    let p = placed(roomed, { x: h.at.x + 1.4, z: h.at.z }, false)
+    // (The guard post's paper has gone down first: both hands were on it.)
+    let p = hold(placed(roomed, { x: h.at.x + 1.4, z: h.at.z }, false), 1.5)
     const facing = (q: Played, yaw: number): Played => ({ ...q, act: { ...q.act, breach: { ...q.act.breach, player: { ...q.act.breach.player, yaw } } } })
     // Looked away from, the wheel is nobody's.
     const away = facing(p, -Math.PI / 2)
@@ -106,7 +107,7 @@ describe('the rooms in the frame', () => {
     // Turning it, one may look behind oneself.
     p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), -Math.PI / 2)
     expect(tick(p, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBeGreaterThan(p.act.breach.rooms!.zones[zone]!.wheels[out]!)
-    p = facing(placed(roomed, room.lever.at, true), room.lever.facing)
+    p = facing(hold(placed(roomed, room.lever.at, true), 1.5), room.lever.facing)
     expect(handOf(p)?.grip).toBe('crank')
     p = hold(p, ALL_CLEAR.seconds + 0.1, { use: true })
     expect(p.act.breach.rooms!.zones[zone]!.thrownAt).toBeDefined()

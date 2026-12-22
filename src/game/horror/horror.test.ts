@@ -158,16 +158,19 @@ describe('the horror look', () => {
     }
   })
 
-  it('hangs the name he gave each animal on its pen: its deck and its gate, as the printed map calls it', () => {
+  it('hangs the name he gave each animal on its pen: its deck, and its gate where that still stands, as the printed map calls it', () => {
     for (const park of ['compact', 'sprawling', 'exposed'] as const) {
       const { act } = nightAtTheDoor(park, undefined, { way: 'map', night: 'one' })
       const { pens } = act.level.paper!
-      const spots = plateSpots(breachScenery(act.level, act.park, act.risk).entities, pens)
+      const { entities } = breachScenery(act.level, act.park, act.risk)
+      const spots = plateSpots(entities, pens)
       for (const p of pens.filter((x) => x.kind === 'pen' && x.name !== null)) {
         const mine = spots.filter((s) => s.name === p.name)
-        expect([park, p.name, mine.filter((s) => s.on === 'gate').map((s) => s.by.key)]).toEqual([park, p.name, [`pen:${p.id}:gate`]])
-        expect(mine.filter((s) => s.on === 'board').length).toBe(p.front === null ? 0 : 1)
+        expect([park, p.name, mine.filter((s) => s.on === 'gate').map((s) => s.by.key)]).toEqual([park, p.name, entities.some((e) => e.key === `pen:${p.id}:gate`) ? [`pen:${p.id}:gate`] : []])
+        // (A deck the houses or the land took away has no board to hang one over.)
+        expect(mine.filter((s) => s.on === 'board').length).toBeLessThanOrEqual(p.front === null ? 0 : 1)
       }
+      expect(spots.filter((s) => s.on === 'board').length).toBeGreaterThan(pens.filter((x) => x.kind === 'pen' && x.front !== null).length / 2)
       // No board says two names.
       expect(new Set(spots.filter((s) => s.on === 'board').map((s) => s.by.key)).size).toBe(spots.filter((s) => s.on === 'board').length)
     }

@@ -695,7 +695,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
             }
             // R265: and nobody talks over an animal (SPEECH_SOUND.yields).
             if (scene.speaks) {
-              const taken = worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && a.stirred !== undefined && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)))
+              const taken = worst || heardNow.some((a) => a.coming !== undefined || (a.hunts && (a.stirred !== undefined || a.prowls === 'about') && a.fleeing !== true && within(a, SPEECH_SOUND.yields.withinMetres)) || (a.prowls === 'round' && within(a, SPEECH_SOUND.yields.besideMetres)))
               for (const l of speech.update(taken, now, until)) started.push({ ...heldAtYou(`voice.say:${l.line}${l.broken ? ':stop' : ''}`, 1), at: l.at })
             }
           }
@@ -868,6 +868,8 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       } else {
         VOICE[spoken](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)
         if (spoken !== cue.sound) return { ...heard, as: spoken }
+        // A raptor's feet are not a stegosaurus's, and are not told of as if they were (heardWords.ts).
+        if (cue.sound === 'animal.step' && who) return { ...heard, as: who.kind }
       }
       return count !== undefined ? { ...heard, as: String(count) } : heard
     },

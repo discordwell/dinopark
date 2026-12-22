@@ -11,6 +11,7 @@ import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { gateAt, hatchAt, machineAt } from '../breach/roomPlace.ts'
 import { onward } from './feet.ts'
+import { AIM } from '../data/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { nextOpeningInput } from './breachBot.ts'
@@ -95,7 +96,7 @@ export function waitUntil(p: Played, ready: (p: Played) => boolean, seconds: num
   return s
 }
 
-/** Turns to `actor` and fires once it stands within `metres`, at most `seconds`; a round each press, the rate allowing. */
+/** Turns to `actor`, the gun at the eye, and fires once it stands within `metres`, at most `seconds`; a round each press, the rate allowing. */
 export function shoot(p: Played, actor: ActorId, metres: number, seconds: number): Played {
   let s = p
   for (let i = 0; i < seconds * TICK_HZ && s.ended === null; i++) {
@@ -104,7 +105,7 @@ export function shoot(p: Played, actor: ActorId, metres: number, seconds: number
     const b = s.act.breach
     const yaw = yawTo(b.player.at, a.at)
     const near = distance(b.player.at, a.at) <= metres
-    s = tick(s, { ...IDLE_INPUT, yawDelta: wrapAngle(yaw - b.player.yaw), pitchDelta: -b.player.pitch, fire: near && b.player.cooldown === 0 && Math.abs(wrapAngle(yaw - b.player.yaw)) < 0.01 })
+    s = tick(s, { ...IDLE_INPUT, yawDelta: wrapAngle(yaw - b.player.yaw), pitchDelta: -b.player.pitch, aim: true, fire: near && b.player.cooldown === 0 && Math.abs(wrapAngle(yaw - b.player.yaw)) < 0.01 && (b.hands === undefined || (b.hands.raised >= AIM.atEye && b.hands.pull === undefined)) })
   }
   return s
 }

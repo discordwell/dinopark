@@ -251,6 +251,7 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
         // Its body reads from afar whatever it does: asleep, eating or on its round is what a player watches for.
         shapes.place(e, instance, eye, true, coat)
         if (bare === 'mask') instance.root.traverse((o) => (o as Mesh).isMesh && ((o as Mesh).material = MASK))
+        horror?.animal(e, instance)
         return
       }
       const turn = turned[e.key]

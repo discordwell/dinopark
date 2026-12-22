@@ -49,6 +49,14 @@ describe('the voices of the night, and the animals (R265)', () => {
     expect(said[0]!.at).toBeGreaterThanOrEqual(5 + SPEECH_SOUND.yields.afterSeconds - 0.1)
   })
 
+  it('holds it too while a pair looks for you near by, or passes beside you on its round; not for one that walks its round farther off', async () => {
+    const pair = (z: number, prowls: 'about' | 'round'): HeardAnimal => ({ ...raptor(z), stirred: undefined, prowls }) as HeardAnimal
+    const when = async (a: HeardAnimal): Promise<number> => (await heard(12, (t) => (t < 5 ? [a] : []), [[1, say('you.one')]]))[0]!.at
+    expect(await when(pair(-12, 'about'))).toBeGreaterThan(5)
+    expect(await when(pair(-6, 'round'))).toBeGreaterThan(5)
+    expect(await when(pair(-12, 'round'))).toBeLessThan(1.1)
+  })
+
   it('lets what does not matter go unsaid when they stay', async () => {
     expect(await heard(20, () => [raptor(-8)], [[1, say('you.one')]])).toEqual([])
   })

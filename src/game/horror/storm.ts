@@ -73,9 +73,9 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...base,
       fog: { near: 8, far: 26, bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
       // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
-      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : 0.013,
+      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : landed ? 0.027 : 0.013,
       // The sky's own light is what gives a bank its shape where no lamp is.
-      lambert: landed ? 0.052 : 0.029,
+      lambert: landed ? 0.085 : 0.029,
       // The mist lies at your feet and, over the land, in every cut below them.
       mist: { height: lie + 0.53, sharpness: 1.35, strength: landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
@@ -130,6 +130,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         lamps: u.lamps,
         lampCount: u.lampCount,
         tint: u.tint,
+        falloff: u.falloff,
       },
       glsl: `
       uniform bool indoors, passage, buried;
@@ -140,6 +141,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
       uniform vec4 lamps[16], tint[16];
+      uniform vec4 falloff[16];
       uniform vec4 shadows[8];
       uniform float widths[8];
       vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
@@ -171,6 +173,14 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float down=-dot(normalize(ray),up);
           // The ground itself, however it lies, under the open sky.
           if(abs(pos.y-here.r)<.16+.012*r && down>.03 && here.g<pos.y+.4){
+            // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
+            float warm = 0.;
+            for(int i=0;i<min(6,lampCount);i++){
+              vec3 d=lamps[i].xyz-pos;
+              warm+=max(0.,tint[i].r-tint[i].b)*max(0.,1.-dot(d,d)*falloff[i].x);
+            }
+            c = mix(y*mix(cold,sodium,smoothstep(0.,.42,warm)),lit,.22)*(1.-.19*edge);
+            c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
             // Use the low spots in the same wear map as the paving. A
             // lamp only makes a long streak when it is across the water.
             float patchTone = texture2D(textureWear,pos.xz/17.).r;
@@ -180,14 +190,14 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
             // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
             vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
             float near = 1.-smoothstep(5.,13.,r);
-            float grown = (.34+.95*smoothstep(.25,.75,earth.r))*mix(.74,.42+1.1*close.g*(.55+.8*close.r),near);
+            float grown = 1.45*(.36+.93*smoothstep(.25,.75,earth.r))*mix(.74,.42+1.1*close.g*(.55+.8*close.r),near);
             float pool = here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
             c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
             // Standing water: the sky dimly in it, broken by the rain that falls on it.
             float drops = .55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g;
             c = mix(c,vec3(.012,.021,.027)*drops+.3*c,pool*.75);
             damp = mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
-            c+=vec3(.043,.074,.091)*(.45*(1.-.8*here.b*(1.-pool))+.77*damp)*wet;
+            c+=vec3(.043,.074,.091)*(.45*(1.-.55*here.b*(1.-pool))+.77*damp)*wet;
             vec3 v=normalize(ray);
             for(int i=0;i<min(4,lampCount);i++){
               vec3 d=lamps[i].xyz-pos;
