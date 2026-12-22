@@ -26,7 +26,7 @@ import { driveBuild, root } from '../drive.ts'
 const args = process.argv.slice(2)
 const flag = (name: string): string | null => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? null) : null)
 const park = flag('--park') ?? 'compact'
-const begun = fromCheckpoint(nightAtTheDoor(park, flag('--seed') === null ? undefined : Number(flag('--seed')), { way: 'map', night: 'one' }).act).act
+const begun = fromCheckpoint(nightAtTheDoor(park, flag('--seed') === null ? undefined : Number(flag('--seed')), { way: 'map', night: 'one', face: 'one' }).act).act
 
 function stood(spec: string): BreachAct {
   const [first, ...more] = spec.split(',')
@@ -66,7 +66,7 @@ function stood(spec: string): BreachAct {
 function played(who: string): [string, BreachAct][] {
   const [every, from, to] = [Number(flag('--every') ?? 15), Number(flag('--from') ?? 0), Number(flag('--to') ?? 2400)]
   const out: [string, BreachAct][] = []
-  let act = nightAtTheDoor(park, flag('--seed') === null ? undefined : Number(flag('--seed')), { way: 'map', night: 'one' }).act
+  let act = nightAtTheDoor(park, flag('--seed') === null ? undefined : Number(flag('--seed')), { way: 'map', night: 'one', face: 'one' }).act
   let sneak = FRESH_SNEAK
   let mind = FRESH_MIND
   for (let t = 0; t < to * TICK_HZ; t++) {

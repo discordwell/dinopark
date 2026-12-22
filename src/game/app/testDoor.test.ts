@@ -101,6 +101,16 @@ describe('the test door', () => {
     expect(said.join(' ')).not.toMatch(/\(\d+, \d+\)/)
   })
 
+  // home/night-face, 2026-12-22 (R264).
+  it('gives the map\'s night its face with &face=one, all of it, and does nothing with it anywhere else', () => {
+    const faced = door('park=compact&attack=door&way=map&face=one').night!
+    expect([faced.breach.hands, faced.level.paper, faced.level.loose].every((x) => x !== undefined)).toBe(true)
+    for (const q of ['park=compact&attack=door&way=map', 'park=compact&attack=door&face=one']) {
+      const plain = door(q).night!
+      expect([plain.breach.hands, plain.level.paper, plain.level.loose]).toEqual([undefined, undefined, undefined])
+    }
+  }, 120_000)
+
   // Round twenty-two: at ?park=compact&attack=door the night's first frame carried "Test door: N ends the night here,
   // escaped by the helicopter, ..." until the first click, telling a tester how the night ends before they had moved.
   it('puts no words on the game\'s screen at any address the test page links, its keys pressed', () => {

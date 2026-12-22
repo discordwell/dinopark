@@ -19,6 +19,9 @@
  *   ...&way=map&night=one     the one night a player sneaks through (R260 to R262, docs/design/round-13/night-rules.md): the
  *                             park's own hunters walk rounds and know only what they saw and heard, every zone has its keeper
  *                             room under its pens, and the ground has height and houses; without &way=map it does nothing
+ *   ...&way=map&face=one      the map's night as it is seen, heard and held (home/night-face, 2026-12-22; R264,
+ *                             docs/design/round-13/night-face.md): nothing drawn over the picture, the revolver, voices, the
+ *                             printed map, the look of horror; BreachState.hands
  *
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
@@ -42,6 +45,7 @@ import { newRisk } from '../../core/park/newPark.ts'
 import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
+import { withFace } from '../../core/breach/nightFace.ts'
 import type { FbSaving } from './fbSaving.ts'
 import type { Saving } from './saving.ts'
 
@@ -122,10 +126,12 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     const { act, supplied } = nightOf(park, seed as Seed)
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    return fought(door ? atTheDoor(act) : act)
+    return opened(door ? atTheDoor(act) : act, park)
   }
 
   let night: BreachAct | undefined
+  // home/night-face, 2026-12-22 (R264): laid last, on the map's night only, from the builder's park where there is one.
+  const opened = (act: BreachAct, built?: FbPark): BreachAct => (params.get('face') === 'one' ? withFace(fought(act), built) : fought(act))
   let park: TestDoor['park']
   let cutFlow: Flow | undefined
   let morning: Flow | undefined
@@ -139,7 +145,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    night = fought(form === 'door' ? atTheDoor(act) : act)
+    night = opened(form === 'door' ? atTheDoor(act) : act)
   } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
     // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to
@@ -166,7 +172,7 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     } else if (saved?.ok) {
       // A night saved in this browser: the attack again from its cut.
       const { act } = cutAt(saved.game)
-      night = fought(form === 'door' ? atTheDoor(act) : act)
+      night = opened(form === 'door' ? atTheDoor(act) : act)
     } else tell('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
   }
 

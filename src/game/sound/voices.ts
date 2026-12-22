@@ -8,6 +8,7 @@ import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
 import { PROWL_VOICE } from './prowlVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
+import { HANDS_VOICE } from './ownHandsVoices.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -2015,6 +2016,9 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...DAY_VOICE,
   ...PROTO_VOICE,
   ...PROWL_VOICE,
+  ...HANDS_VOICE,
+  // A spoken line is a recording, played by the engine (speech.ts), not made here.
+  'voice.say': () => {},
   'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),
   'animal.slur': (s, kind) => slur(into(s, ROOM_SOUND.slur.level), kind),
   'animal.overhead': (s, kind) => overheadOf(into(s, ROOM_SOUND.overhead.volume), kind ?? 'triceratops'),

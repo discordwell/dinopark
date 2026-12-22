@@ -503,7 +503,10 @@ function printShop(night: boolean) {
           float light;
           vec3 bounce, shine, glow;
           vec2 spot;
-          float reflective=timber ? .68 : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
+          // R265: in the rain nothing shines of itself but what is lit: the paints that by today's night give back more than falls on
+          // them (so that they are found in the dark) give back a share of that.
+          float dull=dp.rain.film>0. ? .38 : 1.;
+          float reflective=timber ? .68*dull : kerb ? .95 : kind==${tile.track} ? .34 : .16*guide;
           illuminate(world,n,eye,distanceToEye,wet>.01?wet:0.,kind,reflective,light,bounce,shine,glow,spot);
           // Baked pool from the emergency strips, shared across the seam
           // at dome Z +8 / tunnel Z -12. No extra far light or lamp slot.
@@ -567,7 +570,7 @@ function printShop(night: boolean) {
           // Leave the paper treatment on held kit. Only leaflet and red
           // enamel occur both in the hand and further out in the scene.
           float colour=dp.interior?0.:(kind==15||kind==11?smoothstep(.59,.91,distanceToEye):1.);
-          if(kind==15) light+=mix(.41,.20,colour);
+          if(kind==15) light+=mix(.41,.20,colour)*dull;
           // Edited by look (round thirty, 2026-12-20, step 5: "bright silver filling the lower right quarter in the dark"):
           // a held piece drawn with LOOK_HELD_TONE (night.ts, PISTOL_HELD.tone) takes that share of its light. Round
           // thirty-one, step 6: taken after the held kit's paper lift just above (+.41 on the leaflet tile the pistol and
@@ -579,13 +582,13 @@ function printShop(night: boolean) {
           // Galvanised faces hold a sky reflection across the fog bank.
           // The ordinary radial cut still takes the last three metres.
           if(kind==${tile.armour}) {
-            light+=.48+.14*n.y+.06*abs(n.z);
+            light+=(.48+.14*n.y+.06*abs(n.z))*(dull<1.?.24:1.);
             fog*=.24+.76*smoothstep(dp.fog.far-3.,dp.fog.far,distanceToEye);
           }
-          if(kind==11) light+=.81;
+          if(kind==11) light+=.81*dull;
           if(kind==${tile.security}||kind==${tile.shutter}) light+=.22;
           if(kind==${tile.security} && printUV.x<0. && printUV.y>.41) light+=.7;
-          if(kind==${tile.awning}) light+=.27;
+          if(kind==${tile.awning}) light+=.27*dull;
           if(kind==${tile.conduit}) {
             float pulse=arcOn;
             base=mix(base,vec3(.63,.39,1.),pulse);
@@ -595,7 +598,7 @@ function printShop(night: boolean) {
           if(timber) {
             float dry=1.-smoothstep(9.,16.,distanceToEye);
             // A pale rubbed edge catches the broad falloff of the hand light.
-            light+=dp.eye.power*.25*dry;
+            light+=dp.eye.power*.25*dry*dull;
             fog*=.12;
           }
           vec3 paint=mix(printInk?copy(stock*light):vec3(stock*light),signal*(.018+light*.78)*dirt*1.62,scarlet);
@@ -603,8 +606,9 @@ function printShop(night: boolean) {
           // roofs print as iron oxide. Reserve pure red for a working light.
           vec3 body=vec3(stock);
           if(colour>0. && !animal) {
-            vec3 pigment=mix(vec3(luma(base)),base,.74)*vec3(.89,.98,.84);
-            pigment=mix(pigment,vec3(.68,.196,.116),scarlet*.83);
+            vec3 pigment=mix(vec3(luma(base)),base,dull<1.?.56:.74)*vec3(.89,.98,.84);
+            pigment=mix(pigment,dull<1.?vec3(.40,.15,.105):vec3(.68,.196,.116),scarlet*.83);
+            if(timber && dull<1.) pigment=mix(vec3(luma(pigment)),pigment,.35)*vec3(.86,.98,1.02);
             float value=stock/max(.015,luma(base));
             paint=mix(paint,pigment*value*min(1.23,light),colour);
             // Branch home/room-art: under the keepers' lamps a coloured light falls on the paint, not on its grey (0 outside).
@@ -678,6 +682,13 @@ function printShop(night: boolean) {
           #endif
           if(timber) low*=.12;
           vec3 surface=paint+bounce*max(vec3(.121),body)+shine+low;
+          // R265: the same rain on everything (illumination.ts wetSheen); the ground's own wet is its highlights' and the print's.
+          #ifdef LOOK_HELD
+          if(dp.rain.held>0.) surface+=wetSheen(world,n,eye,.4,dirt)*dp.rain.held+base*skylight*dp.rain.fill*(.45+.55*max(0.,n.y));
+          #else
+          if(dp.rain.film>0. && !animal && !water && world.y>.14 && distanceToEye<18.)
+            surface+=wetSheen(world,n,eye,0.,dirt)*dp.rain.film*(1.-smoothstep(9.,18.,distanceToEye))*(1.-smoothstep(.9,1.5,light));
+          #endif
           ${smearGLSL}
           // Backlit indicators. Keep the gaps dark under a torch and
           // lift the filament through the first bank of fog.

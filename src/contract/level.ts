@@ -8,6 +8,7 @@
  * simulation speak about, in site cells. The world layer (`geometry`) is the same level in world
  * metres for walking: colliders and a nav grid spec, built at `cellWorldMetres` per cell.
  */
+import type { ParkPaper } from './paper.ts'
 import type { Collider } from '../core/geom/shapes.ts'
 import type { Bounds, Vec2 } from '../core/geom/vec2.ts'
 import type { MemberId, PackId, PenId, RelayId, RiskActIndex, SiteCell, ViewId } from './ids.ts'
@@ -17,6 +18,7 @@ import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
+import type { LooseRounds } from './ownHands.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -306,6 +308,8 @@ export interface BreachLevel {
     /** R41 beat 5: the large animal (the park's tyrannosaurus if it has one, else the headline's species) and the small one (a gallimimus: a compy was a speck at any distance the fog allows). */
     readonly pair: { readonly large: SpeciesId; readonly small: SpeciesId | PackSpecies }
   }
+  /** home/paper-map, 2026-12-22 (src/contract/paper.ts): the printed map in the hands, laid by `withPaper` only (`&face=one`). Absent: today's map. No rule reads it. */
+  readonly paper?: ParkPaper
   /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
   readonly way?: WayLevel
   /** R231 (src/contract/prowl.ts): the pairs' rounds, laid by the one night only. Absent: no pair prowls. */
@@ -318,4 +322,6 @@ export interface BreachLevel {
   readonly land?: LandLevel
   /** The houses (src/contract/houses.ts): an area's ready-built heart, laid by hand on compact by the one night only. Absent: none. */
   readonly houses?: HousesLevel
+  /** lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night, laid by `withNoScreen` only. Absent: none. */
+  readonly loose?: readonly LooseRounds[]
 }

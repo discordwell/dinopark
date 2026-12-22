@@ -113,6 +113,8 @@ export const CHECKPOINT = {
   seconds: 5,
   pistolAt: 2.5,
   mapAt: 4.1,
+  /** Of these, from the pistol's grip until the hands are free for the map (the rest of `takePistol`): what loading the revolver takes the place of (R271, guardPostTimes). */
+  freeAfterSeconds: 1,
   /**
    * Actors' ask (asks/way.md 23:44Z (2)): control comes back where the hands are, at the booth's counter looking in
    * (`back`, plan metres as `desk`; the yaw `level.opening.outward` + PI), so the view need not ease the eye 4.4 m round the

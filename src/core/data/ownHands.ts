@@ -1,0 +1,131 @@
+/**
+ * lane/no-screen, 2026-12-22: the numbers of the night with no screen (R237), its revolver (R238) and what is spoken
+ * (R239). Read only where `BreachState.hands` is (the test door's `&face=one` on the map's night). The owner, 2026-12-22:
+ * "You don't ever get a GUI when you're in 1st person mode as the park founder. Yes this means you have to count bullets.
+ * I'm inclined to say that your pistol is a dirty harry magnum revolver." The gun, its six and its .44 are his; every number
+ * is the coordinating session's branch's [guess] unless it says it was measured, and reversible.
+ */
+
+/**
+ * R238. A heavy double-action .44 with a long barrel, six chambers. `Gun` 'pistol' is this gun while `BreachState.hands`
+ * is there, so every table that asks which gun is in hand goes on asking.
+ */
+export const REVOLVER = {
+  /** The owner's "count bullets", a revolver's six. All six loaded as it is taken from the guard post. */
+  chambers: 6,
+  /** Seconds a double-action pull takes from the finger to the fall of the hammer: the trigger lifts the hammer and turns the cylinder. */
+  pullSeconds: 0.17,
+  /** From one fall of the hammer to the next at the soonest: the gun has to come down again. A pistol's was 0.3 (AMMO.fireSeconds). */
+  againSeconds: 0.62,
+  /** Held at the eye this long with nothing pulled, the thumb draws the hammer back, in `cockSeconds`: the next pull falls at once and does not drag the sights. */
+  cockAfterSeconds: 0.35,
+  cockSeconds: 0.22,
+  /**
+   * How loud it is to the park: site cells a shot is heard (the rifle's and the old pistol's: TRUCE.noise.shot, 2 cells, 48 m):
+   * 2.75 cells is 66 m. One shot still wakes one pack, the nearest asleep in earshot: this one reaches a pack the rifle
+   * would have left asleep. Undo: 2.
+   */
+  heardCells: 2.75,
+  /** The kick: how far a shot throws the sights, radians up and to the left or right, and the share of it left after each tick (0.83: a thirtieth of it by the next shot). */
+  kick: { up: 0.16, side: 0.03, keepsATick: 0.83 },
+} as const
+
+/**
+ * R238: raising the gun, and where it points. At the eye the round goes where the sights stand (src/core/breach/ownHands.ts
+ * `aimOf`, which the picture draws); from the hip it is a guess.
+ */
+export const AIM = {
+  /** Seconds from the hip to the eye, and back down. */
+  raiseSeconds: { pistol: 0.42, rifle: 0.36 },
+  lowerSeconds: 0.3,
+  /** At the eye from this share of the way: below it a shot is a hip shot. */
+  atEye: 0.92,
+  /**
+   * The sway at the eye, radians each way, standing still: 0.0055 is 0.3 degrees, 5 cm at 10 m. Times each of: crouched, walking,
+   * hurt, and run out of breath (by how heavy it is, `breathless` at the worst).
+   */
+  sway: { pistol: 0.0055, rifle: 0.004, crouched: 0.55, walking: 2.4, hurt: 1.7, breathless: 3 },
+  /** Its two slow beats a second, across and up; no whole ratio, so it never repeats. */
+  swayHz: { across: 0.31, up: 0.47 },
+  /** A double-action pull at the eye drags the sights down and to the left by this much as the hammer falls, radians. */
+  drag: { down: 0.011, left: 0.007 },
+  /** From the hip a round goes this far off the look at most, radians, across and up or down: 0.1 is 5.7 degrees, a raptor's width at 7 m. */
+  hip: { pistol: { across: 0.1, up: 0.055 }, rifle: { across: 0.075, up: 0.045 } },
+} as const
+
+/**
+ * R238: the cylinder looked into. The key held (R): it swings out in `openSeconds`, is looked at for `lookSeconds`, and then
+ * loading begins by itself: the fired cases pushed out in `casesSeconds` if there are any, then one loose round every
+ * `roundSeconds`, as long as the key is held, there is a round in the coat and a chamber for it. Let go at any time and it
+ * shuts in `shutSeconds` with what is in it. Both hands: no shot, no run, no use meanwhile. A whole reload is
+ * 0.55 + 0.8 + 0.5 + 6 x 0.8 + 0.35, seven seconds. The rifle's magazine is drawn and looked at the same way, and never loads (a rack does).
+ */
+export const LOOK_IN = {
+  openSeconds: 0.55,
+  lookSeconds: 0.8,
+  casesSeconds: 0.5,
+  roundSeconds: 0.8,
+  shutSeconds: 0.35,
+} as const
+
+/**
+ * R271: at the guard post the gun lies on the counter with its cylinder out and its six rounds beside it, and taking it up is seen once, in
+ * your own hands: brought up open, a round into each chamber, shut, the sights to the eye and down again. So a player has seen that it opens,
+ * that it holds six and that it can be raised, and nothing is written. Quicker than you load it afterwards (LOOK_IN.roundSeconds): there
+ * is nothing near yet. Undo: `on` false (the scene's hands take it up shut and loaded, and the scene is as long as it was).
+ */
+export const TAKING_UP = { on: true as boolean, liftSeconds: 0.5, roundSeconds: 0.42, shutSeconds: 0.35, raiseSeconds: 0.45, heldSeconds: 0.55, lowerSeconds: 0.45 } as const
+/** From the hand's closing on it to its being free again. */
+export const takingUpSeconds: number = TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + TAKING_UP.shutSeconds + TAKING_UP.raiseSeconds + TAKING_UP.heldSeconds + TAKING_UP.lowerSeconds
+
+/** R238: the hands change guns in this long, the old one down for the first half: on the swap key, at a rack, or by themselves when the hammer falls on nothing and the other gun has rounds. */
+export const SWAP = { seconds: 0.8 } as const
+
+/**
+ * R237: what the hand can reach. The hand goes out to the one thing E works, when it is within an arm of you and you look at
+ * it (src/core/breach/usable.ts), and E works only that: so the hand is the whole of what tells you, and it is never wrong.
+ * `metres`: from you to the nearest point of the thing's working part, by kind. `lookDegrees`: off your look, across.
+ * `heldDegrees`: once worked, it is kept until you look this far away. Undo: none of it read, the distances of PLAYER.
+ */
+export const ARM = {
+  metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9 },
+  lookDegrees: 34,
+  heldDegrees: 75,
+} as const
+
+/**
+ * R237: a job's lever fights back. Its bar sticks at each of `sticks` (shares of the pull) and gives only after `stickSeconds` of
+ * leaning on it; let go, it springs back to the last stick it passed at `backPerSecond` seconds of pull a second. A pull is
+ * JOB.pullSeconds and the sticks: 3.8 s in all. Undo: `sticks` empty and `backPerSecond` 0 (R115: it stays where you left it).
+ */
+export const LEVER_FIGHTS = {
+  sticks: [0.34, 0.7] as readonly number[],
+  stickSeconds: 0.4,
+  backPerSecond: 2.4,
+} as const
+
+/**
+ * R238: rounds for the revolver, found in the world and taken by hand (src/core/breach/looseRounds.ts): loose, 1 to 3 where somebody dropped
+ * them, or a small carton of `box`. `perJob` and the rest are how many a night holds, set by the balance (docs/design/round-12/no-screen.md).
+ */
+export const LOOSE = {
+  /** Rounds in a carton. */
+  box: 6,
+  /** The most the coat holds. */
+  coat: 24,
+  /** By the guard post, on the ground of the first walk: how many lie there. */
+  firstWalk: 2,
+  /** At each job's box, by turns: loose rounds, or a carton (0: nothing at that job). In the order of the level's jobs. */
+  atJobs: [3, 0, 6, 2, 0, 3] as readonly number[],
+  /** At the airfield's wreck and by the town's gate. */
+  atWreck: 6,
+  atGate: 3,
+  /** Metres off the thing they lie by. */
+  offMetres: [1.5, 2.4] as readonly [number, number],
+} as const
+
+/**
+ * The deafness of it: a revolver's shot leaves your ears ringing (src/game/sound): the world drops by `db` and comes back over `backSeconds`.
+ * That is what it costs you; `REVOLVER.heardCells` is what it tells the park.
+ */
+export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as const

@@ -33,6 +33,9 @@ import { leadOf } from '../breach/lead.ts'
 import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
 import { roomsStep, type RoomsMind, type RoomsStep, type WayIn } from './roomsBot.ts'
 import * as exact from '../geom/exactMath.ts'
+import { usableOf } from '../breach/usable.ts'
+import { errandOf, HANDS_BOT, leverStand, pressAt, straightTo, withHands } from './ownHandsBot.ts'
+import { ARM } from '../data/ownHands.ts'
 
 // ---------------------------------------------------------------- the way, and what a person walks round
 
@@ -80,6 +83,8 @@ const yawTo = (from: Vec2, to: Vec2): number => exact.atan2(-(to.x - from.x), -(
 
 /** Close enough to hold use at the relay: well inside the use range, or in the rules' own reach of it (R87: the box in front). */
 function atBox(level: BreachLevel, b: BreachState, cell: SiteCell, box: Vec2): boolean {
+  // lane/no-screen (R237): with its own hands, only with its hand on the bar.
+  if (b.hands !== undefined) return relayInReach(level, b)?.cell === cell
   return distance(b.player.at, box) <= PLAYER.useRangeMetres * BOT.useRangeShare || relayInReach(level, b)?.cell === cell
 }
 
@@ -594,7 +599,9 @@ export function nextBreachStep(
   const sightsOn = Math.max(mind.firedAt, threatSince < 0 ? -1 : threatSince + ticksOf(p.reactionSeconds))
   const settled = (input: FirstPersonInput): FirstPersonInput => (input.fire && sightsOn >= 0 && tick - sightsOn < ticksOf(p.settleSeconds) ? { ...input, fire: false } : input)
   const out = (given: FirstPersonInput) => {
-    const input = flaring(b, settled(given))
+    // lane/no-screen (R238): with its own hands it raises the gun, loads, and changes guns itself (ownHandsBot.ts).
+    const aimed = b.hands === undefined ? null : (b.actors.filter((a) => comes(b, a)).map((a) => distance(a.at, b.player.at)).sort((x, y) => x - y)[0] ?? null)
+    const input = withHands(b, flaring(b, settled(given)), aimed)
     const fired = input.fire ? { ...next, firedAt: tick } : next
     return { input, mind: input.fire && threat && !next.fought ? { ...fired, fought: true } : fired }
   }
@@ -808,7 +815,15 @@ export function nextBreachStep(
   // the skilled player 131 times). A first-timer learns this by dying.
   const guard = goal.why === 'relay' && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths ? guardOf(level, b, goal.cell) : null
   if (guard) return out(shoot(act, guard, skill, p))
-  if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, goal.at))
+  // lane/no-screen (R237): the last steps to the lever it has come for, and its face to it (after it has thought of rounds: before that it went
+  // up to the lever and off for rounds, turn about, all night).
+  const job = goal.why === 'relay' && b.hands !== undefined ? level.relays.find((r) => r.cell === goal.cell && r.zone === undefined) : undefined
+  if (job !== undefined && !threat && relayInReach(level, b)?.id !== job.id) {
+    // Before it with the bar still out of reach, it goes up to it.
+    if (distance(b.player.at, goal.at) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, job.box)) })
+    if (straightTo(level, b, goal.at)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, goal.at)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, goal.at)) })
+  }
+  if (goal.why === 'relay' && atBox(level, b, goal.cell, goal.at)) return out(holdUse(b, job?.box ?? goal.at))
   // R59: sneaking, it walks round the hunters' feeding grounds (and may go under, r73, R65). Home with a pack coming, it runs.
   // R167 (2): stranded under the second fight, it runs (above), whatever it keeps its sprint for otherwise.
   return out(walkTo(level, nb, strays(goal), (home && coming && !p.sprintOnlyInStrike) || running, p, ...sneakRound(goal)))

@@ -1,0 +1,112 @@
+/**
+ * lane/no-screen, 2026-12-22 (R237): the frame of the night with no screen. The owner: "You don't ever get a GUI when you're in
+ * 1st person mode as the park founder." `withoutScreen` takes the breach's frame and leaves only what is in the world: your own
+ * hands and what they do (`OwnHandsView`, posed by src/assets/looks/brochure/ownHands.ts through src/game/fp/ownHands.ts), the loose
+ * rounds on the ground, and the lines spoken (speech.ts). Everything that was drawn over it for reading goes: the key pictures, the folded
+ * map's prompt, the first-aid mark over a station, a tracer. Its marks are gone; the facts stay in the frame's HUD for the tools
+ * that play the night without looking at it (tools/play), which no screen draws.
+ */
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { BreachState } from '../../contract/breach.ts'
+import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
+import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
+import { LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { AMMO, JOB } from '../data/breach.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { aimOf, pulledBy } from '../breach/ownHands.ts'
+import { usableOf } from '../breach/usable.ts'
+import { spoken } from './speech.ts'
+
+/** What the free hand goes to: the one thing use works (usable.ts), a hatch's wheel or a room's lever, the tunnel door's wheel in the opening. */
+function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
+  const { breach: b, level } = act
+  const u = usableOf(level, b)
+  if (u !== null) {
+    switch (u.kind) {
+      case 'lever': {
+        const pulling = b.holding !== null && 'relay' in b.holding.target && b.holding.target.relay === u.relay.id
+        const seconds = b.relayProgress[u.relay.id] ?? 0
+        const stuck = pulling && pulledBy(seconds, 1 / TICK_HZ).stuck
+        return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (stuck ? 1 : 0.3) : 0 }
+      }
+      case 'rack':
+        return { grip: 'take', at: u.at, done: null, strain: 0 }
+      case 'radio':
+        return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
+      case 'rounds':
+        return { grip: 'take', at: u.at, done: null, strain: 0 }
+    }
+  }
+  // The opening's door, and lane/room's hatches and lever: whatever thing in reach the other nights drew an E on.
+  const cap = caps.find((c) => c.keys.includes('E') && c.at !== null)
+  if (cap === undefined || cap.at === null || (b.opening === null && level.rooms === undefined)) return null
+  const done = b.useHeld || (shut !== null && shut > 0) ? (shut ?? hold ?? 0) : null
+  return { grip: 'wheel', at: cap.at, done, strain: done === null ? 0 : 0.4 }
+}
+
+const secondsSince = (b: BreachState, tick: number | undefined): number | null => (tick === undefined ? null : (b.tick - tick) / TICK_HZ)
+
+/** Your hands this frame, as the rules have them. */
+export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView | null {
+  const { breach: b } = act
+  const h = b.hands
+  if (h === undefined) return null
+  const gun: OwnHands['gun'] = !b.armed || b.mapNight === undefined ? null : b.mapNight.gun === 'pistol' ? 'revolver' : 'rifle'
+  const pull = h.pull === undefined ? 0 : Math.min(1, h.pull / Math.max(1, Math.round(REVOLVER.pullSeconds * TICK_HZ)))
+  // Cocked or pulled, the cylinder has already turned to the chamber that is next.
+  const lifted = Math.max(pull, h.hammer)
+  const swapped = h.swap === undefined ? 1 : Math.abs((2 * h.swap.ticks) / Math.round(SWAP.seconds * TICK_HZ) - 1)
+  // The paper up, or both hands on it going down: no gun in the frame.
+  const paper = view.entities.some((e) => e.key.startsWith('held:map'))
+  const loading = h.loading === undefined ? null : {
+    of: h.loading.of,
+    share: Math.min(1, h.loading.seconds / (h.loading.of === 'cases' ? LOOK_IN.casesSeconds : LOOK_IN.roundSeconds)),
+    chamber: Math.max(0, h.chambers.indexOf('empty')),
+  }
+  const took = secondsSince(b, h.took?.tick)
+  const caps = view.keycaps ?? []
+  const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
+  return {
+    gun,
+    drawn: paper || waking || b.leaving !== undefined ? 0 : swapped,
+    raised: h.raised,
+    aim: aimOf(b),
+    hammer: h.hammer,
+    trigger: pull,
+    turned: h.turned + lifted,
+    chambers: h.chambers,
+    shot: ((s) => (s === null || s > 3 ? null : s))(secondsSince(b, h.shotAt)),
+    open: h.open,
+    loading: gun === 'revolver' ? loading : null,
+    loose: h.loose,
+    magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
+    reach: paper || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
+    walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
+    seconds: b.tick / TICK_HZ,
+    hurt: b.hurt !== undefined,
+  }
+}
+
+/** What is held on the frame is your hands' own to draw: the old hands and guns, and what a shot drew from an old gun's muzzle. */
+const OLD_HELD = new Set(['held:hands', 'held:pistol', 'held:rifle'])
+const overTheWorld = (e: EntityView): boolean => OLD_HELD.has(e.key) || e.asset === 'fx.tracer' || e.asset === 'fx.muzzle'
+
+/** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
+/**
+ * An empty locker stands open with its shelves bare. Shut, it wears three painted rounds on its door, and with nothing written they
+ * were read as three rounds in it (the play of 2026-12-22: two in three lockers are empty).
+ */
+const LOCKER_BARE = 15
+const shownAsItIs = (e: EntityView): EntityView => (e.asset === 'station.ammo' && e.clip === 'closed' ? { ...e, clip: 'open', variant: LOCKER_BARE } : e)
+
+export function withoutScreen(act: BreachAct, view: FirstPersonView, events: readonly GameEvent[]): FirstPersonView {
+  const hands = ownHandsOf(act, view)
+  if (hands === null) return view
+  const { keycaps: _keys, foldedMap: _fold, mends: _mends, jobLights: _lights, ...rest } = view
+  const taken = act.breach.hands!.taken
+  const loose = (act.level.loose ?? []).filter((r) => !taken.includes(r.id)).map((r): EntityView => ({
+    key: `loose:${r.id}`, asset: 'prop.rounds', at: { x: r.at.x, y: 0, z: r.at.z }, facing: r.facing, clip: null, clipTime: 0, scale: 1, length: null, tint: 'none', variant: r.what === 'box' ? REVOLVER.chambers + 1 : r.rounds,
+  }))
+  return { ...rest, entities: [...view.entities.filter((e) => !overTheWorld(e)).map(shownAsItIs), ...loose], sounds: spoken(act, events, view.sounds), hands }
+}

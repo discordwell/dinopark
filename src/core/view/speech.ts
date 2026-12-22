@@ -1,0 +1,79 @@
+/**
+ * lane/no-screen, 2026-12-22 (R239): what the night with no screen says aloud (src/core/data/speech.ts), from its events: the
+ * radio's answer from the radio, the character's lines, the roll call each man for himself, a guard's shout as he runs in, and after a man
+ * is lost his name and those who are left. The cues that stood in for voices (the garbled radio, the roll call's tones) give way
+ * to them. Pure: the same events say the same lines.
+ */
+import type { BreachAct, GameEvent } from '../../contract/game.ts'
+import type { SoundCue } from '../../contract/view.ts'
+import { REVOLVER, TAKING_UP } from '../data/ownHands.ts'
+import { SPEECH, secondsOf } from '../data/speech.ts'
+
+const say = (line: string, after: number, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line, after })
+
+/** `cues`, the frame's own, with what is spoken in it. */
+export function spoken(act: BreachAct, events: readonly GameEvent[], cues: readonly SoundCue[]): SoundCue[] {
+  const b = act.breach
+  if (b.hands === undefined) return [...cues]
+  const has = (kind: GameEvent['kind']): boolean => events.some((e) => e.kind === kind)
+  // The tones and the garble that stood for voices: the roll call's answers, and the radio's chatter under its answer.
+  // And the revolver taken from the guard post has no slide to check: its six go in one by one and it is shut (R271).
+  const out = cues.filter((c) => !(c.sound === 'radio.rollCall' && c.count !== 0) && !(c.sound === 'radio.chatter' && has('radio')))
+    .flatMap((c): SoundCue[] => (c.sound !== 'pistol.take' ? [c] : !TAKING_UP.on ? [{ ...c, sound: 'revolver.open', after: 0.25 }, { ...c, sound: 'revolver.shut', after: 0.95 }]
+      : [...Array.from({ length: REVOLVER.chambers }, (_, i): SoundCue => ({ ...c, sound: 'revolver.round', after: TAKING_UP.liftSeconds + (i + 0.8) * TAKING_UP.roundSeconds })), { ...c, sound: 'revolver.shut', after: TAKING_UP.liftSeconds + REVOLVER.chambers * TAKING_UP.roundSeconds + 0.8 * TAKING_UP.shutSeconds }]))
+  /** Those with you now, one after another, from `after`; returns when the last has done. */
+  const each = (kind: 'here' | 'still', after: number): number => {
+    let t = after
+    for (const m of b.withYou) {
+      out.push(say(`${kind}.${m}`, t))
+      t += secondsOf(`${kind}.${m}`) + SPEECH.rollGap
+    }
+    return t
+  }
+  for (const e of events) {
+    switch (e.kind) {
+      case 'rollCall': {
+        const done = each('here', SPEECH.rollAfter)
+        // Those who do not answer: the channel left open after the rest (sound eight's `count` 0).
+        const open = out.findIndex((c) => c.sound === 'radio.rollCall')
+        if (open >= 0) out[open] = { ...out[open]!, after: done + 0.3 }
+        break
+      }
+      case 'radio':
+        out.push(say(`radio.${e.why}`, SPEECH.radioAfter, { x: e.at.x, y: 1, z: e.at.z }))
+        break
+      case 'wrecksFound':
+        out.push(say('you.wreck', SPEECH.wreckAfter))
+        break
+      case 'lockdown':
+        out.push(say('you.lockdown', 0.4))
+        break
+      case 'hurt':
+        if (e.first === true) out.push(say('you.hurt', SPEECH.hurtAfter))
+        break
+      case 'jobPulled': {
+        // Counted aloud once you know what they are for.
+        if (b.mapNight?.lockdown === undefined) break
+        const line = e.done >= e.needed ? 'you.last' : (['you.one', 'you.two', 'you.three'] as const)[e.done - 1]
+        if (line !== undefined) out.push(say(line, SPEECH.jobAfter))
+        break
+      }
+      case 'dryFire': {
+        const nothing = b.rounds === 0 && b.hands.loose === 0 && (b.mapNight?.holstered?.rounds ?? 0) === 0
+        if (nothing) out.push(say('you.dry', SPEECH.dryAfter))
+        break
+      }
+      case 'guardSaves': {
+        const shot = cues.find((c) => c.sound === 'member.rifle')
+        const from = cues.filter((c) => c.sound === 'member.boot')[1] ?? shot
+        const down = cues.find((c) => c.sound === 'member.die')?.after ?? e.downInSeconds
+        if (from) out.push(say(`shout.${e.member}`, (shot?.after ?? 0) + SPEECH.shoutAfter, from.at))
+        const lost = down + SPEECH.lostAfter
+        out.push(say(`lost.${e.member}`, lost))
+        each('still', lost + secondsOf(`lost.${e.member}`) + SPEECH.stillAfter)
+        break
+      }
+    }
+  }
+  return out
+}

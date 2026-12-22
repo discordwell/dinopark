@@ -2,10 +2,11 @@ import { define, Cut, cream, glass, gold, ink, paper, red, sea, tile, lettering,
 
 // Look r27 step 4, gameplay round twenty's ask: an open rack shows the rounds it holds, `variant` of its fourteen,
 // filled from the bottom row's left, so a take on E is seen as the rack emptying. Variant 0 on an open rack (a view
-// from before the rules carried the count) draws it full.
+// from before the rules carried the count) draws it full. lane/no-screen, 2026-12-22: variant 15, open with its shelves bare and its lamp red.
 export default define('station.ammo', (press, variant) =>
   switchPose('open', 'closed', (closed) => {
-    const held = variant > 0 ? Math.min(14, variant) : 14
+    const bare = variant === 15
+    const held = bare ? 0 : variant > 0 ? Math.min(14, variant) : 14
     const m = new Cut(press)
     m.box(ink, 0, 0.501, -0.111, 1.14, 0.94, 0.578)
     m.box(sea, 0, 0.077, 0, 1.19, 0.154, 0.791)
@@ -39,12 +40,12 @@ export default define('station.ammo', (press, variant) =>
     } else {
       m.box(ink, 0, 0.833, 0.29, 0.96, 0.07, 0.17)
       m.surface = tile.lit
-      m.panel(paper, 0, 0.839, 0.379, 0.64, 0.026)
+      if (!bare) m.panel(paper, 0, 0.839, 0.379, 0.64, 0.026)
     }
     m.surface = tile.enamel
     m.box(ink, 0.539, 0.723, 0.374, 0.089, 0.214, 0.051)
-    m.surface = closed ? tile.stop : tile.lit
-    m.panel(closed ? red : paper, 0.538, 0.768, 0.4, 0.051, 0.053)
+    m.surface = closed || bare ? tile.stop : tile.lit
+    m.panel(closed || bare ? red : paper, 0.538, 0.768, 0.4, 0.051, 0.053)
     m.shadowShape((c) => c.box(ink, 0, 0.5, 0, 1.2, 1, 0.8))
     return m
   }),
