@@ -5,7 +5,6 @@
  * top, a hedge by its flat one, bamboo by its feathered one: three outlines against the mist at 30 m.
  */
 import { arc, Cut, define, instance, PI, random, tile, type V } from '../looks/brochure/kit.ts'
-import { cup as folded } from '../looks/brochure/foliage.ts'
 
 const ROCK = ['#4d5358', '#6f6d6c', '#8f877b', '#b3a68e'] as const
 /** Stone and leaf under an overcast sky: printed as they are, whatever lamp burns (tile.wicket). */
@@ -75,7 +74,7 @@ function crag(m: Cut, tall: number, wide: number, seed: number): void {
 /** Grass and a fern at a wall's foot, folding as you brush by. */
 function foot(m: Cut, x: number, z: number, seed: number): void {
   m.surface = tile.brush
-  m.at([x, 0, z], 0, () => folded(m, 0.5, 0.42, seed * 0.7, undefined))
+  m.at([x, 0, z], 0, () => fern(m, 0.6, 0.42, 5, seed, ['#1f4f35', '#3a7a44', '#6a9a44']))
 }
 
 const rock = define('world.rock', (press, variant) => {
@@ -249,8 +248,8 @@ const log = define('world.log', (press, variant) => {
     m.beam('#4a382b', [-0.6, 0.1, 0.1], [-0.95, 0.62, -0.55], 0.13)
   })
   m.surface = tile.brush
-  m.at([-1.4, 0, 0.7], 0, () => folded(m, 0.55, 0.5, 2, undefined))
-  m.at([1.1, 0, -0.75], 0, () => folded(m, 0.6, 0.55, 4, undefined))
+  m.at([-1.4, 0, 0.7], 0, () => fern(m, 0.7, 0.5, 6, 2, ['#1f5a38', '#3f8a40', '#74a83c']))
+  m.at([1.1, 0, -0.75], 0, () => fern(m, 0.75, 0.55, 6, 4, ['#1a4f3d', '#2f7a4c', '#5d9a48']))
   return instance(m.finish(false))
 })
 

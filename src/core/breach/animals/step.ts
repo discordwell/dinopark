@@ -681,7 +681,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     case 'leap': {
       const step = FODDER.leapSpeed * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step }, t.level.geometry.agentRadius).position
-      if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+      if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON && !barredFrom(t, at)) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false, true)
@@ -1599,6 +1599,16 @@ export function roundWalked(level: Pick<BreachLevel, 'world'>, pack: PackId | nu
 function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
   const w = walkPoint(t, a.at, to, speed)
   return w ? { ...a, ...w } : a
+}
+
+/**
+ * home/world-enclosure, 2026-12-22 (a played night: bitten at pen 2's shut keeper's gate by a dilophosaurus on its other side):
+ * whether something that stops a walk stands between an animal at `at` and you, so that no bite lands through it: a gate's
+ * bars, a slip's posts, a glass front. Without a world, as it was: nothing is asked.
+ */
+function barredFrom(t: Tick, at: Vec2): boolean {
+  const gap = distance(at, t.player.at)
+  return t.level.world !== undefined && gap > EPSILON && raycast(levelColliders(t.level), at, sub(t.player.at, at), gap, (c) => c.blocksMove) !== null
 }
 
 /** R215: where a pair the quiet sent goes home to: its food. */

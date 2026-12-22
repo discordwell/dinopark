@@ -155,6 +155,21 @@ describe('the pairs that prowl', () => {
   }, 60_000)
 })
 
+describe('bars', () => {
+  // Played on 2026-12-22: crouched at pen 2's shut keeper's gate, waiting for the yard to clear, you were bitten by a
+  // dilophosaurus on the other side of it: a leap that ended against the gate landed on what stood within its reach beyond.
+  it('no bite lands through a shut gate, though what is behind it wants you', () => {
+    let wanted = false
+    let hurt = false
+    played({ x: 131.3, z: 335.45 }, 60, () => ({ crouch: true }), (s) => {
+      wanted ||= s.breach.actors.some((a) => a.mode === 'leap')
+      hurt ||= s.breach.hurt !== undefined || s.breach.hits.length > 0
+    })
+    expect(wanted).toBe(true)
+    expect(hurt).toBe(false)
+  }, 60_000)
+})
+
 describe('broken glass', () => {
   it('is heard under a walk, and not under a crouched one', () => {
     const heard = (crouch: boolean): boolean => {
