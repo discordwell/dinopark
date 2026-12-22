@@ -1,7 +1,7 @@
 /**
- * lane/room, 2026-12-20: the scripted player of prototype 1 (src/contract/room.ts), for the checks each step of it ends
- * in (src/core/breach/room.test.ts) and the measured nights (tools/room-ways.ts). It knows the level: it walks the nav
- * grid to a point above ground, straight below ground, holds and presses E, waits, and shoots what it is told to. It is
+ * lane/room, 2026-12-20: a hand for the keeper rooms (src/contract/room.ts), for the checks each step of them ends in
+ * (src/core/breach/rooms.test.ts) and for bringing a night to a moment (tools/rooms). It knows the level: it finds its way
+ * to a point above ground, straight below ground, holds and presses E, waits, and shoots what it is told to. It is
  * an instrument, not a player's model: it reads no map and never gets lost.
  */
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
@@ -9,7 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId } from '../../contract/ids.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { wrapAngle } from '../breach/player.ts'
-import { fieldTo, nextPoint } from '../breach/way.ts'
+import { onward } from './feet.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { nextOpeningInput } from './breachBot.ts'
@@ -61,8 +61,8 @@ export function walkTo(p: Played, goal: Vec2, opts: { readonly within?: number; 
   for (let i = 0; i < (opts.seconds ?? 300) * TICK_HZ; i++) {
     if (s.ended !== null || distance(s.act.breach.player.at, goal) <= within || opts.until?.(s)) return s
     const b = s.act.breach
-    const aim = b.player.underground !== null || opts.straight === true ? goal : nextPoint(s.act.level, fieldTo(s.act.level, goal, 1), b.player.at, goal)
-    s = tick(s, toward(s, aim, { sprint: opts.sprint === true, crouch: opts.crouch === true }))
+    const aim = b.player.underground !== null || opts.straight === true ? { at: goal, low: false } : onward(s.act.level, b, goal, 1)
+    s = tick(s, toward(s, aim.at, { sprint: opts.sprint === true && !aim.low, crouch: opts.crouch === true || aim.low }))
   }
   return s
 }

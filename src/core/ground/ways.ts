@@ -578,7 +578,7 @@ interface Field {
   size: number
 }
 const fields = new WeakMap<Net, Field[]>()
-const FIELDS_KEPT = 8
+const FIELDS_KEPT = 20
 
 function fieldTo(net: Net, g: Gait, goal: number): Field {
   let kept = fields.get(net)

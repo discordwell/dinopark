@@ -8,7 +8,7 @@ import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, rackInReach, refugeDark, r
 import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { levelColliders, levelNav } from '../../level/geometry.ts'
+import { levelNav } from '../../level/geometry.ts'
 import { AMMO, COMPANION, FLARE, HOLDS, JOB, PLAYER } from '../data/breach.ts'
 import { BIG_ONE, HUNTER_SIGHT, REACH, RELAY_SEARCH, SMALL, STRIKE_WARNING, TRUCE } from '../data/animals.ts'
 import { huntsBySight, litAt } from '../breach/sight.ts'
@@ -17,7 +17,6 @@ import { BOT, BREACH_PROFILES, SCREEN_PLAYER, SCREEN_PROFILES, type BreachProfil
 import { SITE, TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import type { NavGrid } from '../geom/nav.ts'
-import { lineOfSight } from '../geom/ray.ts'
 import { distance, forward, sub, type Vec2 } from '../geom/vec2.ts'
 import { spineOf } from '../breach/shot.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
@@ -29,7 +28,7 @@ import { createRng } from '../rng.ts'
 import { OPENING, OPENING_PLAN } from '../data/opening.ts'
 import { GRAB_AT, openingPoint, planPoint } from '../breach/opening.ts'
 import { FRESH_EYE, look, type EyeGoal, type ScreenEye } from './screenEye.ts'
-import { clearLine, costFrom, fieldTo, nextPoint } from '../breach/way.ts'
+import { costTo, inSight, onward, openAhead } from './feet.ts'
 import { leadOf } from '../breach/lead.ts'
 import { believed, mapReading, radioPress, readerOf, wayGoal, type WayMind } from './mapReader.ts'
 import { roomsStep, type RoomsMind, type RoomsStep, type WayIn } from './roomsBot.ts'
@@ -43,8 +42,7 @@ import * as exact from '../geom/exactMath.ts'
  * its slowness (offWalkCost 1); Infinity when none is joined.
  */
 export function walkSecondsTo(level: BreachLevel, from: Vec2, goals: readonly Vec2[]): number {
-  const metres = levelNav(level).cellSize
-  return Math.min(...goals.map((g) => costFrom(level, fieldTo(level, g, 1), from))) * (metres / PLAYER.walk)
+  return Math.min(...goals.map((g) => costTo(level, { player: { at: from } }, from, g, 1))) * (levelNav(level).cellSize / PLAYER.walk)
 }
 
 /**
@@ -186,11 +184,10 @@ function walkTo(level: BreachLevel, b: BreachState, goal: Goal, sprint: boolean,
   // Round eleven (follower seed 34 at round six: a first-timer turned on the spot for 48 minutes): an
   // animal near the player or near where the straight way leads next, so that stepping back out of
   // its reach does not drop it and turn the player into it again.
-  const straight = fieldTo(level, to.at, p.offWalkCost, avoid)
-  const round = largeAnimalCells(level, b, nextPoint(level, straight, b.player.at, to.at)).filter((c) => c !== to.cell && c !== here)
-  const field = round.length === 0 ? straight : fieldTo(level, to.at, p.offWalkCost, [...new Set([...avoid, ...round])].sort((x, y) => x - y))
-  const point = nextPoint(level, field, b.player.at, to.at)
-  return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, point)), sprint: sprint || p.sprintsEverywhere }
+  const straight = onward(level, b, to.at, p.offWalkCost, avoid)
+  const round = largeAnimalCells(level, b, straight.at).filter((c) => c !== to.cell && c !== here)
+  const next = round.length === 0 ? straight : onward(level, b, to.at, p.offWalkCost, [...new Set([...avoid, ...round])].sort((x, y) => x - y))
+  return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, next.at)), ...(next.low ? { crouch: true } : { sprint: sprint || p.sprintsEverywhere }) }
 }
 
 /** The ends of the open keeper tunnels, each with the other end and the tunnel's length in metres. */
@@ -206,14 +203,13 @@ function tunnelEnds(level: BreachLevel): { readonly from: SiteCell; readonly to:
 /** The tunnel end to make for when going under saves at least a cell's walk to `goal`, or null. */
 function tunnelRoute(level: BreachLevel, b: BreachState, goal: Vec2, p: Profile, avoid: readonly SiteCell[] = []): Goal | null {
   const m = level.cellWorldMetres
-  const toGoal = fieldTo(level, goal, p.offWalkCost, avoid)
   let best: { goal: Goal; cost: number } | null = null
   for (const end of tunnelEnds(level)) {
     const at = cellCentreWorld(end.from, m)
-    const cost = costFrom(level, fieldTo(level, at, p.offWalkCost, avoid), b.player.at) + end.metres + costFrom(level, toGoal, cellCentreWorld(end.to, m))
+    const cost = costTo(level, b, b.player.at, at, p.offWalkCost, avoid) + end.metres + costTo(level, b, cellCentreWorld(end.to, m), goal, p.offWalkCost, avoid)
     if (best === null || cost < best.cost) best = { goal: { at, why: 'tunnel', cell: end.from }, cost }
   }
-  return best !== null && best.cost < costFrom(level, toGoal, b.player.at) - m ? best.goal : null
+  return best !== null && best.cost < costTo(level, b, b.player.at, goal, p.offWalkCost, avoid) - m ? best.goal : null
 }
 
 /**
@@ -231,10 +227,7 @@ function underground(level: BreachLevel, b: BreachState, downAt: SiteCell | null
   let exit: Vec2
   if (downAt !== null) exit = downAt === t.labDoor ? hatch : lab
   else if (b.headline.phase === 'striking' || goal === null) return IDLE_INPUT
-  else {
-    const field = fieldTo(level, goal.at, p.offWalkCost, [])
-    exit = costFrom(level, field, hatch) <= costFrom(level, field, lab) ? hatch : lab
-  }
+  else exit = costTo(level, b, hatch, goal.at, p.offWalkCost) <= costTo(level, b, lab, goal.at, p.offWalkCost) ? hatch : lab
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, yawTo(b.player.at, exit)) }
 }
 
@@ -259,7 +252,7 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
   const ahead = all.filter((g) => !past(g))
   const goals = ahead.length > 0 ? ahead : all
   for (const goal of goals) {
-    const cost = costFrom(level, fieldTo(level, goal.at, p.offWalkCost), b.player.at)
+    const cost = costTo(level, b, b.player.at, goal.at, p.offWalkCost)
     if (best === null || cost < best.cost) best = { goal, cost }
   }
   return best?.goal ?? null
@@ -271,12 +264,11 @@ function nearestRefuge(level: BreachLevel, b: BreachState, sites: readonly SiteC
  */
 function rackOnTheWay(level: BreachLevel, b: BreachState, sites: readonly SiteCell[], goal: Goal, p: Profile): Goal | null {
   const m = level.cellWorldMetres
-  const toGoal = fieldTo(level, goal.at, p.offWalkCost)
-  const direct = costFrom(level, toGoal, b.player.at)
+  const direct = costTo(level, b, b.player.at, goal.at, p.offWalkCost)
   let best: { goal: Goal; cost: number } | null = null
   for (const cell of sites) {
     const at = cellCentreWorld(cell, m)
-    const cost = costFrom(level, fieldTo(level, at, p.offWalkCost), b.player.at) + costFrom(level, toGoal, at)
+    const cost = costTo(level, b, b.player.at, at, p.offWalkCost) + costTo(level, b, at, goal.at, p.offWalkCost)
     if (best === null || cost < best.cost) best = { goal: { at, why: 'station', cell }, cost }
   }
   return best !== null && best.cost - direct <= BOT.rackDetourMetres ? best.goal : null
@@ -348,7 +340,7 @@ function mapGoal(level: BreachLevel, b: BreachState, way: WayMind | undefined): 
 
 /** lane/way: within its reader's seesGoalMetres of the goal with nothing walled between, it walks to it by eye, not by its belief. */
 function sees(level: BreachLevel, b: BreachState, goal: Goal, profile: BreachProfile): boolean {
-  return distance(b.player.at, goal.at) <= readerOf(profile).seesGoalMetres && lineOfSight(levelColliders(level), b.player.at, goal.at)
+  return distance(b.player.at, goal.at) <= readerOf(profile).seesGoalMetres && inSight(level, b, goal)
 }
 
 /** Which animals the player knows of (R154: a profile that does not see behind it, `noticed`). */
@@ -385,7 +377,6 @@ function hostileRounds(level: BreachLevel, b: BreachState, knows: Knows = ALL): 
 function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Knows = ALL, keep?: ActorId, wounded: WoundedShot = 'asComes'): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
   const reach = BOT.shootFeedingCells * level.cellWorldMetres
-  const colliders = levelColliders(level)
   const rank = (a: Actor): number => (a.mode === 'leap' ? 0 : a.mode === 'crouch' ? 1 : a.mode === 'stalk' ? 2 : a.mode === 'alert' ? 3 : 4)
   let best: { actor: Actor; rank: number; d: number } | null = null
   let kept: { actor: Actor; rank: number; d: number } | null = null
@@ -397,7 +388,7 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Kno
     if (!hostile && !(feeding && actor.mode === 'feeding')) continue
     // lane/pack (R162): one that holds spares a wounded one unless it leaps.
     if (wounded === 'spare' && actor.damaged === true && actor.mode !== 'leap') continue
-    if (!lineOfSight(colliders, b.player.at, actor.at) || !knows(actor)) continue
+    if (!inSight(level, b, actor) || !knows(actor)) continue
     const r = rank(actor)
     if (best === null || r < best.rank || (r === best.rank && d < best.d)) best = { actor, rank: r, d }
     if (actor.id === keep) kept = { actor, rank: r, d }
@@ -410,10 +401,9 @@ function target(level: BreachLevel, b: BreachState, feeding: boolean, knows: Kno
 /** lane/pack (R162): under the second fight, a wounded pack hunter limping away or following, in reach and in view, to finish. */
 function limping(level: BreachLevel, b: BreachState, knows: Knows): Actor | null {
   const range = AMMO.rangeCells * level.cellWorldMetres
-  const colliders = levelColliders(level)
   const near = b.actors
     .filter((a) => a.mode !== 'dead' && a.damaged === true && (a.turned?.phase === 'run' || a.turned?.phase === 'keep') && distance(a.at, b.player.at) <= range && knows(a))
-    .filter((a) => lineOfSight(colliders, b.player.at, a.at))
+    .filter((a) => inSight(level, b, a))
     .sort((x, y) => distance(x.at, b.player.at) - distance(y.at, b.player.at))
   return near[0] ?? null
 }
@@ -459,10 +449,9 @@ function sidestep(level: BreachLevel, b: BreachState, a: Actor): FirstPersonInpu
   const line = forward(a.facing)
   const off = sub(b.player.at, a.at)
   const cross = off.x * line.z - off.z * line.x
-  const nav = levelNav(level)
   const sides = cross >= 0 ? [{ x: line.z, z: -line.x }, { x: -line.z, z: line.x }] : [{ x: -line.z, z: line.x }, { x: line.z, z: -line.x }]
   const reach = REACH.largeMetres + PLAYER.radius + BOT.dodgeMarginMetres
-  const open = sides.find((d) => clearLine(nav, b.player.at, { x: b.player.at.x + d.x * reach, z: b.player.at.z + d.z * reach })) ?? sides[0]
+  const open = sides.find((d) => openAhead(level, b, { x: b.player.at.x + d.x * reach, z: b.player.at.z + d.z * reach })) ?? sides[0]
   const to = { x: b.player.at.x + (open?.x ?? 0), z: b.player.at.z + (open?.z ?? 0) }
   return { ...IDLE_INPUT, moveZ: 1, sprint: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, to)) }
 }
@@ -689,7 +678,7 @@ export function nextBreachStep(
     if (striking) {
       // 05 rule 8: three hits turn the big one home; with the rounds for them, it stands and shoots.
       const toTurn = BIG_ONE.hitsToTurn - (b.headline.hits ?? 0)
-      const inLine = lineOfSight(levelColliders(level), b.player.at, b.headline.at)
+      const inLine = inSight(level, b, b.headline)
       if (level.bigOne !== undefined && b.rounds >= toTurn && inLine) {
         const nearer = b.rounds > toTurn ? target(level, b, false, knows) : null
         return out(nearer && distance(nearer.at, b.player.at) < distance(b.headline.at, b.player.at) ? shoot(act, nearer, skill, p) : shoot(act, bigOneBody(level.bigOne, b.headline), skill, p))
@@ -762,7 +751,7 @@ export function nextBreachStep(
   // Round fourteen (sprawling night 1, the skilled player): 05 rule 4's "back off and it settles" turned that into a
   // dance, a step back settling a raptor feeding by its way and the step on raising it, for 49 minutes. Armed, a
   // player that opens fire meets one in reach with the rifle instead.
-  const meets = warner !== null && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths && distance(warner.at, b.player.at) <= BOT.openFireCells * level.cellWorldMetres && lineOfSight(levelColliders(level), b.player.at, warner.at)
+  const meets = warner !== null && b.rounds > 0 && b.reloads >= p.openFireAfterDeaths && distance(warner.at, b.player.at) <= BOT.openFireCells * level.cellWorldMetres && inSight(level, b, warner)
   // Round fourteen (follower seed 2 and 4's cut with the shelter open and the rifle spent): two raptors shadowing you
   // by the shelter's door rose as you stepped toward it and settled as you backed off, for 45 minutes. With the door
   // open, home is the way out of their sight: walk in.
@@ -862,10 +851,9 @@ function hunterCells(level: BreachLevel, b: BreachState): SiteCell[] {
 /** R62: a pack of small ones feeding in plain view within `BOT.gawkMetres` that it has not looked at yet, if any. */
 function gawkAt(level: BreachLevel, b: BreachState, gawked: readonly PackId[]): PackId | null {
   if (b.player.inside !== null || b.player.underground !== null) return null
-  const colliders = levelColliders(level)
   for (const a of b.actors) {
     if (a.pack === null || a.mode !== 'feeding' || huntsBySight(a.kind) || !(COMPANION.watchers as readonly string[]).includes(a.kind) || gawked.includes(a.pack)) continue
-    if (distance(a.at, b.player.at) <= BOT.gawkMetres && lineOfSight(colliders, a.at, b.player.at)) return a.pack
+    if (distance(a.at, b.player.at) <= BOT.gawkMetres && inSight(level, b, a)) return a.pack
   }
   return null
 }
@@ -899,12 +887,11 @@ function warnedBy(b: BreachState): Actor | null {
 
 /** R59: step back out of a warned hunter's sight: away from it, or the nearest open way off that line. */
 function backOff(level: BreachLevel, b: BreachState, from: Vec2): FirstPersonInput {
-  const nav = levelNav(level)
   const away = yawTo(from, b.player.at)
   for (const turnBy of [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, (3 * Math.PI) / 4, (-3 * Math.PI) / 4]) {
     const dir = forward(away + turnBy)
     const to = { x: b.player.at.x + dir.x * BOT.backOffMetres, z: b.player.at.z + dir.z * BOT.backOffMetres }
-    if (clearLine(nav, b.player.at, to)) return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, away + turnBy) }
+    if (openAhead(level, b, to)) return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, away + turnBy) }
   }
   return { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, away) }
 }
@@ -912,13 +899,12 @@ function backOff(level: BreachLevel, b: BreachState, from: Vec2): FirstPersonInp
 /** The nearest fodder still feeding at this relay, in sight and within BOT.openFireCells. */
 function guardOf(level: BreachLevel, b: BreachState, relay: SiteCell): Actor | null {
   const reach = BOT.openFireCells * level.cellWorldMetres
-  const colliders = levelColliders(level)
   let best: { actor: Actor; d: number } | null = null
   for (const actor of b.actors) {
     // R72: small ones scatter from the noise and come back to their food: there is nothing to clear.
     if (actor.mode !== 'feeding' || actor.rounds <= 0 || small(actor) || !guardsJob(level, actor, relay)) continue
     const d = distance(b.player.at, actor.at)
-    if (d > reach || !lineOfSight(colliders, b.player.at, actor.at)) continue
+    if (d > reach || !inSight(level, b, actor)) continue
     if (best === null || d < best.d) best = { actor, d }
   }
   return best?.actor ?? null

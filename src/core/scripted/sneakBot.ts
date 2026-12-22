@@ -9,7 +9,6 @@
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput, type PlayerState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
-import { levelNav } from '../../level/geometry.ts'
 import { PROWLERS } from '../data/prowl.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { reachOf, shareAt } from '../breach/animals/prowl.ts'
@@ -17,7 +16,7 @@ import { paceOf, roundOf, slotOf, yawOf } from '../breach/animals/prowlRounds.ts
 import { eyeOf, eyeOver, seenShare, topOfYou, yourEye } from '../ground/sight.ts'
 import { feetOf } from '../ground/world.ts'
 import { inTheLight } from '../breach/wayLamps.ts'
-import { clearLine } from '../breach/way.ts'
+import { openAhead } from './feet.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from './breachBot.ts'
@@ -117,7 +116,6 @@ function breaks(act: BreachAct, mind: SneakMind): { readonly input: FirstPersonI
   const coming = b.actors.filter((a) => a.mode !== 'dead' && b.prowl!.some((m) => m.pack === a.pack && m.knows === 'coming'))
   const near = Math.min(...coming.map((a) => distance(a.at, b.player.at)))
   if (near < SNEAK.fightsMetres || coming.some((a) => a.mode === 'crouch' || a.mode === 'leap')) return null
-  const nav = levelNav(level)
   const unseen = (p: Vec2): boolean => coming.every((a) => seenShare(level, eyeOf(level, a), { ...p, y: feetOf(level, b.player) + PROWLERS.eyes.you.stand }, PROWLERS.eyes.halfWidth) === 0)
   const hidden = unseen(b.player.at)
   let best: { heading: number; score: number } | null = null
@@ -125,7 +123,7 @@ function breaks(act: BreachAct, mind: SneakMind): { readonly input: FirstPersonI
     const yaw = (k * Math.PI) / 12
     for (const metres of [3, 6, 10, 14]) {
       const p = ahead(b.player.at, yaw, metres)
-      if (!clearLine(nav, b.player.at, p) || !unseen(p)) continue
+      if (!openAhead(level, b, p) || !unseen(p)) continue
       const from = Math.min(...coming.map((a) => distance(a.at, p)))
       const score = from - metres * 1.5 + (mind.heading !== null && Math.abs(wrap(yaw - mind.heading)) < 0.2 ? 4 : 0)
       if (best === null || score > best.score) best = { heading: yaw, score }
@@ -164,7 +162,6 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   }
   const walks = base.input.moveZ !== 0 || base.input.moveX !== 0
   const want = b.player.yaw + base.input.yawDelta
-  const nav = levelNav(level)
   // What eats or sleeps there will still be there: waiting for it is no use after a look.
   const stays = near.length > 0 && near.every((a) => act.level.prowl!.rounds.some((r) => r.pack === a.pack && r.habit !== 'rounds'))
   const waited = (tick - stood.stoodSince) / TICK_HZ + (stays ? SNEAK.patienceSeconds - 2 : 0)
@@ -174,7 +171,7 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
     for (let k = 0; k < 16; k++) {
       const yaw = want + (k * Math.PI) / 8
       const p = ahead(b.player.at, yaw, 2.6)
-      if (!clearLine(nav, b.player.at, p)) continue
+      if (!openAhead(level, b, p)) continue
       const dev = walks ? (1 - exact.cos(yaw - want)) * 0.55 : 0.5
       const risk = Math.max(riskAt(act, near, p, false, 1.6), riskAt(act, near, ahead(b.player.at, yaw, 1.2), false, 0.8))
       const same = mind.heading !== null && Math.abs(wrap(yaw - mind.heading)) < 0.3 ? 0.12 : 0

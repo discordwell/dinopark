@@ -15,7 +15,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import { hatchOfPen, inTheRoom, isUp, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { gateAt, hatchAt, machineAt } from '../breach/rooms.ts'
-import { costFrom, fieldTo } from '../breach/way.ts'
+import { costTo } from './feet.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** The way in a player goes for where a zone has it: the pen's own night, or `shot`, a held pen's keepers put down from outside its fence. `any`: whichever costs it least. */
@@ -75,7 +75,7 @@ function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, sh
   const tick = b.tick as number
   const of = room.hatches.map((h, i) => {
     const goal = h.fence === 'broken' ? h.at : h.gate.outside
-    const walk = costFrom(level, fieldTo(level, goal, 1), b.player.at)
+    const walk = costTo(level, b, b.player.at, goal, 1)
     const wanted = way === 'any' ? 0 : way === 'shot' ? (h.hold === 'held' ? 0 : 1000) : h.hold === way ? 0 : 1000
     return { i, cost: (Number.isFinite(walk) ? walk : 1e6) + costs[h.hold] + wanted + (shunned.some((s) => s.hatch === i && s.until > tick) ? 500 : 0) }
   })
