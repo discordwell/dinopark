@@ -85,15 +85,26 @@ function walk(delay: number): Told {
       return facing > -0.3 && gap > 0 && (gap < 9 || eyesMeet(act.level, a, { ...p, eye: 1.65 }))
     })
   }
-  /** Out of its sight: the nearest place within 5 m where no such hunter's eyes meet a crouching person's. */
+  /** Metres from a place to the way a pair walks its round on the same floor: what somebody who watched it knows. */
+  const offTheirWay = (at: Vec2, feet: number): number => {
+    let least = Infinity
+    for (const round of act.level.levels!.rounds) for (let i = 1; i < round.way.length; i++) {
+      const [a, b] = [round.way[i - 1]!, round.way[i]!]
+      if (Math.abs(a.feet - feet) > 1.5 && Math.abs(b.feet - feet) > 1.5) continue
+      const n = Math.max(1, Math.ceil(distance(a.at, b.at)))
+      for (let k = 0; k <= n; k++) least = Math.min(least, distance(at, { x: a.at.x + ((b.at.x - a.at.x) * k) / n, z: a.at.z + ((b.at.z - a.at.z) * k) / n }))
+    }
+    return least
+  }
+  /** Out of its sight and off its way: the nearest place within 8 m where no such hunter's eyes meet a crouching person's. */
   const hide = (): Vec2 | null => {
     const p = act.breach.player
     const near = act.breach.actors.filter((a) => a.mode !== 'dead' && (a.kind === 'velociraptor' || a.kind === 'dilophosaurus') && distance(a.at, p.at) < 24)
-    const hidden = (at: Vec2): boolean => near.every((a) => !eyesMeet(act.level, a, { ...p, at, eye: LEVELS.crouchedEye }))
+    const hidden = (at: Vec2): boolean => near.every((a) => !eyesMeet(act.level, a, { ...p, at, eye: LEVELS.crouchedEye })) && offTheirWay(at, p.feet ?? 0) > LEVELS.round.nearMetres + 0.5
     if (hidden(p.at)) return null
-    for (const r of [1, 2, 3, 4, 5]) for (let k = 0; k < 12; k++) {
+    for (const r of [1, 2, 3, 4, 5, 6, 7, 8]) for (let k = 0; k < 12; k++) {
       const at = { x: p.at.x + r * Math.sin((k * Math.PI) / 6), z: p.at.z + r * Math.cos((k * Math.PI) / 6) }
-      if (fitsAt(w, at, p.feet ?? 0, 0.36, LEVELS.crouched) && hidden(at) && wayBetween(nav, { at: p.at, feet: p.feet ?? 0 }, { at, feet: p.feet ?? 0 }).metres < 8) return at
+      if (fitsAt(w, at, p.feet ?? 0, 0.36, LEVELS.crouched) && hidden(at) && wayBetween(nav, { at: p.at, feet: p.feet ?? 0 }, { at, feet: p.feet ?? 0 }).metres < 14) return at
     }
     return null
   }
@@ -107,7 +118,8 @@ function walk(delay: number): Told {
       return tick({})
     }
     let patience = 0
-    for (let tries = 0; tries < 30 && !over; tries++) {
+    // Hiding ends with its patience (100 s a stop); after that it walks on whatever is near, so it always arrives or is stuck.
+    while (!over) {
       const p = act.breach.player
       if (distance(p.at, { x, z }) < 0.6 && Math.abs((p.feet ?? 0) - feet) < 0.6) return
       const pts = how === 'raw' ? [{ at: { x, z }, feet }] : wayBetween(nav, { at: p.at, feet: p.feet ?? 0 }, { at: { x, z }, feet }).way.slice(1)
