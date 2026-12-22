@@ -22,7 +22,7 @@ import { HUNTER_SIGHT } from '../../src/core/data/animals.ts'
 import { COMPANION } from '../../src/core/data/breach.ts'
 import { advanceGame } from '../../src/core/game.ts'
 import { forward } from '../../src/core/geom/vec2.ts'
-import { actorId, packId } from '../../src/core/ids.ts'
+import { actorId, cellCentreWorld, packId } from '../../src/core/ids.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { cutAt } from '../../src/core/testing/cut.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
@@ -203,6 +203,13 @@ function more(field: BreachAct, lamp: Place, cover: Place, opening?: readonly Br
       { name: `hip${where}`, state: staged(field, at, []), run: 0.6 },
     ]),
     ...plated(field),
+    // Under a station's roof, from its back wall to the door: no rain in here, and rain outside.
+    ...field.level.stations.slice(0, 1).flatMap(({ cell }) => {
+      const at = cellCentreWorld(cell, field.level.cellWorldMetres)
+      return ([['hut', 0], ['hutDoor', Math.PI]] as const).map(([name, yaw]) => ({ name, state: staged(field, { ...at, z: at.z + (yaw === 0 ? 1 : -1), yaw }, []), run: 0.6 }))
+    }),
+    // One that keeps its distance as you come on: it turns and goes.
+    { name: 'gives', state: staged(field, cover, [{ kind: 'velociraptor', metres: 7, bearing: 3, facing: 'you', mode: 'stalk', state: 'hostile', timer: 3 }]), run: 1.2, hold: { moveZ: 1, sprint: true } },
     // The guard post's scene (R271), by its own seconds.
     ...(opening ?? []).flatMap((s, i, all) => {
       const at = checkpointSceneOf(s)?.seconds

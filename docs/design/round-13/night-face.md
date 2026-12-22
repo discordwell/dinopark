@@ -127,14 +127,18 @@ only the bite is louder than the growl, which stands 45 dB over the bed.
 
 **By hand**, step by step on the real screen, from the pictures and the list of sounds alone (step mode, a quarter second's reaction):
 
-- *Compact*, from the guard post for 8 minutes of the night, 578 steps, to two of its three levers. Six shots, six hunters. The cylinder, opened, answered how
-  many were left (four struck, two bright) and that there were no more to put in. Bitten twice, chased for a minute with the gun empty, by ear alone: the growl behind,
-  then the breath in it, then to one side. A man never seen before ran in and was killed; "Abara. Abara!", and the others answering on the radio one after another.
+- *Compact*, a whole night, from the guard post to the card: 13 minutes 49 seconds, 1,033 steps, out through the town's gate. All three levers. Six shots, six
+  hunters, and no more rounds found after them. The cylinder, opened, answered how many were left (four struck, two bright) and that there were no more to put in.
+  Bitten four times, once with nothing but a chitter before it; mended twice by time and once by a station. Chased three times with the gun empty and got away
+  by ear: the growl behind, then the breath in it, then to one side. A man never seen before ran in and was killed: "Abara. Abara!", and the others
+  answering on the radio one after another. "That's the last of them. The gate. Go to the gate." began as the pack woke, and came again whole
+  34 seconds later, as the gate's name came out of the fog.
+  The first 578 steps were played on one build and given again to the next, with what they had shown mended: the same night to the picture.
 - *Compact* again, a minute and a half, and *sprawling*, 3 minutes 20 seconds, 255 steps, to its first lever: six more shots, two of the animals met behind a
   lit kiosk with the park's grinning mascot on its front, heard on the left and not seen, and "No. No, no" broken off in the player's mouth as they came.
   The board that says Gallimimus, with Biscuit's name over it and three gouges through the park's.
 
-HANDEND_HERE
+No other park has been played by eye to its end.
 
 **Two older plays again.** The inputs of two nights played by hand on the no-screen branch, all 508 of compact's and the first 319 of exposed's 765,
 were given to this build and their pictures laid beside the old ones. Compact's stand at the same places at step 400 and end in a field, where the old one ended at the gate;
@@ -143,14 +147,14 @@ exposed's are the same at step 180 and elsewhere by 240. Why they part was not l
 **Whole nights to the card.** `tools/look/night-reel.ts` gives the built page a scripted player's every input from the door to the ending and photographs it every
 three seconds; the pictures were then looked over on contact sheets. Compact, 13.1 minutes, 277 pictures; sprawling, 26.4 minutes, 549 pictures. Both end with the player
 out, on the page and in the rules on the same tick. The player there is a program that reads the rules, so these nights show what the screen shows
-and not what a person would make of it. 
+and not what a person would make of it.
 
 What the pictures showed and was mended: the bank's rail glowed orange where no lamp was; a white toy on the ground shone at fifteen metres; the
 helicopters were pale blue models; bare earth under the player's own light went amber; the shot was a star out of a comic; the map on the guard
 post's wall was a lit sign; the arm on the lever ended in a hole inside the frame; a painted triceratops under a lamp was gold; two voices spoke
 over each other when both had waited; a dead man lay in a clean teal shirt beside an animal as wet as slate; rain fell inside a station; on the map, at the
-box just pulled, the mark of where you stand and face was lost under the circle crossed through; and three sounds of an animal near you had no words for
-a player who reads them.
+box just pulled, the mark of where you stand and face was lost under the circle crossed through; five sounds of animals had no words for
+a player who reads them; and a raptor that kept its distance ahead of a running player slid backwards at a sprint, its face to him and its legs out sideways.
 
 ## What a player could not know
 
