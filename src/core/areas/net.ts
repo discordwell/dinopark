@@ -63,6 +63,9 @@ export const takesMast = (area: Area, c: number): boolean =>
 /** Squares from the nearest mast, straight: the rope reaches NET.reach. */
 export const ropeTo = (masts: readonly number[], c: number): number => Math.min(...masts.map((m) => exact.hypot2(xOf(m) - xOf(c), yOf(m) - yOf(c))))
 
+/** What `n` pteranodons count for: past NET.full each counts for less. */
+export const birdsWorth = (n: number): number => Math.min(n, NET.full) + Math.max(0, n - NET.full) * NET.moreCount
+
 /** What guests see them do. Each is seen once, whatever number of lookouts see it. */
 export type Show = 'circle' | 'hang' | 'dive' | 'glide' | 'flock'
 export const SHOWS: readonly Show[] = ['circle', 'hang', 'dive', 'glide', 'flock']
@@ -127,10 +130,9 @@ export function readSky(area: Area): SkyReading | null {
   const shows = n === 0 || seenN === 0 ? [] : SHOWS.filter((s) => s === 'circle' || (s === 'glide' && flight >= NET.glide) || (s === 'flock' && n >= NET.flock)
     || (s === 'hang' && cells.some((c) => had[c] && (gorge.has(c) || (site.terrain[c] === 'ridge' && !sky.masts.includes(c)))))
     || (s === 'dive' && cells.some((c) => had[c] && site.terrain[c] === 'water')))
-  const birds = Math.min(n, NET.full) + Math.max(0, n - NET.full) * NET.moreCount
   return {
     cells, room: roomOf(sky.masts), flight, lookouts, seen, shows,
-    wanted: birds * seen * (NET.draw + NET.showDraw * shows.length), feeM: NET.feeM + NET.showFeeM * shows.length,
+    wanted: birdsWorth(n) * seen * (NET.draw + NET.showDraw * shows.length), feeM: NET.feeM + NET.showFeeM * shows.length,
     pens: site.pens.filter((p) => squareCells(p.corner, FB_SPECIES[p.species].side)!.some((c) => shade[c])).map((p) => ({ id: p.id, species: p.species })),
   }
 }

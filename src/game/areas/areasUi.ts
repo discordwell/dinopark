@@ -146,7 +146,8 @@ const CSS = `
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
 .ar .wish .w em{font-style:normal;font-weight:800;color:var(--good);white-space:nowrap}
-.ar .card{width:246px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
+/* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
+.ar .card{transform:none;width:246px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;z-index:4}
 .ar .card .h{display:flex;align-items:center;gap:8px}
 .ar .card .h .ic{width:36px;height:36px;flex:none}
 .ar .card .h b{flex:1;font:700 16px Georgia,serif}
@@ -446,7 +447,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const f = a.area.sky.flyers.find((q) => q.id === i.id)
         if (f) {
           // It never keeps still, so its card does: beside the tools.
-          at = { x: 222, y: 96 }
+          at = { x: 236, y: 96 }
           html = `<div class="h"><div class="ic">${flyerHead(f.coat)}</div><input data-pen="${f.id}" data-flyer="1" maxlength="8" value="${esc(f.name)}" aria-label="Name" spellcheck="false">${x}</div>` +
             `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${f.coat === c ? ' on' : ''}" data-a="paintFlyer" data-id="${f.id}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
             `<div class="r"><button data-a="watch" data-id="${f.id}" class="${m.watching === f.id ? 'on' : ''}">${m.watching === f.id ? 'Stop watching' : 'Watch it fly'}</button><button data-a="sellFlyer" data-id="${f.id}">Sell +$${(NET.flyerM * NET.flyerBack).toFixed(0)}M</button></div>`

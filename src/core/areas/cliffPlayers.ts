@@ -7,7 +7,7 @@ import { NET } from '../data/areas.ts'
 import { TURNS, cellOf, xOf, yOf, N } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import { flyerPriceM, tryAct, type AreaAct } from './acts.ts'
-import { coveredBy, ropeTo, takesMast } from './net.ts'
+import { birdsWorth, coveredBy, flightOf, roomOf, ropeTo, takesMast } from './net.ts'
 import { readIsle, type AreaReading } from './reading.ts'
 import type { Area, Isle } from './state.ts'
 import { wishNow } from './wishes.ts'
@@ -40,21 +40,33 @@ export function skyClick(isle: Isle, area: Area, rng: Rng, style: CliffStyle = '
     const act: AreaAct = { do: 'flyer', area: area.id }, t = tryAct(isle, act)
     if (t.ok) offer(act, (read(t.after).sky!.wanted - now.wanted) / (t.priceM + 1) + (wish === 'flock' ? 0.7 : 0) + (now.seen > 0 ? 0.1 : 0))
   }
-  // More net: for the room, for the water, for the length; what it darkens counts against it.
-  if (now.cells.length < SPAN[style] && (sky.flyers.length >= now.room - 1 || wish === 'dive')) {
-    const water = (cells: readonly number[]): boolean => cells.some((c) => area.site.terrain[c] === 'water')
-    const wet = water(now.cells)
+  // More net: what it would bring filled and seen, less what it puts in the dark, for all that filling it costs.
+  if (now.cells.length < SPAN[style]) {
+    const had = promise(area, sky.masts)
     for (let c = 0; c < N; c++) {
       if (!takesMast(area, c) || ropeTo(sky.masts, c) > NET.reach) continue
-      const cells = coveredBy([...sky.masts, c])
+      const masts = [...sky.masts, c], cells = coveredBy(masts)
       if (cells.length > SPAN[style] || cells.length <= now.cells.length) continue
       const act: AreaAct = { do: 'mast', area: area.id, cell: c }, t = tryAct(isle, act)
       if (!t.ok) continue
-      const s = read(t.after).sky!
-      const gives = (s.room - now.room) * 1.8 + (!wet && water(cells) ? 8 : 0) + (s.flight >= NET.glide && now.flight < NET.glide ? 5 : 0)
-      const nearWater = !wet && wish === 'dive' ? Math.max(0, 6 - Math.min(...area.site.terrain.flatMap((k, q) => (k === 'water' ? [Math.min(...cells.map((x) => Math.hypot(xOf(x) - xOf(q), yOf(x) - yOf(q))))] : [])))) : 0
-      offer(act, (t.wanted * 0.5 + gives + nearWater) / (t.priceM + 2))
+      const after = read(t.after), was = read(t.before), dark = was.pens.reduce((n, p) => n + p.guests, 0) - after.pens.reduce((n, p) => n + p.guests, 0)
+      const fill = (after.sky!.room - now.room) * NET.flyerM * 1.6 + after.sky!.lookouts.filter((l) => l.under).length * 3 + 2
+      offer(act, ((promise(area, masts) - had) * (style === 'wide' ? 1.5 : 1) - dark * (style === 'wide' ? 0.6 : 1.2)) / (t.priceM + fill) + (wish === 'dive' ? nearer(area, now.cells, cells) : 0))
     }
   }
   return (top as { act: AreaAct } | null)?.act ?? null
+}
+
+/** Guests a month the net would bring over these masts, filled and nearly all of it seen. */
+function promise(area: Area, masts: readonly number[]): number {
+  const cells = coveredBy(masts), n = roomOf(masts)
+  const shows = 2 + (cells.some((c) => area.site.terrain[c] === 'water') ? 1 : 0) + (flightOf(masts) >= NET.glide ? 1 : 0) + (n >= NET.flock ? 1 : 0)
+  return birdsWorth(n) * 0.85 * (NET.draw + NET.showDraw * shows)
+}
+/** How much nearer the net comes to water, for a player whose falconer asks for it. */
+function nearer(area: Area, was: readonly number[], is: readonly number[]): number {
+  const water = area.site.terrain.flatMap((t, c) => (t === 'water' ? [c] : []))
+  const gap = (cells: readonly number[]): number => Math.min(9, ...water.map((w) => Math.min(...cells.map((c) => Math.max(Math.abs(xOf(c) - xOf(w)), Math.abs(yOf(c) - yOf(w)))))))
+  const a = gap(was), b = gap(is)
+  return a === 0 ? 0 : b === 0 ? 1.5 : (a - b) * 0.12
 }

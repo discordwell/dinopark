@@ -25,7 +25,7 @@ export type IslePlayer = 'sensible' | 'zookeeper' | 'hasty'
 export const ISLE_PLAYERS: readonly IslePlayer[] = ['sensible', 'zookeeper', 'hasty']
 
 type Ok = Extract<Tried, { ok: true }>
-interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
+export interface Choice { readonly act: AreaAct; readonly worth: number; readonly tried: Ok }
 
 /** How many places a hand tries before it settles. */
 const TRIES: Readonly<Record<IslePlayer, number>> = { sensible: 40, zookeeper: 40, hasty: 6 }
@@ -49,10 +49,11 @@ function look(isle: Isle, rng: Rng, n: number, make: (corner: number, turn: (typ
 
 const penWorth = (t: Ok): number => t.wanted / (t.priceM + 2)
 
-/** The pen, the crate or the yard that brings most guests for the money, over the areas we have. */
-function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false): Choice | null {
+/** The pen, the crate or the yard that brings most guests for the money, over the areas we have, or in the one named. */
+export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, again = false, only?: HeartId): Choice | null {
   const out: (Choice | null)[] = []
   for (const a of isle.areas) {
+    if (only && a.id !== only) continue
     const id = a.id
     // The ground in front of the jeep yard is the range's before it is a pen's.
     if (HEART[id].jeepGate && !a.ranges.length) continue

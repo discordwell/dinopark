@@ -280,14 +280,14 @@ export const RIDE = {
  */
 export const NET = {
   mastM: 2, cellM: 0.12, reach: 11, mastsMost: 14, mastBack: 0.5,
-  room: 6, flyersMost: 14, flyerM: 4, flyerDearer: 0.1, flyerBack: 0.5,
+  room: 6, flyersMost: 14, flyerM: 3, flyerDearer: 0.09, flyerBack: 0.5,
   lookoutSide: 2, lookoutM: 4, lookoutsMost: 6,
   /** A lookout sees this many squares off. */
   sees: 9,
   /** A straight way this long is a glide, and this many fly as a flock. */
   glide: 16, flock: 8,
   /** Guests a month for one seen by all, and more for each thing guests see them do; past `full` each counts `moreCount`. */
-  draw: 1.5, showDraw: 0.95, full: 6, moreCount: 0.5,
+  draw: 1.5, showDraw: 0.95, full: 8, moreCount: 0.6,
   feeM: 0.03, showFeeM: 0.012,
   dark: 0.5,
   upkeepM: { cell: 0.006, flyer: 0.1, lookout: 0.2 },
