@@ -136,9 +136,33 @@ function moments(): Moment[] {
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.5, bearing: 28, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.2, bearing: 10, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.34 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
+    ...(only === null && !args.includes('--more') ? [] : more(field, lamp, cover)),
   ]
+}
+
+/** Every other animal of the night by the same lamp, and what a hunter does besides (`--more`, or by name in `--only`). */
+function more(field: BreachAct, lamp: Place, cover: Place): Moment[] {
+  const side = (kind: Actor['kind'], metres: number, bearing: number, facing: Placed['facing'] = 'left', mode: Actor['mode'] = 'feeding', timer = 0): Placed => ({ kind, metres, bearing, facing, mode, state: 'ignoring', timer })
+  return [
+    { name: 'frill', state: staged(field, lamp, [{ kind: 'dilophosaurus', metres: 7, bearing: -8, facing: 'you', mode: 'feeding', state: 'warning' }]), run: 1 },
+    { name: 'frillSide', state: staged(field, lamp, [side('dilophosaurus', 8, -10, 'left', 'search', 20)]), run: 0.4 },
+    { name: 'feed', state: staged(field, lamp, [side('velociraptor', 6, -10, 'left'), side('velociraptor', 7.2, -2, 'you')]), run: 1.6 },
+    { name: 'spring', state: staged(field, cover, [{ kind: 'velociraptor', metres: 4, bearing: 2, facing: 'you', mode: 'leap', state: 'hostile', timer: 0.4 }]), run: 0.12 },
+    { name: 'dead', state: staged(field, lamp, [side('velociraptor', 5, -8, 'left', 'dead')]), run: 1.6 },
+    { name: 'compys', state: staged(field, lamp, [-14, -10, -7, -3, 1, 4].map((b, i) => side('compy', 4 + (i % 3), b, i % 2 ? 'you' : 'left'))), run: 1 },
+    { name: 'horned', state: staged(field, lamp, [side('triceratops', 11, -10, 'left', 'wander')]), run: 1 },
+    { name: 'plated', state: staged(field, lamp, [side('stegosaurus', 12, -10, 'left', 'wander')]), run: 1 },
+    { name: 'gentle', state: staged(field, lamp, [side('diplodocus', 17, -6, 'left', 'wander')]), run: 1 },
+    { name: 'large', state: large(staged(field, lamp, []), lamp, 17, -9), run: 1 },
+  ]
+}
+
+/** The night's large one put where you see it, going the way it goes. */
+function large(s: BreachAct, at: Place, metres: number, bearing: number): BreachAct {
+  const f = forward(at.yaw - (bearing * Math.PI) / 180)
+  return { ...s, breach: { ...s.breach, headline: { ...s.breach.headline, at: { x: at.x + f.x * metres, z: at.z + f.z * metres } } } }
 }
 
 const wanted = moments().filter((m) => only === null || only.includes(m.name))

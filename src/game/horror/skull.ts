@@ -275,13 +275,14 @@ export function jaws(press: Press, bull = false, frill = false) {
       if (i !== 2 || s > 0)
         tooth(
           m,
-          s * ((bull ? 0.154 : 0.135) - i * 0.005),
+          // A hunter's teeth close inside its lip: a shut mouth shows none.
+          s * (bull ? 0.154 - i * 0.005 : 0.108 - i * 0.004),
           -0.074 - 0.013 * Math.sin(i * 0.41),
           z,
           -[0.052, 0.063, 0.049, 0.074, 0.048, 0.061, 0.086, 0.052, 0.057][i]! * (bull ? 1.29 : 0.92),
           bull ? 0.018 : 0.014,
         )
-      if (i < 7) tooth(j, s * ((bull ? 0.137 : 0.12) - 0.006 * i), -0.143, z + 0.017, i % 3 ? 0.052 : 0.071, 0.014)
+      if (i < 7) tooth(j, s * ((bull ? 0.137 : 0.1) - 0.006 * i), -0.143, z + 0.017, i % 3 ? 0.052 : 0.071, 0.014)
     }
     tooth(m, 0.064 * s, -0.069, 0.574, -0.055, 0.015)
     tooth(m, 0.023 * s, -0.059, 0.589, -0.035, 0.013)
