@@ -7,6 +7,7 @@
 //   go x,z x,z ... c r  walks straight from point to point; c crouches from here on (and again: stands), r runs likewise
 //   face deg  pitch px  wait s  crouch s  hold key s  press key  shot name
 //   until s x0,z0,x1,z1  waits, crouched, up to s seconds until no hunter stands in the box (op=played, the scripted hand's eyes)
+//   pass s x0,z0,x1,z1   waits so until one has stood in the box and gone out of it
 //   who                 says where the player stands and what is within 40 m
 import { appendFileSync, copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -94,16 +95,19 @@ for (let i = 0; i < cmds.length; i++) {
     }
   } else if (c === 'pitch') await step(`ticks=9${crouch ? '&k=c' : ''}&dy=${cmds[++i]}`)
   else if (c === 'wait' || c === 'crouch') say(c, await at(), await step(`ms=${Math.round(Number(cmds[++i]) * 1000)}${c === 'crouch' || crouch ? '&k=c' : ''}`))
-  else if (c === 'hold') { const k = cmds[++i]!; say(`held ${k}`, await at(), await step(`ms=${Math.round(Number(cmds[++i]) * 1000)}&k=${k}${crouch ? ',c' : ''}`)) }
+  else if (c === 'hold') { const k = cmds[++i]!; say(`held ${k}`, await at(), await step(`ms=${Math.round(Number(cmds[++i]) * 1000)}&k=${k}${crouch && !k.includes('c') ? ',c' : ''}`)) }
   else if (c === 'press') { const k = cmds[++i]!; await step(`ticks=9&k=${k}`); say(`pressed ${k}`, await at(), await step('ticks=9')) }
   else if (c === 'shot') await step('ticks=1', cmds[++i])
-  else if (c === 'until') {
+  else if (c === 'until' || c === 'pass') {
+    let came = c === 'until'
     const most = Number(cmds[++i])
     const [x0, z0, x1, z1] = cmds[++i]!.split(',').map(Number) as [number, number, number, number]
     let waited = 0
     for (; waited < most; waited += 2) {
       const r = await record()
-      if (!r.a.some((a) => a[4] !== 'dead' && Number(a[1]) >= 0 && Number(a[2]) > x0 && Number(a[2]) < x1 && Number(a[3]) > z0 && Number(a[3]) < z1)) break
+      const there = r.a.some((a) => a[4] !== 'dead' && Number(a[1]) >= 0 && Number(a[2]) > x0 && Number(a[2]) < x1 && Number(a[3]) > z0 && Number(a[3]) < z1)
+      if (!there && came) break
+      came ||= there
       say('watching', await at(), await step('ms=2000&k=c'))
     }
     log(`waited ${waited} s (${shots})`)

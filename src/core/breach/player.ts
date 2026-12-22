@@ -5,6 +5,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { blockerKindOf, levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
 import { BODY } from '../data/animals.ts'
+import { LAND } from '../data/land.ts'
 import { BITE } from '../data/opening.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
@@ -82,7 +83,8 @@ export function insideOf(level: BreachLevel, at: Vec2): SiteCell | null {
   if (cell === null) return null
   const kind = level.grid[cell]
   // The strongpoint is inside its drawn walls, its safe zone; a station is its whole cell.
-  if (kind === 'station') return cell
+  // The land world: its hut and porch, not the whole site cell, whose rest is banks and walk like any other.
+  if (kind === 'station') return level.land !== undefined && distance(at, cellCentreWorld(cell, level.cellWorldMetres)) > LAND.stationMetres ? null : cell
   return null
 }
 

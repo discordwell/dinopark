@@ -30,6 +30,8 @@ export const LAND = {
   hatch: { radius: 1.1, top: 1.2 },
   mast: 1.7,
   post: 0.28,
+  /** A station is a refuge this far from its middle: its hut and its porch. */
+  stationMetres: 5.5,
   /** The rock past the rim: it starts at the rim and goes up at `slope` to `high`. */
   cliff: { slope: 2.1, high: 6.5, every: 5, rough: 1.3 },
   /** The stream's banks: up from its bed at this slope. */
