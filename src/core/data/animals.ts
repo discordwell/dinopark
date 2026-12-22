@@ -227,7 +227,7 @@ export const BIG_ONE_NIGHT = {
    * `lookSeconds`, and begins again from where you are then, `passes` times at most; then it leaves. With no such place it
    * can be at before you, it comes to where you were from where it is.
    */
-  hunts: { ahead: [50, 120], gateMetres: 40, standSeconds: 3, shortMetres: 14, lookSeconds: 6, passes: 4 },
+  hunts: { ahead: [50, 120], gateMetres: 40, standSeconds: 3, shortMetres: 14, lookSeconds: 6, passes: 5 },
   /** Its pace on each errand, metres a second (you walk at 3 and sprint at 6), and the most it charges at, whatever its kind: the tyrannosaur's own. */
   pace: { about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
   /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */

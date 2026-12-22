@@ -126,13 +126,15 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
         if (over !== null) return errand(h, b, 'waits', over.from, { ...kept(hunt), over: { at: over.at, to: over.to } })
         return { ...h, hunt: { ...hunt, retry: tickOf(tick + ticks(N.crosses.againSeconds)) } }
       }
-      if (!there && tick - (hunt.since as number) <= ticks(8)) return h
-      const about = (spot: Vec2 | null): HeadlineState => (spot === null ? { ...h, hunt: { ...hunt, since: b.tick } } : errand(h, b, 'about', spot, { ...kept(hunt), ...(hunt.retry === undefined ? {} : { retry: hunt.retry }) }))
+      // On its way and you have come to stand in it: another way. It never walks up to you while it is only about.
+      const atYou = !there && distance(h.at, you) < N.about.clearMetres && passesWithin(h.at, h.goal!, you) < distance(h.at, you) - 3
+      if (!there && !atYou && tick - (hunt.since as number) <= ticks(8)) return h
+      const about = (spot: Vec2 | null): HeadlineState => (spot === null ? { ...h, goal: h.at, hunt: { ...hunt, since: b.tick } } : errand(h, b, 'about', spot, { ...kept(hunt), ...(hunt.retry === undefined ? {} : { retry: hunt.retry }) }))
       const lurk = lurkingPlace(level, b)
-      if (lurk !== null) return distance(h.at, lurk) <= ARRIVED * 2 || (h.goal !== undefined && distance(h.goal, lurk) === 0 && !there) ? h : about(lurk)
+      if (lurk !== null && passesWithin(h.at, lurk, you) >= Math.min(N.about.clearMetres, distance(h.at, you) - 1)) return distance(h.at, lurk) <= ARRIVED * 2 || (h.goal !== undefined && distance(h.goal, lurk) === 0 && !there) ? h : about(lurk)
       const gap = distance(h.at, you)
       const metres = hunt.sensors > 0 ? N.about.closerMetres : N.about.metres
-      if (gap >= N.about.tooNear && gap <= metres + N.about.behind) return h
+      if (!atYou && gap >= N.about.tooNear && gap <= metres + N.about.behind) return h
       return about(roomFor(level, h.at, you, metres, hunt.sensors > 0 ? null : nearerRing(level, you)))
     }
     case 'waits': {
@@ -152,7 +154,7 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
     case 'crosses':
       return last ? comesForYou(level, b, h, hunt) : there ? errand(h, b, 'about', h.at, kept(hunt)) : h
     case 'cuts':
-      return there || distance(h.at, you) <= N.hunts.shortMetres * 2 ? stands('stands', N.hunts.standSeconds, yawTo(h.at, hunt.you ?? you)) : h
+      return there ? stands('stands', N.hunts.standSeconds, yawTo(h.at, hunt.you ?? you)) : h
     case 'stands':
       return tick < (hunt.until as number) ? h : errand(h, b, 'comes', hunt.you ?? you, { ...kept(hunt), you: hunt.you ?? you })
     case 'comes':
