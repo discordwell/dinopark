@@ -47,6 +47,7 @@ let hush = 0
 async function go(goal: Vec2, within: number, net: boolean, crouched = false, most = 400): Promise<void> {
   let still = 0
   let last = -1
+  let stood: { at: Vec2; since: number } | null = null
   for (let i = 0; i < most; i++) {
     const r = await read()
     still = r.t === last ? still + 1 : 0
@@ -55,6 +56,9 @@ async function go(goal: Vec2, within: number, net: boolean, crouched = false, mo
     const at = { x: r.p[0]!, z: r.p[1]! }
     const d = distance(at, goal)
     if (d <= within) return
+    // Going nowhere, it is not on the floor it took itself to be on: begin again from the ground.
+    if (stood === null || distance(stood.at, at) > 1.5) stood = { at, since: i }
+    else if (i - stood.since > 12) [feet, stood] = [null, null]
     const y = onFeet(at)
     const aim = net ? (onwardTo(level, { ...at, y }, { ...goal, y: groundAt(level, goal) })?.aim ?? goal) : goal
     const gap = Math.max(0.01, distance(at, aim))
