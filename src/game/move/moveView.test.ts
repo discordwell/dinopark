@@ -5,10 +5,10 @@ import { parkAtRound } from '../../core/frontback/play.ts'
 import { cardUp, chatShown, frontOf, hear, landingOf, movePanel, pass, putAway, shownLines, zooLeft, type MoveFront } from './moveView.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { MOVE_HEAD, MOVE_NOTE, MOVE_WORDS } from './moveWords.ts'
-import { islandStart } from '../../core/island/start.ts'
+import { landIsle } from '../../core/areas/acts.ts'
+import { zooLeft as carried } from '../../core/areas/zoo.ts'
 import { MOVE_ROUND } from './moveScreen.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
-import { zooFromMove } from '../island/islandStart.ts'
 import { playFollower } from '../../core/testing/fbPlay.ts'
 import { atTheMove, flowReplay, MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { ROUNDS } from '../../core/data/frontBack.ts'
@@ -72,7 +72,7 @@ describe('the move on the test page (R148 step 4, R150)', () => {
         }
         const landing = zooAtTheMove(zoo, s.moved.month, lobby)
         expect(movePanel(s).over!.cashM).toBeCloseTo(landing.cashM, 9)
-        expect(zooFromMove(s)).toMatchObject({ cashM: movePanel(s).over!.cashM, crates: landing.crates, leaseMonth: landing.leaseMonth, movedMonth: s.moved.month })
+        expect(carried(s.park, s.moved.cashM).crates.map((c) => [c.name, c.species, c.coat])).toEqual(landing.crates.map((c) => [c.name, c.species, c.coat]))
       }
     }
   })
@@ -108,7 +108,7 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     expect(shownLines(['noDice', 'lease']).chat.map((c) => c.print)).toEqual(['confirmed', 'lease'])
   })
 
-  it("on the island day, starts where the licence's letter would open, on the zoo the player played (its run replays to it)", () => {
+  it("starts where the licence's letter would open, on the zoo the player played (its run replays to it)", () => {
     expect(ROUNDS[MOVE_AT_ROUND]!.partyId).toBe('ministry')
     for (const seed of [1, 2]) {
       const at = playFollower(seed, atTheMove)
@@ -218,9 +218,9 @@ describe('the move on the test page (R148 step 4, R150)', () => {
     for (const seed of [1, 4, 7]) {
       let s = moveStart(zooLeft(parkAtRound(seed, 'follower', MOVE_ROUND)))
       while (!s.moved) s = step(s, { type: 'month' }).state
-      const { priceM, leftM } = landingOf(seed, s.moved.cashM)
+      const { priceM, leftM } = landingOf(s.moved.cashM)
       expect(priceM).toBeGreaterThan(0)
-      expect(leftM).toBeCloseTo(islandStart(seed, zooFromMove(s)!).cashM, 9)
+      expect(leftM).toBeCloseTo(landIsle(seed, carried(s.park, s.moved.cashM)).cashM, 9)
       expect(s.moved.cashM - priceM).toBeCloseTo(leftM, 9)
       expect(MOVE_WORDS.sum.landing(priceM)).toBe(`− $${priceM.toFixed(1)}M`)
       expect(MOVE_WORDS.sum.left(leftM)).toBe(`= $${leftM.toFixed(1)}M`)
