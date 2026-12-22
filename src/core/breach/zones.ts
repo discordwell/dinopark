@@ -84,6 +84,20 @@ export function groupsOf(points: readonly Vec2[], k: number): number[][] {
   return Array.from({ length: k }, (_, g) => points.flatMap((_, i) => (best!.of[i] === g ? [i] : []))).filter((g) => g.length > 0)
 }
 
+/** The straight way from `from` through every point, each next the nearest, to `to`, metres. */
+export function tourOf(from: Vec2, points: readonly Vec2[], to: Vec2): number {
+  let left = [...points]
+  let at = from
+  let metres = 0
+  while (left.length > 0) {
+    const next = left.reduce((a, b) => (distance(at, b) < distance(at, a) ? b : a))
+    metres += distance(at, next)
+    at = next
+    left = left.filter((p) => p !== next)
+  }
+  return metres + distance(at, to)
+}
+
 // ---------------------------------------------------------------- what spends the night in each pen
 
 /** A pen as its night is chosen: its species, what may be done with it, and why. */
@@ -325,7 +339,11 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const squares = pens.map((p) => penSquare(p.cells, m))
   const mids = squares.map(middleOf)
   const doorAt = cellCentreWorld(given.door, m)
-  const zonesPens = groupsOf(mids, zonesFor(pens.length))
+  // As many as the pens make, fewer (never under ZONES.least) while the straight way from the airstrip's radio through them to the town's gate is long.
+  let count = zonesFor(pens.length)
+  const middles = (k: number): Vec2[] => groupsOf(mids, k).map((g) => meanOf(g.map((i) => mids[i]!)))
+  while (count > ZONES.least && tourOf(given.way.airfield.radio, middles(count), given.way.town.at) > ZONES.tourMetres) count--
+  const zonesPens = groupsOf(mids, count)
     .sort((a, b) => distance(meanOf(a.map((i) => mids[i]!)), doorAt) - distance(meanOf(b.map((i) => mids[i]!)), doorAt) || a[0]! - b[0]!)
 
   // The sensors' boxes go, and every pen's fence stands while the places are chosen (a gate's outside, a mast's foot).

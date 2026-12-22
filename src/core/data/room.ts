@@ -145,6 +145,8 @@ export const ZONES = {
   most: 5,
   leastPens: 2,
   mostPens: 5,
+  /** A park whose zones lie far apart has fewer: while the straight way from the airstrip through them to the town's gate is longer than this. */
+  tourMetres: 1250,
   /** The pencil's loop runs this far outside the zone's pens, its corners cut this long. */
   loopOutMetres: 9,
   loopCornerMetres: 22,

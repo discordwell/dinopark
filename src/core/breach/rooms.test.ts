@@ -77,7 +77,10 @@ describe('the zones (R234), on every test park and island', () => {
     expect([1, 2, 3, 4, 5, 6, 7, 9, 12, 13, 15, 20].map(zonesFor)).toEqual([1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 5, 5])
     for (const [name, { level }] of nights) {
       const all = level.rooms!
-      expect(all.length, name).toBe(zonesFor(level.animals.length))
+      // As many as the pens make, or fewer where they would lie too far apart to walk (ZONES.tourMetres), never under three from six pens.
+      const most = zonesFor(level.animals.length)
+      expect(all.length, name).toBeLessThanOrEqual(most)
+      expect(all.length, name).toBeGreaterThanOrEqual(Math.min(most, ZONES.least))
       expect(all.flatMap((r) => r.hatches.map((h) => h.pen)).sort((a, b) => a - b), name).toEqual(level.animals.map((a) => a.pen).sort((a, b) => a - b))
       expect(level.relays.map((r) => r.zone), name).toEqual(all.map((_, z) => z))
       expect(level.doorRelays, name).toEqual(level.relays.map((r) => r.id))

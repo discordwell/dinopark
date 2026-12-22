@@ -7,6 +7,7 @@ import { builtWayPark } from '../../src/core/testing/wayParks.ts'
 import { withWay } from '../../src/core/breach/mapNight.ts'
 import { regionAt } from '../../src/core/breach/bodies.ts'
 import { tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import { tourOf } from '../../src/core/breach/zones.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import { distance } from '../../src/core/geom/vec2.ts'
 import { levelNav } from '../../src/level/geometry.ts'
@@ -19,7 +20,7 @@ const places = (flags.get('places') ?? NIGHT_PARKS.join(',')).split(',').filter(
 const [from, to] = (flags.get('seeds') ?? '-').split('-').map(Number)
 const seeds: (number | undefined)[] = !from ? [undefined] : Array.from({ length: (to ?? from) - from + 1 }, (_, i) => from + i)
 
-const tally = { nights: 0, zones: 0, one: 0, sameWay: 0, open: 0, allOpen: 0, unreached: 0, noRooms: 0, tunnels: [] as number[], pens: [] as number[] }
+const tally = { nights: 0, zones: 0, one: 0, sameWay: 0, open: 0, allOpen: 0, unreached: 0, noRooms: 0, tunnels: [] as number[], pens: [] as number[], tours: [] as number[] }
 function show(name: string, act: BreachAct): void {
   const { level } = act
   tally.nights++
@@ -49,7 +50,9 @@ function show(name: string, act: BreachAct): void {
     })
     return `  zone ${z} mast ${r.mast.at.x.toFixed(0)},${r.mast.at.z.toFixed(0)}: ${pens.join(' | ')}`
   })
-  if (!brief) console.log(`${name}: ${level.animals.length} pens, ${level.rooms.length} zones\n${lines.join('\n')}`)
+  const tour = tourOf(level.way!.airfield.radio, level.rooms.map((r) => r.mast.at), level.way!.town.at)
+  tally.tours.push(tour)
+  if (!brief) console.log(`${name}: ${level.animals.length} pens, ${level.rooms.length} zones, ${tour.toFixed(0)} m straight through them\n${lines.join('\n')}`)
 }
 for (const p of places) for (const s of seeds) show(s === undefined ? p : `${p} ${s}`, nightAtTheDoor(p, s, { way: 'map', rooms: true }).act)
 const built = Number(flags.get('built') ?? 0)
@@ -63,4 +66,5 @@ const sorted = (xs: number[]): number[] => [...xs].sort((a, b) => a - b)
 const at = (xs: number[], q: number): string => (sorted(xs)[Math.floor((xs.length - 1) * q)] ?? 0).toFixed(0)
 console.log(`${tally.nights} nights, ${tally.zones} zones (${tally.noRooms} nights without); pens a zone ${at(tally.pens, 0)} to ${at(tally.pens, 1)}, ${tally.one} zones of one pen`)
 console.log(`a zone with a pen open to anyone ${tally.open}, with nothing else ${tally.allOpen}; with one way in only ${tally.sameWay}; gates or hatches the door does not reach ${tally.unreached}`)
+console.log(`straight through the zones, airstrip to gate: median ${at(tally.tours, 0.5)} m, longest ${at(tally.tours, 1)} m`)
 console.log(`tunnels: median ${at(tally.tunnels, 0.5)} m, 90th ${at(tally.tunnels, 0.9)} m, longest ${at(tally.tunnels, 1)} m`)
