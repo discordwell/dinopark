@@ -24,6 +24,8 @@ const CSS = `
 .run-ask strong{left:60px;top:6px;font:700 16px Georgia,serif}
 .run-ask .says{left:60px;top:27px;font-size:15px}
 .run-ask .says.shut{color:#b3261e;font-weight:700;font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
+
+.run-ask .says.two{font-size:13px;max-width:285px;white-space:normal;line-height:1.05;top:24px}
 .run-ask .guests{left:351px;top:11px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums}
 .run-ask .guests svg{width:24px;height:22px}
 .run-ask .guests span{font-size:75%;color:#45616a;font-weight:600}
@@ -263,11 +265,11 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     panels: [ask, cash, post],
     frame(v, seconds) {
       const party = v.closing ? 'ministry' : v.ask?.party ?? null
-      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureSays } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const L = v.closing ? { from: MOVE_WORDS.closureFrom, says: v.closing.canMove ? MOVE_WORDS.closureGoalFound : MOVE_WORDS.closureGoal } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
       const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const paper = v.stampedNow?.party ?? party ?? 'founders'
-      set(strip, `${stationery(paper, true)}<div class="seal">${v.stampedNow || party ? seal(paper) : guestsMark}</div><strong>${esc(L.from)}</strong><div class="says${v.shut ? ' shut' : ''}">${esc(v.shut ?? L.says)}</div>` +
+      set(strip, `${stationery(paper, true)}<div class="seal">${v.stampedNow || party ? seal(paper) : guestsMark}</div><strong>${esc(L.from)}</strong><div class="says${v.shut ? ' shut' : v.closing ? ' two' : ''}">${esc(v.shut ?? L.says)}</div>` +
         `<div class="guests">${guestsMark}${v.counted}${v.ask ? ` <span>/ ${v.ask.ask}</span>` : ''}<i>${esc(RUN_STRIP.today)}</i></div>${tile}${stamped}`)
       set(cal, calendarSvg(v))
       const n = v.why.ahead

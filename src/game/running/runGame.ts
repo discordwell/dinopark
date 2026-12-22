@@ -18,7 +18,7 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Result, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { askView, byNow, calendarOf, closingView, gateSays, guestSays, pathSays, penSays, shortOf, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
+import { BACK_HOME, IS_OUT, LONG_WALK, RUN_FIRST, RUN_NEED, STAMP_UNDER } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, screenAdvice, sectionsOpening, shutOf, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { FIRST_STAR, MENDED_NOW, STAR_EARNED, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -315,7 +315,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     letter: letterAgain,
     lobby() {
-      if (take({ tick: run.tick, kind: 'lobby' })) sound?.play('ui.place')
+      if (take({ tick: run.tick, kind: 'lobby' })) sound?.play('move.lobby')
       else sound?.play('ui.refuse')
     },
     move: () => void take({ tick: run.tick, kind: 'move' }),
@@ -344,7 +344,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if ('chat' in s) chat.push(s.chat.text)
       else {
         const { card } = s
-        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.text), seconds: 14, slows: true, shown: () => { if (card.id === 'clock') closingShown = true } })
+        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.text), seconds: 14, slows: true, shown: () => {
+          sound?.play(card.id === 'goodNews' ? 'move.good' : card.id === 'badNews' ? 'move.bad' : card.id === 'resorts' ? 'move.island' : 'move.clock')
+          if (card.id !== 'clock') return
+          closingShown = true
+          stamped = null
+        } })
       }
     }
   }
@@ -383,11 +388,14 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         held = null
         inspecting = null
         asked = null
+        hud.putAway()
+        // The first is told whole by the screen (SIREN_FIRST); every one after it by its name.
+        if (run.escapes > 1) screen.react(IS_OUT(penById(run.park, e.pen)?.name ?? ''), FB_VIEW.reactSeconds)
         break
       case 'news':
         if (e.news === 'closure') says(['goodNews', 'badNews', 'clock'])
         else if (e.news === 'resorts') says(['resorts'])
-        else if (e.news === 'lease') hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true })
+        else if (e.news === 'lease') hud.post({ html: newsNote('lease', run.move?.month ?? 0, null, MOVE_LINES.lease.text), seconds: 12, slows: true, shown: () => sound?.play('move.lease') })
         else chat.push(MOVE_LINES[e.news].text)
         break
       case 'cut':
