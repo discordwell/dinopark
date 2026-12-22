@@ -41,6 +41,9 @@ function sail(m: Cut, s: number, ribs: Rib[], hide: string) {
 }
 
 function bill(m: Cut, hide: string) {
+  // A flexible-looking throat between the chest and the turning skull.
+  loft(m, [[-.46, -.155, .12, .1, -.13], [-.09, .074, .18, .204], [.23, .37, .175, .18]],
+    (_, i) => i === 0 || i === 4 ? hide : bib, 5)
   // Long triangular occipital crest and a white cheek below the eye stripe.
   loft(m, [
     [-1.17, .85, .01, .018], [-.85, .79, .083, .105], [-.7, .74, .098, .131],
@@ -98,14 +101,18 @@ export const flyer: CliffHand['flyer'] = (press, ink) => {
     body.rotation.z = hang ? Math.PI : 0
     body.rotation.x = stand ? -.18 : hang ? 1.58 : dive ? .12 : flap ? .066 * Math.sin(beat) : -.046
     feet.rotation.x = stand ? -1.83 : hang ? 1.11 : -.082
-    if (hang) head.position.set(-.37, .046, .98)
-    else head.position.set(0, .38, .38)
-    head.rotation.set(stand ? .23 + idle * .09 : hang ? .87 : dive ? -.21 : flap ? .04 * lift : .047 * idle,
-      stand ? .98 * Math.sin(beat / 2 + .87) : hang ? -1.18 + .20 * idle : flap || dive ? 0 : .087 * idle, stand ? idle * .09 : hang ? -.44 : 0, 'YXZ')
+    const glance = stand ? .98 * Math.sin(beat / 2 + .87) : hang ? -1.18 + .20 * idle : flap || dive ? 0 : .087 * idle
+    const nod = stand ? .23 + idle * .09 : hang ? .87 : dive ? -.21 : flap ? .04 * lift : .047 * idle
+    head.rotation.set(nod, glance, stand ? idle * .09 : hang ? .25 : 0, 'YXZ')
+    if (hang) {
+      head.position.set(.13, .24, .46).applyQuaternion(head.quaternion)
+      head.position.y += .32
+      head.position.z += .52
+    } else head.position.set(stand ? .31 * Math.sin(glance) : 0, .38, .38)
     for (const { s, upper, tip, joint } of wings) {
       // The wrist leads the change of direction at either end of the stroke.
       const roll = stand ? -.99 : hang ? -.64 : dive ? -.04 : flap ? .09 + lift * .83 : .105 + idle * .027
-      const sweep = stand ? -.09 : hang ? .77 : dive ? .67 : flap ? .1 - lift * .1 : 0
+      const sweep = stand ? -.09 : hang ? .77 : dive ? .73 : flap ? .1 - lift * .1 : 0
       upper.scale.set(stand ? .667 : hang ? .6 : 1, 1, hang ? .71 : stand || dive ? .69 : 1)
       upper.rotation.set(0, s * sweep, s * roll, 'YXZ')
       tip.position.copy(joint).multiply(upper.scale).applyQuaternion(upper.quaternion).add(upper.position)
