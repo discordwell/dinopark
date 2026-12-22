@@ -94,6 +94,7 @@ export function lookText(d: LookData, reactionTicks: number): string {
   if (hud.jobs) lines.push(`Shelter door: ${hud.jobs.jobs.filter((j) => j.done).length} of ${hud.jobs.sockets} sockets filled (${hud.jobs.jobs.length} jobs marked).`)
   if (view.opening) lines.push(`The opening scene: ${OPENING_WORDS[view.opening.beat] ?? view.opening.beat}${view.opening.mapRaised ? ', the map held up to your eye' : ''}.`)
   if (view.boarding) lines.push(`Boarding the helicopter: ${view.boarding.seconds.toFixed(1)} of ${view.boarding.of} s.`)
+  if (view.way?.leaving) lines.push('Out through the town gate: you go on, and it shuts behind you.')
   const way = view.way
   if (way) {
     lines.push(`Gun: ${way.gun}${way.lowered ? ', lowered while the map is up (it does not fire, and you cannot run)' : ''}${way.holstered ? `; holstered: ${way.holstered.gun}, ${way.holstered.rounds} rounds` : ''}.`)
