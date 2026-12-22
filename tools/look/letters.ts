@@ -23,7 +23,10 @@ await driveBuild(900, async (page, url) => {
   let past = false
   const seen = new Set<string>()
   const look = async (): Promise<void> => {
-    if ((await page.evaluate(() => window.__fb!.phase())) !== 'letter') return
+    // The night takes the builder off the page.
+    const phase = await page.evaluate(() => (window.__fb?.step(0), window.__fb?.phase() ?? null))
+    if (phase === null) past = true
+    if (phase !== 'letter') return
     const party = await page.evaluate(() => document.querySelector('.fb-letter strong')?.textContent ?? '')
     if (party === '' || seen.has(party)) return
     seen.add(party)
@@ -43,9 +46,9 @@ await driveBuild(900, async (page, url) => {
   }
   await look()
   for (const step of run.steps) {
-    if (step.kind === 'night') { past = true; break }
+    if (past || step.kind === 'night') break
     await feedStep(page, step)
     await look()
   }
-  console.log(past ? 'stopped at the night' : 'played to the end', `${seen.size} letters`)
+  console.log(`${seen.size} letters`)
 })
