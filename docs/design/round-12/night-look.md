@@ -1,5 +1,7 @@
 # The night's look (R242 to R244)
 
+> Since 2026-12-22 (R264) this is a part of `&face=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&look=horror`, read that.
+
 For: the owner, who chooses the look; and whoever draws or moves an animal of the night next. Written 2026-12-22. The rulings
 are in [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md); they are the session's and reversible.
 
@@ -122,7 +124,7 @@ No light, fog or environment is added to the scene, so no material is made again
 neither posed nor drawn. On the rented machine, which draws in software and had other work, the kept frame took less time than
 today's in seven of the eight and half as long again in the doorway. Nobody has yet read frames a second off a real graphics card.
 
-**Sound**, the same half minute rendered offline (`tools/sound/hush-scene.ts`): with a hunter awake near you the bed falls by
+**Sound**, the same half minute rendered offline (since then `tools/sound/night-mix.ts`): with a hunter awake near you the bed falls by
 19 dB in place of 7, and the growl comes at the same -13.5 LUFS.
 
 ## Not settled

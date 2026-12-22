@@ -14,9 +14,9 @@ import { LINES, secondsOf } from '../../core/data/speech.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { ROSTER } from '../../core/data/risk.ts'
-import { createBlood } from '../../assets/looks/brochure/index.ts'
 import { guardDown } from '../../core/guardScene.ts'
 import { createRim } from './hurt.ts'
+import { createHurtVeins } from './hurtVeins.ts'
 import type { Hud } from './hud.ts'
 import { writtenLinesOn } from './writtenLines.ts'
 
@@ -31,9 +31,6 @@ const CSS = `
 .bare-hud .written{bottom:9vh}
 .bare-hud [hidden]{display:none!important}
 `
-
-/** The hurt frame's blood in this night: dark, and pushed out toward the edges (CSS on its canvas). */
-const HURT_IN_THE_DARK = { filter: 'saturate(.7) brightness(.4) contrast(1.1)', transform: 'scale(1.1)' } as const
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
@@ -68,16 +65,14 @@ export function createBareHud(overlay: HTMLElement): Hud {
   const rimOf = createRim()
   const written = createWritten()
   const scenes = new Map<string, GuardScene>()
-  let blood: { columns: number; drawing: ReturnType<typeof createBlood>; pixels: ImageData; ctx: CanvasRenderingContext2D } | null = null
+  let blood: { columns: number; drawing: ReturnType<typeof createHurtVeins>; pixels: ImageData; ctx: CanvasRenderingContext2D } | null = null
   const bloodOf = (columns: number) => {
     if (blood?.columns === columns) return blood
     const canvas = document.createElement('canvas')
     canvas.width = columns
     canvas.height = NIGHT_PRINT.rows
-    // R243: his blood at the edges, near black, and less of it in the frame.
-    Object.assign(canvas.style, HURT_IN_THE_DARK)
     el.hurt.replaceChildren(canvas)
-    const drawing = createBlood(columns, NIGHT_PRINT.rows)
+    const drawing = createHurtVeins(columns, NIGHT_PRINT.rows)
     blood = { columns, drawing, pixels: new ImageData(drawing.rgba, columns, NIGHT_PRINT.rows), ctx: canvas.getContext('2d')! }
     return blood
   }

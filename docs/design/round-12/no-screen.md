@@ -1,5 +1,7 @@
 # Nothing between you and the night (R237, R238, R239)
 
+> Since 2026-12-22 (R264) this is a part of `&face=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&screen=none`, read that.
+
 For: the owner, who asked for it, and the session that merges it. Written by the branch `home/no-screen`, 2026-12-22. The
 rulings are R237 to R239 in [`../03-rulings-from-the-owner.md`](../03-rulings-from-the-owner.md). The words "no GUI", "count
 bullets" and the revolver are the owner's; every other decision here is the session's and reversible.

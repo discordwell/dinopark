@@ -1,5 +1,7 @@
 # The paper map (R240, R241)
 
+> Since 2026-12-22 (R264) this is a part of `&face=one` and has no switch of its own: [`../round-13/night-face.md`](../round-13/night-face.md). Where this page says `&paper=2`, read that.
+
 Branch `home/paper-map`, 2026-12-22. Behind `&paper=2` on the map's night: `?park=compact&attack=door&way=map&paper=2`. Nothing of it is on the plain address, and the plain page loads none of it (`plainAddress.test.ts`).
 
 The owner: "The map needs to be more detailed (the low-poly aesthetics are fine but it absolutely *must* be readable and should be ultra-clear when you look closely." It keeps what he said on 2026-12-19: the game does not pause while it is up, it takes a while to find where you are, there is no arrow, and it is of the park in a pristine state.
