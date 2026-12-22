@@ -1315,7 +1315,9 @@ function goHome(h: HeadlineState, until: TickNo | null): HeadlineState {
 function startCharge(t: Tick, h: HeadlineState, hits: number): HeadlineState {
   t.events.push({ kind: 'strikeStart', from: h.at })
   const { until: _u, turnedAt: _limp, ...rest } = h
-  return tellIfUnseen(t, 'headline', { ...rest, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
+  // R220: on the map's night it rears first.
+  const hunt = h.hunt === undefined ? {} : { hunt: { ...h.hunt, rears: ticksAfter(t, BIG_ONE_NIGHT.rears.seconds) } }
+  return tellIfUnseen(t, 'headline', { ...rest, ...hunt, phase: 'striking', hits, facing: yawTo(h.at, t.player.at), unseenFor: 0 })
 }
 
 /**
@@ -1334,10 +1336,14 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   }
   if (p.underground !== null) return lostYou(t, h, 'underground')
   if (p.inside !== null) return lostYou(t, h, 'station')
-  const seen = sees(t, h.at)
+  // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
+  const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
+  const far = h.hunt !== undefined && distance(h.at, p.at) > (t.input.lit || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
+  const seen = !far && sees(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
-  if (unseenFor >= HEADLINE.loseSightSeconds - EPSILON) return lostYou(t, h, 'lostSight')
+  if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
+  if (rearing) return withFramed({ ...h, hits, unseenFor, ...(seen ? { facing: yawTo(h.at, p.at) } : {}) }, framedNext(t, h.framed, h.at))
   // It runs at you while it sees you, and on along its line to where it last saw you when not. R154: come up on you
   // unseen, it does not stand at your back: it goes on past into your frame and comes from there.
   // That near, it keeps in front of you: in your frame, at the middle of its reach; out of it, `BIG_ONE.cutInMetres` on.
@@ -1368,7 +1374,7 @@ function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | '
   const { until: _u, hits: _h, framed: _f, toldAt: _t, toldSeen: _s, ...rest } = h
   // R220: on the map's night it looks round where it lost you, then goes on with its errands.
   if (h.hunt !== undefined) {
-    const { sets: _x, by: _b, over: _o, ...hunt } = h.hunt
+    const { sets: _x, by: _b, over: _o, rears: _r, ...hunt } = h.hunt
     return { ...rest, phase: 'called', goal: h.at, unseenFor: 0, hunt: { ...hunt, leg: 'looks', since: t.input.tick, until: ticksAfter(t, BIG_ONE_NIGHT.lostSeconds) } }
   }
   const goal = h.siren === true ? cellCentreWorld(t.level.strongpointStep, t.level.cellWorldMetres) : h.at

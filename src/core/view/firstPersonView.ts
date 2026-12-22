@@ -1670,9 +1670,12 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const asset = headlineAsset(level)
     // Edited by the actors lane, round thirteen: lying stunned, on the rules' clock (stunPose).
     const stun = down ? stunPose(((hl.until ?? b.tick) - b.tick) / TICK_HZ) : null
-    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home || (called && !walks) ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
+    // R220: rearing at you before it runs.
+    const rears = hl.phase === 'striking' && hl.hunt?.rears !== undefined && b.tick < hl.hunt.rears
+    const reared = rears ? seconds - (hl.hunt!.rears! / TICK_HZ - BIG_ONE_NIGHT.rears.seconds) : null
+    const clip = b.phase === 'bunker' ? clipOf(asset, 'roar', 'attack') : stun ? (clipOf(asset, stun.clip) ?? clipOf(asset, 'stunned', 'idle')) : rears ? clipOf(asset, 'roar', 'warn', 'idle') : hl.phase === 'striking' ? clipOf(asset, 'run') : over !== null ? clipOf(asset, 'attack', 'eat') : home || (called && !walks) ? clipOf(asset, 'idle') : hl.damaged === true || hl.turnedAt !== undefined ? clipOf(asset, 'limp', 'hurtWalk', 'walk') : clipOf(asset, 'walk')
     const facing = over !== null ? facingToward({ x: over.x - hl.at.x, z: over.z - hl.at.z }) : facingOfYaw(hl.facing)
-    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : seconds, scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
+    const e = entity('headline', asset, on(hl.at), { facing, clip, clipTime: over !== null ? struck!.seconds : stun && clip === stun.clip ? stun.clipTime : (reared ?? seconds), scale: level.headline.alpha && asset === SPECIES[level.headline.species].asset ? LOOK.alphaScale : 1 })
     entities.push(e)
     // Striking, it hunts you: its eyes are on you.
     if (hl.phase === 'striking') glints.push(...eyesOf(e, 'marked', b.player.at))

@@ -237,6 +237,13 @@ export const BIG_ONE_NIGHT = {
   pace: { leaves: 4, about: 4, waits: 5, crosses: 3.2, cuts: 5, comes: 2.8, strikes: 5 },
   /** Passing and not hunting (until the last sensor) it sees you only this near, light or dark; half as far crouched. */
   passingSightMetres: 14,
+  /**
+   * It sees you: it stops, turns to you and roars for `seconds` before it runs (today's runs at once, and walking toward it
+   * you had 2.3 s from its first sight of you to its bite). Out of its sight `losesSeconds` meanwhile, or `runsOnSeconds`
+   * once it runs, it has lost you: behind something, or farther off than a hunter sees in the light you stand in
+   * (HUNTER_SIGHT; crouching no longer hides you from it).
+   */
+  rears: { seconds: 2.5, losesSeconds: 1, runsOnSeconds: 3 },
   /** Having lost you, it looks round where it lost you this long (`BIG_ONE.searchSeconds` on today's night). */
   lostSeconds: 6,
   /** Its feet are heard this far off, twice as far as you see in the fog (FOOTFALLS' 40 on today's night). */

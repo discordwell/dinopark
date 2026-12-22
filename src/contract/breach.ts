@@ -297,6 +297,8 @@ export interface BigHunt {
   readonly passes?: number
   /** The tick before which it does not look for a place to cross again. */
   readonly retry?: Tick
+  /** Charging: the tick it runs from; until then it stands where it saw you, turned to you, and roars. */
+  readonly rears?: Tick
 }
 
 /**
