@@ -37,7 +37,7 @@ const only = flag('--only')?.split(',') ?? null
 const park = (flag('--park') ?? 'compact') as ReferenceParkName
 /** Where the field's moments stand, by park: `lamp`, a lit lamp and a banner a few metres off; `cover`, something to stand behind. */
 const FIELD: Readonly<Record<ReferenceParkName, { readonly lamp: Place; readonly cover: Place }>> = {
-  compact: { lamp: { x: 382.6, z: 143.4, yaw: 0 }, cover: { x: 238.6, z: 97.4, yaw: -1.57 } },
+  compact: { lamp: { x: 383, z: 139.5, yaw: 0 }, cover: { x: 238.6, z: 97.4, yaw: -1.57 } },
   sprawling: { lamp: { x: 138, z: 72, yaw: 0 }, cover: { x: 504, z: 48, yaw: 0.6 } },
   exposed: { lamp: { x: 13, z: 52, yaw: 0 }, cover: { x: 288, z: 196, yaw: 0 } },
 }
@@ -133,7 +133,7 @@ function moments(): Moment[] {
     ]), run: 1 },
     { name: 'close', state: staged(field, cover, [{ kind: 'velociraptor', metres: 5, bearing: 3, facing: 'you', mode: 'crouch', state: 'hostile', timer: 0.9 }]), run: 0.45 },
     { name: 'hit', state: staged(field, lamp, [{ kind: 'velociraptor', metres: 8, bearing: 0, facing: 'you', mode: 'stalk', state: 'hostile' }]), run: 0.3, shot: 0.23 },
-    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 3.5, bearing: -9, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 1 },
+    { name: 'past', state: staged(field, cover, [{ kind: 'velociraptor', metres: 2.2, bearing: -14, facing: 'away', mode: 'search', state: 'ignoring', timer: 20, to: off }], true), run: 0.5 },
     { name: 'empty', state: staged(field, lamp, []), run: 1 },
   ]
 }
