@@ -209,6 +209,17 @@ export const ASSETS = [
   { name: 'zone.bay', size: [12, 5, 6], pivot: 'base', clips: ['idle'], what: 'Glass treatment bay with a resting triceratops, fluids and keeper table.' },
   { name: 'zone.mouth', size: [4, 5, 6], pivot: 'base', clips: [], what: 'Short passage from the crossing to a ladder. Portrait 200–206 matches the wicket.' },
   { name: 'zone.ladder', size: [1.3, 5, .5], pivot: 'base', clips: [], what: 'Twin rails from the passage floor to the hatch.' },
+  // Branch home/room-art, 2026-12-22: the way down and the room as a real place. Two sets at the same places, `zone.*` the
+  // design model's and `keeper.*` the builder's, until each piece is chosen on the real screen (src/core/view/roomPieces.ts).
+  { name: 'zone.tunnel', size: [4, 3, 3.2], pivot: 'base', clips: [], what: 'Four metres of keeper tunnel, floor, walls, ceiling and no ends, local +X toward the pen. Variant kind + 10 x animal + 100 x pen (roomPieces.ts tunnelVariant).' },
+  { name: 'zone.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin on the ceiling, light under it.' },
+  { name: 'zone.shaft', size: [3.2, 6.4, 4.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
+  { name: 'zone.clear', size: [3.2, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled." },
+  { name: 'keeper.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: "A keeper's hatch on its block in a pen: turn 0 to 1 the wheel, open 0 to 1 the lid. Outside 0; from below 1 clear, 2 raptor, 3 dilo, 4 large at its window." },
+  { name: 'keeper.tunnel', size: [4, 3, 3.2], pivot: 'base', clips: [], what: 'Four metres of keeper tunnel, floor, walls, ceiling and no ends, local +X toward the pen. Variant kind + 10 x animal + 100 x pen (roomPieces.ts tunnelVariant).' },
+  { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin on the ceiling, light under it.' },
+  { name: 'keeper.shaft', size: [3.2, 6.4, 4.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
+  { name: 'keeper.clear', size: [3.2, 4.4, 1.84], pivot: 'base', clips: ['on', 'hold', 'dead'], what: "The all-clear: a machine worked by hand that shows the town's gate it holds. on at rest, hold 0 to 1 being worked, dead signalled." },
   { name: 'prop.mast', size: [4, 28, 4], pivot: 'base', clips: [], what: 'Steady white lamp above stations and zone control. Survey variants 81 and 82.' },
   { name: 'fp.dart', size: [.23, .32, .82], pivot: 'eye', clips: ['idle', 'raise', 'fire', 'empty'], what: 'Single dart air gun carried with hands variant 8.' },
 
