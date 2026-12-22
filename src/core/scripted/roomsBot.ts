@@ -32,10 +32,12 @@ export interface RoomsMind {
   readonly shunned: readonly { readonly hatch: number; readonly until: number }[]
   /** Stopped by something its way would have it walk through, it walks this heading until then, as a person steps back and round. */
   readonly round?: { readonly yaw: number; readonly until: number }
+  /** Where something solid stopped it, and since when. */
+  readonly pressed?: { readonly at: Vec2; readonly since: number }
 }
 
-/** Walked this far against something solid it goes round, for so long (compact seed 3: 33 minutes between a table and a lamp post). */
-const ROUND = { stoppedMetres: 4, seconds: 1.5 } as const
+/** Stopped this far by something solid, in one place for so long, it goes round for `seconds` (compact seed 3: 33 minutes between a table and a lamp post). */
+const ROUND = { stoppedMetres: 4, placeMetres: 4, afterSeconds: 30, seconds: 1.5 } as const
 
 /** Below, how far off a room's walls it walks: its furniture stands along them. */
 const OFF_WALL_METRES = 3
@@ -206,8 +208,12 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
 
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
   if ((b.player.stoppedMetres ?? 0) >= ROUND.stoppedMetres && mind.round === undefined) {
-    // Back and to a side, another side each time.
-    mind = { ...mind, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
+    // Reading the map again (mapReader.ts) puts most of it right. Stopped at one place still: back and to a side, another side each time.
+    if (mind.pressed === undefined || distance(mind.pressed.at, b.player.at) > ROUND.placeMetres) mind = { ...mind, pressed: { at: b.player.at, since: tick } }
+    else if (tick - mind.pressed.since > ROUND.afterSeconds * TICK_HZ) {
+      const { pressed: _there, ...rest } = mind
+      mind = { ...rest, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
+    }
   }
   if (mind.round !== undefined) {
     if (tick < mind.round.until) return { mind, input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, mind.round.yaw) } }
