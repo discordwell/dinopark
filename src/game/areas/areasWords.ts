@@ -34,7 +34,7 @@ export const WISH_SAYS: Readonly<Record<WishId, string>> = {
   loop: 'My riders have nowhere to ride. Draw them a long loop, out by the red arch and home by the blue.',
   saddles: 'Three animals my grooms can walk to. Anything that eats plants will take a saddle.',
   loopWater: 'Take the loop past water. They all want the photograph.',
-  loopClear: 'A loop with four things to see and no path across it. People will step in front of a triceratops.',
+  loopClear: 'A loop with four things to see, and no path or lane across it. People will step in front of a triceratops.',
   loopHunter: 'Somebody always asks to ride past a hunter. Behind a fence. A good one.',
   range: 'I need open ground, fenced, right up to the jeep gate. Forty squares would do.',
   prey: 'Two dozen plant-eaters before anything with teeth. Give them time to breed.',
@@ -50,7 +50,7 @@ export const KIND_SEEN: Readonly<Record<Tag, string>> = {
 export const WISH_SHORT: Readonly<Record<WishId, string>> = {
   quietBeds: 'A resort out of earshot of the planes', roomView: 'A resort with two things to look at', threeStars: 'Animals here with three stars',
   tower: 'A tower that sees three hunters, or three big kinds', threeViews: 'One resort, things to look at', sixStars: 'Animals here with three stars', manySaddles: 'Riders the animals can carry', grandLoop: 'Things to see on the loop', station: 'Safety on the open range', greatRange: 'Squares of range at the jeep gate',
-  loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop no path crosses', loopHunter: 'The loop past a hunter',
+  loop: 'A riding loop, squares long', saddles: 'Animals the grooms can reach', loopWater: 'The loop past water', loopClear: 'Sights on a loop nothing crosses', loopHunter: 'The loop past a hunter',
   range: 'Squares of range at the jeep gate', prey: 'Plant-eaters on the jeep range', hunters: 'Raptors on it, and hunting open', breeding: 'Hunters and plant-eaters on a second range', lodgeBeds: 'A resort here, away from the guns',
 }
 

@@ -16,7 +16,8 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../.
 import { animalPriceM, loanMostM, lotPriceM, resortPriceM, tryAct } from '../../core/areas/acts.ts'
 import { herdMonth, starvesIn } from '../../core/areas/range.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
-import type { Isle } from '../../core/areas/state.ts'
+import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
@@ -34,9 +35,13 @@ export type Tool =
 export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
 
 /** What a tower at this pen's front would see: the kind it could be themed on, whom, and the guests that brings. */
-function towerSees(isle: Isle, area: HeartId, id: number): { readonly tag: Tag | null; readonly names: readonly string[]; readonly guests: number } | null {
+function towerSees(isle: Isle, area: HeartId, id: number): { readonly tag: Tag | null; readonly names: readonly string[]; readonly guests: number } {
   const out = tryAct({ ...isle, cashM: TOWER.priceM[0] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
-  if (!out.ok) return null
+  if (!out.ok) {
+    const pens = areaOf(isle, area)?.site.pens ?? [], own = pens.find((p) => p.id === id), at = own ? penEnds(own).front : -1
+    const near = pens.filter((p) => { const f = penEnds(p).front; return at >= 0 && f >= 0 && Math.max(Math.abs(xOf(f) - xOf(at)), Math.abs(yOf(f) - yOf(at))) <= TOWER.view[0] })
+    return { tag: null, names: near.map((p) => p.name), guests: 0 }
+  }
   const now = readIsle(out.isle), site = now.areas.find((a) => a.area.id === area)!.site
   const t = site.towers.find((q) => q.pen === id)
   const names = (t?.animals ?? []).flatMap((n) => site.pens.filter((p) => p.pen.id === n).map((p) => p.pen.name))
@@ -383,7 +388,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
             (fence ? `<div class="r"><button data-a="fence" data-id="${i.id}" data-v="${fence}" ${FB_FENCE[fence].priceM > m.isle.cashM ? 'disabled' : ''}>${fence === 'electric' ? 'Electric fence' : 'Moat'} $${FB_FENCE[fence].priceM - FB_FENCE[p.pen.fence].priceM}M</button><span class="dim">gets out less</span></div>` : '') +
             (t ? `<div class="dim">${t.tag ? `Its tower sees ${KIND_SEEN[t.tag]}: +${(t.guests / 18).toFixed(0)} guests` : 'Its tower sees no three that go together.'}</div>`
               : sees?.tag ? `<div class="r"><button data-a="tower" data-id="${i.id}" ${TOWER.priceM[0] > m.isle.cashM ? 'disabled' : ''}>Tower $${TOWER.priceM[0]}M</button><span class="good">sees ${KIND_SEEN[sees.tag]}: +${sees.guests} guests</span></div>` + `<div class="dim">${sees.names.map(esc).join(', ')}.</div>`
-                : a.site.pens.length > 2 ? '<div class="dim">A tower here would see no three that go together.</div>' : '')
+                : a.site.pens.length > 2 ? `<div class="dim">A tower here would see ${sees && sees.names.length > 1 ? `${sees.names.map(esc).join(' and ')}` : 'nobody else'}. It wants three that go together, their fronts within ${TOWER.view[0]} squares.</div>` : '')
         }
       } else if (i.kind === 'resort') {
         const r = a.resorts.find((q) => q.resort.id === i.id)
