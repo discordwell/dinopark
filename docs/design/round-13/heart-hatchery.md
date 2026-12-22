@@ -45,13 +45,13 @@ the least and the most in brackets; a guest counted at $0.2M a month):
 
 | Keeper | Pairs laying | Guests a month | Young sold, $M | Spent, $M | Worth a month, $M |
 |---|---|---|---|---|---|
-| gentle: plant-eaters only | 3 (2 to 3) | 88 (62 to 101) | 80 (58 to 90) | 90 (73 to 117) | 20 (15 to 23) |
-| teeth: hunters only | 2 (2 to 3) | 57 (33 to 66) | 133 (133 to 299) | 82 (78 to 178) | 16 (11 to 23) |
-| both | 3 (2 to 3) | 59 (42 to 65) | 203 (66 to 249) | 178 (117 to 200) | 19 (12 to 20) |
+| gentle: plant-eaters only | 3 (1 to 3) | 91 (41 to 105) | 80 (21 to 90) | 114 (66 to 121) | 21 (9 to 24) |
+| teeth: hunters only | 2 (2 to 3) | 57 (33 to 83) | 133 (133 to 243) | 83 (78 to 178) | 16 (11 to 25) |
+| both | 3 (2 to 3) | 50 (42 to 80) | 203 (66 to 264) | 149 (117 to 191) | 19 (12 to 23) |
 
-They end near each other by three different roads: one lives by its guests, one by its buyers, and the one with both costs twice
-as much to build, so a hatchery begun gentle in the first months has somewhere to go when the money is large. Any two of them
-have the same thing on 13 to 19 of 100 squares they build on, and the gentle keeper given another hand on the same land 18.
+They end near each other by three different roads: one lives by its guests, one by its buyers, and the one with both costs a third
+more to build, so a hatchery begun gentle in the first months has somewhere to go when the money is large. Any two of them
+have the same thing on 13 to 17 of 100 squares they build on, and the gentle keeper given another hand on the same land 17.
 
 ## 3. The young
 
@@ -82,15 +82,15 @@ The first row is the same player on the same islands with the hatchery not for s
 | Player | Placements | Longest gap, min | Idle 2-min windows of 30 | In each 20 min | Hatchery, range bought | Guests at 20, 40, 60 | Money at 20, 40, 60 $M | Wishes done | Young raised |
 |---|---|---|---|---|---|---|---|---|---|
 | sensible, no hatchery | 46 (42 to 50) | 10 (5 to 21) | 9 (6 to 10) | 1, 1, 6 | never, 6 (3 to 18) | 140, 171, 191 | 12, 18, 123 | 11 (8 to 13) of 20 | |
-| sensible | 56 (44 to 61) | 5 (3 to 21) | 4 (1 to 11) | 1, 1, 1 | 6 (3 to 13), 46 (16 to 56) | 140, 180, 255 | 16, 25, 17 | 12 (7 to 14) of 24 | 24 (18 to 40) |
+| sensible | 58 (52 to 61) | 5 (3 to 9) | 3 (1 to 8) | 1, 1, 2 | 6 (3 to 13), 50 (16 to 53) | 136, 186, 264 | 11, 16, 33 | 11 (7 to 15) of 24 | 32 (24 to 40) |
 | zookeeper | 32 (25 to 39) | 9 (6 to 12) | 13 (9 to 15) | 5, 5, 3 | 52 (47 to 57), never | 70, 115, 150 | 27, 11, 19 | 1 (1 to 3) | 0 |
-| hasty | 39 (9 to 47) | 6 (4 to 58) | 9 (3 to 29) | 2, 3, 4 | 31 (16 to 59), 53 (51 to 58) | 96, 137, 158 | 12, 8, 19 | 7 (1 to 14) | 3 (0 to 19) |
+| hasty | 40 (9 to 46) | 6 (4 to 58) | 9 (5 to 29) | 2, 4, 4 | 31 (16 to 59), 53 (51 to 58) | 96, 132, 162 | 12, 12, 15 | 7 (1 to 10) | 2 (0 to 13) |
 
-Without it the last twenty minutes are empty in six windows of ten and $123M lies idle; with it one window of ten is, and the
-money is spent. The aim of `10-release-quality.md` for a scripted sensible player, one empty stretch in five at most, holds at 4 of 30.
+Without it the last twenty minutes are empty in six windows of ten and $123M lies idle; with it two windows of ten are, and
+$33M is in hand. The aim of `10-release-quality.md` for a scripted sensible player, one empty stretch in five at most, holds at 3 of 30.
 The player itself is better than the one of `areas.md` section 5, which had 11 empty windows: it saves for the next area when that is
 three months' money off, and stands no pen that stops a nest. What the hatchery adds after month 20 is a young one grown every
-month or so, each a thing to place or to sell. (The last two rows were taken just before the price of a hunter's young was raised.)
+month or so, each a thing to place or to sell.
 
 ## 5. How it looks, and whose drawing it is
 
