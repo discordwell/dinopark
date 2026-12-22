@@ -81,9 +81,26 @@ that is now a property of the collider (`lets: 'person'`), which the walking net
 `node tools/night-cover.ts --no-heart --built 40 --islands --ways`. Places every 4 m that a person can get to, a hunter 30 m off
 in 16 directions, eyes and heads at their real heights over the ground.
 
-BUILT_TABLE
+46 nights: the three test parks, three islands and forty parks built by the scripted builders, 147 zones.
 
-BUILT_FAILS
+| | Flat night | Hand-laid zone | The rule, 46 nights | Mark |
+|---|---|---|---|---|
+| Hidden in half the directions or more, on your feet | 1% of places | 76% | 92%; the worst night 91% | 80% |
+| The same, crouched | 1% | 89% | 98% | 80% |
+| Worst zone, on your feet | | | 86%, a quarry | 80% |
+| Nights with a hatch, gate, station, radio or the town's gate out of reach | | | 0 | 0 |
+| Nights with a square metre or more there is no way back from | | | 0 | 0 |
+| Zones with all three ways | | | 147 of 147 | all |
+| Quick ways with no stretch over 12 m without cover | | | 133 of 147; the longest 24 m | all |
+| Hidden ways, the same | | | 142 of 147; the longest 15 m | all |
+| Risk ways, the same | | | 142 of 147; the longest 15 m | all |
+
+The first two columns are one zone of compact, from `docs/design/round-11/world-land.md`.
+
+**Where it falls short.** 24 of the 441 ways still have a stretch of 12 to 24 m with nothing to get behind, 14 of them quick
+ways. The longest crosses a yard's floor under a footbridge, where the bridge, the hatch and the gates each keep things away
+from themselves; the others were not looked at one by one. A fence, a rail and a barred slip are seen through and do not
+count as cover.
 
 **Walked, not only drawn.** Every way of every zone of the three test parks is walked to its end by the night's own feet
 (`land.test.ts`).
@@ -125,7 +142,8 @@ land leaves their ground level and brings walks to their doors.
   takes had bare stretches the general rule missed.
 - **Wide open pens held players.** A corner with a tree in it, a slope steeper than a step, a court without room for steps. The
   land is searched from the guards' post for places with no way back, and each found was fixed in the rule that made it.
-- **Keepers' roads were empty.** Everything meant for them was tried where the wall left it no room. One ran 50 m bare.
+- **Keepers' roads were empty.** Everything meant for them was tried where the wall left it no room. One ran 50 m bare. Then one
+  crate too many shut a road, and with it two pens. Both have tests.
 - **Big gates over a drop.** The earth behind a gate was left out when the hatch was near. It is steeper there now, and
   narrower.
 - **Footbridges held hunters** where they crossed a cut askew or met each other. They begin where both corners stand on the
