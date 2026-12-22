@@ -1,4 +1,59 @@
-# Handoff: room (prototype 1, one zone's room behind the map's night)
+# Handoff: rooms (every zone's keeper room behind the map's night)
+
+Rewritten by the home/rooms lane, 2026-12-22. What it is, what it measured and what it would cost is in
+`docs/design/round-11/rooms.md`; the rulings are R234, R235 and R236. Prototype 1, the one room of one zone (`&room=1`, lane/room,
+2026-12-20), is the second half of this file: its code is untouched, and other branches build on it.
+
+## Where to stand
+
+- **Play it:** `/?park=compact&attack=door&way=map&rooms=1`; any of `compact`, `sprawling`, `exposed`, or
+  `?islandcut=thin|rich|fenced&attack=door&way=map&rooms=1`. Without `&way=map` the switch does nothing; with it `&room=1` does
+  nothing. The plain address and `&way=map` alone are as they were.
+- **The one table:** `src/core/data/room.ts`. `ROOM`, `KEEPER_GATE` and `ROOM_LOOK` are the prototype's places and sizes and hold
+  for every zone. Below them: `ZONES` (how pens make zones), `PEN_WAYS` (what spends the night in each), `KEEPER_EARS` (what they
+  hear and see), `ALL_CLEAR`, `HATCH_WATCH`, `ROOM_MOVES`, `HATCH_PEEK`, `ZONE_NAME`.
+
+## How it fits together
+
+| File | What it does |
+|---|---|
+| `src/core/breach/zones.ts` | Lays it all once, inside `withWay(act, 'map', { rooms: true })`: the groups of pens, each zone's mast, room, hatches, gates and tunnels, what each pen holds, the fences, the packs and animals moved, one `LevelRelay` a zone |
+| `src/core/breach/rooms.ts` | One tick of the hands: gate, wheel, ladder, under the lid, the all-clear; who waits at a hatch; the lost night |
+| `src/core/breach/animals/holders.ts` | The pens' animals: what they hear (`stepPens`), how far they see, whether a large one minds you, where each is when nothing does (`keptPlace`). `step.ts` asks it at five marked places |
+| `src/core/view/roomView.ts` | Draws one zone at a time through the prototype's own functions (`asOne`, `nightOfOne`), so a piece swapped there is swapped for both nights |
+| `src/core/scripted/roomsBot.ts` | How every scripted player does a zone; `BotMind.waysIn` says which way in it goes for |
+| `tools/rooms/` | `zones.ts` prints a park's zones; `nights.ts` plays whole nights by each way in and counts them; `states.ts` saves the places as states to look at; `hand.ts` is an autopilot for the page |
+
+Three things that are not obvious:
+
+- **A zone's all-clear is a job.** `level.relays` holds one a zone, with `zone` set and its `box` at the mast's foot, and
+  `relaysOn[z]` is the all-clear signalled. So the rings, the lockdown, the gate, the big one's errands, a lost night and the
+  scripted players needed nothing new. Anything that draws or reaches for a relay's box must ask `zone === undefined` first.
+- **Walking pens' animals are in mode `feeding` or `home`**, as a feeding pack and a held exhibit are; `Actor.penned` says what they are
+  really doing (it lies, eats, walks, listens, guards), for the view and the ear.
+- **`Actor.watches`** is an animal waiting at a hatch. It ends when it senses you, or at its time.
+
+## For whoever merges
+
+- **home/room-art** edits `roomView.ts`, `standins.ts` and the room's sounds for `&room=1`. Here: a tunnel may turn once
+  (`RoomHatch.bend`; use `tunnelLegs(h)`, never `mouth` to `at`), so it needs a corner piece where the stand-in has `corner`; a pen has a
+  `bed` with a heat lamp (stand-in `bed`); the mast has a dark variant and carries the siren; the keeper's gate and its fence must be seen
+  through. The all-clear sends `leverHold` with its share and `leverThrown`, as the prototype's lever does, beside its own siren
+  (`clearSiren`, `clearFalls`, `allClear`). Its room events are wired to the voices sound sixteen made, in `sounds.ts`' marked block.
+- **home/prowl** edits `step.ts` too. A pen's animals are stepped before anything it adds (`keptStep`, `stepKept`) and are never sent,
+  called or given a round of its own: ask `holderOf` or `keptPenOf`. Its sight by the eyes should hold for `pennedSight` and
+  `largeMinds` as well.
+- **home/world-\*** build on `&room=1` and its three pens. The chosen world asks `level.rooms` for the zones instead of `level.room`; what
+  it puts by a keeper's gate, a hatch or a bed must leave them clear (`gateAndHatch` keeps 2 m of whatever has a body before it).
+- This branch has home/big-one merged into it, for its errands go from job to job.
+
+## What is not done
+
+See the end of `docs/design/round-11/rooms.md`.
+
+---
+
+# Prototype 1, one zone's room (lane/room, 2026-12-20)
 
 Written by the coordinating agent from the lane's final report, 2026-12-20. The lane ran once and ended.
 

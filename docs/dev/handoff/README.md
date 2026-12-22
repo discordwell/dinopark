@@ -29,7 +29,7 @@ Each lane's page says "in the gate" or "gate asked" where it was written before 
 | builder | the zoo's screen, the move, the test page | `lane/builder` | 7d31da94 | on main, gated, live |
 | island | the island's day screen | `lane/island` | 162a8592 | on main, gated, live |
 | core | the island's rules: money, costs, letters, the cut to the night | `lane/core` | ae951872 | **neither on main nor gated**: three rounds of rules wait behind 13 tests of other lanes (its page says which and why) |
-| room | prototype 1: one zone's room behind the map's night (`&room=1`) | `lane/room` | ddad32ec | on main, gated, live on the test door |
+| room | every zone's keeper room behind the map's night (`&rooms=1`, R234 to R236); before it prototype 1, one zone's (`&room=1`) | `home/rooms`; `lane/room` | its branch's head; ddad32ec | the prototype on main and live on the test door; the rest to merge |
 | desk | prototype 2: the chair's move and the response screen (`?desk=1`) | `lane/desk` | db938195 | on main, gated, live on the test door |
 | play | the two tools agent playtesters use (`tools/proof/hand.ts --step`, `tools/play/`) | `lane/play` | 6d837ceb | on main, gated, live |
 
