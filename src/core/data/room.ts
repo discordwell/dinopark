@@ -163,7 +163,7 @@ export const PEN_WAYS = {
   pair: { pace: 5, insetMetres: 10, stopSeconds: 2.5 },
   /** A large animal on its round, well inside its fence. */
   large: { pace: 3, insetMetres: 22, stopSeconds: 4 },
-  /** A sleeper lies this far from the hatch, a feeder's kill this far, on the side away from the keeper's gate. */
+  /** A sleeper lies this far from the hatch, a feeder's kill this far, beside it along the fence: under its heat lamp it is seen from outside. */
   liesMetres: 7,
   feedsMetres: 10,
   /** Asleep, two lie this far apart. */

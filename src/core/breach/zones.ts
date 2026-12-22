@@ -192,7 +192,8 @@ function gateAndHatch(level: BreachLevel, nav: NavGrid, door: number, sq: Bounds
       const k = Math.floor(d / m)
       const along = Math.min((k + 1) * m - KEEPER_GATE.widthMetres, Math.max(k * m + KEEPER_GATE.widthMetres, d))
       const at = add(s.a, scale(u, along))
-      if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < KEEPER_GATE.clearOfGateMetres) continue
+      // Not in the bay the big gate hangs in either: that bay is laid as the gate's (zoneFences), with no gap for this one.
+      if (big.out.x === s.out.x && big.out.z === s.out.z && distance(at, big.at) < Math.max(KEEPER_GATE.clearOfGateMetres, (m + KEEPER_GATE.widthMetres) / 2)) continue
       const hatch = clampTo(add(at, scale(s.out, -ROOM.hatchInsetMetres)), shrink(sq, ROOM.hatchInsetMetres))
       const reached = walkable(nav, door, add(at, scale(s.out, KEEPER_GATE.stepMetres + 1)))
       const cost = distance(at, toward) + (reached ? 0 : 1000) + (overRoom(hatch) ? 500 : 0) + (clearOf(hatch, 2) && clearOf(add(at, scale(s.out, -KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300) + (clearOf(add(at, scale(s.out, KEEPER_GATE.stepMetres)), 0.8) ? 0 : 300)
@@ -294,14 +295,14 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
   const inner = shrink(sq, Math.min(W.insetMetres, (sq.max.x - sq.min.x) / 2 - 6))
   const ring = [inner.min, { x: inner.max.x, z: inner.min.z }, inner.max, { x: inner.min.x, z: inner.max.z }]
-  const middle = middleOf(sq)
-  // Past the hatch from the gate, so whoever comes in meets the hatch first: toward the pen's middle.
+  // Beside the hatch along the fence, on the pen's middle's side and a little further in: seen from outside, and not in the way in.
   const off = hold === 'feeding' ? PEN_WAYS.feedsMetres : PEN_WAYS.liesMetres
-  const in_ = sub(middle, hatch)
-  const long = Math.max(1e-6, distance(middle, hatch))
-  const fromGate = sub(hatch, gate)
-  const dir = long < 4 ? scale(fromGate, 1 / Math.max(1e-6, distance(hatch, gate))) : scale(in_, 1 / long)
-  const at = clampTo(add(hatch, scale(dir, pack === null ? off + 3 : off)), shrink(sq, 4))
+  const inward = scale(sub(hatch, gate), 1 / Math.max(1e-6, distance(hatch, gate)))
+  const side = { x: -inward.z, z: inward.x }
+  const to = sub(middleOf(sq), hatch)
+  const s = to.x * side.x + to.z * side.z >= 0 ? 1 : -1
+  const far = pack === null ? off + 2 : off
+  const at = clampTo(add(hatch, add(scale(side, s * far * 0.96), scale(inward, far * 0.28))), shrink(sq, 3))
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at }
 }
 
