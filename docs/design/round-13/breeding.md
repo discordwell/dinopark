@@ -96,7 +96,8 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
 - **The animal he drew, two things shown fully: on seven islands of ten, after 17 days at the median** (9 to 24), half an hour at the first
   speed. On three it took longer than the hour.
 - **Breeding neither pays for the island nor costs it.** Whoever breeds toward a goal ends the hour with the guests, the letters and the
-  areas of one who never builds a nursery. What the orders bring, the laboratory takes. A hunter's young was worth 1.25 of its price
+  areas of one who never builds a nursery. He has taken some $86M more for orders, young and eggs and spent $46M on them, and by the hour's
+  end neither shows in his guests or his purse. A hunter's young was worth 1.25 of its price
   while only the hatchery had nests; at that, a nursery on the first morning gives a raptor sold at $17.5M every second day (R305).
 - "Not at all" builds no nursery, but buys the hatchery like the rest and has its clutches.
 
@@ -107,7 +108,10 @@ alone. A nursery with its ground, its eggs and three young is 8,900 triangles. A
 
 ## 5. Played by hand
 
-Seed 7, forty minutes at the first speed (22 days), by the page's own mouse and keys, and the question of 11 asked every ten:
+Seed 7, 22 days, which are forty minutes at the first speed, by the page's own mouse and keys, and the question of 11 asked every ten. (Played in
+steps, mostly at the fastest speed with the clock stopped to choose, so the minutes are the island's and not a hand's. The first five days were played on an
+earlier build and played again from their clicks. The rest of the island was let be: it had some 40 guests at the end, where the scripted player of
+seed 3 has 252 on day 17. How breeding and building share a hand's time is not known from this.)
 
 | Minute | Was there an animal I had invented? | How near |
 |---|---|---|
