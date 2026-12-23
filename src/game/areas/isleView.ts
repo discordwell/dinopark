@@ -8,7 +8,7 @@ import { TOWER } from '../../core/data/frontBack.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { tryAct } from '../../core/areas/acts.ts'
 import { nextOut, talkOf, threatOn } from '../../core/areas/escapes.ts'
-import { readIsle } from '../../core/areas/reading.ts'
+import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -45,16 +45,29 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   })
 }
 
-/** Better or worse than last night, and what holds the rest back. */
-export function whyOf(r: IsleRun): Why {
+/**
+ * Better or worse than last night, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
+ * to 7) is said on the day it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
+ * over a landing two had been carried from (isle-1, isle-3).
+ */
+export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   const { isle } = r, was = isle.nights.at(-1), more = was ? isle.guests - was.beds : 0
   const talk = talkOf(isle, r.tick) - 1, read = readIsle(isle)
   // The area whose safety keeps the most guests away, where it keeps away enough to say so.
-  const kept = read.areas.map((a) => ({ a, lost: (a.wanted / a.comfort) * (1 - a.comfort) })).sort((p, q) => q.lost - p.lost)[0]
+  const hurt = talk < 0
+  // Past the middle of the scale it is safety that keeps them away, before it the want of it (KEPT_AWAY).
+  const dull = (a: AreaReading): boolean => a.rating >= 5 && a.comfort < 1
+  for (const a of read.areas) if (!dull(a)) safe.delete(a.area.id)
+  const kept = read.areas.map((a) => ({ a, lost: (a.wanted / a.comfort) * (1 - a.comfort) })).filter(({ a, lost }) => {
+    if (lost < 6 || !dull(a)) return lost >= 6
+    if (hurt) return false
+    if (!safe.has(a.area.id)) safe.set(a.area.id, isle.day)
+    return safe.get(a.area.id) === isle.day
+  }).sort((p, q) => q.lost - p.lost)[0]
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
     text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
-      : read.heldBy === 'wanted' && kept && kept.lost >= 6 ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read),
+      : read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read),
   }
 }
 

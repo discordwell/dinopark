@@ -176,6 +176,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0
   const said = new Set<string>()
+  /** The day each area came to be too safe to be a thrill. */
+  const tooSafe = new Map<HeartId, number>()
   /** How many of the island's events, and of the area in view's, this page has shown. */
   let toldTo = r.told
   const heard = new Map<HeartId, number>()
@@ -1127,7 +1129,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
     const { strip, ask } = askOf(isle), was = isle.nights.at(-1), threat = threatOf(r, quiet)
     hud.frame({
-      strip, ask, shut: null, calendar: calendarOf(r), today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: whyOf(r), counted: isle.guests,
+      strip, ask, shut: null, calendar: calendarOf(r), today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: whyOf(r, tooSafe), counted: isle.guests,
       cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, month: null, speed: paused ? -1 : speed, closing: null, offer: null, landing: null, came: null,
       stampedNow: null, foot: footOf(isle, read),
     }, seconds)
