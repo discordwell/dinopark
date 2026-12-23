@@ -5,6 +5,7 @@ import { SCENERY_KINDS, SHED } from '../data/scenery.ts'
 import { act } from '../frontback/actions.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { hasCome } from '../frontback/pieces.ts'
+import { betweenAsks } from '../view/runView.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { playRunning } from './play.ts'
 import { askOf } from './rounds.ts'
@@ -59,6 +60,8 @@ describe('a letter that has come', () => {
 it('the zoo’s last ask is followed by days with no letter, then by the Ministry’s, which waits in its turn', () => {
   let met = 0, sealed = 0, news = 0
   playRunning(2, 'optimiser', { post: 'waits', onTick(run) {
+    // From the very tick the last party pays, the screen knows that nobody writes today.
+    if (run.park.record.length === 3 && run.events.at(-1)?.kind === 'party' && run.events.at(-1)!.tick === run.tick) expect(betweenAsks(run)?.kind).toBe('none')
     if (!met && run.park.record.length === 3) met = run.park.day + 1
     if (met && !sealed && run.sealed) sealed = run.park.day + 1
     if (!news && run.stage === 'closing') news = run.park.day + 1
