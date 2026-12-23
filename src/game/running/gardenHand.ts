@@ -255,7 +255,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const minds = mindedIn(after, kind)
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
     const left = rowed ? [] : (gold?.put ?? []).filter((s) => !at.has(s.spot))
-    for (const s of left) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9 })
+    for (const s of left) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9, through: true })
     // And the squares they lie in, faintly, to be found from high up.
     for (const cell of new Set(left.map((s) => cellOfSpot(s.spot)))) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.3 })
     // With a lamp in hand, what is still dark of the walk it would light.
