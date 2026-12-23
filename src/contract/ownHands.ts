@@ -7,7 +7,7 @@
  *
  * Eye space: the camera's own (x right, y up, -z ahead), metres, the eye at the origin.
  */
-import type { Tick } from './ids.ts'
+import type { SiteCell, Tick } from './ids.ts'
 import type { Vec3 } from './view.ts'
 import type { Gun } from './way.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
@@ -68,6 +68,8 @@ export interface OwnHands {
   readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box'; readonly rounds: number } | null
   /** The walk under the hands: metres walked in all (the gait's phase, a step each 0.8 m) and how. */
   readonly walk: { readonly metres: number; readonly pace: 'still' | 'walk' | 'run' | 'crouch' }
+  /** How far down you are, 0 on your feet to 1 crouched: the gun is drawn in low and laid over, moving or still, so that one look at it says which. */
+  readonly low: number
   /** The night's own seconds, for what never stops: a breath, a tremble. */
   readonly seconds: number
   readonly hurt: boolean
@@ -104,7 +106,7 @@ export interface HandsState {
   readonly shotAt?: Tick
   /** The cylinder (or the rifle's magazine) out, 0 to 1. */
   readonly open: number
-  /** Seconds since it stood wholly open. */
+  /** Seconds since it stood wholly open; below 0 while it is being shut. */
   readonly looked: number
   /** What the left hand does at the open cylinder and for how many seconds. Absent: nothing. */
   readonly loading?: { readonly of: 'cases' | 'round'; readonly seconds: number }
@@ -112,8 +114,23 @@ export interface HandsState {
   readonly swap?: { readonly ticks: number; readonly to: Gun }
   /** The loose rounds of the world already taken, by id (`BreachLevel.loose`). */
   readonly taken: readonly number[]
+  /** What looked as if it could be used and could not, tried, by id (LockedThing): the hand goes to none of it again. Absent: nothing. */
+  readonly tried?: readonly string[]
   /** The last taking: when, what. Absent: none. */
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
+}
+
+/** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
+export interface LockedThing {
+  readonly id: string
+  readonly what: 'door' | 'bar' | 'bay' | 'radio'
+  readonly at: Vec3
+  /** Long: `half` to each side of its middle, `along` it (a unit step). */
+  readonly along?: Vec2
+  readonly half?: number
+  /** The station it stands in; the zone whose room it stands in. */
+  readonly station?: SiteCell
+  readonly zone?: number
 }
 
 /** R238: rounds for the revolver lying in the night (src/core/breach/looseRounds.ts): a few loose, or a small carton. */

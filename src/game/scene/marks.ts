@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { JOB_LAMP_INK, wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
-import type { EntityView, JobLight, Vec3 } from '../../contract/view.ts'
+import type { EntityView, JobLight, LampView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
@@ -46,6 +46,9 @@ export interface DoorLamp {
   readonly on: boolean
 }
 
+/** Whether something held to the eye covers this point of the picture (a hatch's lid: horror/storm.ts underLid): x and y from its middle, in heights of it. A mark is drawn over the finished picture, so it asks. */
+export type Covered = (x: number, y: number) => boolean
+
 export interface Marks {
   /**
    * Shows exactly these lights' marks this frame, seen by `camera` at `seconds` on the camera clock, and
@@ -56,7 +59,7 @@ export interface Marks {
     lights: readonly Tagged[],
     camera: T.Camera,
     seconds: number,
-    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[]; readonly animals?: readonly EntityView[] },
+    more?: { readonly handLamps?: readonly HandLamp[]; readonly reflectors?: readonly Reflector[]; readonly doorLamps?: readonly DoorLamp[]; readonly lead?: Lead | null; readonly jobLights?: readonly JobLight[]; readonly mends?: readonly Vec3[]; readonly animals?: readonly EntityView[]; readonly covered?: Covered },
   ): void
   /** Round eleven: how many marks the last `set` drew in the frame, by what they are (the lead's chevron as 'chevron'), for the look tools. */
   counted(): Readonly<Record<string, number>>
@@ -157,6 +160,13 @@ function createLayer(print: NightPrint, over: boolean, order: number, name: stri
   }
 }
 
+/** The battery lamp by a way up (LAND.up). */
+const STAIRS_INK = [0.42, 0.9, 0.55] as const
+
+/** The lamps that say themselves how their glass is seen from afar (LampView.light `mark`). */
+export const lampMarks = (lamps: readonly LampView[]): (Light & Tagged)[] =>
+  lamps.flatMap((l) => (l.on && l.light?.mark !== undefined ? [[l.at.x, l.lightY ?? l.at.y, l.at.z, l.light.power, l.light.mark] as Light & Tagged] : []))
+
 export function createMarks(print: NightPrint): Marks {
   const layer = createLayer(print, false, 0, 'light marks')
   const lit = createLayer(print, true, 1, 'job lights')
@@ -172,7 +182,7 @@ export function createMarks(print: NightPrint): Marks {
   const inFrame = (left: number, bottom: number, width: number, height: number) => left + width > 0 && bottom + height > 0 && left < print.viewport.x && bottom < print.viewport.y
   return {
     counted: () => counts,
-    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [], animals = [] } = {}) {
+    set(lights, camera, seconds, { handLamps = [], reflectors = [], doorLamps = [], lead = null, jobLights = [], mends = [], animals = [], covered } = {}) {
       camera.updateMatrixWorld()
       const { x: w, y: h } = print.viewport
       counts = {}
@@ -196,6 +206,7 @@ export function createMarks(print: NightPrint): Marks {
         if (Math.abs(projected.x) > 1.3 || Math.abs(projected.y) > 1.3) continue
         const u = (projected.x + 1) / 2
         const v = (projected.y + 1) / 2
+        if (covered?.(((u - 0.5) * w) / h, v - 0.5) === true) continue
         const range = Math.hypot(x - camera.position.x, z - camera.position.z)
         if (typeof kind === 'string' && !markShows(kind, range)) continue
         const draw =
@@ -216,7 +227,7 @@ export function createMarks(print: NightPrint): Marks {
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           drawn ||= inFrame(left, bottom, width, height)
-          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')

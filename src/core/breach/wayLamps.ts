@@ -167,6 +167,8 @@ function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
         : level.land.lamps.filter((l) => l.on).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: LAND.lamp.metres }))),
       ...houseLampsOf(level).filter((l) => l.on).map((l) => ({ at: { x: l.at.x, z: l.at.z, y: l.y - 0.2 }, reach: l.reach, ...(l.beat === undefined ? {} : { beat: l.beat }) })),
       ...(level.rooms ?? []).flatMap((r) => r.hatches.flatMap((h) => (h.bed === undefined ? [] : [{ at: on(h.bed, ROOM_LOOK.bedLampMetres), reach: PEN_WAYS.bedLitMetres }]))),
+      // 2026-12-23: the lamp on a hatch's block lights who stands at it, and what the picture lights is lit (R220).
+      ...(level.rooms ?? []).flatMap((r) => r.hatches.map((h) => ({ at: on(h.at, ROOM_LOOK.hatchLampMetres), reach: ROOM_LOOK.hatchLitMetres }))),
     ]
     nightLamps.set(level, lamps)
   }

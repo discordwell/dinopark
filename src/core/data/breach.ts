@@ -348,6 +348,8 @@ export const PLAYER = {
   pitchLimit: 1.4,
   /** [contract J] World metres between footstep sounds. */
   strideMetres: 0.8,
+  /** Asked for and not gone, metres, before a stop is a knock (a night with heights). */
+  knockMetres: 0.14,
 } as const
 
 /**

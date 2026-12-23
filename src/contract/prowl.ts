@@ -92,7 +92,7 @@ export interface PairMind {
    * R215 under the prowl: nothing has been near you for a while, and this pair, unaware, walks over to here, a little way off
    * from where you were; it stands there and looks round until `until`, and goes home. `by`: the tick it turns back whether or not it got there.
    */
-  readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true }
+  readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true; /** Out of your hearing it hurries until this tick (PASSES). */ readonly hurries?: Tick; /** How long it stands there, seconds, where not as any (PROWLERS.visits). */ readonly stands?: number; /** It goes by where you see it (PASSES). */ readonly passes?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
   readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick }
   /**
@@ -130,7 +130,7 @@ export type Does =
 export interface Prowling {
   readonly does: Does
   readonly since: Tick
-  /** Curious: 0 it stands and looks, 1 it goes nearer, 2 it looks again, 3 it is done. */
+  /** Curious: 0 it stands and looks, 1 it goes there, 2 it noses and looks about, 3 it is done, or not sure yet: 4 it goes nearer, 5 noses again, and 3. */
   readonly stage?: number
   /** Standing: the tick it goes on. */
   readonly until?: Tick

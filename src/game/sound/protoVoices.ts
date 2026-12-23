@@ -160,6 +160,29 @@ const drip = (s: Strike): void => {
   }
 }
 
+/** 2026-12-23: rain on a hatch's lid: a row of drops, each a small ring of the hollow steel. */
+const lidRain = (s: Strike): void => {
+  const v = KS.rain
+  for (let i = 0; i < v.drops; i++) {
+    const at = later(s, s.rng() * v.everySeconds * 0.92)
+    const loud = 0.35 + 0.65 * s.rng()
+    v.hz.forEach((hz, k) => burst(at, hz * (0.97 + 0.06 * s.rng()), 26, v.ringSeconds / (1 + k * 0.6), loud * (1 - k * 0.28)))
+    thud(at, v.bodyHz, v.bodyHz * 0.8, 0.06, v.body * loud)
+  }
+}
+
+/** 2026-12-23: grit rolling under a boot at an edge, and the stones that go over it, landing. */
+const looseStones = (s: Strike): void => {
+  const v = KS.stones
+  burst(s, v.gritHz, 0.9, v.gritSeconds, v.grit, 0.02)
+  v.landsAt.forEach((after, i) => {
+    if (s.rng() < 0.3 && i > 0) return
+    const at = later(s, after * (0.9 + 0.2 * s.rng()))
+    burst(at, v.landsHz[i]! * (0.9 + 0.2 * s.rng()), 7, 0.03, v.lands * (1 - i * 0.22))
+    burst(later(at, 0.07 + 0.05 * s.rng()), v.landsHz[i]! * 1.2, 8, 0.02, v.lands * 0.35)
+  })
+}
+
 /** The bay's monitor, one beat. */
 const monitor = (s: Strike): void => {
   const v = KS.monitor
@@ -463,7 +486,7 @@ const creaks = (s: Strike): void => {
   burst(later(s, 0.2), v.linkHz, 8, 0.05, v.link, 0.001)
 }
 
-export type ProtoCue = Extract<SoundName, 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'>
+export type ProtoCue = Extract<SoundName, 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -484,6 +507,8 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'house.lift.shuts': (s) => lift(into(s, H.lift.level), false),
   'house.belt': (s) => belt(into(s, H.belt.level)),
   'house.creaks': (s) => creaks(into(s, H.creaks.level)),
+  'hatch.rain': (s) => lidRain(into(s, KS.rain.level)),
+  'edge.stones': (s) => looseStones(into(s, KS.stones.level)),
   'room.monitor': (s) => monitor(into(s, KS.monitor.level)),
   'clear.siren': (s) => clearSiren(into(s, C.siren.level)),
   'clear.steady': (s) => clearSteady(into(s, C.steady.level)),

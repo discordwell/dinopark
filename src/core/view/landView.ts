@@ -3,6 +3,7 @@
  * put at the height of the ground under it, the planting, and the frame's animals, lamps and eye at theirs. Absent
  * `BreachLevel.land` both functions give back what they were given.
  */
+import { gutters } from '../breach/stirs.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -11,9 +12,10 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
+import { goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { signpostsOf } from './signposts.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -57,11 +59,13 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities.push({ ...e, at: { ...at, y: at.y + surfaceAt(g, at.x, at.z) } })
   }
   entities.push(...planting(land, g))
-  for (const t of land.things) entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
+  const signposts = level.paper === undefined ? undefined : signpostsOf(land, level.paper)
+  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
     entities,
     land,
+    ...(signposts === undefined ? {} : { signposts }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),
@@ -157,8 +161,8 @@ const WALK_LAMPS = /^lamp:\d+$/
 /** Where the eye's own effects are reckoned from the eye already, so the ground lifts nothing. */
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
-/** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), and the houses with what moves in them (builtView.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|lamp:(bed|mast|built|own):)/
+/** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), the houses with what moves in them (builtView.ts), what the player built (ownView.ts), and the small ones that run across (stirs.ts). */
+const OWN_HEIGHT = /^(zone\d|room:|built:|mover:|own:|stir:|lamp:(bed|hatch|mast|built|own):)/
 
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {
@@ -176,10 +180,15 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on, lead: i })),
+    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i })),
+    ...land.ways.filter(goesUp).map((w): LampView => {
+      const at = upLampOf(w)
+      const y = here(at) + LAND.up.lamp.high
+      return { key: `lamp:${w.id}`, at: v3(at.x, y, at.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
+    }),
   ]
   // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
-  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' })] : []))
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead' })] : []))
   return {
     ...flat,
     entities: [...entities, ...posts],

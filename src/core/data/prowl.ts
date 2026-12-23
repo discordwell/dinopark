@@ -79,7 +79,13 @@ export const PROWLERS = {
     eats: 0.8,
   },
   /** Curious: it stands and looks, comes as many metres toward it as this, looks again, and lets it go; wary for a while after. */
-  curious: { looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25 },
+  curious: {
+    looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25,
+    /** Not sure yet of what it sees, it looks this long, comes this much nearer, noses and looks again (2026-12-23: it stood fourteen seconds before one crouched six metres off, still as a post). */
+    harderSeconds: 1.4, nearerMetres: 2.2,
+    /** The other of the two looks to one side and the other meanwhile, this long each. */
+    asideSeconds: 1.9,
+  },
   /**
    * Searching: how it goes, how long it stands at each spot, how far round it looks behind things and then where it widens
    * to, how many spots each of the two takes, and the seconds it searches at most.
@@ -89,7 +95,18 @@ export const PROWLERS = {
    * Coming: how far off it can still see you as it hunts you, by what you do; the seconds out of its senses that lose you; and how far off your running
    * feet hold it (12 until 2026-12-22: one who ran through the night was hurt no more than one who sneaked, 3.4 times to 2.7; at 24, 4.2).
    */
-  hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 24 },
+  hunt: {
+    standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 24,
+    /**
+     * 2026-12-23 (all three of one-1, one-2 and one-4: a raptor in reach "stood for a second and a half while I changed guns", "stayed in front of
+     * mine and let me finish loading, a little like it was posing"): near you it is never still. While it may not strike (its bark, its mate's turn,
+     * the rest after a bite) or is about to, it steps from side to side before you, `sidleMetres` each way, `sidleSeconds` a side, at `sidlePace`;
+     * coiled, it creeps so at `coilPace`. What it can reach with its teeth it bites, open ground or not (`overMetres`).
+     */
+    sidleMetres: 1.5, sidleSeconds: 1.2, sidlePace: 2, coilPace: 0.75, keepsMetres: 2.4, overMetres: 2.6, neckMetres: 1,
+    /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
+    offSeconds: 4, offPace: 5.5, offMetres: 18,
+  },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
   /**
@@ -97,7 +114,7 @@ export const PROWLERS = {
    * After `afterSeconds` with none within `nearMetres`, and to where your walk of the last `overSeconds` will have taken you by then, `aheadMetres` on
    * at most: sent to where you stood (until 2026-12-22, after 100 s) it never met one who kept walking, and a park's width was four minutes of rain.
    */
-  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240, afterSeconds: 50, nearMetres: 34, overSeconds: 8, aheadMetres: 90, soonSeconds: 20 },
+  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240, afterSeconds: 30, nearMetres: 34, overSeconds: 8, aheadMetres: 90, soonSeconds: 20 },
   /** What stops its body as it walks, metres round its middle; how many places of the net it looks at for a way before it takes the nearest it has found; how near its pen's wall it comes. */
   bodyMetres: 0.4,
   looksFor: 24000,

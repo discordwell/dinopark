@@ -92,7 +92,7 @@ test('a night among his things goes on', () => {
 
 // Two scripted nights in twelve never ended: his garden had left a keepers' yard no ground for its steps, and whoever dropped into it was there for good.
 test('what the night digs beside his garden has its way up: nobody falls in and cannot walk out', () => {
-  const { level } = withOneNight(nightOf(furnished(playRunning(6, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), 6 as Seed).act)
+  const { level } = withOneNight(nightOf(furnished(playRunning(4, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), 4 as Seed).act)
   expect(ownOpened(level).traps).toEqual([])
   // A few of his things, and no more, are down for it.
   const { pieces } = level.own!

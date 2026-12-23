@@ -15,7 +15,7 @@ import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf, stooped } from '../breach/animals/prowl.ts'
-import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne } from '../breach/animals/bigOneNight.ts'
+import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
@@ -26,14 +26,15 @@ import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
-import { roomsHold, roomsInput, stepRooms, windAllClear } from '../breach/rooms.ts'
+import { stepStirs } from '../breach/stirs.ts'
+import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../breach/rooms.ts'
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave } from '../breach/gateLeave.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
-import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose } from '../breach/ownHands.ts'
+import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -62,6 +63,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R51: the opening scene, until you pick the map up; the park waits for it
   if (b.opening !== null) {
+    warmHome(level)
     const scene = advanceOpening(level, b, input)
     events.push(...scene.events)
     if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }
@@ -83,7 +85,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   input = heldMapInput(b, handsInput(b, input))
   // home/rooms: in a gate, on a ladder or under a lid your feet are not your own (rooms.ts reads what you asked).
   const asked = input
-  input = roomsInput(b, input)
+  input = stepsUp(level, b, roomsInput(b, input))
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
   // R294: his gondola first: what it carries him by is no step of his.
@@ -113,6 +115,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (stop.bump !== null) events.push({ kind: 'blocked', stance: player.stance, against: stop.bump, ...(blocker === undefined ? {} : { blocker }), ...(locked ? { locked: true as const } : {}) })
   const { fireHeld: _held, stoppedMetres: _stopped, ...walked } = player
   player = { ...walked, ...(stop.stoppedMetres === undefined ? {} : { stoppedMetres: stop.stoppedMetres }), ...(level.prowl === undefined ? {} : stooped(before, player.stance)), cooldown: Math.max(0, before.cooldown - 1) }
+  if (level.prowl !== undefined && (player.stance === 'crouch') !== (before.stance === 'crouch')) events.push({ kind: 'stooped', down: player.stance === 'crouch' })
   // home/rooms (R234 to R236, src/core/breach/rooms.ts): the zones' gates, hatches and rooms (the one night's).
   if (b.rooms !== undefined) {
     b = stepRooms(level, act.breach, { ...b, player }, asked, events)
@@ -327,7 +330,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
-  b = stepQuiet(level, b)
+  b = stepQuiet(level, b, (at) => inTheLight(level, act.park, b.relaysOn, at, b.tick))
+  // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
+  b = stepStirs(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)
   b = stepBigOne(level, b, events as BreachEvent[])
 
@@ -414,6 +419,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   // lane/no-screen (R238): the revolver's rounds lying within reach of the hand.
   const took = takeLoose(level, b, events)
   if (took !== null) return took
+  const tried = tryLocked(level, b, events)
+  if (tried !== null) return tried
   if (relayInReach(level, b) !== null) return b
   // Round nineteen (RACK): at a rack, use takes its rounds, once; one spent says so. Before a pulled relay's answer:
   // a relay beside a station kept its rack from ever giving (cut.seed2, twistAware seed 2).

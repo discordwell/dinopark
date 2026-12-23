@@ -15,8 +15,19 @@ export const LAND = {
   swell: { rise: 1.9, every: 12, level: 4 },
   /** A keepers' road: half its width, and the longest it is dug (metres of price); where none that wide fits, a passage half as wide and not so long; then a court of the gate's own with steps. */
   lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
-  /** The ways up out of a yard: half their width and how long, the first that fits. */
-  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] } },
+  /** The ways up out of a yard: half their width and how long, the first that fits. `along` a keepers' road longer than `from`: steps from `first` metres of its gate, then each `every`, none within `yard` metres of the yard and its own; looked for every `step`. */
+  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
+  /**
+   * 2026-12-23: how a way up is known from below in the dark: a rail round it on the guests' ground so high, that stands over the wall wherever
+   * you are in the cut, and one down it; and a battery lamp at your right hand as you go up, the share `along` of its length, `out` metres off its side, so high
+   * over the ground there. No animal sees you the farther for its light (wayLamps.ts has it not): it is dim, and you are on the steps for two seconds.
+   */
+  up: { rail: 0.95, lamp: { along: 0.4, out: 0.42, high: 2.1, power: 2 } },
+  /**
+   * 2026-12-23: how an edge is known before a foot goes over it: the coping's blocks painted by turns, a bollard every `every` metres of a drop of `from` metres
+   * or more where no fence stands on it, `high` over the ground; and loose stone underfoot within `loose` metres of it, some of which goes over (sounds.ts).
+   */
+  brink: { from: 1.3, every: 3, high: 0.62, loose: 1.25 },
   /** The earth behind a pen's big gate goes down at `slope`, `half` to each side, the first of them that keeps `clear` metres off its hatch and keepers' gate; where a wall has fallen in, at `fallen`. */
   ramp: { gate: [{ slope: 0.27, half: 2.8 }, { slope: 0.4, half: 2.4 }, { slope: 0.55, half: 2 }], clear: 2.4, fallen: 0.5 },
   /** Half the width of each way, metres; `gap`: a track's way out through a bank. */
@@ -121,6 +132,9 @@ export const LAND = {
   /** A flock in a sunk pen bolts from you at this many metres, and stays in its pen. */
   flockMetres: 13,
 } as const
+
+/** What a signpost's boards name (src/core/view/signposts.ts, 2026-12-23): the two ways out, and this many of the pens nearest it by their own names; nothing you stand within `hereMetres` of already. */
+export const SIGNPOST = { pens: 2, hereMetres: 14 } as const
 
 /** How the night's print takes the land (src/game/scene/night.ts): what is not the flat night's. [guess], judged on the screen. */
 export const LAND_LOOK = {

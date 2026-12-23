@@ -119,7 +119,7 @@ function runner(): NightPolicy {
 /** `--without=lamp,lines`: kinds of piece, or the gondolas, left out of `own`. */
 const LEFT_OUT: readonly string[] = (process.argv.find((a) => a.startsWith('--without='))?.slice(10) ?? '').split(',')
 
-function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
+export function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
   if (place === 'own' || place === 'bare') {
     const n = seed ?? 1, [who, days] = ([['careful', 9], ['optimiser', 12], ['follower', 14]] as const)[n % 3]!
     const { park } = playRunning(n, who, { days, leaves: true, lines: 'good' }).run
@@ -271,8 +271,8 @@ export function nightTable(rows: readonly NightRow[]): string {
   return out.join('\n')
 }
 
-const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'runner' ? runner() : policyNamed(name))
-const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
+export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'rider' || name === 'rides' ? rider(name === 'rides') : name === 'runner' ? runner() : policyNamed(name))
+export const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
   const [from, to] = part.split('-').map(Number)
   return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)
 })

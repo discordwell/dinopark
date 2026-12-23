@@ -16,7 +16,7 @@ import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, isThick, onCrossing, sampleAt } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
-import { floorAt, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
+import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
 
 export type Fit = keyof typeof HEIGHTS.fits
@@ -140,7 +140,7 @@ function build(level: BreachLevel, w: World): Net {
         const mine = own(n, k)
         if (bore ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
         for (const f of FITS) {
-          if (edge ? f !== 'person' : c.lets === 'person' && f === 'person') continue
+          if (edge ? f !== 'person' : goesPast(c, f !== 'person')) continue
           const body = HEIGHTS.fits[f]
           if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
         }
@@ -281,7 +281,7 @@ export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2, off = NEAR_FLO
 function openAlong(net: Net, g: Gait, a: Vec2, b: Vec2, y: number, radius: number): boolean {
   const steps = Math.max(1, Math.ceil(distance(a, b) / (S / 2)))
   const { tall } = HEIGHTS.fits[g.fit]
-  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !(c.lets === 'person' && !g.bounds) && inTheWay(c, y, tall)
+  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !goesPast(c, g.bounds) && inTheWay(c, y, tall)
   for (let i = 1; i <= steps; i++) {
     const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
     if (collidersIn(net.world.set, { min: { x: p.x - radius, z: p.z - radius }, max: { x: p.x + radius, z: p.z + radius } }, stands).some((c) => signedDistance(c.shape, p).distance < radius)) return false
@@ -542,7 +542,9 @@ function inMouth(net: Net, n: number, at: Spot): boolean {
 function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number): number {
   let far = k + 1
   // Brushing against something it stands in no cell of its way, and at an edge it is not on its floor yet: there first.
-  if (k === 0 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
+  // Come to the middle of that cell it goes on whatever the floor there says: a pair of raptors stood four seconds five metres from a player on one, each sent
+  // to the place it stood on (exposed, 2026-12-23).
+  if (k === 0 && distance(here, nodeCentre(net, nodes[0]!)) > 0.05 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
   for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
     while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!))) far += step
   }
@@ -573,13 +575,11 @@ export function wayBetween(level: BreachLevel, g: Gait, from: Spot, to: Spot, mo
 /** The last ways found, by the nodes they lead from and to and nothing else, so what is kept never shows (a night saved and gone on with is the same night). */
 const found = new WeakMap<Net, Map<string, Found>>()
 
-/** Where an animal at `from` walks to next on its way to `to`: the place itself where it walks straight to it. */
-export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
-  const net = netOf(level)
-  if (walksStraight(net, g, from, to)) return to
+/** The way an animal takes from `from` to `to`, found once for the nodes it leads between; null where either stands on none. */
+function keptWay(net: Net, g: Gait, from: Spot, to: Spot): Found | null {
   const start = beginsAt(net, g, from)
   const goal = nodeNear(net, g.fit, to, 6)
-  if (start === -1 || goal === -1) return to
+  if (start === -1 || goal === -1) return null
   let kept = found.get(net)
   if (kept === undefined) found.set(net, (kept = new Map()))
   const key = `${g.fit}${g.bounds ? 'b' : ''}${g.ways === true ? 'w' : ''}:${start}:${goal}`
@@ -589,7 +589,22 @@ export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot 
     if (kept.size > 400) kept.clear()
     kept.set(key, way)
   }
-  return way.nodes.length < 2 ? nodeCentre(net, start) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
+  return way
+}
+
+/** Whether an animal at `from` has a way to `to`, or to beside it. */
+export function comesTo(level: BreachLevel, g: Gait, from: Spot, to: Spot): boolean {
+  const net = netOf(level)
+  return walksStraight(net, g, from, to) || keptWay(net, g, from, to)?.there === true
+}
+
+/** Where an animal at `from` walks to next on its way to `to`: the place itself where it walks straight to it. */
+export function aimFor(level: BreachLevel, g: Gait, from: Spot, to: Spot): Spot {
+  const net = netOf(level)
+  if (walksStraight(net, g, from, to)) return to
+  const way = keptWay(net, g, from, to)
+  if (way === null) return to
+  return way.nodes.length < 2 ? nodeCentre(net, way.nodes[0]!) : nodeCentre(net, way.nodes[legFrom(net, g, from, way.nodes, 0)]!)
 }
 
 /** One tick of an animal's walk of `metres` toward `to`: where it is and which way it goes; null where it stands there already. `facing`: the way it went a tick ago, which it keeps in the air. */

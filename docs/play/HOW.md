@@ -43,7 +43,7 @@ A step without `k` lets go of all keys. While the view holds the pointer, input 
 
 A person takes these in at a glance:
 
-- **The keys.** W A S D walk, Shift runs, C crouches, E uses (hold it), M is the map (below), the mouse looks, the left button fires.
+- **The keys.** W A S D walk, Shift runs, C crouches, E uses (hold it), M is the map (below), the mouse looks, the left button fires, 1 and 2 answer a choice on screen.
 - **The night** draws nothing over the picture: your free hand goes to what E works, `ticks=5&k=c` gets you down until the next; the sign the page opens on lists the keys.
 - **Hurt.** Blood rimming all four edges means you are hurt.
 - **Hearing.** The sounds a step lists are your hearing. `+0.27s animal.hiss (a hiss) loud 0.512 behind near` is the time into the step, the sound's name and what it is, its loudness (1 is full strength), its side, near (within 10 m) or far. `at you` is your own feet, hands, breath and radio. A lasting sound is listed as it starts and as it ends (`animal.feed:stop`).

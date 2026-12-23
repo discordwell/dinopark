@@ -64,15 +64,17 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   // Walled in, the post's yard holds no animal that size: it has gone out over the wall, and is heard going beyond it.
   if (level.houses !== undefined) {
     const out = openNear(level, door, N.leaves.beyondMetres, home.at)
-    return out === null ? home : { ...home, phase: 'called', at: out, goal: home.at, facing: yawTo(door, out), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+    return out === null ? home : { ...home, phase: 'called', at: out, goal: level.heights === undefined ? home.at : leavesFor(level), facing: yawTo(door, out), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
   }
   const bite = openingPoint(level, OPENING_PLAN.bite)
   const farther = N.leaves.turnsDegrees.map((turn) => {
     const to = add(door, scale(forward(level.opening.outward + (turn * Math.PI) / 180), N.leaves.metres))
     return moveCircle(levelColliders(level), bite, sub(to, bite), level.geometry.agentRadius).position
   })
-  const at = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
-  return { ...home, phase: 'called', at, goal: home.at, facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+  const past = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
+  // On ground it can walk home from: on sprawling it was put down in a pocket between the post's wall and a bank, and stood in it all night.
+  const at = level.heights === undefined ? past : (openNear(level, past, N.leaves.metres, home.at) ?? past)
+  return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
 }
 
 /**
@@ -98,6 +100,41 @@ function errand(h: HeadlineState, b: BreachState, leg: HuntLeg, goal: Vec2, more
 
 /** Its pace on an errand with `left` metres of it to go, metres a second. */
 export const errandPace = (leg: HuntLeg, left = 0): number => (leg === 'comes' && left > N.hunts.farMetres ? N.pace.cuts : leg === 'leaves' ? N.pace.leaves : leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
+
+/** On a night with heights it goes off from the door round what stands between, by a field built while the opening plays. */
+export function warmHome(level: BreachLevel): void {
+  if (huntsTheNight(level) && level.heights !== undefined) warmField(level, leavesFor(level), 1, undefined, JOB.warmUnitsPerTick)
+}
+
+const leaving = new WeakMap<BreachLevel, Vec2>()
+/**
+ * Where it goes from the door on a night with heights: away from the side you are likely making for. Home, on compact, lay that way: no longer held up at a
+ * corner (step.ts wayRound), it walked beside every player from his first step and bit him at half a minute.
+ */
+function leavesFor(level: BreachLevel & { readonly way: WayLevel }): Vec2 {
+  let to = leaving.get(level)
+  if (to === undefined) {
+    const { door } = level.opening
+    const home = startHeadline(level).at
+    const from = level.houses !== undefined ? (openNear(level, door, N.leaves.beyondMetres, home) ?? home) : (openNear(level, openingPoint(level, OPENING_PLAN.bite), N.leaves.metres, home) ?? home)
+    const ring = nearerRing(level, door)
+    const bearing = (p: Vec2): number => exact.atan2(p.z - door.z, p.x - door.x)
+    let best: { readonly at: Vec2; readonly score: number } | null = null
+    for (const metres of [N.about.metres, 90, 60]) {
+      for (let k = 0; k < 24; k++) {
+        const a = (2 * Math.PI * k) / 24
+        const spot = openNear(level, { x: door.x + exact.cos(a) * metres, z: door.z + exact.sin(a) * metres }, metres / 8, home)
+        if (spot === null || passesWithin(from, spot, door) < distance(from, door) - 8) continue
+        const off = Math.abs(exact.atan2(exact.sin(bearing(spot) - bearing(ring)), exact.cos(bearing(spot) - bearing(ring))))
+        // Well off his way first, and the farther the better.
+        const score = Math.min(off, 1.9) * 100 + metres / 4
+        if (best === null || score > best.score) best = { at: spot, score }
+      }
+    }
+    leaving.set(level, (to = best?.at ?? home))
+  }
+  return to
+}
 
 /** What an errand keeps of the last. */
 const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })

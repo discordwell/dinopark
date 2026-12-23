@@ -156,6 +156,35 @@ describe('the zones (R234), on every test park and island', () => {
   })
 })
 
+describe('the hatch\'s wheel answers', () => {
+  const h = rooms[0]!.hatches[0]!
+  const out = { x: h.gate.at.x - h.at.x, z: h.gate.at.z - h.at.z }
+  const long = Math.hypot(out.x, out.z)
+  /** `metres` from the hatch toward its gate, `aside` to one side, looking `off` degrees away from its middle. */
+  const at = (metres: number, aside: number, off: number): Played => {
+    const p = { x: h.at.x + (out.x * metres - out.z * aside) / long, z: h.at.z + (out.z * metres + out.x * aside) / long }
+    const s = placed(night(compact, h), p)
+    const yaw = Math.atan2(-(h.at.x - p.x), -(h.at.z - p.z)) + (off * Math.PI) / 180
+    return { ...s, act: { ...s.act, breach: { ...s.act.breach, player: { ...s.act.breach.player, yaw, feet: groundAt(s.act.level, p) } } } }
+  }
+  const E = { ...IDLE_INPUT, use: true }
+  // Playtest one-2, 545 to 550 and 721 to 723: E pressed with a raptor behind him, the wheel in the middle of the picture a step too far off, then at the
+  // frame's edge beside him; nothing happened, and he was bitten both times.
+  it.each([['a step off, in the middle of the picture', 3.6, 0, 0], ['beside him, at the edge of the picture', 0.6, 1.3, 58]] as const)('%s', (_, metres, aside, off) => {
+    let s = at(metres, aside, off)
+    for (let i = 0; i < TICK_HZ; i++) s = tick(s, E)
+    expect(zoneOf(s, 0).wheels[0]!).toBeGreaterThan(0.9)
+    // Its hands on it, he has gone up to it.
+    expect(distance(s.act.breach.player.at, h.at)).toBeLessThan(2.7)
+  })
+  // One-3, 382 to 385: "my face against the hatch's side, wheel clicking, nothing to see".
+  it.each([['from behind its block', -2.4, 0, 0], ['with his back to it', 1.3, 0, 150]] as const)('but not %s', (_, metres, aside, off) => {
+    let s = at(metres, aside, off)
+    for (let i = 0; i < TICK_HZ; i++) s = tick(s, E)
+    expect(zoneOf(s, 0).wheels[0]!).toBe(0)
+  })
+})
+
 describe('the ways in (R235)', () => {
   it('asleep: rushed, the wheel wakes them, warned by a sigh; crouched, they sleep on', () => {
     const act = nightWith('asleep')

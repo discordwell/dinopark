@@ -1,0 +1,74 @@
+/**
+ * 2026-12-23 (playtests one-1, one-3 and one-4: a door with a wheel, a bar with arrows, a radio with its dial lit, a door with a cross; E did nothing at
+ * any of them, "with no sound and no word", and the hand that says what can be used was no longer believed): what looks as if it could be used
+ * and cannot answers the hand once: it rattles, or hisses. Of the night with hands of your own only (usable.ts).
+ *
+ * - `door`: the tunnel's, that you shut on the way out. What came down it after you is behind it still.
+ * - `bar`: across the shelter by the airfield, shut all night.
+ * - `bay`: the treatment bay's in a keepers' room.
+ * - `radio`: on a station's bench: nobody.
+ */
+import type { SiteCell } from '../../contract/ids.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { LockedThing } from '../../contract/ownHands.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { DOOR_WHEEL } from '../data/look.ts'
+import * as exact from '../geom/exactMath.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { cellCentreWorld } from '../ids.ts'
+import { openingPoint } from './opening.ts'
+import { furnitureOf } from './roomFurniture.ts'
+
+/** Where on each the hand goes, in its asset's own frame (src/assets/looks/brochure/assets: building.strongpoint, keeper.bay, station.security). */
+const PLACES = { bar: { high: 1.5, half: 1.3 }, bay: { x: 2.12, y: 1.45, z: 0.12 }, radio: { x: 0.4, y: 1.3, z: -1.07 } } as const
+
+const known = new WeakMap<BreachLevel, readonly LockedThing[]>()
+
+/** Every such thing of a night. A bar is as long as it is: `half` to each side of its middle, `along` it. */
+export function lockedOf(level: BreachLevel): readonly LockedThing[] {
+  let all = known.get(level)
+  if (all !== undefined) return all
+  const out: LockedThing[] = []
+  const w = openingPoint(level, { u: DOOR_WHEEL.hinge.x + DOOR_WHEEL.onLeaf.x, v: -(DOOR_WHEEL.hinge.z + DOOR_WHEEL.onLeaf.z) })
+  out.push({ id: 'door', what: 'door', at: { x: w.x, y: groundAt(level, w) + DOOR_WHEEL.onLeaf.y, z: w.z } })
+  const centre = (cell: SiteCell): Vec2 => cellCentreWorld(cell, level.cellWorldMetres)
+  if (level.way !== undefined) {
+    const [sp, step] = [centre(level.strongpoint), centre(level.strongpointStep)]
+    const d = distance(sp, step)
+    if (d > 0) {
+      const dir = { x: (step.x - sp.x) / d, z: (step.z - sp.z) / d }
+      const half = (assetSpec('building.strongpoint').size[0] as number) / 2
+      const p = { x: sp.x + dir.x * half, z: sp.z + dir.z * half }
+      out.push({ id: 'bar', what: 'bar', at: { x: p.x, y: groundAt(level, p) + PLACES.bar.high, z: p.z }, along: { x: -dir.z, z: dir.x }, half: PLACES.bar.half })
+    }
+  }
+  for (const s of level.stations) {
+    if (s.cell === level.strongpoint) continue
+    const c = centre(s.cell)
+    const p = { x: c.x + PLACES.radio.x, z: c.z + PLACES.radio.z }
+    out.push({ id: `radio:${s.cell}`, what: 'radio', at: { x: p.x, y: groundAt(level, c) + PLACES.radio.y, z: p.z }, station: s.cell })
+  }
+  level.rooms?.forEach((room, zone) => {
+    const bay = furnitureOf(room).find((f) => f.kind === 'bay')
+    if (bay === undefined) return
+    // The frame's front is local +Z, which the piece turns into the room.
+    const { x, y, z } = PLACES.bay
+    const [s, c] = [bay.front.x, bay.front.z]
+    out.push({ id: `bay:${zone}`, what: 'bay', at: { x: bay.at.x + x * c + z * s, y, z: bay.at.z - x * s + z * c }, zone })
+  })
+  known.set(level, (all = out))
+  return all
+}
+
+/** Where your hand lies on it from where you stand. */
+export function handOn(t: LockedThing, you: Vec2): Vec2 {
+  if (t.along === undefined) return t.at
+  const by = Math.max(-t.half!, Math.min(t.half!, (you.x - t.at.x) * t.along.x + (you.z - t.at.z) * t.along.z))
+  return { x: t.at.x + t.along.x * by, z: t.at.z + t.along.z * by }
+}
+
+export const nearIt = (t: LockedThing, you: Vec2): number => {
+  const p = handOn(t, you)
+  return exact.hypot2(p.x - you.x, p.z - you.z)
+}

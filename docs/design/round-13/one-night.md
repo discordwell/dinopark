@@ -81,7 +81,7 @@ ladder, look from under a lid, hiding and shot was done by hand. Sprawling was o
 What stopped, bored or looked unfinished, and is mended:
 
 - Four minutes across exposed with nothing heard. The quiet sent a pair to where you had stood, after 100 seconds; one who keeps walking was never met. It
-  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262). The scripted sneaker's longest empty stretch went from 245 s to
+  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262; 30 since, R318). The scripted sneaker's longest empty stretch went from 245 s to
   168 on exposed, where he had shot the two pairs that live along that walk, and from 160 to 94 on sprawling. The dead do not come, and no animal is added.
 - "That's one." was never said: the pen's own pair stood on the roof, and he does not talk over an animal. In a room he does.
 - An arm at a far wheel ended in mid-air; it goes to the shoulder. A wall you stood against was lit by a disc; close to, the eyes see all of it.
@@ -90,6 +90,23 @@ What stopped, bored or looked unfinished, and is mended:
   night is mounted, the second a little at a time.
 
 Not mended: a body that leaps over you is cut by the eye's near edge for a few frames; and a door, a wall or a bank held to your nose is still mostly a dark wall.
+
+### After four fresh players (2026-12-23, `home/night-true`)
+
+They would all pay for it, and were thrown out of it by animals drawn wrong, things that look usable and are not, a hand that does not answer and dark minutes with
+nothing in them. What follows from them is R317 to R319. `tools/play/spell.ts` counts it on scripted sneaking nights, eight on each park, before and after:
+
+| A night, on average | before | after |
+|---|---|---|
+| ticks in which a body flicks between two ways | 190 | 4 |
+| seconds of an animal treading on the spot | 8.1 | 0 |
+| seconds a hunter that comes for you stands like a post in reach of you | 3.6 | 0 |
+| the longest time with nothing to hear or see, seconds (the worst night) | 96 (191) | 46 (97) |
+| such times over half a minute | 5.8 | 1.5 |
+| hunters seen, and of them while they knew nothing of him | 7.5, 5.8 | 9.6, 7.0 |
+| times hurt | 2.5 | 2.9 |
+
+Two more whole nights were then played on the real screen, compact and exposed, sneaking, to the town's gate and the morning.
 
 ## Three scripted players
 

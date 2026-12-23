@@ -203,7 +203,7 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
   // It is left by steps, however tight. Where none go the pen is not sunk at all (lay.ts): whoever came out by its gate stood in a pit whose only
   // way on was back through the pen, and two scripted players spent forty minutes in one.
   const { half, narrow } = LAND.flight.steps
-  for (const [room, wide] of [[1.1, half], [0.4, half], [0.1, narrow]] as const) if (flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`, room, wide) !== null) return
+  for (const [room, wide] of [[1.1, half], [0.4, half], [0.1, narrow]] as const) if (flight(site, tiles, cuts, z, mouthsOf(box, wide), y, 'steps', [], `court:${p.id}`, room, wide) !== null) return
   cuts.shut.push(p.id)
 }
 /** A court before a keepers' gate: half as wide as it is, and how far out it goes. */
@@ -223,20 +223,63 @@ export function bridgedOver(cuts: Pick<Cuts, 'ways'>, crossings: readonly LandCr
 /** How a yard is left: a ramp a truck takes, toward a walk or a road, and steps well away from it; steps out of a long road too. */
 function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
   const yard = cuts.yards[z]!
-  const first = flight(site, tiles, cuts, z, yard, FLOOR, 'ramp', [], `yard:${z}`)
-  const second = flight(site, tiles, cuts, z, yard, FLOOR, 'steps', first === null ? [] : [first], `yard:${z}:a`)
-  if (yard.max.x - yard.min.x + yard.max.z - yard.min.z > 74) flight(site, tiles, cuts, z, yard, FLOOR, 'steps', [first, second].filter((p) => p !== null), `yard:${z}:b`)
-  for (const w of cuts.ways.filter((x) => x.kind === 'road' && x.id.startsWith(`road:${z}:`))) {
-    const mid = w.at[Math.floor(w.at.length * 0.55)]!
-    const metres = w.at.reduce((s, q, i) => (i === 0 ? 0 : s + distance({ x: q[0], z: q[1] }, { x: w.at[i - 1]![0], z: w.at[i - 1]![1] })), 0)
-    if (metres < 38) continue
-    const box = { min: { x: mid[0] - w.half, z: mid[1] - w.half }, max: { x: mid[0] + w.half, z: mid[1] + w.half } }
-    flight(site, tiles, cuts, z, box, mid[2], 'steps', cuts.heads.filter((h) => h.zone === z).map((h) => h.at), `${w.id}:up`)
+  const first = flight(site, tiles, cuts, z, mouthsOf(yard, LAND.flight.ramp.half), FLOOR, 'ramp', [], `yard:${z}`)
+  const narrow = mouthsOf(yard, LAND.flight.steps.half)
+  const second = flight(site, tiles, cuts, z, narrow, FLOOR, 'steps', first === null ? [] : [first], `yard:${z}:a`)
+  const round = yard.max.x - yard.min.x + yard.max.z - yard.min.z
+  const third = round > 74 ? flight(site, tiles, cuts, z, narrow, FLOOR, 'steps', [first, second].filter((p) => p !== null), `yard:${z}:b`) : null
+  if (round > 100) flight(site, tiles, cuts, z, narrow, FLOOR, 'steps', [first, second, third].filter((p) => p !== null), `yard:${z}:c`)
+  for (const w of cuts.ways.filter((x) => x.kind === 'road' && x.id.startsWith(`road:${z}:`))) stepsAlong(site, tiles, cuts, z, w)
+}
+
+/**
+ * 2026-12-23: steps up out of a keepers' road, so often that nobody in it is far from a way back to the guests' ground (three fresh players of
+ * four looked for one and never found it; one road of 139 m had none): the first a little way from its gate, the next each `every` metres, at the
+ * first place after that with room for them. Near the yard, and on a short road, the yard's own will do.
+ */
+function stepsAlong(site: Site, tiles: Tiles, cuts: Cuts, z: number, w: LandWay): void {
+  const { from, first, every, yard, step } = LAND.flight.along
+  const legs = w.at.slice(1).map((b, i) => ({ a: w.at[i]!, b, long: distance({ x: w.at[i]![0], z: w.at[i]![1] }, { x: b[0], z: b[1] }) }))
+  const metres = legs.reduce((s, l) => s + l.long, 0)
+  if (metres < from) return
+  /** Steps up at the first place from `start` with `room` round them, and before `end`; how far along they are, or null. */
+  const upFrom = (start: number, end: number, room?: number): number | null => {
+    for (let went = start; went < end; went += step) {
+      let on = went
+      const { a, b, long } = legs.find((l) => on < l.long || ((on -= l.long), false))!
+      const [x, q, y] = [0, 1, 2].map((k) => a[k]! + ((b[k]! - a[k]!) * on) / long) as [number, number, number]
+      // Square to the road, whichever way it runs here.
+      const left = { x: -(b[1] - a[1]) / long, z: (b[0] - a[0]) / long }
+      const mouths = [left, scale(left, -1)].map((out) => ({ at: add({ x, z: q }, scale(out, w.half)), out }))
+      if (flight(site, tiles, cuts, z, mouths, y, 'steps', cuts.heads.filter((h) => h.zone === z).map((h) => h.at), `${w.id}:up:${Math.round(went)}`, room) !== null) return went
+    }
+    return null
+  }
+  const end = metres - yard
+  for (let due: number = first; due < end; ) {
+    // Where a stretch has no room for them with ground to spare, a tight place will do.
+    const stretch = Math.min(end, due + every / 2)
+    const at = upFrom(due, stretch) ?? upFrom(due, stretch, 0.4)
+    due = at === null ? stretch : at + every
   }
 }
 
-/** A ramp or a flight of steps up out of a box's side, on ground nothing else has; its head, or null where none goes. */
-function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds, y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string, room = 1.1, half: number = LAND.flight[kind].half): Vec2 | null {
+/** A place on a cut's wall a way up can begin at, and the way out of the cut there. */
+interface Mouth {
+  readonly at: Vec2
+  readonly out: Vec2
+}
+
+/** Those of a sunk box, every two metres of its sides, for a way so wide. */
+const mouthsOf = (box: Bounds, half: number): Mouth[] => SIDES.flatMap(({ side, out }) => {
+  const long = out.x !== 0 ? box.max.z - box.min.z : box.max.x - box.min.x
+  const found: Mouth[] = []
+  for (let d = Math.min(long / 2, half + 0.6); d <= Math.max(long / 2, long - half - 0.6); d += 2) found.push({ at: along(box, side, d / long, out, 0), out })
+  return found
+})
+
+/** A ramp or a flight of steps up from one of those, on ground nothing else has; its head, or null where none goes. */
+function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, mouths: readonly Mouth[], y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string, room = 1.1, half: number = LAND.flight[kind].half): Vec2 | null {
   const F = { metres: LAND.flight[kind].metres, half }
   // What it keeps from on either side of it.
   const beside = room < 0.4 ? 0.3 : 0.9
@@ -246,23 +289,19 @@ function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds,
   }
   for (const metres of F.metres) {
     let best: { foot: Vec2; head: Vec2; score: number } | null = null
-    for (const { side, out } of SIDES) {
-      const long = out.x !== 0 ? box.max.z - box.min.z : box.max.x - box.min.x
-      for (let d = Math.min(long / 2, F.half + 0.6); d <= Math.max(long / 2, long - F.half - 0.6); d += 2) {
-        const at = along(box, side, d / long, out, 0)
-        const across = { x: -out.z, z: out.x }
-        let clear = true
-        for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-F.half - beside, 0, F.half + beside]) {
-          const q = add(add(at, scale(out, s)), scale(across, o))
-          const k = tiles.at(q)
-          if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || outOfCuts(cuts, q) < 0.4) { clear = false; break }
-        }
-        if (!clear) continue
-        const head = add(at, scale(out, metres))
-        const far = away.length === 0 ? 0 : Math.min(...away.map((a) => distance(a, head)))
-        const score = (paved(add(head, scale(out, 3))) ? 14 : 0) + Math.min(60, far) * 0.6 + 6 * hash(Math.round(head.x), Math.round(head.z) + 17)
-        if (best === null || score > best.score) best = { foot: add(at, scale(out, -1.2)), head, score }
+    for (const { at, out } of mouths) {
+      const across = { x: -out.z, z: out.x }
+      let clear = true
+      for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-F.half - beside, 0, F.half + beside]) {
+        const q = add(add(at, scale(out, s)), scale(across, o))
+        const k = tiles.at(q)
+        if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || outOfCuts(cuts, q) < 0.4) { clear = false; break }
       }
+      if (!clear) continue
+      const head = add(at, scale(out, metres))
+      const far = away.length === 0 ? 0 : Math.min(...away.map((a) => distance(a, head)))
+      const score = (paved(add(head, scale(out, 3))) ? 14 : 0) + Math.min(60, far) * 0.6 + 6 * hash(Math.round(head.x), Math.round(head.z) + 17)
+      if (best === null || score > best.score) best = { foot: add(at, scale(out, -1.2)), head, score }
     }
     if (best === null) continue
     const u = scale({ x: best.head.x - best.foot.x, z: best.head.z - best.foot.z }, 1 / distance(best.head, best.foot))

@@ -7,6 +7,7 @@
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { SoundCue } from '../../contract/view.ts'
 import { REVOLVER, TAKING_UP } from '../data/ownHands.ts'
+import { ALL_CLEAR } from '../data/room.ts'
 import { SPEECH, secondsOf } from '../data/speech.ts'
 
 const say = (line: string, after: number, at: SoundCue['at'] = null): SoundCue => ({ sound: 'voice.say', at, volume: 1, line, after })
@@ -57,7 +58,7 @@ export function spoken(act: BreachAct, events: readonly GameEvent[], cues: reado
         // Counted aloud once you know what they are for.
         if (b.mapNight?.lockdown === undefined) break
         const line = e.done >= e.needed ? 'you.last' : (['you.one', 'you.two', 'you.three', 'you.four'] as const)[e.done - 1]
-        if (line !== undefined) out.push(say(line, SPEECH.jobAfter))
+        if (line !== undefined) out.push(say(line, has('allClear') ? ALL_CLEAR.answerSeconds + SPEECH.boltAfter : SPEECH.jobAfter))
         break
       }
       case 'firstTime':

@@ -6,11 +6,18 @@ import { NIGHT_PRINT, SAVE_LIGHT } from '../../core/data/look.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
 import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
 import { earth, earthGLSL, type Earth } from './earth.ts'
+import { HATCH_OPEN } from '../../core/data/roomArt.ts'
 
 interface Shadows {
   readonly ground: Earth
   clear(): void
   shade(root: T.Object3D, width: number, length: number): void
+}
+
+/** Whether the lid over your eyes (`lid`, RoomView.lid) covers the picture at `x`, `y` from its middle, in heights of it: the steel the grade below lays there. */
+export function underLid(lid: number, x: number, y: number): boolean {
+  const bow = 0.16 * x * x
+  return lid > 0 && Math.max(y - (0.5 - 0.36 * lid - bow), -0.5 + 0.31 * lid - bow * 0.7 - y) > 0
 }
 
 export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
@@ -29,6 +36,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
   const buried = { value: false }
   /** A hatch's lid over your eyes, how far it still shuts the view (RoomView.lid). */
   const lid = { value: 0 }
+  /** The shaft open before you (a hatch with its lid up), and how wide round its middle no ground lies; none: 0. */
+  const well = { value: new T.Vector3() }
   const rainClock = { value: 0 }
   /** How far the eye is over the mist (FirstPersonView.over). */
   const over = { value: 0 }
@@ -96,6 +105,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       feet.value = Math.max(lie, stage.camera.position.y - 7.5)
       buried.value = below
       lid.value = view.room?.lid ?? 0
+      const open = view.entities.find((e) => e.asset === 'zone.hatch' && e.variant === HATCH_OPEN)
+      well.value.set(open?.at.x ?? 0, open?.at.z ?? 0, open === undefined ? 0 : 1.3)
       over.value = view.over ?? 0
       rainClock.value = seconds % 60
       shelter(roofBy(view.entities, stage.camera.position))
@@ -120,6 +131,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
         passage,
         buried,
         lid,
+        well,
         over,
         rainClock,
         earthMap: ground.map,
@@ -142,6 +154,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ${earthGLSL}
       uniform mat3 basis;
       uniform vec3 origin;
+      uniform vec3 well;
       uniform float span, lid, over, rainClock;
       uniform int count, lampCount;
       uniform sampler2D textureWear, soil;
@@ -179,7 +192,7 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
           float down=-dot(normalize(ray),up);
           // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).
           float open = here.g<pos.y+.4 ? 1. : 0.;
-          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5){
+          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5 && length(pos.xz-well.xy)>=well.z){
             // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
             float warm = 0.;
             for(int i=0;i<min(6,lampCount);i++){

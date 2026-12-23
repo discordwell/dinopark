@@ -863,7 +863,9 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       }
       if (own) {
         const sprint = cue.sound === 'step.sprint'
-        stepOn(s, scene.kind === 'night' ? scene.surface : surface, sprint ? 'sprint' : cue.sound === 'step.crouch' ? 'crouch' : 'walk')
+        const on = scene.kind === 'night' ? scene.surface : surface
+        stepOn(s, on, sprint ? 'sprint' : cue.sound === 'step.crouch' ? 'crouch' : 'walk')
+        if (on === 'water') return { ...heard, as: on }
       } else {
         VOICE[spoken](s, who?.kind ?? animalAt(scene, cue.at)?.kind ?? null)
         if (spoken !== cue.sound) return { ...heard, as: spoken }
