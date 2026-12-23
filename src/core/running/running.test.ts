@@ -68,13 +68,13 @@ describe('the clock', () => {
     let spent = 0
     const shadow = startRun({ seed: 3, endsAt: 3 })
     let grants = RUN_START_M
-    let round = 0
     for (const e of entries) {
       while (shadow.tick < e.tick) {
         const before = cashOf(shadow), was = days.length
         const flows = shadow.today.takenM - shadow.today.keptM - shadow.today.escapesM
         tickRun(shadow)
-        if (shadow.park.round !== round) { round = shadow.park.round; grants += cashOf(shadow) - before - (shadow.today.takenM - shadow.today.keptM - shadow.today.escapesM - flows) }
+        // A party's money comes with the post, by nobody's click.
+        if (shadow.events.some((x) => x.tick === shadow.tick && x.kind === 'party')) grants += cashOf(shadow) - before - (shadow.today.takenM - shadow.today.keptM - shadow.today.escapesM - flows)
         expect(was).toBe(days.length)
       }
       const before = cashOf(shadow), bills = shadow.today.escapesM
@@ -86,7 +86,7 @@ describe('the clock', () => {
 })
 
 describe('the asks', () => {
-  it('stamps an ask met as its last guest comes in, and posts the next letter at dawn', () => {
+  it('stamps an ask met as its last guest comes in, and the next letter lies there at dawn', () => {
     const run = zoo()
     put(run, 'triceratops')
     put(run, 'stegosaurus')
@@ -96,6 +96,8 @@ describe('the asks', () => {
     expect(run.park.record.at(-1)).toMatchObject({ round: 0, met: true, firstDeadline: true })
     const day = run.park.day
     toDay(run, day + 2, 15)
+    expect(run.sealed?.round).toBe(1)
+    enter(run, { tick: run.tick, kind: 'open' })
     expect(run.park.round).toBe(1)
     expect(run.park.deadline).toBe(run.park.day + RUN_ROUNDS[1]!.days)
   })
@@ -116,7 +118,7 @@ describe('the asks', () => {
     expect(far.park.record.at(-1)).toMatchObject({ round: 0, met: false, bridged: true })
     expect(runs(far)).toBe(true)
     toDay(far, far.park.day + 2, 15)
-    expect(far.park.round).toBe(1)
+    expect(far.sealed?.round).toBe(1)
   })
 })
 
