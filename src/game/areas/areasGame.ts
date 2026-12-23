@@ -129,6 +129,8 @@ const ASKS_SHARE = 0.15
 const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a.nursery.corner + W + 1 : cellOf(14, 9))
 /** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
+/** Seconds on the island after which its first letter comes whatever is in the hand. */
+const GREETS = 25
 /** Seconds with nobody speaking before advice nobody asked for. */
 const BREATH = 5
 const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
@@ -1202,8 +1204,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       scene.look(view)
       if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE), t: -0.9, seconds: 2.4 }
     }
-    // The first letter comes when it has been said where we are, or as soon as something stands.
-    if (fresh_ && !greeted && (clock > readFor(SAY.landed) + 1 || r.isle.areas[0]!.site.pens.length > 0)) { greeted = true; letterUp() }
+    // The first letter comes when it has been said where we are, and not over the ground while a crate is being set down.
+    if (fresh_ && !greeted && clock > readFor(SAY.landed) + 1 && (!tool || clock > GREETS)) { greeted = true; letterUp() }
     const life = runClock(seconds)
     news()
     draw(seconds, life)

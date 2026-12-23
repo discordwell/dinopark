@@ -119,7 +119,8 @@ const CSS = `
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
 .ar .tools>*{flex-shrink:0}
-.ar .tabs{display:flex;gap:4px 3px}.ar .tabs.many{display:grid;grid-template-columns:repeat(3,1fr)}
+/* Two rows from the first: a tab that comes moves no crate from under the pointer. */
+.ar .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:27px;min-height:58px;align-content:start;gap:4px 3px}
 .ar .tabs button{flex:1 1 auto;padding:4px 1px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
@@ -336,7 +337,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs${has.length > 4 ? ' many' : ''}">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
