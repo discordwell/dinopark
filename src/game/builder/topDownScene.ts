@@ -41,6 +41,8 @@ export interface CellMark {
   readonly cell: SiteCell
   /** One of the cell's sixteen spots alone (R299): its number on the site (src/core/frontback/pieces.ts). */
   readonly spot?: number
+  /** Seen through whatever stands before it: a spot to find, which a platform's roof would hide. */
+  readonly through?: true
   readonly colour: number | string
   readonly opacity: number
 }
@@ -249,11 +251,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   root.add(markGroup)
   const plane = flat(M * 0.9, M * 0.9), small = flat(SPOT.metres * 0.86, SPOT.metres * 0.86)
   const materials = new Map<string, MeshBasicMaterial>()
-  const material = (colour: number | string, opacity: number) => {
-    const key = `${colour}:${opacity}`
+  const material = (colour: number | string, opacity: number, through = false) => {
+    const key = `${colour}:${opacity}:${through}`
     let m = materials.get(key)
     if (!m) {
-      m = new MeshBasicMaterial({ color: new Color(colour), transparent: true, opacity, depthWrite: false })
+      m = new MeshBasicMaterial({ color: new Color(colour), transparent: true, opacity, depthWrite: false, depthTest: !through })
       materials.set(key, m)
     }
     return m
@@ -265,7 +267,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     drawnMarks = signature
     for (const child of [...markGroup.children]) child.removeFromParent()
     for (const mark of marks) {
-      const mesh = new Mesh(mark.spot === undefined ? plane : small, material(mark.colour, mark.opacity))
+      const mesh = new Mesh(mark.spot === undefined ? plane : small, material(mark.colour, mark.opacity, mark.through))
       const c = mark.spot === undefined ? cellCentreWorld(mark.cell, M) : { x: (sxOf(mark.spot) + 0.5) * SPOT.metres, z: (syOf(mark.spot) + 0.5) * SPOT.metres }
       mesh.position.set(c.x, 0.4, c.z)
       mesh.renderOrder = 2
