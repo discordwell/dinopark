@@ -4,7 +4,7 @@ import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { IsleLog } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
-import { NET, type AreaId, type HeartId, type LetterId, type WishId } from '../../core/data/areas.ts'
+import { NET, RATING, type AreaId, type HeartId, type LetterId, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
 import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -213,12 +213,19 @@ export const SAY = {
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
   dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,
+  /** Over the purse, until they are paid: three players were in debt by them before they knew there were any (2026-12-22). */
+  billsAt: (hour: number): string => `Bills at ${hour}:00`,
+  billsTake: (m: number, hour: number): string => `The bills at ${hour}:00 take ${money(m)}, more than this leaves`,
+  leaseIs: (m: number, share: number, over: number): string => `$${m}M, and ${Math.round(share * 100)}% of what comes in over $${over}M: it moves with every guest`,
+  givenStands: 'It came with the island, and stays where it is.',
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
   noKeepers: 'No keeper yard feeds it here',
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry its food ${reach}`,
   fedFrom: (steps: number, reach: number): string => `Fed from ${steps} squares off. They carry its food ${reach}`,
   /** The one thing that would mend a place (R312). */
+  /** Safety, where a hunter in the hand takes from it: which way is good, and what adds to it. */
+  lessSafe: (from: number, to: number): string => `Less safe here: ${from} to ${to} of 10. Under 3 guests keep away. A station adds ${RATING.station[0]}`,
   toLight: 'The dark ground is out of their reach, the light is not',
   yardNearer: 'No free ground here is in their reach. A keeper yard nearer would do',
   works: 'Guests see the works from its front',

@@ -11,7 +11,7 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, DEARER, HEARTS, LOAN, LOTS, NET, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { AREAS, DEARER, HEARTS, HOLD, LOAN, LOTS, NET, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
@@ -96,6 +96,7 @@ const CSS = `
 .ar .home{top:8px;left:8px;display:flex;gap:6px;padding:5px;align-items:center}
 .ar .home button{display:flex;align-items:center;gap:6px;height:34px}
 .ar .home .ic{width:24px;height:24px}
+.ar .home .dearer{max-width:128px;font-size:12px;line-height:1.2;color:#123849a6;padding-right:4px}
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
@@ -131,6 +132,7 @@ const CSS = `
 .ar .ours button{display:flex;align-items:center;gap:2px;height:24px;font-size:12px;padding:1px 2px;background:#fff5d5;border:1.5px solid var(--ink);border-radius:6px;box-shadow:none}
 .ar .ours button svg{width:20px;height:20px}
 .isle-foot{display:flex;flex-direction:column;gap:5px;border-top:1.5px solid #12384929;padding-top:6px}
+.isle-foot .bills{display:flex;justify-content:space-between;font-size:12.5px;color:#45616a}.isle-foot .bills.bad{color:#b3261e}
 .isle-foot .net{font-size:13px;width:100%}.isle-foot .net.good{color:#007b4f}.isle-foot .net.bad{color:#b3261e}
 .isle-foot .loan{display:flex;align-items:center;gap:4px;font-size:12.5px}.isle-foot .loan span{flex:1}.isle-foot .loan button{padding:1px 9px;font-weight:800}
 /* The page's own .card (index.html) stands in the middle of the window by a transform: here a card stands beside its thing. */
@@ -165,6 +167,7 @@ const CSS = `
 .ar .float.good{background:var(--good)}
 .ar .acct{right:8px;bottom:56px;width:300px;padding:8px 10px}
 .ar .acct table{border-collapse:collapse;width:100%}.ar .acct td{padding:1px 2px}.ar .acct td.n{text-align:right}
+.ar .acct small{display:block;font-size:11.5px;line-height:1.25}
 .ar .acct tr.sum td{border-top:1.5px solid var(--ink);font-weight:800}
 `
 
@@ -193,9 +196,9 @@ export interface AreasUi {
 export const zooPens = (isle: Isle): { readonly area: HeartId; readonly pen: FbPen }[] => isle.areas.flatMap((a) => a.site.pens.filter((p) => p.zoo).map((pen) => ({ area: a.id, pen })))
 
 /** The island's rows under the zoo's clock: what a day brings, which opens the account, and the bank. */
-export const footOf = (isle: Isle, r: IsleReading): string => {
+export const footOf = (isle: Isle, r: IsleReading, bills: { readonly hour: number; readonly m: number } | null): string => {
   const net = r.takesM - r.costsM
-  return `<div class="isle-foot"><button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a day</button>` +
+  return `<div class="isle-foot">${bills ? `<div class="bills${bills.m > isle.cashM ? ' bad' : ''}"><span>${SAY.billsAt(bills.hour)}</span><b class="n">${moneyDelta(-bills.m)}</b></div>` : ''}<button class="net ${net < 0 ? 'bad' : 'good'}" data-do="acct" title="What each area brings and costs">${moneyDelta(net)} a day</button>` +
     `<div class="loan"><span title="${`${moneyDelta(-LOAN.stepM * LOAN.dayShare)} a day for each $${LOAN.stepM}M`}">Bank loan <b>$${isle.loanM}M</b></span><button data-do="repay" ${isle.loanM < LOAN.stepM || isle.cashM < LOAN.stepM ? 'disabled' : ''} title="Pay back $${LOAN.stepM}M" aria-label="Pay back">−</button><button data-do="borrow" ${isle.loanM >= loanMostM(isle) ? 'disabled' : ''} title="Borrow $${LOAN.stepM}M" aria-label="Borrow">+</button></div></div>`
 }
 
@@ -320,7 +323,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (!acctOpen) return
     const r = m.reading
     const row = (name: string, inM: number, outM: number, extra = ''): string => `<tr class="${extra}"><td>${name}</td><td class="n good">${inM ? `+${inM.toFixed(1)}` : ''}</td><td class="n bad">${outM ? `-${outM.toFixed(1)}` : ''}</td><td class="n"><b>${moneyDelta(inM - outM).replace('$', '').replace('M', '')}</b></td></tr>`
-    set(acct, `<b>A day, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row('The lease', 0, r.leaseM)}${m.isle.loanM ? row('The bank', 0, m.isle.loanM * LOAN.dayShare) : ''}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
+    set(acct, `<b>A day, $M</b><table><tr class="dim"><td></td><td class="n">brings</td><td class="n">costs</td><td></td></tr>${r.areas.map((a) => row(`${areaSpec(a.area.id).name}, ${Math.round(a.guests)} guests`, a.takesM, a.costsM)).join('')}${row(`The lease<small class="dim">${SAY.leaseIs(HOLD.leaseM, HOLD.leaseShare, HOLD.clearM)}</small>`, 0, r.leaseM)}${m.isle.loanM ? row('The bank', 0, m.isle.loanM * LOAN.dayShare) : ''}${row('In all', r.takesM, r.costsM, 'sum')}</table>`)
   }
 
   const drawWishes = (m: UiModel): void => {
@@ -332,7 +335,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
 
   const drawHome = (m: UiModel): void => {
     const priceM = m.looking && areaPriceM(m.isle, m.looking)
-    if (m.looking && priceM !== null) return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.looking).name)}</b><button class="on" data-a="buy" data-v="${m.looking}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>`)
+    if (m.looking && priceM !== null) return set(home, `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.looking).name)}</b><button class="on" data-a="buy" data-v="${m.looking}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>${AREAS.some((o) => o.id !== m.looking && areaPriceM(m.isle, o.id) !== null) ? `<small class="dearer">${esc(SAY.dearer(DEARER.areaM))}</small>` : ''}`)
     set(home, m.whole ? `<div class="ic" style="padding-left:6px">${ISLAND}</div><b>The island</b>` : `<button data-a="whole"><div class="ic">${ISLAND}</div>Island</button><b>${esc(areaSpec(m.active).name)}</b>`)
   }
 

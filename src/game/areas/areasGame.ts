@@ -28,7 +28,7 @@ import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/are
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
-import { enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
+import { billsNext, enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
 import { areaOf, areaPriceM, nextArea, type Area, type Happened, type Isle, type ZooLeft } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
@@ -798,7 +798,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (row.newCoat) lines.push('<span class="good">Nobody has seen a coat like it: it draws as a first</span>')
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
-        if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">Safety here ${rated} to ${read.rating}, of 10. Guests like 3 to 7</span>`)
+        if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">${SAY.lessSafe(rated, read.rating)}</span>`)
         else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
@@ -824,6 +824,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       }
     }
     if (t.ok) lines.push(...spoils(t, ownId))
+    // The day's bills come at their hour: said before the click that would leave too little for them.
+    const bills = billsNext(r)
+    if (t.ok && !short && t.priceM > 0 && bills && r.isle.cashM - t.priceM < bills.m) lines.splice(1, 0, `<span class="bad">${SAY.billsTake(bills.m, bills.hour)}</span>`)
     if (short && t.ok) lines[0] = `<span class="bad">${REFUSED((asked as Extract<Tried, { ok: false }>).refusal)}</span>`
     done({ act, tried: t, lines, bad: !t.ok || short, three, ground: [corner, side], held: { entities, pieces, coat: tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool.kind === 'move' ? area.site.pens.find((q) => q.id === p.ignore)?.coat : undefined } })
   }
@@ -1138,7 +1141,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     hud.frame({
       strip, ask, shut: null, calendar: calendarOf(r), today: Math.min(1, t / DAY_TICKS), hour: hourAt(r.tick), byNow: was ? was.beds : null, why: whyOf(r, tooSafe), counted: isle.guests,
       cashM: isle.cashM, inM: r.inM, outM: r.outM, threat: threat?.needle ?? null, day: isle.day + 1, month: null, speed: paused ? -1 : speed, closing: null, offer: null, landing: null, came: null,
-      stampedNow: null, foot: footOf(isle, read),
+      stampedNow: null, foot: footOf(isle, read, billsNext(r)),
     }, seconds)
     // Under the letter's button, while one is up.
     const right = Math.max(...hud.right.map((el) => (el.hidden || !el.childElementCount ? 0 : el.getBoundingClientRect().bottom))) + (hud.empty() ? 0 : 16)
