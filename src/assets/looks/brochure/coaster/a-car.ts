@@ -3,9 +3,9 @@ import { Cut, ink, instance, paper, type V } from '../ink.ts'
 import type { CoasterHand } from './seam.ts'
 
 const tyre = '#192d3b', cushion = '#274c5b', chrome = '#bde6eb'
-const rows = [0.34, -1.35]
-export const seats: V[] = rows.flatMap(z => [-0.65, 0.65].map((x): V => [x, 0.53, z]))
-export const nose: V = [0, 1.05, 0.54]
+const rows = [0.14, -1.42]
+export const seats: V[] = rows.flatMap(z => [-0.68, 0.68].map((x): V => [x, 0.53, z]))
+export const nose: V = [0, 1.04, 0.24]
 
 function wheel(m: Cut, side: number, z: number, trim: string) {
   const hex = (i: number, x: number, r: number): V => {
@@ -19,11 +19,14 @@ function wheel(m: Cut, side: number, z: number, trim: string) {
 }
 
 function bench(m: Cut, z: number, trim: string) {
-  const back = z - 0.38
+  const back = z - 0.24
   m.quad(cushion, [-1.25, 0.69, back], [1.25, 0.69, back], [1.21, 1.83, back - 0.16], [-1.21, 1.83, back - 0.16])
   m.quad(ink, [-1.25, 0.69, back - 0.2], [1.25, 0.69, back - 0.2], [1.21, 1.83, back - 0.36], [-1.21, 1.83, back - 0.36])
-  m.quad(trim, [-1.21, 1.83, back - 0.16], [1.21, 1.83, back - 0.16], [1.21, 1.83, back - 0.36], [-1.21, 1.83, back - 0.36])
-  m.quad(cushion, [-1.25, 0.98, back - 0.06], [1.25, 0.98, back - 0.06], [1.25, 0.98, z + 0.26], [-1.25, 0.98, z + 0.26])
+  for (const side of [-1, 1]) {
+    const a = side * 0.065, b = side * 1.22
+    m.quad(trim, [a, 1.83, back - 0.16], [b, 1.83, back - 0.16], [b, 1.83, back - 0.36], [a, 1.83, back - 0.36])
+    m.quad(cushion, [a, 0.98, back - 0.06], [b, 0.98, back - 0.06], [b, 0.98, z + 0.26], [a, 0.98, z + 0.26])
+  }
   // The safety bar clips straight into the two sides.
   const bar = (x: number, h: number, d: number): V => [x, 1.57 + h, z + 0.34 + d]
   for (const [a, b, c, d, color] of [[-0.08, -0.08, 0.08, 0, chrome], [0.08, 0, -0.08, 0.08, paper], [-0.08, 0.08, -0.08, -0.08, ink]] as const)
@@ -44,20 +47,21 @@ function lid(m: Cut, ring: V[], color: string) {
 export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   const m = new Cut(press)
   const flash = train === paper ? ink : paper
+  const star = rails === paper ? ink : paper
   // Stations along each gunwale: fore and aft, beam, height of the coach line and sheer.
   const edge = [
-    [-2.4, 1.08, 1.08, 1.79], [-2.04, 1.5, 1.08, 1.79],
-    [1.27, 1.5, 0.9, 1.59], [1.92, 1.36, 0.93, front ? 1.55 : 1.4],
-    [2.28, 1.01, 0.96, front ? 1.45 : 1.29], [2.4, 0.56, 0.98, front ? 1.31 : 1.22],
+    [-2.4, 1.16, 1.06, 1.81], [-2.04, 1.49, 1.06, 1.81],
+    [front ? 1.27 : 1.62, 1.49, 0.91, 1.62], [front ? 1.92 : 2.1, front ? 1.36 : 1.45, 0.94, front ? 1.56 : 1.62],
+    [front ? 2.28 : 2.32, front ? 1.01 : 1.32, 0.98, front ? 1.46 : 1.62], [2.4, front ? 0.56 : 1.08, 1.02, front ? 1.39 : 1.62],
   ] as const
-  function outline(at: (x: number, z: number, line: number, top: number) => V, n = edge.length as number) {
+  function outline(at: (x: number, z: number, line: number, top: number) => V, n: number = edge.length) {
     const side = edge.slice(0, n).map(([z, x, line, top]) => at(x, z, line, top))
     return [...side, ...side.slice().reverse().map(([x, y, z]): V => [-x, y, z])]
   }
   const pan = outline((x, z) => [x * 0.91, 0.46, z * 0.96])
   const chine = outline((x, z) => [x, 0.69, z])
   const line = outline((x, z, h) => [x, h, z])
-  const lip = outline((x, z, h) => [x, h + 0.2, z])
+  const lip = outline((x, z, h) => [x, h + 0.22, z])
   const top = outline((x, z, _, h) => [x - 0.06, h, z])
   lid(m, pan, ink)
   join(m, pan, chine, rails)
@@ -75,18 +79,23 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   for (const s of [-1, 1]) {
     for (const z of [-1.49, 1.49]) wheel(m, s, z, chrome)
     // Swept tips on the coach line, like the fins of a '59 convertible.
-    m.tri(rails, [s * 1.51, 1.28, -2.04], [s * 1.49, 1.56, -2.04], [s * 1.51, 1.14, 0.38])
+    m.tri(rails, [s * 1.5, 1.28, -2.04], [s * 1.47, 1.66, -2.04], [s * 1.5, 1.18, 0.38])
   }
   if (front) {
     // A low, flared socket: it wears a star when the train goes out without a figurehead.
-    m.lathe(rails, [[1.42, 1.04, 0.64, 0, 1.76], [1.87, 0.9, 0.57, 0, 1.76]], 8)
+    m.lathe(rails, [[1.37, 1.04, 0.64, 0, 1.76], [1.96, 0.93, 0.63, 0, 1.76]], 8)
     for (const s of [-1, 1]) {
-      m.tri(flash, [-0.23, 1.89, 1.76], [0.23, 1.89, 1.76], [0, 1.89, 1.76 + s * 0.43])
-      m.tri(flash, [0, 1.90, 1.61], [0, 1.90, 1.91], [s * 0.75, 1.90, 1.76])
+      m.tri(star, [-0.23, 1.98, 1.76], [0.23, 1.98, 1.76], [0, 1.98, 1.76 + s * 0.43])
+      m.tri(star, [0, 1.99, 1.61], [0, 1.99, 1.91], [s * 0.75, 1.99, 1.76])
       m.at([s * 0.89, 1.25, 2.335], s * 0.26, () => {
         m.panel(ink, 0, 0, 0, 0.43, 0.31)
         m.panel(paper, 0, 0, 0.02, 0.33, 0.21)
       })
+    }
+  } else {
+    for (const s of [-1, 1]) {
+      m.quad(rails, [s * 0.9, 1.64, 1.61], [s * 1.22, 1.64, 1.61], [s * 0.23, 1.64, 2.22], [0, 1.64, 2.22])
+      m.tri(flash, [s * 0.09, 1.65, 2.27], [0, 1.65, 2.06], [s * 0.89, 1.65, 1.69])
     }
   }
   return instance(m.finish())
