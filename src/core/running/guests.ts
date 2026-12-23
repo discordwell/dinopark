@@ -267,7 +267,7 @@ function spareFor(run: Run, p: Party, to: Sight | null): number {
 }
 /** Off a ride a party goes about in what the player has laid by its stairs, or watches the next one go: not at once on to the next pen. */
 function strolls(run: Run, p: Party, to: Sight | null): Stroll | undefined {
-  const s = p.thought === 'scared' ? null : strollFor(run.park, p.at, p.id, spareFor(run, p, to))
+  const s = strollFor(run.park, p.at, p.id, spareFor(run, p, to))
   if (!s) return undefined
   p.doing = 'rest'
   p.seat = -1
