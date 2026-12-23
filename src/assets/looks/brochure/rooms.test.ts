@@ -27,6 +27,7 @@ it('a pen\'s plate below is the one the kit prints on its gate', () => {
 })
 
 it('keeps every piece of the keeper area within its budget, whatever it shows', () => {
+  expect(ALONG).toBe(ROOM_ART.along.animals + ROOM_ART.along.keepers)
   for (const [name, variants, faces, calls, lights] of [
     ['keeper.tunnel', [0, 1, 652, 653], 870, 1, 0],
     ['keeper.corner', [0, 651], 400, 1, 0],

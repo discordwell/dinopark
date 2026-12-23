@@ -398,6 +398,26 @@ const PIECES: readonly ((m: Cut) => void)[] = [
     m.beam('#a89a72', [-1.1, 0.24, -1.2], [-0.4, 0.09, -1.05], 0.12, 0.03)
     m.beam('#a89a72', [-0.4, 0.09, -1.05], [2.0, 0.09, -1.18], 0.12, 0.03)
   },
+  // ---- somebody's birthday, laid and not eaten
+  (m) => {
+    m.box('#7a5c34', -0.1, 0.36, -1.24, 1.3, 0.6, 0.44)
+    m.box('#d8d2bd', -0.1, 0.675, -1.24, 1.4, 0.025, 0.5)
+    m.quad('#c9c2ab', [-0.8, 0.44, -0.985], [0.6, 0.44, -0.985], [0.6, 0.68, -0.985], [-0.8, 0.68, -0.985])
+    m.lathe((_, j) => (j === 0 ? '#e8d3c0' : '#c96f62'), [[0.69, 0.19, 0.17, -0.2, -1.24], [0.83, 0.19, 0.17, -0.2, -1.24], [0.86, 0.17, 0.15, -0.2, -1.24]], 11)
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; m.beam(i % 2 ? '#e2d5b0' : cloth, [-0.2 + 0.11 * Math.cos(a), 0.86, -1.24 + 0.1 * Math.sin(a)], [-0.2 + 0.11 * Math.cos(a), 0.96, -1.24 + 0.1 * Math.sin(a)], 0.018) }
+    // Paper hats, one of them for a head much larger than a man's.
+    for (const [x, y, z, r, h, col] of [[0.25, 0.69, -1.3, 0.08, 0.2, '#c98a2f'], [0.42, 0.69, -1.16, 0.08, 0.2, '#4f7fa8'], [1.0, 0.07, -1.24, 0.3, 0.8, '#b5533e']] as const) {
+      m.lathe((i) => (i % 2 ? col : '#e2d5b0'), [[y, r, r, x, z], [y + h, 0.012, 0.012, x, z]], 8, false)
+    }
+    // Bunting, one end down.
+    let last: V = [-1.8, 2.1, face + 0.05]
+    for (let i = 1; i <= 9; i++) {
+      const next: V = [-1.8 + i * 0.38, 2.1 - 0.16 * Math.sin((i / 6) * PI) - Math.max(0, i - 6) * 0.42, face + 0.05]
+      m.beam(K.soot, last, next, 0.015)
+      m.tri(['#b5533e', '#c98a2f', '#4f7fa8', K.bone][i % 4]!, [last[0], last[1], last[2]], [(last[0] + next[0]) / 2, (last[1] + next[1]) / 2 - 0.24, last[2]], [next[0], next[1], next[2]])
+      last = next
+    }
+  },
 ]
 /** How many there are: the animals' and then the keepers'. */
 export const ALONG = PIECES.length

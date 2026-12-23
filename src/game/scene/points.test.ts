@@ -56,17 +56,15 @@ describe('the marks are given every light by its kind', () => {
     expect(red(thing('mast:1', 'marker.relay', 'dead'))).toBe(1)
   })
 
-  // R226 (the coordinating session's, 2026-12-22; night-step-51's 343.jpg): the lamps over its door and in its room go out with
-  // its last round, the same station, the same night; its shields' two are left.
-  test("a station whose rack is taken goes dark but for its shields' lamps", () => {
+  // R226 (2026-12-22; night-step-51's 343.jpg): the lamps over its door and in its room go out with its last round, the same station, the same night.
+  // R333: a dressing in its box has two lamps of its own, over the door and over the box; with neither there nothing of it is lit.
+  test('a station whose rack is taken goes dark, and one with a dressing has its own two lamps', () => {
     const moving = createMovingLights()
-    const station = (rounds: number) => moving([{ ...thing('station:1', 'station.security', 'staffed'), variant: STATION_ROOM.brass + rounds }])
-    const full = station(3)
-    expect(full).toHaveLength(3)
-    // Lamp glass, a front and a back shield, each a third as bright as the lamp over its door.
-    const empty = station(0)
-    expect(empty).toHaveLength(2)
-    expect(empty.every((l) => l[1] > 3.5 && l[3] < full[0]![3] / 3)).toBe(true)
+    const station = (rounds: number, aid = false) => moving([{ ...thing('station:1', 'station.security', 'staffed'), variant: STATION_ROOM.brass + (aid ? STATION_ROOM.aid : 0) + rounds }])
+    expect(station(3)).toHaveLength(3)
+    expect(station(0)).toHaveLength(0)
+    expect(station(0, true).map((l) => l[5])).toEqual(['cold', 'cold'])
+    expect(station(3, true)).toHaveLength(4)
   })
 
   test('spill with no kind has no mark: the console lights the dome and shows nothing far off', () => {
