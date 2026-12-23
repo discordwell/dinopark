@@ -15,7 +15,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, rop
 import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
-import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
@@ -95,6 +95,7 @@ const CSS = `
 const TILE_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 9L34 5" stroke="#123849" stroke-width="2"/><path d="M18 7v6" stroke="#123849" stroke-width="2.4"/><rect x="8" y="12" width="20" height="17" rx="5" fill="#ed4034" stroke="#123849" stroke-width="2.2"/><path d="M10 15h16v6H10z" fill="#fff5d5" stroke="#123849" stroke-width="1.6"/><path d="M18 15v6" stroke="#123849" stroke-width="1.6"/></svg>'
 const iconOf = (l: FbLine): string => TILE_ICON.replace('#ed4034', lineInk[l.ink.cabins])
 
+const NOTHING_DONE: LineDoes = { guests: 0, loses: [] }
 /** Squares a second the test cabin rides, at least and at most, so that a ride takes about so many seconds; and metres of half height its window shows. */
 const RIDE = { squares: [0.9, 1.7], seconds: 19, half: 28 }
 /** Half the view's height, in metres, from which the stations' boards can be read. */
@@ -218,12 +219,11 @@ export function createLineHand(host: LineHost): LineHand {
     return null
   }
 
-  let gainKept: { of: FbPark; key: string; n: number } | null = null
-  /** Guests a day a whole line would bring, those it carries among them. */
-  const gained = (park: FbPark, posts: readonly LinePost[], ring: boolean): number => {
+  let doesKept: { of: FbPark; key: string; does: LineDoes } | null = null
+  const does = (park: FbPark, posts: readonly LinePost[], ring: boolean): LineDoes => {
     const key = `${ring}${JSON.stringify(posts)}`
-    if (gainKept?.of !== park || gainKept.key !== key) gainKept = { of: park, key, n: lineGain(park, posts, ring, draft.of) }
-    return gainKept.n
+    if (doesKept?.of !== park || doesKept.key !== key) doesKept = { of: park, key, does: lineDoes(park, posts, ring, draft.of) }
+    return doesKept.does
   }
 
   // ---------------------------------------------------------------- the marks over the park
@@ -533,7 +533,7 @@ export function createLineHand(host: LineHost): LineHand {
       const a = aimNow()
       if (!a) return null
       const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring', post = ring ? posts[0] : a.add.at(-1)
-      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? gained(park, posts, ring) : 0)
+      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring, draft.of), readDrawn(park, draft.posts, false, draft.of), a.closes && !a.fault ? does(park, posts, ring) : NOTHING_DONE)
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
       return { rows, ...(post ? spot(post, posts.at(ring ? -1 : -2)) : { at: null, left: false }) }
     },
