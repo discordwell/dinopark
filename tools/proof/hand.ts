@@ -428,14 +428,14 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
       return file
     }
     case 'player': {
-      // For hand.check.ts alone (HAND_CHECK=1): where the player stands and faces, and the night's tick, which a person
-      // never reads as numbers.
+      // For hand.check.ts and tools that steer (HAND_CHECK=1): where the player stands and faces, how high his feet are, and the night's tick,
+      // which a person never reads as numbers.
       if (process.env.HAND_CHECK !== '1') throw new Refusal('unknown op player')
       return page.evaluate(() => {
         const game = window.__dino?.state().game
         if (game?.act !== 'breach') return 'no player'
-        const { at, yaw } = game.breach.player
-        return `${at.x} ${at.z} ${yaw} tick ${game.breach.tick}`
+        const { at, yaw, feet } = game.breach.player
+        return `${at.x} ${at.z} ${yaw} feet ${feet ?? 0} tick ${game.breach.tick}`
       })
     }
     case 'where': {
@@ -450,6 +450,13 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
         return JSON.stringify({ act: 'breach', tick: b.tick, x: p.at.x, z: p.at.z, y: p.feet ?? 0, yaw: p.yaw, rounds: b.rounds, hurt: b.hurt !== undefined, under: p.underground, party: b.dead.length, near,
           leg: j?.leg.kind === 'road' ? `road ${j.leg.road.from}` : (j?.leg.area ?? null), done: j?.done, ends: level.road?.ends, jeeps: b.jeeps?.map((n) => [n.at.x, n.at.z, n.yaw, n.runs, n.dead ?? null, n.struck, n.road ?? null]), seat: p.jeep, blocks: level.road?.blocks.map((x) => [x.what, x.at.x, x.at.z]), big: [b.headline.phase, b.headline.at.x, b.headline.at.z], hatches: level.rooms?.[0]?.hatches.map((h) => [h.pen, h.hold, h.gate.outside.x, h.gate.outside.z, h.at.x, h.at.z]), gate: level.way?.town.gate.at })
       })
+    }
+    case 'night': {
+      // For tools that steer a play by the ground's own ways (HAND_CHECK=1), and never for a player: the act as it stands, its typed arrays named.
+      if (process.env.HAND_CHECK !== '1') throw new Refusal('unknown op night')
+      const file = join(out, 'night.json')
+      writeFileSync(file, await page.evaluate(() => JSON.stringify(window.__dino?.state().game, (_, v: unknown) => (ArrayBuffer.isView(v) ? { typed: v.constructor.name, of: Array.from(v as Uint8Array) } : v))))
+      return file
     }
     case 'pause':
       // The page pauses on pointerlockchange when the canvas does not hold the pointer (src/game/app/hooks.ts).
