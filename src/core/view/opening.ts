@@ -13,7 +13,9 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { CameraView, EntityView, FirstPersonView, HudView, Keycap, LampView, OpeningMoment, OpeningView, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GRAB_AT, mapReadyAt, openingPoint, raptorAt, pairAt, planPoint, type PlanPoint } from '../breach/opening.ts'
-import { CHOMP, OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { DOOR_EYE_V } from '../breach/openingPlan.ts'
+import { CHOMP, OPENING, OPENING_HUNT, OPENING_PLAN } from '../data/opening.ts'
+import { PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
 import { cutsOf } from './cuts.ts'
 import { BITE_STAGE, CHECKPOINT_EYE, CLAW_WAIT, DOOR_WHEEL, FALLEN, HANDS, KEYCAP_AT, MAP_FACE, TELL } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -61,11 +63,13 @@ export const SET = {
    * swing. The rules keep you inside until it is shut (asked of the gameplay lane on 2026-12-17).
    */
   doorTurnSeconds: 0.45,
-  doorEyeMetres: 3.4,
+  doorEyeMetres: -DOOR_EYE_V,
   /** Seconds the map stays held up to the eye once it is picked up. */
   mapRaisedSeconds: 3,
   /** Seconds the red of being caught takes to fade as the scene starts again at the grab. */
   caughtSeconds: 0.9,
+  /** R334: its blow that throws you on your back is in your eyes this long, as any hurt is (hurt.ts). */
+  thrownSeconds: 6,
   /** A moment's sound may start within this many seconds of it (a slow frame may come late). */
   momentWindow: 0.6,
   /**
@@ -259,6 +263,9 @@ function stagedPair(level: BreachLevel, o: OpeningState): { large: SceneAnimal; 
   return { large: { ...pair.large, at: mark }, small: { ...drawnSmall, at: mark }, bite: { large: level.opening.pair.large, mark: on(mark), facing, seconds } }
 }
 
+/** The living raptor's entity: his killer's mate (OpeningState.fallen) is another. */
+export const raptorKey = (o: Pick<OpeningState, 'fallen'>): string => (o.fallen === undefined ? 'opening:raptor' : 'opening:mate')
+
 /** The one walk lamp that lights the bite: `postAcross` to the mark's right of the door's line, `postBack` toward the door, its arm over the mark. */
 function bitePost(bite: NonNullable<OpeningView['bite']>): EntityView {
   const f = { x: exact.sin(bite.facing), z: exact.cos(bite.facing) }
@@ -326,8 +333,13 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   if (r && o.doorShut < 1) {
     const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
-    out.push(dropping ? sceneAnimal('opening:raptor', r, y, 'leap') : r.clip === 'idle' ? waiting(r) : sceneAnimal('opening:raptor', r, y, r.clip))
+    const key = raptorKey(o)
+    // R334: its head comes up once as it listens, and stays (PROWL_LOOK).
+    const held = r.clip === 'listen' ? { ...r, clipSeconds: Math.min(PROWL_LOOK.listensToSeconds, r.clipSeconds) } : r
+    out.push(dropping ? sceneAnimal(key, r, y, 'leap') : r.clip === 'idle' ? { ...waiting(r), key } : sceneAnimal(key, held, y, held.clip))
   }
+  // R334: the one a guard's shot brought down with him, his scene's until both lie.
+  if (o.fallen !== undefined) out.push({ ...sceneAnimal('opening:raptor', o.fallen.raptor), clipTime: Math.max(0, o.sinceCut - o.fallen.at + 2) })
   const pair = stagedPair(level, o)
   if (pair) {
     // The rules' facing goes: the kit turns both across your view about the mark.
@@ -355,6 +367,7 @@ function shakeOf(o: OpeningState): number {
   const pulse = (s: { at: number; strength: number; seconds: number }, t: number): number => (t >= s.at && t < s.at + s.seconds ? s.strength * exact.square(1 - (t - s.at) / s.seconds) : 0)
   if (o.beat === 'outside') return pulse(SHAKES.slam, o.beatSeconds)
   if (o.beat === 'map') return 0
+  if (o.thrown !== undefined && o.sinceCut < o.thrown.at + 1) return pulse({ at: o.thrown.at, strength: 1.4, seconds: 1 }, o.sinceCut)
   const restart = o.deaths > 0 ? pulse({ at: GRAB_AT, strength: 1, seconds: SET.caughtSeconds }, o.sinceCut) : 0
   return Math.max(restart, pulse(SHAKES.thump, o.sinceCut), pulse(SHAKES.tear, o.sinceCut), pulse(SHAKES.grab, o.sinceCut))
 }
@@ -373,7 +386,12 @@ function momentsOf(level: BreachLevel, o: OpeningState): OpeningMoment[] {
   // The tear, the grab, the raptor's drop and the door's slam are heard from the rules' events
   // (clawTear, grab, raptorDrop, doorSlam in src/core/view/sounds.ts); the bite is heard here, when the drawn jaws close.
   push('thump', SHAKES.thump.at, [cue('animal.charge', hole, 0.8)])
-  if (o.raptor && o.doorShut < 1) {
+  // R334: its feet as it goes round the room, and as it runs at you; it chitters when it comes and not before.
+  if (o.raptor !== null && o.doorShut < 1 && (o.hunter !== undefined || o.fallen !== undefined) && (o.raptor.clip === 'walk' || o.raptor.clip === 'run')) {
+    const every = o.raptor.clip === 'run' ? PROWL_LOOK.stepMetres.runs / OPENING.raptorSpeed : PROWL_LOOK.stepMetres.walks / OPENING_HUNT.pace
+    push(`dome-step${Math.floor(o.sinceCut / every)}`, Math.floor(o.sinceCut / every) * every, [cue('animal.step', on(o.raptor.at), PROWL_VOICES.volume.step[o.raptor.clip === 'run' ? 'runs' : 'goes'])])
+  }
+  if (o.raptor && o.doorShut < 1 && (o.hunter === undefined || o.hunter.does === 'comes')) {
     // Each chitter's moment on the cut's clock; `push` keeps the one just heard.
     for (let k = 0, then = raptorAt(o.deaths); then <= o.sinceCut; k++) {
       then += SET.chitterGaps[k % SET.chitterGaps.length]!
@@ -465,6 +483,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
     mapRaised: raisedFor !== null,
     moments: o ? momentsOf(level, o) : [],
     ...(pair ? { bite: pair.bite } : {}),
+    ...(o?.hunter === undefined && o?.fallen === undefined ? {} : { perched: o.hunter !== undefined && o.hunter.place < 0 }),
   }
   const entities = [...heldParts(world, o, raisedFor, level.way !== undefined), ...set]
   // No rain under the dome or in the tunnel.
@@ -473,7 +492,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const { jobLights, litAhead, mends, ...rest } = base
   const outdoors = o === null || o.beat === 'outside' || o.beat === 'map'
   const lights = outdoors ? { ...(jobLights ? { jobLights } : {}), ...(litAhead ? { litAhead } : {}), ...(mends ? { mends } : {}) } : {}
-  return { ...rest, ...lights, camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening }
+  return { ...rest, ...lights, camera, entities, lamps, rain, hud: raisedFor !== null ? base.hud : quietHud(base.hud), opening, ...(o?.thrown === undefined || o.sinceCut >= o.thrown.at + SET.thrownSeconds ? {} : { hurt: { seconds: o.sinceCut - o.thrown.at } }), ...(o?.hunter === undefined ? {} : { prowls: { ...base.prowls, 'opening:raptor': o.hunter.does } }) }
 }
 
 // ---------------------------------------------------------------- the one instruction

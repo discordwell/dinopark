@@ -123,7 +123,7 @@ export function findSaves(park: ReferenceParkName, profiles: readonly BreachProf
       const hit = next.events.find((e) => e.kind === 'hit')
       if (save && hit?.kind === 'hit' && state.act === 'breach') {
         const b = state.breach
-        const striker = save.by === 'headline' ? null : b.actors[save.by]
+        const striker = save.by === 'headline' ? null : b.actors[save.by as number]
         const asset = save.by === 'headline' ? SPECIES[state.level.headline.species].asset : striker ? actorAsset(striker) : null
         if (asset !== null) {
           const dx = hit.at.x - b.player.at.x

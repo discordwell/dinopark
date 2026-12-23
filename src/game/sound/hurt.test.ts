@@ -122,7 +122,7 @@ describe('sound seven: hurt, a man\'s scene and well again, through the rules', 
     const { cues, state, events } = ticks[saveAt]!
     const save = events.find((e): e is Extract<GameEvent, { kind: 'guardSaves' }> => e.kind === 'guardSaves')!
     if (save.by === 'headline') throw new Error('the corridor has no big one')
-    const lies = state.breach.actors[save.by]!.at
+    const lies = state.breach.actors[save.by as number]!.at
     const died = cues.find((c) => c.sound === 'animal.die')
     expect(died?.at).toBeDefined()
     expect(Math.hypot(died!.at!.x - lies.x, died!.at!.z - lies.z)).toBeLessThan(0.01)

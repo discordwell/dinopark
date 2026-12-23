@@ -137,6 +137,8 @@ export function causeText(cause: Cause, park: ParkState): string {
   switch (cause.kind) {
     case 'headline':
       return 'the headline'
+    case 'opening':
+      return 'a raptor in the command center, going for you'
     case 'fence': {
       const tier = park.pens.find((p) => p.id === cause.pen)?.tier
       // R218's round (2026-12-21, the words check on exposed's night): "over a tier 1 fence" named the builder's grade; the

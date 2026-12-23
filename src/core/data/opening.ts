@@ -127,6 +127,59 @@ export const OPENING = {
 } as const
 
 /**
+ * R334 (the coordinating session's, 2026-12-23, reversible): the first half minute of the one night is its rule in one room. The
+ * careful player of four "was caught twice, any move was punished and I learned nothing"; another froze by luck. So the raptor
+ * that drops in is a hunter as the night's are (PROWLERS): it sees what moves in front of it, hears what runs, and goes past
+ * what is still. The set on the desk asks for the man just taken, by name, and that is what it comes down to. Lifting its head
+ * to you it gives you `leastSeconds`; be still `letsGoSeconds` and it goes on. Moved on, it comes, and as it has you there is a gunshot and
+ * the guard runs in (the owner; R140): the first mistake costs somebody else, and there is no second: his killer's mate only
+ * follows you to the door. Undo: `on` false, the opening of R51 to R154.
+ */
+export const OPENING_HUNT = {
+  on: true as boolean,
+  /** The set on the desk asks for him this long after the grab; the raptor drops in as it ends (raptorAfterGrabSeconds). */
+  asksAfterGrab: 1.1,
+  /** Dropped in, its nose is at the set this long; then its head is up, over the room, this long. */
+  sniffsSeconds: 2.2,
+  listensSeconds: 1.6,
+  /**
+   * Its round of the dome, plan points: how long it stands at each, nosing or listening, and the way it faces there (the plan's yaw: 0 looks out through the
+   * tunnel, positive to the left of one walking out). Beside where you stand at the cut first; after the last it goes on from `again`.
+   */
+  round: [
+    { u: 1.95, v: 35.9, seconds: 2.4, does: 'sniffs', faces: 40 },
+    { u: 4.8, v: 31.2, seconds: 4.2, does: 'sniffs', faces: -90 },
+    { u: 1.4, v: 26.4, seconds: 2, does: 'listens', faces: 0 },
+    { u: -4.7, v: 29.6, seconds: 4.4, does: 'sniffs', faces: 100 },
+    { u: -5, v: 35.2, seconds: 4.4, does: 'sniffs', faces: 120 },
+  ],
+  again: 1,
+  /** Where it comes down off the desk, to one side of you or the other. */
+  lands: { u: 1.7, v: 37.5 },
+  pace: 1.6,
+  /** It does not walk through you: it goes round you at this distance. */
+  asideMetres: 1.35,
+  /** Degrees a second it turns at, nosing about and as you caught its eye. */
+  turn: { easy: 150, quick: 320 },
+  /** How far round it sees (PROWLERS.eyes): whole to `wideDegrees` off its nose, `edgeShare` of it at `blindDegrees`, nothing behind. */
+  eyes: { wideDegrees: 55, blindDegrees: 115, edgeShare: 0.35, farMetres: 16, farShare: 0.3 },
+  /** How sure it gets of you, a second, by how you move where it sees you; walked near it (`stepsMetres`) or run anywhere, heard behind it; still, it lets go. */
+  sure: { run: 4, walk: 1.5, creep: 0.4, hearsRun: 2.4, hearsWalk: 0.5, stepsMetres: 5.5, fades: 0.35, notices: 0.35 },
+  /** Its head up at you, it does not come sooner than this; and you still this long, it lets you go. */
+  leastSeconds: 1.2,
+  letsGoSeconds: 1.7,
+  /** Its bark, before it runs. */
+  barkSeconds: 0.45,
+  /**
+   * It has you: a blow that throws you on your back in `seconds`, as far as leaves `roomMetres` of open floor before your eyes for what comes then
+   * (`metres`, the least and the most), and keeps you down until `upAfter` from the shot.
+   */
+  blow: { seconds: 0.6, roomMetres: 6.4, metres: [0.8, 4], upAfter: 1.4 },
+  /** After his scene, how long before its mate may come in, and only once you are at the door. */
+  mateSeconds: 1.5,
+} as const
+
+/**
  * R41 beat 5: "a large dino just chomps a small dino in front of you". The bite lands at
  * `OPENING_PLAN.bite`, in the cell outside the door. The small one runs across in front of the large
  * one, which lunges and takes it. Times are seconds into the `outside` beat. `biteSeconds` starts the
