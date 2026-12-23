@@ -78,10 +78,13 @@ number is in `src/core/data/coaster.ts`.
 - **Speed** is height less what the rails eat: sums and square roots, the same on every machine. A piece on which the train would fall under 4 m/s has a chain.
 - **It clears** a path or a lane by 7 m, a pen by 11 (16 for the giants), a house by 2 over its roof, other track by 7. Posts stand at most six squares apart, on free ground only.
 - **An animal answers** when a train passes within one square of its fence, or two where something of its own (a rack, a pool, a shade tree, a post) stands there; when it is fed; and
-  when the track is neither too high nor too low for it. A race counts by its squares, to eight. Past the speed its kind can keep up with it counts less, to a half. The second of a kind counts half.
+  when the track is neither too high nor too low for it. A race counts by its squares, to eight. Past the speed its kind can keep up with it counts less, to a half. The second of a kind counts half, the third half of that: a whole flock
+  in one net never counts as two.
 - **Thrill** is the sum of its marks: falls, the top speed, rises that lift one out of the seat, curves that press, and the animals. A tight curve too fast takes 0.5 away. Families ride to about 5, the bold from there, over 9 few.
 - **Stirred** animals try their fence up to 1.9 times as often: a raptor by a long race the most.
-- **Trains** stand one behind the other overnight, set out a share of a round apart, and are home when the gate shuts.
+- **Trains** stand one behind the other overnight, go a share of a round apart, and are home soon after the gate shuts: their day is told from its end,
+  since nobody is there in the first hours. Nobody comes for a train that will have gone, and the guests promised are at most four fifths of the day's seats.
+- **A station far from the gate** is said to be one as it is set: people walk there and home again. The hand does not refuse it.
 - **For the night** `ParkState.coasters` holds the track to the metre, its chains, its posts, where each train stands and who answered along which stretch
   (`src/contract/ownPark.ts` OwnCoaster). Nothing reads it yet: a zoo with a coaster is cut to the night it would have without, but for that record.
 
@@ -105,7 +108,16 @@ WHOLE_ZOOS
 
 ## 4. What it costs a frame
 
-FRAME_COST
+`node tools/play/frameCost.ts 'day=run&seed=5&played=careful&days=11&escape=none&coasters=good'`, one frame of a whole zoo by day:
+
+| | draw calls | triangles |
+|---|---|---|
+| with its coaster, two trains and the people in them | 385 | 505,535 |
+| the same zoo with it sold | 382 | 473,639 |
+
+A track is one mesh with its posts, a train another. The page's own work a frame did not differ by more than one run of it did from the next.
+What a graphics card needs for it could not be measured: the machines here have none. In the hand a pointer's move over the ground
+asks for the next pieces in 1 to 2 ms; the way to a far square takes 1.5 ms at the median, 11 at the 90th in a hundred.
 
 ## 5. Who drew it
 
