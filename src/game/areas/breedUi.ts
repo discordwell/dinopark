@@ -102,7 +102,7 @@ export const BREED_CSS = `
 .wantstrip{z-index:auto;width:206px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
 .wantstrip:hover{border-color:#ffb928}
 .wantstrip .more{display:flex;flex-direction:column;gap:3px;padding:0 6px 6px}.wantstrip .more button{text-align:left;font-size:13px;display:flex}.wantstrip .more em{margin-left:auto;font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
-.wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}
+.wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}.wantstrip.small .pic{height:44px}.wantstrip.small .pic img{height:56px}
 .wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}.wantstrip .nigh{display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;color:#45616a}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
 /* two side by side */
 .match{left:50%;top:50%;transform:translate(-50%,-50%);width:720px}
