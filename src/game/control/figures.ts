@@ -10,7 +10,9 @@ import { responsePiece } from '../../assets/looks/brochure/response/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { cutKey, lookOf, type Genes, type Look } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
+import type { FbPen } from '../../core/frontback/park.ts'
 import { RAMP, SIZE, type Tint } from './look.ts'
 
 export type FigureName = SpeciesId | 'guest' | 'team' | 'keepers' | 'truck' | 'helicopter'
@@ -61,6 +63,17 @@ function clipOf(name: FigureName, pose: string): { clip: string; frames: number;
   return { clip, frames, at: 0 }
 }
 
+/** Every body an animal has been given here, by its number: 0 its kind's own, the rest somebody's of its own (genes.ts `lookOf`). */
+const bodies: (Look | undefined)[] = [undefined]
+const numbers = new Map<string, number>()
+function bodyOf(species: SpeciesId, genes: Genes | undefined): number {
+  if (!genes) return 0
+  const look = lookOf(species, genes), key = species + cutKey(look)
+  let n = numbers.get(key)
+  if (n === undefined) { n = bodies.push(look) - 1; numbers.set(key, n) }
+  return n
+}
+
 const made = new Map<string, Figure>()
 const instances = new Map<string, { readonly root: AssetInstance; readonly half: number; readonly lift: number }>()
 let stage: { readonly scene: Scene; readonly camera: OrthographicCamera; readonly target: WebGLRenderTarget; readonly pixels: Uint8Array } | null = null
@@ -72,7 +85,7 @@ function instanceOf(name: FigureName, variant: number): { readonly root: AssetIn
   const root = name === 'team' ? responsePiece('team', { count: 4 })
     : name === 'keepers' || name === 'truck' || name === 'helicopter' ? responsePiece(name)
       : name === 'guest' ? getAsset('person.guest', assetSpec('person.guest').size, variant)
-        : getAsset(SPECIES[name].asset, assetSpec(SPECIES[name].asset).size, 0)
+        : getAsset(SPECIES[name].asset, assetSpec(SPECIES[name].asset).size, 0, 'builder', bodies[variant])
   root.setPose(clipOf(name, name === 'helicopter' ? 'post' : 'stand').clip, 0)
   root.root.updateMatrixWorld(true)
   const box = new Box3().setFromObject(root.root)
@@ -179,12 +192,15 @@ export const wayOf = (face: { readonly x: number; readonly y: number }): number 
 export interface Figures {
   /** The picture, taken now if it was not yet: at most a few of those a frame. */
   get(name: FigureName, pose: string, frame: number, face: { readonly x: number; readonly y: number }, tint: Tint, variant?: number): Figure
+  /** Which body the animal of a pen has: the `variant` it is drawn by. */
+  of(pen: number): number
   /** Screen pixels a metre of a figure at `scale` (1 at 720 high). */
   pixels(name: FigureName): number
 }
 
-/** The figures of one escape, those it is sure to need taken at once. */
-export function createFigures(renderer: WebGLRenderer, animals: readonly SpeciesId[], home: readonly SpeciesId[], guests: number, air: boolean): Figures {
+/** The figures of one escape, those it is sure to need taken at once: of the park's `pens`, those `out` in every way they may turn. */
+export function createFigures(renderer: WebGLRenderer, pens: readonly Pick<FbPen, 'id' | 'species' | 'genes'>[], out: readonly number[], guests: number, air: boolean): Figures {
+  const body = new Map(pens.map((p) => [p.id, bodyOf(p.species, p.genes)]))
   const wants = new Map<string, Want>()
   const add = (name: FigureName, pose: string, tint: Tint, variant = 0, ways: readonly number[] = Array.from({ length: WAYS }, (_, i) => i)): void => {
     for (const way of ways) for (let f = 0; f < framesOf(name, pose); f++) {
@@ -192,8 +208,10 @@ export function createFigures(renderer: WebGLRenderer, animals: readonly Species
       if (!made.has(w.key)) wants.set(w.key, w)
     }
   }
-  for (const a of new Set(animals)) { add(a, 'run', 'out'); add(a, 'stand', 'out') }
-  for (const a of new Set(home)) add(a, 'stand', 'home', 0, [SIDEWAYS])
+  for (const p of pens) {
+    if (out.includes(p.id)) for (const pose of ['run', 'stand']) add(p.species, pose, 'out', body.get(p.id))
+    add(p.species, 'stand', 'home', body.get(p.id), [SIDEWAYS])
+  }
   for (let v = 0; v < guests; v++) { add('guest', 'walk', 'people', v, EVEN); add('guest', 'stand', 'people', v, EVEN) }
   add('team', 'walk', 'crew', 0, EVEN)
   add('team', 'stand', 'crew', 0, EVEN)
@@ -211,6 +229,7 @@ export function createFigures(renderer: WebGLRenderer, animals: readonly Species
       bake(renderer, [w])
       return made.get(w.key)!
     },
+    of: (pen) => body.get(pen) ?? 0,
     pixels: (name) => SIZE[name],
   }
 }

@@ -15,6 +15,8 @@ export interface Strike {
   readonly bend?: AudioNode
   /** Round three: whose voice, 0 to 1 (a pack's own, scene.ts `voice`); its noises' bands follow it as `bend` moves the oscillators. */
   readonly who?: number
+  /** Cents its own voice is bent by, high or deep as it was born (genes.ts voiceCents); already in `bend`, and its noises' bands follow. */
+  readonly cents?: number
   /** Round three: what stirred the animal against you, for the warnings it gives (PACK_VOICE). */
   readonly stir?: 'found' | 'roused'
   /** Round four: how many (SoundCue.count): the packs a horn calls, the rounds a rack gives. */
@@ -23,6 +25,14 @@ export interface Strike {
   readonly near?: number
   /** Sound nine: a large animal stunned once walking home to rest, hurt (HeardAnimal.limping): its steps drag. */
   readonly limp?: boolean
+}
+
+/** A steady bend of so many cents, for every oscillator of a sound that starts at `t`. */
+export function bentBy(ctx: BaseAudioContext, t: number, cents: number): AudioNode {
+  const bend = new ConstantSourceNode(ctx, { offset: cents })
+  bend.start(t)
+  bend.stop(t + 4)
+  return bend
 }
 
 /** A seeded random number generator (mulberry32): the same seed rolls the same sounds. */

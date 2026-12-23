@@ -6,13 +6,13 @@
 import type { AreaPiece, AreaVariant } from '../../assets/looks/brochure/areas/hearts.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
-import { HEART, type HeartId } from '../../core/data/areas.ts'
+import { HEART, NURSERY, type HeartId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { beside } from '../../core/areas/range.ts'
 import { rideGates } from '../../core/areas/ride.ts'
 import { groundOf } from '../../core/areas/site.ts'
-import type { Area, Crate } from '../../core/areas/state.ts'
+import type { Area, Crate, Nursery } from '../../core/areas/state.ts'
 import { W, cellOf, xOf, yOf, type FbGround, type Turn } from '../../core/frontback/park.ts'
 import { buildingEntities, fbEntities } from '../builder/fbScene.ts'
 
@@ -47,6 +47,7 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
   }])
   if (area.id !== 'landing') out.push({ key: 'halt', name: 'halt', variant: {}, x: (h.halt.x + 1) * M, z: (h.halt.y + 1) * M, turn: YAW[h.halt.turn], scale: 1 })
   for (const r of area.resorts) if (!r.given) out.push(resortPiece(r, `resort:${r.id}`, full))
+  if (area.nursery) out.push(nurseryPiece(area.nursery, 'ownNursery'))
   // The zoo's animals wait by the plane, each crate with its name on it.
   // One crated up in another area stands beside its road until it is sent for.
   cratesAt(area.id, crates).slice(0, 11).forEach((c, i) => out.push({ key: `crate:${c.key}`, name: 'crate', variant: { name: c.name }, turn: Math.PI / 2, scale: 0.92, ...(area.id === 'landing' ? { x: 2.72 * M, z: (4.1 + i * 1.12) * M } : { x: (h.halt.x + (h.halt.turn === 'east' ? 0.6 : 3) + i * 1.1) * M, z: (h.halt.y + (h.halt.turn === 'east' ? 2.7 : 0.6)) * M }) }))
@@ -61,6 +62,9 @@ export function areaPieces(area: Area, full: boolean, crates: readonly Crate[] =
 
 export const resortPiece = (r: { readonly corner: number; readonly side: number; readonly turn: Turn }, key: string, full = false): PlacedPiece =>
   ({ key, name: 'resort', variant: { full }, x: (xOf(r.corner) + r.side / 2) * M, z: (yOf(r.corner) + r.side / 2) * M, turn: YAW[r.turn], scale: 0.97 })
+
+export const nurseryPiece = (n: Pick<Nursery, 'corner' | 'turn'>, key: string): PlacedPiece =>
+  ({ key, name: 'lampHouse', variant: {}, x: (xOf(n.corner) + NURSERY.side / 2) * M, z: (yOf(n.corner) + NURSERY.side / 2) * M, turn: YAW[n.turn], scale: 0.97 })
 
 /** What the suburb's zoo has at its gate and an island's area has not. */
 const LEFT_OUT = (key: string): boolean => key === 'containment' || key.startsWith('ground:') || key === 'building:visitorCenter' || key === 'building:lab'

@@ -103,7 +103,7 @@ export function thingsOf(park: FbPark): readonly Thing[] {
   let out = things.get(park)
   if (out) return out
   const list: Thing[] = park.pens.map((p) => {
-    const side = sideOf(p.species), x = xOf(p.corner), y = yOf(p.corner)
+    const side = sideOf(p), x = xOf(p.corner), y = yOf(p.corner)
     return { key: `pen:${p.id}`, kind: 'animal', sort: p.species, pen: p.id, species: p.species, boxes: [[x, y, x + side, y + side]], topM: 2 }
   })
   const land = (kind: 'water' | 'woods' | 'rocks', terrain: string): void => {

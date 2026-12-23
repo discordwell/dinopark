@@ -13,8 +13,8 @@ export function withLights(def: AssetDef, lights?: Fixtures): LitDef {
   return {
     ...def,
     lights,
-    make(variant = 0, look) {
-      const asset = def.make(variant, look)
+    make(variant = 0, look, traits) {
+      const asset = def.make(variant, look, traits)
       if (look !== 'breach') return asset
       const { root, setPose } = asset
       root.userData.lights = lights(null, 0, variant)

@@ -193,7 +193,7 @@ export function islandNight(island: Island): IslandNight {
     const pen = (island.zones[exhibit.zone] as OurZone).pens[exhibit.pen!]!
     const fence: FenceKind = state === 'held' ? 'moat' : 'wire'
     const id = park.nextId
-    const next = standIn(park, at, sideOf(pen.species), anchor, (s) => ({ type: 'pen', species: pen.species, corner: s.corner, turn: s.turn, fence }))
+    const next = standIn(park, at, sideOf(pen), anchor, (s) => ({ type: 'pen', species: pen.species, corner: s.corner, turn: s.turn, fence }))
     if (!next) return false
     const named = pen.fromZoo ? act(next, { type: 'rename', id, name: pen.name }) : null
     park = named?.ok ? named.park : next
