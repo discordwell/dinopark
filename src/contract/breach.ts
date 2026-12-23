@@ -417,6 +417,8 @@ export interface BreachSnapshot {
    * rounds still in each; a rack not listed here nor in `racksTaken` holds its whole `Station.rounds`.
    */
   readonly racksLeft: readonly { readonly station: SiteCell; readonly rounds: number }[]
+  /** R333: the stations whose dressing is used, empty for the rest of the night. Absent: none. */
+  readonly aidUsed?: readonly SiteCell[]
   readonly headline: HeadlineState
   readonly actors: readonly Actor[]
   /** R54: each actor's attention, by actor id (actor ids run from 0 in `actors` order). */
@@ -795,6 +797,8 @@ export type BreachEvent =
   /** 2026-12-23: your hand on what looks as if it could be used and cannot (src/core/breach/locked.ts); `again`: not the first time. */
   | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
+  /** R333: a turn of a dressing round your arm, and its end pulled tight, which mends you. */
+  | { readonly kind: 'binds'; readonly did: 'wind' | 'tight' }
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */
   | { readonly kind: 'actorDown'; readonly actor: ActorId; readonly by?: 'you' | 'member' }

@@ -5,7 +5,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { blockerKindOf, levelColliders } from '../../level/geometry.ts'
 import { GROUND, PLAYER } from '../data/breach.ts'
 import { BODY } from '../data/animals.ts'
-import { BITE } from '../data/opening.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { SPECIES } from '../data/species.ts'
 import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
@@ -20,11 +20,14 @@ import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
-/** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
+/**
+ * One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. `led`: your hands are taking you through a gate or
+ * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck.
+ */
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
-  if (over && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
+  if (over && !led && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)
@@ -66,6 +69,7 @@ function paceAt(level: BreachLevel, player: PlayerState, input: FirstPersonInput
   const feet = feetOf(level, player)
   const { dir } = stride(player, input, 0)
   const rise = floorAt(worldOf(level), add(player.at, scale(dir, 0.5)), feet) - feet
+  if (rise > HEIGHTS.step && rise <= HEIGHTS.clamber.metres) return HEIGHTS.clamber.pace
   const climb = rise > 0 && rise <= HEIGHTS.step ? Math.max(LAND.climb.least, 1 - ((1 - LAND.climb.share) * rise) / 0.5) : 1
   return LAND.pace[footingOf(level, player.at, feet)] * climb
 }
@@ -124,6 +128,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const world = worldOf(level)
   const was = feetOf(level, player)
   const at = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand)))
+  // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
+  if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
   const feet = settled(world, at, was, dt)
   const falling = feet > underFoot(world, at, feet) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
@@ -288,10 +294,17 @@ export function wrapAngle(a: number): number {
   return w > Math.PI ? w - turn : w
 }
 
-/** Round eleven (BODY): how far from a living animal's middle its body stops you; 0 for one that does not. */
-export function bodyMetres(kind: Actor['kind']): number {
-  if (kind === 'velociraptor' || kind === 'dilophosaurus') return BODY[kind]
-  return kind !== 'compy' && SPECIES[kind].breach.role.kind === 'large' ? BITE.lengthMetres[kind] * BODY.largeShare : 0
+/**
+ * Round eleven (BODY): how far from its middle line a living animal's body stops you, and how far that line runs before and behind its middle; null for one that does not. A
+ * large one is as long and as wide as it is drawn: a circle half its length round it, till 2026-12-23, was three metres of nothing to either side of a sleeping triceratops,
+ * between it and a rock (two-4 pushed at it for fifty seconds, 1409 to 1458).
+ */
+export function bodyOf(kind: Actor['kind']): { readonly wide: number; readonly half: number } | null {
+  if (kind === 'velociraptor' || kind === 'dilophosaurus') return { wide: BODY[kind], half: 0 }
+  if (kind === 'compy' || SPECIES[kind].breach.role.kind !== 'large') return null
+  const [across, , long] = assetSpec(kind === 'tyrannosaurus' ? 'animal.apex' : `animal.${kind}`).size
+  const wide = across / 2 + BODY.largeOver
+  return { wide, half: long / 2 - wide }
 }
 
 /**
@@ -303,14 +316,17 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
   for (const a of actors) {
     // One on another floor, or over a cut's edge, is not in your way.
     if (a.mode === 'dead' || (feet !== undefined && Math.abs(feetOf(level, a) - feet) > HEIGHTS.you.stand)) continue
-    const r = bodyMetres(a.kind)
-    if (r === 0) continue
-    const limit = r + PLAYER.radius
-    const gap = distance(at, a.at)
-    const was = distance(before, a.at)
+    const body = bodyOf(a.kind)
+    if (body === null) continue
+    const limit = body.wide + PLAYER.radius
+    const along = scale(forward(a.facing), body.half)
+    const nearest = (p: Vec2): Vec2 => (body.half === 0 ? a.at : closestOn(sub(a.at, along), add(a.at, along), p))
+    const [spine, spineWas] = [nearest(at), nearest(before)]
+    const gap = distance(at, spine)
+    const was = distance(before, spineWas)
     if (gap >= limit || gap >= was) continue
-    const out = gap > 1e-9 ? scale(sub(at, a.at), 1 / gap) : scale(sub(before, a.at), 1 / Math.max(was, 1e-9))
-    const target = add(a.at, scale(out, Math.min(limit, was)))
+    const out = gap > 1e-9 ? scale(sub(at, spine), 1 / gap) : scale(sub(before, spineWas), 1 / Math.max(was, 1e-9))
+    const target = add(spine, scale(out, Math.min(limit, was)))
     const world = feet === undefined ? null : worldOf(level)
     at = moveCircle(world?.set ?? levelColliders(level), before, sub(target, before), PLAYER.radius, world === null ? blocksMove : stopsAt(world, before, feet!, HEIGHTS.you.crouch)).position
   }
@@ -324,8 +340,11 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
  */
 export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind; /** Whose fence, where it was a pen's. */ readonly pen?: number } {
   // Sound's 12:30Z line (stranger T's step.bump four times a second standing still): the pace times the push, so no key down asks for no metres.
-  const s = stride(before, input, dt)
-  const asked = s.metres * length(s.dir)
+  // What the ground and a roof leave of it: one who walked into a culvert upright was put on all fours, went half as far as asked, and heard a shoulder at every step
+  // (two-4, 047 to 057); and so did one who climbed a grass bank.
+  const low = after.stance === 'crouch' && !input.crouch ? { ...input, crouch: true, sprint: false } : input
+  const s = stride(before, low, dt)
+  const asked = s.metres * length(s.dir) * (level.heights !== undefined && before.underground === null ? paceAt(level, before, low) : 1)
   const went = distance(before.at, after.at)
   const above = before.underground === null && after.underground === null && before.inside === after.inside
   if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }

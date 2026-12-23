@@ -2,12 +2,12 @@
  * The name the player gave an animal, on the plate of its pen (R257): a brass plate over the board at its viewing deck, read from a few
  * steps off, and a larger one hung under the lintel of its gate, read from the walk. The board itself says the kind, as by day. The
  * names are the printed map's (`ParkPaper`), so what the paper calls a pen is what stands on it. Nothing lights them: they are read
- * by your own light, a lamp's, or not.
+ * by your own light, a lamp's, or not. In the keepers' rooms and tunnels the same plate hangs over its door, on its signs and at its ladder (NameSpot).
  */
 import * as T from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import type { ParkPaper } from '../../contract/paper.ts'
-import type { EntityView } from '../../contract/view.ts'
+import type { EntityView, NameSpot } from '../../contract/view.ts'
 import { SPECIES_IDS } from '../../core/data/species.ts'
 import { wetGLSL } from './wetSkin.ts'
 
@@ -69,16 +69,19 @@ export interface NamePlates {
   dispose(): void
 }
 
-export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']): NamePlates {
+export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens'], below: readonly NameSpot[] = []): NamePlates {
   const object = new T.Group()
   object.name = 'name plates'
   const shop = lookStock('breach')
   const made: { dispose(): void }[] = []
   const sheet = new T.PlaneGeometry(1, 1)
   made.push(sheet)
-  for (const { name, on, by } of plateSpots(still, pens)) {
-    const { width, height, up, out, lean, both } = ON[on]
-    const map = new T.CanvasTexture(face(name, width / height))
+  const metal = new Map<string, T.ShaderMaterial>()
+  const brassOf = (name: string, wide: number): T.ShaderMaterial => {
+    const key = `${name} ${wide.toFixed(1)}`
+    const known = metal.get(key)
+    if (known !== undefined) return known
+    const map = new T.CanvasTexture(face(name, wide))
     map.colorSpace = T.NoColorSpace
     map.generateMipmaps = true
     map.minFilter = T.LinearMipmapLinearFilter
@@ -99,6 +102,12 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
         }`,
     })
     made.push(map, material)
+    metal.set(key, material)
+    return material
+  }
+  for (const { name, on, by } of plateSpots(still, pens)) {
+    const { width, height, up, out, lean, both } = ON[on]
+    const material = brassOf(name, width / height)
     const at = new T.Group()
     at.position.set(by.at.x, by.at.y, by.at.z)
     at.rotation.y = by.facing
@@ -110,6 +119,15 @@ export function namePlates(still: readonly EntityView[], pens: ParkPaper['pens']
       at.add(plate)
     }
     object.add(at)
+  }
+  for (const { pen, at, facing, width, height } of below) {
+    const name = pens.find((p) => p.id === pen)?.name
+    if (name == null) continue
+    const plate = new T.Mesh(sheet, brassOf(name, width / height))
+    plate.position.set(at.x, at.y, at.z)
+    plate.rotation.y = facing
+    plate.scale.set(width, height, 1)
+    object.add(plate)
   }
   return {
     object,

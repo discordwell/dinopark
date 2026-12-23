@@ -98,6 +98,8 @@ export interface RoomView {
   readonly below: boolean
   /** In the room itself (lit; the rain is not drawn below). */
   readonly inRoom: boolean
+  /** In a tunnel with its door shut: the ground the room behind it takes, its glassed bay too, none of whose lamps reaches you. Absent: the door stands open, or you are not there. */
+  readonly behindDoor?: Bounds
   /** Each hatch: its turn 0 to 1, whether it stands a hand's width open, and whether an animal stands at it (its window's picture). */
   readonly hatches: readonly { readonly turn: number; readonly ajar: boolean; readonly watched: boolean }[]
   /** The lever's share held, 0 to 1, and whether it is thrown (its alarm light dead). */
@@ -209,6 +211,8 @@ export interface RoomsNight {
   }
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
+  /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
+  readonly doors?: readonly number[]
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */

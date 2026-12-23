@@ -1,6 +1,7 @@
 /** What his own pen writes on the printed map (ink.ts). */
 import { describe, expect, it } from 'vitest'
-import { byLoop, NAMES_APART } from './ink.ts'
+import type { MapView } from '../../contract/view.ts'
+import { byLoop, guessOf, NAMES_APART } from './ink.ts'
 import { between, overlap, placeWords, type Wish } from './labels.ts'
 import type { Box } from './sheet.ts'
 
@@ -20,5 +21,22 @@ describe("the names by the zones' loops", () => {
       for (const o of names.slice(i + 1)) expect(Math.min(between(box, o), overlap(box, o) > 0 ? -1 : Infinity)).toBeGreaterThan(NAMES_APART - 1)
       for (const [k, ring] of loops.entries()) if (k !== i) expect(to(box, loops[i]!)).toBeLessThan(to(box, ring))
     })
+  })
+})
+
+describe('the ring where he thinks he is', () => {
+  // Fresh player two-4, 2026-12-23 (817): by the park's edge the ring's middle, which is never quite where he stands, lay off the printed sheet.
+  it('has its middle on what is printed, and still holds the place he stands on', () => {
+    const shape = { width: 720, height: 480, map: { x: 40, y: 20, w: 600, h: 400 } }
+    const at = (x: number, y: number) => guessOf(shape, { circle: { x, y, radius: 2 }, way: { fan: { x, y, yaw: 0, halfAngle: 0.3 } } } as unknown as MapView)!
+    const cell = shape.map.w / 30
+    for (const [x, y, you] of [[-1.4, 8, [0.2, 8.4]], [31, 21, [29.6, 19.7]], [12, 9, [12.5, 9.5]]] as const) {
+      const g = at(x, y)
+      expect(g.x).toBeGreaterThanOrEqual(shape.map.x)
+      expect(g.x).toBeLessThanOrEqual(shape.map.x + shape.map.w)
+      expect(g.y).toBeGreaterThanOrEqual(shape.map.y)
+      expect(g.y).toBeLessThanOrEqual(shape.map.y + shape.map.h)
+      expect(Math.hypot(shape.map.x + you[0] * cell - g.x, shape.map.y + you[1] * cell - g.y)).toBeLessThanOrEqual(g.r)
+    }
   })
 })

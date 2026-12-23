@@ -4,7 +4,7 @@
  * at relays, fetches members waiting at stations, and takes the strongpoint's choice.
  */
 import { IDLE_INPUT, type Actor, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
-import { doorOpen, doorRelaysOf, hornsWhenOn, rackAt, rackInReach, refugeDark, relayInReach } from '../breach/power.ts'
+import { aidAt, doorOpen, doorRelaysOf, hornsWhenOn, rackAt, rackInReach, refugeDark, relayInReach } from '../breach/power.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -707,7 +707,7 @@ function thinks(
     }
     const u = errand === null ? null : usableOf(level, b)
     if (errand !== null) {
-      if (u?.kind === 'rounds' || u?.kind === 'rack') return out(pressAt(b, turn(b.player.yaw, yawTo(b.player.at, u.at))))
+      if (u?.kind === 'rounds' || u?.kind === 'rack' || u?.kind === 'aid') return out(pressAt(b, turn(b.player.yaw, yawTo(b.player.at, u.at))))
       if (distance(b.player.at, errand.stand) <= 0.5) return out({ ...IDLE_INPUT, moveZ: 0.4, yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.at)) })
       // The last steps straight to it, as a person takes them; the nav's cells are as wide as they are.
       if (straightTo(level, b, errand.stand)) return out({ ...IDLE_INPUT, moveZ: Math.min(1, distance(b.player.at, errand.stand)), yawDelta: turn(b.player.yaw, yawTo(b.player.at, errand.stand)) })
@@ -830,7 +830,7 @@ function thinks(
   // 05 rule 3, Addendum 15: hurt and nothing coming, it walks into a lit station near by to mend (the first-timer only
   // when one is very near: it does not yet know a station mends).
   if (b.hurt !== undefined && !threat && p.mendWithinSeconds > 0) {
-    const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint), p, false)
+    const ward = nearestRefuge(level, b, lit.filter((c) => c !== level.strongpoint && aidAt(level, b, c)), p, false)
     if (ward && b.player.inside !== ward.cell && walkSecondsTo(level, b.player.at, [ward.at]) <= p.mendWithinSeconds) return out(walkTo(level, nb, strays(ward), false, p, ...sneakRound(ward)))
   }
 

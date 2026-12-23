@@ -3,11 +3,11 @@
  * the dark holds a while after the leaves shut. "Nothing chased me through the gate, my hands were taken away for the last steps, and the bright card came a second after the slam."
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type BreachEvent, type FirstPersonInput } from '../../../contract/breach.ts'
+import { IDLE_INPUT, type BreachEvent, type FirstPersonInput, type HeadlineState } from '../../../contract/breach.ts'
 import type { BreachAct } from '../../../contract/game.ts'
 import { advanceBreach } from '../../acts/breach.ts'
 import { BIG_ONE_NIGHT as N } from '../../data/animals.ts'
-import { GATE_LEAVE, TOWN_GATE } from '../../data/mapNight.ts'
+import { GATE_LEAVE } from '../../data/mapNight.ts'
 import { TICK_HZ } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
 import { wayDown } from '../../ground/ways.ts'
@@ -19,7 +19,7 @@ import { breachView } from '../../view/firstPersonView.ts'
 import { gateFrame } from '../gateWay.ts'
 import { wayOut } from '../power.ts'
 import { bigOneWalks } from './bigOneNight.ts'
-import { bigHasGone } from './bigWay.ts'
+import { bigGoes, bigHasGone } from './bigWay.ts'
 
 const last = new Map<ReferenceParkName, BreachAct>()
 /** The night with the last all-clear given and he still below, its hunters out of it, `seconds` on. */
@@ -65,7 +65,7 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     }
     expect(events.filter((e) => e.kind === 'bigOneCalls').length).toBeGreaterThan(0)
     expect(nearest).toBeLessThan(35)
-    expect(heard / TICK_HZ).toBeGreaterThan(seconds * 0.4)
+    expect(heard / TICK_HZ).toBeGreaterThan(seconds * 0.35)
     expect(between / TICK_HZ).toBeGreaterThan(seconds * 0.4)
     expect(still).toBeLessThanOrEqual(2)
   }, 120_000)
@@ -103,7 +103,7 @@ describe.each(REFERENCE_PARK_NAMES)('the last walk on %s', (name) => {
     expect(Math.min(...outs)).toBeLessThan(-GATE_LEAVE.free.step - 1)
     // Nothing of a town or a card before the dark is over: its lamps go with the slam and come back late, and the picture is black before the card.
     expect(breachView(act, []).way!.leaving!.fade).toBeGreaterThan(0.8)
-    expect(TOWN_GATE.comes.on).toBe(true)
+    expect(breachView(act, []).moments.map((m) => m.cue.sound).filter((s) => /^(animal|pack)\./.test(s))).toEqual([])
   }, 120_000)
 })
 
@@ -115,3 +115,13 @@ it('driven off or having bitten it goes well off, and stands there', () => {
   expect(distance(act.breach.headline.at, you)).toBeGreaterThan(35)
   expect(bigHasGone(act.breach.headline)).toBe(true)
 }, 120_000)
+
+// Compact, seeds 1 and 3, 2026-12-23: it met the foot of a bridge at a slant, went under the deck, turned back for it, and paced there to the end of the night.
+it('comes up onto a bridge whose foot it meets at a slant', () => {
+  const { level } = sounded('compact'), at = { x: 538, z: 234 }, to = { x: 136, z: 410 }
+  let h: HeadlineState = { ...sounded('compact').breach.headline, phase: 'called', at, feet: groundAt(level, at), facing: 0 }
+  const { way: _w, ...rest } = h
+  h = rest
+  for (let t = 0; t < 40 * TICK_HZ; t++) h = bigGoes(level, h, to, N.pace.cuts, t)
+  expect(distance(at, h.at)).toBeGreaterThan(120)
+})

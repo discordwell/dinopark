@@ -21,6 +21,7 @@ export interface Heard {
   readonly ahead?: number
   readonly metres?: number
   readonly placed?: boolean
+  readonly over?: boolean
 }
 
 /** Its quarter of the way the player faces: `pan` -1 left to 1 right, `ahead` 1 ahead to -1 behind. */
@@ -30,10 +31,10 @@ export function sideOf(pan: number, ahead: number): Side {
 }
 
 /** Where it was heard: `at you`, a side and near or far, or on a day screen its stereo side alone. */
-export function whereHeard({ pan, ahead, metres, placed }: Omit<Heard, 't' | 'key' | 'gain'>): string {
+export function whereHeard({ pan, ahead, metres, placed, over }: Omit<Heard, 't' | 'key' | 'gain'>): string {
   if (placed === false) return 'at you'
   if (placed === undefined || ahead === undefined || metres === undefined) return pan < -0.3 ? 'left' : pan > 0.3 ? 'right' : 'middle'
-  return `${sideOf(pan, ahead)} ${metres <= PLACE.nearMetres ? 'near' : 'far'}`
+  return `${over === true ? 'overhead ' : ''}${sideOf(pan, ahead)} ${metres <= PLACE.nearMetres ? 'near' : 'far'}`
 }
 
 /** One line of op=heard or op=step; `from` is the time the line counts from, `sign` marks a time into a step. */

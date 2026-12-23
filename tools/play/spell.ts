@@ -109,7 +109,7 @@ export function watcher(say: (line: string) => void) {
     const eye = yourEye(level, b.player)
     const top: Spot = { ...eyeOf(level, a), y: feetOf(level, a) + 1.2 }
     if (!clear(level, eye, top)) return false
-    if (inTheLight(level, park, b.relaysOn, top, b.tick)) return true
+    if (inTheLight(level, park, b, top, b.tick)) return true
     // Against the sky: the line past it goes on into the open air.
     const on = 1 + 30 / Math.max(1, d)
     return clear(level, eye, { x: eye.x + (top.x - eye.x) * on, z: eye.z + (top.z - eye.z) * on, y: eye.y + (top.y - eye.y) * on })

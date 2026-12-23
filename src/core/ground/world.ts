@@ -81,9 +81,10 @@ export function underFoot(w: World, p: Vec2, feet: number): number {
   return best
 }
 
-/** Feet a tick later: on what they stand on, else falling to it. */
+/** Feet a tick later: on what they stand on, else falling to it, or getting up on it (HEIGHTS.clamber). */
 export function settled(w: World, p: Vec2, feet: number, dt: number): number {
   const floor = underFoot(w, p, feet)
+  if (floor > feet + HEIGHTS.step) return Math.min(floor, feet + HEIGHTS.clamber.speed * dt)
   return floor < feet - HEIGHTS.step ? Math.max(floor, feet - HEIGHTS.fall.speed * dt) : floor
 }
 
@@ -103,15 +104,16 @@ export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
 /**
  * What stops a body `tall` metres high whose feet are at `feet` over `p`. On a footbridge no edge of the cut it crosses; in a
  * culvert its own walls and nothing that stands on the earth over it; out of it, none of its walls. `bounds`: it takes a cut's edge in a bound (a hunter).
+ * `animal`: what lets animals by lets it by, as in the net: a big one, which bounds nowhere, was held at a stair's rail its way went over.
  */
-export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false): Blocks {
+export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = false, animal = bounds): Blocks {
   const on = w.land === null ? null : crossingAt(w.land, p, feet)
   const own = on === null ? null : `${on.crossing.kind}:${on.crossing.id}:`
   return (c) => {
     if (isBore(c)) return own !== null && c.id.startsWith(own)
     if (on !== null && !on.over) return false
     if (isEdge(c) && (bounds || own !== null)) return false
-    if (goesPast(c, bounds)) return false
+    if (goesPast(c, animal)) return false
     if (!inTheWay(c, feet, tall)) return false
     // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there.
     return !isEdge(c) || inTheWay(c, floorAt(w, before(c.shape, p), feet), tall)
@@ -147,7 +149,7 @@ export function fitsAt(w: World, p: Vec2, feet: number, radius: number, tall: nu
 
 /** One tick of an animal's body moved by `delta`: along what it meets, up and down stairs and kerbs, off an edge or (a hunter) up one in a bound. */
 export function moveBody(w: World, at: Vec2, feet: number, delta: Vec2, radius: number, tall: number, dt: number, bounds: boolean): { readonly at: Vec2; readonly feet: number; readonly touched: boolean } {
-  const { position, touched } = moveCircle(w.set, at, delta, radius, stopsAt(w, at, feet, tall, bounds))
+  const { position, touched } = moveCircle(w.set, at, delta, radius, stopsAt(w, at, feet, tall, bounds, true))
   return { at: position, feet: landed(w, position, feet, dt), touched }
 }
 

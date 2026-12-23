@@ -10,7 +10,7 @@ import { guardDown, guardSceneOf } from '../guardScene.ts'
 import { right } from '../geom/vec2.ts'
 import { BUMP, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { ALL_CLEAR } from '../data/room.ts'
+import { ALL_CLEAR, ROOM } from '../data/room.ts'
 import { cableCues } from './cableView.ts'
 import { coasterCues } from './trainView.ts'
 import { cue } from './daySounds.ts'
@@ -126,12 +126,14 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'call' ? [{ ...cue('animal.call', where(event.at), 0.8), ...(event.by === undefined ? {} : { by: event.by }) }] : [cue(event.what === 'fence' ? 'step.bump.fence' : `stir.${event.what}`, where(event.at))]
     // What came down the tunnel after you is behind its door still, and hears you at it.
     case 'tried':
-      return event.what === 'radio' ? [cue('radio.static', event.at)]
+      return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('aid.lid', event.at)]
         : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
     case 'stooped':
       return [cue(event.down ? 'step.down' : 'step.up')]
     case 'hands':
       return [{ ...cue(HANDS_CUE[event.did][event.gun === 'rifle' ? 1 : 0]), ...(event.count === undefined ? {} : { count: event.count }) }]
+    case 'binds':
+      return [cue(event.did === 'wind' ? 'aid.wind' : 'aid.tight')]
     case 'roundsTaken':
       return [{ ...cue(event.what === 'box' ? 'rounds.box' : 'rounds.take'), count: event.rounds }]
     // An animal down, heard where it fell, so it dies in its own voice (sound lane). Sound seven: one a man took down
@@ -434,7 +436,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // Round four: your feet say how you go: a sprint loud, a crouch barely (VOICES.steps).
     // R232: a prowling pair, each thing it does in its own voice, where the one that does it stands.
     case 'prowl':
-      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * (hearing?.machine === undefined ? 1 : PROWL_VOICES.throughEarth))]
+      // Two of the four players of 2026-12-23 heard one sniff "behind near" in a room with nobody in it: it stood in the pen over them.
+      return hearing?.machine === undefined ? [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
+        : [{ ...cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * PROWL_VOICES.throughEarth), over: ROOM.floorDepthMetres }]
     case 'footstep':
       return [
         cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4),

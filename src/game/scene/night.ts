@@ -28,6 +28,7 @@ import { rainfall } from '../../gfx/lighting.ts'
 import type { BriefLight } from './brief.ts'
 import type { HandLamp } from './marks.ts'
 import type { HorrorFrame, HorrorLook } from '../horror/look.ts'
+import type { Bounds } from '../../core/geom/vec2.ts'
 
 const P = NIGHT_PRINT
 const f = (n: number) => n.toFixed(4)
@@ -54,6 +55,8 @@ export interface NightFrame {
   readonly below?: boolean
   /** And in the room itself: the lamps down its tunnels, shut behind their doors, give up their slots to the room's own. */
   readonly inRoom?: boolean
+  /** In a tunnel, its door shut: the ground of the room behind it (RoomView.behindDoor). Its red alarm lay in the tunnel's gutters like blood (playtest two-4, 1509). */
+  readonly behindDoor?: Bounds
   /** The eye is under a house's roof (FirstPersonView.roofed). */
   readonly roofed?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
@@ -188,7 +191,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, behindDoor, roofed = false, flash = 0, feet, look, ground = () => 0 } = {}) {
       // Coming in from the rain the eye takes half a second to lose the light of the sky.
       const goes = roofed ? UNDER_ROOF.share : 0
       under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
@@ -200,13 +203,14 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         // What moves with the frame is drawn, so its lamps light it: a shaft's, seen from over its open hatch.
         .filter((l) => underGround(l, ground) === below)
         .concat(below ? moving.filter((l) => underGround(l, ground)) : moving)
-        .filter((l) => !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
+        .filter((l) => !(inRoom && ofTunnel(l) && flat(l) > TUNNEL_SHUT_METRES ** 2))
+        .filter((l) => behindDoor === undefined || ofTunnel(l) || l[0] < behindDoor.min.x || l[0] > behindDoor.max.x || l[2] < behindDoor.min.z || l[2] > behindDoor.max.z)
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       if (!below) for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])
       // A tunnel's far lamps are small in the frame: past the nearest few the room at its end has their slots.
       let down = 0
-      lights.push(...(below ? near.filter((l) => l[5] !== 'tunnel' || ++down <= TUNNEL_LAMPS) : near))
+      lights.push(...(below ? near.filter((l) => !ofTunnel(l) || ++down <= TUNNEL_LAMPS) : near))
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
@@ -231,6 +235,7 @@ const UNDER_METRES = -1
 export const underGround = ([x, y, z]: readonly [number, number, number, ...unknown[]], ground: (x: number, z: number) => number): boolean => y < ground(x, z) + UNDER_METRES
 /** From the room, a tunnel's lamp farther than this is behind its door. */
 const TUNNEL_SHUT_METRES = 6
+const ofTunnel = (l: Light): boolean => l[5] === 'tunnel' || l[5] === 'cold'
 const TUNNEL_LAMPS = 6
 /** The night's own air, given back on coming up (setLights keeps what it was last told), with the shot's flash at `k`. */
 function openAir(k: number) {
@@ -310,7 +315,7 @@ export function handLamps(entities: readonly EntityView[]): HandLamp[] {
 // R214: and the town's gate, whose lamps light its way once it stands open.
 const MOVING_LIGHTS = new Set(['building.strongpoint', 'building.bunker', 'vehicle.helicopter', 'relay.box', 'station.ammo', 'station.security', 'gate.containment', 'keeper.clear',
   // The keepers' lamps, drawn with the zone you are under (home/rooms).
-  'keeper.lamp', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench'])
+  'keeper.lamp', 'keeper.along', 'keeper.shaft', 'keeper.door', 'keeper.hall', 'keeper.bay', 'keeper.rack', 'keeper.bench'])
 
 interface Kind {
   /** Lit by the model; otherwise the material's own colour is inked as it is (a glow, a screen). */

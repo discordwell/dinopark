@@ -69,6 +69,8 @@ export interface PaperBuilding {
   readonly door: Vec2
   /** A piece of an area's heart, or a resort (`ParkState.stands`): its picture as the day has it (building.heart's variant), what it is called, and whether it lies flat (a yard, the strip). */
   readonly heart?: { readonly variant: number; readonly name: string; readonly flat: boolean }
+  /** R333: a security hut with a first-aid box in it. */
+  readonly aid?: boolean
 }
 
 /** A place that is more than a building: where it stands and the way its front looks (a unit step). */

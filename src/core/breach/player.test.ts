@@ -1,3 +1,4 @@
+import { assetSpec } from '../../contract/asset-names.ts'
 /**
  * Unit `breach-core`: walking (r73, r74, r80, r89) on the corridor level and small variants of it.
  * No animals are involved, but for the bodies that stop you.
@@ -10,7 +11,6 @@ import { TICK_HZ } from '../data/scale.ts'
 import { cellCentreWorld, penId } from '../ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { BODY } from '../data/animals.ts'
-import { BITE } from '../data/opening.ts'
 import { spawnActors } from './animals/spawn.ts'
 import { corridorBreachState, corridorLevel, corridorPoint } from '../../testing/levels.ts'
 import { cell } from '../../testing/parks.ts'
@@ -149,10 +149,18 @@ describe('you stop at an animal', () => {
   it.each([
     ['velociraptor', BODY.velociraptor],
     ['dilophosaurus', BODY.dilophosaurus],
-    ['stegosaurus', BITE.lengthMetres.stegosaurus * BODY.largeShare],
   ] as const)('a %s stops you %s m from its middle and your radius', (kind, metres) => {
     const at = run([animal(kind, ahead10())], 6)
     expect(distance(at, ahead10())).toBeCloseTo(metres + PLAYER.radius, 1)
+  })
+  // two-4, 1409 to 1458: "an unseen wall between a big rock and Basil": 4.5 m of circle round an animal 2.4 m wide.
+  it.each(['stegosaurus', 'triceratops'] as const)('a %s stops you at its nose and at its flank as it is drawn', (kind) => {
+    const [across, , long] = assetSpec(`animal.${kind}`).size
+    // You come along +x: a facing of a quarter turn has it look along your way.
+    const on = distance(run([{ ...animal(kind, ahead10()), facing: EAST }], 6), ahead10())
+    const beside = distance(run([{ ...animal(kind, ahead10()), facing: 0 }], 6), ahead10())
+    expect(Math.abs(on - long / 2 - PLAYER.radius)).toBeLessThan(0.3)
+    expect(Math.abs(beside - across / 2 - PLAYER.radius)).toBeLessThan(0.3)
   })
   it('a compy, a dead raptor and the gentle diplodocus do not', () => {
     for (const a of [animal('compy', ahead10()), animal('velociraptor', ahead10(), 'dead'), animal('diplodocus', ahead10())]) expect(distance(run([a], 6), ahead10()), a.kind).toBeGreaterThan(3)

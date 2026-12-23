@@ -3,6 +3,7 @@
 //   node tools/look/night-places.ts --park compact --out DIR [--size 1280x800] [--states] NAME=X,Z,TOX,TOZ[,c][,y=FEET][,t=SECONDS][,p=PITCH][,pen=ID] ...
 //     c: crouched; y: which floor (its height near this, else the ground); t: the night let run this long first with you
 //     where you are, so its pairs are elsewhere on their rounds; pen: below ground, under that pen's hatch
+//     used: every hut's rounds and dressings gone (R333); hurt: with a bite on you
 //     near=SPECIES,FROM,TO as X,Z,TOX,TOZ: `NAME=near:velociraptor:12` stands 12 m before the first pair of it on a round
 //     --played sneak|firstTimer [--every 15] [--from 0] [--to 2400] in place of names: a scripted night, a picture of what it
 //     has before it every so many seconds, named by the minute and second (sneak: tools/play/one-night.ts tells who that is)
@@ -40,7 +41,8 @@ function stood(spec: string): BreachAct {
     const near = opt('y')
     const feet = near === null ? groundAt(act.level, at) : floorAt(worldOf(act.level), at, near)
     const pen = opt('pen')
-    return { ...act, breach: { ...act.breach, doorSince: null, map: act.breach.map && { ...act.breach.map, raisedSeconds: 0 }, player: { ...player, at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: opt('p') ?? 0, stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0, inside: null, underground: pen === null ? null : (pen as never), ...(pen === null ? { feet } : {}) }, ...(act.breach.mapNight ? { mapNight: { ...act.breach.mapNight, lessonAt: (act.breach.tick - 60 * TICK_HZ) as never } } : {}) } }
+    const cells = act.level.stations.map((s) => s.cell)
+    return { ...act, breach: { ...act.breach, ...(more.includes('used') ? { racksTaken: cells, aidUsed: cells } : {}), ...(more.includes('hurt') ? { hurt: { at: act.breach.tick, by: 'fall' as const } } : {}), doorSince: null, map: act.breach.map && { ...act.breach.map, raisedSeconds: 0 }, player: { ...player, at, yaw: Math.atan2(-(to.x - at.x), -(to.z - at.z)), pitch: opt('p') ?? 0, stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0, inside: null, underground: pen === null ? null : (pen as never), ...(pen === null ? { feet } : {}) }, ...(act.breach.mapNight ? { mapNight: { ...act.breach.mapNight, lessonAt: (act.breach.tick - 60 * TICK_HZ) as never } } : {}) } }
   }
   let act = begun
   const wait = (seconds: number): void => {

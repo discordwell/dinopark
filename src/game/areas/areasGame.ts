@@ -75,6 +75,7 @@ import { createPortraits } from './portrait.ts'
 import { mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
 import { photograph, pictureIn } from '../running/picture.ts'
+import { drawnWhole } from '../tech/drawnWhole.ts'
 import type { Photo } from '../app/gameSave.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
@@ -1464,8 +1465,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })
     if (pictured && start.onPicture && !glide && !control) {
       pictured = false
-      const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight }, 640)
-      start.onPicture({ seen, whole: seen })
+      drawnWhole(() => {
+        stage.render()
+        const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight }, 640)
+        start.onPicture!({ seen, whole: seen })
+      })
     }
     // The camera by the track goes off.
     const snap = roped?.snap()

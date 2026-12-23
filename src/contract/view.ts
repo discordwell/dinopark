@@ -185,7 +185,7 @@ export type SoundName =
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
-  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
 
@@ -211,6 +211,8 @@ export interface SoundCue {
    * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
    */
   readonly by?: SpeciesId | PackSpecies
+  /** 2026-12-23: how far over your head it is, metres, where the earth is between you and it (you are in the keepers' way): heard dull, and from above. Absent: on your level. */
+  readonly over?: number
   /** Cents its caller's voice is bent by, as it was born (genes.ts voiceCents), where the scene does not know which animal it is. */
   readonly cents?: number
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
@@ -690,6 +692,16 @@ export interface GatePost {
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
+/** Where a pen's name hangs below: on the plate over its door, on the signs along its tunnel, at the corner, at the foot of its ladder and on the board by the all-clear. */
+export interface NameSpot {
+  readonly pen: number
+  readonly at: Vec3
+  /** The way its face looks (an entity's facing). */
+  readonly facing: number
+  readonly width: number
+  readonly height: number
+}
+
 /** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */
 export interface SignpostView {
   readonly at: Vec3
@@ -736,6 +748,8 @@ export interface SceneryView {
   readonly paper?: ParkPaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */
+  readonly namesBelow?: readonly NameSpot[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
   readonly horror?: true
 }

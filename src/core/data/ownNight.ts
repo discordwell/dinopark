@@ -3,6 +3,7 @@
  * his scenery (src/core/breach/ownScenery.ts) and his gondolas (src/core/breach/cableways.ts, ride.ts). Metres and seconds; each a [guess]
  * tried by playing, unless it is measured from the art's own meshes (src/assets/looks/brochure/garden/hand.ts).
  */
+import { FOOTPRINTS } from './footprints.ts'
 import type { SceneryKind } from './scenery.ts'
 
 /** A solid part of a piece in its own frame: its front along +z. `from`, `to`: heights over its ground. */
@@ -41,7 +42,8 @@ export const OWN_SOLIDS: Readonly<Record<Exclude<SceneryKind, 'hedge' | 'wall'>,
   statue: [{ at: [0, 0], half: [3.4, 3.4], from: 0, to: 0.95 }, { at: [0, 0], half: [3.1, 3.1], from: 0.95, to: 3.2 }],
   roof: [[-10.8, -10.8], [10.8, -10.8], [-10.8, 10.8], [10.8, 10.8]].map(([x, z]) => ({ at: [x!, z!] as const, radius: 0.45, from: 0, to: 5.7, open: true as const })),
   rack: [{ at: [0, 0], half: [2.7, 1], from: 0, to: 1.1 }, { at: [0, 0], half: [2.5, 0.8], from: 1.1, to: 3.3, open: true }],
-  pool: [],
+  // The boulders round its water.
+  pool: FOOTPRINTS['garden.pool']!.map(([x0, x1, z0, z1]) => ({ at: [(x0 + x1) / 2, (z0 + z1) / 2] as const, half: [(x1 - x0) / 2, (z1 - z0) / 2] as const, from: 0, to: 0.9, open: true as const })),
   shade: [{ at: [0, 0], radius: 0.55, from: 0, to: 6 }],
   post: [{ at: [0, 0], radius: 0.95, from: 0, to: 4 }],
 }

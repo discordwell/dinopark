@@ -7,12 +7,13 @@
  * (the farthest a lamp shows as a white point) with no building or wood cell across the line; a fence does not hide it.
  * The same lamps say where the bearings close at full speed: under a lamp that burns (`burningAt`), not a dead one.
  */
+import type { BreachState } from '../../contract/breach.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { FAR_LIGHTS, WALK_LAMP } from '../data/look.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
-import { doorRelaysOf } from './power.ts'
+import { doorRelaysOf, stationHolds } from './power.ts'
 import { hidesAName } from './ringSight.ts'
 import { beforeTheGatesName } from './wayBodies.ts'
 import type { Beat, PlanLamp } from '../../contract/houses.ts'
@@ -47,7 +48,7 @@ export function seesLamp(level: BreachLevel, a: Vec2, b: Vec2): boolean {
 }
 
 /** The walk's points (each paved cell's middle) and its lamps where the view stands them (firstPersonView walkLamps). */
-export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly points: readonly Vec2[]; readonly lamps: readonly { readonly cell: SiteCell; readonly at: Vec2 }[]; readonly stationLamps: readonly Vec2[] } {
+export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly points: readonly Vec2[]; readonly lamps: readonly { readonly cell: SiteCell; readonly at: Vec2 }[]; readonly stationLamps: readonly (Vec2 & { readonly cell: SiteCell })[] } {
   const m = level.cellWorldMetres
   const layout = pavedLayout(level, park)
   const points: Vec2[] = []
@@ -60,7 +61,7 @@ export function walkAndLamps(level: BreachLevel, park: ParkState): { readonly po
   // A lit station's own lamp burns from the start when no job powers it.
   const stationLamps = level.stations
     .filter((s) => !s.dark && s.poweredBy === undefined)
-    .map((s) => ({ x: (cellX(s.cell) + 0.5 - WALK_LAMP.offsetShare) * m, z: (cellY(s.cell) + 0.5 + WALK_LAMP.offsetShare) * m }))
+    .map((s) => ({ cell: s.cell, x: (cellX(s.cell) + 0.5 - WALK_LAMP.offsetShare) * m, z: (cellY(s.cell) + 0.5 + WALK_LAMP.offsetShare) * m }))
   return { points, lamps, stationLamps }
 }
 
@@ -149,6 +150,8 @@ interface NightLamp {
   readonly at: Spot
   readonly reach: number
   readonly cell?: SiteCell
+  /** A hut's own: it burns while there is something in the hut (R333). */
+  readonly station?: SiteCell
   /** It comes and goes by the clock (contract/houses.ts Beat). */
   readonly beat?: Beat
 }
@@ -161,7 +164,7 @@ function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
     const on = (p: Vec2, over: number): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) + over })
     const all = standingOf(level, park)
     lamps = [
-      ...all.stationLamps.map((l) => ({ at: on(l, LAND.lamp.head), reach: BIG_ONE_NIGHT.lampMetres })),
+      ...all.stationLamps.map((l) => ({ at: on(l, LAND.lamp.head), reach: BIG_ONE_NIGHT.lampMetres, station: l.cell })),
       ...(level.land === undefined
         ? all.lamps.filter((l) => !inArea(level, l.at)).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: BIG_ONE_NIGHT.lampMetres, cell: l.cell }))
         : level.land.lamps.filter((l) => l.on).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: LAND.lamp.metres }))),
@@ -176,8 +179,8 @@ function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
 }
 
 /** R220 on a night with heights: whether you stand in the light of a lamp that burns, with nothing between it and the top of you. */
-export function inTheLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], top: Spot, tick: number): boolean {
-  return lampsOf(level, park).some((l) => onTheBeat(l.beat, tick) && exact.hypot2(l.at.x - top.x, l.at.z - top.z) <= l.reach && l.at.y > top.y - 1 && (l.cell === undefined || burns(level, relaysOn, l.cell)) && clear(level, l.at, top))
+export function inTheLight(level: BreachLevel, park: ParkState, b: Pick<BreachState, 'relaysOn' | 'racksTaken' | 'racksLeft' | 'aidUsed'>, top: Spot, tick: number): boolean {
+  return lampsOf(level, park).some((l) => onTheBeat(l.beat, tick) && exact.hypot2(l.at.x - top.x, l.at.z - top.z) <= l.reach && l.at.y > top.y - 1 && (l.cell === undefined || burns(level, b.relaysOn, l.cell)) && (l.station === undefined || stationHolds(level, b, l.station)) && clear(level, l.at, top))
 }
 
 /** Whether what comes and goes by the clock is on at `tick`. What has no beat always is. */
