@@ -154,7 +154,7 @@ export const bornCoat = (g: Genes | undefined): string | undefined => coatOf({ b
  */
 export function givesOf(a: { readonly genes?: Genes; readonly coat?: string }): Genes {
   const g = a.genes ?? {}
-  if (a.coat === bornCoat(g)) return g
+  if (a.coat === undefined || a.coat === bornCoat(g)) return g
   const { coat: _, ...rest } = g, worn = coatCopies(a.coat)
   return worn ? { ...rest, coat: worn } : rest
 }
