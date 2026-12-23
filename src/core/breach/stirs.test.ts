@@ -1,12 +1,15 @@
 /** 2026-12-23: the night where nothing hunts near you (playtests one-1 to one-4: 45 to 110 seconds of dark ground with nothing to hear, see or choose). */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import { IDLE_INPUT, type BreachState, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { StirEvent } from '../../contract/stirs.ts'
 import { TICK_HZ } from '../data/scale.ts'
+import { STIRS } from '../data/stirs.ts'
 import { distance } from '../geom/vec2.ts'
+import { tickOf } from '../ids.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { stepStirs } from './stirs.ts'
 
 const isStir = (e: GameEvent): e is StirEvent => e.kind === 'nightStirs'
 /** The night from the guard post, the big one far off its errands and every hunter dead: nobody but him. */
@@ -39,20 +42,25 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
     expect(longest / TICK_HZ).toBeLessThan(45)
     const used = act.breach.stirs!.used
     expect(new Set(used).size).toBe(used.length)
-    expect(met.slice(1).filter((m, i) => m.e.what === met[i]!.e.what).length).toBeLessThanOrEqual(1)
+    // The same kind twice running only where nothing else had been by for as long as that.
+    for (const [i, m] of met.slice(1).entries()) if (m.e.what === met[i]!.e.what) expect((m.at - met[i]!.at) / TICK_HZ).toBeGreaterThanOrEqual(STIRS.longestSeconds)
     expect(met.every((m) => m.metres > 5)).toBe(true)
     expect(new Set(met.map((m) => m.e.what)).size).toBeGreaterThanOrEqual(3)
   }, 120_000)
 })
 
-it('nothing stirs while a hunter\'s feet are near, and none of it is on any other night', () => {
-  let act = alone('compact')
-  const near = act.breach.actors.find((a) => a.pack !== null)!
-  for (let i = 0; i < 60 * TICK_HZ; i++) {
-    const { at } = act.breach.player
-    act = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => (a.id === near.id ? { ...a, mode: 'prowl' as const, at: { x: at.x + 18, z: at.z }, prowl: { does: 'walks' as const, since: act.breach.tick } } : a)), attention: act.breach.attention } }
-    const r = stepNight(act)
-    act = r.act
-    expect(r.events.filter(isStir)).toEqual([])
+it('nothing stirs while a hunter\'s feet are near', () => {
+  const { level, breach } = alone('compact')
+  const { at } = breach.player
+  const near = breach.actors.find((a) => a.pack !== null)!
+  const stirsWith = (does: 'walks' | 'listens' | null): number => {
+    let b: BreachState = { ...breach, actors: breach.actors.map((a) => (a.id === near.id && does !== null ? { ...a, mode: 'prowl' as const, at: { x: at.x + 18, z: at.z }, prowl: { does, since: breach.tick } } : a)) }
+    const events: GameEvent[] = []
+    for (let i = 0; i < 60 * TICK_HZ; i++) b = stepStirs(level, { ...b, tick: tickOf((b.tick as number) + 1) }, events)
+    return events.filter(isStir).length
   }
+  expect(stirsWith('walks')).toBe(0)
+  // One that stands and listens is not heard, and the night goes on round it.
+  expect(stirsWith('listens')).toBeGreaterThan(0)
+  expect(stirsWith(null)).toBeGreaterThan(0)
 }, 120_000)
