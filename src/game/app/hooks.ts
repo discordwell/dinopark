@@ -21,17 +21,17 @@ import type { Stage } from '../../gfx/stage.ts'
 import { mountFirstPerson } from '../fp/fpScreen.ts'
 import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
-import { mountMute, rememberedMute } from '../sound/mute.ts'
+import { mountCorner } from '../sound/corner.ts'
+import { keysAre } from '../front/keys.ts'
+import { hasNowBeen, onSettings } from '../front/settings.ts'
+import { isStopped } from '../front/stopped.ts'
 import { sceneOf } from '../sound/scene.ts'
 import { createSoundPlayer, type Listener, type SoundPlayer } from '../sound/sound.ts'
 import { bindInput } from '../tech/input.ts'
 import { createLoop } from '../tech/loop.ts'
 import { bindTouch } from '../tech/touch.ts'
 import { mountCard, READ_THEN_MORNING } from './cards.ts'
-import { lookSpeedControl } from './lookSpeed.ts'
-import { soundMarksControl } from '../fp/soundMarks.ts'
 import { pauseKeys } from '../fp/pauseKeys.ts'
-import { writtenLinesControl } from '../fp/writtenLines.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -187,20 +187,14 @@ const SAVES_EVERY = 10
 /** The sign over the view and what stands on it. It comes with the night, so that the page names nothing of one. */
 const SIGN_CSS = `
 /* The sign over the view (src/game/app/hooks.ts). Clicks pass through to the view. */
-.lock { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+.lock { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); transform-origin: 0 0; scale: var(--words, 1); z-index: 5; pointer-events: none;
   background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
 .lock[hidden] { display: none; }
-/* The look speed on the sign (src/game/app/lookSpeed.ts): it takes clicks, the rest of the sign lets them through. */
-.lock .speed { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font: 14px system-ui, sans-serif; pointer-events: auto; }
-.lock .speed input { width: 140px; accent-color: #ffd23f; }
-.lock .speed span { min-width: 3.5em; text-align: left; }
-/* Look round twenty-nine (R182 (3)): the box that draws each animal's sound on its side (src/game/fp/soundMarks.ts); it takes clicks too. */
-.lock .sounds { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font: 14px system-ui, sans-serif; pointer-events: auto; }
+.lock button { display: block; margin: 8px auto 2px; pointer-events: auto; cursor: pointer; background: #ffb928; color: #123849; border: 2px solid #123849; border-radius: 8px; padding: 4px 14px; font: 700 14px system-ui, sans-serif; }
 .lock .keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 14px; margin: 10px 0; font: 14px system-ui, sans-serif; text-align: left; }
 .lock .keys[hidden] { display: none; }
 .lock .keys dt { font-weight: 600; text-align: right; }
 .lock .keys dd { margin: 0; }
-.lock .sounds input { accent-color: #ffd23f; }
 `
 
 /** A move between two ticks longer than this is a jump (a reload at a station), drawn at once. */
@@ -292,8 +286,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   help.className = 'help'
   document.body.append(help)
   const canvas = stage.renderer.domElement
-  const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer(rememberedMute())
-  const mute = sound ? mountMute(sound) : null
+  const sound: SoundPlayer | null = options.headless ? null : createSoundPlayer()
+  const corner = sound ? mountCorner(sound, true) : null
   const openingSounds = createOpeningSounds()
   const firstPerson = () => !stopped && screenOf(session.game, session.ui) === 'firstPerson'
   bindInput(canvas, session.input, firstPerson)
@@ -302,7 +296,6 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   // The mouse looks only while the view holds it. A sign says to click until it does; after Esc (or
   // leaving the window) gives the mouse back, the first-person half also waits for that click, as
   // it does when the page opens on it (a continued breach), so the night never runs unwatched.
-  // The sign carries the look speed's slider.
   const signStyle = document.createElement('style')
   signStyle.textContent = SIGN_CSS
   document.head.append(signStyle)
@@ -310,14 +303,18 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   sign.className = 'lock'
   sign.hidden = true
   const signLine = document.createElement('div')
-  const lookSpeed = lookSpeedControl(session.input, !options.headless)
-  // Look round twenty-nine (R182 (3)): the box that draws each animal's sound on its side, off by default.
-  const soundMarks = soundMarksControl(!options.headless)
-  // lane/no-screen (R239): the words of what is spoken, off by default; on the sign only in the night that speaks (below).
-  const written = writtenLinesControl(!options.headless)
+  // How he looks round, what he has every key for and all else a person needs are one page's (R338), which this opens.
+  const settings = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Settings' })
+  settings.addEventListener('click', () => corner?.open())
   const keys = pauseKeys()
-  written.hidden = keys.hidden = true
-  sign.append(signLine, keys, lookSpeed, soundMarks, written)
+  keys.hidden = true
+  sign.append(signLine, keys, settings)
+  const unset = onSettings((s) => {
+    session.input.setLook(s.look, s.upTurned, s.sideTurned)
+    keys.replaceChildren(...pauseKeys().childNodes)
+  })
+  keysAre('night')
+  if (!options.headless) hasNowBeen('night')
   document.body.append(sign)
   // R339: the dark between two legs of the night.
   const veil = document.createElement('div')
@@ -334,9 +331,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       if (document.pointerLockElement === canvas) looked = true
     })
     // Anywhere, so a click on the strongpoint's Contain or Escape button counts too; a finger too.
-    // Not the slider: setting the look speed keeps the pause.
+    // Not the settings: whoever is at them keeps the pause.
     window.addEventListener('pointerdown', (e) => {
-      if (!(e.target instanceof Node && (lookSpeed.contains(e.target) || soundMarks.contains(e.target) || written.contains(e.target)))) {
+      if (!isStopped() && !(e.target instanceof Node && settings.contains(e.target))) {
         away = false
         looked ||= firstPerson()
       }
@@ -404,9 +401,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     sign.hidden = options.headless || !firstPerson() || (touchUp ? !away : document.pointerLockElement === canvas)
     // lane/no-screen (R237): while the night is played nothing stands over it, the sound's two buttons neither: they are the pause box's.
     const bare = view?.screen === 'firstPerson' && view.view.hands !== undefined
-    if (written.hidden === bare) written.hidden = keys.hidden = !bare
-    const corner = bare && sign.hidden ? 'none' : 'flex'
-    if (mute && mute.style.display !== corner) mute.style.display = corner
+    if (keys.hidden === bare) keys.hidden = !bare
+    const shows = bare && sign.hidden ? 'none' : 'flex'
+    if (corner && corner.el.style.display !== shows) corner.el.style.display = shows
     const say = signSays(away, looked, touchUp)
     if (signLine.textContent !== say) signLine.textContent = say
     const line = toMorning && game.act === 'ending' ? READ_THEN_MORNING : helpLine(game, ui, touchUp ? 'touch' : 'keys')
@@ -434,7 +431,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       step() {
         if (stopped) return
         previous = playerOf(session.game)
-        if (!away) session.tick()
+        if (!away && !isStopped()) session.tick()
         if (options.legs) onward(options.legs)
       },
       render(alpha, frameSeconds) {
@@ -472,7 +469,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     sign.remove()
     signStyle.remove()
     veil.remove()
-    mute?.remove()
+    corner?.remove()
+    unset()
+    keysAre('day')
     touch?.sync(false)
     sound?.dispose()
     session.input.releaseAll()

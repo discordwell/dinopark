@@ -9,6 +9,7 @@
  *
  * And, only when the player asks for them in the pause box (writtenLines.ts, off by default), the words of what is spoken.
  */
+import { KEY } from '../../core/view/keyNames.ts'
 import type { FirstPersonView, GuardScene, SoundCue } from '../../contract/view.ts'
 import { LINES, secondsOf } from '../../core/data/speech.ts'
 import { LESSON } from '../../core/data/mapNight.ts'
@@ -18,7 +19,7 @@ import { guardDown } from '../../core/guardScene.ts'
 import { createRim } from './hurt.ts'
 import { createHurtVeins } from './hurtVeins.ts'
 import type { Hud } from './hud.ts'
-import { writtenLinesOn } from './writtenLines.ts'
+import { settings } from '../front/settings.ts'
 
 const CSS = `
 .bare-hud{position:absolute;inset:0;pointer-events:none;font:400 17px/1.4 "DejaVu Sans",Verdana,sans-serif;letter-spacing:.02em;color:#dce4e2;text-shadow:0 0 3px #000,0 1px 0 #000}
@@ -26,9 +27,9 @@ const CSS = `
 .bare-hud .dark{background:#000}
 .bare-hud canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .bare-hud p{position:absolute;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 32px));margin:0;text-align:center}
-.bare-hud .lesson{top:11vh}
+.bare-hud .lesson{top:11cqh}
 .bare-hud .lesson b{display:block;margin-top:8px;font-weight:700}
-.bare-hud .written{bottom:9vh}
+.bare-hud .written{bottom:9cqh}
 .bare-hud [hidden]{display:none!important}
 `
 
@@ -55,7 +56,7 @@ export function createWritten(): (sounds: readonly SoundCue[], frameSeconds: num
 export function createBareHud(overlay: HTMLElement): Hud {
   const root = document.createElement('div')
   root.className = 'bare-hud'
-  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key)}</b></p><p class="written" hidden></p>`
+  root.innerHTML = `<style>${CSS}</style><div class="hurt" hidden></div><div class="dark" hidden></div><p class="lesson" hidden>${esc(LESSON.line)}<b>${esc(LESSON.key.replace(/\bM\b/, KEY.map))}</b></p><p class="written" hidden></p>`
   overlay.append(root)
   const q = (sel: string) => root.querySelector<HTMLElement>(sel)!
   const el = { hurt: q('.hurt'), dark: q('.dark'), lesson: q('.lesson'), written: q('.written') }
@@ -96,7 +97,7 @@ export function createBareHud(overlay: HTMLElement): Hud {
       }
       show(el.lesson, view.hud.map?.way?.pressM === true && dark === 0)
       const line = written(view.sounds, frameSeconds)
-      const words = line !== null && writtenLinesOn() ? LINES[line] : undefined
+      const words = line !== null && settings().written ? LINES[line] : undefined
       show(el.written, words !== undefined)
       if (line !== null && words !== undefined) {
         const who = nameOf(line)

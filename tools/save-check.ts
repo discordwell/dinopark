@@ -1,4 +1,4 @@
-// Usage: node tools/save-check.ts [older|zoo|escape|move|island|night|morning|journey ...]   (all of them with none named)
+// Usage: node tools/save-check.ts [older|zoo|escape|move|island|night|morning|journey|games|versions ...]   (all of them with none named)
 // One save from end to end (R313, R314): on the built page, at the plain address, the game is left in the middle of each of its parts by a
 // reload and goes on from there. What a part begins from is worked out here by the rules and written into the browser as the page
 // writes it (src/game/app/gameSave.ts), so that each takes a minute or two and not the hours a person plays to it.
@@ -11,6 +11,10 @@
 //   morning  out through the town's gate, the ending card, the reload on it, and the island's next morning
 //   journey  the night across the island (R339) left on its first road and in its second area, the same place and hour after the reload; and out by the
 //            last gate, the next morning with what became of every area
+//   games    a second zoo beside the first, one opened, one thrown away, one taken out as a file and put back
+//   versions a game of every version kept in src/core/keep/old, in each of its parts, opened from the browser's own text and played on
+import { readdirSync, readFileSync } from 'node:fs'
+import { gunzipSync } from 'node:zlib'
 import type { Page } from 'playwright'
 import type { BreachAct } from '../src/contract/game.ts'
 import type { DinoHooks } from '../src/contract/hooks.ts'
@@ -21,6 +25,7 @@ import { playIsle } from '../src/core/areas/play.ts'
 import { enterIsle, isleRuns, startIsle, tickIsle, type IsleRun } from '../src/core/areas/run.ts'
 import { encodeIsle } from '../src/core/keep/isleKeep.ts'
 import { keepZoo, zooOf } from '../src/core/keep/zooKeep.ts'
+import type { OldGame } from '../src/core/keep/old.ts'
 import { dueOut } from '../src/core/areas/escapes.ts'
 import { landingZoo } from '../src/core/areas/zoo.ts'
 import { IDLE_INPUT } from '../src/contract/breach.ts'
@@ -42,7 +47,7 @@ import { driveBuild } from './drive.ts'
 
 type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __dino?: DinoHooks; __control?: ControlHooks }
 const KEY = 'dinopark.game'
-const PARTS = ['older', 'zoo', 'escape', 'move', 'island', 'night', 'morning', 'journey'] as const
+const PARTS = ['older', 'zoo', 'escape', 'move', 'island', 'night', 'morning', 'journey', 'games', 'versions'] as const
 type Part = (typeof PARTS)[number]
 const asked = process.argv.slice(2) as Part[]
 const wanted = (p: Part): boolean => asked.length === 0 || asked.includes(p)
@@ -89,11 +94,12 @@ await driveBuild(3000, async (page, url) => {
   const kept = (): Promise<Stands | null> => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '{}') as { stands?: Stands }).stands ?? null, KEY)
   const goOn = async (says: RegExp): Promise<void> => {
     await page.goto(url('index.html'))
-    const card = page.locator('.card.first')
-    await card.waitFor()
-    const text = await card.innerText()
-    check(says.test(text), `the first screen says "${text.split('\n').filter(Boolean)[1]}"`)
-    await card.locator('button.primary').click()
+    const plate = page.locator('.plate')
+    await plate.waitFor()
+    const text = await plate.locator('p').innerText()
+    check(says.test(text), `the title says "${text.split('\n').filter(Boolean).join(', ')}"`)
+    // By its own click and not the mouse's: the monitor's glass is drawn a little aslant.
+    await plate.locator('button.go').evaluate((b) => (b as HTMLButtonElement).click())
   }
   /** The page's own clock on, ten seconds at most a call. */
   const zooOn = (seconds: number): Promise<void> => page.evaluate((s) => { for (let i = 0; i < s * 10; i++) (window as Win).__run?.step(0.1) }, seconds)
@@ -122,7 +128,7 @@ await driveBuild(3000, async (page, url) => {
     await page.waitForFunction(() => (window as Win).__run !== undefined)
     const line = await page.locator('#status').innerText()
     check(/older Dinopark/.test(line) && !line.includes('\n'), `one line: ${line}`)
-    check((await page.locator('.card.first').count()) === 0, 'and no question')
+    check((await page.locator('.plate, .card.first').count()) === 0, 'and no question')
     same(await page.evaluate(() => [localStorage.getItem('dinopark.builder'), localStorage.getItem('dinopark.run')]), ['{"format":2}', '{"format":5}'], 'the older save is as it was')
   }
 
@@ -267,6 +273,57 @@ await driveBuild(3000, async (page, url) => {
     await page.waitForFunction(() => (window as Win).__areas !== undefined)
     await isleOn(1)
     check(await page.evaluate(() => (window as Win).__areas!.isle().day) === there.day + 1, 'and is the next one')
+  }
+
+  if (wanted('games')) {
+    console.log('games')
+    await lay({ ...stands(zooAt(12)) })
+    await page.goto(url('index.html'))
+    await page.locator('.plate [data-c=new]').click()
+    await page.locator('.name').waitFor()
+    check((await page.locator('.plate').count()) === 0, 'a new zoo begins under the name, with nothing asked')
+    await page.mouse.click(640, 400)
+    await page.evaluate((e) => (window as Win).__run!.enter(e), zoo.entries.find((e) => e.kind === 'act')!)
+    const there = (): Promise<(string | null)[]> => page.evaluate(() => ['dinopark.game', 'dinopark.game.2', 'dinopark.game.3'].map((k) => (JSON.parse(localStorage.getItem(k) ?? 'null') as { says?: { where: string } } | null)?.says?.where ?? (localStorage.getItem(k) ? 'a game' : null)))
+    const two = await there()
+    check(two[0] !== null && /day 1, with 1 animal/.test(two[1] ?? '') && two[2] === null, `two games: ${two.join(' | ')}`)
+    await page.goto(url('index.html'))
+    await page.locator('.plate [data-c=games]').click()
+    await page.locator('.gm li').first().waitFor()
+    const [out] = await Promise.all([page.waitForEvent('download'), page.locator('.gm [data-a=file][data-n="1"]').click()])
+    const file = await out.path()
+    await page.locator('.gm [data-a=away][data-n="1"]').click()
+    await page.locator('.gm [data-a=gone][data-n="1"]').click()
+    check((await there())[0] === null, 'one thrown away')
+    await page.locator('.gm li').nth(0).locator('input[type=file]').setInputFiles(file)
+    await page.locator('.gm [data-a=open][data-n="1"]').waitFor()
+    check((await there())[0] === two[0], 'and put back from its file')
+    await page.locator('.gm [data-a=open][data-n="1"]').click()
+    await page.waitForFunction(() => ((window as Win).__run?.run().park.pens.length ?? 0) > 1)
+    check((await page.locator('.plate').count()) === 0 && JSON.stringify(await there()) === JSON.stringify(two), 'and opened from the list, straight, with the other as it was')
+  }
+
+  if (wanted('versions')) {
+    const dir = new URL('../src/core/keep/old/', import.meta.url)
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.json.gz'))) {
+      const { parts } = JSON.parse(gunzipSync(readFileSync(new URL(f, dir))).toString()) as OldGame
+      for (const [part, { save, facts }] of Object.entries(parts) as [string, { save: string; facts: { animals?: string[]; tick: number; rounds?: number } }][]) {
+        console.log(`${f.replace('.json.gz', '')} ${part}`)
+        await lay({ [KEY]: save })
+        await goOn(part === 'night' ? /the night of day/ : part.startsWith('island') ? /The island, day/ : /The zoo, (day|month)/)
+        if (part === 'night') {
+          await page.waitForFunction(() => (window as Win).__dino?.ready === true)
+          const now = await page.evaluate(() => { const g = (window as Win).__dino!.state().game; return g.act === 'breach' ? { tick: g.breach.tick, rounds: g.breach.rounds } : null })
+          same(now, { tick: facts.tick, rounds: facts.rounds }, `the night at ${(facts.tick / 1800).toFixed(1)} minutes`)
+          await page.evaluate(() => { for (let i = 0; i < 60; i++) (window as Win).__dino!.step(1 / 30) })
+          continue
+        }
+        const animals = await page.evaluate(() => (window as Win).__run?.run().park.pens.map((p) => p.name) ?? (window as Win).__areas!.isle().areas.flatMap((a) => a.site.pens.map((p) => p.name)))
+        same(animals, facts.animals, `all ${animals.length} animals`)
+        await (part.startsWith('island') ? isleOn(8) : zooOn(8))
+        check(((await page.evaluate(() => (window as Win).__run?.run().tick ?? (window as Win).__areas!.run().tick)) as number) > facts.tick - 2, 'and its clock goes on')
+      }
+    }
   }
   console.log('all of it goes on from where it was left')
 })

@@ -2,6 +2,7 @@
  * What a ride writes over the park (R288, R324): a small mark on each thing that counts for it or against it, with what it gives,
  * and over each open one's station a board with its name and the best it ever had. Every ride's hand hands its own in.
  */
+import { px, words } from '../front/words.ts'
 import type { RideHost } from './rideHand.ts'
 import { esc } from '../builder/panels.ts'
 import { CROSSED, EYE, PAW } from './rideCard.ts'
@@ -75,7 +76,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
         e.classList.toggle('paw', m.picture === 'paw')
         write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>`)
         // Its own place first, and then the size it springs to: by `transform` it flew in from the window's corner.
-        e.style.translate = `${(on.x - 26).toFixed(0)}px ${(on.y - 10).toFixed(0)}px`
+        e.style.translate = `${px(on.x - 26 * words())} ${px(on.y - 10 * words())}`
       }
       keep(marksUp, wanted)
       const named = new Set<number>()
@@ -91,7 +92,7 @@ export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'c
           boardsUp.set(b.id, e)
         }
         write(e, `${esc(b.name)}<b>${b.best.toFixed(1)}</b>`)
-        e.style.transform = `translate(${on.x.toFixed(0)}px, ${on.y.toFixed(0)}px) translate(-50%, -100%)`
+        e.style.transform = `translate(${px(on.x)}, ${px(on.y)}) translate(-50%, -100%)`
       }
       keep(boardsUp as Map<number, HTMLElement>, named)
     },

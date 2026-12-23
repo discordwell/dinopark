@@ -297,6 +297,9 @@ describe('a small escape on the island', () => {
     while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
     expect(quiet).toBeGreaterThanOrEqual(ISLE_ESCAPE.firstSeconds)
     expect(enterIsle(r, { tick: r.tick, kind: 'out', ...at! })).toBe(true)
+    // What is out is nobody's to sell or crate until it is home: there was no pen to get out of, and the page stood still (a crawler, 2026-12-23).
+    const { area, case: { pens: [pen] } } = at!
+    for (const act of [{ do: 'site', area, action: { type: 'sell', id: pen! } }, { do: 'crate', area, pen: pen! }] as const) expect(actOn(r, act)).toEqual({ ok: false, refusal: { code: 'out' } })
     until(r, r.tick + 500)
     expect(r.tick).toBe(r.escape!.tick + RUN_ESCAPE.beforeTicks)
     const cash = r.isle.cashM

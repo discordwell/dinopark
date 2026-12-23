@@ -1,25 +1,28 @@
 /**
  * The one night, 2026-12-22 (R266): the keys, on the pause sign of the night that draws nothing over the picture, and only there: whoever
- * does not find one by trying it stops the night and reads. Two columns, what the hand does in the fewest words.
+ * does not find one by trying it stops the night and reads. Two columns, what the hand does in the fewest words, each with the key the player
+ * has for it (R338).
  */
-const KEYS: readonly (readonly [string, string])[] = [
-  ['W A S D', 'walk'],
-  ['Shift', 'run'],
-  ['C', 'get down; again, up'],
-  ['E', 'use what your hand goes to'],
-  ['M', 'the map'],
-  ['Left button', 'fire'],
-  ['Right button', 'raise the gun'],
-  ['R', 'open the gun; hold to load it'],
-  ['Q', 'the other gun'],
+import { keyFor, type KeyId } from '../front/keys.ts'
+
+const KEYS: readonly (readonly [readonly [KeyId, ...KeyId[]], string])[] = [
+  [['night.forward', 'night.left', 'night.back', 'night.right'], 'walk'],
+  [['night.run'], 'run'],
+  [['night.low'], 'get down; again, up'],
+  [['night.use'], 'use what your hand goes to'],
+  [['night.map'], 'the map'],
+  [['night.fire'], 'fire'],
+  [['night.aim'], 'raise the gun'],
+  [['night.open'], 'open the gun; hold to load it'],
+  [['night.other'], 'the other gun'],
 ]
 
 export function pauseKeys(): HTMLElement {
   const list = document.createElement('dl')
   list.className = 'keys'
-  for (const [key, does] of KEYS) {
+  for (const [ids, does] of KEYS) {
     const [dt, dd] = [document.createElement('dt'), document.createElement('dd')]
-    dt.textContent = key
+    dt.textContent = ids.map(keyFor).join(' ')
     dd.textContent = does
     list.append(dt, dd)
   }

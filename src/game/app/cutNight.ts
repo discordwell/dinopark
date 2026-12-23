@@ -3,6 +3,7 @@
  * again as it was left in this browser. It takes three seconds to lay, so it is laid in a worker, and what the player has before him
  * meanwhile is his builder's picture failing (`whileItIsLaid`): the owner's "your view fuzzing", at the moment the park goes.
  */
+import { COMFORT } from '../../core/view/comfort.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
@@ -77,6 +78,8 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gon
   const from = performance.now()
   let frame = 0
   const draw = (): void => {
+    // With the flashes made fewer the picture only goes dark (R338).
+    const still = COMFORT.flash < 1
     const t = gone ? 1 : Math.min(1, (performance.now() - from) / 1000 / GOES)
     const { data, width } = picture
     // Bars that roll down it, snow in them, and the dark coming up behind.
@@ -84,7 +87,7 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gon
     for (let k = 0; k < data.length; k += 4) {
       const y = Math.floor(k / 4 / width) / over.height
       const bar = Math.max(0, Math.sin((y * 2.3 - roll) * Math.PI * 2)) ** 3
-      const snow = Math.random()
+      const snow = still ? 0.18 : Math.random()
       const lit = snow * (0.25 + 0.75 * bar) * (1 - 0.72 * t)
       data[k] = 150 * lit
       data[k + 1] = 178 * lit

@@ -95,6 +95,8 @@ export type Refusal =
   | { readonly code: 'same' }
   | { readonly code: 'name' }
   | { readonly code: 'over' }
+  /** The animal is out: whoever is to have it waits until it is home (running/rounds.ts, areas/run.ts). */
+  | { readonly code: 'out' }
   /** R136 (2): a mend of a pen that is not broken. */
   | { readonly code: 'not-broken' }
   /** R136 (2): a broken pen mends by the same needs as its stars (04 8.5): not seen ('path') or not fed ('bowl'), it shows that need first. */
@@ -123,7 +125,7 @@ export type Refusal =
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
-  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, out: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
   span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
   low: true, post: true, steep: true, 'half-track': true, 'under-track': true,
 }

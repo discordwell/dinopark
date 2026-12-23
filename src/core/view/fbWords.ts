@@ -8,6 +8,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import type { PartyId, SectionId, Tag } from '../data/frontBack.ts'
 import { BRIDGE, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
+import { KEY } from './keyNames.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, type Lack } from '../frontback/rules.ts'
@@ -34,6 +35,7 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   same: () => 'NO CHANGE',
   name: () => '8 LETTERS MAX',
   over: () => 'BUILD IS OVER',
+  out: () => 'IT IS OUT',
   // Core (round eight, R136 (2)): a mend refused; the words are the builder's to change.
   'not-broken': () => 'NOT BROKEN',
   lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),
@@ -224,7 +226,7 @@ export const FITS_CASH = (partName: string, priceM: number, cashM: number): stri
 /** The part is within the cash and the way to it is not (whole-4, 2026-12-22). */
 export const FITS_WAY_CASH = (partName: string, cashM: number): string => `A ${partName.toLowerCase()} and the path to it cost more than our $${cashM.toFixed(1)}M.`
 /** The held part fits nowhere this way round, but does turned (stranger I, 227 to 266). */
-export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press R.`
+export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCase()} fits turned another way: press ${KEY.turn}.`
 
 /** The verdict card's stamp, by what the day decided; a bridge's says the days it gives. */
 /** Round twenty-three, stranger Y (055): 'A DAY LATE' was stamped before the late day ran and read as final; the stamp says the round goes on. */

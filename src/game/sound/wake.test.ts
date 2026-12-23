@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const cue = vi.fn(() => ({ gain: 1, pan: 0, ahead: 1, metres: 0 }))
-vi.mock('./engine.ts', () => ({ createEngine: () => ({ setMuted: () => {}, setEars: () => {}, update: () => [], cue }), placeCue: () => ({ gain: 1, pan: 0 }) }))
+vi.mock('./engine.ts', () => ({ createEngine: () => ({ setLoud: () => {}, setEars: () => {}, update: () => [], cue }), placeCue: () => ({ gain: 1, pan: 0 }) }))
 
 afterEach(() => {
   vi.unstubAllGlobals()

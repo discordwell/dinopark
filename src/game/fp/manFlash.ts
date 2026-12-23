@@ -4,6 +4,7 @@
  * fire clip on the screen's clock, so the shot has a source a player can see at any frame rate. Actors report the shot
  * the frame its beat is crossed (`Actors.shots()`); the flash then follows his rifle until its clip has run.
  */
+import { COMFORT } from '../../core/view/comfort.ts'
 import type { Object3D } from 'three'
 import { saveFlash, type Light } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
@@ -44,7 +45,7 @@ export function createManFlash(parent: Object3D, look: Look, prepare?: (root: Ob
         }
         const spill = saveFlash(man, flash, true)
         if (age > 0) flash.setPose('fire', age)
-        lights.push(...spill)
+        for (const l of spill) { const [x, y, z, power, ...rest] = l; lights.push([x, y, z, power * COMFORT.flash, ...rest]) }
       }
       return lights
     },

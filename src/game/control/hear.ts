@@ -7,7 +7,6 @@ import type { SoundCue, Vec3 } from '../../contract/view.ts'
 import type { Spot } from '../../core/control/ground.ts'
 import { about, type Escape, type Happening } from '../../core/control/state.ts'
 import { createSoundPlayer, type SoundPlayer } from '../sound/sound.ts'
-import { rememberedMute } from '../sound/mute.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import type { Beat } from './controlScreen.ts'
 
@@ -23,7 +22,7 @@ export interface ControlSound {
 const at = (s: Spot): Vec3 => ({ x: s.x, y: 1, z: s.y })
 
 export function createControlSound(): ControlSound {
-  const player: SoundPlayer = createSoundPlayer(rememberedMute())
+  const player: SoundPlayer = createSoundPlayer()
   let cues: SoundCue[] = []
   const last = new Map<string, number>()
   let clock = 0

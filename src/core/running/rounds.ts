@@ -231,6 +231,8 @@ export function actNow(run: Run, action: Action): Outcome {
   const before = run.park.sale, was = run.park
   const out = act(settled(run), action)
   if (!out.ok) return out
+  // Nobody buys what is not in its pen: sold in the moment before the men went out, there was no pen to get out of, and the page stood still for good (2026-12-23).
+  if (run.escape?.case.pens.some((id) => !out.park.pens.some((p) => p.id === id))) return { ok: false, refusal: { code: 'out' } }
   setPark(run, out.park)
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   if (before && !out.park.sale) tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })

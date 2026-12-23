@@ -7,6 +7,7 @@
  * The set is asked for by name (opening.* in src/contract/asset-names.ts) and placed on the rules'
  * fixed plan (OPENING_PLAN) by `openingPoint`; its fronts face out through the door.
  */
+import { COMFORT } from './comfort.ts'
 import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-names.ts'
 import type { BreachState, OpeningState, SceneAnimal } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -464,7 +465,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const lamps = [...sceneLamps(level, o === null), ...parkLamps]
   if (o === null && raisedFor === null) return { ...base, entities: [...world, ...set], lamps }
 
-  const shake = o ? shakeOf(o) : 0
+  const shake = o ? shakeOf(o) * COMFORT.shake : 0
   const tick = b.tick
   const jitter = (hz: number, phase: number) => exact.sin(tick * hz + phase)
   const eye = o?.beat === 'door' ? doorEye(level, o, base.camera) : base.camera

@@ -108,7 +108,7 @@ export function answerOffer(run: Run, take: boolean): boolean {
   if (!offer) return false
   if (!take) { run.offer = null; return true }
   const pen = run.park.pens.find((p) => p.id === offer.pen)
-  if (!pen) return false
+  if (!pen || run.escape?.case.pens.includes(pen.id)) return false
   const now = settled(run)
   /** Something of the zoo's given away for the sum named, whatever it would have brought by itself. */
   const gives = (action: Action): boolean => {
