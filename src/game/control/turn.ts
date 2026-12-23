@@ -345,5 +345,5 @@ function free(scene: Scene): void {
     for (const m of [o.material].flat()) (m as Material).dispose()
   })
 }
-export const TURN_CSS = `body:has(.ctl-holder) :is(.mute,.ears){visibility:hidden}
+export const TURN_CSS = `body:has(.ctl-holder) .corner{visibility:hidden}
 .ctl-noise{position:absolute;inset:0;pointer-events:none;opacity:0;background-image:linear-gradient(0deg,transparent 0 46%,rgba(235,255,250,.5) 50%,rgba(10,30,34,.55) 54%,transparent 60%),repeating-linear-gradient(0deg,rgba(3,14,18,.62) 0 2px,rgba(210,240,235,.06) 2px 4px);background-size:100% 640px,200px 200px}`

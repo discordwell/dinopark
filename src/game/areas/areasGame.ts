@@ -61,7 +61,7 @@ import { createLife } from '../running/life.ts'
 import { createOverheads } from '../running/overheads.ts'
 import { createPeople } from '../running/people.ts'
 import { createVoice } from '../running/voice.ts'
-import { mountMute, rememberedMute } from '../sound/mute.ts'
+import { mountCorner } from '../sound/corner.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
@@ -179,8 +179,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
   const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
-  const player = start.headless ? null : createSoundPlayer(rememberedMute())
-  const mute = player ? mountMute(player) : null
+  const player = start.headless ? null : createSoundPlayer()
+  const corner = player ? mountCorner(player) : null
   let cues: SoundCue[] = []
   const sound = (name: SoundCue['sound'], volume = 1): void => void cues.push({ sound: name, at: null, volume })
 
@@ -1613,7 +1613,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       ui.dispose()
       dusk.dispose()
       scene.dispose()
-      mute?.remove()
+      corner?.remove()
       player?.dispose()
       unmount()
       overlay.remove()

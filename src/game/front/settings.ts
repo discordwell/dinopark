@@ -89,16 +89,17 @@ export function onSettings(fn: (s: Settings) => void): () => void {
 
 // ---------------------------------------------------------------- what a player has been through
 
-/** `night`: he has been in it; `through`: and out of it. Nothing on a page hints at either before (R336, R338). */
-export type Been = 'night' | 'through'
+/** In the order one comes to them: the island, the night on it, and the morning after. Nothing on a page hints at one of them before (R336, R338). */
+const BEEN_IN = ['island', 'night', 'through'] as const
+export type Been = (typeof BEEN_IN)[number]
 const BEEN = 'dinopark.been'
-let been: Been | null = null
+let farthest = -1
 export function hasBeen(what: Been): boolean {
-  if (kept && been === null) try { const v = window.localStorage.getItem(BEEN); if (v === 'night' || v === 'through') been = v } catch { /* then not */ }
-  return been === 'through' || been === what
+  if (kept && farthest < 0) try { farthest = BEEN_IN.indexOf(window.localStorage.getItem(BEEN) as Been) } catch { /* nowhere, then */ }
+  return farthest >= BEEN_IN.indexOf(what)
 }
 export function hasNowBeen(what: Been): void {
   if (hasBeen(what)) return
-  been = what
+  farthest = BEEN_IN.indexOf(what)
   if (kept) try { window.localStorage.setItem(BEEN, what) } catch { /* for this page */ }
 }
