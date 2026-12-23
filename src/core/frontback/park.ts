@@ -45,6 +45,8 @@ export interface FbPen {
   readonly genes?: Genes
   /** On the island: its number among the kin (areas/state.ts Bred). */
   readonly who?: number
+  /** On the island's night: the name of the breed it is one of, for the printed map (areas/night.ts). */
+  readonly breed?: string
   /** On the island: it came over from the zoo in a crate. */
   readonly zoo?: true
   /** R301: the pen's own look (act 'dress'; the screen's to draw, no number changes); absent: as pens come. */
