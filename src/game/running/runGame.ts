@@ -864,7 +864,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const foot = planting?.foot, line = free ? rides.hand() : null
     if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
     else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left)
-    else over_.hand(inHand ? handSays(run, park, inHand, turnsItself()) : null, cornerAt(1, 1), cornerAt(1, 0))
+    else {
+      // The gold square stays in sight while its lines speak of it (the whole zoo by hand: they lay over it).
+      const goldAt = inHand && gold?.fed && gold.corner !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(gold.corner) + i! * inHand.side) * M, (yOf(gold.corner) + j! * inHand.side) * M)) : []
+      const seen = goldAt.flatMap((p) => p ?? [])
+      const goldBox = seen.length === 4 ? { x0: Math.min(...seen.map((p) => p.x)), y0: Math.min(...seen.map((p) => p.y)), x1: Math.max(...seen.map((p) => p.x)), y1: Math.max(...seen.map((p) => p.y)) } : null
+      over_.hand(inHand ? handSays(run, park, inHand, turnsItself()) : null, cornerAt(1, 1), cornerAt(1, 0), false, goldBox)
+    }
     if (free) rides.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
     else rides.card(null)
     if (stamped && clock > stamped.until) stamped = null

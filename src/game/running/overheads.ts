@@ -81,6 +81,8 @@ const BUBBLE = { half: 16, height: 39 }
 const FLOAT_SECONDS = 1.6
 /** A thought the same as one this near (metres) is not shown beside it: a full platform thinks one thing. */
 const ALIKE = 40
+/** A box on the page, in pixels. */
+export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** Pixels at the window's foot where the advisor speaks. */
 const ADVISOR = 84
 /** Money at one place is gathered this long before it is shown as one sum. */
@@ -91,8 +93,8 @@ export interface Overheads {
   think(t: ThoughtAt): void
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
-  /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them. */
-  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean): void
+  /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them. Never over `clearOf`: the good spot they speak of. */
+  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null): void
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): Thought | null
   /** What the thing pointed at means, beside the pointer; null: nothing is. */
@@ -156,7 +158,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
-    hand(lines, foot, side, left = false) {
+    hand(lines, foot, side, left = false, clearOf = null) {
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return
@@ -164,7 +166,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (html !== handHtml) handEl.innerHTML = handHtml = html
       const w = handEl.offsetWidth, h = handEl.offsetHeight
       const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const to = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
+      const over = (p: { x: number; y: number }): boolean => clearOf !== null && p.x < clearOf.x1 && p.x + w > clearOf.x0 && p.y < clearOf.y1 && p.y + h > clearOf.y0
+      const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
+      // Else beside the ground on its right or its left, else on the far side of the good spot.
+      const beside = side && foot ? [{ x: side.x + 14, y: side.y - h / 2 }, { x: 2 * foot.x - side.x - 14 - w, y: side.y - h / 2 }] : []
+      const to = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].find((p) => !over(p) && p.x > 8 && p.x + w < innerWidth - 8) ?? first
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.
       for (const r of [...overlay.querySelectorAll('.run-ask, .run-why')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x < r.right && x + w > r.left && y < r.bottom) y = r.bottom + 6
