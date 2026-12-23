@@ -23,11 +23,11 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
+import { BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
-import { NOTHING_SPOKEN, spokenNext } from '../../core/view/voice.ts'
+import { NOTHING_SPOKEN, reasonOf, spokenNext } from '../../core/view/voice.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -769,7 +769,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What the picture under the pointer means: a thought, a tower that earns less, the lab with its light (three nobody could read, 2026-12-22). */
   const pointedAt = (): string | null => {
     // The needle and the bills under the clock (zoo-2: a day and a half with THREAT, and pointing at it said nothing).
-    if (pointer.on?.closest('.threat')) return THREAT_IS
+    if (pointer.on?.closest('.threat')) { const t = threatView(run, quiet); return t && THREAT_POINTED(t.says) }
     if (pointer.on?.closest('.bill')) return BILL_NEXT.why
     if (!pointer.plan || held || rides.holding() || !building()) return null
     const thought = over_.thoughtAt(pointer.x, pointer.y)
@@ -830,7 +830,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }),
       ...(kind ? { suggested: gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
       line: unfed ? YARD_FIRST(animalName(kind!).toLowerCase(), FB_SPECIES[kind!].reach) : walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round)
-        : closingShown && run.stage === 'closing' && (need.kind === 'open' || need.kind === 'land' || need.kind === 'save') ? packSays(run) : needSays(),
+        // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing.
+        : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? packSays(run) : needSays(),
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
@@ -873,7 +874,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
-      cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
+      cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, threatIs: THREAT_IS, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
       closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? (closing.early ? MOVE_WORDS.leaveDoes(landingOf(cashOf(run)).startM) : MOVE_WORDS.moveDoes(landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM)) : null, stampedNow: stamped,
     }, seconds)
@@ -976,6 +977,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.park.round >= LINE.round && saidOnce.has('gondola') && !saidOnce.has('far') && !hud.slows() && !screen.speaks() && chat.length === 0) {
       const far = [...run.today.pens].find(([id, p]) => p.gaveUp.far >= FAR_PEOPLE && penById(run.park, id) && walkTo(run.park, id) < 0.9)
       if (far) once('far', LINE_FOR_FAR(penById(run.park, far[0])!.name), FB_VIEW.reactSeconds * 2, () => penById(run.park, far[0]) !== undefined && walkTo(run.park, far[0]) < 0.9)
+    }
+    // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332).
+    if (ofDay(run.tick) > GATE_FROM && ofDay(run.tick) < GATE_TO && !run.escape && chat.length === 0 && !hud.slows() && screen.reacting() === null && !screen.speaks()) {
+      const t = threatView(run, quiet)
+      if (t?.warns) once(`fence:${t.pen}`, t.warns, FB_VIEW.reactSeconds * 2.5, () => threatView(run, quiet)?.warns === t.warns)
     }
     // On the first afternoon, as soon as the dial stands there with nothing else being said (zoo-2: it stood for a day and a half without a word).
     if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && chat.length === 0 && screen.reacting() === null && !screen.speaks()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)

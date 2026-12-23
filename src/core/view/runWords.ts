@@ -226,11 +226,12 @@ const sightOf = (platform: string | null): string => (platform === null ? 'its o
  * platform, what it sees and what is missing (R328). An empty name is what is in hand.
  */
 export const TOWER_WORDS = {
-  here: (platform: string | null, sees: readonly string[], tag: Tag): string => `${platform === null ? 'Its own' : `${platform}’s`} platform would see ${sees.map((n) => n || 'this one').join(', ').replace(/, ([^,]*)$/, ' and $1')}: three ${SCENE_NAME[tag]}. A themed tower can go there.`,
+  here: (platform: string | null, sees: readonly string[], tag: Tag, gain: number): string => `${platform === null ? 'Its own' : `${platform}’s`} platform would see ${sees.map((n) => n || 'this one').join(', ').replace(/, ([^,]*)$/, ' and $1')}: three ${SCENE_NAME[tag]}. A themed tower can go there: with it, +${gain} guests a day.`,
   there: (platform: string | null, tag: Tag): string => (platform === null ? `On the ${TOWER_GROUND[tag]} ground its own platform would see three ${SCENE_NAME[tag]}, for a themed tower.` : `On the ${TOWER_GROUND[tag]} ground it would be the third ${TOWER_KIND[tag]} in ${platform}’s sight, for a themed tower.`),
   next: (sees: readonly string[], animal: string, tag: Tag): string => `Its platform sees ${sees.join(' and ')}. Take a ${animal} in hand: on the ${TOWER_GROUND[tag]} ground it would be the third ${TOWER_KIND[tag]}, and a themed tower can go here.`,
-  note: (take: string, tag: Tag): string => `New: a platform that sees three of a kind can be a themed tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Take ${take} in hand: the ${TOWER_GROUND[tag]} ground makes one.`,
-  noteUp: (pen: string): string => `New: a platform that sees three of a kind can be a themed tower, ${Math.round(SCENE_BONUS * 100)}% more guests. ${pen}’s does. Click it.`,
+  // Three lines on the sheet (FB_VIEW.tallNoteChars): a longer one ran under its button.
+  note: (take: string, tag: Tag): string => `New: a platform that sees three of a kind can be a tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Take ${take}: the ${TOWER_GROUND[tag]} ground makes one.`,
+  noteUp: (pen: string): string => `New: a platform that sees three of a kind can be a tower, ${Math.round(SCENE_BONUS * 100)}% more guests. ${pen}’s does. Click it.`,
   need: (animal: string, platform: string | null, tag: Tag): string => `A ${animal} on the ${TOWER_GROUND[tag]} ground would be the third ${TOWER_KIND[tag]} in ${sightOf(platform)} sight: a themed tower could go there.`,
   moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} in ${sightOf(platform)} sight: a themed tower could go there. Click ${name} to move it.`,
 } as const
@@ -295,7 +296,7 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
 export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: (next: string | null) => string } = {
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: (next) => (next === null ? ' An electric one would make that half as likely.' : ` Behind an electric one it would be ${next}’s turn.`),
-  hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do.`,
+  hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
   stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
@@ -307,6 +308,8 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (
 }
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'
+/** The dial pointed at (R332): what it is, who is next and what would hold it. */
+export const THREAT_POINTED = (says: string): string => `How near the next animal is to getting out. ${says}`
 
 /** $M as a button says it, with its sign. */
 const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`

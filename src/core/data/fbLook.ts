@@ -91,7 +91,7 @@ export const FB_VIEW = {
    * 300 px in 13 px bold Arial. Measured on w2 (.audit/r21/noteFit.ts): the investors' 143 fit three, but other wordings
    * of about that length took four, so this is a guard, not a promise.
    */
-  tallNoteChars: 143,
+  tallNoteChars: 126,
   saleTicketSeconds: 2,
   /** Columns of land that just became ours are washed gold this strongly until the next day runs (stranger I, 298). */
   freshLandOpacity: 0.28,

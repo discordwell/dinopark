@@ -10,6 +10,7 @@ import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
+import { drawsOf } from '../running/sights.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
@@ -582,6 +583,13 @@ export interface TowerSpot {
   readonly tag: Tag
   /** Whose platform; null: the held pen's own. */
   readonly pen: number | null
+  /** Guests a day more with the pen there and its tower built. */
+  readonly gain: number
+}
+/** Guests a day more once the pen stands as `pr` has it and the platform of `pen` is a tower, whatever the purse holds. */
+export function towerGain(park: FbPark, pr: Extract<Preview, { ok: true }>, pen: number): number {
+  const built = act({ ...pr.after, cashM: 1e6 }, { type: 'tower', id: pen })
+  return built.ok ? Math.round(drawsOf(built.park) - drawsOf(park)) : -Infinity
 }
 
 const towering = new WeakMap<FbPark, Map<string, readonly TowerSpot[]>>()
@@ -594,7 +602,8 @@ const heldSpecies = (park: FbPark, held: Held): SpeciesId | null =>
  * Round twenty-one (step 4, "a tower is found, not hunted"): the corners where the held pen, placed as the hand would
  * place it, lets a platform become a themed tower (towersOpened), with the mark that tower would carry. Only corners
  * whose platform sees a kind short of three, or within a tower's view of a plain platform that does, are tried in
- * full. Cached per park, hand and turn, as the fits are.
+ * full; and only those where the pen and its tower together bring more guests than there are: a second gallimimus that
+ * spoiled a view had been asked for, for a tower that did not make up for it. Cached per park, hand and turn, as the fits are.
  */
 export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly TowerSpot[] {
   const species = heldSpecies(park, held)
@@ -625,7 +634,8 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
     const at = opened === undefined ? undefined : penById(pr.after, opened)
     if (!at) continue
     const tag = MARK_ORDER.find((t) => sceneCount(pr.after, penEnds(at).front, t) >= SCENE_SPECIES)
-    if (tag) found.push({ corner, tag, pen: at.id === (held.kind === 'moving' ? held.id : park.nextId) ? null : at.id })
+    const gain = tag ? towerGain(park, pr, at.id) : 0
+    if (tag && gain > 0) found.push({ corner, tag, pen: at.id === (held.kind === 'moving' ? held.id : park.nextId) ? null : at.id, gain })
   }
   byKey.set(key, found)
   return found
@@ -677,13 +687,11 @@ function findTowerWay(park: FbPark): TowerWay | null {
     // The cheapest the cash pays for first, then the cheapest of all.
     const paid = e.priceM <= park.cashM + 1e-9
     if (pen && (pen.paid && !paid || (pen.paid === paid && e.priceM >= penPriceM))) continue
-    for (const turn of TURNS) {
-      const spot = towerSpots(park, { kind: 'part', part }, turn)[0]
-      if (spot) {
-        pen = { kind: 'pen', part, corner: spot.corner, turn, tag: spot.tag, paid }
-        penPriceM = e.priceM
-        break
-      }
+    // Where it brings most.
+    const spot = TURNS.flatMap((turn) => towerSpots(park, { kind: 'part', part }, turn).map((s) => ({ ...s, turn }))).sort((a, b) => b.gain - a.gain)[0]
+    if (spot) {
+      pen = { kind: 'pen', part, corner: spot.corner, turn: spot.turn, tag: spot.tag, paid }
+      penPriceM = e.priceM
     }
   }
   if (pen?.paid) return pen
