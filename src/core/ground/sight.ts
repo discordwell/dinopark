@@ -20,6 +20,7 @@ import * as exact from '../geom/exactMath.ts'
 import { onCrossing, sampleAt, type Ground } from '../land/ground.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { feetOf, groundAt, worldOf, type World } from './world.ts'
+import { overTheSide } from '../breach/cabin.ts'
 
 // ---------------------------------------------------------------- eyes
 
@@ -112,7 +113,7 @@ export function seenShare(level: BreachLevel, eye: Spot, at: Spot, halfWidth: nu
 
 /** Whether nothing stands between an animal's eye and you. On a night without heights, the line on the ground plan. */
 export const animalSeesYou = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, player: PlayerState): boolean =>
-  level.heights === undefined ? lineOfSight(levelColliders(level), a.at, player.at) : clear(level, eyeOf(level, a), topOfYou(level, player))
+  level.heights === undefined ? lineOfSight(levelColliders(level), a.at, player.at) : clear(level, eyeOf(level, a), topOfYou(level, player)) && (player.up?.on !== 'cabin' || overTheSide(player.up, eyeOf(level, a), topOfYou(level, player)))
 
 /** Whether you see a place, `over` metres over what stands there (an animal's middle, a board), with nothing between. */
 export const youSee = (level: BreachLevel, player: PlayerState, body: Pick<Actor, 'at' | 'feet'>, over = 1): boolean =>

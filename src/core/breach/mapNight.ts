@@ -9,6 +9,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
+import { aloft } from './aloft.ts'
 import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
@@ -680,7 +681,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const opens = b.mapNight?.gateOpens
   if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
-  if (b.player.underground !== null) return false
+  if (b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)

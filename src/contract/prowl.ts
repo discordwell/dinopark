@@ -67,8 +67,9 @@ export interface ProwlLevel {
  * - 'coming': it is sure of you, and hunts you as the night's hunters always have (step.ts: the growl before the bite).
  * - 'givingUp': a long call, and it walks back to its round.
  * - 'guarding': it saw you go down a hatch, or the siren over its pen woke it: it lies at that hatch a while (09 rule 7).
+ * - 'following': it goes by the hum of a cabin of his gondola, along the ground under it (R294, animals/follows.ts).
  */
-export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding'
+export type Knows = 'unaware' | 'curious' | 'searching' | 'coming' | 'givingUp' | 'guarding' | 'following'
 
 /** One pair's mind, by pack (BreachState.prowl). */
 export interface PairMind {
@@ -94,6 +95,11 @@ export interface PairMind {
   readonly visits?: { readonly at: Spot; readonly by: Tick; readonly until?: Tick; /** R256: there it looks round for you, as after one it lost, and does not only pass. */ readonly casts?: true }
   /** Guarding: the hatch, the place each of the two lies at, and until when. */
   readonly guards?: { readonly zone: number; readonly hatch: number; readonly at: readonly Spot[]; readonly until: Tick }
+  /**
+   * R294, following: which of his lines, and where the cabin was last heard, and on which `side` its door is; how many went by it before this pair (`rank`), for they do not walk on each other; once that has stopped, where it `waits` by the stair, and until when. `saw`: it has had
+   * him in its eyes up there; `second`: another pair has gone to the stair for it.
+   */
+  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */

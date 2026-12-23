@@ -19,7 +19,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import { coatParts } from '../../core/data/coatMix.ts'
 import { bornScale, cutKey } from '../../core/data/genes.ts'
-import { EYES } from '../../core/data/look.ts'
+import { EYES, NIGHT_PRINT } from '../../core/data/look.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { SPECIES } from '../../core/data/species.ts'
@@ -258,7 +258,7 @@ export const makeHorror: MakeHorror = (stage) => {
       const beast = BEASTS[e.asset]
       const [width, , length] = assetSpec(e.asset).size
       const metres = r.position.distanceTo(camera.position)
-      const seen = metres < FOG_METRES + length * e.scale * 0.61
+      const seen = metres < FOG_METRES + NIGHT_PRINT.overMetres * (view?.over ?? 0) + length * e.scale * 0.61
       const hip = build?.hip ?? beast?.hip ?? assetSpec(e.asset).size[1] * 0.5
       if (struck.has(e.key) && !met.has(e.key)) {
         met.add(e.key)

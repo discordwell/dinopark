@@ -133,9 +133,30 @@ function breaks(act: BreachAct, mind: SneakMind): { readonly input: FirstPersonI
   return { heading: best.heading, input: { ...IDLE_INPUT, moveZ: 1, sprint: !hidden, yawDelta: wrap(best.heading - b.player.yaw) } }
 }
 
-export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): { readonly input: FirstPersonInput; readonly mind: SneakMind } {
+/** What of the player's own it gets behind, and how far off it goes for it (R287). */
+const OWN_COVER: ReadonlySet<string> = new Set(['hedge', 'wall', 'statue', 'stall', 'fountain', 'topiary'])
+const OWN_NEAR = 12
+/** The nearest place behind something he built where none of `near` has him in view, crouched; null: nothing of his is near enough, or none hides him. */
+function ownCover(act: BreachAct, near: readonly Actor[]): Vec2 | null {
+  const { level, breach: b } = act
+  if (level.own === undefined || near.length === 0) return null
+  const you = b.player.at, feet = feetOf(level, b.player), most = [...near].sort((x, y) => distance(x.at, you) - distance(y.at, you))[0]!
+  let best: { at: Vec2; d: number } | null = null
+  for (const p of level.own.pieces) {
+    if (p.broken === true || !OWN_COVER.has(p.kind) || distance(p, you) > OWN_NEAR) continue
+    const l = distance(p, most.at) || 1, out = p.kind === 'hedge' || p.kind === 'wall' ? 2 : 4.4
+    const at = { x: p.x + ((p.x - most.at.x) / l) * out, z: p.z + ((p.z - most.at.z) / l) * out }, d = distance(at, you)
+    if ((best !== null && d >= best.d) || (d > 0.8 && !openAhead(level, b, at))) continue
+    if (near.every((a) => seenShare(level, eyeOf(level, a), { ...at, y: feet + PROWLERS.eyes.you.crouch }, PROWLERS.eyes.halfWidth) === 0)) best = { at, d }
+  }
+  return best?.at ?? null
+}
+
+/** `way`: what it would do with nothing near, where that is not the first-timer's next step (riderBot.ts). */
+export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind, way?: FirstPersonInput): { readonly input: FirstPersonInput; readonly mind: SneakMind } {
   const { breach: b, level } = act
-  const base = nextBreachStep(act, skill, 'escape', 'firstTimer', mind.bot)
+  const thought = nextBreachStep(act, skill, 'escape', 'firstTimer', mind.bot)
+  const base = way === undefined || (b.prowl !== undefined && hunted(b)) ? thought : { ...thought, input: way }
   const tick = b.tick as number
   const stood = mind.stoodAt !== null && distance(mind.stoodAt, b.player.at) < SNEAK.gotOnMetres ? { stoodAt: mind.stoodAt, stoodSince: mind.stoodSince } : { stoodAt: b.player.at, stoodSince: tick }
   const plain = (input: FirstPersonInput): { input: FirstPersonInput; mind: SneakMind } => ({ input, mind: { bot: base.mind, input, at: tick, ...stood, heading: null } })
@@ -166,7 +187,10 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
   const stays = near.length > 0 && near.every((a) => act.level.prowl!.rounds.some((r) => r.pack === a.pack && r.habit !== 'rounds'))
   const waited = (tick - stood.stoodSince) / TICK_HZ + (stays ? SNEAK.patienceSeconds - 2 : 0)
   if (walks && hot === undefined && (tick - stood.stoodSince) / TICK_HZ > SNEAK.daresSeconds) return plain({ ...base.input, crouch: true, sprint: false })
-  let best = { score: (walks ? 0.55 : 0) + (hot === undefined ? 0 : 1.1) + here * 3 + Math.max(0, waited - SNEAK.patienceSeconds) * 0.05, heading: null as number | null }
+  // Something of his to be behind: it goes there while they are about, and stays while it hides him.
+  const cover = here > 0.25 || waited > 2 || hot !== undefined ? ownCover(act, near) : null
+  const kept = cover !== null && distance(cover, b.player.at) < 1 && waited < SNEAK.patienceSeconds ? 0.4 : 0
+  let best = { score: -kept + (walks ? 0.55 : 0) + (hot === undefined ? 0 : 1.1) + here * 3 + Math.max(0, waited - SNEAK.patienceSeconds) * 0.05, heading: null as number | null }
   if (walks || here > 0.6 || hot !== undefined) {
     for (let k = 0; k < 16; k++) {
       const yaw = want + (k * Math.PI) / 8
@@ -176,7 +200,8 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind): {
       const risk = Math.max(riskAt(act, near, p, false, 1.6), riskAt(act, near, ahead(b.player.at, yaw, 1.2), false, 0.8))
       const same = mind.heading !== null && Math.abs(wrap(yaw - mind.heading)) < 0.3 ? 0.12 : 0
       const leaves = hot === undefined ? 0 : ((distance(p, hot) - distance(b.player.at, hot)) / 2.6) * 0.45
-      const score = dev + risk * 3 - same - leaves
+      const hides = cover === null || kept > 0 ? 0 : Math.max(0, (distance(b.player.at, cover) - distance(p, cover)) / 2.6) * 0.6
+      const score = dev + risk * 3 - same - leaves - hides
       if (score < best.score - 1e-9) best = { score, heading: yaw }
     }
   }

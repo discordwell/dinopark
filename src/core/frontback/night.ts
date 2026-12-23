@@ -38,6 +38,7 @@ import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
 import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
 import { withoutLines } from './line.ts'
+import { ownCells, ownParkOf } from './ownPark.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, doorSide, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
@@ -168,11 +169,15 @@ export function parkStateOf(built: FbPark): ParkState {
   const firstAt = (v: ViewState): number => walk.indexOf(v.cells[0]!)
   const stops = [...views].sort((a, b) => firstAt(a) - firstAt(b)).map((v) => v.id)
   // A young park has no control room or shelter: the cut would place them by the old rules and finds no room on some sites.
-  const taken = new Set<number>()
+  const taken = ownCells(built)
   const onWalk = new Set<number>(walk)
-  const bunker = controls[0] ? doorSide(controls[0]) : freeNear(park, doorOf(vc), onWalk, taken)
-  if (bunker !== null) taken.add(bunker)
-  const strongpoint = shelter ? doorSide(shelter) : freeNear(park, doorOf(vc), onWalk, taken)
+  // Where nothing of his stands, while there is such a place.
+  const near = (): SiteCell | null => freeNear(park, doorOf(vc), onWalk, taken) ?? freeNear(park, doorOf(vc), onWalk, supplied)
+  const supplied = new Set<number>()
+  const bunker = controls[0] ? doorSide(controls[0]) : near()
+  if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
+  const strongpoint = shelter ? doorSide(shelter) : near()
+  const own = ownParkOf(built)
   return {
     version: 1,
     rulesVersion: RULES_VERSION,
@@ -198,6 +203,7 @@ export function parkStateOf(built: FbPark): ParkState {
     ipo: null,
     nextId,
     leader: leader === null ? null : penId(leader),
+    ...(own === undefined ? {} : { own }),
     // 06 rule 2: the park's open grounds as the cut gives them, for the night to walk and the band to read (gameplay's ask, 04:40Z).
     grounds: groundsAtCut(park).map((g) => ({ id: g.id, name: g.name, cells: g.cells.map(cell), front: cell(g.front), back: g.back >= 0 ? cell(g.back) : null, head: g.head, hunter: g.hunter, ...(g.hunter && isPackSpecies(g.species) ? { species: g.species } : {}), out: g.out === 'out' })),
   }

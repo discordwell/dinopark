@@ -266,6 +266,8 @@ Each trait has its own place on the body, so no two collide.
 
 Not a word of this by day.
 
+Built, the gondola and the scenery (R320 to R323): [`round-13/night-uses.md`](round-13/night-uses.md).
+
 **The gondola.** The line stands as he built it. A station is a deck one climbs to, with room to hide beneath. Its lever sticks, and
 the motor is loud. A cabin carries him over the zones at a walking pace, lit and humming, eight metres up; crouched he is
 hidden behind its side, standing he sees everything and everything sees him. What hears it walks along below. It may stop once

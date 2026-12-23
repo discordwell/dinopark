@@ -11,6 +11,8 @@ import type { FenceTier, ParkState } from '../../../contract/park.ts'
 import { buildingDoor, gateInside } from '../../../level/geometry.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
 import { openingPoint } from '../../breach/opening.ts'
+import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
+import { linePads } from '../../breach/cableways.ts'
 import { SITE } from '../../data/scale.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
@@ -74,6 +76,8 @@ export interface Site {
   readonly lamps: readonly { readonly cell: SiteCell; readonly on: boolean }[]
   /** The middles of the cells the site's own ridges run through, where nothing was built over them. */
   readonly ridges: readonly Vec2[]
+  /** R294: the ways of the player's gondolas from post to post: no tree of the land's grows into a cabin. */
+  readonly cables: readonly (readonly [Vec2, Vec2])[]
   /** Where the park's own trees stand by day. */
   readonly trees: readonly Vec2[]
 }
@@ -152,7 +156,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
       gate: { at, out: { x: Math.sign(o.x - i.x), z: Math.sign(o.z - i.z) } },
       hatch,
       looks: runs.filter((r) => r.share > 0.3).sort((p, q) => q.share - p.share).map((r) => r.side),
-      level: [...(own === undefined ? [] : [own.at, own.gate.inside]), ...(own?.bed === undefined ? [] : [own.bed])],
+      level: [...(own === undefined ? [] : [own.at, own.gate.inside]), ...(own?.bed === undefined ? [] : [own.bed]), ...ownInPen(level, a.pen as number)],
       ring: own?.keeps?.ring ?? own?.holder?.ring ?? [],
     }
   })
@@ -184,6 +188,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     ...level.relays.flatMap((r) => (r.zone === undefined ? [{ at: r.box, radius: 4.5 }] : [])),
     ...park.views.flatMap((v) => (v.kind === 'glass' ? [] : [{ at: centre(v.cells[0]!), radius: 5.5 }])),
     ...(level.closedCenters ?? []).map((c) => ({ at: centre(c.step), radius: 7 })),
+    ...ownSpots(level, park),
   ]
   if (way !== undefined) {
     spots.push({ at: way.town.at, radius: 8 }, { at: add(way.town.at, scale(sideStep(way.town.gate.yaw), 9)), radius: 6 }, { at: way.airfield.radio, radius: 6 })
@@ -197,6 +202,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
   // The control room's dome and its tunnel, where the night begins.
   pads.push({ box: grown(boundsOf([-9, 9].flatMap((u) => [1, 41].map((v) => openingPoint(level, { u, v }))).map((p) => ({ min: p, max: p }))), 1), round: 2 })
   for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
+  pads.push(...linePads(level, park))
 
   const steps = new Set<number>()
   park.walk.forEach((c, i) => {
@@ -208,6 +214,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
+    cables: level.own === undefined ? [] : (park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] })),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }

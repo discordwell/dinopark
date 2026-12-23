@@ -10,6 +10,7 @@ import { distance, right } from '../geom/vec2.ts'
 import { BUMP, DAY_VOICES, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ALL_CLEAR } from '../data/room.ts'
+import { cableCues } from './cableView.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
@@ -385,6 +386,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // animal that struck calling from where it struck; your breath after it is the scene's (`hurt`) until you mend.
     case 'hurt':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
+    // R294: a fall that hurts: the ground, and your own breath; his gondola's doings.
+    case 'fell':
+      return [cue('player.hurt'), cue('step.bump.wall')]
+    case 'cable':
+      return cableCues(event)
     // Mended: in a lit station at once, or after the quiet stretch (HURT.station, HURT.quiet).
     case 'mended':
       return [cue(event.why === 'station' ? 'player.mend.station' : 'player.mend.quiet')]

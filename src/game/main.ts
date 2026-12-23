@@ -78,6 +78,10 @@ try {
   } else if (['park', 'attack', 'islandcut'].some((k) => params.has(k))) {
     const { openTestPark } = await import('./app/testParks.ts')
     openTestPark(stage, params, headless)
+  } else if (params.has('day') && params.has('cut')) {
+    // A scripted zoo at its night at once.
+    const { openOwnNight } = await import('./running/ownNightPage.ts')
+    await openOwnNight(stage, params, headless)
   } else if (params.has('day') && ['at', 'escape', 'played'].some((k) => params.has(k))) {
     const { openTestDay } = await import('./running/testDays.ts')
     openTestDay(stage, params, seed, headless)

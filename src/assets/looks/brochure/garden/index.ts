@@ -20,6 +20,7 @@ import { readName, wreathName } from '../signs.ts'
 import { cast } from './bake.ts'
 import { garden } from './hand.ts'
 import { GARDEN_INKS, type Joins } from './seam.ts'
+import { heap, hedgeTorn, wallTorn } from './torn.ts'
 
 export { GARDEN_INKS } from './seam.ts'
 
@@ -59,6 +60,9 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
   return [
     drawn('garden.hedge', (m, _look, col, joins) => garden.hedge(m, joins, col)),
     drawn('garden.wall', (m, look, col, joins) => garden.wall(m, joins, look, col)),
+    drawn('garden.hedgeTorn', (m, _look, _col, joins) => hedgeTorn(m, joins)),
+    drawn('garden.wallTorn', (m, _look, col, joins) => wallTorn(m, joins, col)),
+    drawn('garden.heap', (m, look, col) => heap(m, look, col)),
     drawn('garden.roof', (m, _look, _col, joins) => garden.roof(m, joins)),
     drawn('garden.flowers', (m, _look, col, joins) => garden.flowers(m, joins, col)),
     drawn('garden.trees', (m, look) => garden.trees(m, look)),
@@ -103,7 +107,7 @@ export const gardenAsset = (kind: SceneryKind): AssetName => `garden.${kind}`
 /** The kinds drawn many at a time: every piece but the statues, each of which is somebody. */
 export const GARDEN_INSTANCED: readonly AssetName[] = SCENERY_KINDS.filter((k) => k !== 'statue').map(gardenAsset)
 
-const FACING: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+export const FACING: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /** Metres up a roof over a building stands more than one over a lane: a yard is drawn as large as its ground. */
 const OVER_A_YARD = 9
 

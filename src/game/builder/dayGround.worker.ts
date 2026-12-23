@@ -13,8 +13,8 @@ export interface GroundAnswer { readonly id: string; readonly turn: number; read
 function reliefUnder(of: GroundOf): Relief | null {
   // The rest of the island has no part in this area's ground, nor what has been bred.
   const isle: Cuttable = { seed: of.seed, areas: [of.area], bred: NO_BRED }
-  const cut = cutArea(isle, of.area.id), land = cut && landUnder(cut.act)
-  return land && reliefOf(land, of.area.site, areaNight(isle, of.area.id)!.state.stands?.flatMap((s) => s.cells))
+  const cut = cutArea(isle, of.area.id), land = cut ? landUnder(cut.act) : undefined
+  return land ? reliefOf(land, of.area.site, areaNight(isle, of.area.id)!.state.stands?.flatMap((s) => s.cells)) : null
 }
 
 const thread = self as unknown as { onmessage: ((e: MessageEvent<GroundAsk>) => void) | null; postMessage(answer: GroundAnswer, moved: Transferable[]): void }
