@@ -18,8 +18,8 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
 import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
-import { eyeHeightOf } from '../ground/sight.ts'
-import { feetOf } from '../ground/world.ts'
+import { eyeHeightOf, lineReach } from '../ground/sight.ts'
+import { feetOf, isEdge } from '../ground/world.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
@@ -837,7 +837,22 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
   const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds)
-  return entity(`actor:${a.id}`, asset, on(a.at, feetOf(level, a)), prowling ?? { facing, clip, clipTime })
+  const drawn = prowling ?? { facing, clip, clipTime }
+  return entity(`actor:${a.id}`, asset, on(noseClear(level, a, player.at), feetOf(level, a)), drawn)
+}
+
+/** How far before its feet a small hunter's nose is, how high, and how near you it is asked, metres. */
+const NOSE = { ahead: 1.25, high: 1.2, within: 25 } as const
+
+/**
+ * Where a hunter is drawn: where it stands, or as far back from a gate, a fence or a wall it stands at as leaves its head on its own side of it
+ * (2026-12-23; playtest one-4, 496: "a pale head at the wire", in front of the gate its body was behind). The rules know only its feet.
+ */
+export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'facing' | 'kind' | 'mode'>, you: Vec2): Vec2 {
+  if (level.heights === undefined || a.kind !== 'velociraptor' || a.mode === 'dead' || a.mode === 'leap' || distance(a.at, you) > NOSE.within) return a.at
+  const way = forward(a.facing)
+  const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + NOSE.high }, way, 0, NOSE.ahead, (c) => c.blocksMove && !isEdge(c), false)
+  return free >= NOSE.ahead ? a.at : { x: a.at.x - way.x * (NOSE.ahead - free), z: a.at.z - way.z * (NOSE.ahead - free) }
 }
 
 /** R232 (PROWL_LOOK): the pose of one of a prowling pair: what it does, or, sure of you, barking and running at you until it is near; null for its strike, drawn as any hunter's. */
@@ -849,8 +864,10 @@ function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number):
     if (a.mode === 'alert') return { facing, clip: clipOf(asset, 'turnCall') ?? clipOf(asset, 'warn'), clipTime: since(mind.since as number) }
     return null
   }
+  // Whatever its pair was about when it fell: two shot on their round stood in mid step for the rest of the night (playtest one-2, 354, 364, 660).
+  if (a.mode === 'dead') return null
   const p = a.prowl
-  if (p === undefined) return a.mode === 'dead' ? null : { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
+  if (p === undefined) return { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
   const clip = clipOf(asset, PROWL_LOOK.clips[p.does]) ?? clipOf(asset, 'idle')
   const own = p.does === 'calls' ? PROWL_LOOK.callFromSeconds + since(p.since as number) : p.does === 'listens' ? Math.min(PROWL_LOOK.listensToSeconds, since(p.since as number)) : p.does === 'looks' || p.does === 'sniffs' ? since(p.since as number) : seconds + a.id * 0.37
   return { facing, clip, clipTime: own }

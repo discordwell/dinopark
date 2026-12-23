@@ -28,6 +28,7 @@ import { createEyes, type EyePair } from './eyes.ts'
 import { hide, type HideUniforms } from './hide.ts'
 import type { HorrorLook, MakeHorror } from './look.ts'
 import { namePlates } from './namePlates.ts'
+import { layBy } from './lies.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
@@ -338,6 +339,13 @@ export const makeHorror: MakeHorror = (stage) => {
     pose(d.body, d.bones, h, e, puppet, frame, camera.position, looking.has(e.key) || (build.gentle === true && e.clip !== 'eat' && frame.position.distanceTo(camera.position) < NOTICES_METRES) || e.key === 'opening:raptor' || (e.key === 'opening:large' && e.clip === 'watch'), now, view?.prowls?.[e.key], weather.ground.height)
     under.position.setFromMatrixPosition(im.multiplyMatrices(frame.matrixWorld, d.bones[BONE.pelvis]!.matrixWorld).multiply(new T.Matrix4().setPosition(d.body.bind[BONE.pelvis]!)))
     under.rotation.copy(frame.rotation)
+    if (e.clip === 'death') {
+      const by = layBy(r.position, r.position.y, under.position, weather.ground.height)
+      p.set(by.x, by.y, by.z).multiplyScalar(h.follow)
+      frame.position.add(p)
+      under.position.add(p)
+      frame.updateMatrixWorld(true)
+    }
     d.mesh.matrix.copy(frame.matrixWorld)
     d.mesh.matrixWorld.copy(frame.matrixWorld)
     d.mesh.visible = true
