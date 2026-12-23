@@ -397,6 +397,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       naming = null
     },
     tab(t) {
+      pack.close()
       if (tab === 'garden' && t !== 'garden') garden.left()
       tab = t
       garden.putDown()

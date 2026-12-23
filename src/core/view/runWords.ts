@@ -372,7 +372,7 @@ export const RUN_STRIP = {
 
 /** The next of the day's bills, under the clock before it goes (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
 export const BILL_NEXT = {
-  is: (hour: number): string => `Food and wages, ${String(hour).padStart(2, '0')}:00`,
+  is: (hour: number): string => `${String(hour).padStart(2, '0')}:00 food, wages`,
   m: (m: number): string => `−${sum(m)}`,
   why: 'The keepers’ yards, the food, the vet for any animal no keeper feeds, and the gondolas’ men.',
   /** While an ask runs on money lent, or on a day late: what goes, and when. */

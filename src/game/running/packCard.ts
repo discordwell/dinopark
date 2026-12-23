@@ -16,7 +16,7 @@ const CSS = `
 .run-pack .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif}
 .run-pack .head span{flex:1}
 .run-pack .head button{padding:0 8px;height:26px}
-.run-pack .list{display:flex;flex-direction:column;gap:4px;max-height:min(330px,calc(100vh - 330px));overflow:auto}
+.run-pack .list{display:flex;flex-direction:column;gap:4px;max-height:min(440px,calc(100vh - 350px));overflow:auto}
 .run-pack .list button{display:grid;grid-template-columns:30px 88px 1fr auto;align-items:center;gap:8px;text-align:left;padding:4px 9px 4px 5px}
 .run-pack .list svg{width:28px;height:23px;display:block}
 .run-pack .list b{font-size:14px;overflow:hidden;text-overflow:ellipsis}
