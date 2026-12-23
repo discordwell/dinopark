@@ -34,14 +34,18 @@ export function putOff(run: Pick<Run, 'seed'>, p: Pick<Party, 'id' | 'size'>, th
 const stationsOf = (l: FbLine): { readonly post: number; readonly door: number }[] => l.posts.flatMap((p, post) => (p.what === 'station' ? [{ post, door: p.door }] : []))
 
 /** Puts a party in the line for a cabin at the station whose door it stands at, to ride for the ride. */
-export function joinTour(run: Run, p: Party, line: FbLine): boolean {
+export function joinTour(run: Run, p: Party, line: FbLine): 'waits' | 'full' | 'shut' {
   const stations = stationsOf(line), here = stations.findIndex((s) => s.door === p.at)
-  if (here < 0) return false
+  if (here < 0) return 'shut'
+  if (crowded(run, line, stations[here]!.post, LINE_CARRIES.lineFor.tour)) return 'full'
   // To the end it is farther from; round and back where the line is a ring.
   const to = line.ring ? here : here >= stations.length / 2 ? 0 : stations.length - 1
   wait(run, p, line.id, stations[here]!.post, stations[to]!.post, true)
-  return true
+  return 'waits'
 }
+/** So many cabins' worth of people wait at a station already. */
+const crowded = (run: Run, line: FbLine, from: number, cabins: number): boolean =>
+  run.parties.reduce((n, q) => n + (q.doing === 'wait' && q.ride?.line === line.id && q.ride.from === from ? q.size : 0), 0) >= LINE_CABINS.seats[line.cabin] * cabins
 function wait(run: Run, p: Party, line: number, from: number, to: number, tour: boolean): void {
   const taken = new Set(run.parties.filter((q) => q.doing === 'wait' && q.ride?.line === line && q.ride.from === from).map((q) => q.slot))
   let slot = 0
@@ -54,17 +58,18 @@ function wait(run: Run, p: Party, line: number, from: number, to: number, tour: 
   p.ride = { line, from, to, cabin: -1, tour, on: -1 }
 }
 
-/** On the way somewhere, and the next of it is by cable: into the line for the cabin that goes there. */
-export function joinHop(run: Run, p: Party, field: Int16Array): boolean {
+/** On the way somewhere, and the next of it is by cable: into the line for the cabin that goes there, or on foot where too many wait; null where no cable goes on from here. */
+export function joinHop(run: Run, p: Party, field: Int16Array): 'waits' | 'walks' | null {
   for (const k of linksOf(run.park)) {
     const here = k.stations.findIndex((s) => s.door === p.at)
     if (here < 0) continue
     const to = k.stations.find((s, i) => i !== here && field[s.door]! >= 0 && field[s.door]! === field[p.at]! - LINE_CARRIES.steps)
     if (!to) continue
+    if (crowded(run, lineById(run.park, k.line)!, k.stations[here]!.post, LINE_CARRIES.lineFor.hop)) return 'walks'
     wait(run, p, k.line, k.stations[here]!.post, to.post, false)
-    return true
+    return 'waits'
   }
-  return false
+  return null
 }
 
 /** Every cabin that stands at a station now lets out who has arrived and takes in who waits, as many as it seats. */

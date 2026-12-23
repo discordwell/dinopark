@@ -75,8 +75,10 @@ export interface Party {
   thoughtAt: number
   /** The gondola it waits for or rides in (running/ride.ts): the posts it goes from and to, its cabin, the tick it got on. */
   ride?: PartyRide | undefined
-  /** It would not wait for a cabin any longer, and walks the rest. */
-  onFoot?: true
+  /** It would not wait for a cabin, and walks till this tick whatever the way. */
+  walksTill?: number
+  /** The gondola it found too full, and does not ask again. */
+  missed?: number
   /** The gondola its thought is about. */
   about?: number
 }

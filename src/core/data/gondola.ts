@@ -137,4 +137,8 @@ export const LINE_CARRIES = {
   steps: 6,
   /** Ticks a party waits for a cabin before it gives up. */
   patience: 160,
+  /** Cabins' worth of people already waiting at which nobody joins them: whoever only wants to get somewhere walks, whoever came to ride comes again. */
+  lineFor: { hop: 1.5, tour: 3 },
+  /** Ticks somebody who would not wait goes on by foot, before he looks at a gondola again. */
+  walksOn: 220,
 } as const

@@ -4,6 +4,7 @@
  * pens' stars promise (frontback/rules.ts), reached over the hours after a pen opens, less what those who came for a
  * pen and never saw it told the rest.
  */
+import { LINE_CARRIES } from '../data/gondola.ts'
 import { RUN_CLOCK, RUN_CLOSING, RUN_DRAW, RUN_GUESTS, RUN_MONEY, RUN_OFFERS } from '../data/running.ts'
 import { createRng } from '../rng.ts'
 import { reading } from '../frontback/hand.ts'
@@ -153,6 +154,7 @@ function goHome(run: Run, p: Party, thought: Thought = 'home'): void {
 
 function giveUp(run: Run, p: Party, why: GaveUp): void {
   const pen = p.pen
+  if (lineById(run.park, pen)) p.missed = pen
   if (pen === p.came) {
     penDay(run.today, pen).gaveUp[why] += p.size
     answer(run, p, false)
@@ -180,6 +182,7 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
   let best: Sight | null = null, bestW = 0
   for (const s of sightsIn(run)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen)) continue
+    if (s.line && s.pen === p.missed) continue
     if (s.line && putOff(run, p, readLines(run.park).get(s.pen)!.thrill)) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!)) continue
@@ -194,7 +197,8 @@ function reach(run: Run, p: Party, s: Sight): void {
   if (run.shut.has(s.pen) || run.escape?.case.pens.includes(s.pen)) return giveUp(run, p, 'shut')
   if (s.line) {
     const line = lineById(run.park, s.pen)
-    if (!line || !joinTour(run, p, line)) giveUp(run, p, 'shut')
+    const got = line ? joinTour(run, p, line) : 'shut'
+    if (got !== 'waits') giveUp(run, p, got)
     return
   }
   const looking = standing(run, s.pen, 'look')
@@ -228,6 +232,8 @@ function looked(run: Run, p: Party, s: Sight): void {
   p.pen = next ? next.pen : -1
 }
 
+const onFoot = (run: Run, p: Party): boolean => p.walksTill !== undefined && run.tick < p.walksTill
+
 /** Off the cabin at the end of a ride taken for the ride: what they say of it, and what next. */
 function rode(run: Run, p: Party): void {
   const { line } = p.ride!
@@ -256,7 +262,7 @@ function setOut(run: Run, p: Party): boolean {
     p.of = Math.max(1, d) * RUN_GUESTS.ticksACell
     return true
   }
-  const home = stepsTo(park, gate, p.onFoot)
+  const home = stepsTo(park, gate, onFoot(run, p))
   let sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
   else if (sight && ofDay(run.tick) >= CLOSES) goHome(run, p)
@@ -265,7 +271,7 @@ function setOut(run: Run, p: Party): boolean {
   if (sight && p.at === sight.front) { reach(run, p, sight); return true }
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
-    const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
+    const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && s.pen !== p.missed && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
     const off = by?.line ? putOff(run, p, readLines(park).get(by.pen)!.thrill) : null
     if (by && off) { if (p.about !== by.pen) { p.about = by.pen; think(run, p, off) } }
     else if (by?.line) {
@@ -287,11 +293,14 @@ function setOut(run: Run, p: Party): boolean {
       return true
     }
   }
-  const field = sight ? stepsTo(park, sight.front, p.onFoot) : home
+  const field = sight ? stepsTo(park, sight.front, onFoot(run, p)) : home
   if (!sight && p.at === gate) return false
   const to = nextCell(field, p.at, p.id)
   if (to < 0) {
-    if (joinHop(run, p, field)) return true
+    const hop = joinHop(run, p, field)
+    if (hop === 'waits') return true
+    // Too many wait already: the same way on their own feet.
+    if (hop === 'walks') { p.walksTill = run.tick + LINE_CARRIES.walksOn; return setOut(run, p) }
     if (!sight) return false
     giveUp(run, p, 'shut')
     return true
@@ -320,7 +329,7 @@ export function walkTick(run: Run): void {
       p.ride = undefined
       p.doing = 'walk'
       // Tired of waiting: the rest on their own feet, or something else than a ride.
-      if (!tour) p.onFoot = true
+      if (!tour) p.walksTill = run.tick + LINE_CARRIES.walksOn
       else { giveUp(run, p, 'full'); const theirs = detours.get(p); if (theirs !== undefined) { detours.delete(p); p.pen = theirs } }
     }
     if (p.ride?.done && detours.has(p)) {
