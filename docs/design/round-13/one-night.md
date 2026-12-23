@@ -108,6 +108,18 @@ nothing in them. What follows from them is R317 to R319. `tools/play/spell.ts` c
 
 Two more whole nights were then played on the real screen, compact and exposed, sneaking, to the town's gate and the morning.
 
+### What is lit, and what is below (2026-12-23, `home/night-mend-below`, after two-1 to two-4)
+
+- **A hut shows on its roof what is in it** (R333). Dark cartridges on amber: rounds in its case. A green cross on a cold white: a dressing in the white box on its back wall, straight
+  in from the door. Each on all four sides, lit while it is there, told apart at 45 m and as two colours at 90; the lamp over the door is cold for a dressing. A hut with neither
+  is a dark house, its lamp post out, and it no longer shows whoever stands by it. About 0.45 of the huts have a dressing (`AID`, `src/core/breach/aid.ts`). It is taken by hand,
+  hurt, once. Standing on a hut's ground mends nobody any more. The printed map has a red cross on the huts that have one.
+- **One thing for each 36 m of a tunnel that no other tunnel of its zone has** (`alongOf`, `keeper.along`): nearest the pen what its animal is given or left (seed, fern, a horn, a
+  prop under a cracked roof, meat on a rail), then the keepers' own (a bicycle, a painted wall, a birthday). One tunnel has amber lamps and the next cold tubes.
+- **A pen has one name**, on its gate, its door below, the board, the signs and the foot of its ladder, as on the map. Its number is gone.
+- **What stands in the pens over you is heard from above**, dull, and not beside you. In step mode it reads `overhead`.
+- A post's boards give your own light back and are read from 12 m. The map's ring stays on the paper and has a pointer the way you face.
+
 ## Three scripted players
 
 `tools/play/one-night.ts`, three nights each on the three test parks, everything on, at `0b97f8453`. Every night ended at the town's gate, none was lost, no blow came without a voice
