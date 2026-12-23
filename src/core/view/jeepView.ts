@@ -80,10 +80,11 @@ export function jeepLamps(level: BreachLevel, b: BreachState): LampView[] {
     // Left on for hours, it is low and comes and goes.
     const low = !n.runs && n.dead === undefined ? 0.45 + 0.12 * exact.sin((b.tick as number) * 0.21) * exact.sin((b.tick as number) * 0.037) : 1
     return [
-      beam('head', 2.4, left === 2 ? 0 : -0.7, 3 * low, 1),
+      // Far enough before it that its own open door is not white with it.
+      beam('head', 3.5, left === 2 ? 0 : -0.7, 2.6 * low, 0.8),
       beam('near', 7, left === 2 ? 0 : -0.8, 8 * low * (left / 2), 1.5),
       beam('far', 15, left === 2 ? 0 : -1.4, 7 * low * (left / 2), 2.4),
-      ...(b.player.jeep === undefined && n.dead === undefined ? [beam('door', -0.3, -0.9, 1.6, 1.9)] : []),
+      ...(b.player.jeep === undefined && n.dead === undefined ? [beam('door', -0.3, -0.2, 1, 1.9)] : []),
     ]
   })
 }

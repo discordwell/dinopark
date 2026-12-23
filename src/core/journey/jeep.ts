@@ -14,6 +14,7 @@ import { JEEP as J, ROAD_LIES } from '../data/journey.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { stride, wrapAngle } from '../breach/player.ts'
 import { groundAt } from '../ground/world.ts'
+import { openNear } from '../ground/ways.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { Motor } from './jeepCalls.ts'
@@ -130,7 +131,7 @@ export function stepJeeps(level: BreachLevel, given: BreachState, input: FirstPe
   if (seconds(b, s.since as number) < J.inSeconds) return b
   const leave = (): BreachState => {
     say(s.id, 'out')
-    return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b.jeeps![s.id]!) } } }
+    return { ...b, player: { ...b.player, jeep: { ...s, leaves: b.tick, door: downBeside(level, b.jeeps![s.id]!, b.player.yaw) } } }
   }
   const still = (n.road?.pace ?? 0) < 0.4
   if (n.dead !== undefined) return pressed || input.moveX !== 0 || input.moveZ !== 0 ? leave() : b
@@ -238,10 +239,12 @@ export function crossing(level: BreachLevel, b: BreachState): BreachState {
 /** From far off the road's middle it comes back to it a little at a time. */
 const towards = (was: number, to: number): number => was + Math.max(-1.4 * TICK_SECONDS, Math.min(1.4 * TICK_SECONDS, to - was))
 
-/** Where he gets down: at the driver's door, or on the other side, or behind, whichever is open ground. */
-function downBeside(level: BreachLevel, n: JeepNight): Vec2 {
-  void level
-  return onJeep(n, J.door)
+/** Where he gets down: on the side he looks to, or at the driver's door where he looks ahead; on the other, or behind, where there is no open ground. */
+function downBeside(level: BreachLevel, n: JeepNight, yaw: number): Vec2 {
+  const looks = wrapAngle(yaw - n.yaw) < -0.5 ? 1 : -1, out = Math.abs(J.door.right)
+  const places = [{ ahead: J.door.ahead, right: looks * out }, { ahead: J.door.ahead, right: -looks * out }, { ahead: -J.half.long - 0.8, right: 0 }].map((p) => onJeep(n, p))
+  const open = places.map((p) => openNear(level, 'person', { ...p, y: groundAt(level, p) }, 1.1)).find((p) => p !== null)
+  return open ? { x: open.x, z: open.z } : places[0]!
 }
 
 /** His step this tick in a jeep: his eyes are his own, his place is the seat's. Null: he is in none. */
