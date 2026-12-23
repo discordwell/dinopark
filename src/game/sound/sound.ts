@@ -115,6 +115,7 @@ export function createSoundPlayer(muted = false): SoundPlayer {
     play(cues, listener, given) {
       if (given === null) {
         if (gone || page?.context.state !== 'running') return
+        heardNow()
         const now = page.context.currentTime
         for (const cue of cues) { const heard = page.engine.cue(cue, sceneNow, listener, now); if (heard) log(cue, heard, cue.at !== null && listener !== null) }
         return

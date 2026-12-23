@@ -195,6 +195,16 @@ export interface AreasUi {
 /** Every animal that came over from the zoo and stands in a pen, wherever it is. */
 export const zooPens = (isle: Isle): { readonly area: HeartId; readonly pen: FbPen }[] => isle.areas.flatMap((a) => a.site.pens.filter((p) => p.zoo).map((pen) => ({ area: a.id, pen })))
 
+/**
+ * Each crate's place in the list, by its key: one that is emptied leaves its place, and one that comes takes the first left, so
+ * that the others and the prices under them stay where the next click looks for them.
+ */
+export function placesKept(was: readonly (number | null)[], keys: readonly number[]): (number | null)[] {
+  const now = was.map((k) => (k !== null && keys.includes(k) ? k : null))
+  for (const k of keys) if (!now.includes(k)) { const free = now.indexOf(null); if (free < 0) now.push(k); else now[free] = k }
+  return now
+}
+
 /** The island's rows under the zoo's clock: what a day brings, which opens the account, and the bank. */
 export const footOf = (isle: Isle, r: IsleReading, bills: { readonly hour: number; readonly m: number } | null): string => {
   const net = r.takesM - r.costsM
@@ -248,11 +258,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = ''): string =>
     `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
-  /** Each crate's place in the list, by its key: one that is emptied leaves its place, so that the rest and the prices under them stay where the next click looks for them. */
-  let slots: (number | null)[] = []
+  let slots: readonly (number | null)[] = []
   const crateSlots = (isle: Isle): (Isle['crates'][number] | null)[] => {
-    slots = slots.map((k) => (isle.crates.some((c) => c.key === k) ? k : null))
-    for (const c of isle.crates) if (!slots.includes(c.key)) { const free = slots.indexOf(null); if (free < 0) slots.push(c.key); else slots[free] = c.key }
+    slots = placesKept(slots, isle.crates.map((c) => c.key))
     return slots.map((k) => isle.crates.find((c) => c.key === k) ?? null)
   }
   const drawTools = (m: UiModel): void => {
