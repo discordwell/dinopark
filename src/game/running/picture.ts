@@ -1,0 +1,20 @@
+/** A picture of the plan as somebody's camera takes it: the stage's scene once more into a box of its canvas, and that box as an image. Whoever asks draws the frame again after. */
+import type { Stage } from '../../gfx/stage.ts'
+
+/** What the stage's canvas shows now in `box` of the page, as a data address. */
+export function pictureIn(stage: Stage, box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): string {
+  const { domElement: canvas } = stage.renderer, scale = canvas.width / innerWidth, out = document.createElement('canvas')
+  out.width = Math.round(box.width * scale)
+  out.height = Math.round(box.height * scale)
+  out.getContext('2d')!.drawImage(canvas, box.x * scale, box.y * scale, out.width, out.height, 0, 0, out.width, out.height)
+  return out.toDataURL('image/jpeg', 0.9)
+}
+/** The size of a ride's photograph, in pixels of the page. */
+const PRINT = { width: 324, height: 216 }
+export function photograph(stage: Stage, draw: (box: DOMRect) => void): string {
+  const box = new DOMRect(0, 0, PRINT.width, PRINT.height)
+  draw(box)
+  const url = pictureIn(stage, box)
+  stage.render()
+  return url
+}

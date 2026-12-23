@@ -40,6 +40,7 @@ import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { photograph, pictureIn } from './picture.ts'
 import { createRideHand } from './rideHand.ts'
 import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
 import { isRide, rideById } from '../../core/frontback/rides.ts'
@@ -475,6 +476,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     covered: (x, y) => screen.covered(x, y),
     coasters: () => run.coaster !== undefined,
+    riders: (ride, car) => run.parties.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0),
+    flash: (x, z) => flashes.push({ x, z, in: 0 }),
     carried(line) {
       const to = [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
       return to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? rideById(run.park, to[0])?.name ?? '' } : null
@@ -847,6 +850,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (gpuBehind()) return
     shown = sent
     stage.render()
+    // The camera by the track goes off: its picture is taken before the windows are drawn.
+    const snap = control ? null : rides.snap()
+    if (snap) rides.took(snap.id, photograph(stage, (box) => screen.closeUp(snap.at, box)))
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)
     const cabin = control ? null : rides.window()
@@ -949,22 +955,15 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     screenAt: screen.screenAt,
     photo() {
       if (options.headless) return null
-      const { domElement: canvas } = stage.renderer, take = (box: { x: number; y: number; width: number; height: number }): string => {
-        const scale = canvas.width / innerWidth, out = document.createElement('canvas')
-        out.width = Math.round(box.width * scale)
-        out.height = Math.round(box.height * scale)
-        out.getContext('2d')!.drawImage(canvas, box.x * scale, box.y * scale, out.width, out.height, 0, 0, out.width, out.height)
-        return out.toDataURL('image/jpeg', 0.9)
-      }
       stage.render()
-      const seen = take({ x: 0, y: 0, width: innerWidth, height: innerHeight })
+      const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight })
       // The whole of it: everything that stands, in the plan's own slant (30 degrees down, from the south-east).
       const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] !== KIND.free), xs = cells.map(xOf), ys = cells.map(yOf)
       const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1
       const aspect = 1.6, height = Math.min(innerHeight, innerWidth / aspect), box = new DOMRect(0, 0, height * aspect, height)
       const across = (x1 - x0 + (y1 - y0)) * M * Math.SQRT1_2
       screen.closeUp({ x: ((x0 + x1) / 2) * M, y: 0, z: ((y0 + y1) / 2) * M, half: Math.max(across / 4 + 14, across / 2 / aspect + 10) }, box)
-      return { seen, whole: take(box) }
+      return { seen, whole: pictureIn(stage, box) }
     },
     watch(id, step) {
       const p = people.at().find((x) => x.party.id === id)

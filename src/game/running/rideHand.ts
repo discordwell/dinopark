@@ -14,7 +14,7 @@ import type { SoundName } from '../../contract/view.ts'
 import type { Placed } from '../builder/gondolaScene.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import { tuneSeconds } from '../sound/lineVoices.ts'
-import { createCoasterHand, type TrainNow } from './coasterHand.ts'
+import { createCoasterHand, type Snap, type TrainNow } from './coasterHand.ts'
 import { createLineHand } from './lineHand.ts'
 
 export interface RideHost {
@@ -39,6 +39,9 @@ export interface RideHost {
   carried(line: number): { readonly guests: number; readonly pen: string } | null
   /** The coaster has come (11 section 2b): its tile stands under the gondola's. */
   coasters(): boolean
+  /** People in a cabin or a train now; and a camera's flash at a place, metres. */
+  riders?(ride: number, car: number): number
+  flash?(x: number, z: number): void
   /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what an act would do. */
   readonly per?: number
   does?(action: Action): LineDoes
@@ -93,6 +96,9 @@ export interface OneRideHand extends RideHand {
 export interface AllRides extends RideHand {
   /** Every train that runs now, for the animals beside it. */
   trains(): readonly TrainNow[]
+  /** A camera by a track that goes off in this frame: whose, and what it looks at; and the picture it took. */
+  snap(): Snap | null
+  took(id: number, url: string): void
 }
 
 export function createRideHand(host: RideHost): AllRides {
@@ -152,6 +158,8 @@ export function createRideHand(host: RideHost): AllRides {
     window: () => line.window() ?? coaster.window(),
     seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
     trains: () => coaster.trains(),
+    snap: () => coaster.snap(),
+    took: (id, url) => coaster.took(id, url),
     els: both.flatMap((h) => h.els),
     dispose() { for (const h of both) h.dispose() },
   }

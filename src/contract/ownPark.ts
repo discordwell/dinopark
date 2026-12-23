@@ -4,6 +4,7 @@
  * laid on the one night (`BreachLevel.own`, src/core/breach/ownScenery.ts). Absent, every night is as it was.
  */
 import type { Genes } from '../core/data/genes.ts'
+import type { AnswerKind, CoasterLook } from '../core/data/coaster.ts'
 import type { CabinKind, LineInk } from '../core/data/gondola.ts'
 import type { SceneryKind } from '../core/data/scenery.ts'
 import type { Bounds, Spot, Vec2 } from '../core/geom/vec2.ts'
@@ -49,6 +50,32 @@ export interface OwnLine {
   readonly cabin: CabinKind
   readonly cabins: number
   readonly ink: { readonly cabins: LineInk; readonly towers: LineInk; readonly lamps: LineInk }
+}
+
+/**
+ * One of his coasters (R324; src/core/frontback/park.ts FbCoaster) as it stands when the night comes, for the night's use of it (R326). `m`
+ * is metres along the track from the middle of its station, once round to it again.
+ */
+export interface OwnCoaster {
+  readonly id: number
+  readonly name: string
+  readonly look: CoasterLook
+  readonly ink: { readonly train: LineInk; readonly rails: LineInk; readonly posts: LineInk }
+  /** The middle of its station, the side people come up at, and the way its train leaves (as an entity's facing). */
+  readonly station: { readonly x: number; readonly z: number; readonly turn: OwnTurn; readonly out: number }
+  /** The rails, closed: `y` over the ground. */
+  readonly path: readonly { readonly x: number; readonly z: number; readonly y: number; readonly m: number }[]
+  readonly long: number
+  /** Where a chain takes the train up, from and to; the first is the first climb. */
+  readonly chains: readonly (readonly [number, number])[]
+  /** The middles of the squares its posts stand on. */
+  readonly posts: readonly { readonly x: number; readonly z: number }[]
+  /** Each train, where its front car stands, and how many cars it has; the first in the station. */
+  readonly trains: readonly number[]
+  readonly cars: number
+  readonly head?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+  /** Who answered the train by day, what each did, and along which stretch. */
+  readonly answers: readonly { readonly pen: PenId; readonly species: SpeciesId; readonly does: AnswerKind; readonly from: number; readonly to: number }[]
 }
 
 export interface OwnPark {

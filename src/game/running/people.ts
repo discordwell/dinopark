@@ -218,7 +218,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           const moving = Math.hypot(dx, dz) > seconds * 1.5
           if (moving && p.doing !== 'ride') f.facing = Math.atan2(dx, dz)
           else if (to.facing !== null) f.facing = to.facing
-          const waving = (p.doing === 'ride' && (p.id + k + Math.floor(run.tick / 40)) % 3 !== 0) || p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
+          const waving = (p.doing === 'ride' && coasterById(run.park, p.ride!.line) !== undefined) || (p.doing === 'ride' && (p.id + k + Math.floor(run.tick / 40)) % 3 !== 0) || p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
           people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
         })
         const first = d.figures[0]

@@ -142,6 +142,8 @@ export const COASTER_CARD = {
   stirred: (names: string): string => `Stirred up by it: ${names}`,
   camera: 'The camera',
   here: 'Take it here',
+  /** Under the riders' photograph. */
+  photo: (name: string, animal: string): string => (animal ? `${name}, with ${animal}` : name),
   only: 'Only drawn yet',
   open: 'Open it',
   notOpen: 'Not open yet',

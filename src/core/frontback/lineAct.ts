@@ -320,14 +320,15 @@ const NEAR = 4.2
 /** What $1M of path to its stairs weighs against a square nearer the pointer: it stands by a path there is, if one is near. */
 const WAY = 7
 /**
- * The station the hand holds with the pointer at `at`: on a path, beside it with its door there if it can; on open ground,
+ * The station the hand holds with the pointer at `at`, facing `turn` where the player has said so: on a path, beside it with its door there if it can; on open ground,
  * about the pointer, its path laid as far as it needs. The nearest that fits; none within a few squares is said as such.
  */
-export function stationNear(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = []): { readonly post: LinePost; readonly fault: Refusal | null } | null {
+export function stationNear(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = [], turn: Turn | null = null): { readonly post: LinePost; readonly fault: Refusal | null } | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y)), onPath = under >= 0 && isPath(park.kind[under]!)
   let best: StationSpot | null = null, bestRank = Infinity
   for (const s of stationSpots(park, own, already)) {
     const { corner, door } = s.post
+    if (turn && s.post.turn !== turn) continue
     const mx = xOf(corner) + LINE.side / 2 - at.x, my = yOf(corner) + LINE.side / 2 - at.y, d = mx * mx + my * my
     if (d > NEAR * NEAR) continue
     const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y

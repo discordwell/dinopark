@@ -43,7 +43,7 @@ export interface CoasterCardView extends RideCardBase {
   /** It is on paper as it stands. */
   readonly drawn: boolean
   /** The photograph, a picture's address; null until there is one. */
-  readonly photo: string | null
+  readonly photo: { readonly url: string; readonly says: string } | null
 }
 
 const W = 278, H = 62, FOOT = 50
@@ -90,7 +90,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const p = v.piece, step = (by: number, m: number | null, name: string): string => `<button data-action="lift" data-by="${by}" ${m === null || m > v.cashM ? 'disabled' : ''}>${esc(name)}${m === null ? '' : ` ${money(Math.max(0, m))}`}</button>`
   const piece = p ? `<div class="do">${step(-1, p.downM, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.upM, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${c?.open !== undefined ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}</div>` : ''
-  const photo = v.told && v.photo ? `<img class="photo" src="${v.photo}" alt="">` : ''
+  const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
   const does = v.build
     ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${c && c.open === undefined ? `<button data-action="open" class="open">${esc(COASTER_CARD.open)}</button>` : ''}</div>`
@@ -108,4 +108,16 @@ function write(v: CoasterCardView, sure: boolean): string {
   }
   return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + photo + said + does + piece + hint + settings
 }
-export const createCoasterCard = (overlay: HTMLElement, on: RideCardHandlers): RideCard<CoasterCardView> => createRideCard(overlay, on, write)
+const CSS = `
+.run-ride .run-photo{margin:2px auto 0;padding:5px 5px 2px;background:#fffdf4;border:1px solid #c9c2a6;box-shadow:2px 3px 0 #03263333;transform:rotate(-1.4deg);width:226px}
+.run-ride .run-photo img{display:block;width:100%;height:auto}
+.run-ride .run-photo figcaption{font:italic 600 12px/1.5 Georgia,serif;text-align:center;color:#123849}
+.run-ride .inks button:not(.ink){padding:2px 10px;font-size:13px}
+.run-ride button[data-action="lift"] + b{min-width:44px;text-align:center}
+`
+export function createCoasterCard(overlay: HTMLElement, on: RideCardHandlers): RideCard<CoasterCardView> {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  overlay.append(style)
+  return createRideCard(overlay, on, write)
+}

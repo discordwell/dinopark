@@ -44,10 +44,10 @@ export interface Beside {
   begin(): void
 }
 
-/** The way the train goes along its fence, square to it: how one that is about to run stands. */
-function alongFence(run: TrainNow['run'], a: Answer): number {
-  const p = pointAt(run, a.from), q = pointAt(run, Math.max(a.from + 0.6, a.to)), dx = q.x - p.x, dy = q.y - p.y
-  return Math.abs(dx) > Math.abs(dy) ? Math.atan2(Math.sign(dx), 0) : Math.atan2(0, Math.sign(dy) || 1)
+/** The way the train goes along the side of its fence it waits at, square to that side: how one that is about to run stands. */
+function alongFence(run: TrainNow['run'], a: Answer, alongX: boolean): number {
+  const p = pointAt(run, a.from), q = pointAt(run, Math.max(a.from + 0.6, a.to))
+  return alongX ? Math.atan2(q.x < p.x ? -1 : 1, 0) : Math.atan2(0, q.y < p.y ? -1 : 1)
 }
 
 export function createBeside(): Beside {
@@ -82,15 +82,15 @@ export function createBeside(): Beside {
       const run = train?.run ?? null, by = run ? pointAt(run, Math.max(0, Math.min(run.long, s))) : null
       // Its ground: as near to the fence as it is wide where it runs along it, and as far as it is long where it faces it: any nearer and the plan draws it small (day-pen.ts).
       const inset = Math.min(span * 0.42, runs ? wide + 1.2 : long + 1), ends = Math.min(span * 0.42, long + 1)
-      const inside = (q: { readonly x: number; readonly y: number }): { x: number; z: number } => {
+      const inside = (q: { readonly x: number; readonly y: number }): { x: number; z: number; alongX: boolean } => {
         const x = q.x * M - x0, z = q.y * M - z0
         // Along the fence the train is nearest to.
         const off = [x < 0 ? -x : x > span ? x - span : 0, z < 0 ? -z : z > span ? z - span : 0] as const, alongX = off[1] > off[0] || (off[0] === off[1] && Math.abs(z - span / 2) > Math.abs(x - span / 2))
         const keep = (v: number, by_: number): number => Math.min(span - by_, Math.max(by_, v))
-        return { x: x0 + keep(x, alongX ? ends : inset), z: z0 + keep(z, alongX ? inset : ends) }
+        return { x: x0 + keep(x, alongX ? ends : inset), z: z0 + keep(z, alongX ? inset : ends), alongX }
       }
       const best = run ? pointAt(run, runs ? Math.max(answer.from, Math.min(answer.to, s)) : answer.at) : null
-      const to = g.past !== null || !best ? { x: at.x, z: at.z } : inside(best)
+      const to = g.past !== null || !best ? { x: at.x, z: at.z, alongX: null } : inside(best)
 
       // To where it wants to be: at a run while it comes, and beside the train no faster than its kind can.
       const dx = to.x - at.x, dz = to.z - at.z, d = Math.hypot(dx, dz), beside = s >= answer.from
@@ -100,7 +100,7 @@ export function createBeside(): Beside {
       if (go > 0) { at.x += (dx / d) * go; at.z += (dz / d) * go }
       const moving = g.speed > 5 && go > 0
       const watch = by ? Math.atan2(by.x * M - at.x, by.y * M - at.z) : at.facing
-      const wants = moving && answer.does !== 'peers' ? Math.atan2(dx, dz) : answer.does === 'swings' ? watch + Math.PI : runs && run ? alongFence(run, answer) : watch
+      const wants = moving && answer.does !== 'peers' ? Math.atan2(dx, dz) : answer.does === 'swings' ? watch + Math.PI : runs ? (to.alongX === null || !run ? at.facing : alongFence(run, answer, to.alongX)) : watch
       const turn = Math.atan2(Math.sin(wants - at.facing), Math.cos(wants - at.facing)), by_ = TURNS * seconds
       at.facing += Math.max(-by_, Math.min(by_, turn))
 
