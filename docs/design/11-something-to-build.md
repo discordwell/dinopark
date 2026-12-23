@@ -156,8 +156,8 @@ at any time, so he keeps his good ones. And the Ministry's letter never comes un
 
 **At night** (R326; not a word of this by day). The track stands as he built it, with a stair up the first climb to the highest place in
 the park. **What ran beside the train by day runs beside it by night**: he taught them that. Let off its brake, the empty train goes
-round once, loud and lit, and every hunter that answered it goes along. He is somewhere else meanwhile. The day's lane carries the
-track into `ParkState` and changes no night; the night's use is built after it.
+round once, loud and lit, and every hunter that answered it goes along. He is somewhere else meanwhile. Built (R344 to R347):
+[`round-13/coaster-night.md`](round-13/coaster-night.md).
 
 ## 3. Scenery with a use (R289)
 
@@ -270,7 +270,8 @@ Each trait has its own place on the body, so no two collide.
 
 Not a word of this by day.
 
-Built, the gondola and the scenery (R320 to R323): [`round-13/night-uses.md`](round-13/night-uses.md).
+Built, the gondola and the scenery (R320 to R323): [`round-13/night-uses.md`](round-13/night-uses.md); the coaster (R344 to R347):
+[`round-13/coaster-night.md`](round-13/coaster-night.md).
 
 **The gondola.** The line stands as he built it. A station is a deck one climbs to, with room to hide beneath. Its lever sticks, and
 the motor is loud. A cabin carries him over the zones at a walking pace, lit and humming, eight metres up; crouched he is
