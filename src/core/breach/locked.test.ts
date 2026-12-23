@@ -46,7 +46,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
     const one = stepNight(s!, { ...IDLE_INPUT, use: true })
     expect(one.events.filter((e) => e.kind === 'tried')).toHaveLength(1)
     const heard = breachView(one.act, one.events as GameEvent[]).sounds.map((c) => c.sound)
-    expect(heard).toContain(t.what === 'radio' ? 'radio.static' : t.what === 'aid' ? 'rounds.box' : 'door.barred')
+    expect(heard).toContain(t.what === 'radio' ? 'radio.static' : t.what === 'aid' ? 'aid.lid' : 'door.barred')
     const after = stepNight(one.act).act
     expect(ownHandsOf(after, breachView(after, []))!.reach).toBeNull()
   })

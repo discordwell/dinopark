@@ -124,7 +124,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return event.what === 'call' ? [{ ...cue('animal.call', where(event.at), 0.8), ...(event.by === undefined ? {} : { by: event.by }) }] : [cue(event.what === 'fence' ? 'step.bump.fence' : `stir.${event.what}`, where(event.at))]
     // What came down the tunnel after you is behind its door still, and hears you at it.
     case 'tried':
-      return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('rounds.box', event.at, 0.5)]
+      return event.what === 'radio' ? [cue('radio.static', event.at)] : event.what === 'aid' ? [cue('aid.lid', event.at)]
         : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
     case 'stooped':
       return [cue(event.down ? 'step.down' : 'step.up')]

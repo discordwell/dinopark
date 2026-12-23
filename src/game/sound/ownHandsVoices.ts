@@ -72,7 +72,7 @@ function cases(s: Strike): void {
   }
 }
 
-export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.wind' | 'aid.tight'>
+export type HandsCue = Extract<SoundName, `revolver.${string}` | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight'>
 
 /** Cloth drawn over cloth: air through a band that rises, its threads in it. */
 function drawnCloth(s: Strike, [low, high]: readonly [number, number], q: number, seconds: number, much: number, threadHz: number, thread: number): void {
@@ -131,6 +131,12 @@ export const HANDS_VOICE: Readonly<Record<HandsCue, (s: Strike) => void>> = {
     const [s, v] = [into(given, H.carton.level), H.carton]
     knock(s, v.card.hz, v.card.seconds, v.card.gain, v.card.q)
     for (let i = 0; i < v.rattles; i++) knock(later(s, 0.08 + i * v.apart + s.rng() * 0.03), between(s.rng, v.hz), 0.04, v.gain, v.q)
+  },
+  'aid.lid': (given) => {
+    const [s, v] = [into(given, H.lid.level), H.lid]
+    knock(s, v.catch.hz, v.catch.seconds, v.catch.gain, v.catch.q)
+    knock(later(s, 0.03), v.tin.hz, v.tin.seconds, v.tin.gain, v.tin.q)
+    knock(later(s, v.back.at), v.back.hz, v.back.seconds, v.back.gain, v.back.q)
   },
   'aid.wind': (given) => {
     const [s, v] = [into(given, H.wind.level), H.wind]

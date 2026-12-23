@@ -100,6 +100,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'magazine.out': 'a magazine drawn out',
   'magazine.in': 'a magazine pushed home',
   'rounds.take': 'cartridges chinking in your hand',
+  'aid.lid': 'the tin lid of a small box',
   'aid.wind': 'cloth wound round an arm',
   'aid.tight': 'cloth pulled tight, and a breath through your teeth',
   'rounds.box': 'a small box of cartridges picked up',
