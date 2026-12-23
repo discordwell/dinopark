@@ -542,7 +542,9 @@ function givingWay(t: Tick, a: Actor): Actor {
   const yaw = t.player.yaw + (Math.abs(bearing) < middle ? side * (middle + ARRIVED / r) : bearing)
   const spot = { x: t.player.at.x - exact.sin(yaw) * r, z: t.player.at.z - exact.cos(yaw) * r }
   const standing: Actor = a.mode === 'crouch' || a.mode === 'leap' ? { ...a, mode: 'stalk', timer: 0, shown: 0 } : { ...a, shown: 0 }
-  const moved = distance(a.at, spot) <= ARRIVED ? standing : walkTo(t, standing, spot, speedOf(a.kind))
+  const left = distance(a.at, spot)
+  // By steps no longer than what is left, and content a foot off: you stir as the man dies, and it stepped over its place and back every tick (2026-12-23).
+  const moved = t.level.heights === undefined ? (left <= ARRIVED ? standing : walkTo(t, standing, spot, speedOf(a.kind))) : left <= 2 * ARRIVED ? standing : walkTo(t, standing, spot, Math.min(speedOf(a.kind), left / TICK_SECONDS))
   return { ...moved, facing: yawTo(moved.at, scene.man) }
 }
 
@@ -776,9 +778,11 @@ function sidling(t: Tick, a: Actor, about: Vec2, pace: number): Actor {
 /** One of a prowling pair that hunts you near by and has no room to step in: its head goes from side to side. */
 function restless(t: Tick, was: Actor, a: Actor): Actor {
   if (a.mode !== 'stalk' || t.level.heights === undefined || t.packSafe || a.pack === null || t.prowl?.byPack.get(a.pack)?.knows !== 'coming') return a
-  if (distance(was.at, a.at) > 1e-3 || distance(a.at, t.player.at) > FODDER.circleMetres) return a
+  // Pressed against something it creeps by millimetres, and that is standing.
+  if (distance(was.at, a.at) > 0.02 || distance(a.at, t.player.at) > FODDER.circleMetres) return a
   const swing = 0.5 * exact.sin((2 * Math.PI * ((t.input.tick as number) / TICK_HZ + (a.id as number) * 0.4)) / PROWLERS.hunt.sidleSeconds / 2)
-  return { ...a, facing: yawTo(a.at, t.player.at) + swing }
+  // About what it faces: you, or the man who is dying for you.
+  return { ...a, facing: (t.input.scene === undefined ? yawTo(a.at, t.player.at) : a.facing) + swing }
 }
 
 /** Coiled, one of a prowling pair creeps from side to side and does not stand like a stone. */
