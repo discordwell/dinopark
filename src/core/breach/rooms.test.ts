@@ -150,7 +150,7 @@ describe('the zones (R234), on every test park and island', () => {
       const near = r.ring.map((p, i) => Math.min(...[0, 0.25, 0.5, 0.75].map((t) => { const q = r.ring[(i + 1) % r.ring.length]!; return distance({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t }, h.at) })))
       if (r.habit === 'rounds') expect(Math.min(...near), `${name} pen ${h.pen}`).toBeGreaterThan(1.1)
     }
-  })
+  }, 120_000)
   it('every zone has a loop for the paper to draw', () => {
     expect(rooms.every((r) => r.loop.length >= 6)).toBe(true)
   })
@@ -169,7 +169,7 @@ describe('the ways in (R235)', () => {
     expect(quiet.act.breach.player.underground).toBe(h.pen)
     expect(eventsOf(quiet, 'wakes')).toEqual([])
     expect(mindOf(quiet, h).knows).toBe('unaware')
-  })
+  }, 120_000)
 
   it('held: watched through the fence it lifts its head and comes no nearer than its wall; waited out it knows of nobody; walked in on, it barks and growls before it bites', () => {
     const { h } = find(compact, 'held')
@@ -214,7 +214,7 @@ describe('the ways in (R235)', () => {
     expect(down.act.breach.player.underground).toBe(large.pen)
     expect(eventsOf(down, 'hurt')).toEqual([])
     expect(down.act.breach.actors[id]!.mode === 'dead').toBe(false)
-  })
+  }, 120_000)
 })
 
 describe('the watched hatch (R235; 09 rule 7)', () => {

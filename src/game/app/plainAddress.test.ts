@@ -76,7 +76,7 @@ describe('the plain address', () => {
     expect(graph.has('src/core/breach/oneNight.ts')).toBe(false)
     const cut = readFileSync(join(root, 'src/game/app/cutNight.ts'), 'utf8')
     expect(cut).toMatch(/^export const ONE_NIGHT_AT_THE_CUT = false as boolean$/m)
-    expect(cut).toMatch(/if \(!on\) return \{ lay: \(cut\) => cut \}\n\s*const \{ [^}]* \} = await import\('\.\.\/\.\.\/core\/breach\/oneNight\.ts'\)/)
+    expect(cut).toMatch(/if \(!on\) return \{[^\n]*\}\n\s*const \{ [^}]* \} = await import\('\.\.\/\.\.\/core\/breach\/oneNight\.ts'\)/)
   })
 
   // home/night-face, 2026-12-22 (R264): the night's face is the test door's `&night=one` alone, and the printed map's drawing is

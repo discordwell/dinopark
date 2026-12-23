@@ -1,8 +1,8 @@
 /**
  * Which night the game cuts to (R267, docs/design/round-13/one-night.md). The one night (`&way=map&night=one` on the test page) is built and
  * stands ready here; until the coordinating session changes the default the game's own cut plays the night it has. This file is the whole of the
- * change: `ONE_NIGHT_AT_THE_CUT` true, and the zoo's cut (main.ts), the running zoo's (running/runDay.ts) and a night saved in the browser are all the one
- * night. Undo: false. Off, nothing of it is loaded.
+ * change: `ONE_NIGHT_AT_THE_CUT` true, and the zoo's cut (main.ts), the running zoo's (running/runDay.ts), the island's (areas/isleDay.ts) and a night saved
+ * in the browser are all the one night. Undo: false. Off, nothing of it is loaded.
  *
  * It takes three seconds to lay, so it is laid in a worker, and what the player has before him meanwhile is his builder's picture failing
  * (`whileItIsLaid`): the owner's "your view fuzzing", at the moment the park goes.
@@ -14,17 +14,17 @@ import type { LayAgain } from '../../core/save.ts'
 export const ONE_NIGHT_AT_THE_CUT = false as boolean
 
 export interface CutNight {
-  /** The night the cut made, as the game plays it: at once, or as soon as it is laid. */
-  lay(cut: BreachAct, built?: MapSource): BreachAct | Promise<BreachAct>
+  /** The night the cut made, as the game plays it: at once, or as soon as it is laid. `was`: how this cut's night is laid while it is not the one night (none: as it was cut). */
+  lay(cut: BreachAct, built?: MapSource, was?: (cut: BreachAct) => BreachAct): BreachAct | Promise<BreachAct>
   /** How a saved one is laid again (src/core/save.ts); none where the game plays the night as it was. */
   readonly again?: LayAgain
 }
 
 /** Fetched once, before anything can cut to it. */
 export async function cutNight(on = ONE_NIGHT_AT_THE_CUT): Promise<CutNight> {
-  if (!on) return { lay: (cut) => cut }
+  if (!on) return { lay: (cut, _built, was) => (was === undefined ? cut : was(cut)) }
   const { oneNightAgain } = await import('../../core/breach/oneNight.ts')
-  return { lay: layOneNight, again: oneNightAgain }
+  return { lay: (cut, built) => layOneNight(cut, built), again: oneNightAgain }
 }
 
 /** The one night laid on a cut in a worker; on the page itself where no worker starts. */

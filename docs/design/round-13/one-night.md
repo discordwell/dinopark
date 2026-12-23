@@ -14,10 +14,14 @@ they are the session's and reversible.
 The game's own cut still plays the night it had. One line changes that:
 
 - `src/game/app/cutNight.ts`: `export const ONE_NIGHT_AT_THE_CUT = false as boolean`. Made `true`, the zoo's cut (`src/game/main.ts`, `toNight`), the
-  running zoo's (`src/game/running/runDay.ts`, `toNight`) and a night saved in the browser are the one night, laid in a worker while the builder's
-  picture fails. `src/game/app/plainAddress.test.ts` ("cuts to the night it had") holds the line to `false` and is changed with it.
-- Not reached by that line: the island's night of the older island day (`src/game/app/islandNightOf.ts`) and an area's (`src/game/areas/startAreas.ts`), which
-  have no way into them but the test page's addresses, and take `&way=map&night=one` there.
+  running zoo's (`src/game/running/runDay.ts`, `toNight`), the island's (`src/game/areas/isleDay.ts`, `toNight`) and a night saved in the browser are the one
+  night, laid in a worker while the builder's picture fails. `src/game/app/plainAddress.test.ts` ("cuts to the night it had") holds the line to `false`
+  and is changed with it.
+- With it on, the day's ground is still the old one: the banks and cuts the night will have are drawn by day behind `&night=one` only
+  (`src/game/builder/dayLand.ts`, asked for in `src/game/main.ts`). They should come on together.
+
+What the older nights leave behind once the line has stood for a while: `src/core/breach/mapNight.ts` without its rooms, the open map in `src/game/fp/mapFace.ts`,
+the boxes' key caps, the arrow and the day's hands. None of it is touched here.
 
 ## What was solved twice, and which was kept
 
@@ -71,3 +75,76 @@ Each is said once, by you, at the thing it is about; all are drafts, not the own
 | Each all-clear; the last | "That's one."; "That's the last of them. The gate. Go to the gate." |
 
 The keys stand on the pause sign, and nowhere else.
+
+**What E works is where the free hand goes**, and nothing works that it does not go to. In the rooms this was new, and playing it by hand changed it four times: the
+siren's wheel is wound from either side of it, not only from in front; a ladder's rungs are under the hand only when you turn to them; you come off a
+ladder facing along its tunnel; a locker outside a station is not reached through its wall.
+
+## Played
+
+Two whole nights were played on the real screen from its pictures and the sounds it started, sneaking: compact, out at 22:42 of the night's clock, hurt twice;
+exposed, out at 22:27, hurt three times and one man lost, who came between. The long walks were steered by a tool along the ground's own ways; every hatch, gate, wheel,
+ladder, look from under a lid, hiding and shot was done by hand. Sprawling was only played by scripts.
+
+What stopped, bored or looked unfinished, and is mended:
+
+- Four minutes across exposed with nothing heard. The quiet sent a pair to where you had stood, after 100 seconds; one who keeps walking was never met. It
+  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262). The scripted sneaker's longest empty stretch went from 245 s to 79 s.
+- "That's one." was never said: the pen's own pair stood on the roof, and he does not talk over an animal. In a room he does.
+- An arm at a far wheel ended in mid-air; it goes to the shoulder. A wall you stood against was lit by a disc; close to, the eyes see all of it.
+- A bank had black squares in it (rock drawn among turf), the ground under a roof was bright green, and the wrecks at the airfield shone of themselves.
+- The printed map was handed to the graphics card in the frame that first showed it, and the ground ahead was cut a whole patch a frame. The first is done as the
+  night is mounted, the second a little at a time.
+
+Not mended: a body that leaps over you is cut by the eye's near edge for a few frames; and a door, a wall or a bank held to your nose is still mostly a dark wall.
+
+## Three scripted players
+
+`tools/play/one-night.ts`, three nights each on the three test parks, everything on. Every night ended at the town's gate, none was lost, no blow came without a voice
+before it.
+
+| Minutes to the gate, the middle one (hurts a night) | Compact | Sprawling | Exposed |
+|---|---|---|---|
+| Sneaks: looks, waits, crosses | 20.6 (1.3) | 23.3 (3.7) | 27.8 (2.3) |
+| Never played before: walks upright, straight at things | 14.7 (3.7) | 17.4 (5.7) | 27.0 (2.3) |
+| Runs whenever he can | 10.8 (3.0) | 14.5 (2.0) | 18.5 (2.0) |
+
+The runner gets out early and hurt; 18 to 30 minutes is what one who sneaks takes. With the same tool (`--places=built`, `--places=thin,rich,fenced`): on seven parks built
+by scripted players the sneaker is out of all seven (23.8 minutes, 3.1 hurts), the first-timer out of six (18.0, 5.9); on the seventh he goes to and fro for half an
+hour between two rooms as near as each other, which is the scripted player's fault and not the park's. On the three islands both are out of all three, in 13 to 18 minutes. On
+the island's landing area, four islands: out in 14 to 21 minutes, the sneaker in 23.
+
+## What a frame costs
+
+`node tools/look/night-cost.ts`: the game's own night and the one night open side by side and drawn in turns at eight places on the walks of each park, 1280 by 800, the
+middle time of each, on a rented machine that draws without a graphics card. Read the ratios.
+
+COST
+
+The ground is the dearest thing in the picture, near half of the frame: what it covers of the screen, not its triangles. No graphics card has been measured.
+
+**Nothing waits on something being made, but for this.** A sneaker's whole night on compact, every tick timed in the page without its drawing
+(`tools/look/night-reel.ts --times`): the middle tick 13 ms, 99 of 100 under 28, and five programs linked after the first second, the last of any note at 3:26 (30 ms). In
+the rules some twenty ticks a night take 30 to 60 ms on a laptop, where an animal looks for a way it has not got across half a park.
+
+**Laying it** takes 2.4 to 3.3 s of a laptop's processor beside 0.4 for the cut, and the scene then takes as long to mount as the old night's. From the builder it is laid in a
+worker: the picture goes to snow and bars for as long as it takes (5 s on a rented machine at work), and the page keeps drawing.
+
+## Over anything the player built
+
+| Way in | |
+|---|---|
+| The three test parks, from the control room or the door | played |
+| Seven parks built by scripted players | played by scripts to the end |
+| B in the builder on the test page | opens, laid in the worker, from the control room |
+| The islands thin, rich and fenced at their cut | played by scripts to the end |
+| The areas of the island | the landing: played by scripts to the end; the stables: opens, not played |
+| The running zoo's cut, and the island's | ask `cutNight.ts`, and so play the old night until its line is `true`; not opened with it on |
+| A saved one night | kept as the level it was laid on, 0.3 MB for 3.4, and laid again (`src/core/save.ts`, tested) |
+
+## Known, and left
+
+- No fresh player has seen it, and nobody has listened to it. The five new lines are drafts, spoken by the drafts' voice.
+- The clock of the seconds in which a lost night begins again, and the ending card, are the older ones.
+- An area's night has not been measured or walked by a script.
+- The rooms' wall plates have bolts that catch their lamps very brightly.
