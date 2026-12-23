@@ -211,3 +211,6 @@ export const CHOMP = {
   lookAfterSeconds: 0.9,
   lookSeconds: 1.6,
 } as const
+
+/** At the door you have stepped out and turned to face back in, clear of the leaf's swing: your eye's place on the plan (drawn by view/opening.ts). */
+export const DOOR_EYE_V = -3.4

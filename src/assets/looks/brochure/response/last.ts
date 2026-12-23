@@ -3,7 +3,7 @@
 import { Group, PerspectiveCamera } from 'three'
 import { getAsset } from '../../../registry.ts'
 import { assetSpec } from '../../../../contract/asset-names.ts'
-import { SET } from '../../../../core/view/opening.ts'
+import { SET } from '../../../../core/view/openingSet.ts'
 import { OPENING, OPENING_PLAN as plan } from '../../../../core/data/opening.ts'
 import { Cut, ink, instance, paper, sea, tile } from '../ink.ts'
 import { worldLights } from '../lights.ts'
