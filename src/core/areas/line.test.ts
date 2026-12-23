@@ -9,6 +9,7 @@ import { createRng } from '../rng.ts'
 import { DAY_TICKS } from '../running/clock.ts'
 import { goodLine } from '../running/lineBuilders.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
+import { cutArea } from './night.ts'
 import { readIsle } from './reading.ts'
 import { startIsle, tickIsle, walkOf } from './run.ts'
 import { lent } from './site.ts'
@@ -67,6 +68,10 @@ describe('a gondola over an area', () => {
     for (let i = 0; i < DAY_TICKS * 1.5; i++) { tickIsle(r); rode = Math.max(rode, walkOf(r, 'landing')!.parties.filter((p) => p.doing === 'ride').length) }
     expect(rode).toBeGreaterThan(0)
     expect(walkOf(r, 'landing')!.past.at(-1)?.pens.get(open.areas[0]!.site.lines![0]!.id)?.earnedM ?? 0).toBeGreaterThan(0)
+  })
+
+  it('stands in the way of no night there: the park of that area is made with it', () => {
+    expect(cutArea(hung, 'landing')?.park.lines).toEqual(areaOf(hung, 'landing')!.site.lines)
   })
 
   it('passes over no hotel and no runway, and no resort goes up under it', () => {

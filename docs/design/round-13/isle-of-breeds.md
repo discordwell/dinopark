@@ -45,6 +45,10 @@ never interrupts: a number stands on *Orders*.
 | What draws a crowd twice? | a coat of two colours nobody wears (R278), and nothing for what costs more thought | both: the coat, and a named breed (R311) | |
 | Who says there will be eggs? | the nurse, whenever two of a kind stood; and a hunter that looked in kept them from it unsaid | the nurse, who first says who looks in, and what to do | she promised what did not come |
 
+**One of his own leads a herd.** Whoever let a diplodocus or a stegosaurus loose on open ground had a herd of one there for good: no other
+kind could join it, and no dealer sold more of these. Now, once one of his own leads, more of its kind are for sale there (four
+stegosaurs, two diplodocus) and take after it. That is a herd nobody has who has not raised or named one.
+
 The red ground under a nursery or a pen in the hand lay over nearly the whole landing as soon as two raptors stood there. It lies
 now only where somebody would lay but for it.
 
@@ -52,19 +56,19 @@ now only where somebody would lay but for it.
 
 One record (`genes.ts` `Look`) cuts and colours all of these; none has a stand-in left.
 
-| | In the shell | Young and grown | Card and crate | Board, statue, map |
+| | In the shell | Young and grown | Card, crate and shop | Board, map, statue |
 |---|---|---|---|---|
-| Size | a small or a large shadow | yes | picture; pen's price | statue |
-| Colour | the shadow's own | yes | picture and head | plate's head, statue, map |
-| Marking | on the shadow | tail tip, then all over | picture, and in words | statue |
-| Crown | its outline | yes, a ruff on a neck without one | picture and head | plate's head, statue |
-| Build | a round or a narrow egg | yes | picture | statue |
-| Throat | a red light in it | yes | picture | |
-| Glow | a pale light in it | yes, from dusk | picture | |
-| Temper | how hard it rocks | how it stands and walks | the five figures | |
-| Voice | under the pointer | its call, a young one's higher | as its card opens; on the page of the one he wants, at a click | |
+| Size | a small or a large shadow | yes | picture, words; the pen it needs | statue |
+| Colour | the shadow's own | yes | picture, head, words | the plate's head, the map's animal, statue |
+| Marking | on the shadow | tail tip, then all over | picture, head, words | the plate's head, the map's animal, statue |
+| Crown | its outline | yes; a ruff on a neck that has none | picture, head, words | the plate's head, the map's animal, statue |
+| Build | a round or a narrow egg | yes | picture, words | statue |
+| Throat | a red light in it | yes | picture, words | |
+| Glow | a pale light in it | yes, from dusk | picture, words | |
+| Temper | how hard it rocks | how it stands and walks | words, the five figures | |
+| Voice | under the pointer | its call, a young one's higher | as its card opens; on the page of the one he wants, at a click; words | |
 
-The breed's name is on the card, on the family's page, in what guests say and on the printed map. A board over a pen has room for
+The breed's name is on the card, on its crate when that is in the hand, on the family's page, in what guests say and on the printed map. A board over a pen has room for
 one name of eight letters, which is the animal's own.
 
 ## 4. The gondola over an area (R310)
@@ -81,27 +85,34 @@ The zoo's own, whole: its hand, its rules, its test ride and its card. What the 
 
 ## 5. What it is worth (R311)
 
-`node tools/areas/breeding.ts 1-10 33`: ten seeds, 33 days (an hour at the first speed), the sensible scripted player; median
-(least to most).
+`node tools/areas/breeding.ts 1-10 33`, and `11-20`: ten seeds each, 33 days (an hour at the first speed), the sensible scripted player;
+medians, the first ten / the next ten (the least and the most of all twenty).
 
 | | toward an animal of his own | whatever comes | no nursery |
 |---|---|---|---|
-| Clutches; raised | 52 (39 to 62); 49 | 55 (43 to 70); 52 | 37 (25 to 40); 35 |
-| Showing two things fully | 6 (5 to 11) | 0 | 0 |
-| Orders filled, and what they paid | 1 (0 to 5), $12M (0 to 72) | 3 (0 to 5), $21M (0 to 50) | none |
-| Grown ones sold; eggs sold | $91M; $48M | $94M; $54M | $64M; $29M |
-| Spent on the nursery and the laboratory | $63M (16 to 125) | $7.4M | none |
-| Breeds named | 2 (0 to 3) | 0 | 0 |
-| Guests on day 10, 15, 20, 27 | 168, 229, 340, 484 | 180, 248, 346, 485 | 179, 258, 342, 498 |
-| Guests at the end | 548 (437 to 570) | 546 (415 to 617) | 545 (455 to 600) |
-| A day, the last five | $79M | $73M | $73M |
+| Clutches; raised | 50 / 53; 48 / 51 | 53 / 55; 52 / 53 | 36 / 42; 36 / 40 |
+| Showing two things fully | 10 / 7 (0 to 18) | 0 | 0 |
+| Orders filled, and what they paid | 3 / 2, $23M / $20M (0 to 62) | 1, $12M / $6.5M (0 to 42) | none |
+| Grown ones sold; eggs sold | $93M / $94M; $47M | $110M / $88M; $53M / $46M | $75M / $77M; $36M |
+| Spent on the nursery and the laboratory | $70M / $67M (19 to 130) | $7.8M | none |
+| Breeds named | 2 (0 to 4) | 0 | 0 |
+| Guests on day 10 | 182 / 180 | 194 / 194 | 195 / 193 |
+| on day 15 | 260 / 290 | 320 / 259 | 294 / 295 |
+| on day 20 | 360 / 362 | 401 / 372 | 374 / 383 |
+| on day 27 | 497 / 516 | 529 / 504 | 529 / 519 |
+| Guests at the end | 534 / 567 (492 to 626) | 560 / 570 (441 to 725) | 555 / 568 (492 to 621) |
+| A day, the last five | $77M / $78M | $73M / $75M | $79M / $78M |
 | Letters met; areas | 8; 8 | 8; 8 | 8; 8 |
-| Clicks | 312 | 283 | 220 |
+| Clicks | 299 / 309 | 284 / 287 | 225 / 226 |
 
-- **Breeding is worth it, and is not the only thing worth it.** The hour ends alike for all three. Whoever breeds toward an
-  animal of his own has a little less in its middle, about a tenth on day 15, and has more coming in by its end.
-- **The animal he drew, two things all over, came on nine islands of ten,** first after 13 days (9 to 24), which is 23 minutes at the
-  first speed.
+- **Breeding is worth it, and is not the only thing worth it.** The hour ends alike for all three, in guests, money, letters and
+  areas: the medians lie no further apart than one ten seeds from the next. Whoever breeds toward an animal of his own has 2 to
+  12% fewer guests than one who never breeds on the way there, and ends with up to ten animals nobody else has, two families with a
+  name, and the thanks of two or three who asked for something.
+- **The animal he drew, two things all over, came on fifteen islands of twenty,** first after some 17 days (10 to 31), half an hour at the
+  first speed. By hand two things all over were there on day 13; the frill that was drawn with them was not by day 20 (section 6).
+- **What a breeder lags by on the way is neither the laboratory's price nor his time.** At half the price, and again with choices that
+  took no time, ten seeds ended the same, so the price stayed. What is left is that a pair is two of a kind, and the second draws half.
 - Before R311 he ended with 517 guests against 554 for one who never bred: the second of a kind drew half, so a family of eight
   drew as five strangers do.
 
@@ -113,3 +124,63 @@ $2M, writing $6M, borrowing $10M, as they were.
 **A gondola** (`node tools/areas/lines.ts 1-6 8,16`): a good line over an area costs $7M to $10M and brings 2 to 8 guests who stay; a new
 animal there costs $25M to $44M and brings 2 to 7. A keepers' yard that feeds one more pen, near $6M, beats both where there is one to
 be had. On one island of the six none was worth laying.
+
+**What a frame costs** (`node tools/areas/cost.ts 'seed=3&days=16&breeds=goal' whole landing hatchery`; with `LINE=1` a gondola is laid
+first): the whole island 249 draws, 332,000 triangles and 8.7 ms of the page's own work; the landing 259, 357,000 and 9.2 ms; the
+hatchery 267, 415,000 and 8.3 ms, each with some 220 guests on their feet. A gondola with three posts and four cabins adds 2 draws,
+2,300 triangles and 0.4 ms. A graphics card's own work is not in these.
+
+## 6. Played by hand
+
+Seed 7, from the landing, by the page's own mouse and keys, with the clock stopped to choose. The animal I drew on day 3 was
+**Bandit**: a blue velociraptor, violet down its back, with a dark mask and a triceratops's great frill. The minutes are the
+clock's at the first speed.
+
+| Minute | Day | What there was to want | How near |
+|---|---|---|---|
+| 0 to 4 | 1, 2 | Eight crates, the council's letter, a nursery between two raptors; three eggs that evening; the hatchery | the first young one, a little small |
+| 5 | 3 | The page: Bandit drawn, named, pinned. Violet written into an egg | none of it yet |
+| 7 to 10 | 4 to 6 | A painter wants a ruff; a gondola from the hotel over three pens; larger planes; Gravel, violet back and dark rings: "the nearest we have been" | 2 of 5 |
+| 14 | 8 | Fennel got out, five hurt. The yard full, Saffron sold | 2 of 5 |
+| 18 | 10 | The open range; an egg with a dark mask all over | 3 of 5 |
+| 20 | 11, 12 | Rusty hatched. Clover took Sorrel's place, and Sorrel went to the painter for $11.9M. The stables, and a loop | 3 of 5 |
+| 25 | 14 | Rusty grown: the mask's jar, by itself. Three that anybody would know for a family: **the Bandit** is a breed. The fourth letter met | 3 of 5, and three of them |
+| 36 | 20 | The cliffs. Puddle's red throat: four eggs, two may stay. Everything but the frill, in every egg | the frill, which a triceratops must lend |
+
+Asked every ten minutes "is there an animal you invented, how near is it, what would you do next", there was an answer each time.
+What I wanted at the end was a triceratops with a frill, for the jar; I had never wanted a triceratops before.
+
+**Mended because of this hour:**
+
+- **Letting an animal with a look loose on a range stopped the game** (day 9). The herd's drawing read its kind back out of a key
+  that had the look in it. It was live in candidate 97, and is mended in 98 (`herds.test.ts`).
+- A diplodocus let loose was a herd of one that no other kind could join and no dealer would add to (section 2).
+- The nurse promised eggs that a hunter's look prevented; now she names who looks at whom, and a hedge in the hand says it helps.
+  Where a wood or a house stands between two of a kind she says that too: "Juniper and Sorrel have never met."
+- The nursery's red ground covered the landing; the yard said "Gravel looks in" of its own kind; "hatched" was said every other day.
+- The strip pointed at a pair and gave no way to put them together; it has the button, and says who is nearest.
+- "No velociraptor has a small frill by nature" was all the page said of the frill. Now it names whose it is, who here has a little
+  of it, and the dealer can be asked for one.
+- Selling a grown one took two clicks every other day. Those nobody has a use for go together with one, by name: none that comes
+  nearer to the animal he wants, that an order asks for, or that is one of a breed.
+- The egg just written in was gone from the page; it is held to the light, and says when it hatches.
+- A young one's card and a sheet lay over the strip and over each other; the view could be dragged out to where there is only sea.
+
+`tools/areas/monkey.ts` came of the first of these: a hand that knows nothing clicks all over the page and prints what stops it.
+
+## 7. Undo, and known and left
+
+R310 and R311 name theirs. Any number is in `src/core/data/breeding.ts`, `genes.ts` or `hatchery.ts`; a changed one makes older saves of
+the island refuse to open, which the page says.
+
+- **A borrowed crown is the longest way there is.** Two carriers of another kind, one egg in four, its jar, two eggs written in, and
+  one in four of theirs: some two weeks, a hatching at a time. The page says each step as it comes and never the whole length.
+- **The breed's worth stands on its members' cards and in one line of the nurse's.** That up to four in one area draw so, and a fifth
+  does not, is only in the number on its card.
+- **The second of a kind still draws half**, and a pair is two of a kind: whoever breeds lives with that until his breed has a name.
+- **An hour by hand was played to day 20** (36 minutes); what comes after was seen on a scripted player's island of day 21 to 23. Of the
+  building after day 15 little was done, so the $258M at the end is a breeder's who does not build, not a player's.
+- The scripted players of the island lay no gondola and no garden, so what they bring in an hour is known for one line at a time
+  (section 5) and not for a whole island.
+- **At night the gondola over an area is not there yet** (11 section 6): its stations and towers stand in the park the night is made
+  from, and nobody can ride. The nursery at night is a room of eggs nobody has walked.
