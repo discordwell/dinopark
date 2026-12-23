@@ -6,6 +6,9 @@
  * `mark`, per vertex: how much of the kind's one mark is on it; below 0, bare horn, which no coat is painted over.
  */
 import * as T from 'three'
+import { SPANS, WEAR, PART, markGLSL, wearOf, wornGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import type { Look as Traits } from '../../core/data/genes.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import { wetGLSL } from './wetSkin.ts'
@@ -16,8 +19,21 @@ export interface HideUniforms {
   /** Where rounds have met it: bind-space place and radius in metres, up to three. */
   readonly wounds: { value: T.Vector4[] }
   readonly markInk: { value: T.Color }
-  /** The coat the player painted it (rgb, display values); w 0 where he painted none (R257). */
+  /** The coat the player painted it, or it was born in (rgb, display values), and that of its back and its crown (R278); w 0 where nature's is left (R257). */
   readonly dye: { value: T.Vector4 }
+  readonly dyeBack: { value: T.Vector4 }
+  /** What its genes show on its hide (markings.ts wornGLSL). */
+  readonly ownMarks: { value: T.Vector4 }
+  readonly ownSkin: { value: T.Vector2 }
+  readonly ownSpan: { value: T.Vector3 }
+}
+
+/** Puts on a hide what an animal's genes show there. */
+export function wear(own: HideUniforms, kind: SpeciesId, look: Traits | undefined): void {
+  const [a, b] = look?.markings ?? [], { unit, rump, withers, eyes } = SPANS[kind]
+  own.ownMarks.value.set(a ? wearOf(a.what) : 0, a?.n ?? 0, b ? wearOf(b.what) : 0, b?.n ?? 0)
+  own.ownSkin.value.set(look?.throat ?? 0, look?.glow ?? 0)
+  own.ownSpan.value.set(rump / unit, withers / unit, eyes / unit)
 }
 
 export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUniforms } {
@@ -25,6 +41,10 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
     wounds: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] },
     markInk: { value: new T.Color().setHex(markInk, T.LinearSRGBColorSpace) },
     dye: { value: new T.Vector4() },
+    dyeBack: { value: new T.Vector4() },
+    ownMarks: { value: new T.Vector4() },
+    ownSkin: { value: new T.Vector2() },
+    ownSpan: { value: new T.Vector3() },
   }
   const shop = lookStock('breach')
   const material = new T.ShaderMaterial({
@@ -34,12 +54,13 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
       #include <skinning_pars_vertex>
       attribute vec4 flesh;
       attribute float mark;
+      attribute vec4 pelt;
       uniform vec2 viewport;
-      varying vec4 vFlesh;
+      varying vec4 vFlesh, vPelt;
       varying float vMark;
       varying vec3 vWorld, vNorm, vBind;
       void main() {
-        vBind=position; vFlesh=flesh; vMark=mark;
+        vBind=position; vFlesh=flesh; vMark=mark; vPelt=pelt;
         vec3 objectNormal=normal;
         #include <skinbase_vertex>
         #include <skinnormal_vertex>
@@ -63,8 +84,10 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
       uniform sampler2D scales;
       uniform vec4 wounds[3];
       uniform vec3 markInk;
-      uniform vec4 dye;
-      varying vec4 vFlesh;
+      uniform vec4 dye, dyeBack;
+      ${markGLSL}
+      ${wornGLSL}
+      varying vec4 vFlesh, vPelt;
       varying float vMark;
       varying vec3 vWorld, vNorm, vBind;
       void main() {
@@ -81,8 +104,14 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         vec3 coat=vFlesh.rgb*(.78+.4*blot);
         coat=mix(coat,markInk*(.75+.4*scale),max(0.,vMark));
         float film=vFlesh.a;
-        // Horn, beak and eyes are nobody's to paint (mark below 0).
-        vec4 paint=dye;
+        // What it was born with lies on the hide under the rain: bars and spots gone dark, which is all of them a poor light needs.
+        int worn=wornAt(vPelt);
+        if(worn==${WEAR.throat}) coat=vec3(.4,.05,.04)*(.7+.6*blot);
+        else if(worn>0 && worn!=${WEAR.shines}) { float m=peltMark(vPelt.xyz,worn); coat=mix(coat*1.22,coat*.2,m); film*=1.-.35*m; }
+        // Horn, beak and eyes are nobody's to paint (mark below 0). Of two coats the second is its back's, and its crown's.
+        bool over=int(vPelt.w+.5)==${PART.grown} || vPelt.y>.42*length(vPelt.xy);
+        vec4 paint=over && vPelt.w>.5 ? dyeBack : dye;
+        if(worn==${WEAR.throat}) paint.a=0.;
         paint.a*=smoothstep(-.6,-.1,vMark);
         // A night in the open: mud has dried on it in places and run in others.
         float mud=smoothstep(.5,.85,blot);
@@ -100,6 +129,8 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         vec2 spot;
         float colour, light, torch;
         wetHide(coat,paint,film,n,vWorld,eye,r,scale,c,glow,spot,colour,light,bounce,torch);
+        // A belly that shines: the one light in the dark that is not a lamp, and comes nearer.
+        if(worn==${WEAR.shines}) c+=vec3(.2,.72,.45)*(.55+.45*scale)*(1.-smoothstep(8.,19.,r));
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
       }`,
   })

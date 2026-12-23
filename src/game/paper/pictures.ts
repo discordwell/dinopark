@@ -4,9 +4,10 @@
  * player built and will meet. Drawn once, when the sheet is.
  */
 import { DirectionalLight, HemisphereLight, OrthographicCamera, Box3, Color, Euler, Group, Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
-import { coatInk, lookStock, setCoat, type Coat } from '../../assets/looks/brochure/index.ts'
+import { lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-names.ts'
+import type { Look } from '../../core/data/genes.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 
 export interface PictureOf {
@@ -14,8 +15,10 @@ export interface PictureOf {
   readonly variant?: number
   readonly clip?: ClipName
   readonly clipTime?: number
-  /** An animal's coat, as the player painted it. */
+  /** An animal's coat, as the player painted it or as it hatched, of one colour or two. */
   readonly coat?: string
+  /** What its genes show of it: the picture is of that animal and no other. */
+  readonly traits?: Look
   /** Degrees the model is turned about its upright before it is seen: 0 shows its front (+Z), 90 its left side, its head to the right of the picture. */
   readonly turn?: number
   /** Degrees the eye looks down: 0 level from the side, 90 from straight above. */
@@ -59,13 +62,13 @@ const canvasOf = (width: number, height: number): HTMLCanvasElement => {
   return canvas
 }
 
-function pose({ asset, variant = 0, clip, clipTime = 0, coat, turn = 0, pitch = 0, scale }: PictureOf): Posed {
+function pose({ asset, variant = 0, clip, clipTime = 0, coat, traits, turn = 0, pitch = 0, scale }: PictureOf): Posed {
   const scene = new Scene()
   const sun = new DirectionalLight(LIGHT.sun, LIGHT.sunIntensity)
   sun.position.set(...LIGHT.sunFrom)
   scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
-  const model = getAsset(asset, assetSpec(asset).size, variant, 'builder')
-  if (coat !== undefined && coat in coatInk) setCoat(model, coat as Coat)
+  const model = getAsset(asset, assetSpec(asset).size, variant, 'builder', traits)
+  if (coat !== undefined) setCoat(model, coat)
   if (clip !== undefined) model.setPose(clip, clipTime)
   const turned = new Group()
   turned.setRotationFromEuler(new Euler(0, (turn * Math.PI) / 180, 0))

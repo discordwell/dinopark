@@ -33,7 +33,7 @@ export function coatTin(coat: string | null | undefined): Coat | null {
 
 // On tiny cuts a single block of colour has to survive reduction. Use
 // the guest shirt channel so mixed tins can still share one instance batch.
-const flat = new WeakMap<AssetInstance, { part: Mesh; original: string }>()
+const flat = new WeakMap<object, { part: Mesh; original: string }>()
 export function flatCoat(asset: AssetInstance, part: Mesh, original: string) {
   flat.set(asset, { part, original })
   part.userData.skin = parseInt(original.slice(1), 16)
@@ -46,7 +46,7 @@ export function flatCoat(asset: AssetInstance, part: Mesh, original: string) {
  * one-mesh distant cut. Leave V for the prone finish and RGB for warning
  * displays. The fourth paint component still identifies bone and eyes.
  */
-export function setCoat(animal: AssetInstance, coat?: string | null) {
+export function setCoat(animal: Pick<AssetInstance, 'root'>, coat?: string | null) {
   const index = printOf(coat)
   const swatch = flat.get(animal)
   if (swatch) {
@@ -80,6 +80,22 @@ const inks = tins.map(name => {
   return 'vec3(' + [16, 8, 0].map(k => (((hex >> k) & 255) / 255).toFixed(4)).join(',') + ')'
 })
 
+/**
+ * GLSL: the tin, from 0, that a coat's number puts on a facet; below 0 for the native hide. Of two coats the facets that face
+ * the sky wear the second, and a crown it was bred to.
+ */
+export const wornTin = `
+float wornTin(float code, bool over){
+  if(code<${tins.length}. || code>=${codes}.) return code<${codes}. ? code : -1.;
+  float pair=code-${tins.length}., body=floor(pair/${tins.length}.), back=pair-body*${tins.length}.;
+  if(back>=body) back+=1.;
+  return (over ? back : body)-1.;
+}
+bool wornOver(vec3 normal, vec4 pelt){ return normal.y>.38 || pelt.w==${WEAR.crown}.; }
+`
+/** The first of the numbers a coat is laid by in U (setCoat), by day; at night's kit cuts they begin at `nightCoats`. */
+export const dayCoats = first, nightCoats = nightPaint
+
 // Tint per vertex, including the original markings in three values.
 // In the dark feed the result back through the normal living ink.
 export const paintedHide = `
@@ -88,14 +104,8 @@ export const paintedHide = `
   #else
     float code=uv.x-${first}.;
   #endif
-  float worn=code;
-  // Of two coats the facets that face the sky wear the second, and a crown it was bred to.
-  if(code>=${tins.length}. && code<${codes}.) {
-    float pair=code-${tins.length}., body=floor(pair/${tins.length}.), back=pair-body*${tins.length}.;
-    if(back>=body) back+=1.;
-    worn=(normal.y>.38 || pelt.w==${WEAR.crown}. ? back : body)-1.;
-  }
-  if(code>=0. && code<${codes}. && worn>=0.) {
+  float worn=wornTin(code,wornOver(normal,pelt));
+  if(code>=0. && worn>=0.) {
     if(ink.w!=${tile.tooth}. && ink.w!=${tile.pin}. && ink.w!=${tile.flushed}.) {
       const vec3 tins[${inks.length}]=vec3[${inks.length}](${inks.join(',')});
       vec3 colour=tins[int(worn)];

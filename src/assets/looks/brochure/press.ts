@@ -1,5 +1,5 @@
 import { WEAR, markGLSL } from './bodies/markings.ts'
-import { paintedHide } from './coats.ts'
+import { paintedHide, wornTin } from './coats.ts'
 import { flightFragment, flightVertex } from './flight.ts'
 import { signFragment, signVertex } from './wayout.ts'
 import { smearGLSL } from './hurt.ts'
@@ -115,6 +115,7 @@ function printShop(night: boolean) {
       varying vec3 world, norm, local;
       varying vec2 st, printUV;
       uniform vec2 viewport;
+      ${wornTin}
       void main() {
         mat4 transform=modelMatrix;
         #ifdef USE_INSTANCING

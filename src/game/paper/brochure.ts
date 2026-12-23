@@ -4,6 +4,7 @@
  * park maps do. Three sizes of thing for three distances: the animals, their names and the great places read at arm's
  * length; what each building is, the gates and the kinds of animal read at the face.
  */
+import { drawnScale, lookOf } from '../../core/data/genes.ts'
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { PaperBuildingKind, PaperPen, PaperPlace } from '../../contract/paper.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -287,7 +288,7 @@ const KIND = 6.4
  */
 function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly animal: Box | null; readonly words: readonly PrintedWord[] } {
   const { ctx } = c
-  const of = { asset: ANIMAL[p.species], turn: 90, pitch: 0, clip: 'idle' as const, ...(p.coat === undefined ? {} : { coat: p.coat }) }
+  const of = { asset: ANIMAL[p.species], turn: 90, pitch: 0, clip: 'idle' as const, ...(p.coat === undefined ? {} : { coat: p.coat }), ...(p.genes === undefined ? {} : { traits: lookOf(p.species, p.genes) }) }
   const tall = shapeOf(c, of)
   const kinds = p.kind === 'ground' ? [`${p.head} ${SPECIES[p.species].name.toLowerCase()}s`] : [SPECIES[p.species].name]
   const cells = p.cells.map((q) => cellBox(c, q))
@@ -362,7 +363,7 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
     ctx.ellipse(fit.animal.x + fit.animal.w * 0.5, fit.animal.y + fit.animal.h - 0.8, fit.animal.w * 0.4, 2, 0, 0, Math.PI * 2)
     ctx.fillStyle = 'rgba(90,50,20,.28)'
     ctx.fill()
-    animal = stand(c, of, [fit.animal.x + fit.animal.w / 2, fit.animal.y + fit.animal.h / 2], fit.animal.w, { middle: true, line: 0.9 })
+    animal = stand(c, of, [fit.animal.x + fit.animal.w / 2, fit.animal.y + fit.animal.h / 2], fit.animal.w * Math.min(1, drawnScale(p.genes)), { middle: true, line: 0.9 })
   }
   return { animal, words: fit.block.rows.map((row) => ({ text: row.set.text, of: `pen:${p.id}`, box: say(ctx, row.set, fit.words.x + row.x, fit.words.y + row.y) })) }
 }

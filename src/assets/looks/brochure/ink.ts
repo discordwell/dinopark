@@ -175,6 +175,14 @@ export class Cut {
     for (let i = 2; i < this.p.length; i += 3) z = Math.min(z, this.p[i]!)
     return z
   }
+  /** Every facet cut so far, its ink and its surface: for whoever sets it on a body of its own (src/game/horror/own.ts). */
+  facets(each: (corners: readonly [V, V, V], ink: number, surface: number) => void) {
+    const at = (i: number): V => [this.p[3 * i]!, this.p[3 * i + 1]!, this.p[3 * i + 2]!]
+    for (let i = 0; i < this.vertexCount; i += 3) {
+      const [r, g, b, w] = [0, 1, 2, 3].map((j) => this.c[4 * i + j]!) as [number, number, number, number]
+      each([at(i), at(i + 1), at(i + 2)], (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255), w)
+    }
+  }
   /** Moves every corner cut so far: an animal is made lean or stout before its joints are known. */
   reshape(move: (p: V) => V) {
     for (let i = 0; i < this.p.length; i += 3) move([this.p[i]!, this.p[i + 1]!, this.p[i + 2]!]).forEach((v, j) => (this.p[i + j] = v))

@@ -12,8 +12,11 @@
  * what it is given and the frame's clock.
  */
 import * as T from 'three'
+import { PART, allOver } from '../../assets/looks/brochure/bodies/markings.ts'
 import type { EntityView } from '../../contract/view.ts'
+import type { Look as Traits } from '../../core/data/genes.ts'
 import { Cutter, ringAt, skinSpine, type Body, type Ring, type Section, type Tone } from './body.ts'
+import { filled, grow, liesOf, type Own } from './own.ts'
 import { joint, limb, seedOf } from './pose.ts'
 
 export interface Beast {
@@ -30,13 +33,15 @@ export interface Beast {
   readonly hinge: readonly [y: number, z: number]
   readonly rear: BeastLeg
   readonly front: BeastLeg
+  /** A ring with none of its kind's own bars on it. */
+  readonly even: number
   /** The skin's colours: ring by ring and corner by corner. */
   readonly tone: (ring: number, corner: number) => Tone
   readonly shank: Tone
   /** What a lamp finds on it besides its hide, where nobody painted it. */
   readonly markInk: number
   /** Its head, and whatever stands on it. */
-  readonly cut: (c: Cutter, bone: { readonly head: number; readonly back: (z: number) => readonly (readonly [number, number])[] }) => void
+  readonly cut: (c: Cutter, bone: { readonly head: number; readonly back: (z: number) => readonly (readonly [number, number])[] }, look?: Traits) => void
   /** Where it carries its head, from its hips: at rest, as it goes, down at its food, and up when it listens. */
   readonly head: { readonly rest: Carry; readonly walk: Carry; readonly feed: Carry; readonly up: Carry }
   /** Its neck and tail go joint by joint as the day's rig bends them, where that has joints (`userData.joints`). */
@@ -50,11 +55,15 @@ export const beastBones = (b: Beast) => {
   return { pelvis: b.tail, chest: b.tail + 1, neck: b.tail + 2, head: spine - 1, legs: spine, count: spine + 12 }
 }
 
-export function cutBeast(build: Beast): Body<Beast> {
+export function cutBeast(of: Beast, own?: Own): Body<Beast> {
   const c = new Cutter()
+  const build = own ? filled(of, own.look, own.kind) : of
+  if (own) c.lies = liesOf(own.kind, build, null)
   const B = beastBones(build)
   const bones = Array.from({ length: B.head + 1 }, (_, i) => i)
-  skinSpine(c, build.spine, build.at, bones, build.section, build.tone)
+  // Under a marking all over it its own bars are left out: two patterns are none.
+  const even = own !== undefined && allOver(own.look) !== null
+  skinSpine(c, build.spine, build.at, bones, build.section, even ? (_, j) => build.tone(build.even, j) : build.tone)
   const bind = Array.from({ length: B.count }, () => new T.Vector3())
   bones.forEach((bone) => {
     const [z, y] = ringAt(build.spine, build.at[bone]!)
@@ -62,6 +71,7 @@ export function cutBeast(build: Beast): Body<Beast> {
   })
   bind[B.head]!.set(0, build.hinge[0], build.hinge[1])
   // The legs are drawn from the hip down, in lengths of their own: a haunch that goes up into the flank, a knee, a foot like a post.
+  c.part = PART.limb
   for (const [k, leg] of [[0, build.rear], [2, build.front]] as const)
     for (const side of [0, 1]) {
       const bone = B.legs + 3 * (k + side)
@@ -82,6 +92,7 @@ export function cutBeast(build: Beast): Body<Beast> {
         [1.04 * b, 0, 0.54 * w, 0.58 * w],
       ], 0, 7, [build.shank, build.shank, dark, dark])
       // The foot stands on its own bone at the ground, +Y up it.
+      c.part = PART.foot
       const mud: Tone = [0.12, 0.11, 0.095]
       const ring = (y: number, rx: number, rz: number, z: number, tone: Tone) => Array.from({ length: 8 }, (_, i) => {
         const t = (i / 8) * Math.PI * 2
@@ -90,7 +101,9 @@ export function cutBeast(build: Beast): Body<Beast> {
       const rows = [ring(1.12 * sole, 0.54 * w, 0.6 * w, 0, dark), ring(0.3 * sole, 0.68 * w, 0.8 * w, 0.08 * w, dark), ring(0, 0.74 * w, 0.9 * w, 0.12 * w, mud)]
       c.tube(3, 8, (i, j) => rows[i]![j]!)
       for (const n of [-1, 0, 1]) c.blade([[bone + 2, 1]], [n * 0.36 * w, 0.2 * sole, (0.86 - 0.1 * n * n) * w], [n * 0.42 * w, 0.01, (1.16 - 0.16 * n * n) * w], [0.13 * w, 0, 0], [0.26, 0.24, 0.19])
+      c.part = PART.limb
     }
+  c.part = PART.bare
   const back = (z: number): (readonly [number, number])[] => {
     // The two bones of the back a place over `z` moves with.
     for (let i = B.chest; i > 0; i--) if (z >= bind[i - 1]!.z || i === 1) {
@@ -99,7 +112,8 @@ export function cutBeast(build: Beast): Body<Beast> {
     }
     return [[B.pelvis, 1]]
   }
-  build.cut(c, { head: B.head, back })
+  build.cut(c, { head: B.head, back }, own?.look)
+  if (own) grow(c, own, build, bones, B.head)
   return { build, geometry: c.geometry(), bind }
 }
 

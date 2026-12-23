@@ -18,6 +18,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { COPIES, TRAITS, drawnScale, lookOf, withCopies, copiesOf, type Copy, type Genes, type Trait } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { applyIso, createIsoCamera, halfHeight, stepFor } from '../../gfx/rigs/iso.ts'
+import { nightPress } from './night.ts'
 import { viewOfBody } from '../../game/builder/lived.ts'
 
 const q = new URLSearchParams(location.search)
@@ -57,7 +58,30 @@ function heads(): void {
   Object.assign(window, { __stats: null, __viewerReady: true })
 }
 if (q.get('heads') === '1') heads()
+else if (q.get('night') === '1') nights()
 else bodies()
+
+/** One row of squares a kind and a distance. */
+function nights(): void {
+  const metres = (q.get('metres') ?? '3,9,15,22').split(',').map(Number), w = num('w', 320), h = num('h', 180), zoom = num('zoom', 1)
+  const press = nightPress(1280, 720), lines = rows.flatMap((species) => metres.map((m) => ({ species, m })))
+  const sheet = Object.assign(document.createElement('canvas'), { width: columns.length * w, height: lines.length * h }), ctx = sheet.getContext('2d')!
+  document.body.append(sheet)
+  ctx.imageSmoothingEnabled = false
+  const cost: unknown[] = []
+  lines.forEach(({ species, m }, row) => columns.forEach((of, column) => {
+    const genes = genesFrom(of)
+    const d = press([{ species, genes: of === 'plain' ? null : genes, coat: coatText(genes), metres: m, clip, at: t, turn: ((num('turn', 215)) * Math.PI) / 180, lamp: q.get('light') === 'lamp' }])
+    // A glass on the middle of the print, for what is small in it.
+    const [cw, ch] = [d.canvas.width / zoom, d.canvas.height / zoom], up = num('up', 0)
+    ctx.drawImage(d.canvas, (d.canvas.width - cw) / 2, (d.canvas.height - ch) / 2 - up * d.canvas.height, cw, ch, column * w, row * h, w, h)
+    const says = Object.assign(document.createElement('b'), { textContent: `${of} ${m} m` })
+    says.style.cssText = `left:${column * w + 3}px;top:${row * h + 3}px;opacity:.75`
+    document.body.append(says)
+    cost.push({ species, of, m, calls: d.calls, triangles: d.triangles })
+  }))
+  Object.assign(window, { __stats: cost, __viewerReady: true })
+}
 
 function bodies(): void {
   const renderer = new T.WebGLRenderer({ antialias: true, stencil: true, preserveDrawingBuffer: true })

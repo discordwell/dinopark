@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { lightGLSL } from '../../assets/looks/brochure/illumination.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
-import { coatInk } from '../../assets/looks/brochure/coats.ts'
+import { WEAR, markGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
+import { coatInk, dayCoats, nightCoats, wornTin } from '../../assets/looks/brochure/coats.ts'
 
 // The last components of paint from Cut. Leave the original kit's numbers to
 // the legs, herd and prey, whose foot and fall solvers still own their meshes.
@@ -77,14 +78,15 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
   const finish = FINISH[of]
   const shop = lookStock('breach')
   const swatches = Object.values(coatInk).map((c) => new T.Color(c).convertLinearToSRGB())
-  return new T.ShaderMaterial({
+  const stock = new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: { ...shop.lightUniforms, scales: { value: shop.maps.scales }, swatches: { value: swatches } },
     vertexShader: `
-      attribute vec4 paint;
+      attribute vec4 paint, pelt;
       varying vec3 world, norm, skin;
-      varying vec4 ink, coat;
+      varying vec4 ink, coat, wear;
       uniform vec3 swatches[6];
+      ${wornTin}
       void main(){
         mat4 part = modelMatrix;
         #ifdef USE_INSTANCING
@@ -102,18 +104,21 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
           ink.rgb = ${finish.ink};
           if (paint.w==8.) ink.rgb=vec3(.23,.19,.11);
         }
-        int tin = int(uv.x+.5);
-        if(tin>=152) tin-=52;
+        // A coat of one tin or of two (R278), by the number the day and the kit's own night lay it by.
+        float number=uv.x>=${nightCoats}. ? uv.x-${nightCoats}. : uv.x-${dayCoats}.;
+        float tin=number>=0. ? wornTin(number,wornOver(normal,pelt)) : -1.;
         coat=vec4(0.);
-        if(tin>=100 && tin<106 && (ink.w==90. || ink.w<8. || ink.w==26. || ink.w==27.)) coat=vec4(swatches[tin-100],1.);
+        if(tin>=0. && (ink.w==90. || ink.w<8. || ink.w==26. || ink.w==27.)) coat=vec4(swatches[int(tin+.5)],1.);
+        wear=pelt;
         ${finish.coat}
         gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
       }`,
     fragmentShader: `
       ${wetGLSL}
       varying vec3 world, norm, skin;
-      varying vec4 ink, coat;
+      varying vec4 ink, coat, wear;
       uniform sampler2D scales;
+      ${markGLSL}
       void main(){
         vec3 ray=world-cameraPosition;
         float r=length(ray);
@@ -126,13 +131,22 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
         vec2 spot;
         float colour, light, torch;
         float grainAt=${finish.grain};
-        wetHide(ink.rgb,coat,tissue==92?.21:${finish.film},n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
+        // What an animal of its own was born with lies on these cuts by the facet (markings.ts), as by day.
+        int worn=int(wear.w+.5);
+        vec3 own=ink.rgb;
+        vec4 his=coat;
+        if(worn==${WEAR.throat}) { own=vec3(.4,.05,.04); his.a=0.; }
+        else if(worn>0 && worn<${WEAR.throat}) own*=mix(1.2,.2,peltMark(wear.xyz,worn));
+        wetHide(own,his,tissue==92?.21:${finish.film},n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
         if(tissue==91) c*=.44;
         else if(tissue==92) c=ink.rgb*(.24+.24*torch*(1.-smoothstep(2.5,5.,r))+.3*light+.41*bounce);
         else if(tissue==93 || tissue==94) c=ink.rgb*clamp(.08+torch*1.3+light+length(bounce)*.6,0.,1.);
         else if(tissue==95) c=ink.rgb*(.52+light+.4*bounce);
         else if(tissue==96) c=ink.rgb*(.05+.3*torch*(.2+.8*pow(clamp(dot(-eye,n),0.,1.),2.))+.7*light+.4*bounce)*(.7+.6*grainAt)+vec3(.5,.42,.36)*.1*torch*smoothstep(.62,.9,grainAt);
+        if(worn==${WEAR.shines}) c+=vec3(.2,.72,.45)*(.55+.45*grainAt)*(1.-smoothstep(8.,19.,r));
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
       }`,
   })
+  Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
+  return stock
 }

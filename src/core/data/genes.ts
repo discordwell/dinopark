@@ -89,12 +89,23 @@ export const lookOf = (species: SpeciesId, g: Genes | undefined): Look => ({
 /** Cents a voice is bent by, from high to deep: under a third of an octave, so a kind is still known by it. */
 const VOICE_CENTS = [360, 180, 0, -200, -420] as const
 export const voiceCents = (g: Genes | undefined): number => VOICE_CENTS[along(g, 'voice') + 2] ?? 0
+/** One of its blood: of everything it shows fully, a little. */
+export const aLittle = (l: Look): Look => {
+  const half = (n: number): number => Math.sign(n)
+  return {
+    size: half(l.size), build: half(l.build), voice: half(l.voice), temper: half(l.temper),
+    markings: l.markings.slice(0, 1).map((m) => ({ ...m, n: 1 })), crowns: l.crowns.slice(0, 1).map((c) => ({ ...c, n: 1 })),
+    throat: 0, glow: 0,
+  }
+}
 /** What a body is cut by: two looks with the same are one body, however large it is, stands or sounds. '' for a kind's own. */
 export const cutKey = (l: Look | undefined): string =>
   l ? `/${l.build}/${l.markings.map((m) => `${m.what}${m.n}`).join('+')}/${l.crowns.map((c) => `${c.what}${c.n}`).join('+')}/${l.throat}${l.glow}` : ''
 /** The size it is drawn at, of its kind's, by day and at night (a fifth at most, R295). */
 export const SIZE_DRAWN = 0.09
 export const drawnScale = (g: Genes | undefined): number => 1 + SIZE_DRAWN * along(g, 'size')
+/** The same, of what is seen of its genes. */
+export const bornScale = (l: Look | undefined): number => 1 + SIZE_DRAWN * (l?.size ?? 0)
 
 /** The crown each kind has by nature. */
 export const OWN_CROWN: Readonly<Record<SpeciesId, Crown>> = {

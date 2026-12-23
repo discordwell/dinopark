@@ -3,8 +3,10 @@ import type { SpeciesId } from '../../../../contract/park.ts'
 import type { Look as Traits } from '../../../../core/data/genes.ts'
 import { tile, type Cut, type V } from '../ink.ts'
 
-/** The line of each kind's throat from under the jaw to the chest, in the space of the piece its neck is part of: height, and along. */
-const LINES: Record<SpeciesId, { readonly line: readonly (readonly [y: number, z: number])[]; readonly deep: number; readonly wide: number }> = {
+/** A throat from under the jaw to the chest: height, and along. */
+export interface Line { readonly line: readonly (readonly [y: number, z: number])[]; readonly deep: number; readonly wide: number }
+/** Each kind's, in the space of the piece its neck is part of. */
+const LINES: Record<SpeciesId, Line> = {
   gallimimus: { line: [[1.06, 0.55], [0.86, 0.43], [0.66, 0.46], [0.46, 0.49], [0.24, 0.44]], deep: 0.2, wide: 0.085 },
   stegosaurus: { line: [[-0.5, 1.5], [-0.56, 1.14], [-0.56, 0.78], [-0.55, 0.42], [-0.53, 0.02]], deep: 0.44, wide: 0.2 },
   triceratops: { line: [[-0.5, 1.14], [-0.6, 0.86], [-0.64, 0.56], [-0.7, 0.24], [-0.74, -0.1]], deep: 0.62, wide: 0.32 },
@@ -16,9 +18,10 @@ const LINES: Record<SpeciesId, { readonly line: readonly (readonly [y: number, z
 const SKIN = '#e8352c', FOLD = '#a81d2c', SHINE = '#ff7a52'
 
 export function throat(m: Cut, t: Traits | undefined, kind: SpeciesId): void {
-  const n = t?.throat ?? 0
-  if (n === 0) return
-  const { line, deep, wide } = LINES[kind], was = m.surface
+  if (t?.throat) pouch(m, LINES[kind], t.throat)
+}
+export function pouch(m: Cut, { line, deep, wide }: Line, n: 1 | 2): void {
+  const was = m.surface
   // Bone's own number: no coat is painted over it.
   m.surface = tile.tooth
   const last = line.length - 1, d = deep * (n === 2 ? 1 : 0.42)
