@@ -56,7 +56,8 @@ const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => pa
     if (through !== undefined && game.breach.tick - through.at > 90) return say(true)
     const before = game.breach, step = through === undefined ? w.Bot.nextDriverStep(game, 0.7, w.__mind, drives) : { input: { moveZ: 1, moveX: 0, yawDelta: 0, pitchDelta: 0, sprint: false, crouch: false, use: false, map: false }, mind: w.__mind }
     w.__mind = step.mind
-    dino.act({ hold: { map: false, ...step.input } })
+    // What is held stays held until it is let go: all of it is said each tick.
+    dino.act({ hold: { map: false, aim: false, open: false, sprint: false, crouch: false, use: false, moveX: 0, moveZ: 0, ...step.input } } as never)
     const t = performance.now()
     dino.step(1 / 30, false)
     const took = performance.now() - t
