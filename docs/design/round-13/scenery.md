@@ -61,7 +61,7 @@ the works from a pen); the acts `decor` and `dress` in `actions.ts`; every numbe
   A house, a ridge, a tree of a wood, a hedge, a wall or a shade tree in the way stops a look; the works count as seen when
   more than 35% of the looks reach them. A lane that goes under a walk is seen on either side of the paving. The plan draws
   the woods' trees from the same function, so what is seen is what hides.
-- **Only where scenery can be laid** (`FbPark.lines`): the running zoo and the island's areas. The zoo by the button at the
+- **Only where scenery can be laid** (`FbPark.sightlines`): the running zoo and the island's areas. The zoo by the button at the
   plain address keeps its square of five by five, and so do the night's test parks.
 - **A kind counts once for a walk**: 1% more guests for each kind worth seeing from the walk to a pen. Ten fountains are one.
 - **Never in the way.** No piece stands on the paving, on a lane, at a gate, or between a platform and its pen.
@@ -97,5 +97,4 @@ their light and shade in four greens.
 ## 5. Not here yet
 
 - What each piece is at night (11 section 6).
-- The planted roof has nobody to hide a yard from until the gondola's high cabins fly.
 - The island's areas take the act and draw the pieces, but have no Garden tab of their own.
