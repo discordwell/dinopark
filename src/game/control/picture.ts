@@ -166,8 +166,8 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         let run = running.get(b.id)
         if (!run || e.tick - run.tick >= 8) running.set(b.id, (run = { tick: e.tick, way: wayTo(e.ground, 'small', from, exit) }))
         line(c, v, [from, ...run.way])
-        c.strokeStyle = rgba(LOOK.out, 0.42)
-        c.lineWidth = 1.8 * ui
+        c.strokeStyle = rgba(LOOK.out, 0.62)
+        c.lineWidth = 2.2 * ui
         c.setLineDash([3 * ui, 9 * ui])
         c.lineDashOffset = -now * 30
         c.stroke()
