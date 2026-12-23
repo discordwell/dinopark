@@ -424,6 +424,17 @@ A few minutes later:
 
 > It's not just, like, click through each day. The days should happen kinda like roller coaster tycoon until they're interrupted by either a small escape (RTS mode) or the big one
 
+## Something to build while you wait, breeding, genetic engineering, 2026-12-23
+
+Sent between 22:50Z on 2026-12-22 and 00:50Z on 2026-12-23, after being told that three fresh players would play the zoo on tomorrow and that some months still had 9 to 16 seconds with nothing to do. Whole and as written:
+
+> okay, good. Having nothing to do for a bit is fine; players will want to take some time to plan. I would like options to customize and build; like how rollercoaster tycoon yeah you were waiting a lot but you could just build a rollercoaster while you waited? That was kind of what I was gesturing at with the "Dinosaur Viewing Experiences" maybe you can, like, build a gondola system around the park (you can use it later, yourself!). When you get to the island you'll want to start breeding dinosuars, so I need a system for that.
+> and you should be able to do genetic engineering to create dinosaurs with custom styles and slightly different stats!
+
+A few minutes later:
+
+> basically the "build" game needs to have a lot of depth to it; people have to play through it to get to the horror and I would like them to really want to continue!
+
 ## Build instructions
 
 From 2026-12-16:
