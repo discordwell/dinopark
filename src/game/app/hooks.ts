@@ -363,6 +363,8 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   /** The night waits, still and undrawn, until its screen is made (`settle`). */
   let held = options.behind === true && !options.headless && screenOf(session.game, session.ui) === 'firstPerson'
   let ready: Mounted | null = null
+  /** The leg before is gone and the next one's screen is being built. */
+  let legComes = false
   /** The first screen built a piece a frame behind what stands before it: its scenery, then what moves in it a few kinds at a time, then the card's programs, none of which the page waits for. */
   const settle = async (): Promise<void> => {
     const frame = (): Promise<unknown> => new Promise((done) => requestAnimationFrame(done))
@@ -416,11 +418,20 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     const view = attempt(() => viewOf(game, ui, events), missing)
     const key = mountKey(game, ui) + (view ? '' : ':placeholder')
     if (mounted?.key !== key || replaced) {
-      const opening = mounted === null || replaced
       // From leg to leg the same night goes on: his hand stays on the keys and the view keeps the mouse.
-      const goesOn = !opening && game.act === 'breach' && mounted!.key.startsWith('firstPerson:breach:')
+      const goesOn = legComes || (mounted !== null && !replaced && game.act === 'breach' && mounted.key.startsWith('firstPerson:breach:'))
+      const opening = !goesOn && (mounted === null || replaced)
       const made = ready?.key === key ? ready : null
       ready = null
+      // It is dark between two legs (veilOf), and in the dark the next one's screen is built as the first was.
+      if (goesOn && made === null && !legComes && !options.headless) {
+        mounted?.dispose()
+        mounted = null
+        legComes = held = true
+        void settle()
+        return
+      }
+      legComes = false
       mounted?.dispose()
       if (made === null) overlay.replaceChildren()
       if (!goesOn) {

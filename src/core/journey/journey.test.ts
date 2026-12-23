@@ -15,6 +15,8 @@ import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, forward } from '../geom/vec2.ts'
 import { atTheDoor } from '../testing/cut.ts'
+import { TOWN_WALL } from '../breach/townWall.ts'
+import { ROAD_GROUND } from './roadLies.ts'
 import { goalsOf, startJourney } from './areas.ts'
 import { legOver } from './clock.ts'
 import { cutJourney, headedFor, layingOf, layLeg, nextLeg } from './legs.ts'
@@ -124,6 +126,15 @@ describe('the night across the island', () => {
     const last = nextLeg(isle, goneOut(act))
     expect(last.level.road!.ends.map((e) => e.to)).toEqual([null, 'town'])
     expect(last.level.bigOne?.species).toBe(landing.level.bigOne?.species)
+    // Its wall stands where the town is and nowhere else, from the gate to both ends of the ground (R339).
+    const wall = (a: BreachAct): number => a.level.geometry.colliders.filter((c) => c.id.startsWith('way:wall:')).length
+    expect([landing, road, act].map(wall)).toEqual([0, 0, 0])
+    expect(wall(last) * TOWN_WALL.bay + 2 * TOWN_WALL.gate).toBeGreaterThanOrEqual(ROAD_GROUND.max.z - ROAD_GROUND.min.z - TOWN_WALL.bay * 2)
+    // R335 on this road alone: there it comes to meet him; in an area whose hall has sounded it goes on about its ground.
+    const legs = (from: BreachAct): Set<string> => { let a = from; const seen = new Set<string>(); for (let i = 0; i < 40 * TICK_HZ; i++) { a = step(a); seen.add(a.breach.headline.hunt?.leg ?? a.breach.headline.phase) } return seen }
+    expect([...legs(last)].some((l) => ['stands', 'comes'].includes(l)), 'on the last road it waits for him').toBe(true)
+    const sounded = { ...landing, breach: { ...landing.breach, relaysOn: landing.breach.relaysOn.map(() => true) } }
+    expect([...legs(sounded)].filter((l) => ['cuts', 'stands', 'comes', 'looks'].includes(l)), 'in an area it does not').toEqual([])
     // The morning is told of every area he was in.
     const card = { ending: 'escape', fates: [], hits: [], reloads: 0 } as unknown as Parameters<typeof morningsOf>[2]
     expect(morningsOf(isle, last.journey!, card).map((m) => m.area)).toEqual(['landing', to])
