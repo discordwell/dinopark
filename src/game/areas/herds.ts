@@ -25,7 +25,7 @@ import { mid } from './areaEntities.ts'
 /** Heads drawn of a herd at most: past it the range's sign carries the count. */
 const MOST = 26
 
-interface Mover { readonly asset: AssetInstance; readonly batch: string; x: number; z: number; facing: number; tx: number; tz: number; rest: number; speed: number; readonly phase: number; readonly kind: 'prey' | 'hunter' | 'jeep' }
+interface Mover { readonly asset: AssetInstance; readonly batch: string; x: number; z: number; facing: number; tx: number; tz: number; rest: number; speed: number; readonly phase: number; readonly kind: 'prey' | 'hunter' | 'jeep'; /** Null for a jeep. */ readonly species: SpeciesId | null }
 
 interface Flock { readonly key: string; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; focus: number; until: number }
 
@@ -91,19 +91,19 @@ export function createHerds(parent: Object3D): Herds {
       changed = true
       const cells = r.ground.cells.filter((c) => a.area.site.terrain[c] !== 'water')
       const f: Flock = { key, movers: [], cells, rng: createRng(a.area.site.mapSeed * 31 + r.range.id * 7 + n), focus: was && cells.includes(was.focus) ? was.focus : cells[Math.floor(cells.length / 2)]!, until: 0 }
-      const want: [Mover['kind'], string, number, () => AssetInstance, number][] = [
-        ['prey', `h:${r.range.prey?.kind}${wears}`, n, () => animal(r.range.prey!.kind, look), 1.6],
-        ['hunter', `h:${r.range.pack?.kind}`, h, () => animal(r.range.pack!.kind), 2.4],
-        ['jeep', 'jeep', jeeps, () => areaPiece('jeep'), 7],
+      const want: [Mover['kind'], SpeciesId | null, string, number, () => AssetInstance, number][] = [
+        ['prey', r.range.prey?.kind ?? null, `h:${r.range.prey?.kind}${wears}`, n, () => animal(r.range.prey!.kind, look), 1.6],
+        ['hunter', r.range.pack?.kind ?? null, `h:${r.range.pack?.kind}`, h, () => animal(r.range.pack!.kind), 2.4],
+        ['jeep', null, 'jeep', jeeps, () => areaPiece('jeep'), 7],
       ]
-      for (const [kind, id, count, make, speed] of want) {
+      for (const [kind, species, id, count, make, speed] of want) {
         const had = was?.movers.filter((m) => m.kind === kind && m.batch === id) ?? []
         for (let i = 0; i < count; i++) {
           const old = had.shift()
           if (old && cells.includes(cellOfPoint(old.x, old.z))) { f.movers.push(old); continue }
           old?.asset.dispose()
           const c = cells[f.rng.int(cells.length)]!
-          const m: Mover = { asset: make(), batch: id, x: mid(c).x, z: mid(c).z, facing: f.rng.next() * 6, tx: 0, tz: 0, rest: f.rng.next() * 6, speed: speed * (0.8 + 0.4 * f.rng.next()), phase: f.rng.next() * 5, kind }
+          const m: Mover = { asset: make(), batch: id, x: mid(c).x, z: mid(c).z, facing: f.rng.next() * 6, tx: 0, tz: 0, rest: f.rng.next() * 6, speed: speed * (0.8 + 0.4 * f.rng.next()), phase: f.rng.next() * 5, kind, species }
           place(f, m)
           f.movers.push(m)
         }
@@ -137,7 +137,7 @@ export function createHerds(parent: Object3D): Herds {
         if (clock > f.until) { f.until = clock + 9 + f.rng.next() * 10; f.focus = f.cells[f.rng.int(f.cells.length)]! }
         for (const m of f.movers) {
           const dx = m.tx - m.x, dz = m.tz - m.z, d = Math.hypot(dx, dz)
-          const [, , long] = assetSpec(m.kind === 'jeep' ? 'prop.jeep' : SPECIES[m.batch.slice(2) as SpeciesId].asset).size
+          const [, , long] = assetSpec(m.species ? SPECIES[m.species].asset : 'prop.jeep').size
           let walking = false
           if (m.rest > 0) m.rest -= seconds
           else if (d < 1.5) { m.rest = m.kind === 'jeep' ? 4 : 1 + f.rng.next() * 6; place(f, m) }
