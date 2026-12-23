@@ -135,6 +135,7 @@ export function watcher(say: (line: string) => void) {
       if (state.act !== 'breach' || state.breach.opening !== null || state.breach.leaving !== undefined) return
       const { breach: b, level } = state
       const p = b.player
+      if (tick % (60 * TICK_HZ) === 0) say(`${clock(tick)} at ${p.at.x.toFixed(1)},${p.at.z.toFixed(1)}, feet ${(p.feet ?? 0).toFixed(1)}, ${p.stance}${p.underground === null ? '' : `, under pen ${p.underground}`}, ${b.relaysOn.filter(Boolean).length} signalled`)
       const h0 = b.headline
       const drew = events.some((e) => e.kind === 'nightStirs' && (e.what === 'stall' || e.what === 'bin'))
       const zoneAt = level.rooms === undefined ? -1 : level.rooms.reduce((best, r, z) => (distance(r.room.at, p.at) < distance(level.rooms![best]!.room.at, p.at) ? z : best), 0)
