@@ -8,6 +8,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
+import type { Genes } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Attention, FbPark, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
@@ -39,9 +40,9 @@ export interface Range {
 /** Two pens of a kind that see each other, by id, and the days gone toward their next egg (hatchery.ts). */
 export interface Courting { readonly a: number; readonly b: number; readonly days: number }
 /** An egg under its lamp: whose it is (one parent gave its body's coat, the other its back's); the days it has lain. */
-export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
+export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number }
 /** A young one in the nursery yard, and the days since it hatched. */
-export interface Young { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
+export interface Young { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number }
 /** The hatchery's own state: what is laid, what grows, and what was sold within the year, by the days since. */
 export interface Brood {
   readonly courting: readonly Courting[]
@@ -82,6 +83,8 @@ export interface Crate {
   readonly species: SpeciesId
   readonly name: string
   readonly coat?: string
+  /** What it was born with (R290); absent only in a zoo's hand-made for a test: the landing fills it (acts.ts landIsle). */
+  readonly genes?: Genes
   /** It came over from the zoo, and what the player had done with it there. */
   readonly zoo?: true
   readonly care?: Attention

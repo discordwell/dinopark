@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, WISHES } from '../data/areas.ts'
 import { coatOf, coatParts, repainted } from '../data/coatMix.ts'
+import type { Genes } from '../data/genes.ts'
 import { N, TURNS, cellOf, cheb, squareCells, type Turn } from '../frontback/park.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
@@ -47,7 +48,9 @@ const read = (isle: Isle) => readIsle(isle).areas.find((a) => a.area.id === 'hat
 const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i = 0; i < n * HATCHERY.hours.length; i++) { const p = broods(isle); isle = { ...wishesMet(p.isle).isle, cashM: 900 }; if (i % HATCHERY.hours.length === HATCHERY.hours.length - 1) isle = { ...isle, day: isle.day + 1 }; seen.push(...p.happened.map((h) => h.kind)) } return isle }
 /** The heart's own stegosaurus stands north-east of the yard; its mate beside it, in sight and fed. */
 const paired = (): Isle => pen(hatchery(), 'stegosaurus', 24, 2, 'north')
-const withYoung = (isle: Isle, young: readonly Partial<Young>[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: young.map((y, i) => ({ key: 100 + i, species: 'stegosaurus' as const, name: `Y${i}`, parents: ['A', 'B'] as const, days: 0, ...y })) } } : a)) })
+/** The hatchery's pens as animals born with these, in the order they stand. */
+const born = (isle: Isle, genes: readonly Genes[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => (genes[i] ? { ...p, genes: genes[i] } : p)) } } : a)) })
+const withYoung = (isle: Isle, young: readonly Partial<Young>[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: young.map((y, i) => ({ key: 100 + i, species: 'stegosaurus' as const, name: `Y${i}`, parents: ['A', 'B'] as const, days: 0, genes: {}, ...y })) } } : a)) })
 
 describe('who can see whom', () => {
   it('goes both ways, as far as an animal sees, and no house, wood or ridge is seen through', () => {
@@ -188,9 +191,9 @@ describe('the young', () => {
 
 describe('a coat of two', () => {
   it('is the body of one parent and the back of the other', () => {
-    let isle = paired()
-    const [a, b] = area(isle).site.pens
-    isle = done(done(isle, { do: 'site', area: 'hatchery', action: { type: 'paint', id: a!.id, coat: 'moss' } }), { do: 'site', area: 'hatchery', action: { type: 'paint', id: b!.id, coat: 'rust' } })
+    // What they were born with, not what a brush puts on them.
+    let isle = born(paired(), [{ coat: ['moss', 'moss'] }, { coat: ['rust', 'rust'] }])
+    isle = done(isle, { do: 'site', area: 'hatchery', action: { type: 'paint', id: area(isle).site.pens[0]!.id, coat: 'ash' } })
     const seen = new Set<string>()
     isle = days(isle, 2)
     for (let i = 0; i < 8; i++) { isle = days(isle, HATCHERY.seasonDays); for (const y of area(isle).brood!.young) seen.add(y.coat ?? ''); isle = withYoung(isle, []) }

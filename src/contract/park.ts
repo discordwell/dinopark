@@ -5,6 +5,7 @@
  * moments, coverage and every rating are computed by pure functions in src/core, named beside
  * each field. The personal risk record is kept beside the park, not in it (`RiskRecord`).
  */
+import type { Genes } from '../core/data/genes.ts'
 import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
 
 // ---------------------------------------------------------------- catalog keys
@@ -29,6 +30,8 @@ export interface PenState {
   readonly dve: number
   /** R150: the coat its animal was painted by day (FbPen.coat), for the night to dress it in; absent: as it came. */
   readonly coat?: string
+  /** What its animal was born with (R290, core/data/genes.ts; drawn from `lookOf`); absent: a plain one. */
+  readonly genes?: Genes
   // derived (src/core/park/facts.ts): cells, gate (r13), habitat (r14), hungry (r15),
   // defect = defectRoll(mapSeed, id) < 0.35 and not inspected (r17)
 }

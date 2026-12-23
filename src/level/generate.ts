@@ -110,7 +110,7 @@ const breachStrength = (ctx: ParkRead, pen: PenState): number =>
  * section 9 calls its stegosaurus, stunned on day 2 and stronger than its wire, loose by `stun`.
  */
 function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
-  const base = { pen: pen.id, species: pen.species, cells: penCells(pen), ...(pen.coat ? { coat: pen.coat } : {}) }
+  const base = { pen: pen.id, species: pen.species, cells: penCells(pen), ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) }
   // Round twenty (07 rule 17): an island's pen is in the state its rules read, whatever its fence.
   const night = ctx.park.penNights?.find((n) => n.pen === pen.id)?.state
   if (pen.id === ctx.headline.pen) return { ...base, ...(night === undefined ? {} : { night }), state: 'headline', cause: { kind: 'headline' } }
@@ -322,7 +322,7 @@ function build(ctx: ParkRead, seed: Seed, draws: LevelDraws, held: Held05): { re
     const d = decide(ctx, pen)
     if (d !== 'roll') return d
     const roll = draws.ties[tie++] ?? LEVEL.tieLooseBelow
-    const base = { pen: pen.id, species: pen.species, cells: penCells(pen), cause: { kind: 'fence', pen: pen.id }, ...(pen.coat ? { coat: pen.coat } : {}) } as const
+    const base = { pen: pen.id, species: pen.species, cells: penCells(pen), cause: { kind: 'fence', pen: pen.id }, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } as const
     return roll < LEVEL.tieLooseBelow ? { ...base, state: 'loose' } : { ...base, state: 'held' }
   })
   const headlineSpec = SPECIES[headline.species].breach

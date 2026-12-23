@@ -7,6 +7,7 @@
  */
 import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
 import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import type { Genes } from '../data/genes.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -38,6 +39,8 @@ export interface FbPen {
   readonly tower?: 3 | 5
   /** R150: the coat the player painted it (act 'paint'; the screen's to draw); absent: as it came. */
   readonly coat?: string
+  /** What it was born with (R290); absent in the zoo, where nobody has asked: `genesOf` answers for one with none. */
+  readonly genes?: Genes
   /** On the island: it came over from the zoo in a crate. */
   readonly zoo?: true
 }

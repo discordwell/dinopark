@@ -7,7 +7,8 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, HEART, PEN } from '../data/areas.ts'
-import { coatOf, coatParts, isMixed } from '../data/coatMix.ts'
+import { isMixed } from '../data/coatMix.ts'
+import { bornCoat, childOf } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
@@ -146,11 +147,8 @@ export function broodStep(area: Area, read: BroodReading, seed: number, worn: Se
     const [a, b] = p.pens, days = HATCHERY.seasonDays - p.inDays + (p.lays ? STEP : 0)
     if (days < HATCHERY.seasonDays) return { a, b, days }
     const key = next++, rng = createRng(seed).fork(`egg:${area.id}:${key}`)
-    // It has its body from one parent and its back from the other, as the draw falls.
-    const [one, other] = rng.next() < 0.5 ? [pen(a), pen(b)] : [pen(b), pen(a)]
-    const from = (q: FbPen): string | null => { const c = coatParts(q.coat); return isMixed(q.coat) && rng.next() < 0.5 ? c.back : c.body }
-    const coat = coatOf({ body: from(one), back: from(other) })
-    laid.push({ key, species: p.species, days: 0, parents: [one.name, other.name], ...(coat ? { coat } : {}) })
+    const genes = childOf(pen(a).genes ?? {}, pen(b).genes ?? {}, rng), coat = bornCoat(genes)
+    laid.push({ key, species: p.species, days: 0, parents: [pen(a).name, pen(b).name], genes, ...(coat ? { coat } : {}) })
     happened.push({ kind: 'laid', area: area.id, species: p.species, parents: [pen(a).name, pen(b).name] })
     return { a, b, days: 0 }
   })
@@ -163,7 +161,7 @@ export function broodStep(area: Area, read: BroodReading, seed: number, worn: Se
     if (e.days + STEP < HATCHERY.hatchDays || young.length >= HATCHERY.room) { eggs.push({ ...e, days: Math.min(HATCHERY.hatchDays, e.days + STEP) }); continue }
     const name = freeName(worn, seed + e.key * 5 + 3)
     worn.add(name)
-    young.push({ key: e.key, species: e.species, name, days: 0, parents: e.parents, ...(e.coat ? { coat: e.coat } : {}) })
+    young.push({ key: e.key, species: e.species, name, days: 0, parents: e.parents, genes: e.genes, ...(e.coat ? { coat: e.coat } : {}) })
     happened.push({ kind: 'hatched', area: area.id, key: e.key, name, species: e.species, parents: e.parents, ...(e.coat ? { coat: e.coat } : {}) })
   }
   const sold = was.sold.map((s) => ({ ...s, days: s.days + STEP })).filter((s) => s.days < HATCHERY.sellDays)
