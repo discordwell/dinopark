@@ -912,8 +912,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
       } else if ('nursery' in p.part) {
         const b = read.brood!, was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.brood
+        const apart = b.parents.find((q) => q.unseen !== null)
         const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
-        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0])) : '<span class="dim">Two of a kind that see each other would lay</span>')
+        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
+          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} would lay, if they saw each other</span>` : '<span class="dim">Two of a kind that see each other would lay</span>')
         if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} could see the yard: young of another kind would hide</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!
