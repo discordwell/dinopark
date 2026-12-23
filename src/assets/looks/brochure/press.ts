@@ -52,7 +52,8 @@ function printShop(night: boolean) {
     ? wear('grass', true)
     : new T.DataTexture(groundFields(30, 20, []).data, 256, 256)
   fields.generateMipmaps = !night
-  fields.magFilter = night ? T.NearestFilter : T.LinearFilter
+  // Under a lamp a bank's turf was tiles of brown and black a hand wide, each texel to be seen (2026-12-23): smoothed near, by night too.
+  fields.magFilter = T.LinearFilter
   fields.minFilter = night ? T.NearestFilter : T.LinearMipmapLinearFilter
   fields.wrapS = fields.wrapT = T.RepeatWrapping
   fields.needsUpdate = true
