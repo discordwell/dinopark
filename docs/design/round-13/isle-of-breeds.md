@@ -85,27 +85,33 @@ The zoo's own, whole: its hand, its rules, its test ride and its card. What the 
 
 ## 5. What it is worth (R311)
 
-`node tools/areas/breeding.ts 1-10 33`: ten seeds, 33 days (an hour at the first speed), the sensible scripted player; median
-(least to most).
+`node tools/areas/breeding.ts 1-10 33`, and `11-20`: ten seeds each, 33 days (an hour at the first speed), the sensible scripted player;
+medians, the first ten / the next ten (the least and the most of all twenty).
 
 | | toward an animal of his own | whatever comes | no nursery |
 |---|---|---|---|
-| Clutches; raised | 52 (39 to 62); 49 | 55 (43 to 70); 52 | 37 (25 to 40); 35 |
-| Showing two things fully | 6 (5 to 11) | 0 | 0 |
-| Orders filled, and what they paid | 1 (0 to 5), $12M (0 to 72) | 3 (0 to 5), $21M (0 to 50) | none |
-| Grown ones sold; eggs sold | $91M; $48M | $94M; $54M | $64M; $29M |
-| Spent on the nursery and the laboratory | $63M (16 to 125) | $7.4M | none |
-| Breeds named | 2 (0 to 3) | 0 | 0 |
-| Guests on day 10, 15, 20, 27 | 168, 229, 340, 484 | 180, 248, 346, 485 | 179, 258, 342, 498 |
-| Guests at the end | 548 (437 to 570) | 546 (415 to 617) | 545 (455 to 600) |
-| A day, the last five | $79M | $73M | $73M |
+| Clutches; raised | 50 / 53; 48 / 51 | 53 / 55; 52 / 53 | 36 / 42; 36 / 40 |
+| Showing two things fully | 10 / 7 (0 to 18) | 0 | 0 |
+| Orders filled, and what they paid | 3 / 2, $23M / $20M (0 to 62) | 1, $12M / $6.5M (0 to 42) | none |
+| Grown ones sold; eggs sold | $93M / $94M; $47M | $110M / $88M; $53M / $46M | $75M / $77M; $36M |
+| Spent on the nursery and the laboratory | $70M / $67M (19 to 130) | $7.8M | none |
+| Breeds named | 2 (0 to 4) | 0 | 0 |
+| Guests on day 10 | 182 / 180 | 194 / 194 | 195 / 193 |
+| on day 15 | 260 / 290 | 320 / 259 | 294 / 295 |
+| on day 20 | 360 / 362 | 401 / 372 | 374 / 383 |
+| on day 27 | 497 / 516 | 529 / 504 | 529 / 519 |
+| Guests at the end | 534 / 567 (492 to 626) | 560 / 570 (441 to 725) | 555 / 568 (492 to 621) |
+| A day, the last five | $77M / $78M | $73M / $75M | $79M / $78M |
 | Letters met; areas | 8; 8 | 8; 8 | 8; 8 |
-| Clicks | 312 | 283 | 220 |
+| Clicks | 299 / 309 | 284 / 287 | 225 / 226 |
 
-- **Breeding is worth it, and is not the only thing worth it.** The hour ends alike for all three. Whoever breeds toward an
-  animal of his own has a little less in its middle, about a tenth on day 15, and has more coming in by its end.
-- **The animal he drew, two things all over, came on nine islands of ten,** first after 13 days (9 to 24), which is 23 minutes at the
-  first speed.
+- **Breeding is worth it, and is not the only thing worth it.** The hour ends alike for all three, in guests, money, letters and
+  areas: the medians lie no further apart than one ten seeds from the next. Whoever breeds toward an animal of his own has some
+  5% fewer guests on the way, and ends with ten animals nobody else has, two families with a name, and three people's thanks.
+- **The animal he drew, two things all over, came on fifteen islands of twenty,** first after some 17 days (10 to 31), half an hour at the
+  first speed. By hand it was day 10 (section 6).
+- **What a breeder lags by on the way is not the laboratory's price.** At half of it ($35M in the hour, not $70M) ten seeds
+  ended the same, so the price stayed.
 - Before R311 he ended with 517 guests against 554 for one who never bred: the second of a kind drew half, so a family of eight
   drew as five strangers do.
 
@@ -141,7 +147,7 @@ What I wanted at the end was a triceratops with a frill, for the jar; I had neve
 **Mended because of this hour:**
 
 - **Letting an animal with a look loose on a range stopped the game** (day 9). The herd's drawing read its kind back out of a key
-  that had the look in it. It is on `main` too, from candidate 97 on (`herds.test.ts`).
+  that had the look in it. It was live in candidate 97, and is mended in 98 (`herds.test.ts`).
 - A diplodocus let loose was a herd of one that no other kind could join and no dealer would add to (section 2).
 - The nurse promised eggs that a hunter's look prevented; now she names who looks at whom, and a hedge in the hand says it helps.
 - The nursery's red ground covered the landing; the yard said "Gravel looks in" of its own kind; "hatched" was said every other day.
