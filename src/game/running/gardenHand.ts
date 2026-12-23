@@ -81,12 +81,13 @@ const MOST = 160
 const NEAR = 4
 
 const CSS = `
-.run-piece{padding:7px 9px 8px;display:flex;flex-direction:column;gap:6px;min-width:168px;max-width:236px}
+.run-piece{padding:7px 9px 8px;display:flex;flex-direction:column;gap:6px;width:max-content;min-width:176px;max-width:286px}
 .run-piece .row{display:flex;align-items:center;gap:6px}
 .run-piece .row svg{width:28px;height:28px;flex:none}
 .run-piece b{font-size:14px;flex:1}
 .run-piece .says{font-size:13px;line-height:1.3;color:#45616a}
-.run-piece .do button{flex:1;min-height:28px;white-space:nowrap}
+.run-piece .says{max-width:250px}
+.run-piece .do button{flex:1;min-height:28px;padding:4px 7px;white-space:nowrap}
 .gd-pick{display:flex;flex-wrap:wrap;gap:5px;padding:2px 1px}
 .gd-pick button{padding:3px 7px;font-size:12px;min-height:26px}
 .gd-pick button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}

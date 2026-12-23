@@ -144,7 +144,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       } else due = run.tick + pace.look * S
       // Small things beside the day's click, one at a time.
       if (gardens !== 'none' && run.stage === 'rounds') {
-        const now: FbPark = { ...run.park, cashM: cashOf(run) }, laid = gardenNow(now)
+        const now: FbPark = { ...run.park, cashM: cashOf(run) }, laid = gardenNow(now, gardens === 'scattered' ? 'placed' : gardens)
         // The one who strews never has what he went for, and would go for it again for ever: each kind twice at most.
         const kind = laid?.put[0]?.kind, times = kind ? strewn.get(kind) ?? 0 : 0
         const done = laid && gardens === 'scattered' ? (times < 2 ? scatteredLike(now, laid, strew) : null) : laid

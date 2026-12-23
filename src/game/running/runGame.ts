@@ -40,6 +40,7 @@ import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { HEDGE_NEED, STATUE_FIRST } from '../../core/view/gardenWords.ts'
@@ -622,6 +623,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15 })
       for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
       for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
+      // The player's own lamps, twice each: they are the brightest thing on the walk.
+      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19 }, { ...middleOf(p), r: 8 })
       lightsKept.set(park, (out = lights))
     }
     return out

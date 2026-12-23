@@ -63,7 +63,7 @@ the works from a pen); the acts `decor` and `dress` in `actions.ts`; every numbe
   the woods' trees from the same function, so what is seen is what hides.
 - **Only where scenery can be laid** (`FbPark.lines`): the running zoo and the island's areas. The zoo by the button at the
   plain address keeps its square of five by five, and so do the night's test parks.
-- **A kind counts once for a walk**: 1.5% more guests for each kind worth seeing from the walk to a pen. Ten fountains are one.
+- **A kind counts once for a walk**: 1% more guests for each kind worth seeing from the walk to a pen. Ten fountains are one.
 - **Never in the way.** No piece stands on the paving, on a lane, at a gate, or between a platform and its pen.
 - **The night** takes nothing of it yet. A furnished park is cut to the same night as an empty one (tested). Each piece has a
   place in metres, a turn, and its solid boxes with an underside and a top (`boxesOf`), which is what the night's solids want.

@@ -13,7 +13,8 @@ import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { alongOf, cellsTo, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 
-export type Gardens = 'none' | 'placed' | 'scattered'
+/** 'placed' is both halves of it: 'hedges' alone, 'garden' alone. */
+export type Gardens = 'none' | 'placed' | 'hedges' | 'garden' | 'scattered'
 type Decor = Extract<Action, { readonly type: 'decor' }>
 
 const priceOf = (a: Decor): number => a.put.reduce((n, p) => n + SCENERY[p.kind].priceM, 0)
@@ -28,15 +29,15 @@ export function traffic(park: FbPark): Float64Array {
 }
 
 /** The cheapest thing worth laying now, or null: a hedge that gives a pen its star back; then the garden, a piece at a time. */
-export function gardenNow(park: FbPark): Decor | null {
+export function gardenNow(park: FbPark, half: 'placed' | 'hedges' | 'garden' = 'placed'): Decor | null {
   const can = (a: Decor | null): Decor | null => (a && priceOf(a) <= park.cashM * SPENDS && act(park, a).ok ? a : null)
-  if (park.round >= STAR_ROUND.unspoilt) {
+  if (park.round >= STAR_ROUND.unspoilt && half !== 'garden') {
     for (const p of reading(park).pens) {
       const a = p.lack === 'eye' ? can(screenFor(park, p.pen.id)) : null
       if (a) return a
     }
   }
-  if (!park.pens.length) return null
+  if (!park.pens.length || half === 'hedges') return null
   const busy = traffic(park), cells = Array.from({ length: N }, (_, c) => c).filter((c) => isPath(park.kind[c]!) && busy[c]! > 0).sort((a, b) => busy[b]! - busy[a]! || a - b)
   const along = alongOf(park), has = (w: SceneryKind | 'garden'): boolean => cells.some((c) => along.by.get(c)?.worth.some((x) => x.what === w))
   // The beds, all by one stretch of the busiest walk that has room for them.

@@ -266,6 +266,8 @@ function setOut(run: Run, p: Party): boolean {
 /** A party looking at a platform on its way: the pen it goes on to. */
 const detours = new WeakMap<Party, number>()
 
+/** The pieces of scenery a party has used today. */
+const usedBy = new WeakMap<Party, Set<number>>()
 /**
  * What the player set by the walk (R300), as a party comes past it: what is worth seeing is looked at once a kind, a stall
  * sells once a visit, and whoever has walked long enough sits down. True: they have sat down here.
@@ -273,7 +275,14 @@ const detours = new WeakMap<Party, number>()
 function passes(run: Run, p: Party): boolean {
   const by = alongOf(run.park).by.get(p.at)
   if (!by || p.thought === 'scared') return false
-  const use = (id: number): void => { run.used.set(id, (run.used.get(id) ?? 0) + p.size) }
+  // Each party counts once at a piece, however often it sits there on its way out and back.
+  const known = usedBy.get(p) ?? new Set<number>()
+  usedBy.set(p, known)
+  const use = (id: number): void => {
+    if (known.has(id)) return
+    known.add(id)
+    run.used.set(id, (run.used.get(id) ?? 0) + p.size)
+  }
   for (const { what, id } of by.worth) {
     if (p.pretty.includes(what)) continue
     p.pretty.push(what)
