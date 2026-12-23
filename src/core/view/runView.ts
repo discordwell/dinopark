@@ -31,7 +31,7 @@ import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? lineById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -127,7 +127,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
+export type WhyKind = 'cabins' | 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -165,7 +165,7 @@ export function whyToday(run: Run): Why {
     const p = today.pens.get(s.pen)
     if (!d || !p) continue
     const worst = worstOf(p.gaveUp)
-    if (worst) put(s.pen, worst.why, -s.guests * (1 - wordShare(d.word)))
+    if (worst) put(s.pen, worst.why === 'full' && s.line ? 'cabins' : worst.why, -s.guests * (1 - wordShare(d.word)))
   }
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
@@ -184,11 +184,19 @@ export function whyToday(run: Run): Why {
 export function shortOf(run: Run, more: More | null): string | null {
   const ask = askOf(run)
   const draws = Math.round(drawsOf(run.park))
-  if (ask === null || draws >= ask) return null
+  if (ask === null) return null
+  if (draws >= ask) {
+    // Twice in one game the pens promised 440, 434 and 436 came, and he said "That should do" to the last (played by hand, 2026-12-23).
+    const by = expected(run), why = whyToday(run)
+    return ofDay(run.tick) > (GATE_FROM + GATE_TO) / 2 && by < ask ? SHORT_TODAY(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '') : null
+  }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
   return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen)) : '')
 }
+
+/** Of the day's reasons, those that keep people away. */
+const HOLDS_BACK: ReadonlySet<WhyKind> = new Set(['cabins', 'far', 'full', 'shut', 'hungry', 'works', 'gone', 'hurt'])
 
 function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: number } | null {
   let out: { why: GaveUp; n: number } | null = null
