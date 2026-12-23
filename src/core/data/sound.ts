@@ -559,6 +559,15 @@ export const VOICES = {
     groan: { hz: 122, bend: 0.8, formants: [430, 820], q: 5, gain: 0.7 },
     choke: { catch: 1.6, catchHz: 900, catchSeconds: 0.09, dragAt: 0.13, dragSeconds: 0.5, drag: 1.7, wheezeHz: [260, 390], wheeze: 0.7 },
   },
+  /**
+   * 2026-12-23 (three of four players did not know whether they were down or up): getting down is a coat gathered, a knee on the ground and a
+   * breath let out and held low; getting up the coat again, a boot set and a breath in. [guess]
+   */
+  stoop: {
+    level: 0.5, formants: [480, 1100], formantQ: 2.6,
+    down: { clothHz: 1500, cloth: 0.55, clothSeconds: 0.26, footHz: 74, foot: 0.7, footAt: 0.17, breathAt: 0.24, breathSeconds: 0.75, breath: 0.8 },
+    up: { clothHz: 2300, cloth: 0.5, clothSeconds: 0.2, footHz: 112, foot: 0.5, footAt: 0.12, breathAt: 0.02, breathSeconds: 0.42, breath: 0.7 },
+  },
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
   /**

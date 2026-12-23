@@ -103,7 +103,7 @@ export type SoundName =
   // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
   | 'rack.full'
   | 'night.siren' | 'big.call'
-  | 'step.walk' | 'step.sprint' | 'step.crouch'
+  | 'step.walk' | 'step.sprint' | 'step.crouch' | 'step.down' | 'step.up'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his

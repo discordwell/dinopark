@@ -94,6 +94,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     reach: paper || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
+    low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,
   }

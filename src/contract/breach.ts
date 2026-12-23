@@ -747,6 +747,8 @@ export type BreachEvent =
    * magazine, `gun`) out and shut; the fired cases dropped (`count`); a round pushed home; a lever's bar sticking and giving.
    */
   | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
+  /** 2026-12-23: you got down, or up again (the one night), for the ear. */
+  | { readonly kind: 'stooped'; readonly down: boolean }
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */

@@ -45,8 +45,13 @@ const HIP_RIFLE: Hang = { at: v(0.19, -0.215, -0.33), turn: turnOf(0.03, 0.42, -
  */
 const LOOK = { turn: turnOf(-0.42, 0.3, 1.38), face: v(0.004, -0.07, -0.285) } as const
 /** The rifle put down to the right, and its magazine held up before the eye, its slot to it. */
+/** Crouched: how far the gun comes in, down and over, on top of where it hangs. */
+const CROUCHED: Readonly<Record<'pistol' | 'rifle', { readonly at: readonly [number, number, number]; readonly turn: readonly [number, number, number] }>> = {
+  pistol: { at: [-0.08, -0.004, 0.045], turn: [-0.1, 0.12, 0.62] },
+  rifle: { at: [-0.065, -0.015, 0.05], turn: [-0.08, 0.1, 0.5] },
+}
 const TIPPED: Hang = { at: v(0.27, -0.27, -0.36), turn: turnOf(0.1, 0.5, -0.5) }
-const MAGAZINE = { at: v(-0.035, -0.045, -0.29), turn: turnOf(0.12, 0.16, -0.16) } as const
+const MAGAZINE = { at: v(-0.035, -0.022, -0.29), turn: turnOf(0.12, 0.16, -0.16) } as const
 
 /** An arm's length, wrist from the eye, at most. */
 const ARM = 0.52
@@ -244,7 +249,12 @@ export function createHands(press: Press): OwnHandsRig {
       if (mag > 0) hang = mix(hang, TIPPED, mag)
       // R271: taken up off the counter.
       if (h.lies) hang = mix({ at: v(h.lies.at.x, h.lies.at.y, h.lies.at.z), turn: turnOf(...h.lies.turn) }, hang, smooth(h.lies.share))
-      if (pace === 'crouch') hang.at.add(v(-0.02, 0.018, 0.03).multiplyScalar(loose))
+      // Down (2026-12-23: a player could not tell from the picture): drawn in to the chest, low, and laid over to the left with its muzzle dipped, still or moving.
+      // None of it at the eye: there the sights are the sight.
+      const low = smooth(h.low) * (1 - up) * (1 - open) * (1 - mag)
+      const { at: inBy, turn: over } = CROUCHED[pistol ? 'pistol' : 'rifle']
+      hang.at.add(v(...inBy).multiplyScalar(low))
+      hang.turn.multiply(turnOf(over[0] * low, over[1] * low, over[2] * low))
       // It lags behind the walk's swing: it is heavy.
       const k = seconds <= 0 ? 1 : 1 - Math.exp(-seconds / 0.09)
       lag.lerp(sway, k)
@@ -362,7 +372,7 @@ export function createHands(press: Press): OwnHandsRig {
         }
         near = 0.05
       } else if (mag > 0.02) {
-        want = held(magazineTo(mag).at.clone().add(v(-0.088, -0.112, 0.012)), v(0.62, 0.62, -0.42), v(0.72, -0.2, 0.55), HAND.pinch)
+        want = held(magazineTo(mag).at.clone().add(v(-0.092, -0.142, 0.012)), v(0.62, 0.62, -0.42), v(0.72, -0.2, 0.55), HAND.pinch)
         near = 0.05
       } else if (h.reach !== null && h.reach.share > 0) want = reaching(h.reach, s, h.hurt)
       else if (gunned && pistol && up > 0.05) {
