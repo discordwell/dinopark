@@ -325,7 +325,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m)
       for (const r of a.ranges) {
         body += `<div class="sub">${r.jeeps ? 'Jeep range' : 'Range'}, ${r.land.cells} squares</div>` + tile({ kind: 'range', id: r.range.id, give: false }, FENCE, 'Fence more', null, m) +
-          LOTS.map((l) => lotTile(m, r, l.kind, l.heads)).join('')
+          LOTS.filter((l) => !l.led || r.range.prey?.kind === l.kind).map((l) => lotTile(m, r, l.kind, l.heads)).join('')
       }
     } else if (m.tab === 'net' && a.sky) {
       body = netTools(m, a)

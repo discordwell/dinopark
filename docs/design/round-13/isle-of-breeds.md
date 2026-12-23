@@ -45,6 +45,10 @@ never interrupts: a number stands on *Orders*.
 | What draws a crowd twice? | a coat of two colours nobody wears (R278), and nothing for what costs more thought | both: the coat, and a named breed (R311) | |
 | Who says there will be eggs? | the nurse, whenever two of a kind stood; and a hunter that looked in kept them from it unsaid | the nurse, who first says who looks in, and what to do | she promised what did not come |
 
+**One of his own leads a herd.** Whoever let a diplodocus or a stegosaurus loose on open ground had a herd of one there for good: no other
+kind could join it, and no dealer sold more of these. Now, once one of his own leads, more of its kind are for sale there (four
+stegosaurs, two diplodocus) and take after it. That is a herd nobody has who has not raised or named one.
+
 The red ground under a nursery or a pen in the hand lay over nearly the whole landing as soon as two raptors stood there. It lies
 now only where somebody would lay but for it.
 
