@@ -15,7 +15,7 @@ import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf, stooped } from '../breach/animals/prowl.ts'
-import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne } from '../breach/animals/bigOneNight.ts'
+import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
@@ -60,6 +60,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
 
   // ---- R51: the opening scene, until you pick the map up; the park waits for it
   if (b.opening !== null) {
+    warmHome(level)
     const scene = advanceOpening(level, b, input)
     events.push(...scene.events)
     if (!scene.done) return { ok: true, state: { ...act, breach: scene.state }, events }

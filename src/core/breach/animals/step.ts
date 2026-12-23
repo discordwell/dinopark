@@ -22,10 +22,10 @@ import { covered } from '../cover.ts'
 import { moveCircle } from '../../geom/move.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
-import { levelColliders } from '../../../level/geometry.ts'
+import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
-import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
+import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.ts'
 import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
 import { PROWLERS } from '../../data/prowl.ts'
@@ -1414,7 +1414,7 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneWalks(h, t.input.tick as number)) return h
   const goal = h.goal!
-  const next = hunt.leg === 'crosses' || hunt.leg === 'leaves' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
+  const next = hunt.leg === 'crosses' || (hunt.leg === 'leaves' && t.level.heights === undefined) ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }
 
@@ -1761,19 +1761,35 @@ function walkOver(t: Tick, a: Actor, to: Vec2): Actor {
  * shortest route over open cells. The whole nav grid's field costs about 30 ms at 1 m nav cells, too slow for every
  * animal every tick; the site grid has 600 cells. Round twenty-one: walked only by site cells' middles, an animal
  * whose goal shared its cell walked straight into what stood between and stood there all night (cut.seed4).
+ *
+ * On a night with heights (2026-12-23) by one field all the way: the site cell it was sent to changed as it crossed a cell's edge, and where the way
+ * round led back over that edge it stood on it, turning about every tick (turnsBack.test.ts).
  */
 function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
   const gap = distance(from, to)
   if (gap <= EPSILON) return null
   const set = levelColliders(t.level)
+  if (t.level.heights !== undefined) return stepOn(t, set, from, wayRound(t.level, from, to), speed)
   const blocked = raycast(set, from, sub(to, from), gap, (c) => c.blocksMove) !== null
   const near = gap <= ANIMAL_WAY.localMetres - t.level.cellWorldMetres
   const goal = !blocked || near ? to : (nextCellToward(t.level, from, to) ?? to)
-  const next = blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to
+  return stepOn(t, set, from, blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to, speed)
+}
+
+/** One tick's step straight at `next`. */
+function stepOn(t: Tick, set: ReturnType<typeof levelColliders>, from: Vec2, next: Vec2, speed: number): { at: Vec2; facing: number } {
   const step = Math.min(speed * TICK_SECONDS, distance(from, next))
   const facing = yawTo(from, next)
   const at = moveCircle(set, from, { x: -exact.sin(facing) * step, z: -exact.cos(facing) * step }, t.level.geometry.agentRadius).position
   return { at, facing }
+}
+
+/** Where a body heads for next on its way to `to`: it, where its whole width has a clear way; else down the field to it, the square's round it or the park's. */
+function wayRound(level: BreachLevel, from: Vec2, wanted: Vec2): Vec2 {
+  if (clearLine(levelNav(level), from, wanted)) return wanted
+  // What it cannot get to it goes as near as it can.
+  const to = openNear(level, wanted, ANIMAL_WAY.wideMetres, from) ?? wanted
+  return (distance(from, to) < ANIMAL_WAY.wideMetres ? localNextPoint(level, from, to) : null) ?? nextPoint(level, fieldTo(level, to, 1), from, to)
 }
 
 /** Cells an animal walks around: buildings, held pens, glass tunnels and blocked ground. */

@@ -346,6 +346,8 @@ export const RELAY_SEARCH = {
  */
 export const ANIMAL_WAY = {
   localMetres: 40,
+  /** On a night with heights the square is this wide each way, and past it a body goes by the whole park's field: never by the middles of site cells (step.ts walkPoint). */
+  wideMetres: 60,
   lookaheadCells: 6,
   memoMax: 64,
 } as const

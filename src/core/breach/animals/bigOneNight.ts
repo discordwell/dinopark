@@ -71,7 +71,9 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
     const to = add(door, scale(forward(level.opening.outward + (turn * Math.PI) / 180), N.leaves.metres))
     return moveCircle(levelColliders(level), bite, sub(to, bite), level.geometry.agentRadius).position
   })
-  const at = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
+  const past = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
+  // On ground it can walk home from: on sprawling it was put down in a pocket between the post's wall and a bank, and stood in it all night.
+  const at = level.heights === undefined ? past : (openNear(level, past, N.leaves.metres, home.at) ?? past)
   return { ...home, phase: 'called', at, goal: home.at, facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
 }
 
@@ -98,6 +100,11 @@ function errand(h: HeadlineState, b: BreachState, leg: HuntLeg, goal: Vec2, more
 
 /** Its pace on an errand with `left` metres of it to go, metres a second. */
 export const errandPace = (leg: HuntLeg, left = 0): number => (leg === 'comes' && left > N.hunts.farMetres ? N.pace.cuts : leg === 'leaves' ? N.pace.leaves : leg === 'waits' ? N.pace.waits : leg === 'crosses' ? N.pace.crosses : leg === 'cuts' ? N.pace.cuts : leg === 'comes' || leg === 'looks' ? N.pace.comes : N.pace.about)
+
+/** On a night with heights it walks home from the door round what stands between, by a field built while the opening plays. */
+export function warmHome(level: BreachLevel): void {
+  if (huntsTheNight(level) && level.heights !== undefined) warmField(level, startHeadline(level).at, 1, undefined, JOB.warmUnitsPerTick)
+}
 
 /** What an errand keeps of the last. */
 const kept = (hunt: BigHunt): Pick<BigHunt, 'sensors' | 'crossed' | 'passes' | 'heard'> => ({ sensors: hunt.sensors, crossed: hunt.crossed, ...(hunt.passes === undefined ? {} : { passes: hunt.passes }), ...(hunt.heard === undefined ? {} : { heard: hunt.heard }) })
