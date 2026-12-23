@@ -1,6 +1,6 @@
 // Where the one night's picture and its walls disagree (2026-12-23, R319: "what is drawn between a knee and a head stops you, and nothing else does").
 //
-//   node tools/play/walls.ts [--places=compact,sprawling,exposed,built,own,thin,rich,fenced] [--seeds=1-3] [--jobs=3] [--json=FILE] [--at=x,z,r | --at=below]
+//   node tools/play/walls.ts [--places=compact,sprawling,exposed,built,own,zoo,thin,rich,fenced] [--seeds=1-3] [--jobs=3] [--json=FILE] [--at=x,z,r | --at=below]
 //
 // A body is stood a quarter metre apart everywhere a person gets to, over the meshes the night really draws (wallsOf.ts), and below in every room and tunnel:
 // - through: its middle is inside something drawn between a knee and a head;
@@ -24,7 +24,9 @@ if (process.argv.includes('--one')) {
   const { disagreements } = (await server.ssrLoadModule('/tools/play/wallsOf.ts')) as typeof import('./wallsOf.ts')
   const { startOf } = (await server.ssrLoadModule('/tools/play/one-night.ts')) as typeof import('./one-night.ts')
   const [place, seed] = arg('places', 'compact').split(':') as [string, string?]
-  const start = startOf(place, seed === undefined ? undefined : Number(seed))
+  // `zoo`: the scripted builder's zoo with the whole garden that the night's fresh players of 2026-12-23 were given (/?day=run&seed=N&played=careful&days=9&lines=good&gardens=full).
+  const { zooNight } = (await server.ssrLoadModule('/tools/play/wallsOf.ts')) as typeof import('./wallsOf.ts')
+  const start = place === 'zoo' ? { act: zooNight(Number(seed ?? 5)) } : startOf(place, seed === undefined ? undefined : Number(seed))
   const at = arg('at', '') === 'below' ? 'below' as const : arg('at', '').split(',').map(Number)
   // Whole before the process ends: a pipe takes 64 KB at a time.
   if (start !== null) await new Promise<void>((done) => { process.stdout.write(`ROW ${JSON.stringify({ place, seed: seed === undefined ? null : Number(seed), ...disagreements(start.act, at === 'below' ? at : at.length === 3 ? { x: at[0]!, z: at[1]!, r: at[2]! } : undefined) } satisfies One)}\n`, () => done()) })
@@ -32,7 +34,7 @@ if (process.argv.includes('--one')) {
   process.exit(0)
 }
 
-const seeded = new Set(['built', 'own', 'bare'])
+const seeded = new Set(['built', 'own', 'bare', 'zoo'])
 const todo = arg('places', 'compact,sprawling,exposed').split(',').flatMap((p) => (seeded.has(p) ? seedsOf(arg('seeds', '1-3')).map((s) => `${p}:${s}`) : [p]))
 const rows: One[] = []
 await Promise.all(Array.from({ length: Number(arg('jobs', '3')) }, async () => {

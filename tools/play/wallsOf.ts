@@ -20,6 +20,12 @@ import { groundAt } from '../../src/core/ground/world.ts'
 import { clearBelow, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
 import type { ZoneRoom } from '../../src/contract/room.ts'
 import { openingPoint } from '../../src/core/breach/opening.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
+import { nightOf } from '../../src/core/frontback/night.ts'
+import { playRunning } from '../../src/core/running/play.ts'
+import { atTheDoor } from '../../src/core/testing/cut.ts'
+import { furnished } from '../../src/core/testing/ownZoo.ts'
+import type { Seed } from '../../src/contract/ids.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
 import { nightStills } from '../../src/game/fp/stills.ts'
 import { createLand } from '../../src/game/scene/land.ts'
@@ -210,6 +216,8 @@ function landAt(land: LandLevel, p: Vec2): string {
   if (best.what === 'land') for (const w of land.ways) if (goesUp(w)) for (let k = 0; k + 1 < w.at.length; k++) if (signedDistance({ kind: 'wall', a: { x: w.at[k]![0], z: w.at[k]![1] }, b: { x: w.at[k + 1]![0], z: w.at[k + 1]![1] }, thickness: 2 * w.half + 0.8 }, p).distance < 0.3) return 'land:rails up'
   return best.what === 'land' ? 'land:brink' : best.what
 }
+
+export const zooNight = (seed: number): BreachAct => withOneNight(atTheDoor(nightOf(furnished(playRunning(seed as Seed, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), seed as Seed).act))
 
 /** Places of one kind and cause that lie together, as one. */
 function gathered(spots: readonly { readonly kind: Kind; readonly what: string; readonly at: Spot }[], apart: number): Place[] {

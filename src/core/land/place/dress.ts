@@ -500,8 +500,9 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
           const reach = s.radius + (s.half ?? 0) + off
           const at = { x: p.x - u.z * reach * side, z: p.z + u.x * reach * side }
           const k = node(at)
-          // A keepers' road has its own, against its walls: another would shut it.
-          if (whose[k]! >= 0 && near[k]! < s.radius + (s.half ?? 0) && land.ways[whose[k]!]!.id.startsWith('road:')) continue
+          // A keepers' road has its own, against its walls, and a drain's ditch and a way up are no wider than you: another would shut them (a furnished zoo's drain had a
+          // rock in its ditch: one crept out into a hole).
+          if (whose[k]! >= 0 && near[k]! < s.radius + (s.half ?? 0) && /^(road|ditch|ramp|steps):/.test(land.ways[whose[k]!]!.id)) continue
           if (spineOf({ at, ...s }).some((q) => kept.meets(q, s.radius)) || !free({ at, ...s }, near[k]! < s.radius ? whose[k]! : -1, true)) continue
           place({ id: `${kind}:by:${Math.round(p.x)}:${Math.round(p.z)}`, at, ...s })
           put = true
