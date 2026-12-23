@@ -68,9 +68,11 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
 - **Paint is only paint** (R303).
 - **The next step is always his to take** (R304): the dealer, the laboratory's six colours, and *In Hazel's place*: a grown one takes
   over a pen and a mate with one click. Before that a better parent wanted a new pen in sight of the old one, and there was none.
+- **The nurse keeps a place for what he wants** (R304). Two gallimimus nobody had asked for filled the lamps and the yard, and the pair
+  the plan had named waited two days (played by hand, day 9).
 - **An order pays over the animal's price** (R305). At first it paid a flat sum, which for a raptor was less than a buyer gave.
 - **The plan thinks two steps, and of two alike.** "First two like this ... Then those two together: one egg in 16." It says what
-  nobody here has besides, and plans the rest of it meanwhile.
+  nobody here has besides, and plans the rest of it meanwhile. It counts the eggs he has kept, and what a day of waiting costs.
 - **Written eggs are never sent away** by the nurse, and never fail. One in five has one thing more in it than was ordered.
 - **Nothing about relatives.** Nothing is said, and nothing happens.
 

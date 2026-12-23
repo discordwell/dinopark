@@ -70,6 +70,8 @@ function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: G
 const WORTH = 0.8
 /** Eggs a pair lays in a day: what a day of waiting for a parent to grow is worth. */
 const EGGS_A_DAY = CLUTCH.eggs / HATCHERY.seasonDays
+/** The same for a whole generation: from one clutch to the next one's of whoever hatched in it. */
+const GENERATION = (HATCHERY.hatchDays + HATCHERY.growDays + HATCHERY.soonDays) * EGGS_A_DAY
 function planned(isle: Isle, species: SpeciesId): Planned[] {
   const { growDays } = HATCHERY
   const lie = isle.areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => c.species === species).flatMap((c) => (c.settled ? c.eggs : c.kept.map((i) => c.eggs[i]!)).map((e): Planned => (
@@ -111,10 +113,10 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
       const left = lacksOf(want, o.genes)
       if (left === 0) continue
       const m = mates(o.genes, []), like = shareMet(want, o.genes, o.genes)
-      if (like > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: null, oneIn: Math.round(1 / like) }, besides: gap }, (2 / o.share + 1 / like) / WORTH + late)
-      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) }, besides: gap }, (1 / o.share + 1 / m.share) / WORTH + late)
-      // Further off than two steps: whoever brings the most of it together first.
-      else if (like === 0 && far(o.genes) < least - 1e-9) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: null, besides: gap }, 200 * far(o.genes) + 1 / o.share + late)
+      if (like > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: null, oneIn: Math.round(1 / like) }, besides: gap }, (GENERATION + 2 / o.share + 1 / like) / WORTH + late)
+      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) }, besides: gap }, (GENERATION + 1 / o.share + 1 / m.share) / WORTH + late)
+      // Further off than two steps: whoever comes nearer to it the soonest, the rest of the way reckoned half as fast.
+      if (far(o.genes) < least - 1e-9) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: null, besides: gap }, (2 * (GENERATION + 1 / o.share + late) * least) / (least - far(o.genes)))
     }
   }))
   // Nothing brings any two of its copies together: the two that carry the most of it.

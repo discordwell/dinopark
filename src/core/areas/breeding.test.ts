@@ -158,6 +158,14 @@ describe('the animal he wants', () => {
     expect(none).toMatchObject({ kind: 'pair', besides: { trait: 'marking', copy: 'spots' } })
     expect(nextStep(pairOn('triceratops', want.genes, {}), want)).toMatchObject({ kind: 'here' })
   })
+  // Played by hand, day 9: 'one egg in 32', which is a month of eggs, while two others were one in eight of coming nearer.
+  it('never sends him after one egg in thirty while a nearer step is there', () => {
+    const who: Record<string, Genes> = { Fig: { marking: ['spots', null], coat: [null, 'moss'] }, Egg: { size: ['small', null], marking: ['spots', null] }, Tumble: { size: ['small', null] }, Hazel: { marking: ['spots', null] }, Tansy: { crown: ['plates', null] } }
+    const isle = landIsle(1, { cashM: 0, crates: Object.entries(who).map(([name, genes]) => ({ species: 'stegosaurus', name, genes })) })
+    const s = nextStep(isle, { species: 'stegosaurus', name: 'Domino', genes: { size: ['small', 'small'], coat: [null, 'moss'], marking: ['spots', 'spots'], crown: ['plates', 'plates'] } })
+    expect(s).toMatchObject({ kind: 'pair', first: expect.anything() })
+    expect(s.kind === 'pair' && s.oneIn).toBeLessThanOrEqual(8)
+  })
 
   // Played by hand: two gallimimus nobody had asked for filled lamps and yard, and the pair the plan named waited for days.
   it('has a lamp and places in the yard kept for its kind, whoever else lays', () => {
