@@ -31,6 +31,7 @@ import { roomsHold, roomsInput, stepRooms, stepsUp, windAllClear } from '../brea
 import { stepPens } from '../breach/animals/holders.ts'
 import { armUnderMap, drawOther, heldMapInput, knocksMap, mapNightOn, mapUpNow, outAtTheGate, stepMapNight } from '../breach/mapNight.ts'
 import { passGate, stepLeave } from '../breach/gateLeave.ts'
+import { stepThrough, through, wentThrough } from '../journey/gates.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
@@ -75,6 +76,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     const left = stepLeave(level, b, b.leaving, events)
     return left.done ? end(act, left.state, 'escape', events) : { ok: true, state: { ...act, breach: left.state }, events }
   }
+
+  // ---- R339: through a leg's gate, its leaves shutting behind you: the next leg begins as soon as it is laid (core/journey/legs.ts)
+  if (act.journey?.through !== undefined) return { ok: true, state: { ...act, breach: stepThrough({ ...act, breach: b }, input, events) }, events }
 
   // ---- R80: the waking after a death: your input is ignored while the screen shows the death and its red beat
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt <= Math.round((WAKE.holdSeconds + WAKE.redSeconds) * TICK_HZ)
@@ -349,6 +353,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
   // R266: what you meet for the first time.
   b = stepFirstTimes(level, b, events)
+  // R339: on the journey an area's gate leads to a road, and a road's far ends to the next area.
+  const on = act.journey === undefined ? null : wentThrough(level, b)
+  if (on !== null) return { ok: true, state: through(act, b, on, events), events }
   // lane/way (R178 (4)): under the map's night the night ends at the town's gate, open; R222: as it shuts behind you.
   if (mapNightOn(level) && outAtTheGate(level, b)) {
     const leaving = passGate(level, b, events)

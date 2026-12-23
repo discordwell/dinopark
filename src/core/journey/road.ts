@@ -1,0 +1,170 @@
+/**
+ * A road between two areas as a level of the one night (R340, R343; docs/design/12 section 4): the land it goes through (roadLand.ts), a
+ * hut on it, the pairs that are out on it with a round each, its gates. It has no pen, no hall and no job: what the areas' level has
+ * and a road has not is left empty, so that every rule of the night that asks finds nothing there. Laid from its spec and the park the
+ * night was cut from (for the men, the names and the card) and from nothing else: the same road every time, so a save keeps the spec.
+ */
+import type { BreachAct } from '../../contract/game.ts'
+import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
+import type { RoadEnd, RoadLevel, RoadSpec } from '../../contract/journey.ts'
+import type { BreachLevel, CellKind, LevelPack } from '../../contract/level.ts'
+import type { PublicPark, SpeciesId } from '../../contract/park.ts'
+import type { WayLevel } from '../../contract/way.ts'
+import { buildGeometry } from '../../level/geometry.ts'
+import { withHeights } from '../breach/heights.ts'
+import { spawnActors, startHeadline } from '../breach/animals/spawn.ts'
+import { startMinds } from '../breach/animals/prowl.ts'
+import { prowlLevelOf } from '../breach/animals/prowlRounds.ts'
+import { IGNORING } from '../breach/animals/step.ts'
+import { startMapNight } from '../breach/mapNight.ts'
+import { startRooms } from '../breach/rooms.ts'
+import { startBreach } from '../breach/start.ts'
+import { onThing } from '../breach/wayBodies.ts'
+import { ROAD_LIFE, ROAD_LIES } from '../data/journey.ts'
+import { WAY_BODIES } from '../data/mapNight.ts'
+import { RULES_VERSION } from '../data/rules.ts'
+import { CELL_WORLD_METRES as M, SITE } from '../data/scale.ts'
+import { PACKS } from '../data/species.ts'
+import type { Collider } from '../geom/shapes.ts'
+import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
+import { landColliders } from '../land/lay.ts'
+import { createRng } from '../rng.ts'
+import { withFace } from '../breach/nightFace.ts'
+import { metresOf, offLine, pointAlong, ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
+import { countryOf, roadLand, type Kept } from './roadLand.ts'
+
+/** Where what a road has not would stand: far off its ground, where nobody comes and nothing is drawn. */
+const NOWHERE: Vec2 = { x: -600, z: -600 }
+const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
+
+/** The park the road's rules read: the night's own men and books, and nothing built. */
+function wild(park: PublicPark, huts: readonly SiteCell[]): PublicPark {
+  const { own: _o, coasters: _c, grounds: _g, stands: _s, penNights: _n, patrollers: _p, overrunPairs: _r, bunkerDoor: _d, finishedWalk: _f, ...rest } = park
+  return {
+    ...rest, terrain: park.terrain.map(() => 'open'), pens: [], views: [], walk: [], stops: [], keeperTunnels: [], otherCenters: [], stations: huts,
+    visitorCenter: cell(0, 0), lab: cell(0, 4), bunker: cell(0, 8), strongpoint: cell(0, 12), leader: null,
+  }
+}
+
+/** The road's huts: one an arm, in the cell beside it whose middle stands nearest the verge. */
+function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
+  const out: SiteCell[] = []
+  lies.lines.forEach((line, arm) => {
+    const share = ROAD_LIFE.hut.at[arm % ROAD_LIFE.hut.at.length]!
+    const s = metresOf(line) * share
+    let best: { c: SiteCell; cost: number } | null = null
+    for (let i = 0; i < SITE.width * SITE.height; i++) {
+      const at = cellCentreWorld(i as SiteCell, M)
+      const off = offLine(line, at)
+      const near = Math.min(...lies.lines.map((l) => offLine(l, at).d))
+      if (near < 11 || off.d > 24 || Math.abs(off.along - s) > 60 || offLine(lies.river, at).d < 17) continue
+      if (lies.ends.some((e) => distance(e.at, at) < 60) || (lies.fork !== null && distance(lies.fork, at) < 34)) continue
+      const cost = Math.abs(off.along - s) * 0.2 + off.d
+      if (best === null || cost < best.cost) best = { c: i as SiteCell, cost }
+    }
+    if (best !== null && !out.includes(best.c) && out.every((c) => distance(cellCentreWorld(c, M), cellCentreWorld(best!.c, M)) > 90)) out.push(best.c)
+  })
+  return spec.late >= 3 ? out.slice(0, 1) : out
+}
+
+/** The pairs that are out on it: so many for its length and for how late it is, spread along its arms, none by the gate he comes out of. */
+function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[]): LevelPack[] {
+  const L = ROAD_LIFE.pairs
+  const rng = createRng(spec.seed).fork('pairs')
+  const trunk = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
+  const metres = trunk + lies.lines.reduce((n, l) => n + metresOf(l) - trunk, 0)
+  const n = Math.max(L.least, Math.min(L.most, Math.round((metres / L.every) * (1 + L.late * (spec.late / 3)))))
+  // Places down the arms by turns, as far apart as there is room for.
+  const places: Vec2[] = lies.lines.flatMap((l) => Array.from({ length: Math.floor(metresOf(l) / 12) }, (_, i) => pointAlong(l, 6 + 12 * i)))
+    .map((p) => add(p.at, scale({ x: -p.along.z, z: p.along.x }, (rng.next() < 0.5 ? -1 : 1) * (8 + 16 * rng.next()))))
+    .filter((p) => p.x > ROAD_GROUND.min.x + 12 && p.x < ROAD_GROUND.max.x - 12 && p.z > ROAD_GROUND.min.z + 12 && p.z < ROAD_GROUND.max.z - 12)
+    .filter((p) => distance(p, lies.ends[0]!.at) > ROAD_LIFE.clearOfStart && offLine(lies.river, p).d > 9 && huts.every((h) => distance(cellCentreWorld(h, M), p) > 26))
+  const taken: Vec2[] = []
+  while (taken.length < n && places.length > 0) {
+    const gap = (p: Vec2): number => Math.min(300, distance(p, lies.ends[0]!.at) * 1.1, ...taken.map((t) => distance(t, p)))
+    // The first where the road is a third gone, then each as far from the others as it can be.
+    const next = taken.length === 0 ? places.reduce((a, b) => (Math.abs(distance(b, lies.ends[0]!.at) - 150) < Math.abs(distance(a, lies.ends[0]!.at) - 150) ? b : a)) : places.reduce((a, b) => (gap(b) > gap(a) ? b : a))
+    if (taken.length > 0 && gap(next) < 45) break
+    taken.push(next)
+  }
+  return taken.map((at, i): LevelPack => {
+    const species = spec.hunters[i % spec.hunters.length]!
+    return { id: i as PackId, cell: cellOfWorld(at, M)!, species, behaviour: 'hunting', strength: PACKS[species].strength, count: 2, cause: { kind: 'scatter' }, at }
+  })
+}
+
+/** What stops a walk at the road's gates: the art's own walls (WAY_BODIES.gate), each shut. */
+export const gateColliders = (e: RoadEnd, i: number): Collider[] => WAY_BODIES.gate.map((w, k): Collider => ({ id: `road:gate:${i}:${k}`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: w.thickness }, blocksMove: true, blocksSight: true }))
+
+/** The edges of its ground, in place of the site's. */
+function edges(): Collider[] {
+  const { min, max } = ROAD_GROUND
+  const wall = (id: string, a: Vec2, b: Vec2): Collider => ({ id, shape: { kind: 'wall', a, b, thickness: 0.3 }, blocksMove: true, blocksSight: true })
+  return [wall('site:n', min, { x: max.x, z: min.z }), wall('site:s', { x: min.x, z: max.z }, max), wall('site:w', min, { x: min.x, z: max.z }), wall('site:e', { x: max.x, z: min.z }, max)]
+}
+
+/** The road laid: `from` the act of the leg he leaves, or of the night's first cut, for its men, its books and its seed. */
+export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'seed' | 'park' | 'risk'>): BreachAct {
+  const lies = roadLies(spec)
+  const huts = hutsOf(spec, lies)
+  const park = wild(from.park, huts)
+  const start = lies.ends[0]!
+  const kept: Kept[] = [
+    ...lies.ends.flatMap((e) => [{ at: e.at, radius: 9 }, { at: add(e.at, scale(forward(e.yaw), 11)), radius: 5 }]),
+    ...(lies.fork === null ? [] : [{ at: lies.fork, radius: 8 }]),
+    ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
+    ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
+  ]
+  const land = roadLand(spec, lies, kept)
+  const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
+  const grid = park.terrain.map((_, i): CellKind => {
+    const c = i as SiteCell
+    if (!inside(c)) return 'blocked'
+    if (huts.includes(c)) return 'station'
+    return lies.lines.some((l) => offLine(l, cellCentreWorld(c, M)).d < M * 0.6) ? 'path' : 'open'
+  })
+  const door = cellOfWorld(add(start.at, scale(forward(start.yaw), 12)), M)!
+  const flat = buildGeometry(park, grid, M)
+  const town = lies.ends.find((e) => e.to === 'town')
+  const gate = town ?? start
+  const way: WayLevel = {
+    checkpoint: { desk: NOWHERE, facing: 0, back: null },
+    airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE },
+    town: { cell: cellOfWorld(gate.at, M)!, at: add(gate.at, scale(forward(gate.yaw), WAY_BODIES.gateFrontMetres)), gate: { at: gate.at, yaw: gate.yaw } },
+    named: [...huts.map((c) => ({ kind: 'station' as const, at: cellCentreWorld(c, M) })), ...(town === undefined ? [] : [{ kind: 'town' as const, at: town.at }])],
+    ...(town === undefined ? {} : { signs: [{ place: 'town' as const, at: town.at, yaw: town.yaw }] }),
+  }
+  const packs = pairsOf(spec, lies, huts)
+  const lead: SpeciesId = 'velociraptor'
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec) }
+  const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
+  const bare: BreachLevel = {
+    version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
+    grid, door, bunker: park.bunker, strongpoint: park.strongpoint, strongpointStep: park.strongpoint, doorRelays: [], lab: park.lab,
+    headline: { pen: -1 as PenId, species: lead, alpha: false, strength: 3 },
+    animals: [], territories: [], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
+    stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds })),
+    detail: { injured: [], culled: [], inRoom: null, scattered: [] }, rollCall: [], start: { rounds: 6 },
+    estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
+    ending: { containOffered: false, headlineGate: door },
+    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.flatMap(gateColliders)], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
+    spawn: { at: start.at, yaw: start.yaw },
+    opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: 'tyrannosaurus', small: 'gallimimus' } },
+    way, rooms: [], heights: true, land, road,
+  }
+  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...landColliders(bare, land)] } }
+  const tall = withHeights(solid, park, from.risk)
+  const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, park) }
+  const actors = spawnActors(level)
+  const tick = tickOf(0)
+  const base = startBreach(park, from.risk, level)
+  const breach = {
+    ...base, actors, attention: actors.map(() => IGNORING), headline: startHeadline(level), opening: null, phase: 'crossing' as const, armed: true,
+    way: 'map' as const, mapNight: startMapNight(tick, spec.seed), rooms: startRooms([], tick), prowl: startMinds(level, tick)!,
+  }
+  return withFace({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach, laidOn: { level: STUB, road: spec } })
+}
+
+/** What a save writes in a road's place: its spec says all of it (src/core/save.ts). */
+const STUB = { road: true } as unknown as BreachLevel

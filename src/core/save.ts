@@ -6,7 +6,6 @@
  */
 import { isLaidBody, withBodies, withoutBodies } from './breach/bodies.ts'
 import type { BreachAct, EndingAct, GameEvent, GameState } from '../contract/game.ts'
-import type { MapSource } from '../contract/paper.ts'
 import { RULES_VERSION } from './data/rules.ts'
 import * as RULES from './data/rules.ts'
 import { advanceGame, legalInputs } from './game.ts'
@@ -87,13 +86,16 @@ function bodiesLeftOut(game: LiveGame): { readonly state: LiveGame; readonly bod
  * The one night (R267): its ground, houses, rounds and map are worked out from the level it was laid on and the builder's park
  * (`BreachAct.laidOn`), so a save has those in their place: written whole a night was 3.2 MB, and a browser keeps about 5.
  */
-function oneNightLeftOut(game: LiveGame): { readonly state: LiveGame; readonly one?: { readonly built?: MapSource } } {
+function oneNightLeftOut(game: LiveGame): { readonly state: LiveGame; readonly one?: LaidWith } {
   if (game.act !== 'breach' || game.laidOn === undefined) return { state: game }
   const { laidOn, ...night } = game
-  return { state: { ...night, level: laidOn.level }, one: laidOn.built === undefined ? {} : { built: laidOn.built } }
+  const { level, ...one } = laidOn
+  return { state: { ...night, level }, one }
 }
 /** Lays the one night again on a night that was saved without it (src/core/breach/oneNight.ts oneNightAgain). Handed in, for only a page that opens that night loads it. */
-export type LayAgain = (saved: BreachAct, built?: MapSource) => BreachAct
+export type LayAgain = (saved: BreachAct, one: LaidWith) => BreachAct
+/** What it is laid with, beside the level: the builder's park for the map, and on a leg of the journey how, or the road it is. */
+export type LaidWith = Omit<NonNullable<BreachAct['laidOn']>, 'level'>
 
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
@@ -127,7 +129,7 @@ export function decodeSave(text: string, lay?: LayAgain): DecodedSave {
     if (file.bodies === true && game.act === 'breach') game = { ...game, level: withBodies(game.level, game.park, game.risk) }
     if (isRecord(file.one)) {
       if (lay === undefined || game.act !== 'breach') return refused('otherRules')
-      game = lay(game, file.one.built as MapSource | undefined)
+      game = lay(game, file.one as LaidWith)
     }
     const legal = legalInputs(game)
     if (legal.ended) return refused('broken')

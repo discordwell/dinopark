@@ -28,15 +28,18 @@ import type { Spot } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
+import type { Laying } from '../../contract/journey.ts'
+import type { LaidWith } from '../save.ts'
+import { roadNight } from '../journey/road.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
-function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
+function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
   const cleared = new Set<number>()
   const lay = (): { readonly roomed: BreachAct; readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
-    const roomed = withWay(begun, 'map', { rooms: true })
+    const roomed = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls }) })
     // The heart's houses, and the walk's bodies laid again round them.
     const housed = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
     const laid = landOf(housed, act.park)
@@ -61,23 +64,24 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
 /** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */
 export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act, heartOf(act.level, act.park)).tall.land
 
-/** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
-export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
-  const { roomed, tall } = laidOut(act, heart)
+/** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). `how`: as a leg of the journey (R339). */
+export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park), how }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf>; readonly how?: Laying | undefined } = {}): BreachAct {
+  const { roomed, tall } = laidOut(act, heart, how)
   const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick)
-  return withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables }, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) } }, built)
+  return withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables }, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }), ...(how === undefined ? {} : { how }) } }, built)
 }
 
 /** A night whose save left out what was laid on it (`BreachAct.laidOn`): laid again on the level it has, its state as it was saved. */
-export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
+export function oneNightAgain(saved: BreachAct, { built, how, road }: LaidWith): BreachAct {
+  if (road !== undefined) return { ...roadNight(road, saved), breach: saved.breach, ...(saved.journey === undefined ? {} : { journey: saved.journey }) }
   const actors = spawnActors(saved.level)
   const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
-  return { ...withOneNight(cut, { built }), breach: saved.breach }
+  return { ...withOneNight(cut, { built, how }), breach: saved.breach }
 }
 
 /** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */

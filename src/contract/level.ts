@@ -21,6 +21,7 @@ import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
 import type { OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
+import type { RoadLevel } from './journey.ts'
 
 /**
  * The builder choice that put a threat where it is (r87, R14). Every lethal hit carries one.
@@ -330,4 +331,6 @@ export interface BreachLevel {
   readonly houses?: HousesLevel
   /** lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night, laid by `withNoScreen` only. Absent: none. */
   readonly loose?: readonly LooseRounds[]
+  /** R340 (src/contract/journey.ts): this level is a road between two of the night's areas, with no pen, hall or job on it. Absent: an area, or any park. */
+  readonly road?: RoadLevel
 }

@@ -21,6 +21,7 @@ import type { OperationsState, OpsRefusal, OpsTickInput } from './operations.ts'
 import type { OpenPark, ParkState, PublicPark, RiskActKind, Rounds, RiskRecord } from './park.ts'
 import type { GateReport, IpoValuation } from './ratings.ts'
 import type { MapSource } from './paper.ts'
+import type { Journey, Laying, RoadSpec } from './journey.ts'
 
 // ---------------------------------------------------------------- the acts
 
@@ -86,7 +87,9 @@ export interface BreachAct extends ActBase {
    * The one night (src/core/breach/oneNight.ts): the level it was laid on, and the builder's park whose names and coats its map has. A save writes
    * these in place of the ground, the rounds and the map (src/core/save.ts), which its load lays again. Absent: the level is as the cut made it.
    */
-  readonly laidOn?: { readonly level: BreachLevel; readonly built?: MapSource }
+  readonly laidOn?: { readonly level: BreachLevel; readonly built?: MapSource; /** How it was laid, where that was not as any night (R339, R341). */ readonly how?: Laying; /** It is a road, laid from this and from nothing of `level`. */ readonly road?: RoadSpec }
+  /** The night across the island (R339, src/contract/journey.ts): which leg of it this level is. Absent: a night of one level. */
+  readonly journey?: Journey
 }
 
 /** The ending card (r94). The founder share is only its score line (R1). */

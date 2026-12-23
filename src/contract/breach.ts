@@ -561,6 +561,8 @@ export interface BreachState extends BreachSnapshot {
    * then the night ends. Absent: not boarding.
    */
   readonly boarding?: Tick
+  /** R339: him as he came into this leg of the journey, where a night lost before its hall begins again: his guns and what was in them. Absent: a night of one level, or its first. */
+  readonly arrived?: { readonly snapshot: BreachSnapshot; readonly gun: MapNight['gun']; readonly holstered?: MapNight['holstered']; readonly hands: HandsState }
   /** R222: the town's gate is passed and the night is closing (GATE_LEAVE); it ends by itself. Absent: not passed. */
   readonly leaving?: GateLeave
   /** 05 rule 3: a member stepped in and died since the last raptor crouched to leap: the next window is longer. Absent: no. */

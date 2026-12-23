@@ -1,0 +1,91 @@
+/**
+ * The night across the island (docs/design/12-the-night-across-the-island.md; R339 to R343): the big night as a journey through
+ * the areas the player lives in, an area, a road, an area, to the town. Each leg is a level of the one night (`BreachLevel`), one at a
+ * time; what goes on from leg to leg is here (`Journey`), beside the night's own state, and what he carries (src/core/journey/carry.ts).
+ *
+ * Named by its data: the journey (which areas, in what order, which are done, the clock), a road (its two ends, its country, who is
+ * out on it) and what stands on it. Absent `BreachAct.journey`, every night is as it was.
+ */
+import type { Vec2 } from '../core/geom/vec2.ts'
+import type { HeartId } from '../core/data/areas.ts'
+import type { PackSpecies } from './park.ts'
+import type { LandCharacter } from './land.ts'
+import type { Tick } from './ids.ts'
+
+/** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
+export type Goal = HeartId | 'town'
+
+/** One leg of the night. */
+export type Leg =
+  | { readonly kind: 'area'; readonly area: HeartId }
+  | { readonly kind: 'road'; readonly road: RoadSpec }
+
+export interface Journey {
+  /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
+  readonly areas: readonly HeartId[]
+  /** Those he has come to, in his own order; the last is the one he is in, or came from. */
+  readonly seen: readonly HeartId[]
+  /** Those whose hall has given the all-clear. */
+  readonly done: readonly HeartId[]
+  readonly leg: Leg
+  /** The night's clock as this leg began, ticks: the leg's own tick goes on from it. */
+  readonly before: Tick
+  /** What each area he has left was like as he left it, for the morning after. */
+  readonly past: readonly LeftArea[]
+  /**
+   * He is through the gate at the leg's end, on the way to `to`, since `at`: its leaves have shut behind him, and the next leg begins as
+   * soon as it is laid (src/core/journey/legs.ts `nextLeg`). Absent: he is on the leg.
+   */
+  readonly through?: { readonly to: Goal | 'road'; readonly at: Tick }
+}
+
+/** An area as he left it: whose pens stood open, who died there of its own, and which of the men fell and where. */
+export interface LeftArea {
+  readonly area: HeartId
+  readonly broken: readonly number[]
+  readonly dead: readonly { readonly home: number; readonly count: number }[]
+  readonly fallen: readonly { readonly name: string; readonly at: Vec2 | null }[]
+}
+
+/** How an area of the journey is laid, where that is not as the night of one level is (src/core/breach/oneNight.ts). */
+export interface Laying {
+  /** One keepers' hall with a tunnel to every pen near enough, in place of a room a zone (R339). */
+  readonly halls: 1
+  /** What its order in the night has done to it (R341): 0 as it was, then hurt, lost, theirs. */
+  readonly late: number
+}
+
+/** What a road is laid from: the same spec gives the same road. */
+export interface RoadSpec {
+  readonly seed: number
+  readonly from: HeartId
+  /** Where its arms go, in the order the signpost at the fork has them; one: no fork. */
+  readonly to: readonly Goal[]
+  /** How many areas he has seen to by now: what is left of the night's order out here (R341). */
+  readonly late: number
+  /** The kinds of the island's own that hunt out here (R141). */
+  readonly hunters: readonly PackSpecies[]
+}
+
+/** One end of a road: the gate he comes out of, or the one he goes in at. */
+export interface RoadEnd {
+  /** The gate's middle, on the road. */
+  readonly at: Vec2
+  /** The way its face looks: along the road, into the leg (as PlayerState.yaw). */
+  readonly yaw: number
+  /** Where it goes; null: the way he came. */
+  readonly to: Goal | null
+}
+
+/** A road as it lies (`BreachLevel.road`). */
+export interface RoadLevel {
+  readonly spec: RoadSpec
+  /** The gate he comes out of, then one for each of `spec.to`, in its order. */
+  readonly ends: readonly RoadEnd[]
+  /** Where its arms part, and the signpost; null: it has one. */
+  readonly fork: Vec2 | null
+  /** Each arm's middle line from the gate he comes out of to its own end, every few metres. */
+  readonly lines: readonly (readonly Vec2[])[]
+  /** What its country is made of, from the gate he comes out of on. */
+  readonly country: readonly LandCharacter[]
+}

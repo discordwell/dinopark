@@ -152,7 +152,7 @@ export function startMapNight(tick: Tick, seed: number): MapNight {
  * level's things. The plain address never calls it. Called on a night at its cut or at the door (the opening not yet
  * over); `way` absent leaves the act as it is.
  */
-export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean } = {}): BreachAct {
+export function withWay(given: BreachAct, way: Way | undefined, more: { readonly rooms?: boolean; /** One keepers' hall for the whole of it (R339). */ readonly halls?: 1 } = {}): BreachAct {
   if (way === undefined) return given
   const act = withBigOne(given)
   // 08 section 3.3: the night starts with the pistol's rounds (level.start, read where the door's load is: startSneak, doorSnapshot).
@@ -164,7 +164,7 @@ export function withWay(given: BreachAct, way: Way | undefined, more: { readonly
   // R214: and no viewing platform in the town gate's way (gateWay.ts).
   const cleared = clearTheGatesWay({ ...act.level, way: things, geometry, start: { ...act.level.start, rounds: PISTOL.rounds } })
   // home/rooms (R234): every zone's keeper room in place of the sensors (zones.ts); nothing of a sensor is laid below then.
-  const zoned = more.rooms === true ? layZones(act, cleared) : null
+  const zoned = more.rooms === true ? layZones(act, cleared, more.halls) : null
   const laid = zoned ?? cleared
   // Round three, step 3: the sensors the gate waits for, MAP_LIE.jobsRung of the jobs (`jobsRung`).
   const approached = mendApproaches(zoned ?? { ...laid, doorRelays: jobsRung(laid) })

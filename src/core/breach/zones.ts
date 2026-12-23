@@ -13,6 +13,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
+import { HALL } from '../data/journey.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
 import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
@@ -349,14 +350,17 @@ export interface LaidZones {
  * The level with its zones: their rooms, hatches and gates, the pens' fences as each night of a pen has them, the packs and
  * animals where they spend it, and one job a zone in place of the park's sensors, whose boxes go. Null for a park with
  * no pen, or none whose middle can be walked to: the night then keeps its sensors.
+ *
+ * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls.
  */
-export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }): (BreachLevel & { readonly way: WayLevel }) | null {
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0) return null
   // R279: an area's heart has a zone of its own, its room under its mast: its stalls, each with a hatch, and the pens nearest it.
   // An animal brought into a stall for the night has left its pen, which is none of a zone's.
-  const mastAt = given.houses?.mast
+  const one = halls === 1
+  const mastAt = one ? undefined : given.houses?.mast
   const stalls = given.houses?.stalls ?? []
   const brought = new Map<HeartStall, LevelAnimal>()
   for (const s of stalls) {
@@ -383,6 +387,12 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const zonesPens = grouped(count)
     .sort((a, b) => distance(meanOf(a.map((i) => mids[i]!)), doorAt) - distance(meanOf(b.map((i) => mids[i]!)), doorAt) || a[0]! - b[0]!)
   if (mastAt !== undefined) zonesPens.unshift(byHeart.sort((a, b) => a - b))
+  if (one) {
+    const all = pens.map((_, i) => i)
+    const middle = meanOf([...mids, ...stalls.map((s) => s.bed)])
+    const near = all.sort((a, b) => distance(mids[a]!, middle) - distance(mids[b]!, middle) || a - b).filter((i, k) => k < 2 || (k < HALL.pens && distance(mids[i]!, middle) <= HALL.reachMetres))
+    zonesPens.splice(0, zonesPens.length, near.sort((a, b) => a - b))
+  }
 
   // The sensors' boxes go, and every pen's fence stands while the places are chosen (a gate's outside, a mast's foot).
   const noBoxes = given.geometry.colliders.filter((c) => !c.id.startsWith('relay:'))
@@ -445,7 +455,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   for (const group of zonesPens) {
     const z = rooms.length
     const heart = z === 0 && mastAt !== undefined
-    const middle = heart ? mastAt : meanOf(group.map((i) => mids[i]!))
+    const middle = heart ? mastAt : meanOf([...group.map((i) => mids[i]!), ...(one ? stalls.map((s) => s.bed) : [])])
     const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)
@@ -487,10 +497,10 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }
     })
-    if (heart) hatches.push(...stalls.map(stallHatch))
+    if (heart || one) hatches.push(...stalls.map(stallHatch))
     const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at))
     const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
-    const zoneSquares = [...group.map((i) => squares[i]!), ...(heart ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
+    const zoneSquares = [...group.map((i) => squares[i]!), ...(heart || one ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({ zone, room: { at: mast.at, half: ROOM.half }, mast, lever: leverOf(mast.at, joined.map((h) => h.mouth)), hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares) })
   }
