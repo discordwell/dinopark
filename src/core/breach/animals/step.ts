@@ -694,7 +694,10 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const there = distance(a.at, spot) <= ARRIVED
       // There, or with no way to you, it goes from side to side.
       const beside = paces && (there || (!open && distance(a.at, t.player.at) <= FODDER.stalkMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), spotOf(t.level, t.player))))
-      const moved = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      const goes = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      // Held by what stands between it and its place (a yard's tank), it goes from side to side where it is and does not stand like a post.
+      const held = paces && !beside && !there && distance(goes.at, a.at) < PROWLERS.hunt.sidlePace * TICK_SECONDS * 0.3
+      const moved = held ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : goes
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }

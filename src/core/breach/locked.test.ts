@@ -7,10 +7,12 @@ import { IDLE_INPUT } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { LockedThing } from '../../contract/ownHands.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { groundAt } from '../ground/world.ts'
+import { fitsAt, groundAt, worldOf } from '../ground/world.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { ownHandsOf } from '../view/ownHands.ts'
 import { breachView } from '../view/firstPersonView.ts'
+import { PLAYER } from '../data/breach.ts'
+import { HEIGHTS } from '../data/ground.ts'
 import { lockedOf } from './locked.ts'
 import { usableOf } from './usable.ts'
 import { yawOf } from './animals/prowlRounds.ts'
@@ -21,6 +23,8 @@ function before(act: BreachAct, t: LockedThing): BreachAct | null {
   for (let k = 0; k < 16; k++) {
     const a = (Math.PI * k) / 8
     const at = { x: t.at.x + Math.sin(a) * 1.2, z: t.at.z + Math.cos(a) * 1.2 }
+    // Where there is room for you, and not in the wall it hangs on.
+    if (pen === null && t.station === undefined && !fitsAt(worldOf(act.level), at, groundAt(act.level, at), PLAYER.radius, HEIGHTS.you.stand)) continue
     const { feet: _f, fell: _g, ...player } = act.breach.player
     const s: BreachAct = { ...act, breach: { ...act.breach, player: { ...player, at, yaw: yawOf(at, t.at), pitch: 0, underground: pen, inside: t.station ?? null, ...(pen === null ? { feet: groundAt(act.level, at) } : {}) } } }
     const u = usableOf(s.level, s.breach)

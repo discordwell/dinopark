@@ -14,6 +14,7 @@ import type { PenId } from '../../contract/ids.ts'
 import { watched } from '../breach/room.ts'
 import { moveShare } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
+import { fromDoor } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
@@ -277,7 +278,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
   return {
     below,
     inRoom: below && inTheRoom(room, b.player.at),
-    ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? []).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
+    ...(below && !inTheRoom(room, b.player.at) && (b.rooms!.doors ?? room.hatches.map((h) => (fromDoor(h, b.player.at) <= ROOM_ART.door.opens ? 1 : 0))).every((up) => up < 0.02) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
     deeper: depthUnder(level, room),
     hatches: room.hatches.map((h, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(h.at, b.actors) })),
     lever: { share: Math.min(1, night.lever / ALL_CLEAR.seconds), thrown: night.thrownAt !== undefined },
