@@ -18,6 +18,7 @@ import { flatKept, landColliders, landOf } from '../land/lay.ts'
 import { decodeSave } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { withAid } from './aid.ts'
+import { wayOutWhole } from './animals/bigOneNight.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
@@ -92,7 +93,9 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
 export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
   const actors = spawnActors(saved.level)
   const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
-  return { ...withOneNight(cut, { built }), breach: saved.breach }
+  const again = withOneNight(cut, { built })
+  if (saved.breach.opening === null) wayOutWhole(again.level)
+  return { ...again, breach: saved.breach }
 }
 
 /** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */
