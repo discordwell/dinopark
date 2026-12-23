@@ -144,3 +144,13 @@ export function nextLeg(isle: Isle, act: BreachAct): BreachAct {
   const j = act.journey!
   return stepInto(act, layLeg(isle, legAfter(isle, j, j.through!.to), act))
 }
+
+/** The night with its first `n` legs taken as walked, by the first arm of each road, armed as at the guard post: for the test page and the tools. */
+export function onToLeg(isle: Isle, night: BreachAct, n: number): BreachAct {
+  let act: BreachAct = { ...night, breach: { ...night.breach, armed: true, rounds: 6, opening: null, phase: 'crossing' } }
+  for (let i = 0; i < n; i++) {
+    const j = act.journey!, { leg } = j, at = act.breach.tick
+    act = nextLeg(isle, { ...act, journey: { ...j, ...(leg.kind === 'area' ? { done: [...j.done, leg.area] } : {}), through: { to: leg.kind === 'area' ? 'road' : leg.road.to[0]!, at } }, breach: { ...act.breach, mapNight: { ...act.breach.mapNight!, armedAt: act.breach.mapNight!.armedAt ?? at } } })
+  }
+  return act
+}

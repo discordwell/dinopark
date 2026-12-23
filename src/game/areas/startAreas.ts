@@ -8,6 +8,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { offerRun } from '../app/continue.ts'
 import { islandKept } from '../app/gameSave.ts'
 import { cutJourney, journeyOn, layingOf, layOneNight, legsOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import { onToLeg } from '../../core/journey/legs.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
@@ -74,7 +75,9 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     const isle = now, far = journeyOn(params) ? cutJourney(isle) : null
     if (far) {
       const { act, built: park } = far, { journey } = act
-      const laid = layOneNight(params.get('attack') === 'door' ? atTheDoor(act) : act, park, layingOf(journey!)).then((night) => ({ ...night, journey: journey! }))
+      // `&leg=N`: the first N legs taken as walked, by the first arm of each road: 1 is the road out of the landing, 2 the area after it.
+      const legs = Number(params.get('leg') ?? 0)
+      const laid = layOneNight(params.get('attack') === 'door' || legs > 0 ? atTheDoor(act) : act, park, layingOf(journey!)).then((night) => (legs === 0 ? night : onToLeg(isle, night, legs)))
       return whileItIsLaid(laid, (night) => void playNight(stage, night, { headless: page.headless, byClick: false, legs: legsOf(isle) }), true)
     }
     const night = cutArea(now, cut)
