@@ -574,6 +574,9 @@ function printShop(night: boolean) {
             float x=local.x+.37*local.z;
             bool lampPost=kind==${tile.lantern};
             float along=abs(local.x)>abs(local.z)?local.z:local.x;
+            // 2026-12-23: a straight wall reads its fittings along its own face. By the line above one that stands on its own X had
+            // the same point of them all along it, the dark seam: a black band as long as the wall from 5 m in.
+            if(kind==${tile.cladding}) along=axis.x>axis.z?world.z:world.x;
             if(kind==${tile.lab}) along=abs(local.x)>14.?local.z+1.9:abs(local.x)-8.92;
             float u=wall?mod(along+.6,1.2)-.6:lampPost?x:mod(x+.23,.46)-.23;
             float plate=wall?.39:lampPost?.26:.22;
