@@ -81,9 +81,10 @@ export function underFoot(w: World, p: Vec2, feet: number): number {
   return best
 }
 
-/** Feet a tick later: on what they stand on, else falling to it. */
+/** Feet a tick later: on what they stand on, else falling to it, or getting up on it (HEIGHTS.clamber). */
 export function settled(w: World, p: Vec2, feet: number, dt: number): number {
   const floor = underFoot(w, p, feet)
+  if (floor > feet + HEIGHTS.step) return Math.min(floor, feet + HEIGHTS.clamber.speed * dt)
   return floor < feet - HEIGHTS.step ? Math.max(floor, feet - HEIGHTS.fall.speed * dt) : floor
 }
 

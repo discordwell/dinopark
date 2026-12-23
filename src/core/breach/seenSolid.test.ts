@@ -8,6 +8,7 @@ import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { fitsAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
+import { groundOf, intoTheCut } from '../land/ground.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
@@ -95,6 +96,28 @@ describe('where nothing stops you', () => {
     }
     return { metres: distance(now.breach.player.at, from), knocks }
   }
+  // two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which."
+  it('a cut’s edge no higher than your waist is got up on, and one that is higher is not', () => {
+    const w = worldOf(level)
+    const g = groundOf(level.land!)
+    const tried = { low: 0, high: 0 }
+    for (const e of g.edges) {
+      const tall = e.high - e.low
+      const kind = tall > 0.55 && tall < 0.85 ? 'low' : tall > 1.3 ? 'high' : null
+      if (kind === null || tried[kind] >= 8) continue
+      const n = intoTheCut(g, e)
+      const on = (m: number): Vec2 => ({ x: (e.a.x + e.b.x) / 2 + n.x * m, z: (e.a.z + e.b.z) / 2 + n.z * m })
+      if (![1.4, 0.9, -0.9, -1.4].every((m) => fitsAt(w, on(m), groundAt(level, on(m)), 0.45, 1.72))) continue
+      // Where the length beside it is a higher one, that stops you.
+      if (kind === 'low' && !fitsAt(w, on(0), e.low, 0.45, 1.72)) continue
+      tried[kind]++
+      const { metres } = ahead(on(1.4), on(-1.4), 2.5)
+      if (kind === 'low') expect(metres, `${e.a.x},${e.a.z}`).toBeGreaterThan(2)
+      else expect(metres, `${e.a.x},${e.a.z}`).toBeLessThan(1.6)
+    }
+    expect(tried.low).toBeGreaterThan(0)
+    expect(tried.high).toBe(8)
+  })
   // two-4, 047 to 057 and 116 to 125: a shoulder at every step.
   it('a culvert is crept through without a knock, by one who walked into it upright too', () => {
     const pipes = level.land!.crossings.filter((c) => c.kind === 'pipe' && distance(c.a, c.b) > 8)

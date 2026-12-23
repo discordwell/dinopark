@@ -115,8 +115,19 @@ function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: re
     })))
   })
 }
+/** What hangs over the ground and is met by whoever comes under it on a bank: [x0, x1, z0, z1] of its own frame, and from and to what height over its foot. A deck's floor (two-2, 1479: one stood up under it, head and shoulders through its planks). */
+const OVERHEAD: Readonly<Record<string, readonly (readonly [rect: readonly [number, number, number, number], from: number, to: number])[]>> = {
+  'platform.deck': [[[-5.4, 5.4, -0.8, 2.85], 2.2, 3.8], [[-5.4, 2.1, -2.85, -0.8], 2.2, 3.8]],
+}
+const overhead = (level: BreachLevel, drawn: readonly EntityView[]): Collider[] => drawn.flatMap((e) => (OVERHEAD[e.asset] ?? []).flatMap(([rect, from, to], i) => {
+  const y = e.at.y + (AS_PLACED.test(e.key) ? 0 : groundAt(level, e.at))
+  return onRectangle(rect, e.at, e.facing, e.scale).map((shape, k): Collider => ({ id: `seen:${e.key}:over:${i}${k === 0 ? '' : `:${k}`}`, shape, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: y + from, to: y + to } }))
+}))
+
 /** What the land's scenery has set at its own height already (view/landView.ts); a frame's own things are given flat. */
 const AS_PLACED = /^(?!(station|building|way|lamp:station):)/
+
+const HEAVY = 1.5
 
 /** Which of them are seen through whatever their height. */
 const OPEN = /^(fence|gate|groundFence|mast):/
@@ -130,9 +141,12 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     const { min, max } = shapeBounds(c.shape)
     const middle = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
     if (!OPEN.test(c.id)) return { ...c, blocksSight: true, band: { from: groundAt(level, middle), to: groundAt(level, middle) + tall } }
+    // A moat pen's fence is a wall as thick as this (fence.heavy), whatever the flat night's lines were.
+    const wall = /^fence:(\d+):/.exec(c.id)
+    const shape = wall !== null && c.shape.kind === 'wall' && !c.id.endsWith(':keeper') && park.pens.find((p) => p.id === Number(wall[1]))?.tier === 3 ? { ...c.shape, thickness: HEAVY } : c.shape
     // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
     const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
-    return { ...c, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
+    return { ...c, shape, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
   })
   const scenery = breachScenery(level, park, risk)
   const drawn = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
@@ -144,5 +158,5 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
   })
   const laid = [...colliders, ...drawn]
   const seen = seenBodies(level, [...scenery.entities, ...(scenery.life?.laid ?? []), ...stood], [...laid, ...worldOf(level).set.colliders.filter((c) => !level.geometry.colliders.includes(c))])
-  return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen] } }
+  return { ...level, geometry: { ...level.geometry, colliders: [...laid, ...seen, ...overhead(level, scenery.entities)] } }
 }

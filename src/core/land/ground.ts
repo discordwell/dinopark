@@ -341,6 +341,17 @@ function build(land: LandLevel): Ground {
     if (i > 0 && j + 1 < rows) under(k, k + cols - 1, Math.SQRT2)
   }
 
+  // ---- over a culvert the earth covers it: a ditch's banks fall away to its mouth, and hung in it as turf at the height of a head
+  for (const c of land.crossings) if (c.kind === 'pipe') {
+    const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+    const l = sqrt(ux * ux + uz * uz)
+    nodesNear(bounds, cols, rows, min(c.a.x, c.b.x), min(c.a.z, c.b.z), max(c.a.x, c.b.x), max(c.a.z, c.b.z), 2, (k, x, z) => {
+      const [dx, dz] = [x - c.a.x, z - c.a.z]
+      const m = (dx * ux + dz * uz) / l
+      if (m > -1 && m < l + 1 && Math.abs(dx * uz - dz * ux) / l < c.half + 0.6) top[k] = max(top[k]!, c.lower + LAND.pipeHigh + 0.2)
+    })
+  }
+
   // ---- the cuts' floors: a pen's ground swells, a stream runs in it, earth is heaped in it, a ramp goes up out of it
   const swell = swells(land)
   for (let k = 0; k < n; k++) {
@@ -376,12 +387,13 @@ function build(land: LandLevel): Ground {
 
   const edges = edgesOf(land, cols, rows, top, floor, out)
   const shape = { land, cols, rows, top, floor, out }
-  const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }))
+  // What is no higher than your waist is drawn as a wall and got up on (HEIGHTS.clamber).
+  const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
   const posts = edges.flatMap((e, k): Collider[] => {
     const at = bollardOn(land, e, intoTheCut(shape, e))
     return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + 0.06 + LAND.brink.high } }]
   })
-  return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...(c.kind === 'deck' ? underDeck(shape, c) : [])]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
+  return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...(c.kind === 'deck' ? underDeck(shape, c) : mouthsOf(c))]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }
 
 const inAPit = (land: LandLevel, p: Vec2): boolean => land.pits.some((q) => q.y !== 0 && outOfBox(q.box, q.round, p.x, p.z) < 0)
@@ -458,6 +470,17 @@ function sideWalls(g: Shape, c: LandCrossing): Collider[] {
     blocksSight: boarded,
     band: c.kind === 'deck' ? { from: c.upper, to: c.upper + LAND.railHigh } : { from: c.lower, to: c.lower + LAND.pipeHigh },
   }))
+}
+
+/** A culvert's two mouths from outside: its brick stands out of the wall a step and a half, and is walked round (`mouth:<id>:`; who is in it meets its own sides). */
+function mouthsOf(c: LandCrossing): Collider[] {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const l = sqrt(ux * ux + uz * uz)
+  const on = (m: number, s: number): Vec2 => ({ x: c.a.x + (ux * m) / l - (uz / l) * s, z: c.a.z + (uz * m) / l + (ux / l) * s })
+  return [[0.05, 1.3], [l - 1.3, l - 0.05]].flatMap(([from, to], k) => [-1, 1].map((s): Collider => ({
+    id: `mouth:${c.id}:${k}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'wall', a: on(from!, s * (c.half + 0.16)), b: on(to!, s * (c.half + 0.16)), thickness: 0.3 },
+    blocksMove: true, blocksSight: false, lets: 'animal', band: { from: c.lower - 0.4, to: c.lower + LAND.pipeHigh + 0.35 },
+  })))
 }
 
 /** The trestles a long footbridge stands on, each a share of its length. */
@@ -624,7 +647,7 @@ export function onCrossing(c: LandCrossing, x: number, z: number): number | null
 
 /** Whether nothing stands on a cut's edge at `p` between a foot and the drop (`pen`: whose wall it is): no fence, no bridge's end, no way up with rails of its own. */
 export function openBrink(land: LandLevel, p: Vec2, pen: PenId | undefined): boolean {
-  if (land.crossings.some((c) => onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
+  if (land.crossings.some((c) => c.kind === 'deck' && onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
   if (land.ways.some((w) => goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
   if (pen === undefined) return true
   const pit = land.pits.find((q) => q.pen === pen)!

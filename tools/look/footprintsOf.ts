@@ -5,11 +5,12 @@ import { tile as ink } from '../../src/assets/looks/brochure/ink.ts'
 import { assetSpec, type AssetName } from '../../src/contract/asset-names.ts'
 
 /** What stands still in the night and had no body, or one unlike its picture, as the night poses it. */
-const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect }[] = [
+const DRAWN: readonly { readonly asset: AssetName; readonly variant?: number; readonly clip?: string; /** A place on the floor inside it, where it is gone into by a door drawn shut. */ readonly inside?: readonly [x: number, z: number]; /** And that door, which opens as one comes. */ readonly door?: Rect; /** Only so near its middle: a tree's trunk. */ readonly trunk?: number }[] = [
   { asset: 'station.security', inside: [-0.6, 1], door: [-2.8, -1.1, 0.4, 3] }, { asset: 'station.ammo' }, { asset: 'station.checkpoint' }, { asset: 'prop.crate' }, { asset: 'prop.radio' }, { asset: 'prop.bench' }, { asset: 'prop.bin' },
   { asset: 'prop.lamp' }, { asset: 'prop.mast' }, { asset: 'platform.deck' }, { asset: 'platform.deck', variant: 1 }, { asset: 'building.strongpoint', clip: 'closed' }, { asset: 'building.lab' }, { asset: 'building.visitor-center' },
   { asset: 'gate.containment', clip: 'closed' }, { asset: 'gate.pen', clip: 'open' }, { asset: 'gate.pen', clip: 'closed' }, { asset: 'keeper.bed' }, { asset: 'vehicle.helicopter-wreck' }, { asset: 'vehicle.helicopter-wreck', variant: 1 },
   { asset: 'prop.sign.exhibit' }, { asset: 'prop.sign.regulation' }, { asset: 'prop.flowerbed' }, { asset: 'prop.jeep', clip: 'wreck' },
+  { asset: 'plant.sea-almond', trunk: 0.4 }, { asset: 'plant.areca', trunk: 0.4 }, { asset: 'garden.pool' },
 ]
 const C = 0.1
 const [KNEE, HEAD] = [0.5, 1.65]
@@ -19,7 +20,7 @@ const LEAVES = new Set<number>([ink.sedge, ink.brush, ink.garden, ink.water, ink
 
 type Rect = readonly [x0: number, x1: number, z0: number, z1: number]
 
-function rectangles(asset: AssetName, variant: number, clip: string | undefined, inside: readonly [number, number] | undefined, door: Rect | undefined): Rect[] {
+function rectangles(asset: AssetName, variant: number, clip: string | undefined, inside: readonly [number, number] | undefined, door: Rect | undefined, trunk: number | undefined): Rect[] {
   const made = getAsset(asset, assetSpec(asset).size, variant, 'breach')
   if (clip !== undefined && made.clips.includes(clip)) made.setPose(clip, clip === 'open' ? 99 : 0)
   made.root.updateMatrixWorld(true)
@@ -44,6 +45,7 @@ function rectangles(asset: AssetName, variant: number, clip: string | undefined,
         const y = a.y + ((b.y - a.y) * u + (c.y - a.y) * v) / n
         if (y < KNEE || y > HEAD) continue
         const [x, z] = [a.x + ((b.x - a.x) * u + (c.x - a.x) * v) / n, a.z + ((b.z - a.z) * u + (c.z - a.z) * v) / n]
+        if (trunk !== undefined && Math.hypot(x, z) > trunk) continue
         if (door !== undefined && x > door[0] && x < door[1] && z > door[2] && z < door[3]) continue
         const [i, j] = [Math.floor(x / C) + nx, Math.floor(z / C) + nz]
         if (i >= 0 && j >= 0 && i < cols && j < rows) drawn[j * cols + i] = 1
@@ -100,7 +102,7 @@ function rectangles(asset: AssetName, variant: number, clip: string | undefined,
 }
 
 export function footprints(): string {
-  const rows = DRAWN.map(({ asset, variant = 0, clip, inside, door }) => `  '${asset}${variant === 0 ? '' : `#${variant}`}${clip === undefined ? '' : `:${clip}`}': [${rectangles(asset, variant, clip, inside, door).map((r) => `[${r.join(', ')}]`).join(', ')}],`)
+  const rows = DRAWN.map(({ asset, variant = 0, clip, inside, door, trunk }) => `  '${asset}${variant === 0 ? '' : `#${variant}`}${clip === undefined ? '' : `:${clip}`}': [${rectangles(asset, variant, clip, inside, door, trunk).map((r) => `[${r.join(', ')}]`).join(', ')}],`)
   return `/**
  * How things of the night stand on the ground between a knee and a head, as they are drawn: rectangles of each one's own frame, [x0, x1, z0, z1], metres at scale 1.
  * Written by \`node tools/look/footprints.ts\` from the art itself; not by hand. Read by src/core/breach/heights.ts. A name may carry a variant (\`#1\`) and a pose (\`:open\`).

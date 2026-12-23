@@ -7,6 +7,11 @@
 export const HEIGHTS = {
   /** What a foot takes in its stride, up or down: a kerb, a stair's tread, a carousel's platform. */
   step: 0.45,
+  /**
+   * 2026-12-23: a cut's edge no higher than your waist is got up on, at this pace, and slower on the way: where a ditch or a ramp runs out its wall was half a metre of grass bank you looked
+   * over and could not get up (two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which"). Higher, one drops off it and does not climb it.
+   */
+  clamber: { metres: 0.95, speed: 1.6, pace: 0.4 },
   /** The step, up or down, a scripted player's way counts on: on a slope the ground a hand's breadth lower down makes the lip that much higher. */
   netStep: 0.36,
   /** How tall you are where you have to fit, standing and crouched: a crouch goes through a culvert and under a low deck. */

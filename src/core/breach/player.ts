@@ -69,6 +69,7 @@ function paceAt(level: BreachLevel, player: PlayerState, input: FirstPersonInput
   const feet = feetOf(level, player)
   const { dir } = stride(player, input, 0)
   const rise = floorAt(worldOf(level), add(player.at, scale(dir, 0.5)), feet) - feet
+  if (rise > HEIGHTS.step && rise <= HEIGHTS.clamber.metres) return HEIGHTS.clamber.pace
   const climb = rise > 0 && rise <= HEIGHTS.step ? Math.max(LAND.climb.least, 1 - ((1 - LAND.climb.share) * rise) / 0.5) : 1
   return LAND.pace[footingOf(level, player.at, feet)] * climb
 }
