@@ -37,7 +37,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
   act = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), map: act.breach.map === null ? null : { ...act.breach.map, raisedSeconds: 0 } } }
   const things = lockedOf(act.level)
   it('has the door, the bar, a radio and a bay to try', () => {
-    expect(new Set(things.map((t) => t.what))).toEqual(new Set(act.level.houses === undefined ? ['door', 'bar', 'bay', 'radio'] : ['bar', 'bay', 'radio']))
+    expect(new Set(things.map((t) => t.what))).toEqual(new Set(['door', 'bar', 'bay', 'radio']))
   })
   it.each(things.map((t) => [t.id, t] as const))('%s: the hand goes to it, E rattles it, and the hand leaves it be after', (_, t) => {
     const s = before(act, t)
