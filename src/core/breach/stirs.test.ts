@@ -6,6 +6,7 @@ import type { StirEvent } from '../../contract/stirs.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { STIRS } from '../data/stirs.ts'
 import { distance } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
 import { tickOf } from '../ids.ts'
 import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { breachView } from '../view/firstPersonView.ts'
@@ -64,3 +65,18 @@ it('nothing stirs while a hunter\'s feet are near', () => {
   expect(stirsWith('listens')).toBeGreaterThan(0)
   expect(stirsWith(null)).toBeGreaterThan(0)
 }, 120_000)
+
+// Played by hand, 2026-12-23: they ran across the sky, twice as high as the hill they ran on.
+it('the small ones that run across are drawn with their feet on the ground', () => {
+  const act = alone('compact')
+  // Down a bank west of the track, from one who stands above it.
+  const at = { x: 366, z: 307 }
+  const on = { what: 'small' as const, since: act.breach.tick, way: [{ x: 352, z: 298 }, { x: 352, z: 316 }], count: 3 }
+  const breach = { ...act.breach, player: { ...act.breach.player, at, feet: groundAt(act.level, at), yaw: Math.PI / 2, inside: null }, tick: tickOf((act.breach.tick as number) + 40), stirs: { since: act.breach.tick, waits: 999, count: 1, used: [], last: [], on } }
+  const drawn = breachView({ ...act, breach }, []).entities.filter((e) => e.key.startsWith('stir:'))
+  expect(drawn.length).toBe(3)
+  for (const e of drawn) {
+    expect(groundAt(act.level, e.at)).toBeGreaterThan(1)
+    expect(e.at.y).toBeCloseTo(groundAt(act.level, e.at), 2)
+  }
+})
