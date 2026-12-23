@@ -187,14 +187,17 @@ export interface Talk {
 
 /** What one month of the closing year offers (offers.ts). */
 export interface Offer {
-  readonly kind: 'sale' | 'buyer' | 'film' | 'buses'
+  /** Who asks: a rancher for the animal, a small zoo for it, two for its sign, a film crew or a class for its rail, a museum for its statue, people with tents for a place by its fence. */
+  readonly kind: 'buyer' | 'company' | 'sign' | 'film' | 'class' | 'museum' | 'camp'
   readonly month: number
   /** The tick the month is out. */
   readonly until: number
-  readonly pen: number | null
-  readonly species: SpeciesId | null
-  /** $M to the zoo, or from it below nothing. */
+  readonly pen: number
+  readonly species: SpeciesId
+  /** $M to the zoo. */
   readonly m: number
+  /** How many of its kind came before it: another person asks. */
+  readonly nth: number
 }
 
 /** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
@@ -215,7 +218,7 @@ export type RunEvent =
   | { readonly kind: 'coaster' }
   /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
   | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
-  /** Money that comes or goes with the post, by nobody's click: what a party pays, and the lanes the lab lays to pens that stood before there were any. */
+  /** Money that comes with the post: what a party pays. And the lanes the lab lays to pens that stood before there were any, out of the letter's money. */
   | { readonly kind: 'party'; readonly round: number; readonly m: number }
   | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }
   | { readonly kind: 'night'; readonly day: number }
@@ -228,7 +231,7 @@ export type RunEvent =
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
   /** DinoTopia's next animal, after the first; null: they have more, and we have no room. */
-  | { readonly kind: 'sale'; readonly species: SpeciesId | null }
+  | { readonly kind: 'sale'; readonly species: SpeciesId | null; /** The very first, a month's turn, or room where there was none. */ readonly why: 'first' | 'month' | 'room' }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }
@@ -277,10 +280,12 @@ export interface Run {
   /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
+  /** The animals DinoTopia has had for sale, oldest first. */
+  readonly sales: SpeciesId[]
   /** Guests come for a star of the films from a tick on: the share more its pen draws. */
   readonly fame: Map<number, { readonly share: number; readonly from: number }>
-  /** The tick until which buses bring more from the city; the month the town was told goodbye, or null. */
-  buses: number
+  /** The tick until which people camp by a fence; the month the town was told goodbye, or null. */
+  campers: number
   goodbye: number | null
   /** The tick the next post comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null

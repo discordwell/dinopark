@@ -62,20 +62,29 @@ describe('the move: the clock and the script', () => {
     expect(s.said).not.toContain('noDice')
   })
 
-  it('lets the player move only once the island is named, in any month from then, and moves him at the clock\'s end', () => {
+  it('lets the player leave from the second month on, and moves him at the clock\'s end', () => {
     const start = moveStart(zoo)
-    const six = months(start, leaseMonth(start) - 1).s
-    expect(stepMove(six, { type: 'move' })).toEqual({ ok: false, refusal: { code: 'not-yet' } })
-    const seven = months(six, leaseMonth(start)).s
+    expect(stepMove(start, { type: 'move' })).toEqual({ ok: false, refusal: { code: 'not-yet' } })
+    const seven = months(start, leaseMonth(start)).s
     const now = step(seven, { type: 'move' })
     expect(stageOf(now)).toBe('island-not-built')
-    expect(now.moved).toMatchObject({ month: 7, forced: false, cashM: seven.park.cashM })
+    expect(now.moved).toMatchObject({ month: 7, forced: false, cashM: seven.park.cashM, waited: 0, heard: [] })
     expect(now.moved!.animals).toEqual(zoo.pens.map((p) => p.species))
     expect(stepMove(now, { type: 'month' })).toEqual({ ok: false, refusal: { code: 'over' } })
 
     const end = months(seven, MOVE_CLOCK.months).s
     expect(end.moved).toMatchObject({ month: MOVE_CLOCK.months, forced: true })
     expect(stageOf(end)).toBe('island-not-built')
+  })
+
+  // R329: one who goes before the assistant has found a place waits for it with the gate shut, earns nothing meanwhile, and is told the owner's script whole; the lobbyists he paid still bring it three months nearer.
+  it('waits in crates for one who leaves before the island is named, and tells him the rest after', () => {
+    const start = { ...moveStart(zoo), park: { ...zoo, cashM: 50 } }
+    for (const paid of [false, true]) {
+      const second = months(paid ? step(start, { type: 'lobby' }) : start, MOVE_CLOCK.leaveFrom).s, gone = step(second, { type: 'move' })
+      expect(gone.moved).toMatchObject({ month: leaseMonth(second), waited: (paid ? 4 : 7) - 1, forced: false, cashM: second.park.cashM, heard: ['lease', 'resorts'] })
+      expect(gone.said).toEqual(expect.arrayContaining(['goodNews', 'badNews', 'clock', 'nothingGreat', 'lease', 'resorts', ...(paid ? ['noDice'] : [])]))
+    }
   })
 
   it('earns each month what the zoo nets, so staying pays', () => {

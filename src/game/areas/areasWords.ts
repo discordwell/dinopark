@@ -6,6 +6,7 @@ import type { IsleLog } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { NET, RATING, type AreaId, type HeartId, type LetterId, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
+import type { NightReport } from '../../core/frontback/morning.ts'
 import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { money } from '../builder/panels.ts'
@@ -190,7 +191,9 @@ export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
 } as Readonly<Record<Sight, string>>
 /** What guests see the pteranodons do, as the end of "They ...". */
 export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', hang: 'hang from the rocks', dive: 'dive for fish', glide: 'glide the length of it', flock: 'fly as a flock' }
-export const showsSay = (shows: readonly Show[]): string => { const w = shows.map((s) => SHOW_SAYS[s]); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0] ?? '' }
+/** `Rook`, `Rook and Moss`, `Rook, Moss and Fig`; nothing for none. */
+const inARow = (names: readonly string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '')
+export const showsSay = (shows: readonly Show[]): string => inARow(shows.map((s) => SHOW_SAYS[s]))
 export const VIEW_NAME = (v: string): string => (v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'somebody who sings' : `a ${v}`)
 
 /** What stands in each heart, for the card of an area for sale. */
@@ -214,6 +217,9 @@ export const SAY = {
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
+  /** What was made for an animal in the zoo, as its crate is opened (R329): the first pen put up as it was, and the first statue that is in there with it. */
+  itsPen: (name: string): string => `They put ${name}’s pen up the way you had it. No charge.`,
+  itsStatue: (name: string): string => `${name}’s statue was in the crate too. It is in the Garden, and it costs nothing to stand it up.`,
   /** The crate from the zoo, under the rides' tile until its cabins hang (R288). */
   cabins: (name: string): string => `The cabins of ${name} came over with us. The first line here hangs them.`,
   /** His coaster came over on paper (R325). */
@@ -227,8 +233,12 @@ export const SAY = {
   mended: (name: string): string => `${name}’s fence stands again.`,
   gate: 'They leave their beds when it is light, and pay as they arrive.',
   night: 'They sleep where there are rooms. The planes bring more in the morning.',
-  /** The first words after the night: who is not there to hear them. */
-  morning: (dead: readonly string[]): string => `Morning. The keepers are out mending the fences.${dead.length ? ` We lost ${dead.length === 1 ? dead[0] : `${dead.slice(0, -1).join(', ')} and ${dead.at(-1)}`}.` : ''}`,
+  /** The first words after the night: who is not there to hear them. Those the cut took were on no card of the night's (R160), so it says when. */
+  morning: (fallen: NightReport['fallen']): string => {
+    const [died, before] = [fallen.filter((f) => !f.cut), fallen.filter((f) => f.cut)].map((of) => inARow(of.map((f) => f.name)))
+    const lost = died && before ? ` We lost ${died} in the night, and ${before} as it began.` : died ? ` We lost ${died}.` : before ? ` We lost ${before} as the night began.` : ''
+    return `Morning. The keepers are out mending the fences.${lost}`
+  },
   starved: (n: number, what: string): string => `${n} ${what} starved. They ate faster than the herd breeds.`,
   tooMany: (what: string, nights: number): string => (nights <= 0 ? `Too many ${what} for this herd: some starve tonight.` : `Too many ${what} for this herd: some starve in ${nights} nights.`),
   dearer: (byM: number): string => `Once it is ours the others cost $${byM}M more.`,

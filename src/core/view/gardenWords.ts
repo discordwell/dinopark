@@ -28,11 +28,19 @@ export const FIELD_HINT = 'Drag to fill a field.'
 export const GARDEN_SAYS = {
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
+  /** The gold spots, seen from the piece in hand: what they take, and for whom. */
+  gold: (n: number, name: string): string => `On the gold, ${n} more would hide the works from ${name}’s guests.`,
+  goldOther: (what: string, name: string): string => `Too low for ${name}’s guests. The gold wants ${what}.`,
   tooLow: (wall: boolean): string => `Too low for this. ${wall ? 'A painted wall or trees' : 'Trees'} would do.`,
   nothingWould: (name: string): string => `Nothing will hide the works from ${name}’s rail. Its pen has to move.`,
   seen: (names: string): string => `People see it on the way to ${names}.`,
   seenAlready: (what: string): string => `This walk has ${what} already.`,
   unseen: 'No walk goes by here.',
+  /** Why nobody sees a thing worth seeing: too far from any walk, on one that leads to no animal, or behind something (zoo-1: "No walk goes by here", one step from the path, with a wood between). */
+  tooFar: 'Too far from the walk: people see it from two squares.',
+  leadsNowhere: 'This walk leads to no animal, so hardly anybody comes by.',
+  behind: { trees: 'Trees stand between it and the walk.', building: 'A house stands between it and the walk.', ridge: 'Rock stands between it and the walk.', piece: 'Something of ours stands between it and the walk.' },
+  looks: 'For looks. It brings nobody more.',
   beds: (n: number): string => `${count(n, 'bed')} by this walk. ${SCENERY_DOES.gardenBeds} make a garden.`,
   garden: 'A garden: people sit down in it.',
   rests: (names: string): string => `A rest on the way to ${names}.`,
@@ -40,7 +48,9 @@ export const GARDEN_SAYS = {
   sits: 'People who have walked a while sit down here.',
   passes: (n: number): string => `About ${n} a day come past.`,
   lit: (names: string): string => `The walk to ${names} is lit: people stay later.`,
-  lamps: (n: number, name: string): string => `${count(n, 'more lamp')} would light the walk to ${name}.`,
+  // In squares, since one lamp lights one to four of them: "10 more lamps" stood at ten after six (zoo-3).
+  lamps: (name: string, lit: number, wants: number): string => `The walk to ${name}: ${lit} of its squares lit, and ${wants} make it a lit walk. The dark ones are gold.`,
+  litTwice: 'A lamp lights these squares already.',
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
   farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
   fromLine: (line: string, by: number): string => `From ${line}: View ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
@@ -72,8 +82,6 @@ export const HEDGE_NEED = (pen: string): string => `Guests at ${pen}’s rail ca
 /** The pen's own look, on its animal's card (R301). */
 export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign' } as const
 
-/** The assistant in the closing year, once, while there is no statue yet: money without a use, and goodbye. */
-export const STATUE_FIRST = (name: string): string => `We will not be here long. A statue of ${name} would be, and they would come to see it.`
 
 /** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. `animal`: the one he has cared for most; `line`: a gondola goes over the park. */
 export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, line: boolean) => string>>> = {
@@ -87,6 +95,8 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
   arch: () => 'An arch came, to go over the walk. They will all want a picture under it.',
   topiary: () => 'The gardener has been at the hedges. One of them is a stegosaurus now.',
 }
+/** In place of a statue's price on the island, while one that came over with its animal has not been stood up (R329). */
+export const CAME_ALONG = 'came along'
 /** On a tile that came this morning. */
 export const NEW = 'New'
 

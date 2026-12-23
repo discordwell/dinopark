@@ -69,8 +69,8 @@ function stripSvg(r: LineReading, says: readonly string[], riding: number | null
 }
 
 /** The ride so far and its three numbers, small: under the tiles while a line is drawn. */
-export const soFar = (r: LineReading, says: readonly string[]): string =>
-  `<div class="run-ride-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div></div>`
+export const soFar = (r: LineReading, says: readonly string[], crowd: string): string =>
+  `<div class="run-ride-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div><p>${esc(crowd)}</p></div>`
 
 /** What stands on its paper. */
 function write(v: LineCardView, sure: boolean): string {

@@ -18,6 +18,10 @@ export interface Carried {
   readonly forced: boolean
   readonly cashM: number
   readonly animals: readonly SpeciesId[]
+  /** Months with the gate shut and everything in crates, before the assistant had found the island: 0 for one who stayed till then. */
+  readonly waited: number
+  /** What was said in them, still to be read. */
+  readonly heard: readonly MoveLineId[]
 }
 
 export interface MoveState {
@@ -41,7 +45,7 @@ export type MoveInput =
   | { readonly type: 'month' }
   /** Pay the lobbyists (MOVE_CLOCK.lobbyM), once, before the island is named. */
   | { readonly type: 'lobby' }
-  /** Move now: only once the island is named. */
+  /** Leave: from the second month on (MOVE_CLOCK.leaveFrom). Before the island is named the gate is shut, and the months till then go by in crates. */
   | { readonly type: 'move' }
 
 export type MoveRefusal =
@@ -80,9 +84,11 @@ export function monthNetM(park: FbPark): number {
   return (readPark(park).guests * DAY.ticketM - upkeepM) * MOVE_CLOCK.daysAMonth
 }
 
-const carry = (s: MoveState, forced: boolean): Carried => ({
-  month: s.month, forced, cashM: s.park.cashM, animals: s.park.pens.map((p) => p.species),
+const carry = (s: MoveState, forced: boolean, waited = 0, heard: readonly MoveLineId[] = []): Carried => ({
+  month: s.month, forced, cashM: s.park.cashM, animals: s.park.pens.map((p) => p.species), waited, heard,
 })
+/** Whether he may leave now. */
+export const mayLeave = (s: MoveState): boolean => !s.moved && (s.said.includes('lease') || s.month >= MOVE_CLOCK.leaveFrom)
 
 export function stepMove(s: MoveState, input: MoveInput): MoveOutcome {
   if (s.moved) return { ok: false, refusal: { code: 'over' } }
@@ -93,8 +99,12 @@ export function stepMove(s: MoveState, input: MoveInput): MoveOutcome {
       return { ok: true, state: { ...s, paid: s.month, park: { ...s.park, cashM: s.park.cashM - MOVE_CLOCK.lobbyM } }, heard: [] }
     }
     case 'move': {
-      if (!s.said.includes('lease')) return { ok: false, refusal: { code: 'not-yet' } }
-      return { ok: true, state: { ...s, moved: carry(s, false) }, heard: [] }
+      if (!mayLeave(s)) return { ok: false, refusal: { code: 'not-yet' } }
+      if (s.said.includes('lease')) return { ok: true, state: { ...s, moved: carry(s, false) }, heard: [] }
+      // The zoo is over the day the gate is shut: nothing comes in and nothing goes out till the island is found, and his script is told whole.
+      const month = leaseMonth(s), script: readonly MoveLineId[] = [...(s.paid === null ? [] : ['noDice' as const]), 'nothingGreat', 'lease', 'resorts'], heard = script.filter((id) => !s.said.includes(id))
+      const there: MoveState = { ...s, month, said: [...s.said, ...heard] }
+      return { ok: true, state: { ...there, moved: carry(there, false, month - s.month, heard) }, heard }
     }
     case 'month': {
       const month = s.month + 1

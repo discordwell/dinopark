@@ -472,9 +472,9 @@ describe('the morning after (04 8.5)', () => {
     // Fed (its keeper gate at the lab's door, the first yard), it mends now for a pen's price, or at a day's end.
     const lab = doorOf(m.buildings.find((b) => b.kind === 'lab')!)
     const fed: FbPark = { ...m, cashM: 100, grounds: m.grounds.map((g) => (g.id === safari.id ? { ...g, back: lab } : g)) }
-    expect(mendOrder(fed).find((r) => r.pen === safari.id)).toEqual({ pen: safari.id, days: 1, need: null, priceM: MEND.share * (FB_SPECIES.velociraptor.priceM + FB_FENCE.electric.priceM) })
+    expect(mendOrder(fed).find((r) => r.pen === safari.id)).toEqual({ pen: safari.id, days: 1, need: null, priceM: MEND.share * (FB_SPECIES.velociraptor.priceM + FB_FENCE.wire.priceM) })
     const now = act(fed, { type: 'mend', id: safari.id })
-    expect(now).toMatchObject({ ok: true, priceM: MEND.share * (FB_SPECIES.velociraptor.priceM + FB_FENCE.electric.priceM) })
+    expect(now).toMatchObject({ ok: true, priceM: MEND.share * (FB_SPECIES.velociraptor.priceM + FB_FENCE.wire.priceM) })
     expect(now.ok && now.park.broken).toEqual([hunt.id])
     expect(runDay(fed).park.broken).toEqual([hunt.id])
   })

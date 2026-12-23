@@ -97,12 +97,17 @@ export function openLetter(run: Run): boolean {
   // Its day is counted, unless the gate has shut on it.
   const opening = settled(run, { round, deadline: run.park.day + spec.days + (ofDay(run.tick) >= GATE_TO ? 1 : 0), bridged: false, late: false, grantShare: 1 })
   const opened: FbPark = { ...opening, ...projectOf(opening) }
-  const laid = round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened
-  if (laid.cashM < opened.cashM) tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: opened.cashM - laid.cashM })
-  setPark(run, laid)
+  // The keepers' first lanes, to pens that stood before there were any, are paid out of this letter's own money and not from the
+  // purse, and the letter says so (R327: three of three had lost $2M to $3.4M by opening it, for lanes nobody had asked for).
+  const laid = round === STAR_ROUND.kept ? layLanesForStandingPens({ ...opened, cashM: 1e6 }) : null
+  const lanesM = laid ? 1e6 - laid.cashM : 0
+  if (laid && lanesM > 0) {
+    tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: lanesM })
+    setPark(run, { ...laid, cashM: opened.cashM, grantShare: Math.max(0, 1 - lanesM / spec.grantM) })
+  } else setPark(run, opened)
   run.openedOn = run.park.day + 1
   if (round === DAY.firstSirenRound) run.firstEscapeOn = run.openedOn + RUN_ESCAPE.firstDay - 1
-  tell(run, { kind: 'letter', round, grantM: spec.grantM })
+  tell(run, { kind: 'letter', round, grantM: paysM(run.park) })
   return true
 }
 
@@ -228,10 +233,8 @@ export function actNow(run: Run, action: Action): Outcome {
   if (!out.ok) return out
   setPark(run, out.park)
   if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
-  if (before && !out.park.sale) {
-    if (run.offer?.kind === 'sale') run.offer = null
-    tell(run, { kind: 'sale', species: saleComes(run, run.move?.month ?? 0)?.species ?? null })
-  } else if (MAKES_ROOM.has(action.type)) roomMade(run)
+  if (before && !out.park.sale) tell(run, { kind: 'sale', species: saleComes(run), why: 'room' })
+  else if (MAKES_ROOM.has(action.type)) roomMade(run)
   if (nightAhead(run.park)) cutNow(run)
   return out
 }

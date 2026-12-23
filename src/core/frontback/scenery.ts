@@ -5,7 +5,7 @@
  */
 import { FURNITURE, SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { hides } from './hides.ts'
+import { hides, type Hider } from './hides.ts'
 import { KIND, N, cellOf, isPath, penEnds, xOf, yOf, type FbPark, type FbPen, type FbPiece } from './park.ts'
 import { middleOf, penAround } from './pieces.ts'
 import { nextCell } from './ways.ts'
@@ -48,6 +48,18 @@ export function seenFrom(park: FbPark, p: Pick<FbPiece, 'kind' | 'spot' | 'turn'
     if (c >= 0 && isPath(park.kind[c]!) && !hides(park, { x: (x + 0.5) * M, y: WALKER, z: (y + 0.5) * M }, to)) out.push(c)
   }
   return out
+}
+/** What stands between a piece and the walks near enough to see it, where nobody sees it for that: a wood's trees, a house, rock, or something of the player's; null where no walk is that near. */
+export function hiddenBy(park: FbPark, p: Pick<FbPiece, 'kind' | 'spot' | 'turn'>): Hider['what'] | null {
+  const at = middleOf(p), to = { x: at.x, y: middleHeight(p.kind), z: at.z }
+  const x0 = Math.floor(at.x / M), y0 = Math.floor(at.z / M), r = SCENERY_DOES.seenCells
+  let near: { d: number; what: Hider['what'] } | null = null
+  for (let y = y0 - r; y <= y0 + r; y++) for (let x = x0 - r; x <= x0 + r; x++) {
+    const c = cellOf(x, y), by = c >= 0 && isPath(park.kind[c]!) ? hides(park, { x: (x + 0.5) * M, y: WALKER, z: (y + 0.5) * M }, to) : null
+    const dx = (x + 0.5) * M - at.x, dz = (y + 0.5) * M - at.z, d = dx * dx + dz * dz
+    if (by && (!near || d < near.d)) near = { d, what: by.what }
+  }
+  return near && near.what
 }
 /** The stretches of walk within reach of a point of the ground. */
 export function reaches(park: Pick<FbPark, 'kind'>, at: { readonly x: number; readonly z: number }): number[] {

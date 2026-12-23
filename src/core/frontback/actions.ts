@@ -464,10 +464,12 @@ function rule(park: FbPark, action: Action): Outcome {
       if (!action.put.length && !action.take.length) return refuse({ code: 'same' })
       const draft = draftOf(park)
       let priceM = 0
+      let pens = park.pens
       for (const id of action.take) {
         const p = park.decor?.find((x) => x.id === id)
         if (!p) return refuse({ code: 'unknown', id })
         priceM -= worthM(park, p)
+        if (p.came && p.of) pens = pens.map((q) => (q.id === p.of!.pen ? { ...q, casts: [...(q.casts ?? []), p.look] } : q))
       }
       let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
       for (const put of action.put) {
@@ -475,16 +477,20 @@ function rule(park: FbPark, action: Action): Outcome {
         if (!hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
-        const pen = put.kind === 'statue' ? park.pens.find((p) => p.id === put.of) : undefined
+        const pen = put.kind === 'statue' ? pens.find((p) => p.id === put.of) : undefined
         if (put.kind === 'statue' && !pen) return refuse({ code: 'unknown', id: put.of ?? -1 })
+        // One that came over with its animal is only stood up (R329).
+        const cast = pen?.casts?.[0]
+        if (pen && cast !== undefined) pens = pens.map((q) => { if (q !== pen) return q; const { casts, ...rest } = q; return casts!.length > 1 ? { ...rest, casts: casts!.slice(1) } : rest })
         decor = [...decor, {
-          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: put.look, ink: put.ink, day: park.day,
+          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: cast ?? put.look, ink: put.ink, day: park.day, ...(cast === undefined ? {} : { came: true as const }),
           ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
-        priceM += spec.priceM
+        if (cast === undefined) priceM += spec.priceM
       }
       draft.decor = decor
+      if (pens !== park.pens) draft.pens = [...pens]
       return finish(draft, priceM, NONE)
     }
     case 'dress': {
