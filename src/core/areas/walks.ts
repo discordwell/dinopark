@@ -11,6 +11,7 @@ import { H, N, W, doorOf, isPath, penEnds } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay } from '../running/clock.ts'
 import { enters } from '../running/guests.ts'
+import { coasterById } from '../frontback/coasterRead.ts'
 import { BARE, stepsTo, type Sight } from '../running/sights.ts'
 import { emptyDay, pay, type Offers, type Run } from '../running/state.ts'
 import type { AreaReading } from './reading.ts'
@@ -68,7 +69,7 @@ export function offersOf(a: AreaReading): Offers {
   for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_DAY.aboard, ...BARE, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
   for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_DAY.atRail, ...BARE, feeM: HATCHERY.feeM, name: 'the young ones', look: s.look })
   if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, ...BARE, feeM: a.ride.feeM, name: 'the ride', aboard: true })
-  for (const l of a.lines) if (l.guests > 0 && l.front >= 0) sights.push({ pen: l.id, front: l.front, stars: 3, lack: null, guests: l.guests, nth: 1, tower: null, room: 0, ...BARE, line: true })
+  for (const l of a.lines) if (l.guests > 0 && l.front >= 0) sights.push({ pen: l.id, front: l.front, stars: 3, lack: null, guests: l.guests, nth: 1, tower: null, room: 0, ...BARE, line: true, ...(coasterById(site, l.id) ? { loud: 'loud' as const } : {}) })
   return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes, fares: PEN.per }
 }
 

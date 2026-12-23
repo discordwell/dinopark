@@ -47,7 +47,7 @@ export function drawTick(run: Run): void {
   const share = pull(run)
   for (const s of sights) {
     let d = run.draw.get(s.pen)
-    if (!d) run.draw.set(s.pen, (d = { now: s.guests * RUN_DRAW.first, word: 1 }))
+    if (!d) run.draw.set(s.pen, (d = { now: s.guests * (s.loud ? RUN_DRAW.firstLoud : RUN_DRAW.first), word: 1 }))
     const want = run.shut.has(s.pen) && run.shut.get(s.pen)! - run.tick > RUN_DRAW.fallTicks ? 0 : s.guests * wordShare(d.word) * share * fameOf(run, s.pen)
     if (d.now < want) d.now = Math.min(want, d.now + s.guests / RUN_DRAW.riseTicks)
     else if (d.now > want) d.now = Math.max(want, d.now - Math.max(s.guests, d.now) / RUN_DRAW.fallTicks)
@@ -196,7 +196,8 @@ function nextSight(run: Run, p: Party, not = -1): Sight | null {
     if (s.line && (s.pen === p.missed || offRide(run, p, s.pen))) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!, s) || (s.line && !boardsIn(run, s.pen, d * RUN_GUESTS.ticksACell))) continue
-    const w = (s.guests / (d + 4)) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
+    // A coaster is heard all over the zoo: whoever is inside already goes there sooner than to one more pen, and most of all while it is new.
+    const w = (s.guests / (d + 4)) * (s.loud ? RUN_GUESTS.loud * (s.loud === 'new' ? RUN_GUESTS.loudNew : 1) : 1) * (0.6 + 0.8 * roll(run, `party:${p.id}:${p.seen.length}:${s.pen}`))
     if (w > bestW) { bestW = w; best = s }
   }
   return best

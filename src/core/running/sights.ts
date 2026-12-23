@@ -28,6 +28,8 @@ export interface Sight {
   readonly room: number
   /** It is a ride, a gondola or a coaster, and not looked at: its id is the ride's, its front a station's door. */
   readonly line?: true
+  /** A coaster; and one that has just opened. */
+  readonly loud?: 'loud' | 'new'
   /** On the island: $M a guest pays for what it came for; and that who takes it is away with it (a jeep, a saddle) and not at a rail. */
   readonly feeM?: number
   readonly aboard?: true
@@ -40,6 +42,12 @@ export interface Sight {
   /** How often those who come sit down on the way (R300), and whether that way is lit. */
   readonly rests: number
   readonly lit: boolean
+}
+
+/** What of a ride is heard over the zoo: a coaster, and one that is news. */
+export function loudOf(park: Pick<FbPark, 'coasters' | 'day'>, id: number): Pick<Sight, 'loud'> {
+  const c = park.coasters?.find((x) => x.id === id)
+  return c ? { loud: park.day - c.news < RUN_GUESTS.newDays ? 'new' : 'loud' } : {}
 }
 
 const kept = new WeakMap<FbPark, readonly Sight[]>()
@@ -57,7 +65,7 @@ export function sightsOf(park: FbPark): readonly Sight[] {
       const home = stepsTo(park, gateOf(park))
       for (const l of rides) {
         const doors = l.stops.flatMap((p) => (home[p.door]! >= 0 ? [p.door] : [])).sort((a, b) => home[a]! - home[b]!), read = readingOf(park, l.id)!
-        if (l.open && doors.length && read.guests > 0) pens.push({ pen: l.id, front: doors[0]!, stars: 3, lack: null, guests: read.guests, nth: 1, tower: null, room: 0, rests: 0, lit: false, line: true })
+        if (l.open && doors.length && read.guests > 0) pens.push({ pen: l.id, front: doors[0]!, stars: 3, lack: null, guests: read.guests, nth: 1, tower: null, room: 0, rests: 0, lit: false, line: true, ...loudOf(park, l.id) })
       }
     }
     kept.set(park, (out = pens))

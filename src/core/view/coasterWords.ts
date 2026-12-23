@@ -17,7 +17,7 @@ export const COASTER_AGAIN = (m: number, closing: boolean): string => `We have $
 
 export const COASTER_TILES = {
   start: 'Coaster',
-  more: 'One more coaster',
+  more: 'One more',
   go: 'Go on laying',
   home: 'Bring it home',
   join: 'Join it up',

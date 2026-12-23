@@ -11,6 +11,8 @@ import { isLane, penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '.
 import { hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
 import { readingOf, ridesOf } from '../frontback/rides.ts'
+import type { RideReading } from '../frontback/rideSight.ts'
+import { gardenBy } from '../running/stroll.ts'
 import { alongOf, cellsTo, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
@@ -142,11 +144,21 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
  * down on, trees that hide an animal; and to a coaster's Thrill, by what brings an animal to the fence it goes by.
  */
 function fromTheRides(park: FbPark, after: FbPark): HandLine[] {
+  const known = new Set((park.decor ?? []).map((p) => p.id)), bed = (after.decor ?? []).find((p) => p.kind === 'flowers' && !known.has(p.id))
   return ridesOf(after).flatMap((l) => {
     const was = readingOf(park, l.id), now = readingOf(after, l.id)
     if (!l.open || !was || !now) return []
     const by = (a: number, b: number): number => Math.round((a - b) * 10) / 10, view = by(now.view, was.view), thrill = l.kind === 'coaster' ? by(now.thrill, was.thrill) : 0
-    return [...(view ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'View', view), view < 0)] : []), ...(thrill ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'Thrill', thrill), thrill < 0)] : [])]
+    const out: HandLine[] = [...(view ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'View', view), view < 0)] : []), ...(thrill ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'Thrill', thrill), thrill < 0)] : [])]
+    // Seen, and a View of nothing still nothing for all the rest it passes; or beds too few yet to be seen as a garden.
+    const laid = new Set((after.decor ?? []).filter((p) => !known.has(p.id)).map((p) => p.id)), sees = (r: RideReading): number => r.marks.filter((m) => m.mark === 'sight' && (m.thing.key === 'garden' || (m.thing.piece !== undefined && laid.has(m.thing.piece)))).length
+    if (!view && laid.size && sees(now) > sees(was)) out.push(line('ride', GARDEN_SAYS.ridersSee(l.name)))
+    else if (!view && bed && !was.marks.some((m) => m.mark === 'sight' && m.thing.key === 'garden')) {
+      const more = readingOf({ ...after, decor: [...after.decor!, ...[1, 2, 3].map((n): FbPiece => ({ ...bed, id: -n, spot: bed.spot + n }))] }, l.id)
+      if (more && sees(more) > sees(now)) out.push(line('ride', GARDEN_SAYS.ridersWould(l.name)))
+    }
+    if (l.stops.some((s) => gardenBy(after, s.door).some((id) => laid.has(id)))) out.push(line('heart', GARDEN_SAYS.afterRide(l.name)))
+    return out
   })
 }
 
