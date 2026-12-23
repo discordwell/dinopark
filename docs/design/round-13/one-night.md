@@ -11,12 +11,11 @@ they are the session's and reversible.
 
 ## Which lines choose it
 
-The game's own cut still plays the night it had. One line changes that:
+The game's own cut plays this night since 2026-12-23. One line chooses it:
 
-- `src/game/app/cutNight.ts`: `export const ONE_NIGHT_AT_THE_CUT = false as boolean`. Made `true`, the zoo's cut (`src/game/main.ts`, `toNight`), the
-  running zoo's (`src/game/running/runDay.ts`, `toNight`), the island's (`src/game/areas/isleDay.ts`, `toNight`) and a night saved in the browser are the one
-  night, laid in a worker while the builder's picture fails. `src/game/app/plainAddress.test.ts` ("cuts to the night it had") holds the line to `false`
-  and is changed with it.
+- `src/game/app/cutNight.ts`: `ONE_NIGHT_AT_THE_CUT`. While it is `true`, the zoo's cut (`src/game/main.ts`, `toNight`), the running zoo's
+  (`src/game/running/runDay.ts`), the island's (`src/game/areas/isleDay.ts`) and a night saved in the browser are the one night, laid in a
+  worker while the builder's picture fails. `src/game/app/plainAddress.test.ts` ("cuts to the one night") holds the line and is changed with it.
 - With it on, the day's ground is still the old one: the banks and cuts the night will have are drawn by day behind `&night=one` only
   (`src/game/builder/dayLand.ts`, asked for in `src/game/main.ts`). They should come on together.
 
