@@ -5,14 +5,12 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
-import type { DayGround } from './dayGround.ts'
 import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
 import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import type { FbPark } from '../../core/frontback/park.ts'
 import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView, MeadowView, PenPlan, SeatReach } from '../../contract/view.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
@@ -91,16 +89,13 @@ export interface PlanFrame {
    */
   readonly paletteRight?: number
   /**
-   * Round twenty-four: the pixels at the window's top a page over the watched zoo keeps (the move's bar and buttons with
-   * their captions); the opening frames the park below them, so no caption covers a pen's sign. Kept once shown, as the
-   * palette's room is.
+   * Round twenty-four: the pixels at the window's top that panels keep; the opening frames the park below them, so none
+   * covers a pen's sign. Kept once shown, as the palette's room is.
    */
   readonly roomTop?: number
-  /** The opening is the morning after's: the whole park at the fit's own step, not a step nearer (art/morning2's first frame). */
-  readonly whole?: boolean
   /** The cell under the pointer is lit (a part in hand with no ghost to show where it goes). */
   readonly pointing?: boolean
-  /** The untouched seed: the view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`. */
+  /** The view opens on the way in and the hall (PLAN_LOOK.firstFrame) in place of `opening`: art's pages (src/lookspage). */
   readonly wayIn?: boolean
   /** Guests step off the shuttle and walk in through the gate (art/arrival's `arrivals`). */
   readonly arriving?: boolean
@@ -118,21 +113,12 @@ export interface PlanFrame {
    * seconds behind the pointer on a software GPU (stranger N, 139, 175 to 177).
    */
   readonly ghost?: readonly EntityView[]
-  /** R315: the ground with height that a night on this park would have, its banks and its pens' drops. Absent: level, as in the zoo, which has no night. */
-  readonly land?: DayGround | null
   /** R150, round twenty: the painted coats, by the animal's entity key; round twenty-one: worn through art's setCoat. */
   readonly coats?: ReadonlyMap<string, Coat>
   /** Each pen's animal where its own day has it, by entity key (the running zoo's life.ts); absent, it ambles its figure of eight. */
   readonly poses?: ReadonlyMap<string, AnimalPose>
   /** Things another module lays and moves itself (the gondolas, gondolaScene.ts), shadowed with the rest: made again when a key changes. */
   readonly also?: { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } } | undefined
-}
-
-/** The ground of the park being built (dayGround.ts). */
-export interface DayLand {
-  /** The ground to draw now: the last one laid. Called each frame with the park as it stands. */
-  of(park: FbPark): DayGround | null
-  dispose(): void
 }
 
 export interface TopDownScene {
@@ -258,15 +244,6 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   // The day's plan (dayPlan.ts): exhibits, courts, the coloured ground, the cut ridges, the coast and the meadow, laid again only when what stands changes.
   const planOf = dayPlanner(site)
-
-  // R263: the ground with height, and the day's scenery put on it.
-  let ground: DayGround | null = null
-  const stand = (on: DayGround | null): void => {
-    if (on === ground) return
-    ground?.group.removeFromParent()
-    ground = on
-    if (on !== null) root.add(on.group)
-  }
 
   const markGroup = new Group()
   root.add(markGroup)
@@ -495,7 +472,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     const now = pointer.view()
     return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
   }
-  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, whole: boolean, top: number) => {
+  const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number) => {
     const key = hall ? `way in ${hall.at.x}` : `${JSON.stringify(ground)} beside ${room} under ${top}`
     if (framed?.key === key && framed.again === again) return
     const untouched = framed === null || framed.again !== again || !moved()
@@ -504,19 +481,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       return
     }
     const rect = stage.renderer.domElement.getBoundingClientRect()
-    const aspect = rect.width / Math.max(1, rect.height)
-    let to: IsoView
-    if (hall) {
-      // The first frame: the way in, the hall and the lab together, wider only on a narrow window.
-      const { right, step, halfWide } = PLAN_LOOK.firstFrame
-      to = { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor(halfWide / aspect)) }
-    } else {
-      // art/morning2: the park fitted and centred in the room the palette leaves, not under it; round twenty-four,
-      // and below the room a page over it keeps at the top (the move's bar and captions).
-      to = roomIso(ground, rect.width, rect.height, { left: room, top }, whole, { x: W / 2, z: D / 2 })
-    }
-    // The whole park, fitted beside and below a page over it, may need the view's target off the site.
-    if (whole) pointer.reach(to.target)
+    // art/morning2: the park fitted and centred in the room the panels leave, not under them.
+    const { right, step, halfWide } = PLAN_LOOK.firstFrame
+    const to: IsoView = hall
+      ? { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor((halfWide * rect.height) / Math.max(1, rect.width))) }
+      : roomIso(ground, rect.width, rect.height, { left: room, top }, { x: W / 2, z: D / 2 })
     // From one framing to the next, a glide: the player sees where the view went.
     if (framed === null) place(to)
     else glideTo(to, PLAN_LOOK.reframeSeconds)
@@ -529,7 +498,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, land }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -545,7 +514,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // The palette's room, kept once it has shown: a day or a letter that hides it does not move the view.
       room = Math.max(room, paletteRight)
       roomTop = Math.max(roomTop, top)
-      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, whole, roomTop)
+      if (opening) frameOn(opening, firstFrame ? hall : null, reframe, room, roomTop)
       // The player's own pan or zoom takes the view back from a glide.
       const on = gliding && placed ? glideOn(gliding, seconds, pointer.view(), placed) : null
       gliding = on?.glide ?? null
@@ -583,16 +552,14 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         ways.batch.dispose()
         ways = null
       }
-      const lies = land ?? null
-      stand(lies)
-      layer.sync(lies === null ? day.park : lies.on(day.park))
-      island.sync(lies === null ? day.island : lies.on(day.island))
+      layer.sync(day.park)
+      island.sync(day.island)
       coats = painted ?? new Map()
-      movers.sync(lies === null ? moving : lies.on(moving))
+      movers.sync(moving)
       ghostLayer.sync(ghost.map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
       garden.draw(all.filter(isGarden), seconds, half)
-      const flagsChanged = flutter.draw(lies === null ? day.flags : [], time)
+      const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
       if (allStill !== passes.stillKey) {
@@ -606,8 +573,6 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
       } else passes.moving?.update()
-      // The projected shadows lie on flat ground.
-      for (const pass of [passes.still, passes.moving]) if (pass) pass.mesh.visible = lies === null
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)

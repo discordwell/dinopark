@@ -1,88 +1,65 @@
 /**
- * The test page's parks and islands (`?park=`, `?islandcut=`, testDoor.ts): a night on one at once, or the builder on a test park with
- * B to cut to it, and the morning after in the builder again. Nothing of it is saved, and the game never loads it.
+ * The test page's parks and islands (`?park=`, `?islandcut=`, testDoor.ts): a night on one at once, or a test park on the running clock, in
+ * its round, to the cut its rounds make or B brings; and the morning after, on the clock again. `&escape=<kind>` as testDays.ts has it.
+ * Nothing of it is saved, and the game never loads it.
  */
-import type { BreachAct } from '../../contract/game.ts'
-import { nightReportOf } from '../../core/frontback/night.ts'
-import { flowMorning, type Flow } from '../../core/view/fbFlow.ts'
+import { morningAfter } from '../../core/frontback/morning.ts'
+import { settled } from '../../core/running/rounds.ts'
+import type { RunLog, RunStart } from '../../core/running/step.ts'
 import { lostLines } from '../../core/view/fbView.ts'
+import type { BreachAct } from '../../contract/game.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { whileItIsLaid } from './cutNight.ts'
-import { startFbGame, type FbGame, type FbHooks, type FbOptions } from './fbGame.ts'
-import type { App, MorningHook } from './hooks.ts'
-import { playNight } from './nightPage.ts'
-import { endNight, openTestDoor } from './testDoor.ts'
+import { endZoo, playZoo } from '../running/runDay.ts'
+import { escapeAsked } from '../running/testDays.ts'
+import type { MorningHook } from './hooks.ts'
+import { nightReportOf, playNight, whileItIsLaid } from './nightPage.ts'
+import { atItsCut, dawnAfter, endNight, openTestDoor, type AtItsCut } from './testDoor.ts'
 
-declare global {
-  interface Window {
-    /** The builder's checks (app/fbGame.ts), while the builder is on screen. */
-    __fb?: FbHooks
-  }
-}
-
-export async function openTestPark(stage: Stage, params: URLSearchParams, seed: number, headless: boolean): Promise<void> {
+export function openTestPark(stage: Stage, params: URLSearchParams, headless: boolean): void {
   const door = openTestDoor(params)
-  // R263: with the one night in the address, the day shows that night's ground.
-  const grounds = params.get('night') === 'one' ? await import('../builder/dayGround.ts') : undefined
-  const groundFor = (of: number): FbOptions['land'] => {
-    const laid = grounds?.createDayGrounds()
-    return laid && { of: (park) => laid.of('park', grounds!.shapeOf(park), () => ({ seed: of, park })), dispose: laid.dispose }
-  }
-  let game: FbGame | null = null
-  let night: App | null = null
+  const escape = escapeAsked(params)
 
-  /** The builder on the page, from `options`; the cut takes it off for the night. */
-  const playBuilder = (options: Pick<FbOptions, 'at' | 'flow'>, of: number): void => {
-    const started = startFbGame(stage, of, {
-      ...options,
-      headless,
-      land: groundFor(of),
-      onCut: () => toNight(started.flow(), false, true),
+  const zoo = (start: RunStart, log?: RunLog): void => {
+    const cut = (from: AtItsCut, atDoor: boolean, byClick: boolean): void => {
+      unarm()
+      // The cut's click holds the mouse, and the night starts at once.
+      if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+      night(door.cut(from.park, from.start.seed, atDoor), from, { byClick })
+      endZoo(game)
+    }
+    const game = playZoo(stage, {
+      start, log, headless, ...(escape ? { escape } : {}),
+      // What the rounds brought keeps the days before it; what B brings is a park as it stands.
+      onCut: (run) => cut({ park: run.park, start, log: game.hooks.log() }, false, true),
     })
-    game = started
-    window.__fb = started.hooks
+    const unarm = door.arm((atDoor) => { const run = game.hooks.run(); cut(atItsCut(run.seed, settled(run)), atDoor, false) })
   }
-  const mount = (act: BreachAct, cut: Flow | undefined, byClick: boolean): void => {
-    night = playNight(stage, act, { headless, saving: { works: true, save: () => {} }, byClick, morning: cut && morningAfter(cut) })
-    // N ends the night on the page: its card, and the morning after `cut`.
-    door.armNight(() => {
-      const g = night?.hooks.state().game
-      if (g?.act === 'breach') night!.replace(endNight(g, cut?.park))
-    })
-  }
-  /** The morning after the night cut from `cut` (04 8.5): the ending card's button opens the builder on it. */
-  const morningAfter = (cut: Flow): MorningHook => {
-    let morning: Flow | null = null
-    return {
+  /** `from`: the park it was cut from; without one (an island) the ending card's button loads the page again. `byClick`: the player's click cut to it. `gone`: no zoo stood on the page before it. */
+  const night = (laid: Promise<BreachAct>, from: AtItsCut | undefined, { byClick = false, gone = false }): void => whileItIsLaid(laid, (act) => {
+    let morning: (() => void) | null = null
+    const after = from && ((park): MorningHook => ({
       ended(level, card) {
-        morning = flowMorning(cut, nightReportOf(cut.park, level, card))
-        return morning && lostLines(morning.park)
+        const report = nightReportOf(park, level, card)
+        morning = () => zoo(from.start, dawnAfter(from.log, report))
+        return lostLines(morningAfter(park, report))
       },
       go() {
         if (!morning) return
-        night?.dispose()
-        night = null
+        app.dispose()
         window.__dino = undefined
-        playBuilder({ flow: morning }, morning.seed)
+        morning()
       },
-    }
-  }
-  const toNight = (cut: Flow, atDoor: boolean, byClick: boolean): void => {
-    // The cut's click holds the mouse, and the night starts at once.
-    if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
-    const act = door.cut(cut.park, cut.seed, atDoor)
-    const laid = act instanceof Promise
-    if (laid) whileItIsLaid(act, (night) => mount(night, cut, byClick))
-    game?.dispose()
-    game = null
-    window.__fb = undefined
-    if (!laid) mount(act, cut, byClick)
-  }
+    }))(from.park)
+    const app = playNight(stage, act, { headless, saving: { works: true, save: () => {} }, byClick, morning: after })
+    // N ends the night on the page: its card, and the morning after.
+    door.armNight(() => {
+      const g = app.hooks.state().game
+      if (g.act === 'breach') app.replace(endNight(g, from?.park))
+    })
+  }, gone)
 
-  if (door.night) mount(door.night, door.cutFlow, false)
-  else if (door.morning) playBuilder({ flow: door.morning }, door.morning.seed)
-  else {
-    playBuilder({ at: door.park }, seed)
-    door.arm((atDoor) => game && toNight(game.flow(), atDoor, false))
-  }
+  const { cutFrom } = door
+  if (door.night) night(door.night, cutFrom, { gone: true })
+  else if (door.morning) zoo(cutFrom!.start, dawnAfter(cutFrom!.log, door.morning))
+  else zoo({ seed: door.zoo!.seed, endsAt: null, park: door.zoo!.park })
 }

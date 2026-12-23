@@ -97,9 +97,9 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
   switch (screenOf(game, ui)) {
     case 'builder':
     case 'console':
-      // Since round twelve the park is built on its own screen (app/fbGame.ts) and this app plays the
-      // night and the morning after; a state of the old builder's acts (a dev page's ?state=) has no screen.
-      missing.push('the old builder (replaced by the new one in round twelve)')
+      // The zoo is built on its own screen (running/runGame.ts) and this app plays the night;
+      // a state of the first builder's acts (a dev page's ?state=) has no screen.
+      missing.push('the first builder (gone since round twelve)')
       return null
     case 'card':
       return attempt(() => typed('card', mountCard(host, morning)), missing)
@@ -233,9 +233,9 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * left. A night that cannot be saved asks before it is left.
  */
 export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; readonly morning?: MorningHook }): App {
-  /** The page cut to the night from the player's own click (the builder's last verdict), which holds the mouse: the night does not wait for another. */
+  /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
-  // The park is built on its own screen (app/fbGame.ts); this app plays the night and the morning after it is handed.
+  // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
   const session = createSession(options.start)
   if (options.ui) session.setUi(options.ui)
   const { saving, morning } = options

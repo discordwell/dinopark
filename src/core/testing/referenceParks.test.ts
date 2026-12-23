@@ -5,8 +5,6 @@ import { buildReferencePark } from '../../../tools/test-door/parks.ts'
 import { walkCheck } from '../park/facts.ts'
 import { atTheDoor, cutAt } from './cut.ts'
 import { nightLine, playNight } from './night.ts'
-import { CUT_AFTER_ROUND } from '../view/fbFlow.ts'
-import { ICE_AGE } from '../data/frontBack.ts'
 import { nightAhead } from '../frontback/iceAge.ts'
 import { REFERENCE_PARK_NAMES, REFERENCE_PLAYERS, parkAtTheCut, referencePark, savedCut } from './referenceParks.ts'
 import { BAND_05, LATE_PARK, REFERENCE_ATTENTION } from '../data/frontBack.ts'
@@ -21,7 +19,7 @@ it('keeps no copy of a reference park for the site to serve: the page lays each 
 })
 
 // 07's build order, step 9: the three test parks saved as data (src/core/data/parks, `node tools/reference-parks-save.ts`).
-// While rounds 4 to 6 still play, each saved park is the one they build today, field by field; a rules change that
+// Each saved park is the one the scripted rounds build today, field by field; a rules change that
 // moves a park shows here, and the tool saves it again.
 it.each(REFERENCE_PARK_NAMES)('saved the test park %s as the park the rounds build today, field by field', (name) => {
   const { player, seed } = REFERENCE_PLAYERS[name]
@@ -67,8 +65,7 @@ describe.each(REFERENCE_PARK_NAMES)('the reference park %s', (name) => {
   it('is its scripted player\'s park in the new rules when the cut round is read, a walk the old night accepts', () => {
     const { park } = referencePark(name)
     // At the IPO the cut comes inside the round (04 8): the park is the one the night is ahead of.
-    if (CUT_AFTER_ROUND >= ICE_AGE.round) expect(nightAhead(park)).toBe(true)
-    else expect(park.round).toBe(CUT_AFTER_ROUND + 1)
+    expect(nightAhead(park)).toBe(true)
     expect(park.pens.length).toBeGreaterThan(0)
     const game = buildReferencePark(name)
     expect(walkCheck(game.park).ok).toBe(true)

@@ -2,10 +2,9 @@
  * The page's entry (unit `shell`). A plain page is the whole game in one save (R314, running/runDay.ts): the zoo that runs by itself and
  * all that comes after it. Everything else an address can ask for is the test page's (public/test/) or a tool's, each fetched only then:
  *
- *   ?day=run              the game too; with &park=, &at= or &escape= a variant of the zoo (running/testDays.ts)
- *   ?park= ?islandcut=    a test park or a test island (app/testParks.ts)
+ *   ?day=run              the game too; with &at=, &played= or &escape= a variant of the zoo (running/testDays.ts)
+ *   ?park= ?islandcut=    a test park on the same clock, or a night on it or on a test island (app/testParks.ts)
  *   ?areas=1              the island of areas at the landing (areas/startAreas.ts)
- *   ?move=1               the move on a scripted zoo (move/moveScreen.ts), then the island
  *   ?state=<file> ?fixture=breach|ending   a saved or hand-built moment (app/devStates.ts)
  *
  * `?seed=N` picks the run's seed. `?headless=1` moves the clock only through the page's hooks and saves nothing (docs/dev/headless.md).
@@ -70,26 +69,18 @@ function tellNoSave(): void {
 
 say(null)
 try {
-  if (params.has('move')) {
-    const [{ openMove }, { playIsleDay }, { zooLeft }] = await Promise.all([import('./move/moveScreen.ts'), import('./areas/isleDay.ts'), import('../core/areas/zoo.ts')])
-    const moveSeed = Number(params.get('seed') ?? 1)
-    ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, {
-      seed: moveSeed,
-      headless,
-      onIsland: (moved) => playIsleDay(stage, { seed: moveSeed, headless, zoo: zooLeft(moved.park, moved.moved!.cashM) }),
-    })
-  } else if (params.has('areas')) {
+  if (params.has('areas')) {
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: !headless, tellNoSave })
   } else if (params.has('state') || params.has('fixture')) {
     const { openDevState } = await import('./app/devStates.ts')
     await openDevState(stage, params, headless)
-  } else if (params.has('day') && ['park', 'at', 'escape', 'played'].some((k) => params.has(k))) {
-    const { openTestDay } = await import('./running/testDays.ts')
-    await openTestDay(stage, params, seed, headless)
   } else if (['park', 'attack', 'islandcut'].some((k) => params.has(k))) {
     const { openTestPark } = await import('./app/testParks.ts')
-    await openTestPark(stage, params, seed, headless)
+    openTestPark(stage, params, headless)
+  } else if (params.has('day') && ['at', 'escape', 'played'].some((k) => params.has(k))) {
+    const { openTestDay } = await import('./running/testDays.ts')
+    openTestDay(stage, params, seed, headless)
   } else {
     const { playGame } = await import('./running/runDay.ts')
     await playGame(stage, { seed, headless, save: !headless, tellNoSave, tell })

@@ -4,62 +4,71 @@
  * `islandcut=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
  * lists every address:
  *
- *   ?park=<name>              a reference park (src/core/testing/referenceParks.ts) in the builder, B armed
+ *   ?park=<name>              a reference park (src/core/testing/referenceParks.ts) on the running clock, B armed
  *   ?park=<name>&attack=1     the opening scene and the breach on it at once
  *   ?park=<name>&attack=door  the breach at the door after the opening scene, the map not yet taken
  *   ?park=<name>&morning=1    the morning after its night, on a night the door reports (endNight)
  *   ?islandcut=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
  *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
- *   ...&fight=wound           any night above under the second fight (lane/pack, 2026-12-19; docs/design/round-6/pack.md):
- *                             BreachState.fight, the one field it is read from; B's cut on that page too
- *   ...&way=map               any night above under the map's night (lane/way, 2026-12-19; R173, docs/design/08): no lead,
- *                             the held map, the checkpoint and its pistol, the lie; BreachState.way; combines with &fight=
- *   ...&way=map&night=one     the one night a player sneaks through (R260 to R267, docs/design/round-13/one-night.md): the
- *                             park's own hunters walk rounds and know only what they saw and heard, every zone has its keeper
- *                             room under its pens, the ground has height and houses, and nothing is drawn over the picture (the
- *                             revolver, voices, the printed map, the look of horror); without &way=map it does nothing
  *
- * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
+ * Every night of the door's is the one the game cuts to (R260 to R267, breach/oneNight.ts), laid off the page as the game lays it.
+ * `&way=map&night=one`, which chose it while there were others, may stand in an address and choose nothing.
+ *
+ * Armed, B on the clock cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
  * ends the night as escaped, one of the detail at a station lost (endNight): the ending card, and its
- * button the morning after when the night came from a cut (round fourteen, step 4). Nothing a test
- * does is saved.
+ * button the morning after on a park (round fourteen, step 4). Nothing a test does is saved.
  */
 import type { BreachAct, EndingAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { endingCard } from '../../core/breach/ending.ts'
+import { attackOn, nightAhead } from '../../core/frontback/iceAge.ts'
+import type { NightReport } from '../../core/frontback/morning.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { squareCells, type FbPark } from '../../core/frontback/park.ts'
 import { BUILDING_SIDE } from '../../core/data/frontBack.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
+import type { RunLog, RunStart } from '../../core/running/step.ts'
 import { atTheDoor, cutAt, type Supplied } from '../../core/testing/cut.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
-import { flowAtCut, flowMorning, flowReplay, type Flow } from '../../core/view/fbFlow.ts'
 import { islandNight } from '../../core/island/night.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland, type ReferenceIslandName } from '../../core/testing/islands.ts'
 import { newRisk } from '../../core/park/newPark.ts'
-import { withFight } from '../../core/breach/animals/pack.ts'
-import { withWay } from '../../core/breach/mapNight.ts'
-import { withOneNight } from '../../core/breach/oneNight.ts'
 import { layOneNight } from './cutNight.ts'
 
+/** A park whose night is ahead, and how the clock came to it. */
+export interface AtItsCut {
+  readonly park: FbPark
+  readonly start: RunStart
+  readonly log: RunLog
+}
+
+/** A park as it stands, its night brought on now where nothing has brought it yet. */
+export function atItsCut(seed: number, park: FbPark): AtItsCut {
+  const cut = nightAhead(park) ? park : { ...park, attack: attackOn(park, 'bell', park.day + 1) }
+  return { park: cut, start: { seed, endsAt: null, park: cut }, log: { seed, endsAt: null, entries: [], tick: park.day * DAY_TICKS } }
+}
+/** The clock's log with its night behind it: it goes on from the dawn after. */
+export const dawnAfter = (log: RunLog, report: NightReport): RunLog => ({ ...log, entries: [...log.entries, { tick: log.tick, kind: 'night', report }] })
+
 export interface TestDoor {
-  /** The night the page opens on at once (attack=1|door); undefined for the builder. */
-  readonly night: BreachAct | undefined
-  /** A reference park the builder opens on (park=<name> alone). */
-  readonly park: { readonly seed: number; readonly park: FbPark } | undefined
-  /** The flow the night opened at once was cut from, when it was a cut: its morning comes after it. */
-  readonly cutFlow: Flow | undefined
-  /** The morning after a reference park's night as endNight reports it (park=<name>&morning=1). */
-  readonly morning: Flow | undefined
+  /** The test park as the clock opens on it, the moment before its cut; undefined for an island. */
+  readonly zoo: { readonly seed: number; readonly park: FbPark } | undefined
+  /** The same at its cut: what a night opened at once was cut from, and its morning goes on from. */
+  readonly cutFrom: AtItsCut | undefined
+  /** The night the page opens on at once (attack=1|door), being laid; undefined for the zoo. */
+  readonly night: Promise<BreachAct> | undefined
+  /** What the night of `morning=1` came to, as endNight has it. */
+  readonly morning: NightReport | undefined
   /** The night on `park` now, as B makes it, with what the door had to say about it. */
-  cut(park: FbPark, seed: number, door: boolean): BreachAct | Promise<BreachAct>
+  cut(park: FbPark, seed: number, door: boolean): Promise<BreachAct>
   /**
-   * Arms B (Shift+B: at the door) on the builder; `cut` is called with `door`. What the door did goes to the
-   * console, never to the screen (round twenty-two): public/test/ says each door's keys beside its link.
+   * Arms B (Shift+B: at the door) on the clock; `cut` is called with `door`, once. What the door did goes to the
+   * console, never to the screen (round twenty-two): public/test/ says each door's keys beside its link. Returns what takes B away again.
    */
-  arm(cut: (door: boolean) => void): void
+  arm(cut: (door: boolean) => void): () => void
   /** Arms N in a night: `end` is called once, to end it (endNight). */
-  armNight(end: () => void): void
+  armNight(end: () => void): () => void
 }
 
 /**
@@ -97,28 +106,34 @@ function suppliedLine(supplied: readonly Supplied[]): string | null {
   return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
 }
 
+/** A key that does its thing once. */
+function armed(code: string, does: (e: KeyboardEvent) => void): () => void {
+  const off = (): void => window.removeEventListener('keydown', onKey)
+  const onKey = (e: KeyboardEvent): void => {
+    if (e.code !== code || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+    e.preventDefault()
+    off()
+    does(e)
+  }
+  window.addEventListener('keydown', onKey)
+  return off
+}
+
 export function openTestDoor(params: URLSearchParams): TestDoor {
   const attack = params.get('attack')
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
-  const name = params.get('park')
-  // lane/pack, 2026-12-19: the second fight, set where each night is made (builder's 13:31Z), never on the plain address.
-  // lane/way, 2026-12-19 (R173 (1)): the map's night, set in the same place and the same way, never on the plain address.
-  // R260: the one night is laid in the same place, never on the plain address; `built`: the builder's park it was cut from, where there is one.
-  const hurt = (act: BreachAct): BreachAct => (params.get('fight') === 'wound' ? withFight(act, 'wound') : act)
-  const one = params.get('way') === 'map' && params.get('night') === 'one'
-  const opened = (act: BreachAct, built?: FbPark): BreachAct => (one ? withOneNight(hurt(act), { built }) : params.get('way') === 'map' ? withWay(hurt(act), 'map') : hurt(act))
-  const bare = (park: FbPark, seed: number, door: boolean): BreachAct => {
-    const { act, supplied } = nightOf(park, seed as Seed)
+  const laid = (act: BreachAct, supplied: readonly Supplied[], built: FbPark, door: boolean): Promise<BreachAct> => {
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    return door ? atTheDoor(act) : act
+    return layOneNight(door ? atTheDoor(act) : act, built)
   }
-  const cut = (park: FbPark, seed: number, door: boolean): BreachAct => opened(bare(park, seed, door), park)
+  const cut = (park: FbPark, seed: number, door: boolean): Promise<BreachAct> => {
+    const { act, supplied } = nightOf(park, seed as Seed)
+    return laid(act, supplied, park, door)
+  }
+  const keys = { cut, arm: (onB: (door: boolean) => void) => armed('KeyB', (e) => onB(e.shiftKey)), armNight: (end: () => void) => armed('KeyN', end) }
 
-  let night: BreachAct | undefined
-  let park: TestDoor['park']
-  let cutFlow: Flow | undefined
-  let morning: Flow | undefined
   // Not `island=`: that is the island's own first screen (lane/island, its 11:34Z ask).
   const island = params.get('islandcut')
   if (island !== null) {
@@ -128,54 +143,21 @@ export function openTestDoor(params: URLSearchParams): TestDoor {
     const game = referenceIsland(island as ReferenceIslandName)
     const block = islandNight(game.island)
     const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: block.state, risk: newRisk(), round: 'seriesA' })
-    const line = suppliedLine(supplied)
-    if (line) tell(line)
-    night = opened(form === 'door' ? atTheDoor(act) : act, block.park)
-  } else if (name !== null) {
-    if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
-    // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to
-    // the rounds' play), with its late park and its player's attention laid on it (referencePark).
-    const found = referencePark(name)
-    if (params.get('morning') === '1') {
-      const at = flowAtCut(found.seed, found.park)
-      const { act } = nightOf(found.park, found.seed as Seed)
-      morning = flowMorning(at, nightReportOf(found.park, act.level, endNight(act, found.park).card)) ?? undefined
-    } else if (form === '1' || form === 'door') {
-      night = cut(found.park, found.seed, form === 'door')
-      cutFlow = flowAtCut(found.seed, found.park)
-    }
-    // In the builder the park opens the moment before its cut: the attack not yet come, so the builder
-    // takes clicks (from the IPO the cut is inside the round, and a park at it refuses every click).
-    else park = { ...found, park: { ...found.park, attack: null } }
-  } else throw new Error('Test door: no park named; try ?park=compact, sprawling or exposed.')
-
-  return {
-    night,
-    park,
-    cutFlow,
-    morning,
-    // From the builder the one night is laid off the page, as the game's own cut will lay it (cutNight.ts).
-    cut: (park, seed, door) => (one ? layOneNight(hurt(bare(park, seed, door)), park) : cut(park, seed, door)),
-    arm(onB) {
-      let used = false
-      const onKey = (e: KeyboardEvent): void => {
-        if (used || e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-        e.preventDefault()
-        used = true
-        window.removeEventListener('keydown', onKey)
-        onB(e.shiftKey)
-      }
-      window.addEventListener('keydown', onKey)
-    },
-    armNight(end) {
-      const onKey = (e: KeyboardEvent): void => {
-        if (e.code !== 'KeyN' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-        e.preventDefault()
-        window.removeEventListener('keydown', onKey)
-        end()
-      }
-      window.addEventListener('keydown', onKey)
-    },
+    return { ...keys, zoo: undefined, cutFrom: undefined, morning: undefined, night: laid(act, supplied, block.park, form === 'door') }
   }
+  const name = params.get('park')
+  if (name === null) throw new Error('Test door: no park named; try ?park=compact, sprawling or exposed.')
+  if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
+  // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to
+  // the rounds' play), with its late park and its player's attention laid on it (referencePark).
+  const { seed, park } = referencePark(name)
+  const cutFrom = atItsCut(seed, park)
+  // On the clock the park opens the moment before its cut: the attack not yet come, so it takes clicks (from the IPO the
+  // cut is inside the round, and a park at it refuses every click).
+  const door = { ...keys, zoo: { seed, park: { ...park, attack: null } }, cutFrom, morning: undefined, night: undefined }
+  if (params.get('morning') === '1') {
+    const { act } = nightOf(park, seed as Seed)
+    return { ...door, morning: nightReportOf(park, act.level, endNight(act, park).card) }
+  }
+  return form === null ? door : { ...door, night: cut(park, seed, form === 'door') }
 }

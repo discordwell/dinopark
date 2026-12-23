@@ -1,7 +1,7 @@
 /**
  * What a player of the night is shown, frame by frame, as values: the words on screen and every picture, each
  * named by the place it comes from, for the words check (tools/words.test.ts) to hold against the night's rows
- * (src/core/data/words.ts). The first half's eye is src/core/view/shown.ts; this is the night's.
+ * (src/core/data/words.ts). 
  *
  * It reads the view model the screen draws (`breachView`, `breachScenery`) and the screen's own choice of the
  * waking line (src/game/fp/death.ts, run here as the screen runs it). A picture is named by what draws it:
@@ -16,22 +16,31 @@ import type { Seed } from '../src/contract/ids.ts'
 import type { FirstPersonView } from '../src/contract/view.ts'
 import type { BreachProfile } from '../src/core/data/bot.ts'
 import { TICK_SECONDS } from '../src/core/data/scale.ts'
-import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
+import { nightOf } from '../src/core/frontback/night.ts'
 import { advanceGame } from '../src/core/game.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../src/core/scripted/breachBot.ts'
 import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
 import { referencePark, type ReferenceParkName } from '../src/core/testing/referenceParks.ts'
 import { cardView } from '../src/core/view/cardView.ts'
-import { flowAtCut, flowMorning } from '../src/core/view/fbFlow.ts'
 import { breachScenery, breachView } from '../src/core/view/firstPersonView.ts'
-import { NIGHT_OVER } from '../src/core/view/help.ts'
-import type { ShownMark, ShownText } from '../src/core/view/shown.ts'
 import { createDeathBeat } from '../src/game/fp/death.ts'
 import type { Way } from '../src/contract/way.ts'
 import { withWay } from '../src/core/breach/mapNight.ts'
 import { LESSON } from '../src/core/data/mapNight.ts'
 import { SAID_BY } from '../src/core/data/look.ts'
 import { saidOf } from '../src/core/view/said.ts'
+
+/** One string on screen and where it came from (`keycaps`, `map:name`, `card:line`...). */
+export interface ShownText {
+  readonly id: string
+  readonly text: string
+}
+
+/** One picture that stands for a rule, by the mark it is named by (`asset:prop.sign.exhibit`, `map.circle`...), and where it is drawn. */
+export interface ShownMark {
+  readonly id: string
+  readonly mark: string
+}
 
 /** One frame of the night as a player sees it. */
 export interface NightGlimpse {
@@ -172,15 +181,14 @@ export function watchNight(name: ReferenceParkName, profile: BreachProfile, ever
     ticks++
   }
   if (state.act !== 'ending') return { park: name, frames, ended: false }
-  const morning = flowMorning(flowAtCut(seed, park), nightReportOf(park, start.level, state.card))
-  const card = cardView(state, morning !== null)
+  // A test park's night has its morning after.
+  const card = cardView(state, true)
   if (card.card !== 'ending') throw new Error('the night ended on another card')
   const texts: ShownText[] = [
     { id: 'card:title', text: card.title },
     ...card.lines.map((text) => ({ id: 'card:line', text })),
     ...card.deaths.map((text) => ({ id: 'card:death', text })),
     ...(card.score ? [{ id: 'card:score', text: card.score }] : []),
-    ...(morning ? [] : [{ id: 'card:button', text: NIGHT_OVER }]),
   ]
   frames.push({ at: ticks * TICK_SECONDS, texts, marks: [] })
   return { park: name, frames, ended: true }

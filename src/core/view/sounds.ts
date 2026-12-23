@@ -15,7 +15,6 @@ import { cellCentreWorld } from '../ids.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { reading } from '../frontback/hand.ts'
 import { sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from '../frontback/park.ts'
-import type { Flow, Stamp } from './fbFlow.ts'
 
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
 /** The point `metres` from `a` toward `b`: a thing too far off to be heard where it stands, heard from its side. */
@@ -575,15 +574,6 @@ function mendedSounds(before: FbPark, after: FbPark): SoundCue[] {
     .map((p, i) => ({ ...cue('build.mend', penMiddle(p)), ...(i > 0 ? { after: i * DAY_VOICES.mendGapSeconds } : {}) }))
 }
 
-/** R138 (2), round six: the mammoths, landed, in the middle of their ground. */
-function landedSounds(park: FbPark): SoundCue[] {
-  const herd = park.herd
-  if (!herd || herd.cells.length === 0) return []
-  const x = herd.cells.reduce((n, c) => n + xOf(c), 0) / herd.cells.length
-  const z = herd.cells.reduce((n, c) => n + yOf(c), 0) / herd.cells.length
-  return [cue('park.mammoths', { x: (x + 0.5) * CELL_WORLD_METRES, y: 0, z: (z + 0.5) * CELL_WORLD_METRES })]
-}
-
 /** Stars won or lost by the pens that already stood, as one bright cue and one falling one. */
 export function starSounds(before: FbPark, after: FbPark): SoundCue[] {
   const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
@@ -598,48 +588,6 @@ export function starSounds(before: FbPark, after: FbPark): SoundCue[] {
     if (r.stars < stars) [down, downAt] = [down + stars - r.stars, downAt ?? penMiddle(r.pen)]
   }
   return [...(up ? [{ ...cue('park.star', upAt), count: Math.min(3, up) }] : []), ...(down ? [{ ...cue('park.starLost', downAt), count: Math.min(3, down) }] : [])]
-}
-
-const VERDICT: Readonly<Record<Stamp, SoundName>> = { met: 'verdict.met', late: 'verdict.late', bridge: 'verdict.bridge', missed: 'verdict.missed' }
-
-/**
- * Round five: what the builder's flow sounds as it moves from `before` to `after` (one frame's worth: a
- * click, a day's tick, a card put away). Pure: the page and the sound tools hear the same flows the same.
- * A click that brings the night sounds nothing: the night's first sound is the answer to it.
- */
-export function fbSoundsFor(before: Flow, after: Flow): SoundCue[] {
-  if (after === before) return []
-  const b = before.beat
-  const a = after.beat
-  if (a.kind === 'end') return []
-  const cues: SoundCue[] = []
-  if (after.steps.length > before.steps.length && after.steps.slice(before.steps.length).some((s) => s.kind === 'act')) {
-    cues.push(...builtSounds(before.park, after.park), ...starSounds(before.park, after.park))
-  }
-  // The day: the park opens with its chime and the crowd comes in; a breakout's klaxon and gasp; its answer; the till.
-  if (a.kind === 'day' && b.kind !== 'day') cues.push(cue('park.chime'), cue('park.crowd', null, 0.5))
-  if (a.kind === 'day' && a.waiting && !(b.kind === 'day' && b.waiting)) {
-    const pen = after.park.pens.find((p) => p.id === a.waiting!.pen)
-    cues.push(cue('park.siren'), cue('park.gasp', pen ? penMiddle(pen) : null))
-  }
-  if (b.kind === 'day' && b.waiting && a.kind === 'day' && !a.waiting) {
-    const answer = a.answers.get(b.waiting.pen)
-    cues.push(cue(answer?.rounds === 'lethal' ? 'day.lethal' : 'day.stun'))
-  }
-  // Sound fourteen (stranger Y, whole-y: "ui.cash plays at a day's end with no money change I could follow"): the till
-  // only when the day's end brought money in; money gone out (a stun's cost over the takings) is the coin counted off.
-  if (b.kind === 'day' && a.kind !== 'day') {
-    const net = after.park.cashM - before.park.cashM
-    cues.push(...(net > 0 ? [cue('ui.cash', null, 0.8)] : net < 0 ? [cue('island.coin', null, 0.8)] : []), ...starSounds(before.park, after.park), ...mendedSounds(before.park, after.park))
-  }
-  // R138 (2): the mammoths land at a day's end; heard with their card (the 'landed' beat), on their ground.
-  if (a.kind === 'landed' && b.kind !== 'landed') cues.push(...landedSounds(after.park))
-  // The cards: a verdict's phrase, a new letter, the last card; a card put away.
-  if (a.kind === 'verdict' && b.kind !== 'verdict') cues.push(cue(a.stamp === 'met' && a.late ? 'verdict.metLate' : VERDICT[a.stamp]))
-  if (a.kind === 'letter' && b.kind !== 'letter') cues.push(cue('ui.letter'))
-  if (a.kind === 'last' && b.kind !== 'last') cues.push(cue('verdict.last'))
-  if (a.kind === 'build' && (b.kind === 'letter' || b.kind === 'verdict' || b.kind === 'last' || b.kind === 'landed')) cues.push(cue('ui.card'))
-  return cues
 }
 
 /** What the screen shows of the hand and the advisor, frame to frame (the page's UI state, not the flow's). */

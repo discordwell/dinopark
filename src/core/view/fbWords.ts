@@ -6,10 +6,9 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { PartyId, SectionId, Tag } from '../data/frontBack.ts'
-import { BRIDGE, FB_SPECIES, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
+import { BRIDGE, NEAR_MISS, ROUNDS, SCENE_BONUS, SECTIONS } from '../data/frontBack.ts'
 import { SPECIES } from '../data/species.ts'
 import type { Refusal } from '../frontback/actions.ts'
-import type { DayReport, NearMiss } from '../frontback/day.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND, type Lack } from '../frontback/rules.ts'
 import type { FbPark, Kind } from '../frontback/park.ts'
@@ -190,8 +189,6 @@ export const SHUT_TICKET: Readonly<Record<Exclude<SectionId, 's11'>, string>> = 
  * twenty-one, docs/play/first-half-u frame 209; her own suggestion, "weapons 0/3").
  */
 export const WEAPONS_TICKET = (held: number, needed: number): string => `SHUT. WEAPONS ${held} OF ${needed}`
-/** A missed or bridged card's word for what was missing when nothing shut the park: the guests short. */
-export const SHORT_BY = (n: number): string => `${n} guests a day short.`
 /** The advisor's line with a station in hand when no spot on our land would reach the red path. */
 export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
 
@@ -199,12 +196,6 @@ export const NO_STATION_SPOT = 'No spot on our land reaches the red path yet.'
  * The words lane's list (docs/design/words.md), each said at the moment it first matters, once, by the advisor:
  * the first pen's star and what earns the other two (item 5: "not sure what the 1 star means")
  */
-/**
- * Round twenty-three (stranger Y): the line promised a clear-view star from the first minute, which counts only from
- * the investors' round (STAR_ROUND), and Y hunted two rounds for a view that was not scored. It says when each counts.
- */
-export const FIRST_STAR = (penName: string, round: number): string =>
-  `${STAR_EARNED[1](penName)}. ${round >= STAR_ROUND.unspoilt ? 'Fed and a clear view earn the other two.' : round >= STAR_ROUND.kept ? 'Fed earns the second; the next letter adds a clear view.' : 'The next two letters bring stars for fed and a clear view.'}`
 /** Item 14: the first part in hand with a good spot lit: the two tints of the ground (stranger G never learned them). */
 export const LIT_GROUND = 'Lit ground takes it. The gold square is a good spot.'
 /**
@@ -215,20 +206,11 @@ export const REPEAT_KIND = (species: string, nth: number, share: number): string
   `A ${nth === 2 ? 'second' : 'third'} ${species} draws ${Math.round(share * 100)}% of the first's guests: people come for new kinds.`
 /** Item 2: the first red line in the hand (stranger I lost about 15 minutes; N read them as lane crosses). */
 export const RED_LINE = 'Red line: those works would spoil the view.'
-/**
- * Item 4: the first breakout, on its card (G and I never learned what happened or why). `fed`: from the round
- * keepers feed the pens, when hunger is the cause the core counts (breakoutChance's unkeptRisk).
- */
-export const SIREN_FIRST = (penName: string, fed: boolean): string => `${penName}’s out. Stun puts it back.${fed ? ' Hungry ones get out more.' : ''}`
 
-/** The first yard or station built that stays in hand for the next (stranger R: the tool stayed, Esc was never taught). */
-export const ESC_PUTS_DOWN = 'Still in hand for the next. Esc puts it down.'
 /** The advisor's line while the held part fits nowhere on our land, and the way out. */
 export const FITS_NOWHERE = (partName: string): string => `No room for a ${partName.toLowerCase()} on our land. Click a pen to move it.`
 /** Round twenty-three, stranger Y (047): 'save' on the round's last day, when no day is left to buy in before the verdict. */
 export const SAVE_LAST = 'Nothing on offer fits the cash before the round ends. Run the day.'
-/** Round twenty-three, stranger Y (025, 062): the money a round's party sent, under the cash at the round's first build. */
-export const GRANT_LINE = (from: string, grantM: number): string => `${from} sent $${grantM.toFixed(1)}M.`
 /** Round twenty-three, stranger Y (044): what an answer to a breakout took from the cash, beside it, for a few seconds. */
 export const SPENT = (m: number): string => `−$${m.toFixed(1)}M`
 /** Round twenty-three, stranger Y (042): the held part is more than the cash, said as money, not as land. */
@@ -242,35 +224,8 @@ export const FITS_TURNED = (partName: string): string => `A ${partName.toLowerCa
 /** Round twenty-three, stranger Y (055): 'A DAY LATE' was stamped before the late day ran and read as final; the stamp says the round goes on. */
 export const STAMP: Readonly<Record<'met' | 'missed' | 'bridge' | 'late', string>> = { met: 'MET', missed: 'MISSED', bridge: `+${BRIDGE.days} DAYS`, late: 'ONE MORE DAY' }
 
-/**
- * R127 (1), core's words for the card: a deadline short by under NEAR_MISS.share runs one day more, met
- * then for the fee, with the bridge's columns open for that day.
- */
-export const DAY_LATE = (r: Pick<DayReport, 'day' | 'counted' | 'nearMiss'>, demand: number): string => {
-  // The land only where the day late opens some (stranger L: the IPO's '2 more columns' never came). Said as land,
-  // not columns (stranger R, day 7: "2 more columns are ours for the day", never understood).
-  const columns = r.nearMiss?.columns ?? 0
-  return `Day ${r.day}: ${r.counted} of ${demand}, under ${Math.round(NEAR_MISS.share * 100)}% short. Tomorrow ${nearMissNeeds(demand)} will do, for $${NEAR_MISS.feeM}M${columns > 0 ? '; more land is ours for that day' : ''}.`
-}
-
-/** Under a bridge's or a near miss's stamp, before the round's new date. */
-export const BY_DAY = 'by day'
-
 /** The guests a day that meet a round on its day late (R127 (1): short by under NEAR_MISS.share). */
 export const nearMissNeeds = (demand: number): number => Math.ceil(demand * (1 - NEAR_MISS.share))
-
-/**
- * Under MET on the card the day after a near miss, and the day's line: the number it took and what it
- * cost (stranger L: "MET, a day late, $3M" stamped on 1484 of 1500 with no word of why).
- */
-export const MET_LATE = (n: Pick<NearMiss, 'demand' | 'feeM'>): string => `needed ${nearMissNeeds(n.demand)}, you paid $${n.feeM}M`
-/**
- * The small line under a verdict's stamp: a bridge's or a day late's new date, or what a met-late round needed and
- * paid. One function for the screen and the words lane's eye (src/core/view/shown.ts), so the two cannot drift.
- */
-export const VERDICT_UNDER = (v: { readonly stamp: 'met' | 'missed' | 'bridge' | 'late'; readonly byDay: number; readonly late: boolean; readonly nearMiss: Pick<NearMiss, 'demand' | 'feeM'> | null }): string =>
-  v.stamp === 'bridge' || v.stamp === 'late' ? `${BY_DAY} ${v.byDay}` : v.late && v.nearMiss ? MET_LATE(v.nearMiss) : ''
-export const MET_LATE_LINE = (r: Pick<DayReport, 'day' | 'counted'>, demand: number): string => `Day ${r.day}: ${r.counted} guests of ${demand}. A day late ${nearMissNeeds(demand)} was enough, for $${NEAR_MISS.feeM}M.`
 
 /**
  * 04 8.1: the Ice Age project's sentence when it opens (core: "the words are yours to place"): the
@@ -287,9 +242,6 @@ export const ICE_AGE_PART = 'Mammoth ground'
  * board shows that it broke and the wreath who was lost; no card explains the night.
  */
 export const MORNING_LINE = 'Morning. Each keeper yard mends one broken pen a day; the hammer counts the days. A pen’s card mends it now.'
-
-/** R136 (1): the day's line names the pens the yards mended at its end (stranger L: "I caused none of it"). */
-export const MENDED = (names: readonly string[]): string => (names.length === 0 ? '' : ` Mended: ${names.join(', ')}.`)
 
 /** R136 (2): a broken pen's card button. */
 export const MEND_NOW = 'Mend'
@@ -321,53 +273,16 @@ export const LOST_AT_CUT = (name: string, place: string): string => `${name} was
 export const BROKEN_LABEL = 'Broken in the night'
 
 /**
- * R138: the open park's strip, after the last card: the Ice Age the night cut into (what is left to mark
- * out, then the day the mammoths land), and once they have landed the guests a day and the park's best day.
- * The number is the strip's own mark; these are its few words.
- */
-export const OPEN_STRIP = {
-  title: 'The Ice Age',
-  left: (n: number): string => `Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of their ground.`,
-  lands: 'The mammoths land at the end of day',
-  partsLeft: 'PARTS LEFT',
-  landsDay: 'LANDS DAY',
-  /** Every part staked, and no next part fits beside the ground (core, round eight: exposed after the bell). */
-  noRoom: 'No room beside their ground.',
-  /** R142 (2): the project closed with the parts staked, one mammoth a part. */
-  closed: (n: number): string => `No room for more: ${n} mammoths come.`,
-  landedTitle: 'Your park',
-  landedSays: 'The mammoths are in.',
-  best: 'BEST DAY',
-} as const
-
-/**
  * R138: the advisor's first line in the open park, while parts are left (round sixteen: after the IPO he
  * began on Copper's hunger, and only the strip spoke of the Ice Age).
  */
 export const OPEN_FIRST = (n: number): string => `The park is yours. Mark out ${n} more ${n === 1 ? 'part' : 'parts'} of the mammoths’ ground and they land.`
 
-/** R138: under the open park's day button, what the days are for while parts are left (the button then counts to the day they land). */
-export const OPEN_RUN_LEFT = (n: number): string => `${n} ${n === 1 ? 'part' : 'parts'} of their ground to mark`
-
 /** R138 (2): the mammoths' name on their sign. */
 export const HERD_NAME = 'Mammoths'
 
-/** R138 (2): the one card when the mammoths land. */
-export const LANDED_CARD = { title: 'The mammoths have landed', says: 'On the ground you marked out, a pen like any other.', button: 'Back to the park' } as const
-
-/** R138 (1): an open park's day's line: no number to meet. */
-export const OPEN_DAY = (r: Pick<DayReport, 'day' | 'guests'>): string => `Day ${r.day}: ${r.guests} guests.`
-
 /** R138: the advisor's line when no next part of the Ice Age fits beside the staked ground (core, round eight). */
 export const STAKE_NO_ROOM = 'No room beside the mammoths’ ground. Move what stands next to it.'
-
-/** The last card, after the bell on a park whose night is behind it (round fourteen, step 3). */
-export const LAST_CARD = { title: 'The float is done', says: 'The park is yours to build on.', button: 'Back to the park' } as const
-/**
- * The last card's one line of the night (stranger L: "It did not mention the night, the dead or the pens"):
- * the lost by name, as the map's signs name them.
- */
-export const LAST_NIGHT = (names: readonly string[]): string => (names.length === 0 ? 'Nobody was lost in the night.' : `The night took ${names.join(', ')}.`)
 
 /**
  * The advisor's word while the lab's lanes are laid when Series A opens (04 4: "brown lanes are for keepers"), with the
@@ -375,19 +290,7 @@ export const LAST_NIGHT = (names: readonly string[]): string => (names.length ==
  */
 export const LANES_LAID = (names: readonly string[]): string => `Brown lanes are for keepers: the lab’s now reach ${namesSaid(names)}.`
 
-/** The ask's unit beside its number (stranger G read 'Keep every animal fed. 440' as two goals and 440 as guests in all). */
-export const GUESTS_A_DAY = 'guests a day'
 export const PER_DAY = 'a day'
-
-/** Under the strip's guests while the build goes on: what the next day will bring, not what it brought. */
-export const FORECAST = 'expected'
-
-/** The gate sign's pennant, as its accessible label and the pen card's one line (the picture says it on the plan). */
-export const LACK_LABEL: Readonly<Record<Exclude<Lack, null>, string>> = {
-  path: 'No path to its front',
-  bowl: 'Hungry: no keeper reaches its back',
-  eye: 'Guests can see the works',
-}
 
 /** The party's one sentence in its letter when a round opens; the number and the day are the letter's own marks. */
 export const LETTER: Readonly<Record<PartyId, { readonly from: string; readonly says: string }>> = {
@@ -415,18 +318,6 @@ export const LETTER_NOTE: Readonly<Partial<Record<PartyId, string>>> = {
   investors: `New: a platform that sees three of a kind, like three hunters, can be a themed viewing tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Click a platform to see.`,
 }
 
-/** The one line at a day's end, by what the day decided. */
-export const DAY_END: Readonly<Record<DayReport['verdict'], (r: DayReport, demand: number) => string>> = {
-  // While the Act is breached the guests come and none count: say so (round thirteen's r3 frames: "0 guests of 1100" with 1232 on the paths).
-  running: (r, demand) => (r.counted < r.guests ? `Day ${r.day}: ${r.guests} guests came; none count until the park meets the Act.` : `Day ${r.day}: ${r.counted} guests of ${demand}.`),
-  met: (r, demand) => `Day ${r.day}: ${r.counted} guests of ${demand}. Done.`,
-  bridge: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. ${BRIDGE.days} more days, and less money next round.`,
-  missed: (r, demand) => `Day ${r.day}: ${r.counted} of ${demand}. Missed; on to the next.`,
-}
-
-/** What the day did to the money, after its line (stranger N, 029: "Money jumped from $6.0M to $39.4M behind the card"). */
-export const DAY_MONEY = (netM: number): string => (netM >= 0 ? ` The day made $${netM.toFixed(1)}M.` : ` The day cost $${Math.abs(netM).toFixed(1)}M.`)
-
 /** The buttons: run the day, open a letter, the two answers to a siren, the hand's turn. */
 export const BUTTON = {
   runDay: 'Run the day',
@@ -451,9 +342,6 @@ export const BUTTON = {
 
 /** R148: the threat meter's name, as its picture spells it (art/zoo's threatMeter) and as its label says it. */
 export const THREAT_NAME = 'Threat'
-
-/** R148: the advisor's line the first time the threat meter moves (twelve words at most). */
-export const THREAT_FIRST = 'Threat needle moved. Hunters and big ones push it; keepers calm it.'
 
 /** R148: the advisor's line the first time land is for sale, with its sign on the map. */
 export const LAND_FIRST = 'The land next door is for sale. Click its sign to buy it.'
@@ -493,17 +381,3 @@ export const animalName = speciesName
 /** The cut's name for a round, for the verdict card's title. */
 export const roundName = (round: number): string => ROUNDS[Math.min(round, ROUNDS.length - 1)]!.name
 
-/** Every species the screen names. */
-export const NAMED_SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
-
-/** Where a saved builder run stands, for the first screen: the round, the day, the guests so far; after the night, the morning or the bell. */
-export const whereBuilt = (flow: { readonly park: FbPark }): string => {
-  const { park } = flow
-  const animals = `${park.pens.length === 1 ? 'One animal' : `${park.pens.length} animals`} in the park.`
-  const after = park.attack?.ending ? (park.over ? ` ${AFTER_THE_BELL}` : ` ${THE_MORNING_AFTER}`) : ''
-  return `${roundName(park.round)}, day ${park.day + 1}. ${animals}${after}`
-}
-
-/** The first screen's word for a run whose night is behind it (round fourteen). */
-export const THE_MORNING_AFTER = 'The morning after.'
-export const AFTER_THE_BELL = 'After the bell.'

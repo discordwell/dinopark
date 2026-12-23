@@ -159,6 +159,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let rain = 0, dryAt = -1
   let acted = false
   let over = false
+  /** The zoo has been on this page. */
+  let drawn = false
   /** How many of the clock's events this page has shown. */
   let heardTo = run.told
   const saidOnce = new Set<string>()
@@ -189,7 +191,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       return false
     }
     acted = true
-    // What the click earned, said once as the builder says it (fbFlow.ts flowAct): a star more on a standing pen, or the first pen's.
+    // What the click earned, said once: a star more on a standing pen, or the first pen's.
     const was = new Map(reading(before).pens.map((r) => [r.pen.id, r.stars]))
     const now = reading(run.park).pens
     const earned = now.find((r) => was.has(r.pen.id) && r.stars > was.get(r.pen.id)!)
@@ -361,11 +363,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       inspecting = null
       asked = null
     },
-    runDay() {},
-    answer() {},
-    closeLetter() {},
-    closeVerdict() {},
-    rename: (pen, name) => void doAct({ type: 'rename', id: pen, name: asName(name) }),
     nameSign(pen) {
       if (!building() || held) return
       inspecting = pen
@@ -374,18 +371,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       look(pen)
     },
     move: (id) => lifts(id),
-    sell(id) {
-      inspecting = null
-      doAct({ type: 'sell', id })
-    },
     certify: (id) => void doAct({ type: 'certify', id, weapons: Math.max(0, weaponsNeeded(run.park) - weaponsHeld(run.park)) }),
     closeCard() {
       inspecting = null
       naming = null
     },
-    mend: (id) => void doAct({ type: 'mend', id }),
-    tower: (id) => void doAct({ type: 'tower', id }),
-    paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
     tab(t) {
       if (tab === 'garden' && t !== 'garden') garden.left()
       tab = t
@@ -802,7 +792,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
-      park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
+      park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
       running: { panels: [...hud.panels, gondola.el], keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? gondola.marks() : [], gain, anyWay: turnsItself() },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
@@ -853,6 +843,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (gpuBehind()) return
     shown = sent
     stage.render()
+    drawn = true
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)
     const cabin = control ? null : gondola.window()
@@ -892,7 +883,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes() }
       if (!runs(run)) owed = 0
     } else owed = 0
-    if (run.stage === 'moved') {
+    // A zoo opened again after it was left is drawn once first: the last card stands over it.
+    if (run.stage === 'moved' && drawn) {
       // The zoo stands as it was seen last until the next screen takes its place (play-run-3: "the park vanished", "Day 9", "Click the sale sign").
       over = true
       stage.render()

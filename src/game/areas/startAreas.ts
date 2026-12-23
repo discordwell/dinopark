@@ -7,7 +7,7 @@
 import type { Stage } from '../../gfx/stage.ts'
 import { offerRun } from '../app/continue.ts'
 import { islandKept } from '../app/gameSave.ts'
-import { playNight } from '../app/nightPage.ts'
+import { layOneNight, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
@@ -19,8 +19,6 @@ import { decodeIsle } from '../../core/areas/save.ts'
 import { newArea } from '../../core/areas/site.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { replayIsle } from '../../core/areas/run.ts'
-import { withWay } from '../../core/breach/mapNight.ts'
-import { withOneNight } from '../../core/breach/oneNight.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { wellBred } from '../../core/testing/wellBred.ts'
 import { OURS, type HeartId } from '../../core/data/areas.ts'
@@ -72,10 +70,8 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
     const night = cutArea(now, cut)
     if (night) {
-      const act = params.get('attack') === 'door' ? atTheDoor(night.act) : night.act
-      // R260: `&night=one` with it, the one night a player sneaks through, its heart's houses standing on the pieces of the day (R279).
-      const laid = params.get('way') !== 'map' ? act : params.get('night') === 'one' ? withOneNight(act, { built: night.park }) : withWay(act, 'map')
-      return void playNight(stage, laid, { headless: page.headless, byClick: false })
+      // R260: the one night a player sneaks through, its heart's houses standing on the pieces of the day (R279).
+      return whileItIsLaid(layOneNight(params.get('attack') === 'door' ? atTheDoor(night.act) : night.act, night.park), (laid) => void playNight(stage, laid, { headless: page.headless, byClick: false }), true)
     }
   }
   const own = page.save && !built

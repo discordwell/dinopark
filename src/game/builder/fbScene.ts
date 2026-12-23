@@ -28,7 +28,6 @@ import { forestTrees } from '../../core/view/parkPlan.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
-import { enterCost } from '../../core/frontback/ways.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
 import { checkpointOf } from '../../core/frontback/checkpoint.ts'
 import { fenceVariant } from '../../assets/looks/brochure/pen-look.ts'
@@ -628,15 +627,6 @@ export function fbMeadow(park: FbPark): MeadowView {
   }
   meadows.set(park, out)
   return out
-}
-
-/** The ground the watched zoo opens on: everything built and nothing round it, as a convex outline. */
-export function fbBuilt(park: FbPark): GroundOutline {
-  // Round twenty-four: the move's zoo is watched, not built on: its open ground is no one's room, and the whole parcel
-  // fitted beside and below the move's page was wider than the view's farthest step (signs stood under the chat).
-  const pts: { x: number; z: number }[] = []
-  for (const c of builtCells(park)) for (const dx of [0, 1]) for (const dz of [0, 1]) pts.push({ x: (xOf(c) + dx) * M, z: (yOf(c) + dz) * M })
-  return hull(pts)
 }
 
 /**

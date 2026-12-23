@@ -21,13 +21,8 @@ export interface IsoPointer {
   hover(): Hover | null
   /** Looks at `target`, zoomed in to `step` or closer. */
   focus(target: Vec2, step: number): void
-  /** Shows exactly `view` (kept on the site, or as far off it as `reach` has let it). */
+  /** Shows exactly `view` (kept on the site). */
   show(view: IsoView): void
-  /**
-   * Lets the view's target stand at `target` though it is off the site: a view the scene framed in the room a page over
-   * it leaves (round twenty-four, the move's zoo beside its chat). The player's own pans stay within that reach.
-   */
-  reach(target: Vec2): void
   /**
    * Whether the cell under the pointer is lit. Only while it says something: with nothing in hand a lit
    * cell on open grass was "an unexplained see-through yellow diamond" (round seven's judge).
@@ -99,9 +94,7 @@ export function drawTo(line: readonly Cell[], to: Cell): Cell[] {
 }
 
 export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: initial, onPick, draws, onDraw }: IsoPointerOptions): IsoPointer {
-  /** Where the view's target may stand: the site, and every target the scene framed off it. */
-  let reach: Bounds = bounds
-  let view = clampIso(initial, reach)
+  let view = clampIso(initial, bounds)
   let pointer: { x: number; y: number } | null = null
   /** The mouse anywhere in the window, for panning at its edges. */
   let mouse: { x: number; y: number } | null = null
@@ -133,7 +126,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
     return isoGroundAt(camera, r.width, r.height, p.x - r.left, p.y - r.top)
   }
   const show = (next: IsoView) => {
-    view = clampIso(next, reach)
+    view = clampIso(next, bounds)
     place()
   }
   const updateHover = () => {
@@ -150,7 +143,7 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
   /** Moves the view by `by` steps about the ground under a page point. */
   const zoomAt = (by: number, at: { x: number; y: number }) => {
     const about = groundAt(at) ?? view.target
-    show(zoomAbout(view, by, about, reach))
+    show(zoomAbout(view, by, about, bounds))
   }
 
   const onDown = (e: PointerEvent) => {
@@ -310,9 +303,6 @@ export function createIsoPointer({ canvas, camera, scene, grid, bounds, view: in
       show({ target, step: Math.min(view.step, step) })
     },
     show,
-    reach(target) {
-      reach = { min: { x: Math.min(reach.min.x, target.x), z: Math.min(reach.min.z, target.z) }, max: { x: Math.max(reach.max.x, target.x), z: Math.max(reach.max.z, target.z) } }
-    },
     light(on) {
       lit = on
       highlight.visible = lit && hovered !== null

@@ -43,20 +43,20 @@ export function playZoo(stage: Stage, options: RunGameOptions): RunGame {
   void import('../move/moveScreen.ts')
   return game
 }
-export function endZoo(game: RunGame | null): void {
-  game?.dispose()
+export function endZoo(game: RunGame): void {
+  game.dispose()
   window.__run = undefined
 }
 
-/** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over it. */
-export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame | null = null): Promise<void> {
+/** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over a picture of it. */
+export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame): Promise<void> {
   const [{ openMove }, { playIsleDay }, { zooLeft }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts')])
-  const photo = zoo?.hooks.photo() ?? null
+  const photo = zoo.hooks.photo()
   endZoo(zoo)
-  openMove(document.body, stage, {
-    seed: run.seed, zoo: run.park, at: run.move!, headless, photo,
+  openMove(document.body, {
+    at: run.move!, headless, photo,
     days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
-    onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), keep, towerTold: run.park.nearSpot !== null }),
+    onIsland: () => playIsleDay(stage, { seed: run.seed, headless, zoo: zooLeft(run.park, run.move!.moved!.cashM, run.met), keep, towerTold: run.park.nearSpot !== null }),
   })
 }
 

@@ -7,6 +7,7 @@ import type { Action } from '../frontback/actions.ts'
 import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case } from '../control/state.ts'
+import { nightAhead } from '../frontback/iceAge.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { N, newFbPark, type FbPark } from '../frontback/park.ts'
 import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
@@ -23,7 +24,7 @@ export interface RunStart {
   readonly seed: number
   /** The round whose letter is the closure's instead (the zoo, then the island); null: the six rounds and their night. */
   readonly endsAt: number | null
-  /** A park built elsewhere, already in its round (the test door's). */
+  /** A park built elsewhere, already in its round, or at its cut with its night ahead (the test door's). */
   readonly park?: FbPark
 }
 
@@ -36,7 +37,7 @@ export function startRun(start: RunStart): Run {
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
     today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], lastOut: -1, lastOver: tick,
-    firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, sealed: null, openedOn: park.day + 1, cut: false, events: [], told: 0,
+    firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, sealed: null, openedOn: park.day + 1, cut: nightAhead(park), events: [], told: 0,
   }
 }
 /** Whether the clock moves: not while an animal is out (but for the moment people run from it), nor once the night is ahead or the zoo is left. */

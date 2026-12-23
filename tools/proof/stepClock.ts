@@ -1,7 +1,7 @@
 // The page's clock in hand.ts's step mode (`node tools/proof/hand.ts <url> --step`). Installed before the page's own
 // scripts, it takes the page's frames and its time away from the browser and gives them to the tool: the page's frame
 // callbacks run only when the tool runs a frame, each frame a fixed time after the last, and the page's time is the
-// frames' time. Every loop on the page is a frame loop (src/game/tech/loop.ts for the night, app/fbGame.ts for the
+// frames' time. Every loop on the page is a frame loop (src/game/tech/loop.ts for the night, running/runGame.ts for the
 // builder, the island's and the move's), so the whole game waits between frames however long the playtester thinks,
 // and a slow machine draws the same frames as a fast one. Nothing of the game is changed or switched off: the picture is
 // drawn each frame and the sound is started as for a person.
