@@ -167,7 +167,7 @@ One of two fresh players who were handed a zoo laid a coaster unasked ("Best thi
   after. A rack by the fence says what it does to the Thrill.
 - **People stay.** Whoever comes off a ride walks about in what the player has laid by its stairs and stands before a thing or two; where there is nothing some watch the
   next train (`src/core/running/stroll.ts`). Those on their way to a ride are drawn before those who stand behind others at a rail.
-- **The card tells what happened**: "231 guests a day want to ride it. Yesterday 251 did, today 46 so far." Near the gate as many ride as want to; seventeen or more steps
+- **The card tells what happened**: "231 guests a day want to ride it. Yesterday 251 did, today 46 so far." Near the gate as many ride as want to; more than fourteen steps
   off about half, since nobody sets out for it in the afternoon who could not be home by dark; and few on a day an animal gets out.
 - **The assistant tells whoever sits there**, not only on the day it came, and once more a day later to somebody with $45M; the tile says *New* until it was in hand.
 - **The control screen's map** has the track on its posts, the station and the garden.
