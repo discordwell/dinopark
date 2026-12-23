@@ -13,7 +13,7 @@ import { COPIES, bornScale, lookOf, type Genes } from '../../core/data/genes.ts'
 import { CHOMP } from '../../core/data/opening.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { PROWL_LOOK } from '../../core/data/prowl.ts'
-import { groundOf, surfaceAt } from '../../core/land/ground.ts'
+import { groundOf, sampleAt, surfaceAt } from '../../core/land/ground.ts'
 import { coatInk } from '../../assets/looks/brochure/index.ts'
 import { cellCentreWorld } from '../../core/ids.ts'
 import { breachScenery, breachView } from '../../core/view/firstPersonView.ts'
@@ -378,12 +378,25 @@ it('the look reads the ground the feet walk on, and knows its roofs', () => {
   const ground = earth(scenery)
   const land = groundOf(act.level.land!)
   const data = ground.map.value.image.data as Uint16Array
-  const { width } = ground.map.value.image
-  const { min } = act.level.land!.bounds
-  for (const [x, z] of [[351, 34], [420, 300], [600, 200], [245, 108], [330, 260]] as const) {
-    const k = (Math.floor(z - min.z) * width + Math.floor(x - min.x)) * 4
-    expect(T.DataUtils.fromHalfFloat(data[k]!)).toBeCloseTo(surfaceAt(land, Math.floor(x) + 0.5, Math.floor(z) + 0.5), 1)
+  const { width, height } = ground.map.value.image
+  const frame = ground.frame.value
+  /** The height the last pass reads at a place: the picture through its frame, smoothed between texels as the card does it. */
+  const read = (x: number, z: number): number => {
+    const [u, v] = [(x - frame.x) * frame.z * width - 0.5, (z - frame.y) * frame.w * height - 0.5]
+    const [i, j] = [Math.floor(u), Math.floor(v)]
+    const at = (a: number, b: number): number => T.DataUtils.fromHalfFloat(data[(b * width + a) * 4]!)
+    return (at(i, j) * (1 - u + i) + at(i + 1, j) * (u - i)) * (1 - v + j) + (at(i, j + 1) * (1 - u + i) + at(i + 1, j + 1) * (u - i)) * (v - j)
   }
+  // 2026-12-23: a blue patch lay on the crest of a lit bank, where the look read the ground a hand off its place and took it for no ground.
+  const { min, max } = act.level.land!.bounds
+  let banks = 0
+  for (let z = min.z + 3.5; z < max.z - 3; z += 3.25) for (let x = min.x + 3.5; x < max.x - 3; x += 3.25) {
+    // Beside a cut's wall the ground steps, and no picture of its height is true.
+    if (sampleAt(land, x, z).out < 2) continue
+    if (surfaceAt(land, x, z) > 0.4) banks++
+    expect(Math.abs(read(x, z) - surfaceAt(land, x, z)), `${x}, ${z}`).toBeLessThan(0.05)
+  }
+  expect(banks).toBeGreaterThan(100)
   const roof = scenery.roofs!.find((r) => r.max.x - r.min.x > 6 && r.max.z - r.min.z > 6)!
   expect(ground.roofOver((roof.min.x + roof.max.x) / 2, (roof.min.z + roof.max.z) / 2)).toBeGreaterThanOrEqual(roof.top)
   expect(ground.roofOver(600, 200)).toBeNull()
