@@ -178,9 +178,12 @@ export function parkStateOf(built: FbPark): ParkState {
   // A young park has no control room or shelter: the cut would place them by the old rules and finds no room on some sites.
   const taken = ownCells(built)
   const onWalk = new Set<number>(walk)
-  const bunker = controls[0] ? doorSide(controls[0]) : freeNear(park, doorOf(vc), onWalk, taken)
-  if (bunker !== null) taken.add(bunker)
-  const strongpoint = shelter ? doorSide(shelter) : freeNear(park, doorOf(vc), onWalk, taken)
+  // Where nothing of his stands, while there is such a place.
+  const near = (): SiteCell | null => freeNear(park, doorOf(vc), onWalk, taken) ?? freeNear(park, doorOf(vc), onWalk, supplied)
+  const supplied = new Set<number>()
+  const bunker = controls[0] ? doorSide(controls[0]) : near()
+  if (bunker !== null) for (const on of [taken, supplied]) on.add(bunker)
+  const strongpoint = shelter ? doorSide(shelter) : near()
   const own = ownParkOf(built)
   return {
     version: 1,

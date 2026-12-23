@@ -67,3 +67,70 @@ export const FOUNTAIN_COVERS = { share: 0.7, metres: 11, leaves: 0.25 } as const
 
 /** Over the ground (src/core/breach/aloft.ts): farther than this he is out of what is done on it; and the share of its height an animal's jaws come up to. */
 export const ALOFT = { metres: 3.2, jaws: 0.86 } as const
+
+/**
+ * R294, his gondola at night. The heights are the night's own: by day it hangs over houses drawn far over life size (LINE.headM);
+ * walked under, a cabin is as high as this, and higher where it would brush what stands below it.
+ */
+export const CABLE = {
+  /** A cabin's floor at a station (its deck), at a low tower and at a high one; and how far a tower is raised at most to clear what he put under it. */
+  floorM: { station: 5.2, low: 8, high: 13 },
+  raiseM: 6,
+  /** A cabin's floor under its cable; the two cables' distance from the line's middle; how far the longest span hangs, by the square of its length in squares over LINE.reach. */
+  hangM: 3.1,
+  gaugeM: 2.3,
+  sagM: 1.6,
+  /** What a cabin keeps over a roof, a statue, a tree. */
+  clearM: 0.5,
+  /** And over the ground, banks and all, wherever a tower can lift it. */
+  overGroundM: 4,
+  /** A station: half its deck, how thick it is, its rail; its stair, half its width and its run; how near the cable an opening for it is left. */
+  deck: { half: 6, thick: 0.35, rail: 1.1, gap: 1.75 },
+  stair: { half: 1.15, run: 7.8 },
+  /** A tower's board: half its width across the cable's way and along it, and how far out along it. */
+  board: { across: 0.75, along: 0.55, out: 1 },
+  /** The foot of a tower and its pole, metres round. */
+  mast: { foot: 0.95, pole: 0.35 },
+  /** Level ground about a tower's foot. */
+  levelM: 4.5,
+} as const
+
+/** R294: a cabin, half its width and its length, its side (which hides who crouches behind it), its roof, and the door in its outer side. */
+export const CABIN = { half: { x: 1.05, z: 1.45 }, side: 1.04, roof: 2.4, wall: 0.08, door: 0.8 } as const
+
+/** R294: how it runs. Seconds and metres a second. */
+export const CABLE_RUNS = {
+  /** The lever is a job's own (JOB.pullSeconds, LEVER_FIGHTS): it sticks twice, 3.8 s in all, and takes both hands. Then the horn. */
+  hornSeconds: 1.7,
+  /** An empty cabin comes quicker than a walk; with him in it, it goes at one. */
+  comes: 3.6,
+  carries: 2.4,
+  /** How quickly it gathers way and slows, metres a second a second. */
+  gathers: 1.1,
+  /** It waits this long for somebody to step in; goes this long after he has; stands at a station he may stay aboard past; and the motor runs on after he is out. */
+  boards: 18,
+  leaves: 1.4,
+  stands: 7,
+  runsOn: 2.5,
+  /** Once a night, on a ride past at least so many spans or on any after the first, it dies so far from a tower, for so long. */
+  dies: { spans: 3, offMetres: [9, 13] as readonly [number, number], seconds: [24, 38] as readonly [number, number] },
+} as const
+
+/** R294: hands and feet: a ladder's metres a second, the cable's hand over hand, and how near a ladder's foot he takes it. */
+export const CLIMBS = { up: 1.15, down: 1.5, along: 0.85, reach: 1.7 } as const
+
+/** R294: a fall of this many metres hurts. */
+export const FALL_HURTS = 3.9
+
+/** R294: how far off the motor and a cabin's hum are heard by an animal, the horn, and a cabin that only stands there with the motor on. */
+export const CABLE_HEARD = { hum: 45, horn: 80, waits: 26 } as const
+
+/**
+ * R294: what goes along below. The nearest calm pair that hears the motor walks along under the cabin, so far behind it and quick enough to
+ * keep up; it calls every so often, stands still when the cabin does, and waits by the stair where it comes in. Seen in it, he is
+ * waited for longer, and a second pair goes to the stair.
+ */
+export const FOLLOWS = {
+  besideMetres: 5, rankMetres: 6, pace: { near: 2.6, far: 4.4, farMetres: 12 }, stopsMetres: 2.5, callSeconds: 6.5,
+  waitsMetres: 7.5, waitSeconds: 32, sawSeconds: 55, secondMetres: 11,
+} as const

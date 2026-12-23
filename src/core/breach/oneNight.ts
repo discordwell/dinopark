@@ -17,6 +17,7 @@ import { flatKept, landColliders, landOf } from '../land/lay.ts'
 import { IGNORING } from './animals/step.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
+import { startCables } from './ride.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
@@ -24,7 +25,8 @@ import type { MapSource } from '../../contract/paper.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
-import { ownLamps, ownOpened, ownStands, withOwnPieces } from './ownScenery.ts'
+import { cableTops, withCableways } from './cableways.ts'
+import { ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
 export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
@@ -36,13 +38,15 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level)
   const land = laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] }
   const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
   // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
-  const tall = ownOpened(withHeights(ownStands(grounded), act.park, act.risk))
+  const his = ownStands(grounded)
+  const tall = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk))
   const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
-  return withFace({ ...roomed, level, breach, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) } }, built)
+  const cables = startCables(level, b.tick)
+  return withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables }, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) } }, built)
 }
 
 /** A night whose save left out what was laid on it (`BreachAct.laidOn`): laid again on the level it has, its state as it was saved. */

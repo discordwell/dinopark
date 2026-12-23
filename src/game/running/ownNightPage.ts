@@ -1,7 +1,8 @@
 /**
  * A scripted builder's zoo cut to its night at once (R287), from the test page only: `?day=run&seed=5&played=careful&days=9&lines=good&cut=door`,
  * with `&gardens=full` for one who furnishes all of it (core/testing/ownZoo.ts). `cut=room` begins in the control room, `cut=door`
- * at the guard's post, `cut=200,310,90` where one stands at those metres, looking that many degrees round from north. Saved nowhere.
+ * at the guard's post, `cut=200,310,90` where one stands at those metres, looking that many degrees round from north, and
+ * `cut=51,411,135,5.2` that many metres up: on a deck of his gondola. Saved nowhere.
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -25,7 +26,7 @@ export function ownZooOf(q: URLSearchParams): { readonly park: FbPark; readonly 
 }
 
 /** The night with its opening played through, and one standing at `at`. */
-function stood(night: BreachAct, [x, z, degrees]: readonly number[]): BreachAct {
+function stood(night: BreachAct, [x, z, degrees, up]: readonly number[]): BreachAct {
   let act = night, mind = FRESH_MIND
   for (let i = 0; act.breach.opening !== null && i < 3600; i++) {
     const step = nextBreachStep(act, 0.3, 'escape', 'screen', mind)
@@ -35,7 +36,7 @@ function stood(night: BreachAct, [x, z, degrees]: readonly number[]): BreachAct 
     act = next.state
   }
   const { feet: _f, fell: _g, ...player } = act.breach.player
-  return { ...act, breach: { ...act.breach, doorSince: null, player: { ...player, at: { x: x!, z: z! }, yaw: (-(degrees ?? 0) * Math.PI) / 180, pitch: 0, inside: null } } }
+  return { ...act, breach: { ...act.breach, doorSince: null, player: { ...player, at: { x: x!, z: z! }, yaw: (-(degrees ?? 0) * Math.PI) / 180, pitch: 0, inside: null, ...(up === undefined ? {} : { feet: up }) } } }
 }
 
 export async function openOwnNight(stage: Stage, q: URLSearchParams, headless: boolean): Promise<void> {

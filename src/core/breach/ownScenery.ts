@@ -27,6 +27,7 @@ import { hash } from '../land/ground.ts'
 import { levelNav } from '../../level/geometry.ts'
 import { openingPoint } from './opening.ts'
 import { rackPoint } from './power.ts'
+import { flatPosts, lineSpots } from './cableways.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ROOM } from '../data/room.ts'
 
@@ -102,6 +103,7 @@ export function withOwnPieces(given: BreachLevel, park: ParkState): BreachLevel 
   const torn = new Set<number>()
   const laid = (): BreachLevel => withColliders(given, [
     ...given.geometry.colliders,
+    ...flatPosts(park),
     ...pieces.flatMap((p): Collider[] => [...bodiesOf(p, null, torn.has(p.id)), ...(WALKED_ROUND.has(p.kind) && !torn.has(p.id) ? [{ id: `own:${p.kind}:${p.id}#ground`, shape: groundOf(p), blocksMove: true, blocksSight: false }] : [])]),
   ])
   let level = laid()
@@ -161,12 +163,12 @@ function shutBy(level: BreachLevel, before: BreachLevel, torn: ReadonlySet<numbe
 }
 
 /** Ground the night keeps level about his things, and digs nothing near (the land's site, src/core/land/place/site.ts). What stands in a pen is on its floor. */
-export function ownSpots(level: BreachLevel): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] {
-  return (level.own?.pieces ?? []).flatMap((p) => {
+export function ownSpots(level: BreachLevel, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] {
+  return [...lineSpots(level, park), ...(level.own?.pieces ?? []).flatMap((p) => {
     if (p.pen !== undefined) return []
     const wide = Math.max(...SCENERY[p.kind].spots) - 1
     return [{ at: { x: p.x, z: p.z }, radius: OWN_GROUND.level[wide]!, keep: OWN_GROUND.keep[wide]! }]
-  })
+  })]
 }
 /** The places in a pen whose floor is kept level for what he set there. */
 export const ownInPen = (level: BreachLevel, pen: number): Vec2[] => (level.own?.pieces ?? []).flatMap((p) => ((p.pen as number | undefined) === pen ? [{ x: p.x, z: p.z }] : []))
@@ -189,6 +191,15 @@ function clearPlaces(level: BreachLevel): { readonly at: Vec2; readonly metres: 
   ]
 }
 
+/** How high what stands of his comes, over its box: what a cabin has to clear (cableways.ts). As the art draws them. */
+const TOPS: Readonly<Partial<Record<OwnPiece['kind'], number>>> = { trees: 9, wall: 4.7, stall: 5, fountain: 6, arch: 9, topiary: 6.2, statue: 11.8, roof: 7, shade: 11.5, post: 4.5, lamp: 7 }
+export const topsOf = (level: BreachLevel): { readonly box: { readonly min: Vec2; readonly max: Vec2 }; readonly top: number }[] => (level.own?.pieces ?? []).flatMap((p) => {
+  const top = p.broken === true ? undefined : TOPS[p.kind]
+  if (top === undefined) return []
+  const wide = p.kind === 'shade' ? 4.5 : p.kind === 'statue' ? 5 : Math.max(...SCENERY[p.kind].spots) * 3 - 0.5
+  return [{ box: { min: { x: p.x - wide, z: p.z - wide }, max: { x: p.x + wide, z: p.z + wide } }, top: p.y + top }]
+})
+
 /** The level with his pieces at the heights they stand at, in place of the flat ones; what stands on a place the night needs lies in a heap. */
 export function ownStands(level: BreachLevel): BreachLevel {
   if (level.own === undefined) return level
@@ -204,7 +215,7 @@ export function ownStands(level: BreachLevel): BreachLevel {
 function standing(bare: BreachLevel, pieces: readonly NightPiece[]): BreachLevel {
   return {
     ...withColliders(bare, [...bare.geometry.colliders, ...pieces.flatMap((p) => bodiesOf(p, p.y, p.broken === true))]),
-    own: { pieces, water: pieces.flatMap((p) => (p.runs === true && p.broken !== true ? [{ x: p.x, z: p.z, y: p.y }] : [])) },
+    own: { ...bare.own, pieces, water: pieces.flatMap((p) => (p.runs === true && p.broken !== true ? [{ x: p.x, z: p.z, y: p.y }] : [])) },
   }
 }
 

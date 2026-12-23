@@ -673,6 +673,8 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^own:(trees|shade|post):/, kind: 'trunk', reads: 'solid' },
   { id: /^own:bench:/, kind: 'table', reads: 'solid' },
   { id: /^own:/, kind: 'building', reads: 'solid' },
+  { id: /^line:\d+:\d+:rail/, kind: 'platform', reads: 'line' },
+  { id: /^line:/, kind: 'platform', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

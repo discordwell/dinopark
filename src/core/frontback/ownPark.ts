@@ -1,11 +1,15 @@
 /** What the player built for pleasure, written for the night (src/contract/ownPark.ts), where he put it to the metre. */
-import type { OwnPark, OwnPiece } from '../../contract/ownPark.ts'
+import type { SiteCell } from '../../contract/ids.ts'
+import type { OwnLine, OwnPark, OwnPiece } from '../../contract/ownPark.ts'
 import { SCENERY } from '../data/scenery.ts'
+import { CELL_WORLD_METRES as M } from '../data/scale.ts'
+import { LINE } from '../data/gondola.ts'
 import { penId } from '../ids.ts'
-import type { FbPark } from './park.ts'
+import { postAt } from './line.ts'
+import { squareCells, type FbPark } from './park.ts'
 import { cellOfSpot, joinsOf, kindOn, middleOf, penAround, spotsOf, statueOf } from './pieces.ts'
 
-/** His scenery; undefined for a park with none. */
+/** His scenery and his gondolas; undefined for a park with neither. */
 export function ownParkOf(park: FbPark): OwnPark | undefined {
   const pieces = (park.decor ?? []).map((p): OwnPiece => {
     const spec = SCENERY[p.kind], of = statueOf(park, p), pen = spec.place === 'pen' ? penAround(park, p.spot) : undefined
@@ -14,8 +18,15 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
       ...(of === null ? {} : { of: { species: of.species, name: of.name, ...(of.coat ? { coat: of.coat } : {}) } }), ...(pen === undefined ? {} : { pen: penId(pen.id) }),
     }
   })
-  return pieces.length === 0 ? undefined : { pieces }
+  const lines = (park.lines ?? []).map((l): OwnLine => ({
+    id: l.id, name: l.name, ring: l.ring, cabin: l.cabin, cabins: l.cabins, ink: l.ink,
+    posts: l.posts.map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.high ? 'high' : 'low', ...here } }),
+  }))
+  return pieces.length === 0 && lines.length === 0 ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
 }
 
 /** The cells something of his stands on: what the night adds to a park goes elsewhere. */
-export const ownCells = (park: FbPark): Set<number> => new Set((park.decor ?? []).flatMap((p) => (spotsOf(p) ?? []).map(cellOfSpot)))
+export const ownCells = (park: FbPark): Set<number> => new Set([
+  ...(park.decor ?? []).flatMap((p) => (spotsOf(p) ?? []).map(cellOfSpot)),
+  ...(park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? squareCells(p.corner, LINE.side)! : [p.cell]))),
+])

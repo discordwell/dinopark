@@ -145,6 +145,9 @@ export type SoundName =
   // home/gondola (R288): a tower set down (count: how many stand), a sight that counts on the test ride (count: which) and one
   // that spoils, a line opened, and the tune its station plays (count: which of LINE_TUNES).
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
+  // R294, what he built, at night (src/game/sound/ownVoices.ts): his gondola's horn, its motor starting, stopping, dying between towers; the cabin's hum as it goes and
+  // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
+  | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'fountain.falls'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -474,6 +477,8 @@ export interface FirstPersonView {
   readonly lamps: readonly LampView[]
   readonly lighting: LightingPreset
   readonly rain: boolean
+  /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
+  readonly over?: number
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
   /**

@@ -249,6 +249,8 @@ export const ASSETS = [
   { name: 'garden.hedgeTorn', size: [6, 2.8, 6], pivot: 'base', clips: [], what: 'A hedge trodden down in its middle.' },
   { name: 'garden.wallTorn', size: [6, 4.6, 6], pivot: 'base', clips: [], what: 'A painted wall broken through.' },
   { name: 'garden.heap', size: [6, 1, 6], pivot: 'base', clips: [], what: 'What is left of a piece of the garden, in a heap.' },
+  // R294: a cabin of his gondola at night, hung from its cable: `on` lit, `open` lit with its door aside, `dead` dark, `hold` dead between towers, swinging.
+  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
   { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },
   { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },
   { name: 'prop.parasol', size: [4.4, 3.4, 4.4], pivot: 'base', clips: [], what: 'Picnic table and stools under a striped sunshade.' },

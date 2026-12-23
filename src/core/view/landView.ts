@@ -193,7 +193,7 @@ const WALK_LAMPS = /^lamp:\d+$/
 const FROM_EYE = /:(muzzle|tracer|spark|blood)$/
 
 /** What gives its own height already: the keeper rooms' pieces, above and below (roomView.ts), and the houses (builtView.ts). */
-const OWN_HEIGHT = /^(zone\d|room:|built:|lamp:(bed|mast|built):)/
+const OWN_HEIGHT = /^(zone\d|room:|built:|own:|lamp:(bed|mast|built|own):)/
 
 /** The frame on the land. `flat` has its animals (and their eyes) and its camera at their heights already (firstPersonView). */
 export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonView): FirstPersonView {

@@ -39,6 +39,7 @@ import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
 import { ownStills } from '../scene/ownGarden.ts'
+import { drawCableways } from '../scene/cableway.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { INSTANCED } from '../render/instanced.ts'
@@ -214,6 +215,9 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   }
   // R57: the cat's eyes along the paving's edges, found once; round ten: and the cables' collars, so a lead over open ground reads.
   const reflectors = night ? [...reflectorPoints(scenery.entities), ...collarPoints(scenery.cables ?? [])] : []
+  // R294: his gondolas' stations, towers and cables, culled with the rest.
+  const cableways = drawCableways(breach ? scenery.own : undefined)
+  for (const piece of cableways.pieces) sceneryGroup.add(piece)
   const reach = cullSpheres(sceneryGroup)
   // The look's compys draw as one batch for every live one (its compyPack): a feeding party is three draws.
   // An effect (fx.*) shows in the view only in the frame of its event; the layer plays its clip to the end.
@@ -380,14 +384,20 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       moving.sync(breach ? figures.sync(fallen(inWorld, view.intercept), view) : inWorld, frameSeconds)
       held.sync(drawing(arming(inEye, frameSeconds), frameSeconds).map((e) => eased(e, frameSeconds)))
 
-      const far = DRAW_METRES[view.lighting]
+      // R294: over the mist one sees farther.
+      const farther = printer ? NIGHT_PRINT.overMetres * (view.over ?? 0) : 0
+      const far = DRAW_METRES[view.lighting] + farther
+      if (printer && Math.abs(camera.far - NIGHT_PRINT.far - farther) > 0.01) {
+        camera.far = NIGHT_PRINT.far + farther
+        camera.updateProjectionMatrix()
+      }
       // Branch home/room-art: under the ground nothing on it is drawn: what a hatch's window shows is its own picture.
       const buried = view.room?.below === true
       const roof = UNDER_METRES - (view.room?.deeper ?? 0)
       for (const { object, centre, radius } of reach) object.visible = centre.distanceTo(camera.position) - radius < far && !(buried && centre.y > roof)
       // Below ground the keepers' room is its own space: the yard's floor over it is not drawn from under it.
       if (land !== null) {
-        if (!buried) land.follow(camera.position.x, camera.position.z)
+        if (!buried) land.follow(camera.position.x, camera.position.z, false, far)
         land.group.visible = !buried
       }
       if (night) hideFarMoving(movingGroup, camera.position)
@@ -474,6 +484,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         })
       }
       land?.dispose()
+      cableways.dispose()
       if (cables) {
         cables.removeFromParent()
         cables.traverse((o) => {
