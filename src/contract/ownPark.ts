@@ -63,6 +63,8 @@ export interface NightPiece extends OwnPiece {
   readonly y: number
   /** Torn down where it stood across the only way to somewhere: a gap in a hedge or a wall, a heap of anything else. It is there, and stops nobody. */
   readonly broken?: true
+  /** It lay where something dug had to have its way up: the night was dug as if it did not stand. */
+  readonly dug?: true
   /** A fountain the water still runs in. */
   readonly runs?: true
 }

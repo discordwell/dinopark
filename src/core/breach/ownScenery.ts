@@ -96,11 +96,11 @@ export function coveredByWater(level: BreachLevel, at: Vec2): number {
 
 // ---------------------------------------------------------------- 1. before the night is laid
 
-/** The level with his pieces standing on it, flat, those broken that would shut ground in. */
-export function withOwnPieces(given: BreachLevel, park: ParkState): BreachLevel {
+/** The level with his pieces standing on it, flat, those broken that would shut ground in. `cleared`: these lie broken and hold no ground (ownOpened's `about`). */
+export function withOwnPieces(given: BreachLevel, park: ParkState, cleared: ReadonlySet<number> = new Set()): BreachLevel {
   if (park.own === undefined) return given
   const { pieces } = park.own
-  const torn = new Set<number>()
+  const torn = new Set<number>(cleared)
   const laid = (): BreachLevel => withColliders(given, [
     ...given.geometry.colliders,
     ...flatPosts(park),
@@ -113,7 +113,7 @@ export function withOwnPieces(given: BreachLevel, park: ParkState): BreachLevel 
     torn.add(hit)
     level = laid()
   }
-  return { ...level, own: { pieces: pieces.map((p): NightPiece => ({ ...p, y: 0, ...(torn.has(p.id) && !WALKED_ROUND.has(p.kind) ? { broken: true } : {}), ...(p.kind === 'fountain' && hash(given.seed, p.id) < FOUNTAIN_COVERS.share ? { runs: true } : {}) })), water: [] } }
+  return { ...level, own: { pieces: pieces.map((p): NightPiece => ({ ...p, y: 0, ...(cleared.has(p.id) ? { broken: true, dug: true } : torn.has(p.id) && !WALKED_ROUND.has(p.kind) ? { broken: true } : {}), ...(p.kind === 'fountain' && hash(given.seed, p.id) < FOUNTAIN_COVERS.share ? { runs: true } : {}) })), water: [] } }
 }
 
 /** The piece to open where ground the door was joined to is shut in by his things: the one crossed on the shortest way through; null when none is. */
@@ -165,7 +165,7 @@ function shutBy(level: BreachLevel, before: BreachLevel, torn: ReadonlySet<numbe
 /** Ground the night keeps level about his things, and digs nothing near (the land's site, src/core/land/place/site.ts). What stands in a pen is on its floor. */
 export function ownSpots(level: BreachLevel, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] {
   return [...lineSpots(level, park), ...(level.own?.pieces ?? []).flatMap((p) => {
-    if (p.pen !== undefined) return []
+    if (p.pen !== undefined || p.dug === true) return []
     const wide = Math.max(...SCENERY[p.kind].spots) - 1
     return [{ at: { x: p.x, z: p.z }, radius: OWN_GROUND.level[wide]!, keep: OWN_GROUND.keep[wide]! }]
   })]
@@ -243,20 +243,25 @@ function waysOf(level: BreachLevel): Ways {
   return { level, start, gates, seen: reached(level, DROPS, start, gates) }
 }
 const gets = (w: Ways, g: { readonly at: Vec2; readonly within: number }): boolean => isReached(w.level, w.seen, onGround(w.level, g.at), g.within)
-/** Places one gets into and out of no more, one for each quarter of a square metre. */
+/** Places outside a pen one gets into and out of no more on one's feet, one for each quarter of a square metre: a keepers' gate and the tunnels behind it are no way out for whoever only fell in. */
 function heldIn(w: Ways): Spot[] {
-  const back = leadsBack(w.level, DROPS, [w.start], w.gates), net = netOf(w.level), out: Spot[] = []
-  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && back[n] === 0) out.push(nodeCentre(net, n))
+  const back = leadsBack(w.level, DROPS, [w.start]), net = netOf(w.level), out: Spot[] = []
+  const pens = (w.level.land?.pits ?? []).filter((p) => p.pen !== undefined).map((p) => p.box)
+  for (let n = 0; n < w.seen.length; n++) if (w.seen[n] === 1 && back[n] === 0) {
+    const p = nodeCentre(net, n)
+    if (!pens.some((b) => p.x > b.min.x && p.x < b.max.x && p.z > b.min.z && p.z < b.max.z)) out.push(p)
+  }
   return out
 }
 
-/** The level with every place the night sends him to reached and left as it would be without his things: what stands across the only way is broken. */
-export function ownOpened(level: BreachLevel): BreachLevel {
-  if (level.own === undefined) return level
+/** The level with every place the night sends him to reached and left as it would be without his things: what stands across the only way is broken. `traps`: what he may still fall into and not walk out of. */
+export function ownOpened(level: BreachLevel): { readonly level: BreachLevel; readonly traps: readonly Spot[] } {
+  if (level.own === undefined) return { level, traps: [] }
   const goals = sentTo(level), bare = bareOf(level)
-  let now = level, without: Ways | null = null
+  let now = level, without: Ways | null = null, traps: readonly Spot[] = []
   for (let n = 0; n < 12; n++) {
     const w = waysOf(now), lost = goals.filter((g) => !gets(w, g)), held = heldIn(w)
+    traps = held.length < HELD ? [] : held
     // Asked only once something is amiss: the net without his things is another whole net.
     const free = lost.length === 0 && held.length < HELD ? null : (without ??= waysOf(bare))
     if (free === null) break
@@ -269,7 +274,11 @@ export function ownOpened(level: BreachLevel): BreachLevel {
     if (hit.size === 0) break
     now = standing(bare, now.own!.pieces.map((p) => (hit.has(p.id) ? { ...p, broken: true } : p)))
   }
-  return now
+  return { level: now, traps }
+}
+/** What of his stands so near a trap that the night found no ground for the steps or the ramp up out of it: down before it is dug again. */
+export function ownAbout(level: BreachLevel, traps: readonly Spot[], metres: number): number[] {
+  return (level.own?.pieces ?? []).filter((p) => p.pen === undefined && p.dug !== true && traps.some((t) => Math.abs(t.x - p.x) < metres && Math.abs(t.z - p.z) < metres)).map((p) => p.id)
 }
 /** Fewer nodes than this one cannot leave are a foot's breadth between two things, and no trap. */
 const HELD = 12

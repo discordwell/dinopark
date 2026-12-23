@@ -13,6 +13,7 @@ import { reachOf, unreached } from '../testing/landReach.ts'
 import { furnished, hedgedRound } from '../testing/ownZoo.ts'
 import { searchSpots, soundsOf } from './animals/prowl.ts'
 import { withOneNight } from './oneNight.ts'
+import { ownOpened } from './ownScenery.ts'
 import { inTheLight } from './wayLamps.ts'
 
 const zoo = playRunning(5, 'careful', { days: 9, leaves: true }).run.park
@@ -83,3 +84,15 @@ test('a night among his things goes on', () => {
   }
   expect(act.breach.actors.length).toBe(night.breach.actors.length)
 })
+
+// Two scripted nights in twelve never ended: his garden had left a keepers' yard no ground for its steps, and whoever dropped into it was there for good.
+test('what the night digs beside his garden has its way up: nobody falls in and cannot walk out', () => {
+  for (const [seed, who, days] of [[8, 'follower', 14], [5, 'careful', 9]] as const) {
+    const { level } = withOneNight(nightOf(furnished(playRunning(seed, who, { days, leaves: true, lines: 'good' }).run.park), seed as Seed).act)
+    expect(ownOpened(level).traps, `seed ${seed}`).toEqual([])
+    // A few of them, and no more, are down for it.
+    const { pieces } = level.own!
+    expect(pieces.filter((p) => p.dug).length).toBeGreaterThan(0)
+    expect(pieces.filter((p) => p.broken).length).toBeLessThan(pieces.length / 12)
+  }
+}, 240_000)
