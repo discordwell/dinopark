@@ -38,6 +38,9 @@ export const CSS = `
 .ctl-card.on i s{background:#140c00}
 .ctl-card.off{color:${LOOK.dim};cursor:default;border-color:${LOOK.panelLine};opacity:.55}
 .ctl-card.off i s{background:${LOOK.dim}}
+/* On the road to us: its seconds are to be read. */
+.ctl-card.off.comes{opacity:.9}
+.ctl-card.off.comes i b{color:${LOOK.crew}}
 .ctl-arms{display:flex;border:1px solid ${LOOK.panelLine};background:#0f1618;padding:0;flex:0 0 auto;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
 .ctl-arms span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px*var(--u));width:calc(104px*var(--u));font-size:calc(14px*var(--u));color:${LOOK.dim}}
 .ctl-arms svg{width:calc(56px*var(--u));height:calc(20px*var(--u))}
@@ -181,6 +184,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         was[i] = key
         cards[i]!.classList.toggle('off', off)
         cards[i]!.classList.toggle('on', chosen === u.id)
+        cards[i]!.classList.toggle('comes', u.comesAt > 0)
         cards[i]!.querySelector('i')!.innerHTML = under
       })
       arms.children[0]!.classList.toggle('on', s.arms === 'stun')
