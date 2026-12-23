@@ -1,25 +1,31 @@
 /**
  * The island's days with the night in them (R274): the island on its clock, the big one when it comes, the night on the
- * area where the player's chair is, and the morning after on the same island. Both ways onto the island open it here: the
- * test page's `?areas=1` (startAreas.ts) and the running zoo's move (running/runDay.ts).
+ * area where the player's chair is, and the morning after on the same island. Every way onto the island opens it here: the game
+ * itself (running/runDay.ts), and the test page's `?areas=1` (startAreas.ts).
  */
 import type { BreachAct } from '../../contract/game.ts'
-import type { ZooLeft, Isle } from '../../core/areas/state.ts'
 import { chairIn } from '../../core/areas/bigOne.ts'
 import { cutArea } from '../../core/areas/night.ts'
-import type { IsleEntry, IsleLog, IsleRun } from '../../core/areas/run.ts'
-import { withWay } from '../../core/breach/mapNight.ts'
-import { nightReportOf } from '../../core/frontback/night.ts'
+import { replayIsle, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
+import { decodeIsle, encodeIsle } from '../../core/areas/save.ts'
+import type { Isle, ZooLeft } from '../../core/areas/state.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
+import { encodeSave } from '../../core/save.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { cutNight, whileItIsLaid } from '../app/cutNight.ts'
-import { createApp, type App } from '../app/hooks.ts'
+import { keptBy, layNightLeft, layOneNight, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
 declare global {
   interface Window { __areas?: AreasHooks }
+}
+
+/** Where the island is kept while it is played, and the night on it: both as text (gameSave.ts `Stands`). */
+export interface IsleKeeper {
+  readonly works: () => boolean
+  readonly island: (isle: string) => void
+  readonly night: (isle: string, night: string) => void
 }
 
 export interface IsleDayStart {
@@ -29,15 +35,24 @@ export interface IsleDayStart {
   readonly zoo: ZooLeft
   readonly isle?: Isle | undefined
   readonly log?: IsleLog | undefined
-  readonly onLog?: (log: IsleLog) => void
+  /** `encodeSave`'s text of the night it was left in the middle of; `log` is then the island at its cut. */
+  readonly night?: string | undefined
+  readonly keep?: IsleKeeper | undefined
+}
+
+/** An island as it was kept, or null where this build's rules are others. */
+export function isleLeft(text: string): IsleLog | null {
+  const opened = decodeIsle(text)
+  return opened.ok ? opened.log : null
 }
 
 export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   registerAssets(heartAssets)
-  const theNight = cutNight()
+  const { keep } = start
+  const textOf = (log: IsleLog): string => encodeIsle(log, Date.now())
   let game: AreasHooks | null = null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'log'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, onLog: start.onLog, onCut: toNight })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onLog: (log) => keep.island(textOf(log)) } : {}), onCut: toNight })
     window.__areas = game
   }
   const toNight = (r: IsleRun, log: IsleLog): void => {
@@ -45,22 +60,22 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     game?.dispose()
     game = null
     window.__areas = undefined
-    const night = cutArea(r.isle, chairIn(r.isle))!
-    void theNight.then((n) => {
-      const laid = n.lay(night.act, night.park, (act) => withWay(act, 'map'))
-      if (laid instanceof Promise) whileItIsLaid(laid, (act) => playTheNight(log, night.park, act))
-      else playTheNight(log, night.park, laid)
-    })
+    const { act, park } = cutArea(r.isle, chairIn(r.isle))!
+    whileItIsLaid(layOneNight(act, park), (night) => playTheNight(log, night, () => park, !start.headless))
   }
-  const playTheNight = (log: IsleLog, park: FbPark, act: BreachAct): void => {
+  /** The night cut from the island as `log` leaves it, new or as it was left, on the area's `park`, and the morning after it. */
+  const playTheNight = (log: IsleLog, night: BreachAct, park: () => FbPark, byClick: boolean): void => {
+    const isle = textOf(log)
     let after: IsleLog | null = null
-    const app: App = createApp(stage, {
-      headless: start.headless, start: act, saving: undefined, cutByClick: !start.headless,
+    const app = playNight(stage, night, {
+      headless: start.headless,
+      byClick,
+      saving: keep && keptBy((act) => keep.night(isle, encodeSave(act, Date.now())), keep.works),
       morning: {
         ended(level, card) {
-          const over: IsleEntry = { tick: log.tick, kind: 'morning', report: nightReportOf(park, level, card) }
+          const over: IsleEntry = { tick: log.tick, kind: 'morning', report: nightReportOf(park(), level, card) }
           after = { ...log, entries: [...log.entries, over] }
-          start.onLog?.(after)
+          keep?.island(textOf(after))
           return []
         },
         go() {
@@ -70,9 +85,13 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
         },
       },
     })
-    window.__dino = app.hooks
-    app.hooks.step(0)
-    app.hooks.ready = true
   }
-  play(start)
+  const { log, night } = start
+  if (!log || night === undefined) return play(start)
+  // One this build cannot open is lost with its rules: the evening it was cut from is played again, and cuts to a new one.
+  const parkOf = (): FbPark => {
+    const { isle } = replayIsle(log)
+    return cutArea(isle, chairIn(isle))!.park
+  }
+  whileItIsLaid(layNightLeft(night), (left) => (left ? playTheNight(log, left, parkOf, false) : play(start)))
 }

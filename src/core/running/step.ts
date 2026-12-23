@@ -2,6 +2,7 @@
 import { RUN_EDITION, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
 import * as RUNNING from '../data/running.ts'
 import type { Action } from '../frontback/actions.ts'
+import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case } from '../control/state.ts'
 import type { NightReport } from '../frontback/morning.ts'
@@ -74,6 +75,8 @@ export interface RunLog {
   readonly entries: readonly Entry[]
   /** The tick the run stood at. */
   readonly tick: number
+  /** The escape on the control screen, left in the middle of it. */
+  readonly fight?: Fight
 }
 
 /** Takes one entry at the run's tick; false when the rules refuse it. */

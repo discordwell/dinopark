@@ -31,7 +31,7 @@
 <!-- Round twenty-four, step 5: the whole game in its next form, under a plain label that tells a cold player nothing of what comes. -->
 <h2>Play the game</h2>
 <!-- The owner, 2026-12-22: "The days should happen kinda like roller coaster tycoon until they're interrupted". -->
-<p><a href="../?day=run" title="?day=run"><b>Play from the first screen</b></a>: the game as it is being built, from its first screen to wherever it ends today. The days run by themselves: <kbd>Space</kbd> pauses, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set the speed, and you can build at any time. It is saved in this browser apart from the game at the plain address; a reload offers to continue it.</p>
+<p><a href="../" title="the plain address"><b>Play from the first screen</b></a>: the whole game, as anybody finds it. The days run by themselves: <kbd>Space</kbd> pauses, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set the speed, and you can build at any time. It keeps one save in this browser, whatever part of it you are in, and a reload offers to go on from there.</p>
 <!-- The owner, 2026-12-22: "the island is much larger ... basically the precon zone + built zoo per area". -->
 <p><a href="../?areas=1" title="?areas=1"><b>Play the new island</b></a>: nine areas joined by roads, five of them with their middle ready built (the landing, the stables, the open range, the cliffs, the hatchery), and bare ground for sale once those are yours; build your own zoo around each. It is where the zoo above moves to; here it opens with a zoo already built. Or see one <a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">sixteen days on</a>.</p>
 
@@ -97,24 +97,16 @@
 <p class="muted">What each island's night adds, not paid for: thin <span data-supplied="thin">4 stations</span>, rich <span data-supplied="rich">5 stations</span>, fenced <span data-supplied="fenced">4 stations</span>.</p>
 
 <h2>From the night to the morning</h2>
-<p>In any night opened from this page (the links above, <kbd>B</kbd>, or the cut on <b>Your run, B armed</b>), <kbd>N</kbd> ends the night at once as an escape (the helicopter takes you out; contain is not offered on any park), with one of the detail who waited at one of your stations lost. The ending card comes up; its button, <b>To the morning</b>, opens the morning after in the same park: broken pens with their broken signs, the lost named at their stations, the bell two days ahead or as far as it was. A night started by <kbd>B</kbd> before the park's own cut has no morning: its card's button, <b>Back to the park</b>, loads the page again on the park as it was.</p>
-<p>To play the whole game and reach the morning in your own run: play on <a href="../?attack=key" title="?attack=key">Your run, B armed</a> from the start (or open it on a run saved at its cut, and Continue: the night starts again from the cut), play the night a while, press <kbd>N</kbd>, then <b>To the morning</b>. That morning is saved in this browser like any run: a reload offers to continue it.</p>
+<p>In any night opened from this page (the links above, <kbd>B</kbd>, or the cut the next staked part makes), <kbd>N</kbd> ends the night at once as an escape (the helicopter takes you out; contain is not offered on any park), with one of the detail who waited at one of your stations lost. The ending card comes up; its button, <b>To the morning</b>, opens the morning after in the same park: broken pens with their broken signs, the lost named at their stations, the bell two days ahead or as far as it was. A night started by <kbd>B</kbd> before the park's own cut has no morning: its card's button, <b>Back to the park</b>, loads the page again on the park as it was.</p>
 
-<h2>The attack early, in your own park</h2>
-<table>
-  <tr><th>Link</th><th>What it does</th></tr>
-  <tr><td><a href="../?attack=key" title="?attack=key">Your run, B armed</a></td><td>Your own run, as the plain game plays it (Continue offers your save), with <kbd>B</kbd> armed: press it at any moment of the builder and the attack starts on the park as it stands.</td></tr>
-  <tr><td><a href="../?attack=1" title="?attack=1">Your run, attacked now</a></td><td>The attack at once on the run saved in this browser, from the cut.</td></tr>
-  <tr><td><a href="../?attack=door" title="?attack=door">Your run, at the door</a></td><td>The same, starting at the door.</td></tr>
-</table>
-<p class="keys"><b>Keys the door adds</b>: <kbd>B</kbd> starts the attack from the cut, the opening scene first; <kbd>Shift</kbd>+<kbd>B</kbd> starts it at the door. In the night, <kbd>N</kbd> ends it (above). With no run saved in this browser, <b>Your run, attacked now</b> and <b>at the door</b> start a new run with <kbd>B</kbd> armed instead. The keys work only on a page opened with one of these addresses; without one they do nothing.</p>
+<h2>The attack early, on your own island</h2>
+<p>With an island of your own in this browser, the night on it as it stands: <a href="../?areas=1&amp;cut=landing&amp;way=map&amp;night=one" title="?areas=1&amp;cut=landing&amp;way=map&amp;night=one">from the control room</a>, or <a href="../?areas=1&amp;cut=landing&amp;attack=door&amp;way=map&amp;night=one" title="?areas=1&amp;cut=landing&amp;attack=door&amp;way=map&amp;night=one">from the first steps outside</a>. <code>cut=</code> names any area you own. Your save is read and never written.</p>
 <p>The night is made from the park by the core's conversion (<code>nightOf</code>): the path and lane become the walk, each pen's front its viewing point, and a park with no control room or shelter gets each on the free ground nearest the gate. What the night still lacks (the stations its regulation asks for) is added, not paid for, and the browser's console (its developer tools) says what was added; nothing of it is on the game's screen.</p>
 
-<h2>The zoo that runs, the move, the island</h2>
-<p>The game as one run on one clock: the zoo from its first morning, the year it has to close in, the move, then the island with the animals you carried, by name and coat. One page, one save; a reload goes on where you were.</p>
+<h2>Parts of the game</h2>
 <table>
   <tr><th>Link</th><th>What it does</th></tr>
-  <tr><td><a href="../?day=run" title="?day=run">The zoo that runs</a></td><td>One clock from the first morning: guests come and go while you build. Space pauses, 1, 2 and 3 set the speed. A small escape stops it: the chair turns to the control screen (drag a unit's card, or the unit itself, to where it is wanted) and turns back. Saved apart from every other run. <code>&amp;park=compact</code> opens a test park on the same clock.</td></tr>
+  <tr><td><a href="../?day=run&amp;park=compact" title="?day=run&amp;park=compact">A test park on the running clock</a></td><td>compact, <code>sprawling</code> or <code>exposed</code>, to the cut its rounds make; saved nowhere.</td></tr>
   <tr><td><a href="../?day=run&amp;seed=3&amp;at=move" title="?day=run&amp;seed=3&amp;at=move">The move's last card, and the island after it</a></td><td>A scripted builder's zoo on the day it leaves, its animals named and painted; saved nowhere. <code>seed=</code> picks another.</td></tr>
   <tr><td><a href="../?day=run&amp;park=compact&amp;escape=hunter" title="?day=run&amp;park=compact&amp;escape=hunter">One kind of escape</a></td><td>compact, <code>sprawling</code> or <code>exposed</code> with one escape after another of the kind named: <code>first</code>, <code>hunter</code>, <code>runner</code>, <code>pair</code>, <code>rain</code>, <code>large</code> or <code>two</code>.</td></tr>
 </table>
@@ -134,14 +126,14 @@
   <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16" title="?areas=1&amp;seed=5&amp;days=16">Sixteen days on, five hearts</a>, <a href="../?areas=1&amp;seed=2&amp;days=36" title="?areas=1&amp;seed=2&amp;days=36">thirty-six, all eight areas</a></td><td>The island as a scripted player builds it, saved nowhere. <code>days=</code> says how far.</td></tr>
   <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16&amp;big=1" title="?areas=1&amp;seed=5&amp;days=16&amp;big=1">The same, on the evening it all goes</a></td><td>The day runs to dusk, a minute and a half at the first speed.</td></tr>
   <tr><td><a href="../?areas=1&amp;seed=5&amp;days=16&amp;cut=stables&amp;way=map" title="?areas=1&amp;seed=5&amp;days=16&amp;cut=stables&amp;way=map">The night on its stables</a></td><td>The map's night on one area as it was built. <code>cut=</code> is <code>landing</code>, <code>stables</code>, <code>safari</code>, <code>aviary</code>, <code>hatchery</code>, <code>high</code>, <code>woods</code> or <code>townroad</code>.</td></tr>
-  <tr><td><a href="../?areas=1&amp;cut=landing&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=landing&amp;attack=door&amp;way=map">The landing</a>, <a href="../?areas=1&amp;cut=stables&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=stables&amp;attack=door&amp;way=map">the stables</a>, <a href="../?areas=1&amp;cut=safari&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=safari&amp;attack=door&amp;way=map">the open range</a></td><td>The map's night, from the door, on the island you last built in this browser. With none saved, on the land as it is sold.</td></tr>
+  <tr><td><a href="../?areas=1&amp;cut=landing&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=landing&amp;attack=door&amp;way=map">The landing</a>, <a href="../?areas=1&amp;cut=stables&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=stables&amp;attack=door&amp;way=map">the stables</a>, <a href="../?areas=1&amp;cut=safari&amp;attack=door&amp;way=map" title="?areas=1&amp;cut=safari&amp;attack=door&amp;way=map">the open range</a></td><td>The map's night, from the door, on your own island in this browser. With none saved, on the land as it is sold.</td></tr>
 </table>
 
 <h2>Other pages</h2>
 <p><a href="../test/sounds.html" title="test/sounds.html">The sounds</a>: every night sound, a button, its measured line and its picture.</p>
 
 <h2>Your saved run is safe</h2>
-<p>None of these links writes over the run saved in this browser. A reference park is never saved: a reload starts it again as it was. With <b>Your run, B armed</b> your run saves as usual; pressing <kbd>B</kbd> stops it saving, so a reload brings back your run as it stood before the attack. At its own cut it stays saved as it was at the cut (the night itself is not saved here), and the morning after is saved when the night ends. <b>Your run, attacked now</b> and <b>at the door</b> read your save and never write it. This was chosen so a test can never cost a real run.</p>
+<p>None of these links writes over the game saved in this browser. A reference park is never saved: a reload starts it again as it was.</p>
 
 <h2>The keys of the night</h2>
 <table>

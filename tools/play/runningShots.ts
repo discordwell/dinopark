@@ -114,10 +114,10 @@ await driveBuild(3000, async (page, url) => {
     await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'lobby' }) })
     for (let month = 1; month <= 5; month++) {
       await to((Math.floor(game.run.tick / DAY_TICKS) + month) * DAY_TICKS + 40)
-      await page.evaluate(() => { const r = window.__run!; if (r.run().escape) r.answer() })
+      await page.evaluate(async () => { const r = window.__run!; if (r.run().escape) await r.answer() })
       await shoot(`month-${month}`)
     }
-    await page.evaluate(() => { const r = window.__run!; for (let g = 0; g < 9000 && !r.run().move!.said.includes('lease'); g++) { if (r.run().escape) r.answer(); r.skip(1) } })
+    await page.evaluate(async () => { const r = window.__run!; for (let g = 0; g < 9000 && !r.run().move!.said.includes('lease'); g++) { if (r.run().escape) await r.answer(); r.skip(1) } })
     await shoot('lease')
     await page.evaluate(() => { window.__run!.enter({ tick: 0, kind: 'move' }); window.__run!.step(0.1) })
   }

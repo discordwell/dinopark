@@ -3,16 +3,7 @@
  * and how long ago it was saved, or New run, which asks once before it discards the save. A save
  * that did not decode is already gone; this says so plainly and starts a new run.
  */
-import type { DecodedSave, LiveGame, SaveRefusal } from '../../core/save.ts'
-import { whereSaved } from '../../core/save.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
-
-const REFUSED: Readonly<Record<SaveRefusal, string>> = {
-  unreadable: 'The save was damaged.',
-  otherFormat: 'Dinopark has changed since then, and the save does not fit this version.',
-  otherRules: "Dinopark's rules have changed since then, and the save does not fit them.",
-  broken: 'This version of Dinopark cannot play it.',
-}
 
 /** How long ago, in words. */
 function ago(ms: number): string {
@@ -68,7 +59,7 @@ function card<T>(run: (show: Show, close: (value: T) => void) => void): Promise<
 }
 
 /** Continue or New run, saying where the run stands; New run asks once before `discard`. Resolves true to continue. */
-function offer(where: string, savedAt: number, now: number, discard: () => void): Promise<boolean> {
+export function offerRun(where: string, savedAt: number, now: number, discard: () => void): Promise<boolean> {
   return card<boolean>((show, close) => {
     const first = (): void =>
       show('Continue your run?', [where, `Saved ${ago(now - savedAt)}.`], [
@@ -87,14 +78,6 @@ function offer(where: string, savedAt: number, now: number, discard: () => void)
   })
 }
 
-/** Resolves to the run to continue, or null for a new one; `discard` removes the save first. A save that could not be opened is said so, plainly. */
-export async function firstScreen(found: DecodedSave, now: number, discard: () => void): Promise<LiveGame | null> {
-  if (!found.ok) {
-    await card<null>((show, close) => show('Your saved run could not be opened', [REFUSED[found.reason], 'It has been discarded.'], [['Start a new run', true, () => close(null)]]))
-    return null
-  }
-  return (await offer(whereSaved(found.game), found.savedAt, now, discard)) ? found.game : null
-}
-
-/** The same for the builder's run (app/fbSaving.ts): `where` says the round and the day. */
-export const firstBuilderScreen = (where: string, savedAt: number, now: number, discard: () => void): Promise<boolean> => offer(where, savedAt, now, discard)
+/** A save that could not be opened, and is gone: said plainly, and a new run begins. */
+export const refusedRun = (why = "Dinopark's rules have changed since then, and the save does not fit them."): Promise<void> =>
+  card((show, close) => show('Your saved run could not be opened', [why, 'It has been discarded.'], [['Start a new run', true, () => close()]]))

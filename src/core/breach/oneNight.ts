@@ -14,6 +14,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
+import { decodeSave } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
@@ -47,4 +48,10 @@ export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
   const actors = spawnActors(saved.level)
   const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
   return { ...withOneNight(cut, { built }), breach: saved.breach }
+}
+
+/** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */
+export function nightLeft(text: string): BreachAct | null {
+  const opened = decodeSave(text, oneNightAgain)
+  return opened.ok && opened.game.act === 'breach' ? opened.game : null
 }

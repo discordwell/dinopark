@@ -20,7 +20,7 @@ import { fbEntities } from '../builder/fbScene.ts'
 import { endNight, openTestDoor } from './testDoor.ts'
 import { REFERENCE_ISLAND_NAMES, referenceIsland } from '../../core/testing/islands.ts'
 
-const door = (address: string) => openTestDoor(new URLSearchParams(address), { night: null, builder: null })
+const door = (address: string) => openTestDoor(new URLSearchParams(address))
 
 describe('the test door', () => {
   // Round twenty (07: "the test door gains an island at the cut"): each reference island's night, from the cut and at

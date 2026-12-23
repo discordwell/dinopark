@@ -1,15 +1,13 @@
 /**
  * Unit `shell`. The test door (the owner, 2026-12-18: "options to just Trigger the attack early and
- * do the attack with some prebuilt park"). Loaded only when the address carries `park=` or
- * `attack=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
+ * do the attack with some prebuilt park"). Loaded by testParks.ts only when the address carries `park=` or
+ * `islandcut=`; a plain page never imports this file, so nothing of it reaches a player. public/test/
  * lists every address:
  *
  *   ?park=<name>              a reference park (src/core/testing/referenceParks.ts) in the builder, B armed
  *   ?park=<name>&attack=1     the opening scene and the breach on it at once
  *   ?park=<name>&attack=door  the breach at the door after the opening scene, the map not yet taken
  *   ?park=<name>&morning=1    the morning after its night, on a night the door reports (endNight)
- *   ?attack=1, ?attack=door   the same on the run saved in this browser
- *   ?attack=key               the player's own run, as a plain page plays it, with B armed
  *   ?islandcut=<name>&attack=1|door  a reference island at its cut (src/core/testing/islands.ts), its night from the cut
  *                             or at the door (round twenty: 07's "the test door gains an island at the cut")
  *   ...&fight=wound           any night above under the second fight (lane/pack, 2026-12-19; docs/design/round-6/pack.md):
@@ -24,9 +22,8 @@
  * Armed, B in the builder cuts to the attack on the park as it stands, through the core's `nightOf`
  * (Shift+B: at the door). In any night the door opened (or B, or the cut on a page the door opened), N
  * ends the night as escaped, one of the detail at a station lost (endNight): the ending card, and its
- * button the morning after when the night came from a cut (round fourteen, step 4). The player's own save
- * is never written by a test: a reference park is never saved, and B's night saves nothing, so a reload
- * brings back the run as it was before it.
+ * button the morning after when the night came from a cut (round fourteen, step 4). Nothing a test
+ * does is saved.
  */
 import type { BreachAct, EndingAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
@@ -44,8 +41,6 @@ import { withFight } from '../../core/breach/animals/pack.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
 import { layOneNight } from './cutNight.ts'
-import type { FbSaving } from './fbSaving.ts'
-import type { Saving } from './saving.ts'
 
 export interface TestDoor {
   /** The night the page opens on at once (attack=1|door); undefined for the builder. */
@@ -56,10 +51,6 @@ export interface TestDoor {
   readonly cutFlow: Flow | undefined
   /** The morning after a reference park's night as endNight reports it (park=<name>&morning=1). */
   readonly morning: Flow | undefined
-  /** The builder's save: the player's own until the cut (attack=key), else none. */
-  readonly builderSaving: FbSaving | null
-  /** The night's save: never written by a test. */
-  readonly nightSaving: Saving
   /** The night on `park` now, as B makes it, with what the door had to say about it. */
   cut(park: FbPark, seed: number, door: boolean): BreachAct | Promise<BreachAct>
   /**
@@ -95,7 +86,7 @@ export function endNight(act: BreachAct, park?: FbPark): EndingAct {
  */
 const tell = (line: string): void => console.info(line)
 
-const DOOR_FORMS = ['1', 'door', 'key'] as const
+const DOOR_FORMS = ['1', 'door'] as const
 type AttackForm = (typeof DOOR_FORMS)[number]
 
 const SUPPLIED_NAMES: Readonly<Record<Supplied['what'], string>> = { pen: 'a first animal', bunker: 'a command center', strongpoint: 'a strongpoint', station: 'a station', walk: 'a walk', view: 'a viewing point' }
@@ -106,9 +97,7 @@ function suppliedLine(supplied: readonly Supplied[]): string | null {
   return `Test door: the park lacked what the night needs, so it added ${parts.join(', ')}.`
 }
 
-const neverSaved: Saving = { found: null, works: true, save: () => {}, clear: () => {} }
-
-export function openTestDoor(params: URLSearchParams, own: { readonly night: Saving | null; readonly builder: FbSaving | null }): TestDoor {
+export function openTestDoor(params: URLSearchParams): TestDoor {
   const attack = params.get('attack')
   const form: AttackForm | null = attack === null ? null : (DOOR_FORMS as readonly string[]).includes(attack) ? (attack as AttackForm) : '1'
   const name = params.get('park')
@@ -158,28 +147,13 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     // In the builder the park opens the moment before its cut: the attack not yet come, so the builder
     // takes clicks (from the IPO the cut is inside the round, and a park at it refuses every click).
     else park = { ...found, park: { ...found.park, attack: null } }
-  } else if (form === '1' || form === 'door') {
-    const builder = own.builder?.found
-    const saved = own.night?.found
-    if (builder?.ok) {
-      const flow = flowReplay(builder.run)
-      night = cut(flow.park, flow.seed, form === 'door')
-      if (flow.beat.kind === 'end') cutFlow = flow
-    } else if (saved?.ok) {
-      // A night saved in this browser: the attack again from its cut.
-      const { act } = cutAt(saved.game)
-      night = opened(form === 'door' ? atTheDoor(act) : act)
-    } else tell('Test door: there is no saved run in this browser to attack. B is armed on this new run.')
-  }
+  } else throw new Error('Test door: no park named; try ?park=compact, sprawling or exposed.')
 
   return {
     night,
     park,
     cutFlow,
     morning,
-    // Only the own run (attack=key) is saved, and only until the cut.
-    builderSaving: name === null && form === 'key' ? own.builder : null,
-    nightSaving: neverSaved,
     // From the builder the one night is laid off the page, as the game's own cut will lay it (cutNight.ts).
     cut: (park, seed, door) => (one ? layOneNight(hurt(bare(park, seed, door)), park) : cut(park, seed, door)),
     arm(onB) {

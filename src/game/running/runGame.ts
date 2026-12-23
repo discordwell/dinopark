@@ -9,9 +9,7 @@ import { MOVE_LINES } from '../../core/data/theMove.ts'
 import { RUN_CLOCK, RUN_ROUNDS } from '../../core/data/running.ts'
 import { act, type Action } from '../../core/frontback/actions.ts'
 import { caseOf } from '../../core/control/cases.ts'
-import { commander } from '../../core/control/commanders.ts'
-import { playEscape } from '../../core/control/escape.ts'
-import { resultOf, type EscapeResult } from '../../core/control/result.ts'
+import type { EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
 import { TURNS, buildingsOf, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
@@ -32,9 +30,10 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
-import { landingOf, saidInOrder } from '../move/moveView.ts'
+import { landingOf } from '../../core/frontback/move.ts'
+import { saidInOrder } from '../move/said.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
-import { openControl, type ControlView } from '../control/controlScreen.ts'
+import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
@@ -69,7 +68,7 @@ export interface RunHooks {
   /** The clock `ticks` on with nothing drawn; it stops where the clock does. */
   skip(ticks: number): void
   /** The animal that is out brought home by a scripted hand, with no screen. */
-  answer(): void
+  answer(): Promise<void>
   /** The control screen, while it is up. */
   control(): ControlView | null
   speed(i: number): void
@@ -111,6 +110,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let asked: Asked | null = null
   /** The control screen, from the chair's turn to its turn back. */
   let control: ControlView | null = null
+  /** An escape a reload came in the middle of, until the chair has turned to it again. */
+  let left = run.escape ? options.log?.fight : undefined
+  /** The control screen's own module: fetched once there is an animal to lose, so that nothing of it comes with the page. */
+  let controls: typeof import('../control/controlScreen.ts') | null = null
+  let fetching = false
+  const fetchControls = (): void => {
+    if (fetching) return
+    fetching = true
+    import('../control/controlScreen.ts').then((m) => { controls = m }, () => { fetching = false })
+  }
   /** Seconds of play since the last escape was over: what spaces them (core/running/escapes.ts). A reload counts the clock's. */
   let quiet = (run.tick - run.lastOver) / RUN_CLOCK.ticksASecond
   /** How hard it rains, and when it stops. */
@@ -133,7 +142,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Until when the line he said last stands: two that came together were one, the first unread. */
   let chatTo = 0
 
-  const logOf = (): RunLog => ({ seed: options.start.seed, endsAt: options.start.endsAt, entries, tick: run.tick })
+  const logOf = (): RunLog => ({ seed: options.start.seed, endsAt: options.start.endsAt, entries, tick: run.tick, ...(run.escape && control ? { fight: control.fight() } : left ? { fight: left } : {}) })
   const take = (e: Entry): boolean => {
     if (!enter(run, e)) return false
     entries.push(e)
@@ -543,8 +552,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     take({ tick: run.tick, kind: 'result', result })
   }
   const giveEscape = (): void => {
-    if (!run.escape || control || runs(run) || options.headless) return
-    control = openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish)
+    if (options.headless) return
+    if (run.park.pens.length) fetchControls()
+    if (!run.escape || control || runs(run) || !controls) return
+    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: () => options.onLog?.(logOf()) })
+    left = undefined
   }
 
   // ---------------------------------------------------------------- a frame
@@ -766,7 +778,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     act: doAct,
     enter: (e) => take({ ...e, tick: run.tick }),
     skip(ticks) { for (let i = 0; i < ticks && runs(run); i++) tickRun(run) },
-    answer() { if (run.escape && !control) finish(resultOf(playEscape(run.park, run.escape.case, commander('good')))) },
+    async answer() {
+      const [{ commander }, { playEscape }, { resultOf }] = await Promise.all([import('../../core/control/commanders.ts'), import('../../core/control/escape.ts'), import('../../core/control/result.ts')])
+      if (run.escape && !control) finish(resultOf(playEscape(run.park, run.escape.case, commander('good'))))
+    },
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,

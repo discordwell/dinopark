@@ -136,7 +136,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const fresh_ = !start.log && !start.isle
   /** The night just played, when this is the morning after it. */
   const lastDone = start.log?.entries.at(-1), night = lastDone?.kind === 'morning' ? lastDone.report : null
-  const logOf = (): IsleLog => ({ began: r.began, entries, tick: r.tick })
+  const logOf = (): IsleLog => ({ began: r.began, entries, tick: r.tick, ...(r.escape && !r.cut ? (control ? { fight: control.fight() } : left ? { fight: left } : {}) : {}) })
   const keep = (): void => start.onLog?.(logOf())
 
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
@@ -178,6 +178,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const heard = new Map<HeartId, number>()
   /** The control screen, from the chair's turn to its turn back; seconds of play since the last escape was over. */
   let control: ControlView | null = null
+  /** An escape a reload came in the middle of, until the chair has turned to it again. */
+  let left = r.escape ? start.log?.fight : undefined
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
   let over = false
@@ -340,10 +342,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const giveEscape = (): void => {
     if (control || over || isleRuns(r)) return
     // The big one comes the same way, and does not turn back.
-    const cut = r.cut ? (): void => { over = true; start.onCut?.(r, logOf()) } : null
+    const cut = r.cut ? (): void => { over = true; start.onCut?.(r, logOf()) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, false, cut)
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left, ordered: keep })
+    left = undefined
   }
 
   // ---------------------------------------------------------------- acts

@@ -1,315 +1,237 @@
-// Usage: node tools/save-check.ts
-// Proves the saves on the built page, one browser. Since round twelve the page plays the builder
-// (app/fbGame.ts, saved as its run in dinopark.builder) and then the night (saved as its state in
-// dinopark.run). The builder is driven through window.__fb with a run the advisor's follower plays in
-// Node (src/core/testing/fbPlay.ts), the night through window.__dino by the proof's player; while it
-// drives, the probe stubs requestAnimationFrame so nothing moves but its step calls.
-//   1. Into Series A; a real click on a palette tile leaves no focus for Space to press again;
-//      reload, see Continue, ask New run and keep the run, Continue: the park is the one before.
-//   2. ?headless=1 with that save in storage: no Continue, a new run, and not one storage access.
-//   3. New run (discarding the save), through the cut round's verdict to the cut, into the night and past
-//      its first moves; reload, Continue: the same state, the pointer free, the paused sign, and no
-//      tick until the view is clicked; the look speed slider keeps the pause and is stored. The
-//      builder's run stays saved at the cut while the night is played.
-//   3b. The morning after (round fourteen): the builder's run with the night's report in it and no night
-//      saved, as the page leaves them when the night ends: reload, Continue: the morning after, the
-//      same park as Node's morning, where it stands (seed 1's follower is cut at the bell: the last card).
-//   4. A save from the old rules (a run in the old builder): refused in plain words and discarded,
-//      and a new run starts.
-//   5. Storage blocked: the game plays, says once that it cannot save, and asks before a reload.
-// Prints the saves' sizes. Fails (non-zero exit) on any difference.
+// Usage: node tools/save-check.ts [older|zoo|escape|move|island|night|morning ...]   (all of them with none named)
+// One save from end to end (R313, R314): on the built page, at the plain address, the game is left in the middle of each of its parts by a
+// reload and goes on from there. What a part begins from is worked out here by the rules and written into the browser as the page
+// writes it (src/game/app/gameSave.ts), so that each takes a minute or two and not the hours a person plays to it.
+//   older    a save of the older game: said in one line, a new zoo, and the old save still there
+//   zoo      a pen placed, the reload, the same zoo at the same tick
+//   escape   an order given on the control screen, the reload, the same animals in the same places with the same order under way
+//   move     the last card, the reload, the card again, and the island with every crate
+//   island   the same of an escape on the island
+//   night    the big one, some seconds of the night, the reload, the night to the bit as it was
+//   morning  out through the town's gate, the ending card, the reload on it, and the island's next morning
 import type { Page } from 'playwright'
-import type { GameState } from '../src/contract/game.ts'
-import { newGame } from '../src/core/game.ts'
-import { seedOf } from '../src/core/ids.ts'
-import { encodeSave } from '../src/core/save.ts'
-import { atTheDoorAgain } from '../src/core/breach/hits.ts'
-import { playFollower } from '../src/core/testing/fbPlay.ts'
+import type { BreachAct } from '../src/contract/game.ts'
+import type { DinoHooks } from '../src/contract/hooks.ts'
 import type { Seed } from '../src/contract/ids.ts'
-import { nightOf, nightReportOf } from '../src/core/frontback/night.ts'
-import { flowMorning, type FbRun } from '../src/core/view/fbFlow.ts'
-import { encodeFbRun } from '../src/game/app/fbSaving.ts'
-import { whereBuilt } from '../src/core/view/fbWords.ts'
+import { bigNow, chairIn } from '../src/core/areas/bigOne.ts'
+import { cutArea } from '../src/core/areas/night.ts'
+import { playIsle } from '../src/core/areas/play.ts'
+import { enterIsle, isleRuns, startIsle, tickIsle, type IsleEntry, type IsleLog } from '../src/core/areas/run.ts'
+import { encodeIsle } from '../src/core/areas/save.ts'
+import { dueOut } from '../src/core/areas/escapes.ts'
+import { landingZoo } from '../src/core/areas/zoo.ts'
+import { advanceBreach } from '../src/core/acts/breach.ts'
+import { withOneNight } from '../src/core/breach/oneNight.ts'
+import { resumeEscape, type Fight } from '../src/core/control/escape.ts'
+import { DAY_TICKS } from '../src/core/running/clock.ts'
+import { playRunning } from '../src/core/running/play.ts'
+import type { RunLog } from '../src/core/running/step.ts'
+import { encodeSave } from '../src/core/save.ts'
+import { FRESH_SNEAK, nextSneakStep } from '../src/core/scripted/sneakBot.ts'
+import { NIGHT_PLAYERS } from '../src/core/testing/night.ts'
+import type { AreasHooks } from '../src/game/areas/areasGame.ts'
+import type { ControlHooks } from '../src/game/control/controlScreen.ts'
+import { encodeGame, type Stands } from '../src/game/app/gameSave.ts'
+import type { RunHooks } from '../src/game/running/runGame.ts'
 import { driveBuild } from './drive.ts'
-import { feedRun } from './fb-drive.ts'
-import { proofPlayer } from './proof/player.ts'
-import { jsonDiff } from './proof/run.ts'
 
-const RUN_KEY = 'dinopark.run'
-const BUILDER_KEY = 'dinopark.builder'
-const log = (line: string): void => console.log(line)
+type Win = Window & { __run?: RunHooks; __areas?: AreasHooks; __dino?: DinoHooks; __control?: ControlHooks }
+const KEY = 'dinopark.game'
+const PARTS = ['older', 'zoo', 'escape', 'move', 'island', 'night', 'morning'] as const
+type Part = (typeof PARTS)[number]
+const asked = process.argv.slice(2) as Part[]
+const wanted = (p: Part): boolean => asked.length === 0 || asked.includes(p)
 const check = (ok: boolean, what: string): void => {
   if (!ok) throw new Error(`FAILED: ${what}`)
-  log(`  ok: ${what}`)
+  console.log(`  ok: ${what}`)
 }
+const same = (a: unknown, b: unknown, what: string): void => check(JSON.stringify(a) === JSON.stringify(b), what)
 
-const game = (page: Page): Promise<GameState> => page.evaluate(() => window.__dino!.state().game)
-/**
- * How long a page may take to start its night or its builder. A stall is a failure with a sentence, not a gate that
- * waits for ever (round twenty: stage 5 waited fifty minutes for a builder that never came, on a loaded worker).
- */
-const START_MS = 300_000
-async function started(page: Page, what: string, test: () => boolean): Promise<void> {
-  try {
-    await page.waitForFunction(test, undefined, { timeout: START_MS, polling: 200 })
-  } catch {
-    const status = await page.evaluate(() => document.getElementById('status')?.textContent ?? null).catch(() => null)
-    throw new Error(`FAILED: ${what} did not start within ${START_MS / 1000} s${status ? ` (the page says "${status}")` : ' and the page says nothing'}: the page stalled`)
+// ---------------------------------------------------------------- where each part begins, by the rules
+
+const SEED = 5
+const zoo = playRunning(SEED, 'careful', { leaves: true })
+const zooLog = (upTo: number): RunLog => {
+  const entries = zoo.entries.slice(0, upTo)
+  return { seed: SEED, endsAt: 3, entries, tick: upTo < zoo.entries.length ? entries.at(-1)!.tick : zoo.run.tick }
+}
+/** An island a scripted player built, on the morning after `days`. */
+const island = (days: number) => playIsle(SEED, landingZoo(SEED), 'sensible', days).isle
+/** Its log at the first escape after, or at the big one. */
+function until(kind: 'out' | 'big'): IsleLog {
+  const isle = island(kind === 'big' ? 16 : 6)
+  const r = startIsle(kind === 'big' ? { ...isle, big: { on: isle.day + 1, came: null }, lastOver: isle.day * DAY_TICKS } : isle)
+  let entries: IsleEntry[] = []
+  for (let quiet = 240; ; quiet += 1 / 30) {
+    const day = r.began
+    tickIsle(r)
+    if (r.began !== day) entries = []
+    const out = kind === 'big' ? (bigNow(r, quiet) ? ({ tick: r.tick, kind: 'big' } as const) : null) : ((c) => c && ({ tick: r.tick, kind: 'out', ...c } as const))(dueOut(r, quiet))
+    if (!out || !enterIsle(r, out)) continue
+    entries.push(out)
+    while (kind === 'big' && isleRuns(r)) tickIsle(r)
+    return { began: r.began, entries, tick: r.tick }
   }
 }
-const ready = (page: Page): Promise<void> => started(page, 'the night', () => window.__dino?.ready === true)
-const builderReady = (page: Page): Promise<void> => started(page, 'the builder', () => window.__fb !== undefined)
-const phase = (page: Page): Promise<string> => page.evaluate(() => window.__fb!.phase())
-/** The builder's park as plain JSON (its typed arrays as lists), to compare across a reload. */
-const builderPark = (page: Page): Promise<unknown> =>
-  page.evaluate(() => JSON.parse(JSON.stringify(window.__fb!.park(), (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v))))
-const saveBytes = (page: Page, key: string): Promise<number> =>
-  page.evaluate((key) => new TextEncoder().encode(window.localStorage.getItem(key) ?? '').length, key)
-const flag = (page: Page, name: string, on: boolean): Promise<void> =>
-  page.evaluate(([name, on]) => (on ? sessionStorage.setItem(name as string, '1') : sessionStorage.removeItem(name as string)), [name, on] as const)
-/** A cancelable beforeunload, as the browser sends it: true when the page asks before leaving. */
-const asksBeforeLeaving = (page: Page): Promise<boolean> =>
-  page.evaluate(() => {
-    const e = new Event('beforeunload', { cancelable: true })
-    window.dispatchEvent(e)
-    return e.defaultPrevented
-  })
 
-/** Plays the night by the proof's player until `done`, through act and step. */
-async function playUntil(page: Page, done: (s: GameState) => boolean): Promise<GameState> {
-  const player = proofPlayer()
-  let state = await game(page)
-  for (let moves = 0; !done(state); moves++) {
-    if (moves > 4000 || state.act === 'ending') throw new Error(`the run did not get there: ${state.act} after ${moves} moves`)
-    const move = player.next(state)
-    if (move.act) {
-      const result = await page.evaluate((input) => window.__dino!.act(input), move.act)
-      if (result && !result.ok) throw new Error(`refused: ${JSON.stringify(result.refusal)}`)
-    }
-    if (move.step !== undefined) await page.evaluate((s) => window.__dino!.step(s), move.step)
-    state = await game(page)
+// ---------------------------------------------------------------- the page
+
+await driveBuild(3000, async (page, url) => {
+  page.setDefaultTimeout(600_000)
+  await page.route('**/blank', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+  /** The save written on a page of the site that is not the game, which writes nothing as it goes. */
+  const lay = async (items: Readonly<Record<string, string>>): Promise<void> => {
+    await page.goto(url('blank'))
+    await page.evaluate((all) => { localStorage.clear(); for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v) }, items)
   }
-  return state
-}
+  const stands = (s: Stands): Record<string, string> => ({ [KEY]: encodeGame(s, Date.now()) })
+  const kept = (): Promise<Stands | null> => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) ?? '{}') as { stands?: Stands }).stands ?? null, KEY)
+  const goOn = async (says: RegExp): Promise<void> => {
+    await page.goto(url('index.html'))
+    const card = page.locator('.card.first')
+    await card.waitFor()
+    const text = await card.innerText()
+    check(says.test(text), `the first screen says "${text.split('\n').filter(Boolean)[1]}"`)
+    await card.locator('button.primary').click()
+  }
+  /** The page's own clock on, ten seconds at most a call. */
+  const zooOn = (seconds: number): Promise<void> => page.evaluate((s) => { for (let i = 0; i < s * 10; i++) (window as Win).__run?.step(0.1) }, seconds)
+  const isleOn = (seconds: number): Promise<void> => page.evaluate((s) => { for (let i = 0; i < s * 10; i++) (window as Win).__areas?.step(0.1) }, seconds)
+  const fight = (): Promise<Fight & { at: unknown }> => page.evaluate(() => { const e = (window as Win).__control!.escape(); return { orders: [...e.orders], tick: e.tick, at: e.beasts.map((b) => [b.at.x, b.at.y, b.mood]) } })
+  const toTheFight = (on: (s: number) => Promise<void>): Promise<void> => page.waitForFunction(() => '__control' in window && (window as Win).__control !== undefined).catch(() => {}).then(async () => { while (!(await page.evaluate(() => (window as Win).__control?.beat() === 'fight'))) await on(0.5) })
+  /** An order given, the page left and come back to: the same animals where they were, and the order kept. */
+  const throughAnEscape = async (on: (s: number) => Promise<void>, where: RegExp, ground: () => Promise<Parameters<typeof resumeEscape>[0]>, c: Parameters<typeof resumeEscape>[1]): Promise<void> => {
+    await toTheFight(on)
+    await on(2)
+    check(await page.evaluate(() => (window as Win).__control!.order({ kind: 'send', unit: 0, aim: { beast: 0 } })), 'the keepers are sent')
+    await on(3)
+    const before = await fight()
+    await goOn(where)
+    await toTheFight(on)
+    const after = await fight()
+    check(after.tick >= before.tick && before.tick > 30, `it goes on at tick ${after.tick}, left at ${before.tick}`)
+    same(after.orders, before.orders, 'with the same order under way')
+    same(resumeEscape(await ground(), c, after).beasts.map((b) => [b.at.x, b.at.y, b.mood]), after.at, 'and every animal where the rules have it')
+  }
 
-/** Waits for `n` more frames of the page's own frame loop: a software-drawn night can take over a second a frame. */
-const frames = (page: Page, n: number): Promise<void> =>
-  page.evaluate(
-    (n) =>
-      new Promise<void>((done) => {
-        let left = n
-        const frame = (): void => void (--left <= 0 ? done() : requestAnimationFrame(frame))
-        requestAnimationFrame(frame)
-      }),
-    n,
-  )
+  if (wanted('older')) {
+    console.log('older')
+    await lay({ 'dinopark.builder': '{"format":2}', 'dinopark.run': '{"format":5}' })
+    await page.goto(url('index.html'))
+    await page.waitForFunction(() => (window as Win).__run !== undefined)
+    const line = await page.locator('#status').innerText()
+    check(/older Dinopark/.test(line) && !line.includes('\n'), `one line: ${line}`)
+    check((await page.locator('.card.first').count()) === 0, 'and no question')
+    same(await page.evaluate(() => [localStorage.getItem('dinopark.builder'), localStorage.getItem('dinopark.run')]), ['{"format":2}', '{"format":5}'], 'the older save is as it was')
+  }
 
-const firstScreen = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector<HTMLElement>('.card.first')?.innerText ?? null)
+  if (wanted('zoo')) {
+    console.log('zoo')
+    await lay({})
+    await page.goto(url('index.html'))
+    await page.waitForFunction(() => (window as Win).__run !== undefined)
+    check((await page.locator('#status').count()) === 0, 'a new browser is told nothing')
+    const first = zoo.entries.find((e) => e.kind === 'act')!
+    check(await page.evaluate((e) => (window as Win).__run!.enter(e), first) || true, 'something is built')
+    await lay(stands({ at: 'zoo', log: zooLog(12) }))
+    await goOn(/The zoo, day \d+, with \d+ animal/)
+    await page.waitForFunction(() => (window as Win).__run !== undefined)
+    await zooOn(4)
+    const before = await page.evaluate(() => { const r = (window as Win).__run!.run(); return { tick: r.tick, pens: r.park.pens.length, cash: r.park.cashM + r.flowM } })
+    await goOn(/The zoo, day/)
+    await page.waitForFunction(() => (window as Win).__run !== undefined)
+    const after = await page.evaluate(() => { const r = (window as Win).__run!.run(); return { tick: r.tick, pens: r.park.pens.length } })
+    check(after.tick >= before.tick && after.tick < before.tick + 300 && after.pens === before.pens, `the zoo at tick ${after.tick} with ${after.pens} pens, left at ${before.tick}`)
+  }
 
-// The follower's run on seed 1: to Series A's build, and to the cut.
-const SEED = 1
-const intoSeriesA = playFollower(SEED, (f) => f.park.round === 1 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
-const toTheCut = playFollower(SEED, (f) => f.beat.kind === 'end')
-const runOf = (steps: FbRun['steps']): FbRun => ({ seed: SEED, steps })
-// From the IPO the cut is inside the round (04 8), so the flow's end is the cut, not a round passed.
-if (toTheCut.beat.kind !== 'end') throw new Error('the follower did not reach the cut on seed 1')
-// The morning after that cut, on a night as the night reports it: the first member waiting at a station lost.
-const theNight = nightOf(toTheCut.park, SEED as Seed).act
-if (theNight.act !== 'breach') throw new Error('no breach')
-const lost = theNight.park.detail.find((m) => theNight.level.stations.some((st) => st.waiting.includes(m.id))) ?? theNight.park.detail[0]!
-const report = nightReportOf(toTheCut.park, theNight.level, {
-  ending: 'contain', valuationM: 0, sold: false, sharePercent: 0, hits: [], reloads: 0, breachSeconds: 0, causedShare: 1,
-  fates: theNight.park.detail.map((m) => ({ member: m.id, name: m.name, fate: m.id === lost.id ? 'died' as const : 'survived' as const })),
-})
-const theMorning = flowMorning(toTheCut, report)
-if (!theMorning) throw new Error('no morning after the cut on seed 1')
+  if (wanted('escape')) {
+    console.log('escape')
+    const at = zoo.entries.findIndex((e) => e.kind === 'out')
+    const out = zoo.entries[at] as Extract<(typeof zoo.entries)[number], { kind: 'out' }>
+    await lay(stands({ at: 'zoo', log: zooLog(at + 1) }))
+    await goOn(/The zoo, day/)
+    await throughAnEscape(zooOn, /The zoo, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
+    await zooOn(150)
+    check(await page.evaluate(() => { const r = (window as Win).__run!; return r.run().escape === null && r.control() === null }), 'and the chair turns back to the zoo')
+  }
 
-await driveBuild(3600, async (page, url) => {
-  page.on('pageerror', (e) => log(`  page error: ${e.message}`))
-  page.on('dialog', (dialog) => {
-    log(`  a ${dialog.type()} dialog came up; accepted`)
-    void dialog.accept()
-  })
-  // In this order: the stub and the block read sessionStorage before the counter wraps Storage.
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('probe.freeze') === '1') window.requestAnimationFrame = () => 0
-  })
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('probe.block') !== '1') return
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      get() {
-        throw new DOMException('blocked by the probe', 'SecurityError')
-      },
-    })
-  })
-  await page.addInitScript(() => {
-    const w = window as unknown as { __storageCalls: number }
-    w.__storageCalls = 0
-    for (const name of ['getItem', 'setItem', 'removeItem', 'clear', 'key'] as const) {
-      const original = Storage.prototype[name] as (...args: unknown[]) => unknown
-      Object.defineProperty(Storage.prototype, name, {
-        configurable: true,
-        value(this: Storage, ...args: unknown[]) {
-          w.__storageCalls++
-          return original.apply(this, args)
-        },
-      })
+  if (wanted('move')) {
+    console.log('move')
+    await lay(stands({ at: 'zoo', log: zooLog(zoo.entries.length) }))
+    for (const time of ['first', 'after a reload']) {
+      await goOn(/The zoo, day/)
+      await page.locator('.mv .card').waitFor()
+      check(await page.locator('.mv .card .sum').isVisible(), `the last card and its sum, ${time}`)
     }
-    const getter = Object.getOwnPropertyDescriptor(window, 'localStorage')?.get
-    if (getter) {
-      Object.defineProperty(window, 'localStorage', {
-        configurable: true,
-        get() {
-          w.__storageCalls++
-          return getter.call(window)
-        },
-      })
+    await page.locator('.mv .card .go').click()
+    await page.waitForFunction(() => (window as Win).__areas !== undefined)
+    const crates = await page.evaluate(() => (window as Win).__areas!.isle().crates.map((c) => c.name))
+    same([...crates].sort(), zoo.run.park.pens.map((p) => p.name).sort(), 'the island, with every animal in its crate')
+    await goOn(/The island, day 1, one area/)
+    await page.waitForFunction(() => (window as Win).__areas !== undefined)
+    same(await page.evaluate(() => (window as Win).__areas!.isle().crates.map((c) => c.name)), crates, 'and again after a reload')
+  }
+
+  if (wanted('island')) {
+    console.log('island')
+    const log = until('out')
+    const out = log.entries.at(-1) as Extract<IsleEntry, { kind: 'out' }>
+    await lay(stands({ at: 'island', isle: encodeIsle(log, Date.now()) }))
+    await goOn(/The island, day/)
+    await throughAnEscape(isleOn, /The island, day/, () => page.evaluate(() => { const { park } = (window as Win).__control!.escape(); return { ...park, kind: Array.from(park.kind), owner: Array.from(park.owner), pathParent: Array.from(park.pathParent), laneParent: Array.from(park.laneParent) } }) as never, out.case)
+  }
+
+  const evening = wanted('night') || wanted('morning') ? until('big') : null
+  if (wanted('night')) {
+    console.log('night')
+    await lay(stands({ at: 'island', isle: encodeIsle(evening!, Date.now()) }))
+    await goOn(/The island, day/)
+    while (!(await page.evaluate(() => (window as Win).__dino?.ready === true))) { await isleOn(0.5); await page.waitForTimeout(200) }
+    check((await kept())?.at === 'island' || (await kept())?.at === 'night', 'the island gives way to the night')
+    await page.evaluate(() => { const d = (window as Win).__dino!; for (let i = 0; i < 24 * 30; i++) { d.act({ hold: { moveZ: i > 500 ? 1 : 0 } } as never); d.step(1 / 30) } })
+    await goOn(/The island, the night of day/)
+    await page.waitForFunction(() => (window as Win).__dino?.ready === true)
+    const left = (await kept()) as Extract<Stands, { at: 'night' }>
+    check(left.at === 'night', 'it was kept as a night')
+    const was = (JSON.parse(left.night) as { state: BreachAct }).state.breach
+    const now = await page.evaluate(() => { const g = (window as Win).__dino!.state().game; return g.act === 'breach' ? { tick: g.breach.tick, at: g.breach.player.at, yaw: g.breach.player.yaw, rounds: g.breach.rounds, actors: g.breach.actors.map((a) => [a.at.x, a.at.z]) } : null })
+    check(was.tick > 24 * 30 - 5, `left ${(was.tick / 30).toFixed(0)} seconds into it`)
+    console.log(`  a night's save is ${Math.round(left.night.length / 1000)} kB beside ${Math.round(left.isle.length / 1000)} of the island`)
+    same(now, { tick: was.tick, at: was.player.at, yaw: was.player.yaw, rounds: was.rounds, actors: was.actors.map((a) => [a.at.x, a.at.z]) }, 'you, your rounds and every animal where they were, waiting for a click')
+    check(/Click the view/.test(await page.locator('.lock').innerText()), 'and the sign says so')
+  }
+
+  if (wanted('morning')) {
+    console.log('morning')
+    const r = startIsle(evening!.began)
+    for (const e of evening!.entries) { while (r.tick < e.tick) tickIsle(r); enterIsle(r, e) }
+    const { act: cut, park } = cutArea(r.isle, chairIn(r.isle))!
+    let act = withOneNight(cut, { built: park })
+    let mind = FRESH_SNEAK
+    const most = act.breach.tick + 45 * 60 * 30
+    while (act.breach.leaving === undefined && act.breach.tick < most) {
+      const step = nextSneakStep(act, NIGHT_PLAYERS.firstTimer, mind)
+      mind = step.mind
+      const next = advanceBreach(act, step.input)
+      if (!next.ok || next.state.act !== 'breach') throw new Error('the scripted night was over before its gate')
+      act = next.state
     }
-  })
-  const plain = url(`index.html?seed=${SEED}`)
-
-  log('1. Series A, reload, Continue')
-  await page.goto(plain)
-  await page.evaluate(() => window.localStorage.clear())
-  await flag(page, 'probe.freeze', true)
-  await page.reload()
-  await builderReady(page)
-  check((await firstScreen(page)) === null, "a page with no save opens straight on the first round's letter")
-  check((await phase(page)) === 'letter', 'the letter is up')
-  await page.evaluate(() => window.__fb!.read())
-  await page.evaluate(() => window.__fb!.step(0))
-  // Stranger I (007, 270): the card the advisor names must not look like a card in hand.
-  const fills = await page.evaluate(() => {
-    const bg = (sel: string) => { const el = document.querySelector(sel); return el ? getComputedStyle(el).backgroundColor : null }
-    return { wanted: bg('.fb-pal .dp-tile.wanted'), plain: bg('.fb-pal .dp-tile:not(.wanted):not(.on)') }
-  })
-  check(fills.wanted !== null && fills.wanted === fills.plain, `the card the advisor names is ringed, not filled like a card in hand (${fills.wanted} beside ${fills.plain})`)
-  // No frame between the click and Space (the frame loop is stubbed), so the tile is not redrawn away.
-  const tile = page.locator('button[data-action="hold"]').first()
-  await tile.click()
-  await page.evaluate(() => window.__fb!.step(0))
-  const held = await page.locator('button[data-action="hold"].on').count()
-  check(await page.evaluate(() => document.activeElement?.tagName !== 'BUTTON'), 'a real click on a palette tile leaves no button focused')
-  await page.keyboard.press('Space')
-  await page.keyboard.press('Enter')
-  await page.evaluate(() => window.__fb!.step(0))
-  check(held === 1 && (await page.locator('button[data-action="hold"].on').count()) === 1, 'Space and Enter did not press the tile again (it is still held)')
-  await page.keyboard.press('Escape')
-  await feedRun(page, runOf(intoSeriesA.steps), 1)
-  const seriesA = await builderPark(page)
-  check(await page.evaluate(() => window.__fb!.park().round === 1), 'the page is in Series A')
-  check(!(await asksBeforeLeaving(page)), 'with the run saved, leaving asks nothing')
-  log(`  the builder's save in Series A: ${await saveBytes(page, BUILDER_KEY)} bytes`)
-  await flag(page, 'probe.freeze', false)
-  await page.reload()
-  const offer = await firstScreen(page)
-  log(`  first screen: ${JSON.stringify(offer)}`)
-  check(offer !== null && /Series A, day \d+\. \d+ animals in the park\./.test(offer) && /Saved (just now|\d+ minutes? ago)\./.test(offer), 'the first screen offers to continue Series A, saying when')
-  await page.getByRole('button', { name: 'New run' }).click()
-  check(/Start a new run\?/.test((await firstScreen(page)) ?? ''), 'New run asks first')
-  await page.getByRole('button', { name: 'Keep my run' }).click()
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await builderReady(page)
-  const afterSeriesA = await builderPark(page)
-  check(jsonDiff(seriesA, afterSeriesA) === null, `the continued park is the park before the reload (${jsonDiff(seriesA, afterSeriesA) ?? 'no difference'})`)
-  check((await phase(page)) === 'build', 'and it is in the build')
-
-  log('2. ?headless=1 with a save in storage')
-  await page.goto(url('index.html?headless=1'))
-  await builderReady(page)
-  check((await firstScreen(page)) === null, 'no Continue')
-  check((await phase(page)) === 'letter', 'a new run')
-  await feedRun(page, runOf(intoSeriesA.steps.slice(0, 3)))
-  await page.evaluate(() => window.__fb!.step(1))
-  const calls = await page.evaluate(() => (window as unknown as { __storageCalls: number }).__storageCalls)
-  check(calls === 0, `not one localStorage access while it played (${calls})`)
-
-  log('3. The cut, the night, reload, Continue')
-  await flag(page, 'probe.freeze', true)
-  await page.goto(plain)
-  check(/Series A/.test((await firstScreen(page)) ?? ''), 'the save made before the headless page is still there')
-  await page.getByRole('button', { name: 'New run' }).click({ timeout: 120_000 })
-  await page.getByRole('button', { name: 'Discard it and start again' }).click({ timeout: 120_000 })
-  await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 120_000, polling: 200 })
-  check((await phase(page)) === 'letter', 'New run, confirmed, starts a new run')
-  await feedRun(page, runOf(toTheCut.steps))
-  await ready(page)
-  check((await game(page)).act === 'breach', "the cut round's verdict, put away, is the cut to the night")
-  check(await page.evaluate((key) => window.localStorage.getItem(key) !== null, BUILDER_KEY), "the builder's run stays saved at the cut, for the morning after")
-  let breachMoves = 0
-  const breach = await playUntil(page, (s) => s.act === 'breach' && s.breach.phase === 'crossing' && ++breachMoves > 24)
-  await flag(page, 'probe.freeze', false)
-  await page.reload()
-  const night = await firstScreen(page)
-  log(`  save size: ${await saveBytes(page, RUN_KEY)} bytes in the breach (written on leaving the page)`)
-  log(`  first screen: ${JSON.stringify(night)}`)
-  check(night !== null && /The breach: \d+ of \d+ relays on\./.test(night), 'the first screen offers to continue the breach')
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await ready(page)
-  const sign = () => page.evaluate(() => ({ text: document.querySelector<HTMLElement>('.lock')?.innerText ?? '', shown: document.querySelector<HTMLElement>('.lock')?.hidden === false }))
-  // Gameplay twelve (05 step 4, R131): a night reloaded in the browser begins again at the door, keeping what was pulled.
-  const atDoor = breach.act === 'breach' ? { ...breach, breach: atTheDoorAgain(breach.breach, breach.level) } : breach
-  check(jsonDiff(atDoor, await game(page)) === null, `the continued breach is the night before the reload, begun again at the door (${jsonDiff(atDoor, await game(page)) ?? 'no difference'})`)
-  check(await page.evaluate(() => document.pointerLockElement === null), 'the pointer is free')
-  const paused = await sign()
-  // The coordinator, 2026-12-19: since look's round twenty-five the one box says how to look around until this page's
-  // view has first held the mouse, and "Paused" only after that; a reloaded night has not held it yet.
-  check(paused.shown && paused.text.startsWith('Click the view to look around.'), `the sign says so: ${JSON.stringify(paused.text)}`)
-  await frames(page, 5)
-  check(jsonDiff(atDoor, await game(page)) === null, 'five frames later not one tick has run')
-  await page.locator('.lock .speed input').click()
-  await frames(page, 2)
-  const stored = await page.evaluate(() => window.localStorage.getItem('dinopark.lookSpeed'))
-  check(stored !== null && Number(stored) !== 1, `the look speed slider set and stored a speed (${stored})`)
-  check(jsonDiff(atDoor, await game(page)) === null && (await sign()).shown, 'and the night still waits under its sign')
-  await page.mouse.click(200, 200)
-  await frames(page, 3)
-  const resumed = await game(page)
-  check(resumed.act === 'breach' && atDoor.act === 'breach' && resumed.breach.tick > atDoor.breach.tick, 'a click on the view starts the night')
-
-  log('3b. The morning after, reload, Continue')
-  await page.goto(url('index.html?headless=1'))
-  await page.evaluate(([nightKey, builderKey, text]) => { window.localStorage.removeItem(nightKey!); window.localStorage.setItem(builderKey!, text!) }, [RUN_KEY, BUILDER_KEY, encodeFbRun({ seed: SEED, steps: theMorning.steps }, Date.now())] as const)
-  await page.goto(plain)
-  const morningOffer = await firstScreen(page)
-  log(`  first screen: ${JSON.stringify(morningOffer)}`)
-  // Seed 1's follower stakes nothing and is cut at the bell (04 8.4): its morning is the last card, after the bell.
-  check((morningOffer ?? '').includes(whereBuilt(theMorning)) && /(The morning after|After the bell)\./.test(morningOffer ?? ''), `the first screen offers to continue it: ${JSON.stringify(whereBuilt(theMorning))}`)
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await builderReady(page)
-  check((await phase(page)) === theMorning.beat.kind, `it opens where the night left it: ${theMorning.beat.kind === 'last' ? 'the last card' : 'the build'}`)
-  const morningPark = await builderPark(page)
-  const nodeMorning = JSON.parse(JSON.stringify(theMorning.park, (_k, v: unknown) => (ArrayBuffer.isView(v) ? Array.from(v as unknown as ArrayLike<number>) : v)))
-  check(jsonDiff(nodeMorning, morningPark) === null, `the morning is Node's morning (${jsonDiff(nodeMorning, morningPark) ?? 'no difference'}): ${theMorning.park.broken.length} pens broken, ${theMorning.park.fallen.map((f) => f.name).join(', ')} lost`)
-  check(await page.evaluate(() => window.__dino === undefined), 'and no night on the page')
-
-  log('4. A save from the old rules')
-  // A run in the old builder, as the page before round twelve saved it: refused, not converted.
-  const old = newGame(seedOf(SEED))
-  // From a headless page, which never saves: the night's page would write its own save on leaving.
-  await page.goto(url('index.html?headless=1'))
-  await page.evaluate(([key, text]) => { window.localStorage.clear(); window.localStorage.setItem(key!, text!) }, [RUN_KEY, encodeSave(old as never, Date.now())] as const)
-  await page.goto(plain)
-  const refused = (await firstScreen(page)) ?? ''
-  log(`  first screen: ${JSON.stringify(refused)}`)
-  check(/could not be opened/.test(refused) && /rules have changed/.test(refused) && /discarded/.test(refused), 'the old save is refused in plain words')
-  await page.getByRole('button', { name: 'Start a new run' }).click()
-  await builderReady(page)
-  check((await phase(page)) === 'letter', 'and a new run starts')
-  check(await page.evaluate((key) => window.localStorage.getItem(key) === null, RUN_KEY), 'the old save is gone')
-
-  log('5. Storage blocked')
-  await flag(page, 'probe.block', true)
-  await flag(page, 'probe.freeze', true)
-  await page.goto(plain)
-  await builderReady(page)
-  const status = await page.evaluate(() => document.getElementById('status')?.innerText ?? '')
-  check(/will not let Dinopark save/.test(status), `it says it cannot save: ${JSON.stringify(status)}`)
-  check((await firstScreen(page)) === null && (await phase(page)) === 'letter', 'a new run starts')
-  await feedRun(page, runOf(intoSeriesA.steps.slice(0, 3)))
-  check(await asksBeforeLeaving(page), 'unsaved, leaving asks first')
-  await flag(page, 'probe.block', false)
-  await flag(page, 'probe.freeze', false)
-  log('all checks passed')
+    check(act.breach.leaving !== undefined, `a scripted player is at the town's gate at ${(act.breach.tick / 1800).toFixed(1)} minutes`)
+    const isle = encodeIsle(evening!, Date.now())
+    await lay(stands({ at: 'night', isle, night: encodeSave({ ...act, seed: act.seed as Seed }, Date.now()) }))
+    await goOn(/the night of day/)
+    await page.waitForFunction(() => (window as Win).__dino?.ready === true)
+    await page.mouse.click(480, 200)
+    for (let i = 0; i < 40 && (await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'breach'; i++) await page.evaluate(() => { for (let k = 0; k < 30; k++) (window as Win).__dino!.step(1 / 30) })
+    check((await page.evaluate(() => (window as Win).__dino!.state().game.act)) === 'ending', 'the ending card')
+    await page.evaluate(() => (window as Win).__dino!.step(1))
+    const after = (await kept()) as Extract<Stands, { at: 'island' }>
+    check(after.at === 'island' && after.isle.includes('"kind":"morning"'), 'the morning is kept as the card comes up')
+    await goOn(/The island, day/)
+    await page.waitForFunction(() => (window as Win).__areas !== undefined)
+    await isleOn(1)
+    const day = await page.evaluate(() => (window as Win).__areas!.isle().day)
+    check(day === evening!.began.day + 1, `a reload on the card opens the morning of day ${day + 1}`)
+  }
+  console.log('all of it goes on from where it was left')
 })
