@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { cellOf, type Turn } from '../frontback/park.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
-import { openLooks, rowAgainst, watchedNow } from './hideFrom.ts'
+import { openLooks, rowAgainst, rowLaid, watchedNow } from './hideFrom.ts'
 import { placeFor, type Found, type InHand } from './places.ts'
 import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
@@ -44,7 +44,7 @@ describe('a hunter that looks on', () => {
     expect(who.length).toBeGreaterThan(0)
     const row = [...new Set(who.flatMap((w) => rowAgainst(landing, w, 'hedge')))]
     expect(row.length).toBeGreaterThan(1)
-    const laid = (spots: readonly number[]): Isle => does(isle, { do: 'site', area: 'landing', action: { type: 'decor', put: spots.map((spot) => ({ kind: 'hedge' as const, spot, turn: 'south' as const, look: 0, ink: 0 })), take: [] } })
+    const laid = (spots: readonly number[]): Isle => does(isle, { do: 'site', area: 'landing', action: rowLaid(spots, 'hedge') })
     expect(watchedNow(read(laid(row)))).toEqual([])
     // With one spot of it left out she still looks through, and the look that is open can be drawn.
     const gap = laid(row.slice(0, -1))

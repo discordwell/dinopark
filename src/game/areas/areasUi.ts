@@ -11,7 +11,7 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, DEARER, HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { AREAS, DEARER, HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
@@ -329,6 +329,14 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     slots = placesKept(slots, isle.crates.map((c) => c.key))
     return [...slots, ...(slots.length % 2 ? [null] : [])].map((k) => isle.crates.find((c) => c.key === k) ?? null)
   }
+  /** Those who came over from the zoo, in the places they have had since the day began: each by its area and its pen. */
+  let zooSlots: readonly (number | null)[] = [], zooSlotsOf = -1
+  const zooPlaces = (isle: Isle): (ReturnType<typeof zooPens>[number] | null)[] => {
+    if (zooSlotsOf !== isle.day) { zooSlotsOf = isle.day; if (!over(tools)) zooSlots = [] }
+    const all = new Map(zooPens(isle).map((o) => [OURS.indexOf(o.area) * 1000 + o.pen.id, o]))
+    zooSlots = placesKept(zooSlots, [...all.keys()])
+    return zooSlots.map((k) => (k === null ? null : all.get(k)!))
+  }
   /** The young in the yard, in the places they have had since its tab was opened. */
   let yardSlots: { readonly of: HeartId; readonly places: readonly (number | null)[] } | null = null
   const youngSlots = (a: AreaReading): readonly (number | null)[] => {
@@ -352,7 +360,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
-      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${ours.map((o) => `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
+      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
       body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
       const next = PLANES.bigger[m.isle.planes]

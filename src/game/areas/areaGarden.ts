@@ -6,7 +6,7 @@
 import { Group, type Object3D } from 'three'
 import type { SoundName } from '../../contract/view.ts'
 import { mayPair, screened } from '../../core/areas/hatchery.ts'
-import { openLooks, rowAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
+import { openLooks, rowAgainst, rowLaid, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
@@ -57,6 +57,8 @@ export interface AreaGarden {
   frame(point: { readonly x: number; readonly z: number } | null, mpp: number): AreaPlanting | null
   /** Takes into the hand what would hide those who would lay here, and the young, from what hunts; the middle of the first row of it, in the site's metres. */
   hide(): { readonly x: number; readonly z: number } | null
+  /** All of the violet spots at once, for what is in hand; null while there are none. */
+  row(): { readonly priceM: number; lay(): boolean } | null
   dispose(): void
 }
 
@@ -169,6 +171,12 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
       if (!first) return null
       const at = first.map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres }))
       return { x: at.reduce((n, p) => n + p.x, 0) / at.length, z: at.reduce((n, p) => n + p.z, 0) / at.length }
+    },
+    row() {
+      const kind = hand.holding(), area = areaOf(host.isle(), host.active())
+      if (!area || !kind || kind === 'take' || !isHides(kind)) return null
+      const spots = [...new Set(rowNow(area, kind).rows.flat())]
+      return spots.length ? { priceM: spots.length * SCENERY[kind].priceM, lay: () => host.act(rowLaid(spots, kind)) } : null
     },
     dispose() { crossed.dispose(); gaps?.dispose(); hand.dispose() },
   }

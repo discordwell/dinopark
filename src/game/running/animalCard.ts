@@ -33,7 +33,8 @@ export const CARD_CSS = `
 .run-animal .glass i{position:absolute;left:8px;bottom:7px;font:700 13px system-ui,sans-serif;color:#fff8e0;background:#123849d9;border-radius:9px;padding:2px 9px}
 .run-animal.near{background:#fff5d5!important}
 .run-animal.near .live,.run-animal.near .glass{display:none}
-.run-animal .paper{position:relative;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.run-animal .paper{position:relative;box-sizing:border-box;overflow-y:auto;padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px}
+.run-animal .paper>*{flex-shrink:0}
 .run-animal .does{font-weight:700;font-size:14px}
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
@@ -203,8 +204,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
       look = v.look ?? PLAIN
       const pens = `<button class="wide own${opened ? ' on' : ''}" data-action="pen">${esc(PEN_WORDS.open)}</button>` + (opened ? PEN_SWATCHES.map(([of, inks]) => `<div class="row wide look"><i>${esc(PEN_WORDS[of])}</i>${inks.map((c, i) => `<button class="ink${look[of] === i ? ' on' : ''}" data-action="dress" data-of="${of}" data-i="${i}" style="background:${c}" aria-label="${esc(PEN_WORDS[of])} ${i + 1}" ${look[of] === i ? 'disabled' : ''}></button>`).join('')}</div>`).join('') : '')
-      // What it was born with takes the room of the buttons' second lines, which are then said to a resting pointer.
-      const wide = born?.shows ? '' : 'wide', small = (t: string): string => (born?.shows ? '' : `<small>${esc(t)}</small>`)
+      // The same for every animal, so that each button is where it was on the last one's card.
+      const wide = 'wide', small = (t: string): string => `<small>${esc(t)}</small>`
       if (v.mend) offered.set('mend', MEND_NOW)
       if (v.tower.offer) offered.set('tower', v.tower.offer.label)
       const spent = (what: 'mend' | 'tower'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
@@ -215,10 +216,10 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)} +${money(v.unfenceM)}` : `${esc(CARD_WORDS.fence)} &#10003;`}${small(CARD_WORDS.fenceDoes)}</button>`
             : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(CARD_WORDS.fenceDoes)}</button>` : '',
-        v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(CARD_WORDS.crateDoes)}</button>`,
+        v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(v.unfenceM ? CARD_WORDS.crateFenced : CARD_WORDS.crateDoes)}</button>`,
         pens,
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
-        `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}</button>`,
+        `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}${v.unfenceM ? `<small>${esc(CARD_WORDS.withFence)}</small>` : ''}</button>`,
         v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
       // While its pen is being dressed the card is about nothing else.
@@ -233,11 +234,14 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         lies = { y, at: at.y }
       } else lies = null
       // On the island it opens in one place, by the money, so that each button is where it was on the last one (breeds-3); its buttons stand over what differs from animal to animal.
-      if (born && !near) { x = Math.max(8, born.right - w - 8); y = Math.min(foot, topRoom) }
+      const docked = born !== undefined && !near
+      if (docked) { x = Math.max(8, born.right - w - 8); y = topRoom }
       // The window onto the animal is a hole in the card: over a list, the list showed where he should be (isle-2).
       else x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
       el.style.left = `${Math.round(x)}px`
       el.style.top = `${Math.round(Math.max(8, y))}px`
+      // What is more than the window holds there scrolls under the buttons.
+      paper.style.maxHeight = docked ? `${Math.max(180, innerHeight - 8 - Math.round(topRoom) - paper.offsetTop)}px` : ''
       glass.style.top = `${live.offsetTop + 2}px`
     },
     dispose() {

@@ -482,6 +482,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool && (['range', 'loop', 'mast', 'lookout'].includes(tool.kind) || (tool.kind === 'move' && !carries(tool)))) putDown()
     if ((tab === 'loop' && id !== 'stables') || (tab === 'young' && !areaOf(r.isle, id)?.brood)) tab = 'animals'
     watch = null
+    // What is said of the gold and the red is said of the ground in view.
+    if (lesson) { hush(lesson); lesson = null }
+    if (tool && areaOf(r.isle, id)) nestsLesson(tool)
     // The cliffs open on their net until somebody can see it.
     const cliffs = areaOf(r.isle, id)?.sky
     if (cliffs && !cliffs.lookouts.length) tab = 'net'
@@ -612,6 +615,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
         case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(), s = areaSpec(area); if (row) glideTo({ x: s.x + row.x, z: s.z + row.z, half: Math.min(view.half, 190) }, 0.9); break }
+        case 'layRow': if (garden.row()?.lay()) { sound('ui.place'); garden.hand.putDown(); tab = 'young' } break
         case 'showRoom': { const b = tool && goldOf(tool); if (b) glideTo({ ...localOf(area, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
         case 'makeRoom': {
           const f = place
@@ -670,6 +674,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
     covered: (x, y) => panelsNow().some((b) => b.right > b.left && x > b.left - 6 && x < b.right + 6 && y > b.top - 6 && y < b.bottom + 6),
   })
+  /** The garden's tab; with a hedge in hand that would shut a hunter out, the whole row of it for one click. */
+  const gardenShelf = (): Shelf => {
+    const s = garden.shelf(), row = garden.row()
+    return row ? { ...s, under: `<button class="tile" data-a="layRow" ${row.priceM > r.isle.cashM ? 'disabled' : ''}><span>${SAY.layRow}</span><span class="pr n">${money(row.priceM)}</span></button>${s.under ?? ''}` } : s
+  }
   /** The rides' tab, with what came over from the zoo for the first of them. */
   const ridesShelf = (): Shelf => {
     const s = lines.now().shelf(), { gondola } = r.isle
@@ -1473,7 +1482,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? garden.shelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : null, inspect, wishes, line: line$, watching: watch, under: right,
+      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: whole || looking || !areaOf(isle, active) ? null : tab === 'garden' ? gardenShelf() : tab === 'rides' ? ridesShelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : null, inspect, wishes, line: line$, watching: watch, under: right,
       tip: planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
         : now.lines.length && pointer && (!press?.moved || tool?.kind === 'range') ? { held: now.ground ? onPage(...now.ground) : around(pointer), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
@@ -1483,7 +1492,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()
-    breed.frame({ whole, right: asked_.height > 0 ? asked_.bottom : right, quiet: control !== null || looking !== null })
+    breed.frame({ whole, right: asked_.height > 0 ? asked_.bottom : right, quiet: control !== null || looking !== null || (!whole && (tool !== null || planting !== null)) })
 
     // Over their heads: what guests think as they turn from a thing, the money as it moves, the cameras.
     if (run && folk && !whole) {

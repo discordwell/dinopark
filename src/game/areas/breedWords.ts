@@ -194,7 +194,7 @@ export const SAY_BREED = {
           : t === 'brood' ? 'One of these has a red throat coming. They lay four, and one that is red all through lets you keep two.'
             : c === 'stout' ? 'It takes two of us to turn this one. Stout ones eat for it, and every other park wants them.' : c === 'lean' ? 'This one weighs nothing at all. Lean ones eat little, and fetch little.' : 'Put out the lamp a moment. It shines by itself.',
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
-  swap: (name: string): string => `It takes ${name}'s pen and ${name}'s mate. ${name} goes into a crate.`,
+  swap: (name: string): string => `It takes ${name}'s pen, with the fence round it, and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
   nearest: (name: string, called: string, looks: string): string => `${name} is out. ${looks}: the nearest we have been to ${called}.`,
   got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,

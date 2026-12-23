@@ -165,8 +165,12 @@ export const CARD_WORDS = {
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
   crate: 'Crate it up',
-  crateDoes: 'To stand in another area. A fence that was paid for goes along.',
+  crateDoes: 'To stand in another area.',
+  /** With an electric fence round it (breeds-2: $3M gone without a word). */
+  crateFenced: 'To another area, its fence with it.',
   unfence: 'Take it down?',
+  /** Under the price of an animal whose fence was paid for. */
+  withFence: 'With its fence',
 } as const
 
 /**

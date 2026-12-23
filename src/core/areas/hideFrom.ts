@@ -8,7 +8,7 @@ import { HATCHERY } from '../data/hatchery.ts'
 import { LOOKS, SCENERY, SPOT, type SceneryKind } from '../data/scenery.ts'
 import { meets, type Body } from '../frontback/hides.ts'
 import { H, W, cheb, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
-import { act } from '../frontback/actions.ts'
+import { act, type Action } from '../frontback/actions.ts'
 import { SW, refusedAt, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { huntersOf, yardCells } from './hatchery.ts'
 import type { AreaReading } from './reading.ts'
@@ -41,9 +41,12 @@ const middle = (c: number) => ({ x: (xOf(c) + 0.5) * SPOT.aCell * SPOT.metres, y
 /** Spots a row may take: a pen's width and round a corner of it. */
 const MOST = 28
 
-/** The area with pieces of one kind on these spots, joined as they would stand; null where they may not. */
+/** The act that lays pieces of one kind on these spots, each along its neighbours. */
+export const rowLaid = (spots: readonly number[], kind: SceneryKind): Extract<Action, { readonly type: 'decor' }> =>
+  ({ type: 'decor', put: spots.map((spot) => ({ kind, spot, turn: spots.includes(spot - SW) || spots.includes(spot + SW) ? 'east' as const : 'south' as const, look: 0, ink: 0 })), take: [] })
+/** The area with them there; null where they may not stand. */
 function laid(area: Area, spots: readonly number[], kind: SceneryKind): Area | null {
-  const out = act({ ...lent(area), cashM: 1e6 }, { type: 'decor', put: spots.map((spot) => ({ kind, spot, turn: spots.includes(spot - SW) || spots.includes(spot + SW) ? 'east' as const : 'south' as const, look: 0, ink: 0 })), take: [] })
+  const out = act({ ...lent(area), cashM: 1e6 }, rowLaid(spots, kind))
   return out.ok ? { ...area, site: { ...area.site, decor: out.park.decor! } } : null
 }
 

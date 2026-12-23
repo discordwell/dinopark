@@ -340,6 +340,8 @@ export const SAY = {
   /** Safety, where a hunter in the hand takes from it: which way is good, and what adds to it. */
   lessSafe: (from: number, to: number): string => `Less safe here: ${from} to ${to} of 10. Under 3 guests keep away. A station adds ${RATING.station[0]}`,
   toLight: 'The dark ground is out of their reach, the light is not',
+  /** With a hedge, a wall or trees in hand, for every violet spot at once. */
+  layRow: 'All of the violet spots',
   toGold: 'The gold ground is in their reach',
   /** The panel at the left has the sentence that says what to move (ROOM_SAYS). */
   atLeft: 'What would help is said at the left',
