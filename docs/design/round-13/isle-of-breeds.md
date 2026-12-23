@@ -125,6 +125,11 @@ $2M, writing $6M, borrowing $10M, as they were.
 animal there costs $25M to $44M and brings 2 to 7. A keepers' yard that feeds one more pen, near $6M, beats both where there is one to
 be had. On one island of the six none was worth laying.
 
+**What a frame costs** (`node tools/areas/cost.ts 'seed=3&days=16&breeds=goal' whole landing hatchery`; with `LINE=1` a gondola is laid
+first): the whole island 249 draws, 332,000 triangles and 8.7 ms of the page's own work; the landing 259, 357,000 and 9.2 ms; the
+hatchery 267, 415,000 and 8.3 ms, each with some 220 guests on their feet. A gondola with three posts and four cabins adds 2 draws,
+2,300 triangles and 0.4 ms. A graphics card's own work is not in these.
+
 ## 6. Played by hand
 
 Seed 7, from the landing, by the page's own mouse and keys, with the clock stopped to choose. The animal I drew on day 3 was
