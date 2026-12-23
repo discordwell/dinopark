@@ -13,6 +13,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { signpostsOf } from './signposts.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
   p.x >= land.bounds.min.x && p.x <= land.bounds.max.x && p.z >= land.bounds.min.z && p.z <= land.bounds.max.z
@@ -56,11 +57,13 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities.push({ ...e, at: { ...at, y: at.y + surfaceAt(g, at.x, at.z) } })
   }
   entities.push(...planting(land, g))
-  for (const t of land.things) entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
+  const signposts = level.paper === undefined ? undefined : signpostsOf(land, level.paper)
+  for (const t of land.things) if (signposts === undefined || t.asset !== 'prop.sign.pip') entities.push(entity(`land:thing:${t.id}`, t.asset, v3(t.at.x, surfaceAt(g, t.at.x, t.at.z), t.at.z), { facing: t.facing, ...(t.asset === 'prop.jeep' ? { clip: 'wreck' as const } : {}) }))
   return {
     ...flat,
     entities,
     land,
+    ...(signposts === undefined ? {} : { signposts }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),

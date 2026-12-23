@@ -663,6 +663,13 @@ export interface GatePost {
  */
 export interface SceneryView {
   readonly key: string
+/** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */
+export interface SignpostView {
+  readonly at: Vec3
+  readonly facing: number
+  readonly boards: readonly { readonly text: string; readonly to: number }[]
+}
+
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
@@ -696,6 +703,8 @@ export interface SceneryView {
   readonly paper?: ParkPaper
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
   readonly horror?: true
+  /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
+  readonly signposts?: readonly SignpostView[]
 }
 
 // ---------------------------------------------------------------- the builder

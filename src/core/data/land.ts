@@ -133,6 +133,9 @@ export const LAND_LOOK = {
   lampPower: 11,
 } as const
 
+/** What a signpost's boards name (src/core/view/signposts.ts, 2026-12-23): the two ways out, and this many of the pens nearest it by their own names; nothing you stand within `hereMetres` of already. */
+export const SIGNPOST = { pens: 2, hereMetres: 14 } as const
+
 /** How deep each fence's pen is sunk behind its wall, by tier (src/core/data/parts.ts FENCES): a wire pen, an electric one, a moated one. */
 export const PEN_DEPTH: Readonly<Record<1 | 2 | 3, number>> = { 1: 2.1, 2: 2.4, 3: 3 }
 
