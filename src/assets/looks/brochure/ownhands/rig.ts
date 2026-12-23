@@ -103,9 +103,9 @@ function smears(press: Press): { hand: Mesh; cuff: Mesh } {
  * R333: a dressing round the left forearm, one long strip wound from the wrist toward the elbow, each turn half over the last. In the sleeve's own frame (elbow along +Y);
  * drawn as far as it has been wound (BINDING, src/core/data/ownHands.ts).
  */
-const WRAP = { turns: 4, sides: 10, from: 0.052, to: 0.148, wide: 0.034 } as const
+const WRAP = { turns: 4, sides: 10, from: 0.036, to: 0.114, wide: 0.03 } as const
 const wrapAt = (share: number, over = 0): V => {
-  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0385 + (y - 0.05) * 0.055 + 0.0016 * share + over
+  const a = 0.6 + tau * WRAP.turns * share, y = WRAP.from + (WRAP.to - WRAP.from) * share, r = 0.0385 + Math.max(0, y - 0.05) * 0.055 + 0.0016 * share + over
   return [Math.sin(a) * r, y, Math.cos(a) * r * 0.93]
 }
 function dressing(press: Press): { strip: Mesh; roll: Mesh } {
@@ -115,10 +115,11 @@ function dressing(press: Press): { strip: Mesh; roll: Mesh } {
   for (let i = 0; i < n; i++) {
     const [a, b] = [wrapAt(i / n), wrapAt((i + 1) / n)]
     const at = (p: V, up: number): V => [p[0], p[1] + up, p[2]]
-    // A dark edge where each turn lies over the last, and what comes through the first ones.
-    const soaked = i % WRAP.sides === 2 || i % WRAP.sides === 3
-    m.quad(soaked && i < n * 0.8 ? '#a4574a' : soaked ? '#c79c8a' : i % 3 ? '#d6d0bb' : '#c8c1a9', at(a, -half), at(b, -half), at(b, half * 0.72), at(a, half * 0.72))
-    m.quad('#8f8a78', at(a, half * 0.72), at(b, half * 0.72), at(b, half), at(a, half))
+    // Each turn's edge toward the wrist lies in shadow over the last; and what comes through the second and the third.
+    const [turn, side] = [Math.floor(i / WRAP.sides), i % WRAP.sides]
+    const soaked = turn === 1 && side === 2 ? '#8f3a2e' : (turn === 1 && (side === 1 || side === 3)) || (turn === 2 && side === 2) ? '#b9806c' : null
+    m.quad('#5f5b4e', at(a, -half), at(b, -half), at(b, -half * 0.74), at(a, -half * 0.74))
+    m.quad(soaked ?? (i % 3 ? '#d6d0bb' : '#c8c1a9'), at(a, -half * 0.74), at(b, -half * 0.74), at(b, half), at(a, half))
   }
   const strip = m.finish(false)
   strip.frustumCulled = false
@@ -380,7 +381,7 @@ export function createHands(press: Press): OwnHandsRig {
       let palmful = 0
       if (h.binding !== null && h.binding < 0.97) {
         // The forearm held up across you, the hand shut on the pain of it.
-        want = held(v(0.012, -0.012 + 0.006 * Math.sin(s * 9), -0.35), v(0.66, 0.42, -0.3), v(-0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(h.binding, 0.74, 0.84)))
+        want = held(v(0.018, 0.004 + 0.006 * Math.sin(s * 9), -0.36), v(0.66, 0.42, -0.3), v(-0.25, -0.5, 0.8), blend(HAND.rest, HAND.fist, 0.55 + 0.45 * between(h.binding, 0.74, 0.84)))
         near = 0.1
       } else if (h.took !== null && h.took.seconds < 1.05) {
         // Brought up before the eye with what it took lying in it, looked at, and away into the coat.
@@ -449,7 +450,7 @@ export function createHands(press: Press): OwnHandsRig {
         cuffs[1].updateMatrix()
         const roll = v(...wrapAt(share, 0.02)).applyMatrix4(cuffs[1].matrix)
         const pulled = between(t, BINDING.to, BINDING.tightAt) * (1 - between(t, 0.88, 1))
-        const grips = held(roll.clone().add(v(0.07 + 0.06 * pulled, -0.055 + 0.05 * pulled, 0.05)), v(-0.72, 0.5, -0.42), v(-0.35, -0.75, -0.3), pulled > 0 ? blend(HAND.pinch, HAND.fist, pulled) : HAND.pinch)
+        const grips = held(roll.clone().add(v(0.078 + 0.06 * pulled, -0.034 + 0.05 * pulled, 0.045)), v(-0.72, 0.5, -0.42), v(-0.35, -0.75, -0.3), pulled > 0 ? blend(HAND.pinch, HAND.fist, pulled) : HAND.pinch)
         const away = held(v(0.27, -0.42, -0.2), v(-0.25, 0.55, -0.8), v(-0.8, 0.1, 0.3), HAND.rest)
         const here = between(t, 0.06, 0.2) * (1 - between(t, 0.9, 1))
         const at: Wrist = { at: away.at.lerp(grips.at, here), turn: away.turn.slerp(grips.turn, here), pose: blend(HAND.rest, grips.pose, here) }
