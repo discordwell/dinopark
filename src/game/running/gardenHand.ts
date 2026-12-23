@@ -169,6 +169,13 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // Where it fits nowhere near, where the pointer is: the refusal says why.
     return { spot: best && best.far < 1.5 + 6 * reach ? best.spot : spotAt(sx, sy), turn: facing }
   }
+  /** A row drawn along the edge of the paving runs beside it, not on it. */
+  const besideTheWay = (park: FbPark, kind: SceneryKind, p: Pick<Put, 'spot' | 'turn'>): Pick<Put, 'spot' | 'turn'> => {
+    if (p.spot < 0 || SCENERY[kind].place !== 'open' || kind === 'flowers' || refusedAt(park, { kind, ...p })?.code !== 'way') return p
+    const x = sxOf(p.spot), y = syOf(p.spot), aside = p.turn === 'east' || p.turn === 'west' ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]]
+    const to = aside.map(([i, j]) => spotAt(x + i!, y + j!)).find((s) => s >= 0 && !refusedAt(park, { kind, spot: s, turn: p.turn }))
+    return to === undefined ? p : { ...p, spot: to }
+  }
   /** A cell and those round it. */
   const aroundCell = (cell: number): number[] => {
     const out: number[] = []
@@ -212,7 +219,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (plan?.of === park && plan.key === key) return plan
     const but = new Set(moving ? [moving.id] : [])
     const put: Put[] = [], mine = new Set<number>()
-    for (const w of want) {
+    for (const at of want) {
+      const w = rowed ? besideTheWay(park, kind, at) : at
       const p: Put = { kind, ...w, look: lookOf(kind), ink: inkOf(kind), ...(of !== null ? { of } : {}) }
       const spots = spotsOf(p)
       // A row steps over what is in its way; one alone is refused with its reason.
