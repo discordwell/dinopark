@@ -701,7 +701,7 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   if (b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
-  if (TOWN_GATE.comes.on && b.hands !== undefined) return Math.abs(across) <= TOWN_GATE.gap.half && out <= TOWN_GATE.comes.line && out >= -TOWN_GATE.gap.deep
+  if (TOWN_GATE.comes.on && b.hands !== undefined) return Math.abs(across) <= TOWN_GATE.gap.half && out <= TOWN_GATE.comes.line && out >= -TOWN_GATE.comes.beyond
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }
 

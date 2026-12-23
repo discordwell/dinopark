@@ -385,8 +385,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'headlineCall':
     // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
     // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
+    // Heard over half a park: it is the night's own weather (R219), and after the last siren what the way out is (R335).
     case 'bigOneCalls':
-      return [cue('big.call', ground(event.from))]
+      return [cue('big.call', ground(event.from), 2.4)]
     // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; asked of sound in asks/sound.md): the big
     // one gives up and goes home. Sound fourteen: it lets you be where it stood, as a large animal backing off does (a huff,
     // a long breath out, a heavy foot set down as it turns away, VOICES.settle); then its walk home is the scene's (homeward).
