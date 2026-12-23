@@ -3,6 +3,7 @@
  * made for the day's animal lies right on them. Their hides are the ground's own darks, in a pattern of dark and pale that a
  * coat the player painted keeps (hide.ts `dye`): bars over a painted triceratops are bars of his paint.
  */
+import { taller } from '../../assets/looks/brochure/bodies/crowns/index.ts'
 import type { Beast } from './beast.ts'
 import { BARE, bead, type Cutter, type Section, type Tone } from './body.ts'
 
@@ -48,6 +49,7 @@ export const PLATED: Beast = {
   tail: 4,
   neck: 2,
   section: BARREL,
+  even: 0,
   spine: [
     [-4.2, -0.5, 0.03, 0.04],
     [-3.6, -0.52, 0.09, 0.11],
@@ -78,7 +80,8 @@ export const PLATED: Beast = {
   shank: grey(0.23),
   markInk: 0x4f2418,
   head: { rest: [-0.92, 2.85, 0.34], walk: [-0.72, 3.0, 0.16], feed: [-1.42, 2.55, 0.72], up: [-0.34, 2.95, -0.02] },
-  cut(c, { head, back }) {
+  cut(c, { head, back }, look) {
+    const great = 1 + 0.2 * taller(look, 'plates')
     const H = [[head, 1]] as const
     const [y, z] = [-0.61, 3.0]
     c.form([
@@ -95,7 +98,7 @@ export const PLATED: Beast = {
       const s = i % 2 ? 1 : -1
       // Its foot is on the skin there, whatever the back does under it.
       const on = heightAt(PLATED, pz)
-      plate(c, back(pz), [s * off, on - 0.07, pz], size, s * 0.2, i === 4)
+      plate(c, back(pz), [s * off, on - 0.07, pz], size * great, s * 0.2, i === 4)
     })
     // Four spikes at the tail's end, one of them short.
     for (const s of [1, -1]) for (const [k, pz] of [[0, -3.35], [1, -3.8]] as const) {
@@ -115,6 +118,7 @@ export const HORNED: Beast = {
   tail: 4,
   neck: 2,
   section: BARREL,
+  even: 1,
   spine: [
     [-3.95, -0.78, 0.03, 0.04],
     [-3.35, -0.7, 0.12, 0.15],
@@ -143,8 +147,9 @@ export const HORNED: Beast = {
   shank: grey(0.24, 0.03),
   markInk: 0x5a2c17,
   head: { rest: [-0.62, 1.92, 0.3], walk: [-0.42, 2.0, 0.16], feed: [-0.98, 2.16, 0.5], up: [-0.08, 1.98, -0.06] },
-  cut(c, { head }) {
+  cut(c, { head }, look) {
     const H = [[head, 1]] as const
+    const shield = 1 + 0.2 * taller(look, 'frill'), brow = taller(look, 'horns')
     const [y, z] = [0.03, 1.94]
     c.form([
       [z - 0.3, y + 0.02, 0.44, 0.48],
@@ -160,7 +165,8 @@ export const HORNED: Beast = {
     bead(c, head, [0.475, y + 0.03, z + 0.64], 0.058)
     // The shield: a dish of bone leaning back, its rim cut in points, one of them gone.
     const { places, from, to } = SHIELD
-    const at = (i: number, r: number, off = 0): P => {
+    const at = (i: number, of: number, off = 0): P => {
+      const r = of > 0.6 ? of * shield : of
       const t = from + ((to - from) * i) / (places - 1)
       const [s, k] = [Math.sin(t), Math.cos(t)]
       return [1.1 * s * r, y + 0.3 + 1.2 * k * r, z - 0.2 - 0.86 * k * r - 0.34 * Math.abs(s) * r + 0.34 * (1 - r) + off]
@@ -185,9 +191,10 @@ export const HORNED: Beast = {
       }
     }
     const bone = (i: number): Tone => (i === 0 ? [0.18, 0.165, 0.14] : i === 1 ? [0.36, 0.33, 0.26] : [0.56, 0.51, 0.4])
-    c.horn([[0.36, y + 0.32, z + 0.42, 0.19], [0.47, y + 0.55, z + 0.8, 0.145], [0.6, y + 0.86, z + 1.2, 0.1], [0.7, y + 1.3, z + 1.56, 0.012]], H, bone, 6)
-    // One horn went a long time ago.
-    c.horn([[-0.36, y + 0.32, z + 0.42, 0.19], [-0.47, y + 0.55, z + 0.8, 0.145], [-0.55, y + 0.74, z + 1.06, 0.115], [-0.56, y + 0.8, z + 1.12, 0.05]], H, bone, 6)
+    const longer = (p: readonly (readonly [number, number, number, number])[]) => p.map(([px, py, pz, r]) => [px * (1 + 0.1 * brow), y + 0.32 + (py - y - 0.32) * (1 + 0.24 * brow), z + 0.42 + (pz - z - 0.42) * (1 + 0.17 * brow), r * (1 + 0.14 * brow)] as const)
+    c.horn(longer([[0.36, y + 0.32, z + 0.42, 0.19], [0.47, y + 0.55, z + 0.8, 0.145], [0.6, y + 0.86, z + 1.2, 0.1], [0.7, y + 1.3, z + 1.56, 0.012]]), H, bone, 6)
+    // One horn went a long time ago; one that was bred for them has both.
+    c.horn(longer(brow ? [[-0.36, y + 0.32, z + 0.42, 0.19], [-0.47, y + 0.55, z + 0.8, 0.145], [-0.6, y + 0.86, z + 1.2, 0.1], [-0.7, y + 1.3, z + 1.56, 0.012]] : [[-0.36, y + 0.32, z + 0.42, 0.19], [-0.47, y + 0.55, z + 0.8, 0.145], [-0.55, y + 0.74, z + 1.06, 0.115], [-0.56, y + 0.8, z + 1.12, 0.05]]), H, bone, 6)
     c.horn([[0, y + 0.02, z + 1.14, 0.15], [0, y + 0.26, z + 1.26, 0.09], [0, y + 0.44, z + 1.27, 0.015]], H, bone, 5)
   },
 }
@@ -203,6 +210,7 @@ export const LONGNECK: Beast = {
   neck: 11,
   jointed: true,
   section: BARREL,
+  even: 0,
   spine: [
     ...TAIL.map((r, i): readonly [number, number, number, number] => [LONG.rump - LONG.tail * i, 0, r * 0.92, r]).reverse(),
     [-2.55, 0.05, 1.36, 1.5],

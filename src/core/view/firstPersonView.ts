@@ -5,6 +5,8 @@
  * Every rule number comes from the data tables. The numbers in `LOOK` are presentation only (how
  * many trees a forest cell shows, how long a hit's member stays on screen), never rules.
  */
+import { coatOf as coatText, coatParts } from '../data/coatMix.ts'
+import { aLittle, bornScale, lookOf, type Genes, type Look } from '../data/genes.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { Actor, ActorAttention, ActorMode, BreachEvent, BreachState, Hit } from '../../contract/breach.ts'
@@ -13,7 +15,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { ActorId, MemberId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { exhibitSignSpot, gateInside, levelNav, type Door } from '../../level/geometry.ts'
-import type { ParkStand, ParkState, PenState, RiskRecord } from '../../contract/park.ts'
+import type { ParkStand, ParkState, PenState, RiskRecord, SpeciesId } from '../../contract/park.ts'
 import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight, LampView, LeadPlace, MapGround, MapMarker, MapView, OpeningMoment, Prompt, SceneryView, SoundCue, TurnedView, Vec3 } from '../../contract/view.ts'
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
@@ -528,7 +530,7 @@ function entityReach(e: EntityView): Vec2[] {
 const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
 
 /** home/areas: the pieces `building.heart` draws, by its variant (src/assets/looks/brochure/areas/nightHeart.ts). */
-export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo']
+export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo', 'lampHouse']
 /** A floor lies as it was laid; a building's front faces its side. */
 const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
 
@@ -1687,7 +1689,7 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
   // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
-  return withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events)
+  return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events))
 }
 
 /**
@@ -2215,9 +2217,18 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   const { level, breach: b } = act
   const coats: Record<string, string> = {}
   const coatOf = (pen: PenId | null): string | undefined => (pen === null ? undefined : level.animals.find((a) => a.pen === pen)?.coat)
+  // Those of a pen whose animal was bred, and their packs (kinOf); what follows is for the painted ones nobody bred.
+  const kin = kinOf(act)
   // A loose pack hunter's pen became packs (r78): the first of them out of a painted pen is the animal painted.
   const worn = new Set<PenId>()
   for (const a of b.actors) {
+    const of = kin.get(a.id)
+    if (of) {
+      // The rest of a bred one's pack are of its blood (bornOf): its colour is down their backs.
+      const his = coatOf(of.pen), its = of.itself ? his : coatText({ body: null, back: coatParts(his).body })
+      if (its !== undefined) coats[`actor:${a.id}`] = its
+      continue
+    }
     const cause = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.cause
     const pen = a.pen ?? (cause?.kind === 'fence' && !worn.has(cause.pen) ? cause.pen : null)
     const coat = coatOf(pen)
@@ -2229,6 +2240,57 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   // R221: and so it does in the opening, the same animal (the owner, 2026-12-19: "that painted dinosaur should show up a lot").
   if (big !== undefined) coats.headline = coats['opening:large'] = big
   return Object.keys(coats).length === 0 ? {} : { coats }
+}
+
+/**
+ * Every animal out of a pen whose animal was bred (R307), and whether it is that animal or one of the pack it leads. A pack
+ * is led by its pen's own; the packs strewn over the park (their cause names no pen) are of the pens of their kind, turn about,
+ * so that a hunter the player bred is met as often as his grazers are.
+ */
+function kinOf({ level, breach: b }: BreachAct): ReadonlyMap<number, { readonly pen: PenId; readonly itself: boolean }> {
+  const bred = level.animals.filter((x) => x.genes), out = new Map<number, { pen: PenId; itself: boolean }>()
+  if (!bred.length) return out
+  const strewn = new Map<string, number>(), packs = new Map(level.packs.map((p) => {
+    if (p.cause.kind === 'fence') return [p.id, p.cause.pen] as const
+    const of = p.cause.kind === 'scatter' ? bred.filter((x) => x.species === p.species) : [], n = strewn.get(p.species) ?? 0
+    strewn.set(p.species, n + 1)
+    return [p.id, of.length ? of[n % of.length]!.pen : null] as const
+  }))
+  const led = new Set<number>()
+  for (const a of b.actors) {
+    const pen = a.pen ?? (a.pack === null ? null : packs.get(a.pack) ?? null)
+    if (pen === null || !bred.some((x) => x.pen === pen)) continue
+    const itself = a.pack === null || !led.has(a.pack)
+    if (a.pack !== null) led.add(a.pack)
+    out.set(a.id, { pen, itself })
+  }
+  return out
+}
+
+/**
+ * What each animal shows of what it was born with (R307), by entity key: the one the player bred as it is by day, and the rest
+ * of its pack with a little of all of it, as its young would have: he knows whose they are before he sees which is his.
+ */
+function bornOf(act: BreachAct): ReadonlyMap<string, Look> {
+  const { level } = act, out = new Map<string, Look>()
+  const of = (pen: PenId): { readonly species: SpeciesId; readonly genes: Genes } | null => { const a = level.animals.find((x) => x.pen === pen); return a?.genes ? { species: a.species, genes: a.genes } : null }
+  for (const [id, { pen, itself }] of kinOf(act)) {
+    const a = of(pen)
+    if (a) out.set(`actor:${id}`, itself ? lookOf(a.species, a.genes) : aLittle(lookOf(a.species, a.genes)))
+  }
+  const big = level.bigOne === undefined ? level.animals.find((a) => a.state === 'headline') : level.animals.find((a) => a.pen === level.bigOne!.pen)
+  if (big?.genes) for (const key of ['headline', 'opening:large']) out.set(key, lookOf(big.species, big.genes))
+  return out
+}
+/** The frame with what each animal was born with on it, the opening's too, whose kill is staged to the metre and stays as large as it is staged. */
+function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
+  if (!act.level.animals.some((a) => a.genes)) return view
+  const born = bornOf(act)
+  return { ...view, entities: view.entities.map((e) => {
+    const traits = born.get(e.key)
+    if (!traits || !e.asset.startsWith('animal.')) return e
+    return { ...e, traits, ...(e.key.startsWith('opening:') ? {} : { scale: e.scale * bornScale(traits) }) }
+  }) }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */

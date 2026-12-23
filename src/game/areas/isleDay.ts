@@ -30,6 +30,8 @@ export interface IsleDayStart {
   readonly isle?: Isle | undefined
   readonly log?: IsleLog | undefined
   readonly onLog?: (log: IsleLog) => void
+  /** AreasStart's: the tower was spoken of in the zoo. */
+  readonly towerTold?: boolean
 }
 
 export function playIsleDay(stage: Stage, start: IsleDayStart): void {
@@ -37,7 +39,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   const theNight = cutNight()
   let game: AreasHooks | null = null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'log'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, onLog: start.onLog, onCut: toNight })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, onLog: start.onLog, towerTold: start.towerTold, onCut: toNight })
     window.__areas = game
   }
   const toNight = (r: IsleRun, log: IsleLog): void => {

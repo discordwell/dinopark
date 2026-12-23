@@ -1,5 +1,6 @@
 import type { Object3D } from 'three'
 import type { AssetName, Size } from './asset-names.ts'
+import type { Look as Traits } from '../core/data/genes.ts'
 
 export type { Size }
 
@@ -29,7 +30,8 @@ export interface AssetDef {
    * Builds one instance. `variant` chooses among an asset's looks (the six members of the detail by
    * MemberId, the guests' three outfits); an asset with one look ignores it, and any integer is valid.
    * `look` chooses the form (default `builder`). The retired assets have one form and ignore it; they
-   * stand in until the picked look's asset of the same name replaces them (R47).
+   * stand in until the picked look's asset of the same name replaces them (R47). `traits` is what one
+   * animal's genes show of it; without it an animal is its kind's own, and other assets ignore it.
    */
-  make(variant?: number, look?: Look): AssetInstance
+  make(variant?: number, look?: Look, traits?: Traits): AssetInstance
 }

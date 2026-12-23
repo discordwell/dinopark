@@ -125,6 +125,8 @@ export function distant(rig: AssetInstance): AssetInstance {
   // for these in the 900-face allocation and keep short rigs intact.
   const ratio = count <= 900 ? 1 : (848 - reserve) / (count - reserve)
   const colors: number[] = []
+  const pelts: number[] = []
+  const worn = sources.some((o) => o.geometry.hasAttribute('pelt'))
   const parts = sources.map((o) => {
     const geo = o.geometry
     const p = geo.getAttribute('position') as T.BufferAttribute
@@ -135,8 +137,17 @@ export function distant(rig: AssetInstance): AssetInstance {
     const mid = box.getCenter(new T.Vector3()),
       size = box.getSize(new T.Vector3()).multiplyScalar(0.53)
     const times = o instanceof T.InstancedMesh ? o.count : 1
+    // Where a corner went, its place on the hide went with it; what the facet wears stays the facet's.
+    const pelt = geo.getAttribute('pelt')
     for (let k = 0; k < times; k++)
-      for (const i of inks) colors.push(ink.getX(i), ink.getY(i), ink.getZ(i), ink.getW(i))
+      inks.forEach((i, j) => {
+        colors.push(ink.getX(i), ink.getY(i), ink.getZ(i), ink.getW(i))
+        if (!worn) return
+        const at = points[j]!
+        // An end cap's corner lies on no hide: the facet keeps its own.
+        const from = pelt && pelt.getX(at) === 0 && pelt.getY(at) === 0 && pelt.getZ(at) === 0 ? i : at
+        pelts.push(...(pelt ? [pelt.getX(from), pelt.getY(from), pelt.getZ(from), pelt.getW(i)] : [0, 0, 0, 0]))
+      })
     return { o, p, normal, points, inks, mid, size, times }
   })
   const geo = new T.BufferGeometry()
@@ -150,6 +161,7 @@ export function distant(rig: AssetInstance): AssetInstance {
   geo.setAttribute('normal', normals)
   geo.setAttribute('paint', new T.Float32BufferAttribute(colors, 4))
   geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(positions.count * 2), 2))
+  if (worn) geo.setAttribute('pelt', new T.Float32BufferAttribute(pelts, 4))
   const proxy = new T.OctahedronGeometry(1)
   const unit = proxy.getAttribute('position')
   const casts = unit.count * parts.reduce((n, p) => n + p.times, 0)

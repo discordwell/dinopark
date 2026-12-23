@@ -1,5 +1,5 @@
 import { breakdown, recoil } from '../answers.ts'
-import { define, animal, loft, ease, eyes, hide, sides, cream, gold, ink, mint, paper, tile, type Cut } from '../kit.ts'
+import { define, animal, loft, ease, eyes, hide, sides, cream, gold, ink, mint, paper, plain, tile, type Cut } from '../kit.ts'
 import * as T from 'three'
 
 const lagoonOf = (night: boolean) => night ? '#369ed5' : '#258cf6'
@@ -17,14 +17,12 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
       i === 3 || i === 4
         ? cream
         : i === 0 || i === 7
-          ? j % 3 === 0
-            ? gold
-            : deep
+          ? plain(cut.press, spacing < 0 ? 'tail' : 'all', j % 3 === 0 ? gold : deep, surf)
           : i === 2 || i === 5
             ? lagoon
             : j % 3 === 0
-              ? deep
-              : surf,
+              ? plain(cut.press, spacing < 0 ? 'tail' : 'all', deep, lagoon)
+              : plain(cut.press, spacing < 0 ? 'tail' : 'all', surf, lagoon),
     8,
   )
   const bones = radii.map(() => new T.Matrix4())
@@ -43,8 +41,9 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
     })
     for (let j = 0; j < pos.count; j++) {
       p.fromBufferAttribute(rest, j)
-      const i = Math.round(p.z / spacing)
-      p.z = 0
+      // What stands between two rings, a plate or a feather, goes with the nearer.
+      const i = Math.min(bones.length - 1, Math.max(0, Math.round(p.z / spacing)))
+      p.z -= spacing * i
       p.applyMatrix4(bones[i]!)
       pos.setXYZ(j, p.x, p.y, p.z)
     }
@@ -83,11 +82,11 @@ export default define('animal.diplodocus', (press) => {
       i >= 4 && i <= 7
         ? cream
         : i === 0 || i === 11
-          ? deep
+          ? plain(press, 'all', deep, surf)
           : i === 3 || i === 8
             ? lagoon
             : j % 3 === 1
-              ? deep
+              ? plain(press, 'all', deep, i === 1 || i === 10 ? surf : lagoon)
               : i === 1 || i === 10
                 ? surf
                 : lagoon,
@@ -172,6 +171,7 @@ export default define('animal.diplodocus', (press) => {
   const lowArc = [0.15, 0.21, 0.21, 0.04, -0.12, -0.34, -0.34, -0.21, -0.05, 0.13, 0.12]
   const rearHip = -1.95
   return animal(press, {
+    kind: 'diplodocus',
     stun: 'animal.diplodocus',
     trunk,
     neck,
@@ -180,6 +180,8 @@ export default define('animal.diplodocus', (press) => {
     height: 3.67,
     withers: [0, 0, 2.41],
     poll: [0, 0, 0],
+    eyes: .324,
+    reach: 9.3,
     rump: [0, 0, -3.12],
     rear: { x: 1.08, y: 3.67, z: rearHip, width: 0.759 },
     front: { x: 0.942, y: 3.24, z: 1.88, width: 0.634 },

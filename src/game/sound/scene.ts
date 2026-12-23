@@ -27,6 +27,7 @@ import { levelColliders } from '../../level/geometry.ts'
 import { cellCentreWorld, cellOfWorld, cellX, cellY } from '../../core/ids.ts'
 import { doorOpen, holdSecondsOf } from '../../core/breach/power.ts'
 import { HOLDS, SAVE } from '../../core/data/breach.ts'
+import { centsOf } from '../../core/data/genes.ts'
 import { TICK_HZ } from '../../core/data/scale.ts'
 import type { Eating } from './feeding.ts'
 import type { Flight } from './wayOut.ts'
@@ -42,6 +43,8 @@ export interface HeardAnimal {
   readonly key?: string
   /** 0 to 1, the same for a whole pack all night: its own voice, a little higher or lower, rougher or smoother than another pack's. */
   readonly voice?: number
+  /** Cents its own voice is bent by, as it was born (genes.ts voiceCents). */
+  readonly cents?: number
   /**
    * Round three: what has stirred it against you, while it warns or comes: `found` you by its own
    * sight (R59), or `roused` by a loud act (a shot, a horn, a sprint: R61, R73). R153: a flare's `lured` went with flares.
@@ -260,6 +263,14 @@ function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
 }
 
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
+  const scene = asPlaced(game, view)
+  if (scene.kind !== 'night' && scene.kind !== 'room') return scene
+  // R307: one that was bred has its own voice in the dark as in its pen; what it was born with is on the frame's drawing of it.
+  const born = new Map(view?.screen === 'firstPerson' ? view.view.entities.flatMap((e) => (e.traits ? [[e.key, centsOf(e.traits)] as const] : [])) : [])
+  return born.size ? { ...scene, animals: scene.animals.map((a) => { const cents = born.get(a.key ?? ''); return cents ? { ...a, cents } : a }) } : scene
+}
+
+function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   if (game.act === 'ending') return { kind: 'quiet', card: true }
   if (game.act !== 'breach') {
     const pens = game.park.pens.map((p) => {
