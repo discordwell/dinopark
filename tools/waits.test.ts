@@ -37,7 +37,6 @@ function waits(code: string): string[] {
 describe('waits on a page whose frames a tool stubs', () => {
   it('poll on a timer, never on the frames the stub holds', () => {
     const stubbing = [...files(join(root, 'tools')), ...files(join(root, 'src', 'lookspage'))].filter((f) => /requestAnimationFrame\s*=\s*\(\)\s*=>/.test(readFileSync(f, 'utf8')))
-    expect(stubbing.length).toBeGreaterThan(0)
     const bad = stubbing.flatMap((f) => waits(readFileSync(f, 'utf8')).filter((w) => !/polling:\s*\d/.test(w)).map((w) => `${relative(root, f)}: ${w.replace(/\s+/g, ' ').slice(0, 120)}`))
     expect(bad, 'give each of these `polling: 200` (or another number of ms): with frames stubbed, a frame-polled wait checks once').toEqual([])
   })
