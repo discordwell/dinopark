@@ -214,7 +214,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const eggs = eggsNow(), at = egg && eggs.find((e) => e.area === egg!.area && e.clutch.key === egg!.clutch && e.egg === egg!.egg && !e.clutch.eggs[e.egg]!.wrote), g = at?.clutch.eggs[at.egg]?.genes
     const to = jar && g ? written(g, jar) : null
     return labHtml({
-      has: hasLab(isle()), jars: bred().jars, jar, eggs, on: at ?? null,
+      has: hasLab(isle()), jars: [...bred().jars, ...COPIES.coat.filter((c) => !bred().jars.some((j) => j.copy === c)).map((copy) => ({ trait: 'coat' as const, copy, of: null }))], jar, eggs, on: at ?? null,
       after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar), borrowed: isBorrowed(at.clutch.species, jar) } : null,
     }, names, picture, on.portraits.curled)
   }
@@ -232,7 +232,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {
     const { orders, lastOrder, jars } = bred()
-    return [{ tab: 'want', n: 0 }, ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : [])]
+    return [{ tab: 'want', n: 0 }, ...(lastOrder > 0 ? [{ tab: 'orders' as const, n: orders.filter((o) => mayGo(isle(), o).length > 0).length }] : []), ...(jars.length || hasLab(isle()) ? [{ tab: 'lab' as const, n: 0 }] : []), ...(wantOpen() ? [{ tab: 'family' as const, n: breedToName(isle(), HATCHERY.growDays) ? 1 : 0 }] : [])]
   }
   const pageHtml = (): readonly [string, string] | null => {
     if (!page) return null
@@ -246,7 +246,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       if (!draft) return null
       const kinds = kindsHere(), pinned = !!want && JSON.stringify(want) === JSON.stringify(draft)
       const step = Object.keys(draft.genes).length ? nextStep(isle(), pinned ? want! : draft) : null
-      return ['breed book', bookHtml('want', tabs(), wantHtml(draft, names, picture, pinned, step, kinds.includes(draft.species) ? kinds : [...kinds, draft.species], why, bred().jars.length > 0))]
+      return ['breed book', bookHtml('want', tabs(), wantHtml(draft, names, picture, pinned, step, kinds.includes(draft.species) ? kinds : [...kinds, draft.species], why, bred().jars.length > 0 || hasLab(isle()), hasLab(isle())))]
     }
     const a = penOwned(page.area, page.a), b = penOwned(page.area, page.b), now = readingOf(page.area)?.brood
     if (!a || !b || !now) return null
@@ -312,7 +312,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const { want } = bred(), shows = !quiet && (want !== null || (wantOpen() && !whole))
       strip.hidden = !shows
       if (!shows) return
-            set(strip, 'breed wantstrip', stripHtml(want, want && nextStep(isle(), want), met(), picture, tabs().filter((t) => t.tab !== 'want')))
+            set(strip, 'breed wantstrip', stripHtml(want, want && nextStep(isle(), want), met(), picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle())))
       strip.style.right = '8px'
       strip.style.top = `${Math.round(right + 10)}px`
     },
@@ -321,7 +321,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     forSale(species, genes) {
       const rows = rowsOf(species, genes, met()), n = nearHtml(towards(bred().want, species, genes))
-      return rows.length ? `<small class="dim">${esc(rows.map((r) => r.text).join(', '))} ${n}</small>` : ''
+      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
     },
     hint() {
       const i = isle()

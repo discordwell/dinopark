@@ -13,7 +13,8 @@ import { areaOf, type Bred, type Clutch, type Egg, type Happened, type Isle, typ
 
 /** The laboratory is the hatchery's: it works for a clutch anywhere on the island. */
 export const hasLab = (isle: Isle): boolean => areaOf(isle, 'hatchery') !== undefined
-export const hasJar = (bred: Bred, [t, copy]: Asked): boolean => bred.jars.some((j) => j.trait === t && j.copy === copy)
+/** Whether the drawer has a sample. Any colour the brush has, it has from the first: that much the zoo's tins taught us. */
+export const hasJar = (bred: Pick<Bred, 'jars'>, [t, copy]: Asked): boolean => t === 'coat' || bred.jars.some((j) => j.trait === t && j.copy === copy)
 /** A copy of another kind's costs more to write than one of its own. */
 export const isBorrowed = (species: SpeciesId, [t, copy]: Asked): boolean => !ofItsKind(species, t).includes(copy)
 export const writeM = (species: SpeciesId, w: Asked): number => (isBorrowed(species, w) ? LAB.borrowM : LAB.writeM)

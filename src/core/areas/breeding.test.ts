@@ -152,7 +152,8 @@ describe('the animal he wants', () => {
     // Neither gives it with the other: first two with a little of both, and those two together.
     expect(far).toMatchObject({ kind: 'pair', oneIn: 1, first: { marking: ['spots', null], size: ['small', null] }, then: { with: null, oneIn: 16 } })
     const none = nextStep(pairOn('triceratops', { size: ['small', null] }, {}), want)
-    expect(none).toMatchObject({ kind: 'missing', what: { trait: 'marking', copy: 'spots' } })
+    // What nobody has is said, and the rest of it is bred meanwhile.
+    expect(none).toMatchObject({ kind: 'pair', besides: { trait: 'marking', copy: 'spots' } })
     expect(nextStep(pairOn('triceratops', want.genes, {}), want)).toMatchObject({ kind: 'here' })
   })
 

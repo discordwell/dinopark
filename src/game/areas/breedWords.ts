@@ -7,7 +7,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { NURSERY } from '../../core/data/areas.ts'
 import { OWN_CROWN, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
 import type { Asked, Whom } from '../../core/data/breeding.ts'
-import type { Step } from '../../core/areas/goal.ts'
+import type { Missing, Step } from '../../core/areas/goal.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { cap, coatSays } from './broodWords.ts'
 
@@ -61,7 +61,7 @@ export const lookSays = (species: SpeciesId, g: Genes, met: readonly Trait[]): s
 export interface Figure { readonly key: 'guests' | 'food' | 'temper' | 'pen' | 'eggs'; readonly name: string; readonly way: -1 | 0 | 1; readonly good: boolean; readonly why: string }
 export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean, met: readonly Trait[]): Figure[] {
   const s = statsOf(species, g, hunts), way = (n: number): -1 | 0 | 1 => (n > 1.001 ? 1 : n < 0.999 ? -1 : 0)
-  const kind = animalName(species)
+  const kind = animalName(species).toLowerCase()
   /** The traits that move it, each by itself. */
   const by = (of: 'guests' | 'food' | 'out'): string => TRAITS.flatMap((t) => {
     if (!g[t]) return []
@@ -88,22 +88,24 @@ export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
 const NUMBER = ['', 'every egg', 'one egg in two', 'one egg in three', 'one egg in four', 'one egg in five', 'one egg in six', 'one egg in seven', 'one egg in eight', 'one egg in nine', 'one egg in ten']
 export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
-/** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. */
-export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], short = false): string {
-  const kind = animalName(species)
+/** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. `lab`: the hatchery is ours, and the laboratory in it. */
+export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], lab: boolean, short = false): string {
+  const kind = animalName(species).toLowerCase()
+  const lacks = (m: Missing): string => {
+    const what = m.trait === 'coat' ? `any ${COPY_NAME[m.copy]} on it` : copySays(species, m.copy, 1), none = `Nobody here has ${what} yet.`
+    return m.from === 'sale' ? `The ${kind} for sale has ${what}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
+      : m.from === 'kind' ? `${none} One for sale may, some day soon.` : `No ${kind} has ${what} by nature. Raise somebody who shows it all over, and the laboratory can write it.`
+  }
   switch (s.kind) {
     case 'here': return `${s.who.name} is the one.`
     case 'two': return `It takes two. Buy a ${kind}.`
-    case 'missing': {
-      const what = s.what.trait === 'coat' ? `any ${COPY_NAME[s.what.copy]} on it` : copySays(species, s.what.copy, 1)
-      return s.what.from === 'sale' ? `The ${kind} for sale now has ${what}. Buy it.` : s.what.from === 'kind' ? `Nobody here has ${what} yet. There is another ${kind} for sale every other day.` : `No ${kind} has ${what} by nature. The laboratory can write it.`
-    }
+    case 'missing': return lacks(s.what)
     case 'pair': {
-      const pair = `${s.a.name} with ${s.b.name}`
-      if (!s.first) return `${pair}: ${oneIn(s.oneIn)}.`
+      const pair = `${s.a.name} with ${s.b.name}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
+      if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${besides}`
       const first = lookSays(species, s.first, [...met, ...(Object.keys(s.first) as Trait[])]), look = first.charAt(0).toLowerCase() + first.slice(1)
       const to = s.then?.with
-      return `First ${s.then && !to ? 'two that are' : 'one that is'} ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}`
+      return `First ${s.then && !to ? 'two that are' : 'one that is'} ${look}: ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
     }
   }
 }
@@ -197,7 +199,7 @@ export function askedSays(species: SpeciesId, wants: readonly Asked[]): string {
   const w = wants.map(([t, c]) => (t === 'coat' ? COPY_NAME[c] : t === 'crown' ? `${MANY.has(c as Crown) ? '' : 'a '}great ${CROWN[c as Crown]}` : copySays(species, c, 2)))
   return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w.at(-1)}` : w[0]!
 }
-export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A hunter' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w)}`))
+export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 'hunter' ? 'A hunter' : w === 'grazer' ? 'A plant-eater' : cap(`a ${animalName(w).toLowerCase()}`))
 export const SAY_ORDER = {
   first: (from: string): string => `There is a letter for us that is not from the council. ${from} would like to buy an animal, and says which.`,
   sent: (name: string): string => `${name} is packed, with a label and a blanket.`,
@@ -217,7 +219,7 @@ export const SAY_LAB = {
   far: 'The laboratory is in the hatchery, with a drawer for each of these.',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
-  borrowed: (species: SpeciesId): string => `No ${animalName(species)} has it by nature. It costs more.`,
+  borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature. It costs more.`,
   twin: (name: string, days: number): string => `Another ${name}, the same to the last scale. ${days} days on the lamp.`,
   nudge: (what: string): string => `The next clutch takes ${what} wherever a parent has it.`,
 } as const
