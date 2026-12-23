@@ -142,6 +142,7 @@ export const garden: GardenHand = {
     m.box('#86c767', 0, 6.64, 0, 23.6, 0.08, 23.6)
     for (let i = -10; i <= 10; i += 2) m.box(i % 4 ? '#6ab35a' : '#a1d66c', i, 6.71, 0, 0.08, 0.06, 23.4)
     for (const x of [-6, 0, 6]) for (const z of [-6, 0, 6]) spray(m, x, 6.72, z, 0.6, 0.45, 5)
+    for (const [x, z] of [[-6, -6], [6, -6], [-6, 6], [6, 6]] as const) shrub(m, x, 6.72, z, 0.72, 0.58, lightLeaf)
     const edge = (x: number, z: number) => {
       const alongZ = x !== 0
       m.box(warmWood, x, 6.76, z, alongZ ? 0.34 : 23.7, 0.23, alongZ ? 23.7 : 0.34)
@@ -240,7 +241,10 @@ export const garden: GardenHand = {
     m.box(warmWood, 0, 2.1, 1.56, 4.76, 0.5, 0.5)
     m.box(paper, 0, 4.25, 0, 5.02, 0.18, 4.02)
     const trade = look === 0 ? blue : look === 1 ? red : gold
-    for (let i = -2; i < 2; i++) m.box(i % 2 ? trade : paper, i + 0.5, 4.12, 0, 1.18, 0.32, 4.08)
+    for (let i = -2; i < 2; i++) {
+      m.box(i % 2 ? trade : paper, i + 0.5, 4.12, 0, 1.18, 0.32, 4.08)
+      m.box(i % 2 ? trade : paper, i + 0.5, 4.36, 0, 1.18, 0.05, 4.08)
+    }
     for (const x of [-2.18, 2.18]) m.post(ink, x, 2.3, 1.5, 0.12, 4.1, 0.1)
     if (look === 0) {
       for (const x of [-1.35, 0, 1.35]) {
