@@ -611,7 +611,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
-        case 'hide': putDown(); inspect = asked = null; tab = 'garden'; garden.hide(); break
+        case 'hide': { putDown(); inspect = asked = null; tab = 'garden'; const row = garden.hide(), s = areaSpec(area); if (row) glideTo({ x: s.x + row.x, z: s.z + row.z, half: Math.min(view.half, 190) }, 0.9); break }
         case 'showRoom': { const b = tool && goldOf(tool); if (b) glideTo({ ...localOf(area, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
         case 'makeRoom': {
           const f = place

@@ -84,6 +84,8 @@ export const gapSays = (a: Area, hunter: number, of: number | null, open: boolea
   return open ? bad(`${cap(name(hunter))} still sees ${whom}, along the red`) : good(`${cap(name(hunter))} would not see ${whom}`)
 }
 
+export const ON_THE_VIOLET: Line = { good: null, text: 'On the violet spots it stops that' }
+
 /** A pair in the young's tab: how long until its egg, or what stops it. */
 export const pairSays = (a: AreaReading, p: PairReading): Line => {
   const hunted = p.pens.map((id) => a.brood!.parents.find((q) => q.pen === id)!).find((q) => q.hunter !== null)
