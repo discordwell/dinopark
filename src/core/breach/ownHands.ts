@@ -126,8 +126,13 @@ export interface HandsTick {
 }
 
 /** The tick's input as your hands allow it: no run with the gun at the eye or the cylinder open, and no paper up while either is asked for. */
-export function handsInput(b: Pick<BreachState, 'hands'>, input: FirstPersonInput): FirstPersonInput {
-  if (b.hands === undefined) return input
+export function handsInput(b: Pick<BreachState, 'hands'>, given: FirstPersonInput): FirstPersonInput {
+  if (b.hands === undefined) return given
+  // 2026-12-23 (playtest one-1 pressed the key for a third of a second: "the magazine shows for a blink"): a look begun is a look had.
+  // The gun stays out until it has been looked into (LOOK_IN.lookSeconds), unless your hands or your legs are wanted for something else.
+  const { open, looked } = b.hands
+  const glances = open > 0 && looked >= 0 && looked < LOOK_IN.lookSeconds && given.aim !== true && !given.fire && !given.sprint && !given.use && given.swap !== true && given.map !== true
+  const input: FirstPersonInput = glances ? { ...given, open: true } : given
   const wanted = input.aim === true || input.open === true
   // The gun or its cylinder asked for with the paper up: the paper goes down for it.
   const { map: up, ...rest } = input
@@ -195,7 +200,9 @@ export function stepOwnHands(b: BreachState, input: FirstPersonInput, t: HandsTi
   const cooldown = state.player.cooldown
   const pressed = !open && !t.busy && t.pressed
   if (h.pull === undefined && pressed) {
-    if (cooldown > 0) state = { ...state, player: { ...state.player, fireHeld: true } }
+    // 2026-12-23 (playtest one-2, 136: "the gun goes off late if you click too early"): a press while the gun is still coming down is a press
+    // on a trigger that has not come back, and nothing is kept of it; only one in the last moment is, and goes with the next.
+    if (cooldown > 0) state = cooldown > ticks(REVOLVER.earlySeconds) ? state : { ...state, player: { ...state.player, fireHeld: true } }
     else if (gun === 'rifle') return falls({ ...state, hands: h }, t, events)
     // Cocked, it falls at once; hammer down, the finger lifts it first and the cylinder turns with it.
     else if (h.hammer >= 1) return falls({ ...state, hands: h }, t, events)
@@ -247,11 +254,11 @@ function stepOpen(was: HandsState, gun: Gun, wants: boolean, events: GameEvent[]
     // A round still between the fingers goes back in the coat: it was never out of `loose`.
     const { loading: _kept, ...rest } = h
     // Shut, the first live chamber is brought round to come up next.
-    return { ...rest, open, looked: 0, chambers: open === 0 && gun === 'pistol' ? liveFirst(rest.chambers) : rest.chambers }
+    return { ...rest, open, looked: open === 0 ? 0 : -1, chambers: open === 0 && gun === 'pistol' ? liveFirst(rest.chambers) : rest.chambers }
   }
   if (h.open === 0) events.push({ kind: 'hands', did: 'open', gun })
   const open = Math.min(1, h.open + TICK_SECONDS / LOOK_IN.openSeconds)
-  h = { ...h, open, looked: open >= 1 ? h.looked + TICK_SECONDS : 0, hammer: 0, steady: 0 }
+  h = { ...h, open, looked: open >= 1 ? Math.max(0, h.looked) + TICK_SECONDS : 0, hammer: 0, steady: 0 }
   if (gun === 'rifle' || h.looked < LOOK_IN.lookSeconds) return h
   // ---- loading, for as long as the key is held
   const spent = h.chambers.filter((c) => c === 'spent').length
