@@ -81,6 +81,8 @@ const BUBBLE = { half: 16, height: 39 }
 const FLOAT_SECONDS = 1.6
 /** A thought the same as one this near (metres) is not shown beside it: a full platform thinks one thing. */
 const ALIKE = 40
+/** What stands at the window's top, and at its right: the letter that has just come among them. */
+const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .wantstrip, .run-post .fb-letter, .run-post .run-card'
 /** A box on the page, in pixels. */
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** Pixels at the window's foot where the advisor speaks. */
@@ -120,6 +122,8 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   overlay.append(saidEl)
   const handEl = Object.assign(document.createElement('div'), { className: 'run-hand', hidden: true })
   el.append(handEl)
+  /** The panels that show, as boxes on the page. */
+  const boxesOf = (which: string): Box[] => [...overlay.querySelectorAll(which)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }))
   const tipEl = Object.assign(document.createElement('div'), { className: 'run-tip', hidden: true })
   tipEl.setAttribute('role', 'tooltip')
   overlay.append(tipEl)
@@ -166,15 +170,18 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (html !== handHtml) handEl.innerHTML = handHtml = html
       const w = handEl.offsetWidth, h = handEl.offsetHeight
       const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const over = (p: { x: number; y: number }): boolean => clearOf !== null && p.x < clearOf.x1 && p.x + w > clearOf.x0 && p.y < clearOf.y1 && p.y + h > clearOf.y0
+      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal`)
+      const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
+      const fits = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y + h < innerHeight - ADVISOR && (clearOf === null || !over(p, clearOf))
       const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       // Else beside the ground on its right or its left, else on the far side of the good spot.
       const beside = side && foot ? [{ x: side.x + 14, y: side.y - h / 2 }, { x: 2 * foot.x - side.x - 14 - w, y: side.y - h / 2 }] : []
-      const to = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].find((p) => !over(p) && p.x > 8 && p.x + w < innerWidth - 8) ?? first
+      const places = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].filter(fits)
+      const to = places.find((p) => !panels.some((b) => over(p, b))) ?? places[0] ?? first
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.
-      for (const r of [...overlay.querySelectorAll('.run-ask, .run-why')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x < r.right && x + w > r.left && y < r.bottom) y = r.bottom + 6
-      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer, .wantstrip')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x + w > r.left && y < r.bottom && y + h > r.top) x = r.left - w - 6
+      for (const b of boxesOf(TOP)) if (x < b.x1 && x + w > b.x0 && y < b.y1) y = b.y1 + 6
+      for (const b of boxesOf(RIGHT)) if (over({ x, y }, b)) x = b.x0 - w - 6
       handEl.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`
     },
     thoughtAt(x, y) {
@@ -190,7 +197,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const top = y + 18 + h < innerHeight - 1.6 * ADVISOR ? y + 18 : y - h - 12
       let left = Math.min(innerWidth - w - 8, x + 16)
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
-      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && left + w > r.left && left < r.right && top < r.bottom && top + h > r.top) left = r.left - w - 8
+      for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
       tipEl.style.transform = `translate(${Math.max(8, left).toFixed(0)}px, ${top.toFixed(0)}px)`
     },
     flash(x, z) {
