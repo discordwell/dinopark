@@ -3,7 +3,7 @@
  * (`metres`), in the rain, under what light there is (`light`: `torch` your own, `lamp` a lamp beside it as well).
  */
 import * as T from 'three'
-import { lookStock } from '../../assets/looks/brochure/index.ts'
+import { lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
 import { Cut, tile } from '../../assets/looks/brochure/ink.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -59,6 +59,8 @@ export function nightPress(width: number, height: number): (s: readonly NightSqu
         instance.root.rotation.set(0, s.turn, 0)
         instance.root.scale.setScalar(e.scale)
         instance.setPose(s.clip, e.clipTime)
+        // As the game's own actors.ts lays it, on every frame: the tyrannosaur wears its coat the day's way.
+        setCoat(instance, s.coat)
         horror.animal(e, instance)
       })
       if (f < 60) continue
