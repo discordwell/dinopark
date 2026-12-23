@@ -1,0 +1,98 @@
+# 12. The night across the island
+
+Written 2026-12-23 by the session the owner talks to, from his words in [`../owner-notes.md`](../owner-notes.md). Lines marked
+**his** are not a builder's to change; everything else is this session's, reversible, and every number is a *guess* until a tool
+or a player has tried it. Rulings R339 to R343.
+
+## 1. What is missing
+
+**His:** "Night plays out all over the island."
+**His:** "the basic mechanic of the first person is going from zone to zone."
+**His:** "at the center of each zoo area, you have like a zoo control. This is basically where the keepers gather. You know it has
+like access tunnels to all the pens, so you can get into from any pen ... you have to do that for each zone."
+**His:** "We want it to be a tour of your earlier game so we are low-key going to push you to go into the areas that you built. We
+care about what you spent time on."
+
+Today the night stands on one area, the landing, with three keepers' rooms in it, and ends at the town's gate at its edge. Four
+fresh players say it is worth paying for (`docs/play/two-1` to `two-4`), in 22 to 43 minutes. An island player has four areas by
+then, each with animals he bred and pens he painted, and sees none of the other three at night.
+
+## 2. The journey (R339)
+
+He begins on the landing, where he sits. The helicopters are wrecks. The town's gate is held shut until **every area he lives in**
+has given the all-clear; the board by the gate and the paper map say which.
+
+- **One keepers' hall in each area**, in its middle, with tunnels to all its pens, as his words have it, in place of three rooms
+  in one. Any pen gets him in; he leaves by another.
+- **Up to four areas:** the landing and the three he cared for most (what he built, painted, named and bred there, not what it
+  earned). Of any others the lamps are green already: their keepers saw to it before they ran.
+- **His order.** From the landing the roads go where they go by day. He sees the whole island on the second sheet of the paper map
+  and picks.
+- **About ten minutes an area, two or three a road**: forty to sixty in all, with the night kept at every hall and every road's end.
+- **The town road** is the last. What R335 says of the last walk happens there.
+
+Each area is the level it is now (`cutArea`), one at a time. Its road's end is where he comes in and goes out.
+
+## 3. What he leaves to the last is worst (R341)
+
+**His:** "the order in which you get to different zones will determine how well defended and how messed up they are ... vehicles
+will be smashed and rideable dinosaurs will be eaten, most of them at least."
+
+The second area is hurt, the third is lost, the fourth is theirs. With each step more pens stand broken open, fewer lamps burn,
+fewer huts have rounds, fewer jeeps run, and more of the dead lie about. By order first and by the clock a little. Never a number,
+never said; the smoke over an area, seen from the road, tells which are bad. What is his there is found in it: the statue thrown
+down, the coaster's train off its brake, the painted one out of its pen.
+
+## 4. The road (R340)
+
+**His:** "If it's like a safari area, you can catch a jeep ... Driving is generally going to be a fast way to travel although it might
+be fairly noticeable. The dinosaurs will certainly be attracted to it so ... you're going to have to hide fairly quickly once you get out."
+**His:** "You can find a vehicle. Maybe you have to fix it because there's one that they didn't do. They will smash some of them up ...
+There are a lot of jeeps and they aren't necessarily going to get around to all of them."
+
+Between two areas lies the island's own country: the road, its ditches, a bridge, wood, the lake's shore, what stood there by day.
+Four hundred to six hundred metres, laid by the land's rule, never the same twice.
+
+- **On foot** it is two or three minutes of listening, with cover all along and somebody's trail to follow: whoever got away by
+  day (R331) and what never lived in a pen are out here.
+- **By jeep** it is under a minute. Three of four fresh players put their hand on a jeep's door and nothing came of it. Now some
+  run. One finds it by a lamp left on or a door open; it wants one thing now and then, found near by (a battery, a wheel, the
+  key in its keeper's hut). Its motor and its lamps bring everything within a hundred metres, and what comes runs alongside. It is driven
+  with the walking keys, at a pace nobody has to be quick for. The road does not let it through to the end: a fallen mast, a wreck, a
+  bridge that is out. There he gets down, and has seconds to be out of its light and hidden before they come to it. They
+  smash it.
+- So the jeep buys time and pays in noise, and both ways are good ones.
+
+**The mount** comes after fresh players have been on the road. **His:** "you can hop on one. You can pick up Dino treats in the
+stables." Quiet, quick, and it is one of them: hunters let it pass until it is afraid.
+
+## 5. The paper (R342)
+
+Two sheets on one board. The first is the area he is in, as now. The second is the island: his areas by their names with their halls
+marked and struck out as they are done, the roads, the town, drawn by the hand that drew the first. `M` raises the one that is on top;
+the wheel turns the sheet over. Jeeps, trails and smoke are not on it.
+
+## 6. What must hold
+
+- One evening, one save, in every part (R313, R337). The morning after counts all four areas.
+- The hunters are his own: of the area he is in first (R141, R257).
+- No load he notices: the next area's ground is laid while he is on the road to it.
+- Whoever has two areas has a night of two. A zoo's own night, on the test page, stays as it is.
+- Still no arrow, no number, no screen over the world.
+
+## 7. In what order it is built
+
+1. The journey as a state over the level that stands: the landing with one hall, a road's end to go out by, a plain road, the
+   stables with one hall, the gate that asks for both. Played by hand in the first hours.
+2. The road's country and what lives on it; the second sheet; the choice of order.
+3. What is left to the last (section 3); smoke.
+4. Jeeps.
+5. All five ready-built hearts and bare areas; two to four areas; scripted players over many islands: each night ends, 40 to 60
+   minutes, hurts two to five an hour.
+6. Fresh players. Then the mount.
+
+## 8. How we know
+
+Three fresh players from an island in its last evening, told nothing: each goes through at least two areas and says how they
+differed; each names something of their own they met; one drives, one walks, and neither was a mistake; nobody asks where to go
+for longer than a minute; stopped at any time, each says they would go on.
