@@ -10,6 +10,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { zooLeft } from '../../core/areas/zoo.ts'
+import { withoutLines } from '../../core/frontback/line.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
 import type { Run } from '../../core/running/state.ts'
@@ -130,7 +131,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     const log = game!.hooks.log()
     const { park } = run
     leave()
-    const laid = theNight.lay(nightOf(park, run.seed as Seed).act, park)
+    const laid = theNight.lay(nightOf(park, run.seed as Seed).act, withoutLines(park))
     if (laid instanceof Promise) whileItIsLaid(laid, (night) => playTheNight(from, log, park, night))
     else playTheNight(from, log, park, laid)
   }

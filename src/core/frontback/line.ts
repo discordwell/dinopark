@@ -69,6 +69,14 @@ export const isClose = (h: number): boolean => h < RIDE_SEES.closeM
 /** Where a rider's eyes are, in metres of the walked world (hides.ts). */
 const eyeAt = (p: RopeAt): Point3 => ({ x: p.x * CELL_WORLD_METRES, y: p.h - LINE.hangM + 1.4, z: p.y * CELL_WORLD_METRES })
 
+/** The park as if no gondola stood in it, its paths as they are: what the night is cut from until it has a use for one (11 section 6). */
+export function withoutLines(park: FbPark): FbPark {
+  if (!park.lines?.length) return park
+  const { lines, lineBack: _, ...rest } = park, ids = new Set(lines.map((l) => l.id)), kind = park.kind.slice(), owner = park.owner.slice()
+  for (let c = 0; c < kind.length; c++) if (ids.has(owner[c]!)) { kind[c] = KIND.free; owner[c] = -1 }
+  return { ...rest, kind, owner }
+}
+
 // ------------------------------------------------------------------ what can be seen
 
 export type SightKind = 'animal' | 'herd' | 'water' | 'woods' | 'rocks' | Worth

@@ -37,6 +37,7 @@ import { cutAt, type Cut } from '../testing/cut.ts'
 import { BUILDING_SIDE, type FenceKind } from '../data/frontBack.ts'
 import { leaderOf } from './attention.ts'
 import { groundsAtCut } from './grounds.ts'
+import { withoutLines } from './line.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
 import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
@@ -153,7 +154,8 @@ function dryWays(park: FbPark): Terrain[] {
 }
 
 /** The FbPark as the old core's ParkState, before the cut supplies anything. */
-export function parkStateOf(park: FbPark): ParkState {
+export function parkStateOf(built: FbPark): ParkState {
+  const park = withoutLines(built)
   const leader = leaderOf(park)
   const vc = buildingsOf(park, 'visitorCenter')[0]!
   const lab = buildingsOf(park, 'lab')[0]!
