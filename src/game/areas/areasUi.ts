@@ -121,6 +121,7 @@ const CSS = `
 .ar .say .face{width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden}
 .ar .say .badge{width:52px;height:52px;flex:none;border-radius:50%;background:var(--gold);border:2.5px solid var(--ink);padding:8px;box-sizing:border-box}
 .ar .say .t{background:var(--stock);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:600;font-size:15px;box-shadow:2px 3px 0 #0326334d;margin-bottom:5px;text-wrap:balance;max-width:440px}
+.ar .say .t.long{max-width:600px;font-size:14px}
 .ar .say .t b{display:block;font:700 13px Georgia,serif;color:#136372}
 .ar .wish{right:8px;width:206px;box-sizing:border-box;padding:7px 9px;display:flex;flex-direction:column;gap:7px}
 .ar .wish .w{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
@@ -148,7 +149,8 @@ const CSS = `
 .ar .card .stars i{font-style:normal;color:#ffca28;-webkit-text-stroke:1px #123849}
 .ar .card .coat{width:20px;height:20px;padding:0;border-radius:50%;border:2px solid var(--ink)}
 .ar .card .coat.on{outline:3px solid var(--gold)}
-.ar .tip{position:absolute;pointer-events:none;background:var(--stock);border:2px solid var(--ink);border-left:6px solid var(--gold);border-radius:7px;padding:4px 9px;font-weight:600;white-space:nowrap;box-shadow:2px 3px 0 #0326334d;z-index:5}
+.ar .tip{position:absolute;pointer-events:none;background:var(--stock);border:2px solid var(--ink);border-left:6px solid var(--gold);border-radius:7px;padding:4px 9px;font-weight:600;width:max-content;max-width:330px;line-height:1.25;box-shadow:2px 3px 0 #0326334d;z-index:5}
+.ar .tip div+div{margin-top:2px}
 .ar .tip.no{border-left-color:#ed4034}
 .ar .tip div:first-child{font-weight:800}
 .ar .chips{position:absolute;inset:0}
@@ -350,7 +352,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t" data-a="say">${m.line.who ? `<b>${askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground

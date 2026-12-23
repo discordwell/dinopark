@@ -139,7 +139,7 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark, anyWay = false): string =
   if (anyWay && (r.code === 'front-blocked' || r.code === 'back-blocked')) return 'It wants a free square before it for guests, and one behind for keepers'
   if (anyWay && r.code === 'door-blocked') return 'It wants a free square before its door'
   if (site && r.code === 'ground') { const t = site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }
-  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands here' }
+  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands in the way' }
   switch (r.code) {
     case 'cash': return `Needs ${money(r.priceM)}`
     case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Something stands here' : 'Leave one free square between two pens'

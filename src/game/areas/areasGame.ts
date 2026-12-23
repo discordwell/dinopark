@@ -765,6 +765,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const after = t.ok ? areaOf(t.isle, active)! : null
     washes.push({ cells: squareCells(corner, side) ?? [], colour: t.ok && !short ? '#ffd23f' : '#ed4034', opacity: t.ok ? 0.4 : 0.55, size: 1 })
     if (nests) washes.push(...nestWashes(nests, after, heldPen(after, squareCells(corner, side) ?? [])))
+    // The square that is in the way.
+    if (!t.ok && 'cell' in t.refusal) washes.push({ cells: [t.refusal.cell], colour: '#b3261e', opacity: 0.85, size: 1 })
     // What its rooms would look over.
     if ('resort' in p.part) washes.push({ cells: viewCells({ corner, side, turn }), colour: '#1fb6e0', opacity: 0.42, size: 1 })
     const entities: EntityView[] = 'pen' in p.part
