@@ -296,6 +296,8 @@ export const RANGE = {
   huntersMost: 8,
   /** What a kill pays, of 07's price for the head (a raptor $4M). */
   killShare: 0.35,
+  /** A herd whose two founders gave it two colours draws this many times as much (R290). */
+  newCoat: 1.25,
   /** The keep's suggestion: one hunter for this many small heads the range feeds. [07: 10] */
   keepDiv: 10,
   keepLeast: 2,

@@ -34,6 +34,8 @@ export interface Range {
   readonly pack: Head<HunterKind> | null
   /** Hunters above this many are shot (a hunted range), driven next door, or sold; null: off. */
   readonly keep: number | null
+  /** Those of the island's own let loose among its plant-eaters, the last two: the whole herd takes after them (R290). */
+  readonly founders?: readonly Genes[]
   /** Guests shoot in it (a range at the jeep yard's gate). */
   readonly hunted: boolean
 }

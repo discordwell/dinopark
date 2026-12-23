@@ -12,6 +12,7 @@ import { nextOut } from './escapes.ts'
 import { nextStep, towards } from './goal.ts'
 import { eggPriceM, mayPair } from './hatchery.ts'
 import { orderPaysM, ordersCome, mayGo } from './orders.ts'
+import { herdLook } from './range.ts'
 import { readIsle } from './reading.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { newArea } from './site.ts'
@@ -288,5 +289,25 @@ describe('a save', () => {
     expect(back.log.began).toEqual(isle)
     expect(text(steps(back.log.began, 2 * DAY))).toBe(text(steps(isle, 2 * DAY)))
     expect(ownedOf(isle, HATCHERY.growDays).every((o) => o.who !== undefined)).toBe(true)
+  })
+})
+
+describe('a herd', () => {
+  it('takes after the two of the island let loose in it, and draws more for it', () => {
+    let isle = flat({ ...landIsle(1, { cashM: 0, crates: [] }), cashM: 900 })
+    isle = { ...isle, areas: [...isle.areas, ...flat({ ...isle, areas: [newArea(1, 'safari', 0)] }).areas] }
+    isle = done(isle, { do: 'range', area: 'safari', range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
+    const range = (i: Isle) => areaOf(i, 'safari')!.ranges[0]!
+    isle = done(isle, { do: 'lot', area: 'safari', range: range(isle).id, kind: 'gallimimus' })
+    const wanted = (i: Isle) => readIsle(i).areas.find((a) => a.area.id === 'safari')!.ranges[0]!.wanted
+    const crate = (key: number, genes: Genes) => ({ key, species: 'gallimimus' as const, name: `N${key}`, genes, who: 90 + key })
+    const two = { ...isle, crates: [crate(1, { coat: ['rust', 'rust'], marking: ['stripes', 'stripes'] }), crate(2, { coat: ['moss', 'moss'] })] }
+    const one = done(two, { do: 'found', area: 'safari', range: range(isle).id, crate: 1 }), both = done(one, { do: 'found', area: 'safari', range: range(isle).id, crate: 2 })
+    expect(herdLook(range(both).founders)).toEqual({ coat: ['rust', 'moss'], marking: ['stripes', null] })
+    expect(range(both).prey!.n).toBe(range(isle).prey!.n + 2)
+    expect(both.crates).toEqual([])
+    expect(wanted(both)).toBeGreaterThan(wanted(isle) * 1.2)
+    const other = areaAct({ ...isle, crates: [{ ...crate(3, {}), species: 'triceratops' }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 3 })
+    expect(!other.ok && other.refusal.code).toBe('other')
   })
 })

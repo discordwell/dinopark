@@ -8,14 +8,15 @@ import {
   AREAS, HATCHERY, HEART, HOLD, LOAN, LOUD, NET, NURSERY, PEN, PLANES, RANGE, RATING, RESORT, RIDE, ROAD, type AreaId, type HeartId,
 } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { along, statsOf, type Stats } from '../data/genes.ts'
+import { isMixed } from '../data/coatMix.ts'
+import { along, bornCoat, statsOf, type Stats } from '../data/genes.ts'
 import { HUNTER, PREY } from '../data/island.ts'
 import { reading as readSite } from '../frontback/hand.ts'
 import { N, buildingsOf, cellOf, cheb, isPath, penEnds, sideOf, squareCells, squareGap, xOf, yOf, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import type { Lack, ParkReading } from '../frontback/rules.ts'
 import { coatShare, isHunter, readBrood, type BroodReading } from './hatchery.ts'
 import { readSky, shadeOf, stairOf, type SkyReading } from './net.ts'
-import { atJeepGate, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
+import { atJeepGate, herdLook, holds, rangeLand, starvesIn, suggestedKeep, type RangeLand } from './range.ts'
 import { readRide, type RideReading } from './ride.ts'
 import { reachShare, wordShare } from '../running/sights.ts'
 import { groundOf, pieceCells, resortDoor } from './site.ts'
@@ -210,7 +211,9 @@ function readRange(area: Area, range: Range, steps: Int16Array): RangeReading {
   const land = rangeLand(area, ground.cells)
   const jeeps = atJeepGate(area, ground)
   const heads = (n: number): number => Math.min(n, RANGE.countMost)
-  const draw = (range.prey ? PREY[range.prey.kind].draw * heads(range.prey.n) : 0) + (range.pack ? HUNTER[range.pack.kind].draw * heads(range.pack.n) : 0)
+  // A herd draws as its founders would, and one of two colours as nobody has seen before.
+  const look = herdLook(range.founders), wears = !look || !range.prey ? 1 : statsOf(range.prey.kind, look, false).guests * (isMixed(bornCoat(look)) ? RANGE.newCoat : 1)
+  const draw = (range.prey ? PREY[range.prey.kind].draw * heads(range.prey.n) * wears : 0) + (range.pack ? HUNTER[range.pack.kind].draw * heads(range.pack.n) : 0)
   const room = Math.min(1, land.cells / RANGE.roomCells)
   const reached = jeeps || (ground.front >= 0 && isPath(area.site.kind[ground.front]!))
   const keep = range.keep ?? suggestedKeep(land, range.prey?.kind)
