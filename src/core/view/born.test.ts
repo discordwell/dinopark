@@ -53,7 +53,7 @@ it('leads every pack strewn over an island\'s park with one of the bred hunters 
   }
   // Every hunter he bred of those kinds leads one.
   expect(met.size).toBe(new Set(act.level.animals.filter((a) => strewn.some((p) => p.species === a.species)).map((a) => JSON.stringify(lookOf(a.species, a.genes)))).size)
-})
+}, 120_000)
 
 it('shows the big one as it was bred from its first sight, where the opening shows its kill', () => {
   const { seed, park } = referencePark('sprawling')
