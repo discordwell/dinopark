@@ -10,7 +10,7 @@ export const ROOM_ART = {
    * 2026-12-23 (three of four fresh players: "the same bucket, puddle, wheel and poster"): what stands along one tunnel and no other (keeper.along): how many
    * pieces are the animals' (two a kind) and how many the keepers', and one for each so many metres of a tunnel, so that ten seconds' walk brings something new.
    */
-  along: { animals: 14, keepers: 9, apartMetres: 36 },
+  along: { animals: 14, keepers: 9, apartMetres: 36, /** Those with a lamp of their own. */ lit: [1, 15, 17] },
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**

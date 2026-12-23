@@ -95,7 +95,7 @@ it('fits both rows in the service pane and keeps the door clear with every stock
       expect(tips).toBe(n)
       a.dispose()
     }
-    expect(high).toBeLessThanOrEqual(offset === 100 ? 920 : 963)
+    expect(high).toBeLessThanOrEqual(offset === 100 ? 980 : 1050)
     if (process.env.LOOK_COSTS) console.log('station', offset, high)
   }
 })

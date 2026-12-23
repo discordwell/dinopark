@@ -98,6 +98,8 @@ export interface RoomView {
   readonly below: boolean
   /** In the room itself (lit; the rain is not drawn below). */
   readonly inRoom: boolean
+  /** In a tunnel with its door shut: the ground the room behind it takes, its glassed bay too, none of whose lamps reaches you. Absent: the door stands open, or you are not there. */
+  readonly behindDoor?: Bounds
   /** Each hatch: its turn 0 to 1, whether it stands a hand's width open, and whether an animal stands at it (its window's picture). */
   readonly hatches: readonly { readonly turn: number; readonly ajar: boolean; readonly watched: boolean }[]
   /** The lever's share held, 0 to 1, and whether it is thrown (its alarm light dead). */

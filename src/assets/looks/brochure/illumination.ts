@@ -157,7 +157,8 @@ float bayer(){
 vec3 screen(vec3 color,float gradient){
   float stepper=bayer();
   float peak=max(color.r,max(color.g,color.b));
-  if(peak<.031) return vec3(0.);
+  // The last step to black is broken up as the others are: cut at one value, the light you carry lay on a black window as a disc with an edge (playtest two-1, 1262).
+  if(peak<.031*mix(.7,1.3,stepper)) return vec3(0.);
   stepper=mix(.5,stepper,gradient*smoothstep(.03,.10,peak));
   return floor(clamp(color,0.,1.)*${print.levels}.+stepper)/${print.levels}.;
 }

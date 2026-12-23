@@ -1,6 +1,7 @@
 import { CROSS, SIGN_INK, cutsTheFog, selectFrontage, stationFronts } from '../frontage.ts'
 import { brassRack } from '../brass.ts'
 import type { Light } from '../press.ts'
+import { typeset } from '../lettering.ts'
 import { armoury } from '../armoury.ts'
 import { dutyPhoto } from '../duty.ts'
 import { feedCable } from '../power.ts'
@@ -369,7 +370,9 @@ function dispatch(m: Cut, member: number) {
   m.at([1.55, 1.179, -1.28], -.22, () => {
     m.panel(ink, 0, 0, 0, .727, .59)
     m.panel(paper, 0, .024, .004, .446, .483)
-    for (const y of [0, .079, .158]) m.panel(ink, -.031, y, .012, .304, .026)
+    // The watch's log, an hour a line (three bars until 2026-12-23: playtest two-4 leaned over it to read it).
+    typeset(m, ['all quiet', 'all quiet', 'rain', 'no answer'], 0, .024, .008, .4, .42)
+    m.surface = tile.leaflet
   }, 1, 0, -PI / 2)
   m.at([.401, 1.17, -1.22], -.28, () => {
     m.box(ink, 0, .224, 0, .756, .448, .307)

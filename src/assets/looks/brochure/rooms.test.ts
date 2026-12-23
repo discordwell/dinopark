@@ -5,6 +5,7 @@ import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLights, penPlateVariant } from './index.ts'
 import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
+import { ROOM_ART } from '../../../core/data/roomArt.ts'
 import { ALONG } from './assets/keeper.along.ts'
 
 function make(name: AssetName, v = 0, day = false) {
@@ -32,8 +33,8 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.lamp', [0, 1], 220, 1, 1],
     ['keeper.lamp', [2], 230, 1, 0],
     // What stands along one tunnel and no other: two of them have a lamp of their own.
-    ['keeper.along', Array.from({ length: ALONG }, (_, i) => i).filter((i) => ![1, 15, 17].includes(i)), 900, 1, 0],
-    ['keeper.along', [1, 15, 17], 900, 1, 1],
+    ['keeper.along', Array.from({ length: ALONG }, (_, i) => i).filter((i) => !(ROOM_ART.along.lit as readonly number[]).includes(i)), 900, 1, 0],
+    ['keeper.along', ROOM_ART.along.lit, 900, 1, 1],
     ['keeper.shaft', [1850], 1100, 1, 1],
     ['keeper.door', [1840], 1100, 2, 1],
     ['keeper.hall', [0], 2200, 1, 6],

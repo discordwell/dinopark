@@ -13,13 +13,14 @@ import type { PenId } from '../../contract/ids.ts'
 import { watched } from '../breach/room.ts'
 import { moveShare } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
+import { doorOpen } from '../breach/roomDoors.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, LADDER, ROOM, ROOM_LOOK, ROOM_MOVES } from '../data/room.ts'
-import { HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
+import { FURNITURE, HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
@@ -150,6 +151,8 @@ function lidOver(b: BreachState, move: RoomMove): number {
   return Math.min(1 - shuts, held ? 1 : Math.max(ROOM_ART.lid.ajar, ease((moveShare(move, b.tick) * ROOM_MOVES.down) / LID_UP_SECONDS)))
 }
 const LID_UP_SECONDS = 0.35
+/** How far a room's bay lies behind its wall, metres. */
+const BAY = FURNITURE.kinds.bay.behind
 
 /** A hatch: its wheel, its lid; from below its underside, with what stands at its window. */
 function hatchOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNight, zone: number, i: number, key: string, below: boolean): EntityView {
@@ -264,6 +267,7 @@ export function roomViewOf(level: BreachLevel, b: BreachState): RoomView | undef
   return {
     below,
     inRoom: below && inTheRoom(room, b.player.at),
+    ...(below && !inTheRoom(room, b.player.at) && room.hatches.every((h) => doorOpen(h, b.player.at) <= ROOM_ART.door.stirs) ? { behindDoor: { min: { x: room.room.at.x - room.room.half.x - BAY, z: room.room.at.z - room.room.half.z - BAY }, max: { x: room.room.at.x + room.room.half.x + BAY, z: room.room.at.z + room.room.half.z + BAY } } } : {}),
     deeper: depthUnder(level, room),
     hatches: room.hatches.map((h, i) => ({ turn: Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds), ajar: night.hatches[i]?.state === 'ajar', watched: watched(h.at, b.actors) })),
     lever: { share: Math.min(1, night.lever / ALL_CLEAR.seconds), thrown: night.thrownAt !== undefined },

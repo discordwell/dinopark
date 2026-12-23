@@ -121,7 +121,7 @@ it('keeps the two front panes independent at eye height after a handoff', () => 
     const parts = a.parts('staffed')
     expect(parts).toHaveLength(1)
     // R333: a sign for the rounds and one for a dressing on all four sides.
-    expect(triangles(parts)).toBeLessThanOrEqual(920)
+    expect(triangles(parts)).toBeLessThanOrEqual(980)
     const through = (x: number) => {
       const ray = new Raycaster(new Vector3(x,2,17.19), new Vector3(0,0,-1))
       return ray.intersectObjects(parts,false)[0]!.point.z

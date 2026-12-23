@@ -243,8 +243,10 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string, i: number): Entit
     }
     const lamps = bays === 0 ? 0 : Math.max(1, Math.round((to - from) / T.lampEvery))
     for (let j = 0; j < lamps; j++) {
-      // One keepers' way has its old amber lamps, the next cold tubes; here and there one is out.
-      const lamp = lamps > 2 && (j + h.pen) % 5 === 3 ? 2 : i % 2
+      // One keepers' way has its old amber lamps, the next cold tubes; here and there one is out, but not over a thing with no light of its own.
+      const over = n - bays + ((j + 0.5) * bays) / lamps
+      const dark = lamps > 2 && (j + h.pen) % 5 === 3 && ![...(along ?? [])].some(([at, piece]) => Math.abs(at + 0.5 - over) < 2 && !(ROOM_ART.along.lit as readonly number[]).includes(piece))
+      const lamp = dark ? 2 : i % 2
       out.push(entity(`${key}:lamp:${k}:${j}`, ART.lamp, at3(on(leg.from, leg.dir, from + ((j + 0.5) * (to - from)) / lamps), FLOOR_Y + T.high - T.lampHangs), { facing: spanAlong(leg.dir), variant: lamp }))
     }
     if (k + 1 < legs.length) {
