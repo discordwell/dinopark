@@ -88,7 +88,7 @@ export interface AreasScene {
   /** An animal goes by road from one area to another, in a crate with its name on it. */
   send(from: HeartId, to: HeartId, name: string): void
   /** Checks only: what each part of the frame is, by drawing it once more without it. */
-  parts(): readonly { readonly part: string; readonly calls: number; readonly triangles: number }[]
+  parts(): readonly { readonly part: string; readonly calls: number; readonly triangles: number; /** What it is made of, by name, the most triangles first. */ readonly of: readonly (readonly [string, number])[] }[]
   /** Draw calls and triangles of the last frame, and what the pictures hold, for the account. */
   cost(): { readonly calls: number; readonly triangles: number; readonly pictures: number; readonly pictureMB: number }
   dispose(): void
@@ -386,7 +386,12 @@ export function createAreasScene(stage: Stage): AreasScene {
         for (const o of seen) o.visible = false
         const less = drawn()
         for (const o of seen) o.visible = true
-        return { part, calls: all.calls - less.calls, triangles: all.triangles - less.triangles }
+        const made = new Map<string, number>()
+        for (const o of seen) for (const c of o.children.length ? o.children : [o]) c.traverseVisible((m) => {
+          const { geometry: g, count = 1 } = m as Mesh & { count?: number }
+          if (g) made.set(c.name || c.type, (made.get(c.name || c.type) ?? 0) + (Math.min(g.index?.count ?? g.attributes.position!.count, g.drawRange.count) / 3) * count)
+        })
+        return { part, calls: all.calls - less.calls, triangles: all.triangles - less.triangles, of: [...made].sort((p, q) => q[1] - p[1]).slice(0, 8) }
       })
       drawn()
       return rows

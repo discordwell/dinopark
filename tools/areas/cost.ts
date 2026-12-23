@@ -50,15 +50,18 @@ try {
       return { cost: g.cost(), parts: g.parts(), people: [...g.run().walks.values()].reduce((n, w) => n + w.run.parties.reduce((k, p) => k + p.size, 0), 0) }
     }, { a: a ? { id: a.id, x: a.x, z: a.z } : null, half: half ? Number(half) : null, px, pz })
     console.log(`\n## ${v}: ${seen.cost.calls} draw calls, ${seen.cost.triangles.toLocaleString('en')} triangles, ${seen.cost.pictures} pictures of ${seen.cost.pictureMB.toFixed(0)} MB, ${seen.people} guests on their feet`)
-    for (const p of [...seen.parts].sort((x, y) => y.triangles - x.triangles)) console.log(`- ${p.part}: ${p.calls} calls, ${p.triangles.toLocaleString('en')} triangles`)
+    for (const p of [...seen.parts].sort((x, y) => y.triangles - x.triangles)) console.log(`- ${p.part}: ${p.calls} calls, ${p.triangles.toLocaleString('en')} triangles${p.of.length > 1 ? ` (${p.of.map(([n, t]) => `${n} ${Math.round(t / 1000)}k`).join(', ')})` : ''}`)
     const FRAMES = 90
     await cdp.send('Profiler.start')
     const ms = await page.evaluate((n) => { const w = window as unknown as Page; w.__blind = true; const t = performance.now(); for (let i = 0; i < n && !w.__areas.control(); i++) w.__areas.step(1 / 60); w.__blind = false; return (performance.now() - t) / n }, FRAMES)
     const { profile } = await cdp.send('Profiler.stop')
-    const total = profile.timeDeltas!.reduce((n, d) => n + d, 0), self = new Map<string, number>(), nodes = new Map(profile.nodes.map((n) => [n.id, n]))
+    const nodes = new Map(profile.nodes.map((n) => [n.id, n]))
+    // What has no file of its own is the browser's: on a software renderer, waiting for its drawing.
+    const own = profile.samples!.reduce((n, id, i) => n + (nodes.get(id)!.callFrame.url ? profile.timeDeltas![i]! : 0), 0)
+    const total = profile.timeDeltas!.reduce((n, d) => n + d, 0), self = new Map<string, number>()
     profile.samples!.forEach((id, i) => { const { callFrame: c } = nodes.get(id)!, key = `${c.functionName || '(a function with no name)'} ${c.url.split('/').pop()}:${c.lineNumber + 1}`; self.set(key, (self.get(key) ?? 0) + profile.timeDeltas![i]!) })
-    console.log(`the page's own work: ${ms.toFixed(1)} ms a frame; of it`)
-    for (const [f, d] of [...self].sort((x, y) => y[1] - x[1]).slice(0, 14)) console.log(`  ${((d / total) * ms).toFixed(2)} ms ${f}`)
+    console.log(`the page's own work: ${((own / total) * ms).toFixed(1)} ms a frame (and ${(ms * (1 - own / total)).toFixed(1)} ms in the browser and its software renderer); the most in`)
+    for (const [f, d] of [...self].filter(([f]) => !/ :0$/.test(f)).sort((x, y) => y[1] - x[1]).slice(0, 10)) console.log(`  ${((d / total) * ms).toFixed(2)} ms ${f}`)
   }
 } finally {
   await browser.close()
