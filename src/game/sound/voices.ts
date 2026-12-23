@@ -1003,7 +1003,7 @@ export type Stance = 'crouch' | 'walk' | 'sprint'
  * Your step. `surface` is set by the engine from where you stand. Round four: a sprint is loud and sprays
  * grit, a crouch a soft dull roll of the foot, so your feet say which you are doing.
  */
-export type Surface = 'paving' | 'grass' | 'grille'
+export type Surface = 'paving' | 'grass' | 'grille' | 'water'
 export function stepOn(given: Strike, surface: Surface, stance: Stance): void {
   const v = VOICES.steps
   const sprint = stance === 'sprint'
@@ -1046,6 +1046,28 @@ export function stepOn(given: Strike, surface: Surface, stance: Stance): void {
       const ke = envelope(s.ctx)
       strike(ke.gain, t, p.knock * heelBy, 0.003, p.knockSeconds)
       knock.connect(ke).connect(out.out)
+    } else if (surface === 'water') {
+      const p = v.water
+      const out = into(s, p.level * g * share)
+      for (const [w, from] of [[p.slap, t], [p.draw, t + p.draw.at]] as const) {
+        const wash = noise(s, from, w.seconds)
+        const band = filter(s.ctx, 'bandpass', w.hz * jitter, w.q)
+        band.frequency.exponentialRampToValueAtTime(w.toHz * jitter, from + w.seconds)
+        const we = envelope(s.ctx)
+        if (w === p.slap) strike(we.gain, from, w.gain * heelBy, 0.004, w.seconds)
+        else swell(we.gain, from, w.gain, w.seconds * 0.4, w.seconds * short, w.seconds * 0.5)
+        wash.connect(band).connect(we).connect(out.out)
+      }
+      const d = p.drops
+      for (let i = 0; i < d.count; i++) {
+        const at = t + d.at + s.rng() * d.spread
+        const hz = d.hz[0]! + s.rng() * (d.hz[1]! - d.hz[0]!)
+        const drop = osc(s, 'sine', hz, at, d.seconds)
+        drop.frequency.exponentialRampToValueAtTime(hz * d.rise, at + d.seconds)
+        const de = envelope(s.ctx)
+        strike(de.gain, at, d.gain * (0.5 + s.rng() * 0.5), 0.002, d.seconds)
+        drop.connect(de).connect(out.out)
+      }
     } else if (surface === 'paving') {
       const p = v.paving
       const out = into(s, p.level * g * share)

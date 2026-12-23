@@ -6,7 +6,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { RoomHatch, RoomView, ZoneNight, ZoneRoom } from '../../contract/room.ts'
+import type { RoomHatch, RoomMove, RoomView, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import type { EntityView, LampView, OpeningMoment, Vec3 } from '../../contract/view.ts'
 import type { WorldReach } from '../../contract/ownHands.ts'
 import type { PenId } from '../../contract/ids.ts'
@@ -16,15 +16,16 @@ import type { RoomUsable } from '../breach/usable.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
 import { depthUnder, hatchAt, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
+import { eyeHeightOf } from '../ground/sight.ts'
 import { PLAYER } from '../data/breach.ts'
-import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
-import { ROOM_ART } from '../data/roomArt.ts'
+import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, LADDER, ROOM, ROOM_LOOK, ROOM_MOVES } from '../data/room.ts'
+import { HATCH_OPEN, ROOM_ART } from '../data/roomArt.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { ART, FLOOR_Y, facingAlong, plateOf, roomDoors, roomLife, roomPieces } from './roomPieces.ts'
+import { ART, FLOOR_Y, facingAlong, plateOf, roomDoors, roomLife, roomPieces, shaftOf } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
 
 type Rooms = Pick<BreachState, 'player' | 'rooms' | 'tick'>
@@ -33,15 +34,36 @@ type Rooms = Pick<BreachState, 'player' | 'rooms' | 'tick'>
 const AT_LID = HATCH_PEEK.eyeMetres - PLAYER.eyeHeight
 const UNDER_LID = AT_LID - 0.7
 
-/** How far down a ladder the eye is, from 0 on your feet in the pen to FLOOR_Y on the tunnel's floor. */
+/** How high the eye rises as you go over a hatch's rim, metres. */
+const OVER_RIM = 0.22
+/** A lid shuts over you while your eye goes from the first of these below where it stood to the second. */
+const LID_SHUTS = [-1.15, -2.9] as const
+
+/** How far down a ladder the eye is, from 0 on your feet in the pen to FLOOR_Y on the tunnel's floor: only while you are in its shaft (LADDER). */
 function downTheLadder(b: Rooms): number {
   const move = b.rooms?.move
   if (move !== undefined && move.kind !== 'gate') {
-    const [from, to] = move.kind === 'down' ? [0, FLOOR_Y] : move.kind === 'peek' ? [FLOOR_Y, AT_LID] : move.kind === 'back' ? [AT_LID, FLOOR_Y] : [AT_LID, 0]
     const t = moveShare(move, b.tick)
-    return from + (to - from) * (move.kind === 'up' ? t : t * t * (3 - 2 * t))
+    if (move.kind === 'up') return AT_LID * (1 - t)
+    if (move.kind === 'down') return t < LADDER.rimShare ? OVER_RIM * exact.sin((Math.PI * t) / LADDER.rimShare) : FLOOR_Y * ease((t - LADDER.rimShare) / (1 - LADDER.rimShare))
+    return move.kind === 'peek' ? FLOOR_Y + (AT_LID - FLOOR_Y) * ease((t - LADDER.footShare) / (1 - LADDER.footShare)) : AT_LID + (FLOOR_Y - AT_LID) * ease(t)
   }
   return b.rooms?.peek !== undefined ? AT_LID : b.player.underground !== null ? FLOOR_Y : 0
+}
+
+/** How much of a crouch the ladder takes from the eye, 0 to 1: on its rungs you hang at the same height however you came. */
+function upright(b: Rooms): number {
+  const move = b.rooms?.move
+  if (move === undefined || move.kind === 'gate') return b.rooms?.peek !== undefined ? 1 : 0
+  const t = moveShare(move, b.tick)
+  if (move.kind === 'down') return Math.min(ease(t / LADDER.rimShare), ease((1 - t) / 0.25))
+  return move.kind === 'peek' ? ease(t / LADDER.footShare) : ease((1 - t) / 0.4)
+}
+
+/** Your own way down a hatch while you are in it. */
+const goingDown = (b: Pick<BreachState, 'rooms'>, zone: number, hatch: number): RoomMove | undefined => {
+  const move = b.rooms?.move
+  return move?.kind === 'down' && move.zone === zone && move.hatch === hatch ? move : undefined
 }
 
 /** Whether you are below ground under a zone's room: in a tunnel or the room or on its ladder, and not once your eye is out from under the lid, whichever way you are going. */
@@ -54,9 +76,9 @@ export const belowRoom = (level: BreachLevel, b: Rooms): boolean => level.rooms 
 export function eyeDrop(level: BreachLevel, b: Rooms): number {
   const under = zoneBelow(level, b.player)
   if (under === undefined) return 0
-  const down = downTheLadder(b)
+  const down = downTheLadder(b) + (PLAYER.eyeHeight - eyeHeightOf(b.player)) * upright(b)
   // Below the lid the room's own depth, above it the pen's ground: between the two, where a pen lies higher than its zone's lowest, the shaft is not seen.
-  if (down < UNDER_LID) return down - depthUnder(level, under)
+  if (belowRoom(level, b)) return down - depthUnder(level, under)
   const on = b.rooms!.peek ?? b.rooms!.move
   return down + groundAt(level, on === undefined ? b.player.at : level.rooms![on.zone]!.hatches[on.hatch]!.at)
 }
@@ -81,7 +103,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   const under = hatchOfPen(level, b.player.underground)
   const below = belowRoom(level, b)
   // Under the lid the block and the lid are round your own head.
-  const lid = b.rooms.peek ?? (b.rooms.move?.kind === 'gate' ? undefined : b.rooms.move)
+  const lid = b.rooms.peek ?? (b.rooms.move?.kind === 'gate' || b.rooms.move?.kind === 'down' ? undefined : b.rooms.move)
   return level.rooms.flatMap((room, z) => {
     const night = b.rooms!.zones[z]!
     const key = `zone${z}:room`
@@ -90,7 +112,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
       let inside = insideMemo.get(room)
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...inside, ...sunk(level, room, [
-        ...room.hatches.map((h, i) => hatchOf(level, b, h, night, i, key, true)),
+        ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
         ...roomDoors(level, room, b.player.at, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
         allClear(b, room, night, z, key),
       ])]
@@ -98,7 +120,11 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
     const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
     const out: EntityView[] = []
     room.hatches.forEach((h, i) => {
-      if (near(h.at) && !(lid !== undefined && lid.zone === z && lid.hatch === i)) out.push(hatchOf(level, b, h, night, i, key, false))
+      if (near(h.at) && !(lid !== undefined && lid.zone === z && lid.hatch === i)) {
+        out.push(hatchOf(level, b, h, night, z, i, key, false))
+        // The lid up and you at it: the shaft itself under it, down to its lamp and its floor.
+        if (openTo(b, h, night, z, i)) out.push(shaftOf(level, h, `${key}:tunnel:${i}`, groundAt(level, h.at)))
+      }
       if (h.fence !== 'broken' && near(h.gate.at)) out.push(gateOf(level, b, h, night, i, key))
       // The bed and its heat lamp, in every pen whose fence stands (ZoneHatch.bed): turned so the lamp hangs in from the far side.
       if (h.bed !== undefined && near(h.bed)) out.push(entity(`${key}:bed:${i}`, ART.bed, at3(h.bed, groundAt(level, h.bed)), { facing: facingAlong({ x: h.at.x - h.bed.x, z: h.at.z - h.bed.z }) }))
@@ -108,16 +134,30 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
   })
 }
 
+/** Whether a hatch stands open before you, so that you see down it. */
+const openTo = (b: BreachState, h: RoomHatch, night: ZoneNight, zone: number, i: number): boolean =>
+  goingDown(b, zone, i) !== undefined || (night.hatches[i]?.state === 'ajar' && distance(h.at, b.player.at) <= ROOM.reachMetres)
+
+/** Down a hatch its lid stands right up before you (E held on had it up; pressed, it swings up as you go) and shuts over your head. */
+function lidOver(b: BreachState, move: RoomMove): number {
+  const down = downTheLadder(b)
+  const shuts = ease((down - LID_SHUTS[0]) / (LID_SHUTS[1] - LID_SHUTS[0]))
+  const held = move.since - b.rooms!.zones[move.zone]!.hatches[move.hatch]!.since === Math.round(ROOM.ajarSeconds * TICK_HZ)
+  return Math.min(1 - shuts, held ? 1 : Math.max(ROOM_ART.lid.ajar, ease((moveShare(move, b.tick) * ROOM_MOVES.down) / LID_UP_SECONDS)))
+}
+const LID_UP_SECONDS = 0.35
+
 /** A hatch: its wheel, its lid; from below its underside, with what stands at its window. */
-function hatchOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNight, i: number, key: string, below: boolean): EntityView {
+function hatchOf(level: BreachLevel, b: BreachState, h: RoomHatch, night: ZoneNight, zone: number, i: number, key: string, below: boolean): EntityView {
   const turn = Math.min(1, (night.wheels[i] ?? 0) / ROOM.wheelSeconds)
   const hatch = night.hatches[i]
   const age = hatch === undefined ? 0 : (b.tick - hatch.since) / TICK_HZ
   // A hand's width, and from the pen, with E held on, right up as you go (ROOM.ajarSeconds).
   const L = ROOM_ART.lid
   const up = !below && b.useHeld ? ease((age - L.swingsAt) / (ROOM.ajarSeconds - L.swingsAt)) : 0
-  const lid = hatch?.state === 'ajar' ? { clip: 'open' as const, clipTime: L.ajar * ease(age / L.seconds) + (1 - L.ajar) * up } : { clip: 'turn' as const, clipTime: turn }
-  return entity(`${key}:hatch:${i}`, ART.hatch, at3(h.at, below ? 0 : groundAt(level, h.at)), { facing: hatchFacing(h), variant: below ? windowOf(b, h) : 0, ...lid })
+  const down = goingDown(b, zone, i)
+  const lid = down !== undefined ? { clip: 'open' as const, clipTime: lidOver(b, down) } : hatch?.state === 'ajar' ? { clip: 'open' as const, clipTime: L.ajar * ease(age / L.seconds) + (1 - L.ajar) * up } : { clip: 'turn' as const, clipTime: turn }
+  return entity(`${key}:hatch:${i}`, ART.hatch, at3(h.at, below ? 0 : groundAt(level, h.at)), { facing: hatchFacing(h), variant: below ? windowOf(b, h) : openTo(b, h, night, zone, i) ? HATCH_OPEN : 0, ...lid })
 }
 
 /** A keeper's gate in its fence. */

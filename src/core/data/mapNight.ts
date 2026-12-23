@@ -254,6 +254,10 @@ const outline = (x0: number, x1: number, z0: number, z1: number, thickness: numb
   ]
 }
 
+/** The walls round a body from corner to corner, `thickness` thick. */
+const ring = (corners: readonly (readonly [number, number])[], thickness: number): readonly BodyWall[] =>
+  corners.map((a, i) => ({ a, b: corners[(i + 1) % corners.length]!, thickness }))
+
 /**
  * The coordinating session's ruling R214 (2026-12-21; night-step-42: the gate opened at minute 10.8, and from minute 15.0
  * the player stood within 12 m of it for 4.1 minutes taking it for shut: "the two X-braced panels looked closed and E did
@@ -316,7 +320,9 @@ export const GATE_LEAVE = {
  * - `booth`: `station.checkpoint`'s body to its counter's front (X 1.8 each side, Z -0.99 to 1.06); the counter stays
  *   reachable at the scene's last eye (CHECKPOINT.back).
  * - `wrecks`: `vehicle.helicopter-wreck` variant 0 (rolled) and 1 (nose down), as MAP_LIE.wrecks lays them: the cabin
- *   (airframe stations -2.33 to 3.69 with the skids and the roll) and the torn boom to its fin (`brokenTail`). The
+ *   with the skid it lies on, the torn boom to its fin (`brokenTail`), the fin's two halves and what else of it lies between
+ *   the knee and the head. 2026-12-23: read from the drawn wreck between those heights; it was a rectangle round the
+ *   cabin, up to a metre of nothing at its corners, and a fresh player was held there for half a minute. The long
  *   blades are left out: each stood out from the cabin or the boom at a narrow angle, and the scripted first-timer walked
  *   into the notch between a blade and the boom (compact, seed 7) and stood there for the rest of the night.
  * - `gate`: `gate.containment`: the two shut leaves across the carriageway (|X| under 5.25), the piers (X 6.25 each
@@ -326,8 +332,21 @@ export const GATE_LEAVE = {
 export const WAY_BODIES = {
   booth: outline(-1.8, 1.8, -0.99, 1.06, 0.3),
   wrecks: [
-    [...outline(-2.1, 2.1, -2.4, 3.7, 0.3), { a: [-1.94, -2.3], b: [-2.89, -6.04], thickness: 0.8 }],
-    [...outline(-1.6, 1.6, -2.4, 3.8, 0.3), { a: [1.45, -2.3], b: [2.13, -6.1], thickness: 0.8 }],
+    [
+      ...ring([[-1, -2.3], [-1.45, -0.8], [-1.35, 0.9], [-0.9, 2.5], [0.2, 3.4], [1.1, 3.4], [2.25, 2.7], [2, -2.1]], 0.25),
+      { a: [-1.94, -2.3], b: [-2.89, -6.04], thickness: 0.8 },
+      { a: [-3.5, -4.2], b: [-2.6, -4.3], thickness: 0.7 },
+      { a: [-1.9, -4.5], b: [-1.1, -4.6], thickness: 0.6 },
+      { a: [-2.6, 2.5], b: [-3.1, 3.5], thickness: 0.4 },
+    ],
+    [
+      ...ring([[-1.5, -2.4], [-1.85, -1.7], [-1.85, 0.8], [-1.35, 1.1], [-1.25, 2.4], [-0.6, 3.1], [0.1, 3.1], [0.9, 2.2], [1.15, 0.9], [1.3, -1.8]], 0.25),
+      { a: [1.45, -2.3], b: [2.13, -6.1], thickness: 0.8 },
+      { a: [0.5, 2.8], b: [1.1, 3.6], thickness: 0.25 },
+      { a: [1.1, 3.6], b: [1.7, 4.7], thickness: 0.3 },
+      { a: [0.5, -4.5], b: [1.3, -4.6], thickness: 0.7 },
+      { a: [2.4, -4.3], b: [2.9, -4.3], thickness: 0.7 },
+    ],
   ] as readonly (readonly BodyWall[])[],
   gate: [
     { a: [-5.25, 0], b: [5.25, 0], thickness: 0.75 },

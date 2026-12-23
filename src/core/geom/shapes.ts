@@ -23,8 +23,11 @@ export interface Collider {
   readonly band?: { readonly from: number; readonly to: number }
   /** It blocks sight only from farther off than this, metres: leaves one creeps into, seen through from close by. */
   readonly soft?: number
-  /** Posts a person goes between and a hunter does not: it stops only what takes an edge in a bound. */
-  readonly lets?: 'person'
+  /**
+   * Whom it does not stop. `person`: posts a person goes between and a hunter does not. `animal`: bent steel a person goes round and
+   * whatever tore it goes over or through.
+   */
+  readonly lets?: 'person' | 'animal'
 }
 
 export function shapeBounds(shape: Shape): Bounds {

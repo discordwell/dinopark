@@ -131,8 +131,8 @@ describe.each(REFERENCE_PARK_NAMES)('R195 (B) on %s', (name) => {
     const far = add(wreck.at, scale(forward(yawTo(wreck.at, step)), (MAP_LIE.seen?.metres ?? 0) + 15))
     expect(stand(standing(start, far, yawTo(far, wreck.at)), 2 * hold).act.breach.mapNight!.wrecksFound).toBeUndefined()
     const p = placeFacing(start, wreck.at, 14, wreckInView(start))!
-    // A wall that stops sight, 3 m out from you toward the wreck, as wide as the wreck stands from there.
-    const mid = add(p, scale(forward(yawTo(p, wreck.at)), 3))
+    // A wall that stops sight, 1 m out from you toward the wreck (its fin lies nearer you than its middle), wider than you see.
+    const mid = add(p, scale(forward(yawTo(p, wreck.at)), 1))
     const across = forward(yawTo(p, wreck.at) + Math.PI / 2)
     const wall = { id: 'test:wall', shape: { kind: 'wall' as const, a: add(mid, scale(across, -8)), b: add(mid, scale(across, 8)), thickness: 0.3 }, blocksMove: true, blocksSight: true }
     const walled = { ...start, level: { ...start.level, geometry: { ...start.level.geometry, colliders: [...start.level.geometry.colliders, wall] } } }

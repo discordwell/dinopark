@@ -278,7 +278,7 @@ export default define('building.strongpoint', (press, variant) => {
   }, { seconds: 3.2 })
   if (press.night) {
     for (const [i, shell] of asset.root.children.entries()) {
-      if (shell instanceof Mesh) selectFrontage(shell, fronts[i]!, 46, { deck: { y: STRONGPOINT_DECK_HEIGHT, end: padEnd }, faces: faces[i]! })
+      if (shell instanceof Mesh) selectFrontage(shell, press, fronts[i]!, 46, { deck: { y: STRONGPOINT_DECK_HEIGHT, end: padEnd }, faces: faces[i]! })
     }
   }
   return asset

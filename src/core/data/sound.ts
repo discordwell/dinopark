@@ -533,6 +533,11 @@ export const VOICES = {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
     grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
     /**
+     * 2026-12-23 (a fresh player waded a stream on the sound of stone): in the water the boot slaps in (`slap`, as BUMP.water's), is drawn
+     * out through it (`draw`: a wet band rising, `at` seconds after) and `drops` fall from it.
+     */
+    water: { level: 0.24, slap: { hz: 950, toHz: 420, q: 1.2, seconds: 0.18, gain: 1 }, draw: { at: 0.16, hz: 500, toHz: 1300, q: 1.6, seconds: 0.24, gain: 0.55 }, drops: { count: 3, at: 0.3, spread: 0.25, hz: [800, 1700], rise: 1.7, seconds: 0.035, gain: 0.3 } },
+    /**
      * Sound nine (round eight: walk, sprint and crouch "differ only in loudness", 1.7 and 3.9 dB colour apart): a sprint's
      * heel lands `heel` times harder and the kit on you rattles after it (`kit`: `ticks` ticks `gap` apart from `at`).
      */
