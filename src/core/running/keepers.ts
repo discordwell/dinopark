@@ -4,8 +4,7 @@
  * as they go. The rounds are what a player sees of the rule that already stands (a pen is fed when a yard's door is
  * within its reach, frontback/rules.ts); they decide nothing themselves.
  */
-import { LINE_DRAW } from '../data/gondola.ts'
-import { doorsOf as doorsOfLine } from '../frontback/line.ts'
+import { ridesOf } from '../frontback/rides.ts'
 import { ARMOURY, FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
@@ -79,8 +78,8 @@ export function keepersTick(run: Run): void {
       for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') spend(run, FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), doorOf(b))
     }
   }
-  // A gondola's motor and its men, once a day while it runs.
-  if (t === tickAt(RUN_KEEPERS.rounds[0])) for (const l of park.lines ?? []) if (l.open) spend(run, LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * l.cabins, doorsOfLine(l)[0]!)
+  // A ride's motor and its men, once a day while it runs.
+  if (t === tickAt(RUN_KEEPERS.rounds[0])) for (const r of ridesOf(park)) if (r.open) spend(run, r.upkeepM, r.stops[0]!.door)
   let gone = false
   for (const k of run.keepers) {
     if (run.tick < k.feedUntil) continue

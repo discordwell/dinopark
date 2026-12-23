@@ -10,6 +10,7 @@ import { buildingsOf, doorOf, draftOf, maxXOf, sideOf, squareGap, type FbBuildin
 import { attackOn, land, landsOn, nightAhead, projectOf } from './iceAge.ts'
 import { parkOpen } from './morning.ts'
 import { layLanesForStandingPens } from './actions.ts'
+import { stirredBy } from './coasterRead.ts'
 import { STAR_ROUND, mendTurns, readPark, teamSteps } from './rules.ts'
 
 /** R118 (2): the rounds a team carries to a breakout. */
@@ -91,6 +92,8 @@ export function breakoutChance(park: FbPark, penId: number, kept: boolean): numb
     * (watched ? DAY.controlWatchRisk : 1)
     // On the island: a fierce one tries the fence more, a gentle one less (R290).
     * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1)
+    // One that runs beside the trains is stirred up (R324).
+    * (park.coasters?.length ? 1 + stirredBy(park, penId) : 1)
 }
 
 /** The buildings a team answers a pen's breakout from: stations, or before there are any the lab; armouries for a large predator (s.11). */

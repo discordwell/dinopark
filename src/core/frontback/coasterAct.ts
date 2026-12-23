@@ -1,0 +1,398 @@
+/**
+ * The act `coaster` (11 section 2b, R324, R325): one laid whole from what the hand has drawn, changed, opened, dressed, and its
+ * last change taken back; and what the player keeps on paper. The hand asks these same functions before the click, so
+ * nothing is refused that it has not said: over what a track clears (`needsAt`), how high a piece has to go (`fitted`), where
+ * its posts stand (`groundOf`).
+ */
+import { COASTER, COASTER_CLEAR, COASTER_LOOKS, type CoasterLook } from '../data/coaster.ts'
+import { FB_SPECIES, NAME_MAX } from '../data/frontBack.ts'
+import { LINE, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type LineInk, type LineTune } from '../data/gondola.ts'
+import { lay, type Laid, type Outcome, type Refusal } from './actions.ts'
+import { endsOfStation, longOf, runFor, sameEnd, shapeOf, trainsMost, type PieceShape, type TrackPoint, type TrackRun } from './coaster.ts'
+import { coasterById, readCoaster } from './coasterRead.ts'
+import { postFault } from './lineAct.ts'
+import { KIND, buildingById, cellOf, draftOf, inParcel, isLane, isPath, penById, squareCells, xOf, yOf, type Chalk, type CoasterStation, type Draft, type Drawing, type FbCoaster, type FbPark, type LinePost, type TrackNode, type Turn, type Way8 } from './park.ts'
+import { prune } from './ways.ts'
+
+export interface CoasterSet {
+  readonly name?: string
+  readonly look?: CoasterLook
+  readonly ink?: Partial<FbCoaster['ink']>
+  readonly tune?: LineTune
+  readonly trains?: number
+  readonly fareM?: number
+  /** The pen whose animal's head the front car wears. */
+  readonly head?: number
+  readonly camera?: number
+  readonly open?: true
+}
+export type CoasterAction =
+  /** Built (`id` null) or changed: the whole track as it is to run. `paper`: the drawing it is set down from. */
+  | { readonly type: 'coaster'; readonly do: 'lay'; readonly id: number | null; readonly station: CoasterStation; readonly track: readonly TrackNode[]; readonly set?: CoasterSet; readonly paper?: number }
+  | { readonly type: 'coaster'; readonly do: 'set'; readonly id: number; readonly set: CoasterSet }
+  | { readonly type: 'coaster'; readonly do: 'back' }
+  /** What is half drawn, kept; null rubs it out. */
+  | { readonly type: 'coaster'; readonly do: 'chalk'; readonly chalk: Chalk | null }
+  /** A coaster put on paper, and one of the papers thrown away. */
+  | { readonly type: 'coaster'; readonly do: 'draw'; readonly id: number }
+  | { readonly type: 'coaster'; readonly do: 'tear'; readonly drawing: number }
+
+type Where = Pick<FbPark, 'coasters'>
+const cents = (m: number): number => Math.round(m * 100) / 100
+/** The post a station is to the rules of the gondola's: they stand by the same paths in the same ways. */
+export const stationPost = (st: Pick<CoasterStation, 'corner' | 'turn' | 'door'>): Extract<LinePost, { what: 'station' }> => ({ what: 'station', corner: st.corner, turn: st.turn, door: st.door })
+export const stationCells = (st: Pick<CoasterStation, 'corner'>): readonly number[] => squareCells(st.corner, LINE.side) ?? []
+
+// ------------------------------------------------------------------ over what it goes
+
+/** A square a track passes over, how low it is there and how high, in metres, and the squares along it it passes from and to. */
+export interface Over { readonly cell: number; readonly low: number; readonly high: number; readonly from: number; readonly to: number }
+/** How far into a square a track has to come to be over it: past a corner it is not. */
+const EDGE = 0.08
+/** The squares a stretch of track passes over, in the order it comes to them; one it comes to twice is there twice. */
+export function overOf(points: readonly Pick<TrackPoint, 'x' | 'y' | 's' | 'h'>[]): Over[] {
+  const out: { cell: number; low: number; high: number; from: number; to: number }[] = []
+  for (const p of points) {
+    const x = Math.floor(p.x), y = Math.floor(p.y), fx = p.x - x, fy = p.y - y
+    if (fx < EDGE || fy < EDGE || fx > 1 - EDGE || fy > 1 - EDGE) continue
+    const cell = cellOf(x, y), last = out.at(-1)
+    if (last?.cell === cell) { last.low = Math.min(last.low, p.h); last.high = Math.max(last.high, p.h); last.to = p.s } else out.push({ cell, low: p.h, high: p.h, from: p.s, to: p.s })
+  }
+  return out
+}
+
+/** The metres of what of a gondola stands on a cell. */
+const LINE_STANDS = { station: 23, low: 18, high: 30 }
+/** What a track has to clear on a square, in metres, or why none can go there. Its own ground (`own`) is free to it. */
+export function needsAt(park: FbPark, cell: number, own: number): { readonly m: number } | Refusal {
+  if (!inParcel(park, cell)) return cell < 0 ? { code: 'off-site' } : { code: 'parcel-closed', cell }
+  if (park.about?.tall.has(cell)) return { code: 'tall', cell }
+  const k = park.kind[cell]!, C = COASTER_CLEAR, land = park.terrain[cell] === 'ridge' ? LINE.ridgeM + 1 : 0
+  if (own >= 0 && park.owner[cell] === own) return { m: land }
+  if (isPath(k) || isLane(k) || park.about?.kept.has(cell)) return { m: C.path + land }
+  if (k === KIND.pen || k === KIND.plot) { const pen = penById(park, park.owner[cell]!); return { m: pen && FB_SPECIES[pen.species].tags.includes('colossal') ? C.pen + 5 : C.pen } }
+  if (k === KIND.building) {
+    const house = buildingById(park, park.owner[cell]!)
+    if (house) return { m: ROOF_M[house.kind] + 2 }
+    const line = park.lines?.find((l) => l.id === park.owner[cell])
+    if (line) { const post = line.posts.find((p) => p.what === 'mast' && p.cell === cell); return { m: post?.what === 'mast' ? (post.high ? LINE_STANDS.high : LINE_STANDS.low) : LINE_STANDS.station } }
+    if (coasterById(park, park.owner[cell]!)) return { m: 0 }
+    return { code: 'occupied', cell }
+  }
+  return { m: land }
+}
+
+/** Where other track, a standing coaster's or this one's own, already passes, by cell. */
+export type Crossed = ReadonlyMap<number, readonly { readonly low: number; readonly high: number }[]>
+const crossedKept = new WeakMap<FbPark, Map<number, Crossed>>()
+export function crossedBy(park: FbPark, own: number): Crossed {
+  let of = crossedKept.get(park)
+  if (!of) crossedKept.set(park, (of = new Map()))
+  let out = of.get(own)
+  if (!out) {
+    const all = new Map<number, { low: number; high: number }[]>()
+    for (const c of park.coasters ?? []) {
+      if (c.id === own) continue
+      for (const o of overOf(runFor(c)!.points)) all.set(o.cell, [...(all.get(o.cell) ?? []), o])
+      // A station has a roof.
+      for (const cell of stationCells(c.station)) all.set(cell, [{ low: 0, high: STATION_ROOF }])
+    }
+    of.set(own, (out = all))
+  }
+  return out
+}
+/** Metres to a coaster station's roof. */
+const STATION_ROOF = 15
+
+/** What is wrong with the squares a stretch of track goes over, or null. `slack`: metres it may be short by, for what the pieces after it have bent. */
+export function overFault(park: FbPark, over: readonly Over[], own: number, crossed: Crossed, slack = 0): Refusal | null {
+  for (const o of over) {
+    const need = needsAt(park, o.cell, own)
+    if ('code' in need) return need
+    if (o.low < need.m - slack - 1e-6) return { code: 'low', cell: o.cell, needM: need.m }
+    for (const c of crossed.get(o.cell) ?? []) if (o.low < c.high + COASTER_CLEAR.track - slack && o.high > c.low - COASTER_CLEAR.track + slack) return { code: 'low', cell: o.cell, needM: c.high + COASTER_CLEAR.track }
+  }
+  return null
+}
+
+/** The most steps a piece may rise, and fall. */
+export const stepsOf = (long: number): { readonly rise: number; readonly fall: number } => ({ rise: Math.max(1, Math.floor(long * COASTER.rise + 1e-6)), fall: Math.max(1, Math.floor(long * COASTER.fall + 1e-6)) })
+const steep = (a: TrackNode, b: TrackNode, p: PieceShape): boolean => { const s = stepsOf(longOf(a.way, p)); return b.up - a.up > s.rise || a.up - b.up > s.fall }
+
+/** The ground a track takes: its posts, one at most every so many squares, and every free square it passes too low to walk or build under. */
+export interface TrackGround { readonly posts: readonly number[]; readonly cells: readonly number[]; readonly fault: Refusal | null }
+export function groundOf(park: FbPark, run: Pick<TrackRun, 'points' | 'whole' | 'long'>, own: number, station: Pick<CoasterStation, 'corner'>): TrackGround {
+  const mine = new Set(stationCells(station)), cells = new Set<number>(), posts: number[] = []
+  const free = (c: number): boolean => !mine.has(c) && (park.kind[c] === KIND.free || (own >= 0 && park.owner[c] === own))
+  let last = 0.5, spare: Over | null = null, fault: Refusal | null = null
+  for (const o of overOf(run.points)) {
+    if (!free(o.cell)) { if (!mine.has(o.cell) && o.from - last > COASTER.post && !spare) fault ??= { code: 'post', cell: o.cell }; else if (spare && o.from - last > COASTER.post) { posts.push(spare.cell); last = (spare.from + spare.to) / 2; spare = null } continue }
+    if (o.low < COASTER_CLEAR.path || (park.terrain[o.cell] === 'forest' && o.low < COASTER_CLEAR.woods)) cells.add(o.cell)
+    const s = (o.from + o.to) / 2
+    // Not every square, where there is room; but the last one before a pen or a house that is longer than a span.
+    if (s - last >= COASTER.postWanted - 0.2 && !park.about?.kept.has(o.cell)) { posts.push(o.cell); last = s; spare = null } else spare = o
+  }
+  if (run.whole && run.long - last > COASTER.post + 0.5 && !spare) fault ??= { code: 'post', cell: mine.values().next().value! }
+  for (const c of posts) cells.add(c)
+  return { posts: [...new Set(posts)], cells: [...cells], fault }
+}
+
+/** The posts of a coaster that stands. */
+export function postsOf(park: FbPark, c: FbCoaster): readonly number[] {
+  return groundOf(park, runFor(c)!, c.id, c.station).posts
+}
+
+/** A park with a new coaster's station on it and the path to its door, before any track: what the hand draws over, so that the way people come by is never built shut. */
+export interface Stood { readonly park: FbPark; readonly id: number; readonly path: readonly number[]; readonly pathM: number }
+const stoodKept = new WeakMap<FbPark, Map<string, Stood | Refusal>>()
+export function stood(park: FbPark, station: CoasterStation): Stood | Refusal {
+  let of = stoodKept.get(park)
+  if (!of) stoodKept.set(park, (of = new Map()))
+  const key = `${station.corner}${station.turn}${station.door}`
+  let out = of.get(key)
+  if (!out) {
+    const fault = postFault(park, stationPost(station)), draft = draftOf(park), id = park.nextId, cells = stationCells(station)
+    if (fault) out = fault
+    else {
+      occupy(draft, cells, id)
+      const way = isPath(draft.kind[station.door]!) ? { cells: [], priceM: 0 } : lay(draft, park, 'path', station.door, cells)
+      out = way ? { park: draft, id, path: way.cells, pathM: way.priceM } : { code: 'no-path', cell: station.door }
+    }
+    of.set(key, out)
+  }
+  return out
+}
+
+/** The first thing wrong with a whole track, or null; and what it takes of the ground. `park` has its station already, `own` its id. */
+export function trackFault(park: FbPark, station: CoasterStation, track: readonly TrackNode[], own: number): { readonly fault: Refusal | null; readonly run: TrackRun | null; readonly cells: readonly number[] } {
+  const no = (fault: Refusal, run: TrackRun | null = null): ReturnType<typeof trackFault> => ({ fault, run, cells: [] })
+  if (!track.length || !sameEnd(track.at(-1)!, endsOfStation(station).home)) return no({ code: 'half-track' })
+  const run = runFor({ station, track })
+  if (!run?.whole) return no({ code: 'half-track' }, run)
+  for (const q of run.pieces) if (q.to.up < COASTER.up.least || q.to.up > COASTER.up.most || steep(q.from, q.to, q.shape)) return no({ code: 'steep', cell: q.to.cell }, run)
+  if (run.long < COASTER.least) return no({ code: 'half-track' }, run)
+  const crossed = crossedBy(park, own), ends = new Set(stationCells(station))
+  // Its own station: only the piece that leaves it and the one that comes home are on its ground.
+  const over = overOf(run.points), roofed = over.find((o) => ends.has(o.cell) && o.from > 1.6 && o.to < run.long - 1.6 && o.low < STATION_ROOF + 1)
+  if (roofed) return no({ code: 'low', cell: roofed.cell, needM: STATION_ROOF + 1 }, run)
+  const bad = overFault(park, over.filter((o) => !ends.has(o.cell)), own, crossed, 1.2) ?? selfFault(over)
+  if (bad) return no(bad, run)
+  const ground = groundOf(park, run, own, station)
+  return { fault: ground.fault, run, cells: ground.cells }
+}
+/** The track strikes itself: two times over one square, too near each other in height. */
+function selfFault(over: readonly Over[]): Refusal | null {
+  const was = new Map<number, Over[]>()
+  for (const o of over) {
+    const before = was.get(o.cell) ?? []
+    for (const b of before) if (o.from - b.to > 1 && o.low < b.high + COASTER_CLEAR.track - 1.2 && o.high > b.low - COASTER_CLEAR.track + 1.2) return { code: 'low', cell: o.cell, needM: b.high + COASTER_CLEAR.track }
+    was.set(o.cell, [...before, o])
+  }
+  return null
+}
+
+/** Whether every standing coaster still clears what stands under it: asked after anything is built. */
+export function coastersClear(park: FbPark): Refusal | null {
+  for (const c of park.coasters ?? []) {
+    const ends = new Set(stationCells(c.station))
+    const bad = overFault(park, overOf(runFor(c)!.points).filter((o) => !ends.has(o.cell)), c.id, crossedBy(park, c.id), 1.2)
+    if (bad) return { code: 'under-track', cell: 'cell' in bad ? bad.cell : -1 }
+  }
+  return null
+}
+
+// ------------------------------------------------------------------ what it costs
+
+/** One piece's price, its chain aside: by its length, and the height it stands at. */
+export function pieceM(from: TrackNode, to: TrackNode): number {
+  const p = shapeOf(from, to), P = COASTER.priceM
+  return p ? cents(longOf(from.way, p) * (P.square + P.step * ((from.up + to.up) / 2 - COASTER.up.least))) : 0
+}
+const chainSquares = (run: TrackRun): number => run.pieces.reduce((n, q) => n + (q.chain ? q.long : 0), 0)
+export const chainM = (run: TrackRun): number => cents(chainSquares(run) * COASTER.priceM.chain)
+const keyOf = (a: TrackNode, b: TrackNode): string => `${a.cell},${a.way},${a.up}>${b.cell},${b.way},${b.up}`
+const piecesOf = (station: CoasterStation, track: readonly TrackNode[]): { key: string; m: number }[] => {
+  const nodes = [endsOfStation(station).out, ...track]
+  return track.map((to, i) => ({ key: keyOf(nodes[i]!, to), m: pieceM(nodes[i]!, to) }))
+}
+
+export interface CoasterPrice { readonly priceM: number; /** What went into it as it will stand. */ readonly costM: number }
+/**
+ * What a track costs to build or to change into. What is as it was on the drawing it was set down from costs half. In one
+ * that is open a new piece costs a little over its price, and one taken out gives half back; before that every change is at cost.
+ */
+export function coasterPrice(park: FbPark, station: CoasterStation, track: readonly TrackNode[], run: TrackRun, was: FbCoaster | null, paper?: Drawing, trains = was?.trains ?? 1): CoasterPrice {
+  const P = COASTER.priceM, pieces = piecesOf(station, track), half = paper ? new Set(piecesOf(station, placed(paper, station)).map((p) => p.key)) : null, share = COASTER.drawingShare
+  const of = (p: { key: string; m: number }): number => (half?.has(p.key) ? p.m * share : p.m)
+  const whole = cents((half ? P.station * share : P.station) + (trains - 1) * P.train + pieces.reduce((n, p) => n + of(p), 0) + chainM(run))
+  if (!was) return { priceM: whole, costM: whole }
+  const old = piecesOf(was.station, was.track), had = new Set(old.map((p) => p.key)), has = new Set(pieces.map((p) => p.key))
+  const come = pieces.filter((p) => !had.has(p.key)), gone = old.filter((p) => !has.has(p.key)), chain = chainM(run) - chainM(runFor(was)!)
+  const new_ = come.reduce((n, p) => n + p.m, 0), out = gone.reduce((n, p) => n + p.m, 0)
+  const costM = cents(was.costM + new_ - out + chain)
+  if (was.open === undefined) return { priceM: cents(costM - was.costM), costM }
+  return { priceM: cents(new_ + come.length * COASTER.changeM - out * COASTER.sellShare + (chain > 0 ? chain : chain * COASTER.sellShare)), costM: Math.max(0, costM) }
+}
+
+// ------------------------------------------------------------------ on paper
+
+const EAST: Readonly<Record<Turn, number>> = { south: 0, west: 1, north: 2, east: 3 }
+/** A point of a drawing, whose station's two by two squares have their corner at nought, turned by quarters about that station. */
+function quarter(x: number, y: number, n: number): [number, number] {
+  let a = x, b = y
+  for (let k = 0; k < n; k++) [a, b] = [1 - b, a]
+  return [a, b]
+}
+/** A drawing's track where its station stands. A square off the site is -1. */
+export function placed(d: Pick<Drawing, 'track'>, st: Pick<CoasterStation, 'corner' | 'turn'>): TrackNode[] {
+  const n = EAST[st.turn], x0 = xOf(st.corner), y0 = yOf(st.corner)
+  return d.track.map((t) => { const [x, y] = quarter(t.x, t.y, n); return { cell: cellOf(x0 + x, y0 + y), way: ((t.way + 2 * n) % 8) as Way8, up: t.up } })
+}
+/** A coaster as it goes on paper. */
+export function drawingOf(c: Omit<FbCoaster, 'id' | 'costM' | 'best' | 'news'>, id: number, thrill: number): Drawing {
+  const n = (4 - EAST[c.station.turn]) % 4, x0 = xOf(c.station.corner), y0 = yOf(c.station.corner)
+  return {
+    id, name: c.name, flip: c.station.flip, look: c.look, ink: c.ink, tune: c.tune, ...(c.head ? { head: c.head } : {}), thrill,
+    track: c.track.map((t) => { const [x, y] = quarter(xOf(t.cell) - x0, yOf(t.cell) - y0, n); return { x, y, way: ((t.way + 2 * n) % 8) as Way8, up: t.up } }),
+  }
+}
+/**
+ * A drawing set down: the track as far as it fits from the station on, and the rest of it from the other end, with the squares
+ * of what does not; nothing between them when all of it does.
+ */
+export function setDown(park: FbPark, d: Drawing, station: CoasterStation): { readonly before: readonly TrackNode[]; readonly after: readonly TrackNode[]; readonly bad: readonly number[] } {
+  const track = placed(d, station), { home, out } = endsOfStation(station), on = stood(park, station)
+  if ('code' in on) return { before: [], after: [], bad: track.filter((t) => t.cell >= 0).map((t) => t.cell) }
+  const crossed = crossedBy(on.park, on.id), ends = new Set(stationCells(station))
+  const good = track.map((to, i) => {
+    const from = i ? track[i - 1]! : out
+    if (to.cell < 0 || from.cell < 0 || !shapeOf(from, to)) return false
+    const run = runFor({ station, track: track.slice(0, i + 1) })
+    return run !== null && !overFault(on.park, overOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6)
+  })
+  const bad = track.filter((t, i) => !good[i] && t.cell >= 0).map((t) => t.cell)
+  if (good.every(Boolean) && !trackFault(on.park, station, track, on.id).fault) return { before: track, after: [], bad: [] }
+  const first = good.indexOf(false) < 0 ? track.length - 2 : good.indexOf(false), last = good.lastIndexOf(false) < 0 ? track.length - 2 : good.lastIndexOf(false)
+  // What comes after the last that does not fit begins where that one was to end.
+  const after = track.slice(last).filter((t) => t.cell >= 0)
+  return { before: track.slice(0, Math.max(0, first)), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], bad }
+}
+
+// ------------------------------------------------------------------ the act
+
+const refuse = (refusal: Refusal): Outcome => ({ ok: false, refusal })
+const NONE: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
+const NAMES = ['The Big One', 'The Runaway', 'The Long Drop', 'Old Thunder', 'The Mouse', 'The Whistler']
+const freeName = ({ coasters = [] }: Where): string => NAMES.find((n) => !coasters.some((c) => c.name === n)) ?? `Coaster ${coasters.length + 1}`
+
+function lift(draft: Draft, id: number): void {
+  for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
+}
+const occupy = (draft: Draft, cells: readonly number[], id: number): void => { for (const c of cells) { draft.kind[c] = KIND.building; draft.owner[c] = id } }
+
+type Finish = (draft: Draft, priceM: number, laid: Laid) => Outcome
+/** Who answers it, and what it gives: another of either is news. */
+const saidOf = (park: FbPark, c: FbCoaster): string => { const r = readCoaster(park, c)!; return `${r.answers.map((a) => a.pen).sort().join()}:${Math.round(r.thrill * 2)}` }
+
+export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish): Outcome {
+  if (park.round < COASTER.round) return refuse({ code: 'not-yet', round: COASTER.round })
+  switch (action.do) {
+    case 'lay': {
+      const was = action.id === null ? null : coasterById(park, action.id) ?? null, { station, track } = action
+      if (action.id !== null && !was) return refuse({ code: 'unknown', id: action.id })
+      const on: Stood | Refusal = was ? { park, id: was.id, path: [], pathM: 0 } : stood(park, station)
+      if ('code' in on) return refuse(on)
+      const { id, pathM } = on, { fault, run, cells } = trackFault(on.park, station, track, id)
+      if (fault || !run) return refuse(fault ?? { code: 'half-track' })
+      if (was && JSON.stringify(was.track) === JSON.stringify(track)) return refuse({ code: 'same' })
+      const paper = action.paper === undefined ? undefined : park.drawings?.find((d) => d.id === action.paper)
+      const { priceM, costM } = coasterPrice(park, station, track, run, was, paper)
+      const draft = draftOf(on.park)
+      if (was) lift(draft, id)
+      else draft.nextId++
+      const plain: FbCoaster = was
+        ? { ...was, station, track, costM, trains: Math.min(was.trains, trainsMost(run)) }
+        : {
+          id, station, track, name: paper && !(park.coasters ?? []).some((c) => c.name === paper.name) ? paper.name : freeName(park), look: paper?.look ?? 'timber',
+          ink: paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, tune: paper?.tune ?? 'march', trains: 1, ...(paper?.head ? { head: paper.head } : {}), costM, best: 0, news: park.day,
+        }
+      const c = dressed(park, plain, action.set ?? {})
+      if (!c) return refuse({ code: 'name' })
+      occupy(draft, [...stationCells(station), ...cells], id)
+      draft.coasters = was ? park.coasters!.map((x) => (x.id === id ? c : x)) : [...(park.coasters ?? []), c]
+      draft.chalk = undefined
+      prune(draft)
+      const now: FbPark = { ...draft }, thrill = readCoaster(now, c)!.thrill
+      const news = !was || was.open === undefined || saidOf(now, c) !== saidOf(park, was) ? park.day : was.news
+      draft.coasters = draft.coasters.map((x) => (x.id === id ? { ...c, news, best: c.open === undefined ? 0 : Math.max(was?.best ?? 0, thrill) } : x))
+      const allM = cents(priceM + pathM)
+      return finish(Object.assign(draft, { coasterBack: { id, was, priceM: allM } }), allM, { path: on.path, lane: [], pathM, laneM: 0 })
+    }
+    case 'set': {
+      const was = coasterById(park, action.id)
+      if (!was) return refuse({ code: 'unknown', id: action.id })
+      const run = runFor(was)!, { set } = action
+      if (set.trains !== undefined && (set.trains < 1 || set.trains > trainsMost(run))) return refuse({ code: 'same' })
+      const c = dressed(park, was, set)
+      if (!c) return refuse({ code: 'name' })
+      const more = (c.trains - was.trains) * COASTER.priceM.train, priceM = cents(more > 0 || was.open === undefined ? more : more * COASTER.sellShare)
+      const draft = draftOf(park), opens = c.open !== undefined && was.open === undefined
+      draft.coasters = park.coasters!.map((x) => (x.id === c.id ? { ...c, costM: cents(was.costM + more), ...(opens ? { news: park.day, best: readCoaster(park, c)!.thrill } : {}) } : x))
+      if (priceM !== 0) draft.coasterBack = { id: c.id, was, priceM }
+      return finish(draft, priceM, NONE)
+    }
+    case 'back': {
+      const { coasterBack: back } = park
+      if (!back) return refuse({ code: 'same' })
+      const draft = draftOf(park), { was } = back
+      lift(draft, back.id)
+      draft.coasters = was ? park.coasters!.map((c) => (c.id === back.id ? was : c)) : park.coasters!.filter((c) => c.id !== back.id)
+      if (was) occupy(draft, [...stationCells(was.station), ...groundOf({ ...park, kind: draft.kind, owner: draft.owner }, runFor(was)!, back.id, was.station).cells], back.id)
+      prune(draft)
+      if (back.decor) draft.decor = back.decor
+      draft.coasterBack = undefined
+      return finish(draft, -back.priceM, NONE)
+    }
+    case 'chalk': return { ok: true, park: { ...park, chalk: action.chalk ?? undefined }, priceM: 0, laid: NONE }
+    case 'draw': {
+      const c = coasterById(park, action.id)
+      if (!c) return refuse({ code: 'unknown', id: action.id })
+      const d = drawingOf(c, Math.max(0, ...(park.drawings ?? []).map((x) => x.id)) + 1, readCoaster(park, c)!.thrill)
+      // The same one drawn again takes the place of the last.
+      const same = (x: Drawing): boolean => JSON.stringify(x.track) === JSON.stringify(d.track) && x.name === d.name
+      return { ok: true, park: { ...park, drawings: [...(park.drawings ?? []).filter((x) => !same(x)), d] }, priceM: 0, laid: NONE }
+    }
+    case 'tear': return { ok: true, park: { ...park, drawings: (park.drawings ?? []).filter((d) => d.id !== action.drawing) }, priceM: 0, laid: NONE }
+  }
+}
+
+function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null {
+  const name = set.name?.trim()
+  if (name !== undefined && (!name || name.length > NAME_MAX * 2)) return null
+  const ink = { ...c.ink, ...set.ink }
+  if (!Object.values(ink).every((x) => (LINE_INKS as readonly LineInk[]).includes(x))) return null
+  if ((set.tune !== undefined && !LINE_TUNES.includes(set.tune)) || (set.look !== undefined && !COASTER_LOOKS.includes(set.look))) return null
+  const out: { -readonly [K in keyof FbCoaster]: FbCoaster[K] } = { ...c, ink }
+  if (name !== undefined) { out.name = name; out.named = true }
+  if (set.look !== undefined) out.look = set.look
+  if (set.tune !== undefined) out.tune = set.tune
+  if (set.trains !== undefined) out.trains = set.trains
+  if (set.fareM !== undefined) out.fareM = Math.max(0, Math.round(set.fareM / LINE_DRAW.fareStepM)) * LINE_DRAW.fareStepM
+  if (set.camera !== undefined) out.camera = set.camera
+  if (set.head !== undefined) {
+    const p = penById(park, set.head)
+    if (p) out.head = { pen: p.id, species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) }
+  }
+  if (set.open && out.open === undefined) out.open = park.day
+  return out
+}
+
+/** $M a coaster brings when it is sold: half of what went into it, and all of it before it has opened. */
+export const coasterSoldM = (c: FbCoaster): number => cents(c.costM * (c.open === undefined ? 1 : COASTER.sellShare))
+export function sellCoaster(park: FbPark, id: number, finish: Finish): Outcome {
+  const c = coasterById(park, id)!, draft = draftOf(park)
+  lift(draft, id)
+  draft.coasters = park.coasters!.filter((x) => x.id !== id)
+  prune(draft)
+  return finish(draft, -coasterSoldM(c), NONE)
+}

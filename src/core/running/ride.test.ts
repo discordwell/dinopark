@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { LINE_CABINS } from '../data/gondola.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import { readLines, withoutLines } from '../frontback/line.ts'
+import { readLines } from '../frontback/line.ts'
+import { withoutRides } from '../frontback/rides.ts'
 import { lineCells, stationNear } from '../frontback/lineAct.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { nightOf } from '../frontback/night.ts'
@@ -101,7 +102,7 @@ describe('a gondola in the running zoo', () => {
 
 it('the night finds open ground where a gondola stood, and is cut as any other', () => {
   const park = done(farPark(), lay()), at = lineCells(park.lines![0]!)
-  const dark = withoutLines(park)
+  const dark = withoutRides(park)
   expect(at.every((c) => park.kind[c] === KIND.building && dark.kind[c] === KIND.free)).toBe(true)
   expect(nightOf(park, 3 as Seed)).toEqual(nightOf(dark, 3 as Seed))
 })

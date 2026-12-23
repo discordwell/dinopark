@@ -11,13 +11,14 @@ import { act, layLanesForStandingPens, type Action, type Outcome } from '../fron
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
 import { morningAfter, type NightReport } from '../frontback/morning.ts'
+import { readCoasters } from '../frontback/coasterRead.ts'
 import { readLines } from '../frontback/line.ts'
 import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
 import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
 import { offerComes, roomMade, saleComes } from './offers.ts'
-import { linesChanged } from './ride.ts'
+import { ridesChanged } from './ride.ts'
 import { shedBrings } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
@@ -143,8 +144,9 @@ function dawn(run: Run): void {
   const best = !park.best || run.today.guests > park.best.guests ? { day, guests: run.today.guests } : park.best
   // What a new pen under a gondola adds goes on its station's board.
   const lines = park.lines?.map((l) => { const { view } = readLines(park).get(l.id)!; return l.open && view > l.best ? { ...l, best: view } : l })
+  const coasters = park.coasters?.map((c) => { const { thrill } = readCoasters(park).get(c.id)!; return c.open !== undefined && thrill > c.best ? { ...c, best: thrill } : c })
   const piece = shedBrings(park)
-  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(piece ? { shed: [...park.shed!, piece] } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
+  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(coasters ? { coasters } : {}), ...(piece ? { shed: [...park.shed!, piece] } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
   setPark(run, landed ? land(next, day) : next)
   run.past.push(run.today)
   run.today = emptyDay(day + 1)
@@ -207,7 +209,7 @@ export function actNow(run: Run, action: Action): Outcome {
   const out = act(settled(run), action)
   if (!out.ok) return out
   setPark(run, out.park)
-  if (was.lines !== out.park.lines) linesChanged(run, was)
+  if (was.lines !== out.park.lines || was.coasters !== out.park.coasters) ridesChanged(run, was)
   if (before && !out.park.sale) {
     if (run.offer?.kind === 'sale') run.offer = null
     tell(run, { kind: 'sale', species: saleComes(run, run.move?.month ?? 0)?.species ?? null })

@@ -17,7 +17,7 @@ import { mendTurns } from '../frontback/rules.ts'
 import { reading as readSite } from '../frontback/hand.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { walkTick } from '../running/guests.ts'
-import { linesChanged, rideTick } from '../running/ride.ts'
+import { ridesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
 import { doorOf } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
@@ -84,7 +84,7 @@ function walked(r: IsleRun): void {
     if (w?.of === a.area) continue
     const run = w?.run ?? areaRun(r.isle, a.area, r.tick), was = run.park
     run.park = a.area.site
-    if (was.lines !== run.park.lines) linesChanged(run, was)
+    if (was.lines !== run.park.lines || was.coasters !== run.park.coasters) ridesChanged(run, was)
     run.offers = offersOf(a)
     if (w) w.of = a.area
     else r.walks.set(a.area.id, { run, of: a.area })

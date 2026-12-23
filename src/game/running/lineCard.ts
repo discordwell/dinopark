@@ -6,7 +6,8 @@
  */
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_TUNES, type CabinKind } from '../../core/data/gondola.ts'
-import type { LineReading, Mark } from '../../core/frontback/line.ts'
+import type { LineReading } from '../../core/frontback/line.ts'
+import type { Mark } from '../../core/frontback/rideSight.ts'
 import type { FbLine } from '../../core/frontback/park.ts'
 import { CABIN_NAME, LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'

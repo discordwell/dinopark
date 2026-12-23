@@ -10,6 +10,7 @@ import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, R
 import { penLess, type Genes } from '../data/genes.ts'
 import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
 import type { SceneryKind } from '../data/scenery.ts'
+import type { CoasterLook } from '../data/coaster.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -254,6 +255,74 @@ export interface LineBack {
   readonly decor?: readonly FbPiece[]
 }
 
+/** The eight ways a train goes, clockwise from north. */
+export type Way8 = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
+/** Where a piece of track ends: the middle of a square, the way the train goes there, and how high, in steps (COASTER.stepM). What lies between two of them is one piece (coaster.ts). */
+export interface TrackNode { readonly cell: number; readonly way: Way8; readonly up: number }
+/** A coaster's station, two squares by two as a gondola's: people come up at the side it faces, the track runs along the other. */
+export interface CoasterStation {
+  readonly corner: number
+  readonly turn: Turn
+  readonly door: number
+  /** The train leaves to the left of who comes up its stairs, not to the right. */
+  readonly flip: boolean
+}
+/** One of the player's animals as the front car wears it, and as it was when it was put there, for when it is gone. */
+export interface CoasterHead { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
+
+/** R324: a coaster. Its chains, its posts and its speed are worked out from its track (coaster.ts, coasterAct.ts) and never kept. */
+export interface FbCoaster {
+  readonly id: number
+  readonly station: CoasterStation
+  /** The ends of its pieces in the order the train comes to them; the last is the station's own mouth. */
+  readonly track: readonly TrackNode[]
+  readonly name: string
+  readonly named?: true
+  readonly look: CoasterLook
+  readonly ink: { readonly train: LineInk; readonly rails: LineInk; readonly posts: LineInk }
+  readonly tune: LineTune
+  readonly trains: number
+  readonly head?: CoasterHead
+  /** Squares along it where the camera stands; absent, at the best of it. */
+  readonly camera?: number
+  readonly fareM?: number
+  readonly costM: number
+  /** The day it opened (park.day then); absent until it has, and till then changing it costs no more than what is new in it. */
+  readonly open?: number
+  /** The most Thrill it ever had, and the day it was last news. */
+  readonly best: number
+  readonly news: number
+}
+/** A coaster on paper: its track in squares from its station's corner, the station facing south. It goes where the player goes. */
+export interface Drawing {
+  readonly id: number
+  readonly name: string
+  readonly flip: boolean
+  readonly track: readonly { readonly x: number; readonly y: number; readonly way: Way8; readonly up: number }[]
+  readonly look: CoasterLook
+  readonly ink: FbCoaster['ink']
+  readonly tune: LineTune
+  readonly head?: CoasterHead
+  readonly thrill: number
+}
+/** A coaster half drawn, in chalk: what is laid from the station on, and what it is to come home to (the station's mouth, or the rest of a standing one). */
+export interface Chalk {
+  readonly station: CoasterStation
+  readonly before: readonly TrackNode[]
+  readonly after: readonly TrackNode[]
+  /** The standing coaster it is a change of. */
+  readonly of?: number
+  /** The drawing it was set down from: what is still as drawn costs half. */
+  readonly paper?: number
+}
+/** The last thing done to a coaster, as `LineBack`. */
+export interface CoasterBack {
+  readonly id: number
+  readonly was: FbCoaster | null
+  readonly priceM: number
+  readonly decor?: readonly FbPiece[]
+}
+
 /** An animal that goes for less than its own price for a while (src/core/running/offers.ts). */
 export interface Sale {
   readonly species: SpeciesId
@@ -338,6 +407,12 @@ export interface FbPark {
   /** The gondolas, in the order they were built; absent in a park that never had one. */
   readonly lines?: readonly FbLine[]
   readonly lineBack?: LineBack | undefined
+  /** R324: the coasters, in the order they were built; absent in a park that never had one. */
+  readonly coasters?: readonly FbCoaster[]
+  readonly coasterBack?: CoasterBack | undefined
+  readonly chalk?: Chalk | undefined
+  /** R325: the drawings the player keeps. */
+  readonly drawings?: readonly Drawing[]
   readonly about?: About | undefined
   /**
    * R289: guests see the works by real lines of sight (hides.ts). The running zoo's and the island areas'; absent in the zoo

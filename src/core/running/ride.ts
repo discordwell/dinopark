@@ -1,11 +1,11 @@
 /**
- * The gondola on the running clock (R288): who waits at a station, who gets on which cabin, who gets off where and what
- * they paid. The cabins themselves go by the clock alone (frontback/cabins.ts); a party remembers only its own ride.
+ * The rides on the running clock (R288, R324): who waits at a station, who gets on which cabin or train, who gets off where and
+ * what they paid. What carries them goes by the clock alone (frontback/rides.ts); a party remembers only its own ride.
  */
+import { COASTER_TASTE } from '../data/coaster.ts'
 import { LINE_CABINS, LINE_CARRIES, RIDE_TASTE } from '../data/gondola.ts'
-import { cabinAt, roundFor } from '../frontback/cabins.ts'
-import { lineById, readLines } from '../frontback/line.ts'
-import type { FbLine, FbPark } from '../frontback/park.ts'
+import type { FbPark } from '../frontback/park.ts'
+import { readingOf, rideById, ridesOf, type Ride } from '../frontback/rides.ts'
 import { createRng } from '../rng.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS } from './clock.ts'
 import { linksOf } from './sights.ts'
@@ -25,17 +25,16 @@ export function tasteFor(run: Pick<Run, 'seed'>, p: Pick<Party, 'id' | 'size'>):
   const r = createRng(run.seed).fork(`party:${p.id}:taste`).next()
   return p.size >= 3 ? (r < 0.8 ? 'family' : 'any') : r < 0.67 ? 'bold' : 'any'
 }
-/** Why a party would not ride at that Thrill, or null. */
-export function putOff(run: Pick<Run, 'seed'>, p: Pick<Party, 'id' | 'size'>, thrill: number): 'tame' | 'wild' | null {
+/** Why a party would not ride at that Thrill, or null. A coaster is meant to be wild: it takes more of it to put anybody off, and over `few` nearly everybody is. */
+export function putOff(run: Pick<Run, 'seed'>, p: Pick<Party, 'id' | 'size'>, thrill: number, coaster = false): 'tame' | 'wild' | null {
   const t = tasteFor(run, p)
+  if (coaster) return thrill > COASTER_TASTE.few + 0.4 && (t !== 'bold' || p.id % 2 === 0) ? 'wild' : t === 'family' && thrill > COASTER_TASTE.families + 0.5 ? 'wild' : t === 'bold' && thrill < COASTER_TASTE.bold - 0.5 ? 'tame' : null
   return t === 'family' && thrill > RIDE_TASTE.families + 0.5 ? 'wild' : t === 'bold' && thrill < RIDE_TASTE.bold - 0.5 ? 'tame' : null
 }
 
-const stationsOf = (l: FbLine): { readonly post: number; readonly door: number }[] => l.posts.flatMap((p, post) => (p.what === 'station' ? [{ post, door: p.door }] : []))
-
 /** Puts a party in the line for a cabin at the station whose door it stands at, to ride for the ride. */
-export function joinTour(run: Run, p: Party, line: FbLine): 'waits' | 'full' | 'shut' {
-  const stations = stationsOf(line), here = stations.findIndex((s) => s.door === p.at)
+export function joinTour(run: Run, p: Party, line: Ride): 'waits' | 'full' | 'shut' {
+  const stations = line.stops, here = stations.findIndex((s) => s.door === p.at)
   if (here < 0) return 'shut'
   if (crowded(run, line, stations[here]!.post, LINE_CARRIES.lineFor.tour)) return 'full'
   // To the end it is farther from; round and back where the line is a ring.
@@ -44,8 +43,8 @@ export function joinTour(run: Run, p: Party, line: FbLine): 'waits' | 'full' | '
   return 'waits'
 }
 /** So many cabins' worth of people wait at a station already. */
-const crowded = (run: Run, line: FbLine, from: number, cabins: number): boolean =>
-  run.parties.reduce((n, q) => n + (q.doing === 'wait' && q.ride?.line === line.id && q.ride.from === from ? q.size : 0), 0) >= LINE_CABINS.seats[line.cabin] * cabins
+const crowded = (run: Run, line: Ride, from: number, cabins: number): boolean =>
+  run.parties.reduce((n, q) => n + (q.doing === 'wait' && q.ride?.line === line.id && q.ride.from === from ? q.size : 0), 0) >= line.seats * cabins
 function wait(run: Run, p: Party, line: number, from: number, to: number, tour: boolean): void {
   const taken = new Set(run.parties.filter((q) => q.doing === 'wait' && q.ride?.line === line && q.ride.from === from).map((q) => q.slot))
   let slot = 0
@@ -65,7 +64,7 @@ export function joinHop(run: Run, p: Party, field: Int16Array): 'waits' | 'walks
     if (here < 0) continue
     const to = k.stations.find((s, i) => i !== here && field[s.door]! >= 0 && field[s.door]! === field[p.at]! - LINE_CARRIES.steps)
     if (!to) continue
-    if (crowded(run, lineById(run.park, k.line)!, k.stations[here]!.post, LINE_CARRIES.lineFor.hop)) return 'walks'
+    if (crowded(run, rideById(run.park, k.line)!, k.stations[here]!.post, LINE_CARRIES.lineFor.hop)) return 'walks'
     wait(run, p, k.line, k.stations[here]!.post, to.post, false)
     return 'waits'
   }
@@ -75,16 +74,17 @@ export function joinHop(run: Run, p: Party, field: Int16Array): 'waits' | 'walks
 /** Every cabin that stands at a station now lets out who has arrived and takes in who waits, as many as it seats. */
 export function rideTick(run: Run): void {
   const { park } = run
-  if (!park.lines?.length) return
+  const rides = ridesOf(park)
+  if (!rides.length) return
   const before = lineClock(run.tick - 1), clock = lineClock(run.tick)
   if (clock === before) return
-  for (const line of park.lines) {
+  for (const line of rides) {
     if (!line.open) continue
     const riders = run.parties.filter((p) => p.ride?.line === line.id)
     if (!riders.length) continue
-    const round = roundFor(park, line), seats = LINE_CABINS.seats[line.cabin]
-    for (let k = 0; k < line.cabins; k++) {
-      const c = cabinAt(round, line, k, clock)
+    const { seats } = line
+    for (let k = 0; k < line.cars; k++) {
+      const c = line.at(park, k, clock)
       if (c.stand === null || c.into < 4) continue
       for (const p of riders) {
         const r = p.ride
@@ -98,16 +98,16 @@ export function rideTick(run: Run): void {
         p.doing = 'ride'
         p.ride = { ...p.ride!, cabin: k, on: run.tick }
         room -= p.size
-        const m = p.size * (readLines(park).get(line.id)?.fareM ?? 0) * (run.offers?.fares ?? 1)
+        const m = p.size * (readingOf(park, line.id)?.fareM ?? 0) * (run.offers?.fares ?? 1)
         if (m > 0) { p.spentM += m; penDay(run.today, line.id).earnedM += m; pay(run, m, doorAt(line, p.ride.from)) }
         if (room <= 0) break
       }
     }
   }
 }
-const doorAt = (line: FbLine, post: number): number => { const s = line.posts[post]!; return s.what === 'station' ? s.door : -1 }
+const doorAt = (line: Ride, post: number): number => line.stops.find((s) => s.post === post)?.door ?? -1
 
-function getOff(run: Run, p: Party, line: FbLine): void {
+function getOff(run: Run, p: Party, line: Ride): void {
   const { to, tour } = p.ride!
   const day = penDay(run.today, line.id)
   day.looked += p.size
@@ -123,14 +123,14 @@ function getOff(run: Run, p: Party, line: FbLine): void {
   p.ride = tour ? { ...p.ride!, cabin: -1, to, done: true } : undefined
 }
 
-/** A line taken away, shut or set elsewhere under those who wait for it or ride it: they are on the ground, at the nearest door. */
-export function linesChanged(run: Run, before: FbPark): void {
+/** A ride taken away, shut or set elsewhere under those who wait for it or ride it: they are on the ground, at the nearest door. */
+export function ridesChanged(run: Run, before: FbPark): void {
   for (const p of run.parties) {
     const r = p.ride
     if (!r) continue
-    const was = lineById(before, r.line), now = lineById(run.park, r.line)
+    const was = rideById(before, r.line), now = rideById(run.park, r.line)
     if (was === now) continue
-    const same = now?.open && was && JSON.stringify(was.posts) === JSON.stringify(now.posts) && was.cabins === now.cabins
+    const same = now?.open && was && was.same === now.same
     if (same) continue
     if (p.doing === 'ride' || p.doing === 'wait') {
       p.doing = 'walk'
