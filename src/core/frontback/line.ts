@@ -224,7 +224,9 @@ const round2 = (n: number): number => Math.round(n * 100) / 100
 function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen: Omit<SightMark, 'nth' | 'sold'>[]; behind: { pen: number; at: number }[] } {
   const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], behind: { pen: number; at: number }[] = []
   for (const thing of thingsOf(park)) {
-    let top: { sample: Sample; gap: number; close: boolean; rank: number; brought: SceneryKind | null } | null = null
+    let top: { sample: Sample; gap: number; close: boolean; rank: number } | null = null
+    // What the player set in its pen that a low cabin passes: the animal is looked at there. Its mark stays where the ride shows it best, so that a rack never costs a line by moving it.
+    let brought: { kind: SceneryKind; d: number } | null = null
     const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((p) => ({ kind: p.kind, x: middleOf(p).x / CELL_WORLD_METRES, y: middleOf(p).z / CELL_WORLD_METRES })) : []
     let first: Sample | null = null
     for (const sample of samples) {
@@ -237,16 +239,16 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen
       // Through a glass floor what lies straight below is close, however high.
       const close = isClose(sample.h) || (glass && gap === 0)
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
-      const at = close ? own.reduce<{ kind: SceneryKind; d: number } | null>((a, p) => { const d = apart(sample, p); return d <= RIDE_SEES.brought.squares && (!a || d < a.d) ? { kind: p.kind, d } : a }, null) : null
-      // Close before far; where something of its own brings it, there; over it before beside it, and over its middle before its edge.
-      const rank = (close ? 0 : 100) + (at ? at.d * 0.1 - 20 : gap * 4 + 0.1 * apart(sample, middle))
+      if (close) for (const p of own) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
+      // Close before far, over it before beside it, and over its middle before its edge.
+      const rank = (close ? 0 : 100) + gap * 4 + 0.1 * apart(sample, middle)
       if (top && rank >= top.rank) continue
       if (hidden(park, eyeAt(sample), thing, box)) { first ??= sample; continue }
-      top = { sample, gap, close, rank, brought: at?.kind ?? null }
+      top = { sample, gap, close, rank }
     }
     if (!top) { if (first && thing.pen !== null) behind.push({ pen: thing.pen, at: first.s }); continue }
-    const each = RIDE_SEES.worth[thing.kind]
-    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: (top.close ? each.close : each.far) + (top.brought ? RIDE_SEES.brought.worth : 0), close: top.close, over: top.gap === 0, brought: top.brought })
+    const each = RIDE_SEES.worth[thing.kind], by = (brought as { kind: SceneryKind } | null)?.kind ?? null
+    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: (top.close ? each.close : each.far) + (by ? RIDE_SEES.brought.worth : 0), close: top.close, over: top.gap === 0, brought: by })
   }
   return { seen: seen.sort((a, b) => a.at - b.at || (a.thing.key < b.thing.key ? -1 : 1)), behind }
 }

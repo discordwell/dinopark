@@ -183,8 +183,9 @@ it('an animal with a rack under a low cable is looked at there and is worth more
   const rack = (spot: number): FbPark => done(park, { type: 'decor', take: [], put: [{ kind: 'rack', spot, turn: 'south', look: 0, ink: 0 }] })
   // The stegosaurus's pen is cells 6 to 9 by 5 to 8, and the cable passes over its second row.
   const near = readLine(rack(cornerSpot(cellOf(7, 6))), line), far = readLine(rack(cornerSpot(cellOf(7, 8)) + 3 * SW), line)
-  const rook = (r: typeof bare): number => r.marks.flatMap((m) => (m.mark === 'sight' && m.thing.species === 'stegosaurus' ? [m.worth] : []))[0]!
-  expect(rook(near) - rook(bare)).toBeCloseTo(RIDE_SEES.brought.worth, 9)
-  expect(near.view).toBeGreaterThan(bare.view)
+  expect(near.view - bare.view).toBeCloseTo(RIDE_SEES.brought.worth, 9)
+  expect(near.marks.some((m) => m.mark === 'sight' && m.brought === 'rack')).toBe(true)
   expect(far.view).toBe(bare.view)
+  // Played by hand, 2026-12-23: wherever under the cable the rack stood, the line was never the worse for it.
+  for (let x = 6; x <= 9; x++) for (let y = 5; y <= 8; y++) expect(readLine(rack(cornerSpot(cellOf(x, y)) + 1 + SW), line).view).toBeGreaterThanOrEqual(bare.view)
 })
