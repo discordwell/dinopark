@@ -89,7 +89,8 @@ ladder, look from under a lid, hiding and shot was done by hand. Sprawling was o
 What stopped, bored or looked unfinished, and is mended:
 
 - Four minutes across exposed with nothing heard. The quiet sent a pair to where you had stood, after 100 seconds; one who keeps walking was never met. It
-  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262). The scripted sneaker's longest empty stretch went from 245 s to 79 s.
+  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262). The scripted sneaker's longest empty stretch went from 245 s to
+  168 on exposed, where he had shot the two pairs that live along that walk, and from 160 to 94 on sprawling. The dead do not come, and no animal is added.
 - "That's one." was never said: the pen's own pair stood on the roof, and he does not talk over an animal. In a room he does.
 - An arm at a far wheel ended in mid-air; it goes to the shoulder. A wall you stood against was lit by a disc; close to, the eyes see all of it.
 - A bank had black squares in it (rock drawn among turf), the ground under a roof was bright green, and the wrecks at the airfield shone of themselves.

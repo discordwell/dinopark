@@ -397,11 +397,13 @@ function visiting(m: PairMind, v: NonNullable<PairMind['visits']>, pair: readonl
  * and you hear it and see it. Null when none can come.
  */
 export function comesBy(level: BreachLevel, b: BreachState, short: number, casts = false, walk: Vec2 = { x: 0, z: 0 }, missed = 0): readonly PairMind[] | null {
+  const pace = exact.hypot2(walk.x, walk.z)
+  // The nearest to where you will soon be, not to where you were.
+  const soon = add(b.player.at, scale(walk, P.visits.soonSeconds))
   const calm = (b.prowl ?? []).flatMap((m) => {
     const first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
-    return m.knows !== 'unaware' || m.visits !== undefined || roundOf(level, m.pack)!.pen !== undefined || first === undefined || (first.standoff ?? 0) < 0 ? [] : [{ m, first, d: distance(first.at, b.player.at) }]
+    return m.knows !== 'unaware' || m.visits !== undefined || roundOf(level, m.pack)!.pen !== undefined || first === undefined || (first.standoff ?? 0) < 0 ? [] : [{ m, first, d: distance(first.at, soon) }]
   }).filter((x) => x.d <= P.visits.fromMetres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
-  const pace = exact.hypot2(walk.x, walk.z)
   // One pair's way is looked for in a tick, for it may be half a park long: the nearest's, and where that had none (`missed` times), the next's.
   const turn = missed % Math.max(1, Math.min(3, calm.length))
   for (const { m, first, d } of calm.slice(turn, turn + 1)) {
