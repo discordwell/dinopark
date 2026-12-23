@@ -127,8 +127,8 @@ export const COASTER_ANSWER = {
   near: 1,
   far: 2,
   own: 2.4,
-  /** The second of a kind, and the rest. */
-  again: [1, 0.5, 0.25],
+  /** What the second of a kind counts, and the third of that again: a whole flock in one net is never worth two. */
+  again: 0.5,
   /** A race goes on over a gap in the fence line of this many squares. */
   gap: 1.5,
 } as const

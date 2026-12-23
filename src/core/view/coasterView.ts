@@ -241,7 +241,8 @@ export function rideNotes(park: FbPark, r: CoasterReading): readonly RideNote[] 
     const says = markSays(park, m), at = { at: m.at, worth: m.worth, thrill: false, says, mark: m }
     return m.mark === 'sight' ? [{ ...at, from: m.at, to: m.at, kind: 'sight', pops: sightName(park, m) }] : [{ ...at, from: m.from, to: m.to, kind: m.mark, pops: m.mark === 'works' ? WORKS_CALLED[m.what] : '' }]
   })
-  return [...shown, ...r.thrills.map((t) => thrillNote(park, r, t))].sort((a, b) => a.at - b.at)
+  // The tenth of a flock counts next to nothing: it is seen, not told.
+  return [...shown, ...r.thrills.filter((t) => Math.abs(t.worth) >= 0.05).map((t) => thrillNote(park, r, t))].sort((a, b) => a.at - b.at)
 }
 
 /** Squares without a thing that thrills from which the sentence speaks of it. */
