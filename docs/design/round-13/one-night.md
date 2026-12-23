@@ -89,7 +89,8 @@ ladder, look from under a lid, hiding and shot was done by hand. Sprawling was o
 What stopped, bored or looked unfinished, and is mended:
 
 - Four minutes across exposed with nothing heard. The quiet sent a pair to where you had stood, after 100 seconds; one who keeps walking was never met. It
-  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262). The scripted sneaker's longest empty stretch went from 245 s to 79 s.
+  now goes to where your walk is taking you, after 50 seconds with none within 34 m (R262). The scripted sneaker's longest empty stretch went from 245 s to
+  168 on exposed, where he had shot the two pairs that live along that walk, and from 160 to 94 on sprawling. The dead do not come, and no animal is added.
 - "That's one." was never said: the pen's own pair stood on the roof, and he does not talk over an animal. In a room he does.
 - An arm at a far wheel ended in mid-air; it goes to the shoulder. A wall you stood against was lit by a disc; close to, the eyes see all of it.
 - A bank had black squares in it (rock drawn among turf), the ground under a roof was bright green, and the wrecks at the airfield shone of themselves.
@@ -100,16 +101,17 @@ Not mended: a body that leaps over you is cut by the eye's near edge for a few f
 
 ## Three scripted players
 
-`tools/play/one-night.ts`, three nights each on the three test parks, everything on. Every night ended at the town's gate, none was lost, no blow came without a voice
+`tools/play/one-night.ts`, three nights each on the three test parks, everything on, at `0b97f8453`. Every night ended at the town's gate, none was lost, no blow came without a voice
 before it.
 
 | Minutes to the gate, the middle one (hurts a night) | Compact | Sprawling | Exposed |
 |---|---|---|---|
-| Sneaks: looks, waits, crosses | 20.6 (1.3) | 23.3 (3.7) | 27.8 (2.3) |
-| Never played before: walks upright, straight at things | 14.7 (3.7) | 17.4 (5.7) | 27.0 (2.3) |
-| Runs whenever he can | 10.8 (3.0) | 14.5 (2.0) | 18.5 (2.0) |
+| Sneaks: looks, waits, crosses | 22.8 (2.0) | 23.3 (3.7) | 28.4 (2.7) |
+| Never played before: walks upright, straight at things | 13.7 (5.3) | 18.7 (6.7) | 20.7 (2.3) |
+| Runs whenever he can | 10.8 (2.0) | 14.5 (2.3) | 19.0 (2.0) |
 
-The runner gets out early and hurt; 18 to 30 minutes is what one who sneaks takes. With the same tool (`--places=built`, `--places=thin,rich,fenced`): on seven parks built
+18 to 30 minutes is what one who sneaks takes, on every park. One who walks upright is through compact in under 14, and one who runs is out sooner still, both hurt: the night is
+shorter for whoever does not play it. With the same tool (`--places=built`, `--places=thin,rich,fenced`): on seven parks built
 by scripted players the sneaker is out of all seven (23.8 minutes, 3.1 hurts), the first-timer out of six (18.0, 5.9); on the seventh he goes to and fro for half an
 hour between two rooms as near as each other, which is the scripted player's fault and not the park's. On the three islands both are out of all three, in 13 to 18 minutes. On
 the island's landing area, four islands: out in 14 to 21 minutes, the sneaker in 23.
@@ -119,13 +121,25 @@ the island's landing area, four islands: out in 14 to 21 minutes, the sneaker in
 `node tools/look/night-cost.ts`: the game's own night and the one night open side by side and drawn in turns at eight places on the walks of each park, 1280 by 800, the
 middle time of each, on a rented machine that draws without a graphics card. Read the ratios.
 
-COST
+| The mean of eight places | The game's night | The one night | |
+|---|---|---|---|
+| Compact | 164 ms | 142 ms | 0.87 |
+| Sprawling | 135 | 134 | 0.99 |
+| Exposed | 130 | 146 | 1.13 |
+| All: triangles | 25,800 | 32,800 | 1.27 |
+| All: draw calls | 53 | 44 | 0.83 |
+
+Place by place it goes from two thirds of the older night's time to twice it, the twice at one place of exposed. With one part of the picture left out at a time, of the one night's 141 ms:
+
+| Its ground | What stands on it | Hands and gun | Animals and men | Sky, rain, and the look laid over all |
+|---|---|---|---|---|
+| 63 ms | 18 | 14 | 5 | 49 (with everything else gone) |
 
 The ground is the dearest thing in the picture, near half of the frame: what it covers of the screen, not its triangles. No graphics card has been measured.
 
 **Nothing waits on something being made, but for this.** A sneaker's whole night on compact, every tick timed in the page without its drawing
-(`tools/look/night-reel.ts --times`): the middle tick 13 ms, 99 of 100 under 28, and five programs linked after the first second, the last of any note at 3:26 (30 ms). In
-the rules some twenty ticks a night take 30 to 60 ms on a laptop, where an animal looks for a way it has not got across half a park.
+(`tools/look/night-reel.ts --times`): the middle tick 13 ms, 99 of 100 under 28, and five programs linked after the first second, the last of any note at 3:26 (30 ms). The
+first time the map comes up takes 115 ms there. In the rules some twenty ticks a night take 30 to 60 ms on a laptop, where an animal looks for a way it has not got across half a park.
 
 **Laying it** takes 2.4 to 3.3 s of a laptop's processor beside 0.4 for the cut, and the scene then takes as long to mount as the old night's. From the builder it is laid in a
 worker: the picture goes to snow and bars for as long as it takes (5 s on a rented machine at work), and the page keeps drawing.
@@ -139,12 +153,14 @@ worker: the picture goes to snow and bars for as long as it takes (5 s on a rent
 | B in the builder on the test page | opens, laid in the worker, from the control room |
 | The islands thin, rich and fenced at their cut | played by scripts to the end |
 | The areas of the island | the landing: played by scripts to the end; the stables: opens, not played |
-| The running zoo's cut, and the island's | ask `cutNight.ts`, and so play the old night until its line is `true`; not opened with it on |
-| A saved one night | kept as the level it was laid on, 0.3 MB for 3.4, and laid again (`src/core/save.ts`, tested) |
+| The island's cut with the line `true` | the whole of it on the page: the night laid, played by a script, its card, and the morning after on the same island (`tools/areas/after.ts`) |
+| The running zoo's cut with the line `true` | opens, laid in the worker, with its ground, rooms and hands; not played on from there |
+| A saved one night | kept as the level it was laid on, 0.1 MB for 3.7, and laid again (`src/core/save.ts`, tested) |
 
 ## Known, and left
 
 - No fresh player has seen it, and nobody has listened to it. The five new lines are drafts, spoken by the drafts' voice.
 - The clock of the seconds in which a lost night begins again, and the ending card, are the older ones.
-- An area's night has not been measured or walked by a script.
+- On the island, the picture that fails is not the island's: it is let go before the night is laid, and the bars roll over a bare page for a second.
+- An animal that comes for you and has no way to you looks for one again a few times a second: most of the 30 to 60 ms ticks above.
 - The rooms' wall plates have bolts that catch their lamps very brightly.

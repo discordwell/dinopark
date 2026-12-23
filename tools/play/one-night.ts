@@ -250,6 +250,10 @@ if (process.argv[1]?.endsWith('/one-night.ts')) {
           const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`, ...(set === undefined ? [] : [`--set=${set}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
+          // A night whose process was killed (a machine out of memory) is said, not left out of the table in silence.
+          child.on('close', (code, signal) => {
+            if (code !== 0) console.error(`${n.place} ${n.seed ?? ''}: its process ended with ${signal ?? code}; this night is not in the table`)
+          })
           child.on('close', () => done(text.trim() === '' ? null : (JSON.parse(text) as NightRow | null)))
         })
       }
