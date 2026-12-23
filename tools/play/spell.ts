@@ -11,7 +11,8 @@
 //   said; how many lasted over 30 seconds; and the share of the night in them.
 // - seen: hunters that stood in view (within the frame, SEEN metres, nothing between, lit or against the sky) for half a second, before the
 //   first all-clear and in all; `calm`: of those in all, the ones that knew nothing of you as you saw them. `there`: the same whichever way he looked:
-//   what one who turned toward what he heard would have seen.
+//   what one who turned toward what he heard would have seen. `zones`: the zones he spent 45 seconds or more in, and in how many of them such a hunter,
+//   knowing nothing of him, was there to see.
 // --say prints each as it happens.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -51,6 +52,8 @@ export interface SpellRow {
   readonly seenCalm: number
   readonly thereFirst: number
   readonly thereAll: number
+  readonly zones: number
+  readonly zonesSeen: number
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -124,6 +127,9 @@ export function watcher(say: (line: string) => void) {
   let last: string = ''
   /** Which pairs were sent, by whom and when, for what came of it. */
   const sent = new Map<number, string>()
+  const passing = new Map<number, { from: number; nearest: number; seen: number; why: string }>()
+  /** Seconds in each zone (the room nearest you), and those where a hunter that knew nothing of you stood where you could see it. */
+  const zones = new Map<number, { ticks: number; seen: boolean }>()
   return {
     tick(state: GameState, events: readonly GameEvent[], tick: number, view: FirstPersonView | null): void {
       if (state.act !== 'breach' || state.breach.opening !== null || state.breach.leaving !== undefined) return
@@ -131,7 +137,20 @@ export function watcher(say: (line: string) => void) {
       const p = b.player
       const h0 = b.headline
       const drew = events.some((e) => e.kind === 'nightStirs' && (e.what === 'stall' || e.what === 'bin'))
+      const zoneAt = level.rooms === undefined ? -1 : level.rooms.reduce((best, r, z) => (distance(r.room.at, p.at) < distance(level.rooms![best]!.room.at, p.at) ? z : best), 0)
+      if (p.underground === null && zoneAt >= 0) zones.set(zoneAt, { ticks: (zones.get(zoneAt)?.ticks ?? 0) + 1, seen: zones.get(zoneAt)?.seen === true })
       for (const m of b.prowl ?? []) {
+        const pass = passing.get(m.pack as number)
+        const pair = b.actors.filter((a) => a.pack === m.pack && a.mode !== 'dead')
+        if (pass !== undefined) {
+          const d = Math.min(Infinity, ...pair.map((a) => distance(a.at, p.at)))
+          pass.nearest = Math.min(pass.nearest, d)
+          if (tick % 3 === 0 && pair.some((a) => shown(state, a))) pass.seen += 3
+          if (m.visits === undefined || pair.length === 0 || (m.visits.until !== undefined && tick - pass.from > 90 * TICK_HZ)) {
+            say(`${clock(tick)} passed: pair ${m.pack} after ${((tick - pass.from) / TICK_HZ).toFixed(0)} s, nearest ${pass.nearest.toFixed(0)} m, in view ${(pass.seen / TICK_HZ).toFixed(1)} s, now ${m.knows}, he ${p.underground === null ? p.stance : 'below'}`)
+            passing.delete(m.pack as number)
+          }
+        } else if (m.visits?.passes === true) passing.set(m.pack as number, { from: tick, nearest: Infinity, seen: 0, why: '' })
         const v = m.visits
         if (v !== undefined && !sent.has(m.pack as number)) {
           const how = v.casts === true ? 'lingered' : drew ? 'drawn' : v.passes === true ? 'passes' : 'comes by'
@@ -159,6 +178,7 @@ export function watcher(say: (line: string) => void) {
         if (!huntsBySight(a.kind) || tick % 3 !== 0 || !above) continue
         const visible = shown(state, a)
         const t = there.get(a.id) ?? { ticks: 0, first: !b.relaysOn.some(Boolean), long: false }
+        if (visible && mind?.knows === 'unaware' && zoneAt >= 0) zones.get(zoneAt)!.seen = true
         there.set(a.id, { ...t, ticks: visible ? t.ticks + 3 : 0, long: t.long || (visible && t.ticks + 3 >= TICK_HZ / 2) , first: t.long ? t.first : !b.relaysOn.some(Boolean) })
         if (visible && ahead(b, a)) {
           something = `sees ${a.id}`
@@ -192,12 +212,13 @@ export function watcher(say: (line: string) => void) {
         empty: r1(emptyMost / TICK_HZ), emptyTimes, emptyShare: Math.round((100 * emptySum) / Math.max(1, out)) / 100,
         seenFirst: all.filter((s) => s.first).length, seenAll: all.length, seenCalm: all.filter((s) => s.calm).length,
         thereFirst: [...there.values()].filter((t) => t.long && t.first).length, thereAll: [...there.values()].filter((t) => t.long).length,
+        zones: [...zones.values()].filter((z) => z.ticks > 45 * TICK_HZ).length, zonesSeen: [...zones.values()].filter((z) => z.ticks > 45 * TICK_HZ && z.seen).length,
       }
     },
   }
 }
 
-const COLUMNS = ['minutes', 'hurts', 'nightsLost', 'shots', 'flips', 'treads', 'stands', 'longestStand', 'timesStood', 'empty', 'emptyTimes', 'emptyShare', 'seenFirst', 'seenAll', 'seenCalm', 'thereFirst', 'thereAll'] as const
+const COLUMNS = ['minutes', 'hurts', 'nightsLost', 'shots', 'flips', 'treads', 'stands', 'longestStand', 'timesStood', 'empty', 'emptyTimes', 'emptyShare', 'seenFirst', 'seenAll', 'seenCalm', 'thereFirst', 'thereAll', 'zones', 'zonesSeen'] as const
 
 export function spellTable(rows: readonly SpellRow[]): string {
   const lines = [`place | nights | out | ${COLUMNS.join(' | ')}`]
