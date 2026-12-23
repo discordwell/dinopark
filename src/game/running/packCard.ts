@@ -3,6 +3,7 @@
  * or that it has neither yet; a click on one goes to it, where both can still be made. It draws core's packingOf and decides
  * nothing.
  */
+import { px } from '../front/words.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import type { Packing } from '../../core/frontback/packing.ts'
 import { PACK_WORDS } from '../../core/view/runWords.ts'
@@ -16,7 +17,7 @@ const CSS = `
 .run-pack .head{display:flex;align-items:center;gap:8px;font:700 17px Georgia,serif}
 .run-pack .head span{flex:1}
 .run-pack .head button{padding:0 8px;height:26px}
-.run-pack .list{display:flex;flex-direction:column;gap:4px;max-height:min(440px,calc(100vh - 350px));overflow:auto}
+.run-pack .list{display:flex;flex-direction:column;gap:4px;max-height:min(440px,calc(100cqh - 350px));overflow:auto}
 .run-pack .list button{display:grid;grid-template-columns:30px 88px 1fr auto;align-items:center;gap:8px;text-align:left;padding:4px 9px 4px 5px}
 .run-pack .list svg{width:28px;height:23px;display:block}
 .run-pack .list b{font-size:14px;overflow:hidden;text-overflow:ellipsis}
@@ -54,7 +55,7 @@ export function createPackCard(overlay: HTMLElement, look: (pen: number) => void
       if (!p) open = false
       el.hidden = !open
       if (!p || !open) return
-      el.style.top = `${Math.round(top)}px`
+      el.style.top = px(top)
       const rows = p.animals.map((a) => {
         const swatches = a.look ? `<i>${PEN_SWATCHES.map(([of, inks]) => `<u style="background:${inks[a.look![of]] ?? inks[0]}"></u>`).join('')}</i>` : `<i>${esc(PACK_WORDS.plain)}</i>`
         return `<button data-action="look" data-pen="${a.pen}">${glyph({ tool: 'pen', species: a.species }) ?? '<span></span>'}<b>${esc(a.name)}</b>${swatches}<i>${a.casts.length ? `${GARDEN_ICON.statue}${a.casts.length > 1 ? a.casts.length : ''}` : esc(PACK_WORDS.noStatue)}</i></button>`

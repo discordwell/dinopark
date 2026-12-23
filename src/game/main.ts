@@ -57,6 +57,7 @@ window.addEventListener('error', (e) => {
   say(`Dinopark hit an error (${what}). If the game has stopped, reload the page.`)
 })
 const canvas = stage.renderer.domElement
+onSettings((s) => stage.setLean(s.lean))
 canvas.addEventListener('webglcontextlost', () => say('The graphics card stopped drawing the game. It may come back by itself; if it does not, reload the page.'))
 canvas.addEventListener('webglcontextrestored', () => say(null))
 // Every button the game makes, on every screen: one clicked with the mouse or a finger gives its

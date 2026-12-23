@@ -4,6 +4,7 @@
  * laid out from: numbers with their change, rows of settings, colours, the fare. A gondola's own paper is lineCard.ts's, a
  * coaster's coasterCard.ts's.
  */
+import { px, tall } from '../front/words.ts'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { LINE_INKS, LINE_NAME_MAX, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
 import type { RideReading } from '../../core/frontback/rideSight.ts'
@@ -165,8 +166,8 @@ export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on:
       el.classList.toggle('flat', !window_)
       skip.hidden = !v.riding
       set(paper, write(v, sure))
-      const h = el.offsetHeight
-      el.style.top = `${Math.round(Math.max(8, Math.min(topRoom, innerHeight - h - 8)))}px`
+      const h = tall(el)
+      el.style.top = px(Math.max(8, Math.min(topRoom, innerHeight - h - 8)))
       glass.style.top = `${live.offsetTop + 2}px`
     },
     pop(text, worth, at, picture) {

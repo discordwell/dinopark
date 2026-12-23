@@ -4,6 +4,7 @@
  * beside what they are about, and small signs that stand over the ground. An animal's card is the zoo's
  * (running/animalCard.ts). It draws the model and hands back clicks; no rule is here.
  */
+import { px, tall, wide, words } from '../front/words.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import { buildIcon } from '../../assets/looks/brochure/island/icons.ts'
 import { LOOKOUT_ICON, MAST_ICON, NET_ICON, flyerHead } from '../../assets/looks/brochure/areas/cliffs/icons.ts'
@@ -426,7 +427,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking), lost = (m.isle.lost ?? []).filter((l) => m.whole || l.seen)
     hidden(wish, shown.length + lost.length === 0)
     wish.classList.toggle('aside', m.tool !== null && !m.whole)
-    wish.style.top = `${Math.round(m.under + 10)}px`
+    wish.style.top = px(m.under + 10)
     set(wish, lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
@@ -453,7 +454,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (e.className !== cls) e.className = cls
     set(e, html)
     for (const [k, v] of Object.entries(attrs)) if (e.dataset[k] !== v) e.dataset[k] = v
-    const left = `${Math.round(at.x)}px`, top = `${Math.round(at.y)}px`
+    const left = px(Math.round(at.x)), top = px(Math.round(at.y))
     if (e.style.left !== left) e.style.left = left
     if (e.style.top !== top) e.style.top = top
   }
@@ -613,11 +614,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     set(card, html)
     const p = at as { x: number; y: number }
     // Beside the panels down the window's right side, never over them.
-    const left = Math.max(248, Math.min(innerWidth - 222 - card.offsetWidth, p.x + 10))
-    card.style.left = `${left}px`
+    const left = Math.max(248 * words(), Math.min(innerWidth - 222 * words() - wide(card), p.x + 10))
+    card.style.left = px(left)
     // Clear of the calendar, which hangs from the middle of the window's top (running/hud.ts).
-    const highest = Math.abs(left + 123 - innerWidth / 2) < 293 + 130 ? 172 : 66
-    card.style.top = `${Math.max(highest, Math.min(innerHeight - card.offsetHeight - 10, p.y - 30))}px`
+    const highest = (Math.abs(left + 123 * words() - innerWidth / 2) < (293 + 130) * words() ? 172 : 66) * words()
+    card.style.top = px(Math.max(highest, Math.min(innerHeight - tall(card) - 10, p.y - 30)))
   }
 
   return {
@@ -629,10 +630,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
-        const to = besideHand(tip.offsetWidth, tip.offsetHeight, m.tip.held, m.tip.clear, { w: innerWidth, h: innerHeight }, tipSide)
+        const to = besideHand(wide(tip), tall(tip), m.tip.held, m.tip.clear, { w: innerWidth, h: innerHeight }, tipSide)
         tipSide = to.side
-        tip.style.left = `${Math.round(to.x)}px`
-        tip.style.top = `${Math.round(to.y)}px`
+        tip.style.left = px(Math.round(to.x))
+        tip.style.top = px(Math.round(to.y))
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },

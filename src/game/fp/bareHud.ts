@@ -27,9 +27,9 @@ const CSS = `
 .bare-hud .dark{background:#000}
 .bare-hud canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .bare-hud p{position:absolute;left:50%;transform:translateX(-50%);width:min(720px,calc(100% - 32px));margin:0;text-align:center}
-.bare-hud .lesson{top:11vh}
+.bare-hud .lesson{top:11cqh}
 .bare-hud .lesson b{display:block;margin-top:8px;font-weight:700}
-.bare-hud .written{bottom:9vh}
+.bare-hud .written{bottom:9cqh}
 .bare-hud [hidden]{display:none!important}
 `
 

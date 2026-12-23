@@ -5,6 +5,7 @@
  * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),
  * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
  */
+import { words } from '../front/words.ts'
 import { COMFORT } from '../../core/view/comfort.ts'
 import { isStopped } from '../front/stopped.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
@@ -144,7 +145,8 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const fit = (): void => {
     width = window.innerWidth
     height = window.innerHeight
-    u = Math.max(0.6, Math.min(width / 1280, height / 760))
+    // Its own glass is drawn to the window, and its words with it as large as the player asks for.
+    u = Math.max(0.6, Math.min(width / 1280, height / 760)) * words()
     root.style.setProperty('--u', String(u))
     box = { x: 26 * u, y: 40 * u, w: width - 52 * u, h: height - 92 * u - 60 * u }
     show(lensOf(e, box, NEAREST * u))

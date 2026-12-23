@@ -3,6 +3,7 @@
  * what the nurse says and when, and the clicks of all of it. The rules are src/core/areas (hatchery.ts, goal.ts, acts.ts);
  * the pages are breedUi.ts. One page is open at a time, and none opens by itself.
  */
+import { words } from '../front/words.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, LAB, NURSERY, type HeartId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -423,11 +424,11 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.style.right = whole ? '' : '8px'
       // Over a name that comes there as the view goes in, and under a card and the hand's words in an area.
       strip.style.zIndex = whole ? '2' : ''
-      const top = whole ? 62 : Math.round(right + 10)
+      const top = whole ? 62 : Math.round(right / words() + 10)
       strip.style.top = whole ? '' : `${top}px`
       strip.style.bottom = whole ? '10px' : ''
       // Under a letter there is less room for it: it ends over the sound's buttons.
-      const most = Math.max(90, innerHeight - top - 62)
+      const most = Math.max(90, Math.round(innerHeight / words()) - top - 62)
       strip.style.maxHeight = `${most}px`
       // Where that is less than it has to say the picture gives way, never the next step.
       if (kept.get(strip) !== stripFor.html || most !== stripFor.most) {

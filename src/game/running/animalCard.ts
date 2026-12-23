@@ -5,6 +5,7 @@
  *
  * The window is a hole in the card: the plan is drawn once more under it, close to the animal (FbScreen.closeUp).
  */
+import { px, tall, wide as wideOf, words } from '../front/words.ts'
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { PEN_LOOKS } from '../../assets/looks/brochure/pen-look.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
@@ -230,9 +231,9 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
       else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
-      const w = el.offsetWidth, h = el.offsetHeight
+      const w = wideOf(el), h = tall(el)
       let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
-      const foot = innerHeight - h - ADVISOR
+      const foot = innerHeight - h - ADVISOR * words()
       let y = near || !at ? innerHeight - h - 8 : Math.min(foot, Math.max(topRoom, at.y - 60))
       if (!near && at) {
         if (lies && Math.abs(lies.at - at.y) < 2) y = Math.min(foot, lies.y)
@@ -258,10 +259,10 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         const said = document.querySelector('.dp-advisor')?.getBoundingClientRect()
         if (said && said.width > 0 && x < said.right && x + w > said.left && y + h > said.top) y = said.top - h - 8
       }
-      el.style.left = `${Math.round(x)}px`
-      el.style.top = `${Math.round(Math.max(8, y))}px`
+      el.style.left = px(x)
+      el.style.top = px(Math.max(8, y))
       // What is more than the window holds there scrolls under the buttons.
-      paper.style.maxHeight = docked ? `${Math.max(180, innerHeight - 8 - Math.round(topRoom) - paper.offsetTop)}px` : ''
+      paper.style.maxHeight = docked ? px(Math.max(180 * words(), innerHeight - 8 - topRoom - paper.offsetTop * words())) : ''
       glass.style.top = `${live.offsetTop + 2}px`
     },
     dispose() {

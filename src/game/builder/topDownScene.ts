@@ -5,6 +5,7 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
+import { px } from '../front/words.ts'
 import { labelsShown } from './groundLabels.ts'
 import { Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshBasicMaterial, PlaneGeometry, type Light, type Object3D } from 'three'
 import { boardsOnPage, type DrawnBoard } from './boards.ts'
@@ -316,7 +317,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       placed.push(label)
       // A label whose point is on screen is read whole: it stays inside the window's edges (the console's '$41,589 of the day's takings' was cut at the left).
       label.x = Math.min(innerWidth - label.w / 2 - 4, Math.max(label.w / 2 + 4, label.x))
-      label.el.style.transform = `translate(${label.x}px, ${label.y}px) translate(-50%, -50%)`
+      label.el.style.transform = `translate(${px(label.x)}, ${px(label.y)}) translate(-50%, -50%)`
     }
   }
 

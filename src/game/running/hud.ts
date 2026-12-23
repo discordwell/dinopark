@@ -70,7 +70,7 @@ const CSS = `
 .run-came{position:absolute;top:10px;right:222px;width:122px;box-sizing:border-box;padding:6px 9px 7px;background:#fff8e0;color:#0b6b3a;border:2px solid #123849;border-radius:9px;box-shadow:2px 3px 0 #03263355;font:600 12px/1.25 system-ui,sans-serif;text-align:right;pointer-events:none;z-index:3;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-came[hidden]{display:none}
 .run-came b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
-@media (max-width:1100px){.run-came{right:198px;top:124px}}
+@container page (max-width:1100px){.run-came{right:198px;top:124px}}
 .run-offer{right:8px;width:352px;box-sizing:border-box;padding:12px 14px 13px;display:grid;grid-template-columns:52px 1fr;gap:9px 12px;align-items:center;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-offer[hidden]{display:none}
 .run-offer>svg{width:52px;height:44px;display:block}
@@ -98,8 +98,8 @@ const CSS = `
 .run-post .left i{display:block;height:100%;background:#123849;transform-origin:left}
 .run-post .run-card .left{position:static;height:4px}
 @keyframes run-post{from{transform:translateX(90px);opacity:0}to{transform:none;opacity:1}}
-@media (max-width:1100px){.run-ask{transform:translateX(-50%) scale(.8);transform-origin:top center}.run-money{width:184px}.run-post{transform:scale(.85);transform-origin:top right}}
-@media (max-width:820px){.run-ask{left:214px;transform:scale(.62);transform-origin:top left}}
+@container page (max-width:1100px){.run-ask{transform:translateX(-50%) scale(.8);transform-origin:top center}.run-money{width:184px}.run-post{transform:scale(.85);transform-origin:top right}}
+@container page (max-width:820px){.run-ask{left:214px;transform:scale(.62);transform-origin:top left}}
 `
 
 /** Seconds a month's offer slows the game as it comes, to be read. */
@@ -397,7 +397,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       postFrame(seconds)
       const top = o ? offer.offsetTop + offer.offsetHeight + 14 : cash.offsetTop + cash.offsetHeight + 14
       post.style.top = `${top}px`
-      post.style.setProperty('--room', `${innerHeight - top - 60}px`)
+      post.style.setProperty('--room', `calc(100cqh - ${top + 60}px)`)
     },
     post(note) {
       if (note.clears) {

@@ -14,7 +14,12 @@
       #status { position: fixed; top: 16px; left: 16px; z-index: 6; max-width: min(640px, calc(100vw - 56px)); margin: 0; padding: 6px 12px; border-radius: 6px; background: rgb(20 32 28 / 0.88); color: white; }
 
       /* The screens' DOM layer over the canvas. Panels take clicks; the rest of it lets them through. */
-      .overlay { position: fixed; inset: 0; pointer-events: none; }
+      /* What a panel stands in is laid out as if the window were smaller by the size of the words and drawn larger by as much (src/game/front/words.ts). */
+      .overlay, .sized { position: fixed; left: 0; top: 0; width: calc(100vw / var(--words, 1)); height: calc(100vh / var(--words, 1)); transform: scale(var(--words, 1)); transform-origin: 0 0; container: page / size; }
+      .overlay { pointer-events: none; }
+      #status, .help { scale: var(--words, 1); }
+      #status { transform-origin: 0 0; }
+      .help { transform-origin: 0 100%; }
       .overlay > * { pointer-events: auto; }
       .panel { background: rgb(250 247 240 / 0.96); border: 1px solid #c9c2b2; border-radius: 6px; box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); padding: 20px 24px; }
       .panel h1 { margin: 0 0 12px; font-size: 28px; }
@@ -29,7 +34,7 @@
       .panel button.secondary:focus-visible { outline: 3px solid #e0a526; outline-offset: 2px; }
 
       /* Clear of the help line at the bottom; long cards scroll inside. */
-      .card { position: absolute; top: calc(50% - 22px); left: 50%; transform: translate(-50%, -50%); width: min(560px, 90vw); max-height: calc(100vh - 84px); overflow: auto; }
+      .card { position: absolute; top: calc(50% - 22px); left: 50%; transform: translate(-50%, -50%); width: min(560px, 90cqw); max-height: calc(100cqh - 84px); overflow: auto; }
       .card[data-outcome='failed'] h1, .card[data-outcome='bridge'] h1, .card[data-outcome='sold'] h1 { color: #9b3a1e; }
       .card .gaps li, .card .deaths li { color: #7a2e17; }
       .card .score { margin: 16px 0 0; font-size: 22px; font-weight: 700; }
