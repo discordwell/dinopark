@@ -96,7 +96,7 @@ describe('the rooms in the frame', () => {
     // The room under it lies as deep as its zone's: from the lid down, heights are the room's own.
     const over = (p: Played, below: boolean): number => breachView(p.act, []).camera.at.y - (below ? -depthUnder(level, room) : pen)
     const off = (p: Played): number => Math.hypot(p.act.breach.player.at.x - h.at.x, p.act.breach.player.at.z - h.at.z)
-    for (const [side, ahead] of [[0, 2], [2, 0], [-1.6, 1], [0.4, -2.4]] as const) {
+    for (const [side, ahead] of [[0, 2], [2, 0], [-1.6, 1], [2.3, -0.7]] as const) {
       const [s, c] = [Math.sin(h.facing), Math.cos(h.facing)]
       const from = { x: h.at.x - s * ahead + c * side, z: h.at.z - c * ahead - s * side }
       let p = tick(placed(roomed, from, false), using(placed(roomed, from, false)))
@@ -137,13 +137,13 @@ describe('the rooms in the frame', () => {
     const h = room.hatches[out]!
     const handOf = (p: Played) => breachView(p.act, []).hands!.reach
     // (The guard post's paper has gone down first: both hands were on it.)
-    let p = hold(placed(roomed, { x: h.at.x + 1.4, z: h.at.z }, false), 1.5)
+    let p = hold(placed(roomed, { x: h.at.x - Math.sin(h.facing) * 1.4, z: h.at.z - Math.cos(h.facing) * 1.4 }, false), 1.5)
     const facing = (q: Played, yaw: number): Played => ({ ...q, act: { ...q.act, breach: { ...q.act.breach, player: { ...q.act.breach.player, yaw } } } })
     // Looked away from, the wheel is nobody's.
-    const away = facing(p, -Math.PI / 2)
+    const away = facing(p, h.facing)
     expect(handOf(away)).toBeNull()
     expect(tick(away, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBe(0)
-    p = facing(p, Math.PI / 2)
+    p = facing(p, h.facing + Math.PI)
     const rest = handOf(p)!
     expect([rest.grip, rest.done]).toEqual(['crank', null])
     p = hold(p, ROOM.wheelSeconds / 2, { use: true })
@@ -151,7 +151,7 @@ describe('the rooms in the frame', () => {
     expect(half.done).toBeCloseTo(0.5, 1)
     expect(Math.hypot(half.at.x - rest.at.x, half.at.y - rest.at.y, half.at.z - rest.at.z)).toBeGreaterThan(0.2)
     // Turning it, one may look behind oneself.
-    p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), -Math.PI / 2)
+    p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), h.facing)
     expect(tick(p, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBeGreaterThan(p.act.breach.rooms!.zones[zone]!.wheels[out]!)
     p = facing(hold(placed(roomed, room.lever.at, true), 1.5), room.lever.facing)
     expect(handOf(p)?.grip).toBe('crank')
@@ -189,7 +189,7 @@ describe('the all-clear among several rooms', () => {
     const bolt = sounds.find((c) => c.sound === 'clear.bolt')!
     const machine = entities.find((e) => e.asset === ART.clear)!
     expect(bolt.at).not.toBeNull()
-    expect(Math.hypot(bolt.at!.x - machine.at.x, bolt.at!.z - machine.at.z)).toBeLessThan(ROOM.leverOffWallMetres + 0.5)
+    expect(Math.hypot(bolt.at!.x - machine.at.x, bolt.at!.z - machine.at.z)).toBeLessThan(ROOM.panel.deepMetres + 0.1)
     expect(sounds.some((c) => c.sound === 'job.done')).toBe(false)
     expect(sounds.find((c) => c.line === 'you.one')!.after!).toBeGreaterThan(bolt.after!)
   })
