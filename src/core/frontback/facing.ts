@@ -1,0 +1,71 @@
+/**
+ * Which way round a thing in hand stands (R312): at every spot the way that works best there, until the player turns it
+ * himself. One rule for the zoo and the island: it is fed, its guests see no works, it spoils nothing that stands, it
+ * brings most, it costs least, in that order. And how far keepers carry an animal's food, as ground to light.
+ */
+import { N, TURNS, endsOf, squareCells, type FbPark, type Turn } from './park.ts'
+import { keeperSteps } from './rules.ts'
+import { cachedField } from './actions.ts'
+
+/** What a thing comes to, turned one way at a spot. */
+export interface Way {
+  readonly turn: Turn
+  /** The pens the click leaves fed: its own, or those a yard feeds; for a resort what it looks out on. */
+  readonly fed: number
+  /** Guests at its front see no lane, yard or station. */
+  readonly clear: boolean
+  /** What stands already and would lose its view or its riders by it. */
+  readonly spoils: number
+  /** Guests a day it brings. */
+  readonly guests: number
+  readonly priceM: number
+}
+
+/** Guests fewer than this, and $M less than this, are no reason to turn. */
+const ALIKE = { guests: 0.5, priceM: 0.05 } as const
+
+/** Whether `a` works better than `b`: less than nothing, more than nothing, or alike. */
+export function better(a: Way, b: Way): number {
+  if (a.fed !== b.fed) return a.fed - b.fed
+  if (a.clear !== b.clear) return a.clear ? 1 : -1
+  if (a.spoils !== b.spoils) return b.spoils - a.spoils
+  if (Math.abs(a.guests - b.guests) > ALIKE.guests) return a.guests - b.guests
+  return Math.abs(a.priceM - b.priceM) > ALIKE.priceM ? b.priceM - a.priceM : 0
+}
+/** The best of these ways round; of two alike the one it has now, so that the hand does not spin. Null when there is none. */
+export function bestWay<W extends Way>(ways: readonly W[], now: Turn): W | null {
+  let best: W | null = null
+  for (const w of [...ways].sort((a, b) => Number(b.turn === now) - Number(a.turn === now))) if (!best || better(w, best) > 0) best = w
+  return best
+}
+
+const steps = new WeakMap<FbPark, Int16Array>()
+/** Squares a keeper would walk to each square with the food, if the lane went on to it the way lanes are laid; -1 where none can. */
+export function stepsWithFood(park: FbPark): Int16Array {
+  let out = steps.get(park)
+  if (out) return out
+  const { prev, dist } = cachedField(park, 'lane')
+  out = keeperSteps(park).slice()
+  steps.set(park, out)
+  for (let c = 0; c < N; c++) {
+    if (out[c]! >= 0 || dist[c] === Infinity) continue
+    const way: number[] = []
+    let at = c
+    while (at >= 0 && out[at]! < 0 && dist[at]! > 0) { way.push(at); at = prev[at]! }
+    // A lane no keeper's door is joined to feeds nobody.
+    if (at < 0 || out[at]! < 0) continue
+    for (let i = way.length - 1, n = out[at]! + 1; i >= 0; i--, n++) out[way[i]!] = n
+  }
+  return out
+}
+
+export interface Lit { readonly near: readonly number[]; readonly far: readonly number[] }
+/** The ground a pen of this size would cover at the corners it fits, `fits` for each way round: where keepers bring it food within `reach` squares, and the rest. */
+export function litGround(park: FbPark, side: number, reach: number, fits: (turn: Turn) => readonly number[], turns: readonly Turn[] = TURNS): Lit {
+  const walk = stepsWithFood(park), near = new Set<number>(), far = new Set<number>()
+  for (const turn of turns) for (const corner of fits(turn)) {
+    const { back } = endsOf(corner, side, turn), n = back >= 0 ? walk[back]! : -1, into = n >= 0 && n <= reach ? near : far
+    for (const c of squareCells(corner, side) ?? []) into.add(c)
+  }
+  return { near: [...near], far: [...far].filter((c) => !near.has(c)) }
+}
