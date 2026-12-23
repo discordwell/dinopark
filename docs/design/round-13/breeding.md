@@ -93,7 +93,7 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
 | Letters met; areas | 8; 8 | 8; 8 | 8; 8 |
 | Clicks | 269 | 258 | 200 |
 
-- **The animal he drew, two things shown fully: on seven islands of ten, after 17 days at the median** (9 to 25), half an hour at the first
+- **The animal he drew, two things shown fully: on seven islands of ten, after 17 days at the median** (9 to 24), half an hour at the first
   speed. On three it took longer than the hour.
 - **Breeding neither pays for the island nor costs it.** Whoever breeds toward a goal ends the hour with the guests, the letters and the
   areas of one who never builds a nursery. What the orders bring, the laboratory takes. A hunter's young was worth 1.25 of its price
