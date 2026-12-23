@@ -7,7 +7,7 @@ import { downGlass, porthole, hatchSight } from '../porthole.ts'
  * mark for a hatch on the sides you could not tell it from, and a caged lamp on a stalk that is seen from anywhere (roomView.ts roomLamps).
  */
 function byItsLamp(m: Cut) {
-  const [wide, front, back] = [2.005, -1.1, -1.8]
+  const [wide, front, back] = [1.984, -1.1, -1.8]
   const band = (from: V, to: V): void => {
     const long = Math.hypot(to[0] - from[0], to[2] - from[2])
     const n = Math.round(long / 0.4)
@@ -54,13 +54,15 @@ export default define(
       iron = '#364e54',
       pitch = '#0b1d26'
     const bed = new Cut(press)
-    bed.box(variant < 1 || variant > 4 ? '#a9ad9b' : '#727f79', 0, 0.71, -1.45, 4, 1.42, 0.69)
+    // From above a little narrower and paler, under its stripes.
+    const above = variant < 1 || variant > 4
+    bed.box(above ? '#a9ad9b' : '#727f79', 0, 0.71, -1.45, above ? 3.96 : 4, 1.42, 0.69)
     bed.box('#b1b198', 0, 1.47, -1.45, 4, 0.1, 0.7)
     for (const sign of sides) {
       bed.box(iron, 1.65 * sign, 0.72, -1.09, 0.042, 1.44, 0.045)
       for (const y of [0.31, 1.16]) bed.box(ink, sign * 1.33, y, -1.093, 0.06, 0.06, 0.04)
     }
-    if (variant < 1 || variant > 4) byItsLamp(bed)
+    if (above) byItsLamp(bed)
     const top = (i: number, r: number, y: number): V => {
       const [x, z] = arc(i, 14)
       return [x * r, 0.8 - s * z * r + c * y, c * z * r + s * y]
