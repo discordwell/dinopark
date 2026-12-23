@@ -176,3 +176,31 @@ it('a pen’s front is still where guests stand once a station’s path joins it
   expect(built.kind.filter((k) => k === KIND.building).length).toBe(park.kind.filter((k) => k === KIND.building).length + 2 * 4 + 2)
   expect(W).toBe(30)
 })
+
+it('an animal with a rack under a low cable is looked at there and is worth more; the same rack at the far side of its pen gives nothing', () => {
+  const park = { ...parkWithPens(), sightlines: true as const }
+  const line = drawn([station(3, 6), mast(11, 6), station(21, 6)]), bare = readLine(park, line)
+  const rack = (spot: number): FbPark => done(park, { type: 'decor', take: [], put: [{ kind: 'rack', spot, turn: 'south', look: 0, ink: 0 }] })
+  // The stegosaurus's pen is cells 6 to 9 by 5 to 8, and the cable passes over its second row.
+  const near = readLine(rack(cornerSpot(cellOf(7, 6))), line), far = readLine(rack(cornerSpot(cellOf(7, 8)) + 3 * SW), line)
+  expect(near.view - bare.view).toBeCloseTo(RIDE_SEES.brought.worth, 9)
+  expect(near.marks.some((m) => m.mark === 'sight' && m.brought === 'rack')).toBe(true)
+  expect(far.view).toBe(bare.view)
+  // Played by hand, 2026-12-23: wherever under the cable the rack stood, the line was never the worse for it.
+  for (let x = 6; x <= 9; x++) for (let y = 5; y <= 8; y++) expect(readLine(rack(cornerSpot(cellOf(x, y)) + 1 + SW), line).view).toBeGreaterThanOrEqual(bare.view)
+})
+
+// Played by hand, 2026-12-23: a roof laid over the lane under a sagging cable gave the line nothing.
+it('roofs over every square of works a ride shows leave none of it, however low the cable hangs there', () => {
+  const laned = done(done({ ...parkWithPens(), sightlines: true as const }, { type: 'building', kind: 'yard', corner: cellOf(14, 11), turn: 'north' }), { type: 'building', kind: 'yard', corner: cellOf(4, 12), turn: 'north' })
+  let looked = 0
+  for (const high of [false, true]) for (const y of [9, 10, 11]) {
+    const line = drawn([station(2, y), mast(10, y, high), mast(17, y, high), station(24, y)])
+    const marks = readLine(laned, line).marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))
+    if (!marks.length) continue
+    looked++
+    const roofs = [...new Set(marks)].map((c) => ({ kind: 'roof' as const, spot: cornerSpot(c), turn: 'south' as const, look: 0, ink: 0 }))
+    expect(readLine(done(laned, { type: 'decor', take: [], put: roofs }), line).marks.filter((m) => m.mark === 'works')).toEqual([])
+  }
+  expect(looked).toBeGreaterThan(2)
+})

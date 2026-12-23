@@ -29,7 +29,7 @@ An animal the player bred or designed looks like nobody else's by day, and it is
 
 The young one in the yard has all of it already, small. An egg on the lamp shows that young one curled in its shell. Heads on
 cards, crates and in the shop wear the crown and the marking; so does the board over a gate, the control room's screen, the
-printed map, and the picture of the animal he wants.
+printed map, and the picture of the animal he wants. A statue of one of his animals is cut and coloured by the same record.
 
 ## How it is made
 
@@ -81,5 +81,4 @@ cuts them again as it crosses the 135 m step, as it always did. No graphics card
   joins the night.
 - A painted hunter nobody bred (the zoo's) is still not among the strewn packs; that is the night as it is at the plain address.
 - The animals under riders are their kind's own: a saddle is cut for a plain back, and plates or a ruff would stand through it.
-- A statue of one of his animals (`home/scenery`) has its coat and not yet its crown: `getAsset` takes the `traits` there too.
 - With one copy the difference is small on purpose; on a raptor from the whole island's height it is not seen, and its card says it.

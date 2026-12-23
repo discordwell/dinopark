@@ -76,6 +76,8 @@ export interface PlayRunning {
   readonly lines?: LineBuilder
   /** Who sits at the control screen (control/commanders.ts). */
   readonly answers?: CommanderName
+  /** What he does with a letter that has come (R308): opens it at once, or lets it lie and builds till it opens itself. */
+  readonly post?: 'opens' | 'waits'
   /** Whether he furnishes the zoo (gardener.ts): hedges and one garden, the same strewn about, or nothing. */
   readonly gardens?: Gardens
   /** Hears each tick, for the measures. */
@@ -138,6 +140,7 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
       quietFrom = run.tick
       continue
     }
+    if (run.sealed && options.post !== 'waits') enterNow({ tick: run.tick, kind: 'open' })
     if (run.park.round !== letters || (run.move && run.move.month !== month)) {
       letters = run.park.round
       month = run.move?.month ?? month

@@ -16,11 +16,13 @@ import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
+import { withoutLines } from '../frontback/line.ts'
 import { parkStateOf } from '../frontback/night.ts'
 import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type FbGround, type FbPark } from '../frontback/park.ts'
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
+import { breedOf } from './bred.ts'
 import { coveredBy } from './net.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
@@ -97,7 +99,8 @@ export function nightPark(area: Area): FbPark {
     const lives = r?.pack ?? r?.prey
     return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the open range' }] : []
   })
-  let park: FbPark = { ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds }
+  // As in the zoo, the night is cut as if no gondola hung here (11 section 6).
+  let park: FbPark = withoutLines({ ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds })
   const door = doorOf(buildingsOf(park, 'visitorCenter')[0]!)
   // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
@@ -114,10 +117,13 @@ export function nightPark(area: Area): FbPark {
 }
 
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState }
-export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
+/** What of the island a night on one of its areas is cut from. */
+export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'>
+export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   const area = areaOf(isle, heart)
   if (!area) return null
-  const park = nightPark(area)
+  const laid = nightPark(area)
+  const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   return { heart, park, state: { ...parkStateOf(park), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}) } }
@@ -127,7 +133,7 @@ export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Isle, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
   const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
@@ -143,7 +149,7 @@ const huntersOf = (a: Area): PackSpecies[] => [...new Set([...a.site.pens.flatMa
  * cut makes up the packs an area is short of with raptors (05's, marked temporary there); on the island what hunts is of
  * the area's own kinds, turn about, or of the island's where nothing in the area hunts in packs; a range's pack is its own kind.
  */
-function ownPacks(isle: Isle, area: Area, packs: readonly LevelPack[]): readonly LevelPack[] {
+function ownPacks(isle: Cuttable, area: Area, packs: readonly LevelPack[]): readonly LevelPack[] {
   const here = huntersOf(area), own = here.length ? here : [...new Set(isle.areas.flatMap(huntersOf))]
   if (!own.length) return packs
   let n = 0

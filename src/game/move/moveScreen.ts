@@ -40,6 +40,10 @@ export interface MoveStart {
   /** The running zoo's year (src/game/running, R247), already moved: the last card stands at once, over `zoo`. */
   readonly at?: MoveState
   readonly headless?: boolean
+  /** The running zoo as the player left it, everything he laid in it: what he saw last, behind the last card, and the whole of it, on the card. */
+  readonly photo?: { readonly seen: string; readonly whole: string } | null
+  /** How long it was open, who came in all, and the most in a day. */
+  readonly days?: { readonly open: number; readonly guests: number; readonly best: number }
   /** The last card's click: the move is off the page, and the island is the caller's to open with what it carried. */
   readonly onIsland: (moved: MoveState) => void
 }
@@ -79,6 +83,9 @@ const CSS = `
 .mv .card .head{font:700 17px Georgia,serif;margin-right:.3em}
 .mv .card p{margin:0;font-size:16px}
 .mv .card .go{align-self:flex-end}
+.mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
+.mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100vh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
+@keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg);opacity:0}to{transform:rotate(-1.6deg);opacity:1}}
 .mv .pin{position:relative;display:inline-block}
 .mv .pin .seal{position:absolute;right:-6%;bottom:-8%;width:46%;animation:mv-seal .5s cubic-bezier(.3,1.6,.5,1) both .6s}
 .mv .pin .seal svg,.mv .say .pin .seal svg,.mv .paid .pin .seal svg{border:0;border-radius:0;margin:0;width:100%;height:auto;display:block;filter:drop-shadow(1px 2px 0 #03263355)}
@@ -208,6 +215,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     return true
   }
 
+  const { photo, days } = start
+  if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
   const draw = () => {
     const p = movePanel(state)
     const lobby = p.lobby
@@ -232,8 +241,8 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const card = cardUp(front)
     const landed = p.over ? landingOf(p.over.cashM) : null
     const shown = p.over
-      ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
-          ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endMoved(p.over.animals, p.over.month))}</p>
+      ? `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', p.over.month)}</div>`}
+          ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}${days ? `<p>${esc(T.endDays(days.open, days.guests, days.best))}</p>` : ''}<p>${esc(days ? T.endGo(p.over.animals) : T.endMoved(p.over.animals, p.over.month))}</p>
           <div class="who">${state.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>
           <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.councilM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.startM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`

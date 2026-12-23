@@ -17,8 +17,6 @@ export type SceneryPlace = 'open' | 'walk' | 'works' | 'pen'
 export interface ScenerySpec {
   /** $M for one. [guess] */
   readonly priceM: number
-  /** The round it comes in (04 5), once a pen stands. */
-  readonly round: number
   readonly place: SceneryPlace
   /** Spots it takes along its front and from front to back. */
   readonly spots: readonly [number, number]
@@ -35,24 +33,35 @@ export interface ScenerySpec {
 }
 
 export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
-  flowers: { priceM: 0.03, round: 0, place: 'open', spots: [1, 1], body: null, run: true, looks: 1, inks: 6 },
-  hedge: { priceM: 0.05, round: 0, place: 'open', spots: [1, 1], body: { w: 6, d: 2.4, from: 0, to: 2.8 }, run: true, looks: 1, inks: 6 },
-  trees: { priceM: 0.1, round: 0, place: 'open', spots: [1, 1], body: { w: 5.4, d: 5.4, from: 0, to: 9 }, looks: 4, inks: 1 },
-  bench: { priceM: 0.05, round: 0, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
-  lamp: { priceM: 0.08, round: 1, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
-  wall: { priceM: 0.15, round: 1, place: 'open', spots: [1, 1], body: { w: 6, d: 0.8, from: 0, to: 4.6 }, run: true, looks: 3, inks: 6 },
-  stall: { priceM: 0.8, round: 1, place: 'open', spots: [1, 1], body: { w: 5, d: 4, from: 0, to: 4.6 }, looks: 3, inks: 6 },
-  fountain: { priceM: 1.2, round: 1, place: 'open', spots: [2, 2], body: { w: 10, d: 10, from: 0, to: 1.1 }, looks: 2, inks: 6 },
-  arch: { priceM: 0.8, round: 2, place: 'walk', spots: [2, 1], body: null, looks: 2, inks: 6 },
-  topiary: { priceM: 0.6, round: 2, place: 'open', spots: [1, 1], body: { w: 4, d: 5.6, from: 0, to: 6 }, looks: 4, inks: 1 },
-  statue: { priceM: 1.5, round: 2, place: 'open', spots: [2, 2], body: { w: 7, d: 7, from: 0, to: 11 }, looks: 3, inks: 1 },
-  roof: { priceM: 0.3, round: 2, place: 'works', spots: [4, 4], body: { w: 24, d: 24, from: 5.6, to: 6.6 }, run: true, looks: 1, inks: 1 },
-  rack: { priceM: 0.2, round: 1, place: 'pen', spots: [1, 1], body: null, looks: 1, inks: 6 },
-  pool: { priceM: 0.4, round: 0, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },
-  shade: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: { w: 7, d: 7, from: 2.6, to: 10 }, looks: 4, inks: 1 },
-  post: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
+  flowers: { priceM: 0.03, place: 'open', spots: [1, 1], body: null, run: true, looks: 1, inks: 6 },
+  hedge: { priceM: 0.05, place: 'open', spots: [1, 1], body: { w: 6, d: 2.4, from: 0, to: 2.8 }, run: true, looks: 1, inks: 6 },
+  trees: { priceM: 0.1, place: 'open', spots: [1, 1], body: { w: 5.4, d: 5.4, from: 0, to: 9 }, looks: 4, inks: 1 },
+  bench: { priceM: 0.05, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  lamp: { priceM: 0.08, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  wall: { priceM: 0.15, place: 'open', spots: [1, 1], body: { w: 6, d: 0.8, from: 0, to: 4.6 }, run: true, looks: 3, inks: 6 },
+  stall: { priceM: 0.8, place: 'open', spots: [1, 1], body: { w: 5, d: 4, from: 0, to: 4.6 }, looks: 3, inks: 6 },
+  fountain: { priceM: 1.2, place: 'open', spots: [2, 2], body: { w: 10, d: 10, from: 0, to: 1.1 }, looks: 2, inks: 6 },
+  arch: { priceM: 0.8, place: 'walk', spots: [2, 1], body: null, looks: 2, inks: 6 },
+  topiary: { priceM: 0.6, place: 'open', spots: [1, 1], body: { w: 4, d: 5.6, from: 0, to: 6 }, looks: 4, inks: 1 },
+  statue: { priceM: 1.5, place: 'open', spots: [2, 2], body: { w: 7, d: 7, from: 0, to: 11 }, looks: 3, inks: 1 },
+  roof: { priceM: 0.3, place: 'works', spots: [4, 4], body: { w: 24, d: 24, from: 5.6, to: 6.6 }, run: true, looks: 1, inks: 1 },
+  rack: { priceM: 0.2, place: 'pen', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  pool: { priceM: 0.4, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },
+  shade: { priceM: 0.15, place: 'pen', spots: [1, 1], body: { w: 7, d: 7, from: 2.6, to: 10 }, looks: 3, inks: 1 },
+  post: { priceM: 0.15, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
 }
 export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
+
+/**
+ * What the zoo has of them from its first animal on, and the order the others come in, one a morning (R309, 11 section 7:
+ * "one new thing at a time, each when it first matters"). Three wait until something calls for them, and let the next go
+ * first: the rack for the keepers, the wall for the letter that counts what guests see, the roof for a gondola over the
+ * works (src/core/running/shed.ts). On the island all of them are there.
+ */
+export const SHED = {
+  first: ['flowers', 'hedge', 'trees', 'bench', 'pool', 'shade', 'post'],
+  then: ['lamp', 'rack', 'fountain', 'stall', 'wall', 'roof', 'statue', 'arch', 'topiary'],
+} as const satisfies { first: readonly SceneryKind[]; then: readonly SceneryKind[] }
 export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
 
 /** What a piece brings back when it is taken up: all of it on the day it was laid, then half. */

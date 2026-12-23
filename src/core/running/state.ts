@@ -13,7 +13,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
-import type { Worth } from '../data/scenery.ts'
+import type { SceneryKind, Worth } from '../data/scenery.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
 export type Thought =
@@ -171,6 +171,8 @@ export interface Offers {
   readonly sights: readonly Sight[]
   /** For each cell of path, the door its guests sleep behind: a resort's, or the road's halt. */
   readonly homes: Int16Array
+  /** What a gondola's fare is times here: one guest of the island's is many of the zoo's (data/areas.ts PEN.per). */
+  readonly fares?: number
 }
 
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
@@ -195,10 +197,20 @@ export interface Offer {
   readonly m: number
 }
 
+/** A letter not opened yet: the round it opens (the one past the zoo's last is the closure's), and the day it opens itself. */
+export interface Sealed {
+  readonly round: number
+  readonly opensOn: number
+}
+
 /** What happened, for the screen and the sound; kept for a while and never read by a rule. */
 export type RunEvent =
   /** `grantM`: what the party pays with the next post once its ask is met. */
   | { readonly kind: 'letter'; readonly round: number; readonly grantM: number }
+  /** A letter lies there, not opened (R308). */
+  | { readonly kind: 'sealed'; readonly round: number }
+  /** A new kind for the garden, with the morning (R309). */
+  | { readonly kind: 'shed'; readonly piece: SceneryKind }
   /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
   | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
   /** Money that comes or goes with the post, by nobody's click: what a party pays, and the lanes the lab lays to pens that stood before there were any. */
@@ -268,8 +280,10 @@ export interface Run {
   /** The tick until which buses bring more from the city; the month the town was told goodbye, or null. */
   buses: number
   goodbye: number | null
-  /** The tick the next letter comes, while a stamp waits for it; null otherwise. */
+  /** The tick the next post comes, while a stamp waits for it; null otherwise. */
   letterAt: number | null
+  /** A letter that has come and is not opened yet (R308): it asks for nothing till the player opens it, or till the morning of `opensOn`, when it opens itself. */
+  sealed: Sealed | null
   /** The day the round's letter came: the calendar's first. */
   openedOn: number
   /** The cut has come (04 8.3): the night is ahead and the clock is over. */

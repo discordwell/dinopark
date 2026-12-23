@@ -20,24 +20,19 @@ describe('a party’s money', () => {
   // play-run-3, step 396: "The investors' promised 26M was never paid, though the first two rewards came the next morning."
   it('is what its letter said, and comes with the next post once its ask is met, the last party’s too', () => {
     const promised: number[] = [], came: number[] = []
-    let before = 0, asked = 0
+    let before = 0, told = 0
     const hear = (run: Run): void => {
-      const e = run.events.at(-1)
-      const news = e && e.tick === run.tick && (e.kind === 'letter' || (e.kind === 'news' && e.news === 'closure'))
-      if (news && run.park.round + (run.stage === 'closing' ? 1 : 0) > asked) {
-        asked++
-        came.push(cashOf(run) - before)
-      }
-      if (news && e.kind === 'letter') promised.push(e.grantM)
+      const fresh = run.told > told ? run.events.slice(told - run.told) : []
+      told = run.told
+      for (const e of fresh) if (e.kind === 'letter') promised.push(e.grantM)
+      if (fresh.some((e) => e.kind === 'party')) came.push(cashOf(run) - before)
       before = cashOf(run)
     }
     const { run } = playRunning(2, 'optimiser', { onTick: hear })
     expect(run.stage).toBe('closing')
     expect(run.park.record.map((r) => r.met && !r.bridged)).toEqual([true, true, true])
     expect(came).toHaveLength(3)
-    // The second letter's morning also pays for the lanes the lab lays to the pens that stand.
-    came.forEach((m, i) => (i === 0 ? expect(promised[i]! - m).toBeLessThan(5) : expect(m).toBeCloseTo(promised[i]!, 6)))
-    expect(came[0]!).toBeLessThanOrEqual(promised[0]! + 1e-9)
+    came.forEach((m, i) => expect(m).toBeCloseTo(promised[i]!, 6))
   }, 60_000)
 })
 

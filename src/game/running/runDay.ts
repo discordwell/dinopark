@@ -48,12 +48,14 @@ export function endZoo(game: RunGame | null): void {
   window.__run = undefined
 }
 
-/** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `leave`: called as the card stands over the zoo. */
-export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, leave = (): void => {}): Promise<void> {
+/** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island on the same clock. `zoo`: the page it is still on, left as the card stands over it. */
+export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: IsleKeeper | undefined, zoo: RunGame | null = null): Promise<void> {
   const [{ openMove }, { playIsleDay }, { zooLeft }] = await Promise.all([import('../move/moveScreen.ts'), import('../areas/isleDay.ts'), import('../../core/areas/zoo.ts')])
-  leave()
+  const photo = zoo?.hooks.photo() ?? null
+  endZoo(zoo)
   openMove(document.body, stage, {
-    seed: run.seed, zoo: run.park, at: run.move!, headless,
+    seed: run.seed, zoo: run.park, at: run.move!, headless, photo,
+    days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
     onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), keep, towerTold: run.park.nearSpot !== null }),
   })
 }
@@ -73,7 +75,7 @@ export async function playGame(stage: Stage, start: RunDayStart): Promise<void> 
       start: from, log, headless: start.headless,
       // A zoo with nothing done in it is not worth a question on the next visit.
       onLog: (l) => { if (l.entries.length) save?.put({ at: 'zoo', log: l }) },
-      onMoved: (run) => void toIsland(stage, run, start.headless, keep, () => endZoo(game)),
+      onMoved: (run) => void toIsland(stage, run, start.headless, keep, game),
     })
   }
   const found = save?.found

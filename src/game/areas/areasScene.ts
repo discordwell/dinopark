@@ -22,9 +22,9 @@ import type { Crate } from '../../core/areas/state.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
-import { drawWindow } from '../builder/lived.ts'
+import { drawWindow, type InAir } from '../builder/lived.ts'
 import { cratesAt } from './areaEntities.ts'
-import { createAreaStage, type About, type AreaStage, type Held } from './areaStage.ts'
+import { createAreaStage, type About, type Also, type AreaStage, type Held } from './areaStage.ts'
 
 export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
@@ -78,14 +78,18 @@ export interface AreasScene {
     readonly life: number
     readonly crates: readonly Crate[]
     readonly about: About | null
+    /** The gondolas over the area in view (areaLine.ts). */
+    readonly also: Also | null
   }): void
-  /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page. */
-  closeUp(pen: number, box: DOMRect): void
+  /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page; or a point of its air, a gondola's cabin. */
+  closeUp(of: number | InAir, box: DOMRect): void
   /** Where the world's origin is on the island now: the area in view's corner. What is laid in the scene is laid from it. */
   origin(): { readonly x: number; readonly z: number }
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
   /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width. */
   whole(aspect: number, wide?: number): IslandView
+  /** The point itself, or the nearest toward the island's middle that is land: the view is never dragged out to sea. */
+  ashore(x: number, z: number): { readonly x: number; readonly z: number }
   over(id: AreaId, aspect: number, left?: number): IslandView
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
@@ -325,16 +329,16 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     send,
     over3d,
     origin: () => base,
-    closeUp(pen, box) {
-      const st = stages.get(shownNow ?? 'landing'), a = st?.animalAt(pen)
+    closeUp(of, box) {
+      const st = stages.get(shownNow ?? 'landing'), a = typeof of === 'number' ? st?.animalAt(of) : of
       if (!st || !a || box.width < 8 || box.height < 8) return
-      st.watch(pen)
+      if (typeof of === 'number') st.watch(of)
       const hidden = [...st.boards(), over3d].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, open, life, crates, about, level }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, open, life, crates, about, also, level }) {
       clock += seconds
       lived += life
       shownNow = active
@@ -363,7 +367,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas, open)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open, level, wall: seconds })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, also, open, level, wall: seconds })
       place()
       stage.render()
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
@@ -380,6 +384,11 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       const mx = (right + left) / 2 + wide * half * aspect, my = (up + down) / 2 + half * 0.05
       // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
       return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
+    },
+    ashore(x, z) {
+      const r = shore.reach, dx = x - shore.x, dz = z - shore.z, t = Math.atan2(dx, dz) / (2 * Math.PI)
+      const k = Math.min(1, r[Math.round((t < 0 ? t + 1 : t) * r.length) % r.length]! / Math.max(1, Math.hypot(dx, dz)))
+      return { x: shore.x + dx * k, z: shore.z + dz * k }
     },
     over(id, aspect, left = 0) {
       const a = areaSpec(id)

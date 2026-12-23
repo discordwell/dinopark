@@ -21,7 +21,7 @@ const CSS = `
 .run-held{display:flex;gap:7px;align-items:center;font-size:13px;line-height:1.25}
 .run-held svg{width:24px;height:24px;flex:none}
 .run-count{font-size:12px;color:#45616a}
-.run-hand{position:absolute;left:0;top:0;display:flex;flex-direction:column;gap:2px;background:#fff5d5f2;color:#123849;border:2px solid #123849;border-radius:9px;padding:5px 9px 6px;font:700 13px/1.25 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-hand{position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;gap:2px;background:#fff5d5f2;color:#123849;border:2px solid #123849;border-radius:9px;padding:5px 9px 6px;font:700 13px/1.25 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-hand[hidden]{display:none}
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand .bad{color:#c0341f}
@@ -165,7 +165,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.
       for (const r of [...overlay.querySelectorAll('.run-ask, .run-why')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x < r.right && x + w > r.left && y < r.bottom) y = r.bottom + 6
-      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x + w > r.left && y < r.bottom && y + h > r.top) x = r.left - w - 6
+      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer, .wantstrip')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x + w > r.left && y < r.bottom && y + h > r.top) x = r.left - w - 6
       handEl.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`
     },
     thoughtAt(x, y) {

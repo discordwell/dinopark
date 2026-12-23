@@ -58,7 +58,7 @@ export function ownedOf(isle: Isle, grow: number): readonly Owned[] {
 }
 
 /** Whether an animal is one of a breed: of its kind, and it shows all that the breed does. */
-export const breedOf = (bred: Bred, species: SpeciesId, genes: Genes): Breed | undefined => bred.breeds.find((b) => b.species === species && b.shows.every(([t, c]) => copiesOf(genes, t).includes(c)))
+export const breedOf = (bred: Pick<Bred, 'breeds'>, species: SpeciesId, genes: Genes): Breed | undefined => bred.breeds.find((b) => b.species === species && b.shows.every(([t, c]) => copiesOf(genes, t).includes(c)))
 /**
  * Animals of a kind that share enough to be a breed and have no name for it yet: what they share, and who they are. Of the
  * traits met only, since a name is given to what one sees.

@@ -5,6 +5,7 @@ import { HATCHERY, WISHES } from '../data/areas.ts'
 import { coatOf, coatParts, repainted } from '../data/coatMix.ts'
 import { bornCoat, givesOf, type Genes } from '../data/genes.ts'
 import { N, TURNS, cellOf, cheb, squareCells, type Turn } from '../frontback/park.ts'
+import { spotAt } from '../frontback/pieces.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
 import { wishesMet } from './day.ts'
@@ -68,6 +69,19 @@ describe('who can see whom', () => {
     expect(sees(shut, [cellOf(10, 3)], [cellOf(4, 3)])).toBe(true)
     // The yard has a rail, not a wall.
     expect(sees(shut, [cellOf(11, 9)], [cellOf(17, 9)])).toBe(true)
+  })
+
+  // Played by hand on the first day (isle-of-breeds): a raptor saw the mother, a hedge hid the works from people and not her from him.
+  it('is stopped by a hedge that hides the works from people, both ways, and not by flowers', () => {
+    const base = hatchery(), a = area(base), row = (kind: 'hedge' | 'flowers'): typeof a => {
+      const decor = Array.from({ length: 12 }, (_, i) => ({ id: 900 + i, kind, spot: spotAt(6 * 4 + 1, 13 * 4 + i), turn: 'north' as const, look: 0, ink: 0, day: 0 }))
+      return { ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const), decor } }
+    }
+    const west = [cellOf(4, 14)], east = [cellOf(8, 14)]
+    for (const [from, to] of [[west, east], [east, west]] as const) {
+      expect(sees(screens(row('flowers')), from, to)).toBe(true)
+      expect(sees(screens(row('hedge')), from, to)).toBe(false)
+    }
   })
 
   it('sees over a pen, though trees stood on its ground', () => {

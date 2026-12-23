@@ -29,7 +29,7 @@ export async function openTestDay(stage: Stage, params: URLSearchParams, seed: n
     const game = playZoo(stage, {
       start, log, headless, ...(escape ? { escape } : {}),
       onCut: (run) => void toNight(game.hooks.log(), run, () => endZoo(game)),
-      onMoved: (run) => void toIsland(stage, run, headless, undefined, () => endZoo(game)),
+      onMoved: (run) => void toIsland(stage, run, headless, undefined, game),
     })
   }
   const toNight = async (log: RunLog, { park }: Run, leave: () => void): Promise<void> => {

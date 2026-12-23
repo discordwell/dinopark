@@ -51,6 +51,7 @@ export const ANIMAL_NOTE = {
   zoo: 'Came with us from the zoo.',
   saddle: 'The grooms can saddle it.',
   coat: 'Nobody has seen a coat like it: it draws as a first.',
+  breed: (name: string): string => `They come to see a ${name}: it draws as a first.`,
   sees: (what: string): string => `A tower here would see ${what}.`,
   near: (names: readonly string[]): string => `From its platform you also see ${names.slice(0, 3).join(', ')}. With three kinds that go together, like three hunters, a button here makes it a themed tower: more guests for all three.`,
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
@@ -198,7 +199,7 @@ export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
   stables: 'Two barns, a riding yard, a treat store and one gallimimus. It wants animals to saddle and a long way round.',
   safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
   aviary: 'A gorge, a net over it and two pteranodons. It wants more rope, and somewhere to watch from.',
-  hatchery: 'Three long houses of nests, eggs under lamps, a yard for the young, and one stegosaurus. It wants two of a kind.',
+  hatchery: 'Three long houses of nests, a laboratory between them, a yard for the young, and one stegosaurus. It wants two of a kind.',
   high: 'Rock, wind and a view. Nobody has built anything here, and nobody will tell you what to.',
   woods: 'Old trees with ground between them. Nothing stands here but what you put here.',
   townroad: 'The last ground before the town, and the dearest of the three. Bare, and all yours.',
@@ -213,6 +214,10 @@ export const SAY = {
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
+  /** The crate from the zoo, under the rides' tile until its cabins hang (R288). */
+  cabins: (name: string): string => `The cabins of ${name} came over with us. The first line here hangs them.`,
+  gondola: 'We could hang a gondola over all this. It carries people to what is too far to walk to. I put it under Rides.',
+  gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
   /** Who answers a siren in an area with no station of its own. */
   farOff: 'No station stands there: ours come by the road.',

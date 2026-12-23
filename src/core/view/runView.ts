@@ -8,7 +8,7 @@ import { statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_OFFERS } from '../data/running.ts'
+import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
 import { TURNS, cellOf, isPath, penById, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
 import { bestWay } from '../frontback/facing.ts'
@@ -33,7 +33,7 @@ import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, waysHere } from './bestTurn.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? lineById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -80,6 +80,17 @@ export function askView(run: Run): AskView | null {
   return { party: ROUNDS[run.park.round]!.partyId, counted: run.today.counted, ask, expected: shut ? run.today.counted : expected(run), byDay: run.park.deadline, late: run.park.late, bridged: run.park.bridged }
 }
 
+/** What lies between two asks (R308): a letter not opened yet and the day it opens itself, or no letter this morning and the zoo's best day so far. Null while a party asks, and on the evening one was met. */
+export type Between = { readonly kind: 'sealed'; readonly party: PartyId; readonly opensOn: number } | { readonly kind: 'none'; readonly best: number } | { readonly kind: 'news' }
+export function betweenAsks(run: Run): Between | null {
+  // The Ministry's letter, opened, till its notice has been read (runGame.ts closingShown).
+  if (run.stage === 'closing') return { kind: 'news' }
+  if (run.stage !== 'rounds' || run.park.over) return null
+  if (run.sealed) return { kind: 'sealed', party: ROUNDS[run.sealed.round]!.partyId, opensOn: run.sealed.opensOn }
+  // The stamp's own day is the party's still.
+  return run.letterAt !== null && (run.park.record.at(-1)?.day ?? run.park.day + 1) <= run.park.day && ofDay(run.tick) >= RUN_LETTERS.postTicks ? { kind: 'none', best: Math.max(run.today.guests, run.park.best?.guests ?? 0) } : null
+}
+
 /** One day on the calendar: gone, today, or to come. */
 export interface CalendarDay {
   readonly day: number
@@ -91,6 +102,8 @@ export interface CalendarDay {
   readonly stamp: { readonly party: string; readonly met: boolean } | null
   /** The ask falls due at this day's end. */
   readonly due: string | null
+  /** The letter that lies there opens itself this morning. */
+  readonly opens: PartyId | null
 }
 
 /** The days the calendar shows: a few behind, today, and on to the date asked for. */
@@ -98,8 +111,9 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
   const today = run.park.day + 1
   const ask = askOf(run)
   const days = behind + ahead + 1
-  // The date asked for is always on it, with yesterday: the days behind give way.
-  const from = Math.max(1, ask !== null && run.park.deadline > today + ahead ? Math.min(today - 1, run.park.deadline - days + 1) : today - behind)
+  // The date asked for, or the morning a letter opens itself, is always on it, with yesterday: the days behind give way.
+  const till = ask !== null ? run.park.deadline : run.sealed?.opensOn ?? today
+  const from = Math.max(1, till > today + ahead ? Math.min(today - 1, till - days + 1) : today - behind)
   const out: CalendarDay[] = []
   for (let day = from; day < from + days; day++) {
     const past = run.past.find((d) => d.day === day)
@@ -110,6 +124,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
       expected: day === today ? expected(run) : null,
       stamp: r ? { party: ROUNDS[r.round]!.partyId, met: r.met } : null,
       due: ask !== null && day === run.park.deadline ? ROUNDS[run.park.round]!.partyId : null,
+      opens: run.sealed && day === run.sealed.opensOn ? ROUNDS[run.sealed.round]!.partyId : null,
     })
   }
   return out
@@ -117,7 +132,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
+export type WhyKind = 'cabins' | 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -155,7 +170,7 @@ export function whyToday(run: Run): Why {
     const p = today.pens.get(s.pen)
     if (!d || !p) continue
     const worst = worstOf(p.gaveUp)
-    if (worst) put(s.pen, worst.why, -s.guests * (1 - wordShare(d.word)))
+    if (worst) put(s.pen, worst.why === 'full' && s.line ? 'cabins' : worst.why, -s.guests * (1 - wordShare(d.word)))
   }
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
@@ -174,11 +189,19 @@ export function whyToday(run: Run): Why {
 export function shortOf(run: Run, more: More | null): string | null {
   const ask = askOf(run)
   const draws = Math.round(drawsOf(run.park))
-  if (ask === null || draws >= ask) return null
+  if (ask === null) return null
+  if (draws >= ask) {
+    // Twice in one game the pens promised 440, 434 and 436 came, and he said "That should do" to the last (played by hand, 2026-12-23).
+    const by = expected(run), why = whyToday(run)
+    return ofDay(run.tick) > (GATE_FROM + GATE_TO) / 2 && by < ask ? SHORT_TODAY(by, ask, why.kind !== null && HOLDS_BACK.has(why.kind) ? why.text : '', ofDay(run.tick) >= GATE_TO) : null
+  }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
   return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen)) : '')
 }
+
+/** Of the day's reasons, those that keep people away. */
+const HOLDS_BACK: ReadonlySet<WhyKind> = new Set(['cabins', 'far', 'full', 'shut', 'hungry', 'works', 'gone', 'hurt'])
 
 function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: number } | null {
   let out: { why: GaveUp; n: number } | null = null
@@ -460,7 +483,7 @@ const middleCell = (h: HandFrame): number => cellOf(xOf(h.corner) + (h.side >> 1
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | 'ride' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean

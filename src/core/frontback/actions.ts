@@ -18,7 +18,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
-import { carried, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
+import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -72,7 +72,8 @@ export interface Put {
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
-  | { readonly code: 'not-yet'; readonly round: number }
+  /** `round`: the letter it comes with; none for scenery that has not come yet (R309). */
+  | { readonly code: 'not-yet'; readonly round?: number }
   | { readonly code: 'off-site' }
   | { readonly code: 'parcel-closed'; readonly cell: number }
   | { readonly code: 'ground'; readonly cell: number }
@@ -101,6 +102,8 @@ export type Refusal =
   /** R288, a gondola: the next post is out of the cable's reach; a cabin would strike the house on `cell`; it does not go from a station to a station; and a house that would stand in a standing line's way. */
   | { readonly code: 'span'; readonly cell: number }
   | { readonly code: 'house'; readonly cell: number }
+  /** On the island: no cable passes over it, however high (About). */
+  | { readonly code: 'tall'; readonly cell: number }
   | { readonly code: 'half-line' }
   | { readonly code: 'under-line'; readonly cell: number }
   /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
@@ -111,7 +114,7 @@ const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
-  span: true, house: true, 'half-line': true, 'under-line': true,
+  span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -449,14 +452,14 @@ function rule(park: FbPark, action: Action): Outcome {
       let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
       for (const put of action.put) {
         const spec = SCENERY[put.kind]
-        if (spec.round > park.round) return refuse({ code: 'not-yet', round: spec.round })
+        if (!hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
         const pen = put.kind === 'statue' ? park.pens.find((p) => p.id === put.of) : undefined
         if (put.kind === 'statue' && !pen) return refuse({ code: 'unknown', id: put.of ?? -1 })
         decor = [...decor, {
           id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: put.look, ink: put.ink, day: park.day,
-          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) } } : {}),
+          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
         priceM += spec.priceM
