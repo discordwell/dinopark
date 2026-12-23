@@ -89,6 +89,12 @@ bring 4% more guests for $0.65M, and the garden 10% for $4.5M: half of that is w
 the benches, which bring the far pens within people's legs. Of the pens whose guests see the works a hedge or a wall can clear
 two in three; the third has a lane at its platform's own foot, or works seen over another pen, and has to be moved.
 
+**What it costs a frame.** `GARDEN=100 node tools/areas/cost.ts 'seed=5&days=12' landing`: the landing at midday, 1280 by 800, is 267
+draw calls and 443,000 triangles; with 100 pieces of fourteen kinds in six colours, 354 and 547,000; with 150, 372 and 602,000. The
+garden is one batch a kind, style and colour, so a hundred more hedges are a few more triangles and no more calls. The page's own work
+is the same with and without it, within what the machine's other jobs do to the number. No graphics card was measured. The rules read a zoo with
+800 pieces in half a millisecond, once for each act.
+
 ## 4. Who drew it
 
 Two hands were asked, as for the cliffs. The design model's first run had copied this session's drawing and mended it here and
