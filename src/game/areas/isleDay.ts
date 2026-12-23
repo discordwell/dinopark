@@ -15,6 +15,7 @@ import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { keptBy, layNightLeft, layOneNight, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import { hasNowBeen } from '../front/settings.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
 declare global {
@@ -74,6 +75,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
         ended(level, card) {
           const report = nightReportOf(park, level, card)
           enterIsle(r, { tick: r.tick, kind: 'morning', report })
+          if (!start.headless) hasNowBeen('through')
           after = { run: r, night: report }
           keep?.island(textOf(after))
           return []

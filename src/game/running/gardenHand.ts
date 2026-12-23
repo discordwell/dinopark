@@ -3,6 +3,7 @@
  * drawn in a row, turned, coloured, taken up again. What it shows is the act done to a copy, as the builder's own hand
  * does. What is laid in rows stays in hand until it is put down; of the rest one is set, as a pen is.
  */
+import { KEY } from '../../core/view/keyNames.ts'
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
 import type { EntityView } from '../../contract/view.ts'
@@ -342,7 +343,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         under = picks(held, lookOf(held), inkOf(held))
         if (held === 'statue') { const now = shown(park); under += `<div class="gd-pick">${park.pens.map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
         const every = EVERY[held]
-        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>R</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
+        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>${esc(KEY.turn)}</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
       }
       return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
     },

@@ -8,6 +8,7 @@
  *
  * The screen computes no rule: it draws the frame `fbFrame` makes from the core lane's functions.
  */
+import { KEY } from '../../core/view/keyNames.ts'
 import { Group, type Object3D } from 'three'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView, GuestView } from '../../contract/view.ts'
@@ -687,7 +688,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       `<button class="dp-tile${t.id === held ? ' on' : ''}${t.hinted && t.id !== held ? ' wanted' : ''}${filled(t) ? ' saving' : ''}"${filled(t)} data-action="hold" data-id="${t.id}" ${t.affordable ? '' : 'disabled'} title="${esc(t.part.type === 'pen' ? tileTitle(t.part.species) : t.name)}">` +
       `${tileIcon(t)}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${t.fullM === null ? '' : `<s>${money(t.fullM)}</s> `}${money(t.priceM)}</span></span></span></button>`).join('')
     // The hand's turn, as a picture: the pen from above, its pale front where the deck and the gate sign go.
-    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(BUTTON.turn)} (R)"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
+    const turn = m.held ? `<button class="turn" data-action="turn" title="${esc(`${BUTTON.turn} (${KEY.turn})`)}"><span class="pic" style="transform:scale(1,.58) rotate(${TURN_DEG[m.turn] + 45}deg)">${TURN_SVG}</span><b>${esc(BUTTON.turn)}</b><kbd>R</kbd></button>` : ''
     // From the licence the palette holds more than a column of full tiles: each goes to one line, so the
     // Turn tile stays on the window (round thirteen's r3 frames: it was cut off under the shelter).
     // The Ice Age project's tile (04 8.3): its next part, never how many are left. While nothing is staked it waits

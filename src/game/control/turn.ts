@@ -10,6 +10,7 @@
  * behind). The two pictures are the page's own elements, laid on the two glasses by the same lens as the room, so each is
  * the very screen that is played, and nothing jumps when the glass fills the view.
  */
+import { COMFORT } from '../../core/view/comfort.ts'
 import { AmbientLight, BoxGeometry, BufferGeometry, Color, CylinderGeometry, DoubleSide, Float32BufferAttribute, Fog, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, PerspectiveCamera, PlaneGeometry, PointLight, Quaternion, Scene, SphereGeometry, SpotLight, TorusGeometry, Vector2, Vector3, type Material, type WebGLRenderer } from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js'
 
@@ -309,10 +310,12 @@ export function createTurn(host: HTMLElement, builder: HTMLElement, control: HTM
       const t = back ? TURN_SECONDS - seconds : seconds
       pose(t)
       const fuzz = Math.max(0, Math.min(1, t / 0.1)) * (1 - ease(t, [0.5, 0.95]))
-      noise.style.opacity = String(fuzz * 0.9)
-      noise.style.backgroundPosition = `0 ${Math.round(seconds * 1900) % 640}px, ${(Math.round(seconds * 60) * 73) % 200}px ${(Math.round(seconds * 60) * 131) % 200}px`
+      // The snow of it stands still where a player wants fewer flashes.
+      const beat = COMFORT.flash < 1 ? 0 : seconds
+      noise.style.opacity = String(fuzz * 0.9 * COMFORT.flash)
+      noise.style.backgroundPosition = `0 ${Math.round(beat * 1900) % 640}px, ${(Math.round(beat * 60) * 73) % 200}px ${(Math.round(beat * 60) * 131) % 200}px`
       builder.style.filter = fuzz > 0.02 ? `blur(${(fuzz * 1.6).toFixed(2)}px) saturate(${(1 - 0.45 * fuzz).toFixed(2)}) contrast(${(1 + 0.2 * fuzz).toFixed(2)})` : ''
-      builder.style.transform = fuzz > 0.02 && !back ? `translate(${(Math.sin(seconds * 190) * 5 * fuzz).toFixed(1)}px,${(Math.sin(seconds * 61) * 4 * fuzz).toFixed(1)}px)` : ''
+      builder.style.transform = fuzz > 0.02 && !back ? `translate(${(Math.sin(seconds * 190) * 5 * fuzz * COMFORT.shake).toFixed(1)}px,${(Math.sin(seconds * 61) * 4 * fuzz * COMFORT.shake).toFixed(1)}px)` : ''
       // A glass seen in the room is a glass in a dark room.
       const near = [1 - ease(t, BEATS.back), ease(t, BEATS.into)]
       shade.forEach((s, i) => { s.style.opacity = String(0.16 * (1 - near[i]!)) })

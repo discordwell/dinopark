@@ -1,5 +1,6 @@
 import type { BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import * as exact from '../../core/geom/exactMath.ts'
+import { pressed } from '../front/keys.ts'
 
 /** The tech demo's view of one step: the walk, the look, fire and a press of E. */
 export interface StepInput {
@@ -56,8 +57,8 @@ export interface Input {
   standUp(): void
   /** Mouse movement in CSS pixels. */
   look(dx: number, dy: number): void
-  /** Scales `look` from now on: the player's look speed, clamped to LOOK_SPEED. */
-  setLookSpeed(speed: number): void
+  /** How `look` turns from now on: the player's look speed, clamped to LOOK_SPEED, and either way the other way round. */
+  setLook(speed: number, upTurned?: boolean, sideTurned?: boolean): void
 }
 
 const LOOK_RADIANS_PER_PIXEL = 0.0025
@@ -120,7 +121,7 @@ export function createInput(): Input {
   let swap = false
   let tapped = false
   let choose: FirstPersonInput['choose'] = null
-  let lookSpeed: number = LOOK_SPEED.standard
+  let [across, up]: [number, number] = [LOOK_SPEED.standard, LOOK_SPEED.standard]
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
@@ -209,11 +210,13 @@ export function createInput(): Input {
       down = false
     },
     look(dx, dy) {
-      yaw -= dx * LOOK_RADIANS_PER_PIXEL * lookSpeed
-      pitch -= dy * LOOK_RADIANS_PER_PIXEL * lookSpeed
+      yaw -= dx * LOOK_RADIANS_PER_PIXEL * across
+      pitch -= dy * LOOK_RADIANS_PER_PIXEL * up
     },
-    setLookSpeed(speed) {
-      lookSpeed = Math.min(LOOK_SPEED.max, Math.max(LOOK_SPEED.min, speed))
+    setLook(speed, upTurned = false, sideTurned = false) {
+      const by = Math.min(LOOK_SPEED.max, Math.max(LOOK_SPEED.min, speed))
+      across = sideTurned ? -by : by
+      up = upTurned ? -by : by
     },
   }
 }
@@ -294,26 +297,24 @@ export function bindInput(canvas: HTMLCanvasElement, input: Input, active: () =>
   canvas.addEventListener('wheel', (e) => {
     if (active() && locked()) {
       e.preventDefault()
-      input.press('Wheel', false)
-      input.release('Wheel')
+      input.press(pressed('Wheel'), false)
+      input.release(pressed('Wheel'))
     }
   }, { passive: false })
   canvas.addEventListener('mousedown', (e) => {
-    if (e.button === 2 && active() && locked()) input.press('Mouse2', false)
-    if (e.button !== 0 || !active()) return
-    if (locked()) {
-      input.press('Mouse0', false)
+    if (active() && locked()) {
+      e.preventDefault()
+      input.press(pressed(`Mouse${e.button}`), false)
       return
     }
+    if (e.button !== 0 || !active()) return
     dragging = true
     // Some browsers return no promise here; a refusal leaves drag-to-look in charge.
     Promise.resolve(canvas.requestPointerLock()).catch(() => {})
   })
   window.addEventListener('mouseup', (e) => {
-    if (e.button === 2) input.release('Mouse2')
-    if (e.button !== 0) return
-    dragging = false
-    input.release('Mouse0')
+    input.release(pressed(`Mouse${e.button}`))
+    if (e.button === 0) dragging = false
   })
   window.addEventListener('mousemove', (e) => {
     if (active() && (locked() || dragging)) input.look(e.movementX, e.movementY)

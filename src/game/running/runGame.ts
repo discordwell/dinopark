@@ -67,6 +67,7 @@ import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
 import { createVoice } from './voice.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
+import { isStopped } from '../front/stopped.ts'
 
 export interface RunGameOptions {
   readonly start: RunStart
@@ -945,7 +946,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
-    if (paused || control) return 0
+    if (paused || control || isStopped()) return 0
     // People are seen to run, whatever the speed, before the chair turns.
     if (run.escape) return RUN_CLOCK.ticksASecond
     const chosen = RUN_CLOCK.speeds[speed]!
@@ -964,7 +965,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }
     const ticks = rate()
     if (runs(run)) {
-      if (!paused) quiet += seconds
+      if (!paused && !isStopped()) quiet += seconds
       owed += seconds * ticks
       while (owed >= 1 && runs(run)) { tickRun(run); owed--; escapes() }
       if (!runs(run)) owed = 0

@@ -16,13 +16,15 @@ const svg = (art: string): string => `<svg viewBox="0 0 16 16" width="18" height
 
 export interface Corner {
   readonly el: HTMLElement
+  /** The settings, as the gear opens them. */
+  open(): void
   remove(): void
 }
 /** What is heard of each sort as its loudness is moved. */
 const SAMPLE: Readonly<Record<Heard | 'all', readonly [day: SoundCue['sound'], night: SoundCue['sound']]>> = { all: ['ui.place', 'relay.breaker'], voices: ['park.gasp', 'radio.chatter'], animals: ['animal.call', 'animal.call'], music: ['park.chime', 'verdict.met'], rest: ['build.pen', 'gates.shut'] }
 /** `dark`: over a night that is stopped. */
 export function mountCorner(player: SoundPlayer, dark = false): Corner {
-  const sample = (what: Heard | 'all'): void => player.play([{ sound: SAMPLE[what][dark ? 1 : 0], at: null, volume: 0.9 }], null, null)
+  const sample = (what: Heard | 'all'): void => player.play([{ sound: SAMPLE[what][dark ? 1 : 0], at: null, volume: 0.9, ...(what === 'animals' ? { by: 'triceratops' as const } : {}) }], null, null)
   const corner = Object.assign(document.createElement('div'), { className: 'corner' })
   Object.assign(corner.style, { position: 'fixed', right: 'calc(8px + env(safe-area-inset-right, 0px))', bottom: 'calc(8px + env(safe-area-inset-bottom, 0px))', zIndex: '6', display: 'flex', gap: '6px', scale: 'var(--words, 1)', transformOrigin: '100% 100%' })
   const button = (name: string, press: () => void): HTMLButtonElement => {
@@ -43,7 +45,8 @@ export function mountCorner(player: SoundPlayer, dark = false): Corner {
     b.style.setProperty('--hole', lit ? '#123849' : '#fff5d5')
   }
   let now = { muted: false, ears: 'speakers' as 'speakers' | 'headphones' }
-  const gear = button('gear', () => void import('../front/settingsPage.ts').then(({ openSettings }) => openSettings({ dark, sample })))
+  const open = (): void => void import('../front/settingsPage.ts').then(({ openSettings }) => openSettings({ dark, sample }))
+  const gear = button('gear', open)
   const phones = button('ears', () => change({ ears: now.ears === 'headphones' ? 'speakers' : 'headphones' }))
   const mute = button('mute', () => change({ muted: !now.muted }))
   draw(gear, GEAR, 'Settings', false, false)
@@ -54,5 +57,5 @@ export function mountCorner(player: SoundPlayer, dark = false): Corner {
   })
   corner.append(gear, phones, mute)
   document.body.append(corner)
-  return { el: corner, remove: () => { off(); corner.remove() } }
+  return { el: corner, open, remove: () => { off(); corner.remove() } }
 }

@@ -5,7 +5,7 @@
  */
 import { esc } from '../builder/panels.ts'
 import { WORD_SIZES, STANDARD, change, hasBeen, settings, type Heard, type Settings } from './settings.ts'
-import { KEY_IDS, bound, keyName, keyOf, keySpec, type KeyId } from './keys.ts'
+import { KEY_IDS, bound, keyName, keyOf, keySpec, keysPlain, type KeyId } from './keys.ts'
 import { SETTINGS_WORDS as W } from './settingsWords.ts'
 import { stop } from './stopped.ts'
 
@@ -173,13 +173,14 @@ export function openSettings(host: SettingsHost = {}): void {
   }
   const onMenu = (e: MouseEvent): void => e.preventDefault()
   const onFull = (): void => draw()
-  // Before the keys are put into the game's own words (keys.ts mindKeys): what is asked for is the key itself.
+  keysPlain(true)
   window.addEventListener('keydown', onKey, { capture: true })
   window.addEventListener('mousedown', onButton, { capture: true })
   layer.addEventListener('contextmenu', onMenu)
   document.addEventListener('fullscreenchange', onFull)
   back.addEventListener('click', (e) => { if (e.target === back && !asks) close() })
   const close = (): void => {
+    keysPlain(false)
     window.removeEventListener('keydown', onKey, { capture: true })
     window.removeEventListener('mousedown', onButton, { capture: true })
     document.removeEventListener('fullscreenchange', onFull)

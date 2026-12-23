@@ -3,7 +3,8 @@
  * what is pressed is put into that before any screen hears of it (`mindKeys`), so a new screen's key needs a line here to be on the settings page
  * and to be changed, and nothing else. A button of the mouse goes by `Mouse0` to `Mouse4`, its wheel by `Wheel`.
  */
-import { settings } from './settings.ts'
+import { KEY } from '../../core/view/keyNames.ts'
+import { onSettings, settings } from './settings.ts'
 
 export type Half = 'day' | 'night'
 interface KeySpec {
@@ -77,20 +78,25 @@ export function bound(id: KeyId, code: string, chosen: Chosen): { readonly keys:
 let half: Half = 'day'
 /** Which screens are up: a key may do one thing by day and another by night. */
 export const keysAre = (now: Half): void => { half = now }
+let plain = false
+/** While the page that changes them is open, a key is only itself. */
+export const keysPlain = (on: boolean): void => { plain = on }
 /** A key or a button as the screens that are up take it. */
 export const pressed = (code: string): string => meant(code, half)
 
 /** From now on every key the page hears says what it is meant to do. Before any other listener. */
 export function mindKeys(): void {
   const put = (e: KeyboardEvent): void => {
-    if (e.target instanceof HTMLInputElement) return
+    if (plain || e.target instanceof HTMLInputElement) return
     const code = pressed(e.code)
     if (code !== e.code) Object.defineProperty(e, 'code', { value: code })
   }
   for (const type of ['keydown', 'keyup'] as const) window.addEventListener(type, put, { capture: true })
   // What stands on the caps of this keyboard, where the browser can say.
   const board = (navigator as { keyboard?: { getLayoutMap?: () => Promise<ReadonlyMap<string, string>> } }).keyboard
-  board?.getLayoutMap?.().then((map) => { caps = map }, () => {})
+  const named = (): void => void Object.assign(KEY, { turn: keyFor('day.turn'), trackUp: keyFor('day.trackUp'), trackDown: keyFor('day.trackDown'), map: keyFor('night.map') })
+  onSettings(named)
+  board?.getLayoutMap?.().then((map) => { caps = map; named() }, () => {})
 }
 
 let caps: ReadonlyMap<string, string> = new Map()

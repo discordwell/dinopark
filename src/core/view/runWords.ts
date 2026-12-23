@@ -2,6 +2,7 @@
  * The running zoo's words (R245 to R247), each a table of the values the core names. Few, and plain: what a guest
  * thinks is what a guest would say; what a pen or a path lacks names the thing and nothing else.
  */
+import { KEY } from './keyNames.ts'
 import { BRIDGE, NEAR_MISS, SCENE_BONUS, type Tag } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import type { Need } from '../frontback/players.ts'
@@ -195,8 +196,8 @@ export const HAND_SAYS = {
   /** Where no turn helps: what does. */
   worksAll: 'Guests would see the works. Three squares off they do not.',
   /** Turned by the player so, and another way would do. */
-  turnFed: 'Turned another way it is fed (R).',
-  turnClear: 'Turned another way they do not (R).',
+  get turnFed() { return `Turned another way it is fed (${KEY.turn}).` },
+  get turnClear() { return `Turned another way they do not (${KEY.turn}).` },
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   feedsNone: 'Feeds nobody new here.',
@@ -210,9 +211,9 @@ export const REFUSED_WHY: Readonly<Record<'off-site' | 'parcel-closed' | 'ground
   ground: 'It wants flat, dry ground.',
   occupied: 'Something stands here.',
   'touches-pen': 'Leave a row of ground between two pens.',
-  'front-blocked': 'No room for guests at its front. Turn it (R).',
-  'back-blocked': 'No room for keepers at its back. Turn it (R).',
-  'door-blocked': 'No room before its door. Turn it (R).',
+  get 'front-blocked'() { return `No room for guests at its front. Turn it (${KEY.turn}).` },
+  get 'back-blocked'() { return `No room for keepers at its back. Turn it (${KEY.turn}).` },
+  get 'door-blocked'() { return `No room before its door. Turn it (${KEY.turn}).` },
   'no-path': 'No way for a path to its front.',
   'no-lane': 'No way for a keepers’ lane to its back.',
 }

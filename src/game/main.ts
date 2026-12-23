@@ -11,7 +11,10 @@
  */
 import { seedOf } from '../core/ids.ts'
 import { isNotImplemented } from '../core/todo.ts'
+import { COMFORT } from '../core/view/comfort.ts'
 import { createStage, type Stage } from '../gfx/stage.ts'
+import { mindKeys } from './front/keys.ts'
+import { onSettings, readSettings } from './front/settings.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -19,6 +22,14 @@ const headless = params.get('headless') === '1'
 // seeds the scripted players and the placement tests cover.
 const PLAYED_SEEDS = 60
 const seed = seedOf(Number(params.get('seed') ?? (headless ? 1 : 1 + Math.floor(Math.random() * PLAYED_SEEDS))))
+
+if (!headless) readSettings()
+mindKeys()
+onSettings((s) => {
+  Object.assign(COMFORT, { shake: s.shake, flash: s.flash })
+  // The size of every word (index.html `.overlay`).
+  document.documentElement.style.setProperty('--words', String(s.words))
+})
 
 /** One plain line over the game (index.html's #status): why it cannot start, or what happened to it. Null takes it away. */
 function say(text: string | null): void {

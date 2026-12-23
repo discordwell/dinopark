@@ -62,6 +62,8 @@ import { createOverheads } from '../running/overheads.ts'
 import { createPeople } from '../running/people.ts'
 import { createVoice } from '../running/voice.ts'
 import { mountCorner } from '../sound/corner.ts'
+import { isStopped } from '../front/stopped.ts'
+import { hasNowBeen } from '../front/settings.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
@@ -167,6 +169,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const canvas = stage.renderer.domElement
   const r: IsleRun = start.left?.run ?? startIsle(start.isle ?? landIsle(start.seed, start.zoo))
   const fresh_ = !start.left && !start.isle
+  // One who played before a browser kept count of it: the big one has come to this island.
+  if (!start.headless) hasNowBeen(r.isle.big?.came != null ? 'through' : 'island')
   /** The night just played, when this is the morning after it. */
   const night = start.left?.night ?? null
   /** Until that morning's first tick. */
@@ -393,7 +397,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
-    if (paused || control) return 0
+    if (paused || control || isStopped()) return 0
     // People are seen to run, whatever the speed, before the chair turns.
     if (r.escape) return RUN_CLOCK.ticksASecond
     const chosen = RUN_CLOCK.speeds[speed]!
@@ -409,7 +413,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const runClock = (seconds: number): number => {
     const ticks = rate()
     if (!isleRuns(r)) { owed = 0; return 0 }
-    if (!paused) quiet += seconds
+    if (!paused && !isStopped()) quiet += seconds
     owed += seconds * ticks
     while (owed >= 1 && isleRuns(r)) { tickIsle(r); owed--; comes() }
     if (!isleRuns(r)) owed = 0

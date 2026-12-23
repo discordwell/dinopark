@@ -3,6 +3,7 @@
  * turn from a pen, a few at a time; the money that comes in at the gate and the stalls and goes out at the yards; and
  * the one line said by the guest, the path or the gate the player clicked, which follows whoever says it.
  */
+import { COMFORT } from '../../core/view/comfort.ts'
 import { PAW } from './rideCard.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
@@ -211,7 +212,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
     },
     flash(x, z) {
       const p = toScreen(x, z, 4)
-      if (!p) return
+      if (!p || COMFORT.flash < 1) return
       const e = Object.assign(document.createElement('div'), { className: 'run-flash' })
       e.innerHTML = FLASH
       e.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px)`
