@@ -48,5 +48,7 @@ export function lineClock(tick: number): number {
   const day = Math.floor(tick / DAY_TICKS)
   return day * RIDE_TICKS + Math.min(RIDE_TICKS, Math.max(0, tick - day * DAY_TICKS - RIDES_FROM))
 }
+/** The tick of the rides' own day at a tick of the clock's day. */
+export const rideTickOf = (tickOfDay: number): number => tickOfDay - RIDES_FROM
 /** Of those, the ones in which a train still sets out for a last time: it is home when the gate has shut and everybody turns for home. */
-export const RIDES_TILL = CLOSES - RIDES_FROM
+export const RIDES_TILL = CLOSES - RIDES_FROM + 20

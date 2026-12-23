@@ -15,6 +15,7 @@ import { stationSpots } from '../frontback/lineAct.ts'
 import { cellOf, sideOf, xOf, yOf, type CoasterStation, type FbPark, type FbPen, type TrackNode } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import type { LineBuilder } from './lineBuilders.ts'
+import { gateOf, reachShare, stepsTo, wordShare } from './sights.ts'
 
 interface Laid { readonly station: CoasterStation; readonly track: readonly TrackNode[]; readonly trains: number; readonly priceM: number; readonly guests: number }
 
@@ -25,11 +26,13 @@ const spots = (park: FbPark): CoasterStation[] => stationSpots(park).filter((s) 
 function weigh(park: FbPark, on: Stood, station: CoasterStation, track: readonly TrackNode[], mostM: number, manyTrains: boolean): Laid | null {
   const { fault, run } = trackFault(on.park, station, track, on.id)
   if (fault || !run) return null
+  // In the zoo they walk there from the gate, and home again.
+  const near = park.buildings.some((b) => b.kind === 'visitorCenter') ? wordShare(reachShare(stepsTo(on.park, gateOf(on.park))[station.door]!)) : 1
   let best: Laid | null = null
   for (let trains = 1; trains <= (manyTrains ? trainsMost(run) : 1); trains++) {
     const priceM = coasterPrice(park, station, track, run, null, undefined, trains).priceM + on.pathM
     if (priceM > mostM) break
-    const { guests } = readCoaster(on.park, { station, track, trains })!
+    const guests = readCoaster(on.park, { station, track, trains })!.guests * near
     if (!best || worth({ guests, priceM }) > worth(best)) best = { station, track, trains, priceM, guests }
   }
   return best

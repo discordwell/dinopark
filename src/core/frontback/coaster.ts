@@ -283,10 +283,20 @@ export const pointAtTick = (run: TrackRun, t: number): TrackPoint => between(run
 export const roundOf = (run: TrackRun): number => run.ticks + COASTER_RUN.standTicks
 /** Trains a track has room for: each far enough behind the one before that the station is clear for it. */
 export const trainsMost = (run: TrackRun): number => Math.max(1, Math.min(COASTER_RUN.trainsMost, Math.floor(roundOf(run) / (COASTER_RUN.standTicks + COASTER_RUN.apart))))
-/** Rounds train `k` goes in a day: it sets out for its last so that it is home by RIDES_TILL. */
-const roundsOf = (run: TrackRun, trains: number, k: number): number => Math.max(1, Math.floor((RIDES_TILL - (k * roundOf(run)) / trains) / roundOf(run)))
+/** A train's day: the tick of the rides' day its first round begins at, with the stand before it, and how many it goes. */
+interface TrainDay { readonly from: number; readonly rounds: number }
+/**
+ * The day of all of them, told from its end: the last is home at RIDES_TILL, the others a share of a round before it each, and so
+ * back to the morning. Nobody is there in the first hours; in the evening a train too few is people sent home.
+ */
+function trainDays(run: TrackRun, trains: number): readonly TrainDay[] {
+  const round = roundOf(run), gap = round / trains, last = RIDES_TILL - round, from = last > 0 ? last - Math.floor(last / gap) * gap : 0
+  return Array.from({ length: trains }, (_, k) => { const own = from + k * gap; return { from: own, rounds: Math.max(k ? 0 : 1, Math.floor((last - own) / round + 1e-9) + 1) } })
+}
+/** The tick of the rides' day at which the last of them sets out: nobody gets on after it. */
+export const lastOut = (run: TrackRun, trains: number): number => Math.max(...trainDays(run, trains).map((d) => d.from + (d.rounds - 1) * roundOf(run) + COASTER_RUN.standTicks))
 /** Rounds all of them go in a day. */
-export const roundsADay = (run: TrackRun, trains: number): number => Array.from({ length: trains }, (_, k) => roundsOf(run, trains, k)).reduce((a, b) => a + b, 0)
+export const roundsADay = (run: TrackRun, trains: number): number => trainDays(run, trains).reduce((n, d) => n + d.rounds, 0)
 
 export interface TrainAt {
   /** It stands in the station, or behind one that does. */
@@ -306,16 +316,15 @@ export function trainAt(run: TrackRun, trains: number, k: number, clock: number)
   const round = roundOf(run), { standTicks: stand, apart, queue } = COASTER_RUN, d = ((clock % RIDE_TICKS) + RIDE_TICKS) % RIDE_TICKS
   /** Behind the station by so many trains, a share of the way up to the next place. */
   const behind = (n: number): number => (n <= 0 ? 0 : run.long - n * queue)
-  const at = d - (k * round) / trains
+  const days = trainDays(run, trains), { from, rounds } = days[k]!, at = d - from
   if (at < 0) {
     let n = k
-    for (let j = 0; j < k; j++) n -= Math.min(1, Math.max(0, (d - (j * round) / trains - stand) / (apart * 0.7)))
+    for (let j = 0; j < k; j++) n -= Math.min(1, Math.max(0, (d - days[j]!.from - stand) / (apart * 0.7)))
     return { stands: true, boards: false, into: 0, s: behind(n) }
   }
-  const rounds = roundsOf(run, trains, k), n = Math.floor(at / round), into = at - n * round
+  const n = Math.floor(at / round), into = at - n * round
   let ahead = 0
-  const mine = (k * round) / trains + rounds * round
-  for (let j = 0; j < trains; j++) if (j !== k && (j * round) / trains + roundsOf(run, trains, j) * round < mine) ahead++
+  for (const [j, day] of days.entries()) if (j !== k && day.from + day.rounds * round < from + rounds * round) ahead++
   if (n < rounds) {
     if (into < stand) return { stands: true, boards: true, into, s: 0 }
     const s = pointAtTick(run, into - stand).s

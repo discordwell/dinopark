@@ -137,7 +137,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'cabins' | 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
+export type WhyKind = 'cabins' | 'trains' | 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -175,7 +175,7 @@ export function whyToday(run: Run): Why {
     const p = today.pens.get(s.pen)
     if (!d || !p) continue
     const worst = worstOf(p.gaveUp)
-    if (worst) put(s.pen, worst.why === 'full' && s.line ? 'cabins' : worst.why, -s.guests * (1 - wordShare(d.word)))
+    if (worst) put(s.pen, worst.why === 'full' && s.line ? (coasterById(run.park, s.pen) ? 'trains' : 'cabins') : worst.why, -s.guests * (1 - wordShare(d.word)))
   }
   const all = sightsOf(park).reduce((n, s) => n + s.guests, 0)
   // What is said of the last escape, against everything the zoo draws.
@@ -206,7 +206,7 @@ export function shortOf(run: Run, more: More | null): string | null {
 }
 
 /** Of the day's reasons, those that keep people away. */
-const HOLDS_BACK: ReadonlySet<WhyKind> = new Set(['cabins', 'far', 'full', 'shut', 'hungry', 'works', 'gone', 'hurt'])
+const HOLDS_BACK: ReadonlySet<WhyKind> = new Set(['cabins', 'trains', 'far', 'full', 'shut', 'hungry', 'works', 'gone', 'hurt'])
 
 function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: number } | null {
   let out: { why: GaveUp; n: number } | null = null

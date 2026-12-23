@@ -18,7 +18,7 @@ export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = 
 })
 
 /** The running zoo of a scripted builder at its last card: `?areas=1`, and the measuring tools. */
-export function landingZoo(seed: number, builder: Builder = 'follower'): ZooLeft {
-  const { run } = playRunning(seed, builder, { leaves: true })
+export function landingZoo(seed: number, builder: Builder = 'follower', coasters?: 'good' | 'careless'): ZooLeft {
+  const { run } = playRunning(seed, builder, { leaves: true, ...(coasters ? { coasters } : {}) })
   return zooLeft(run.park, run.move!.moved!.cashM, run.met)
 }
