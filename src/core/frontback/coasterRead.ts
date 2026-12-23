@@ -110,7 +110,7 @@ export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | nul
   const taste = coasterTaste(thrill)
   const news = c.news !== undefined && park.day - c.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news
-  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, roundsADay(run, trains) * COASTER_RUN.people)), thrills, answers, quiet, run, top }
+  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, roundsADay(run, trains) * COASTER_RUN.people * COASTER_RUN.full)), thrills, answers, quiet, run, top }
 }
 
 const readings = new WeakMap<FbPark, Map<number, CoasterReading>>()

@@ -15,11 +15,11 @@ import { stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
 import { postCells } from '../frontback/lineAct.ts'
 import type { Mark } from '../frontback/rideSight.ts'
-import { drawsOf } from '../running/sights.ts'
+import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { markSays, sightName, type HandRow, type LineDoes } from './lineView.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
-import { namesOf } from './runWords.ts'
+import { LONG_WALK, namesOf } from './runWords.ts'
 
 /** What the player holds of a coaster he is laying. */
 export interface CoasterHold {
@@ -163,7 +163,9 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
       if (!after.length) return [row(null, COASTER_HAND.fits), row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, park.cashM))]
       return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
     }
-    return [row(null, COASTER_HAND.first), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : [])]
+    // In the zoo people walk there from the gate and home again.
+    const from = st && !('code' in st) && st.park.buildings.some((b) => b.kind === 'visitorCenter') ? reachShare(stepsTo(st.park, gateOf(st.park))[aim.station!.door]!) : 1
+    return [row(null, COASTER_HAND.first), ...(from < 0.9 ? [row(null, LONG_WALK(1 - from), true)] : []), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : [])]
   }
   const out: HandRow[] = [], run = now?.run, end = run?.points.at(aim.closes ? -5 : -1), n = hold.before.length
   if (!run || !end || !now) return out
