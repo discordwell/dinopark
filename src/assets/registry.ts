@@ -5,6 +5,7 @@ import type { AssetDef, AssetInstance, Look, Size } from '../contract/assets.ts'
 import type { Look as Traits } from '../core/data/genes.ts'
 import { brochure } from './looks/brochure/index.ts'
 import { gardenAssets } from './looks/brochure/garden/index.ts'
+import { nightCabin } from './looks/brochure/gondola/night.ts'
 import { demoCrate } from './demo-crate.ts'
 import { canvasTexture, disposeTree } from './kit/materials.ts'
 
@@ -33,6 +34,7 @@ import { assets as openingStandIns } from './opening/standins.ts'
 const registry = new Map<AssetName, LitDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets, ...openingStandIns].map((def) => [def.name, def]))
 for (const def of brochure) registry.set(def.name, def)
 for (const def of gardenAssets(registry)) registry.set(def.name, def)
+registry.set(nightCabin.name, nightCabin)
 /** Adds assets that load with one screen and not with the page (the island's areas). */
 export function registerAssets(defs: readonly LitDef[]): void {
   for (const def of defs) registry.set(def.name, def)

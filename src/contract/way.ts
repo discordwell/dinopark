@@ -184,6 +184,8 @@ export interface MapNight {
   readonly lessonAt?: Tick
   /** The tick the pistol and the map were in your hands and control came back (the checkpoint's end). */
   readonly armedAt?: Tick
+  /** 2026-12-23: the tick his line and the map's key were shown the second time, to one who stood lost and had not raised it. Absent: not. */
+  readonly asksAgainAt?: Tick
   /** Seconds the map has been up since the checkpoint, in all (for the night's record, `op=played`). */
   readonly upSeconds: number
 }

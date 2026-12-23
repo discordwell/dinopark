@@ -6,11 +6,12 @@ import type { ActorId, PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { GuardScene, SoundCue, SoundName, Vec3 } from '../../contract/view.ts'
 import { GUARD_SCENE, WARNING } from '../data/look.ts'
 import { guardDown, guardSceneOf } from '../guardScene.ts'
-import { distance, right } from '../geom/vec2.ts'
+import { right } from '../geom/vec2.ts'
 import { BUMP, DAY_VOICES, HURT, PACK_HEARD, PACK_RISE, SAVE_SOUND, TOWN_GATE_SOUND, VOICES, WINDUP } from '../data/sound.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { ALL_CLEAR } from '../data/room.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import { cableCues } from './cableView.ts'
+import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { reading } from '../frontback/hand.ts'
@@ -18,11 +19,6 @@ import { sideOf, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from '../f
 import type { Flow, Stamp } from './fbFlow.ts'
 
 const ground = (p: Vec2): Vec3 => ({ x: p.x, y: 0, z: p.z })
-/** The point `metres` from `a` toward `b`: a thing too far off to be heard where it stands, heard from its side. */
-const toward = (a: Vec2, b: Vec2, metres: number): Vec2 => {
-  const far = distance(a, b)
-  return far <= metres ? b : { x: a.x + ((b.x - a.x) * metres) / far, z: a.z + ((b.z - a.z) * metres) / far }
-}
 const atCell = (cell: SiteCell): Vec3 => ground(cellCentreWorld(cell, CELL_WORLD_METRES))
 const cue = (sound: SoundName, at: Vec3 | null = null, volume = 1): SoundCue => ({ sound, at, volume })
 
@@ -54,6 +50,8 @@ export interface BreachHearing {
   readonly headlineAt?: Vec2
   /** Branch home/room-art: the all-clear of the room you are under, whose rotor you hear in the room and not from its mast over your head. */
   readonly machine?: Vec2
+  /** 2026-12-23: the foot of a drop you walk within a step of (src/core/land/ground.ts brinkBy): stones your boots loosen go over it. */
+  readonly brink?: Spot
 }
 
 /**
@@ -125,6 +123,15 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'dryFire':
       return [cue(event.heavy === true ? 'revolver.click' : 'rifle.dry')]
     // lane/no-screen (R238): your hands on the gun, a lever's bar that sticks and gives, and rounds picked up, all at you.
+    // 2026-12-23: what stirs where nothing hunts near you; his own animals in their own voices.
+    case 'nightStirs':
+      return event.what === 'call' ? [{ ...cue('animal.call', where(event.at), 0.8), ...(event.by === undefined ? {} : { by: event.by }) }] : [cue(event.what === 'fence' ? 'step.bump.fence' : `stir.${event.what}`, where(event.at))]
+    // What came down the tunnel after you is behind its door still, and hears you at it.
+    case 'tried':
+      return event.what === 'radio' ? [cue('radio.static', event.at)]
+        : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
+    case 'stooped':
+      return [cue(event.down ? 'step.down' : 'step.up')]
     case 'hands':
       return [{ ...cue(HANDS_CUE[event.did][event.gun === 'rifle' ? 1 : 0]), ...(event.count === undefined ? {} : { count: event.count }) }]
     case 'roundsTaken':
@@ -316,7 +323,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'roomDoor':
       return [cue(event.opens ? 'bulkhead.open' : 'bulkhead.shut', ground(event.at))]
     // The all-clear (R236): the crank under your hands, and the siren over the room it winds, from the mast. Signalled, the
-    // steady note holds, and far off the town's gate answers it, a bolt drawn for each one done.
+    // steady note holds, and the town's gate over the crank drops the bolt it held (2026-12-23: it was heard from the gate itself, far off through the
+    // earth, and a fresh player crossed the hall to see what had opened).
     case 'leverHold':
       return [{ ...cue('hatch.ratchet'), share: event.share }]
     case 'leverThrown':
@@ -325,7 +333,7 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'clearFalls':
       return [{ ...cue('clear.siren', ground(hearing?.machine ?? event.at)), share: event.share }]
     case 'allClear':
-      return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('job.done', ground(toward(event.at, event.gate, ALL_CLEAR.answerFromMetres)), 1.4), count: event.done, after: ALL_CLEAR.answerSeconds }]
+      return [cue('clear.steady', ground(hearing?.machine ?? event.at)), { ...cue('clear.bolt', ground(hearing?.machine ?? event.at)), count: event.done, after: ALL_CLEAR.answerSeconds }]
     // A sleeper shifts and sighs, the warning before it wakes; up, it calls once. One waiting at the hatch you lift is heard at it.
     case 'stirs':
       return [cue('animal.sigh', ground(event.at))]
@@ -386,6 +394,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     // animal that struck calling from where it struck; your breath after it is the scene's (`hurt`) until you mend.
     case 'hurt':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
+    // R294: a fall that hurts: the ground, and your own breath; his gondola's doings.
+    case 'fell':
+      return [cue('player.hurt'), cue('step.bump.wall')]
+    case 'cable':
+      return cableCues(event)
     // Mended: in a lit station at once, or after the quiet stretch (HURT.station, HURT.quiet).
     case 'mended':
       return [cue(event.why === 'station' ? 'player.mend.station' : 'player.mend.quiet')]
@@ -409,7 +422,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'prowl':
       return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what] * (hearing?.machine === undefined ? 1 : PROWL_VOICES.throughEarth))]
     case 'footstep':
-      return [cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4)]
+      return [
+        cue(event.stance === 'sprint' ? 'step.sprint' : event.stance === 'crouch' ? 'step.crouch' : 'step.walk', null, 0.4),
+        ...(hearing?.brink === undefined ? [] : [cue('edge.stones', hearing.brink, event.stance === 'crouch' ? 0.6 : 1)]),
+      ]
     // Sound eight (gameplay's `blocked`, its answer to sound's ask of 03:40Z; stranger M ran in place at the lake's edge
     // "with no bump or sound"): a step that went nowhere, at your feet, against the water a wade and against anything
     // solid a bump, as hard as you went at it.

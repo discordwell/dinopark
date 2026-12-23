@@ -1,5 +1,6 @@
 import { Cut, PI, clamp, define, ease, instance, tile } from '../kit.ts'
 import { K, stencil, streak } from '../keeper.ts'
+import { ALL_CLEAR } from '../../../../core/data/room.ts'
 
 // The all-clear. A hand-cranked siren in a cast cabinet: the crank turns a flywheel, the flywheel a rotor, and the note
 // goes up the duct to the mast. Over it, behind glass, a model of the town's gate stands barred by a red bolt: what this
@@ -164,12 +165,15 @@ export default define('keeper.clear', (press, variant) => {
     letters.visible = f > 0
     alarm.visible = f < 1
     alarm.scale.x = Math.max(0.001, 1 - f)
+    // Drawn, its halves hang a moment by the leaves' edges and drop, with the clunk you hear (ALL_CLEAR.answerSeconds).
+    const fall = clip === 'dead' ? clamp((t - ALL_CLEAR.answerSeconds) / 0.22) : 0
     for (const [i, b] of bolts.entries()) {
-      b.visible = f < 1
+      b.visible = fall < 1
       b.position.x = (i === 0 ? -1 : 1) * 0.6 * f
+      b.position.y = -0.5 * fall * fall
     }
-    // Signalled, and the last to: the little gate swings in, away from you, over its first second and a half.
-    const open = last && clip === 'dead' ? ease(clamp((t - 0.35) / 1.4)) : 0
+    // Signalled, and the last to: the little gate, let go, swings in, away from you.
+    const open = last && clip === 'dead' ? ease(clamp((t - ALL_CLEAR.answerSeconds - 0.3) / 1.4)) : 0
     leaves[0].rotation.y = 1.45 * open
     leaves[1].rotation.y = -1.45 * open
   })

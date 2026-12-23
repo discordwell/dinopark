@@ -25,7 +25,7 @@ export function hedge(m: Cut, long: number, half: number, tall: number, seed: nu
   const top = Array.from({ length: cols + 1 }, () => tall + (r() - 0.5) * 0.18)
   const thick = (i: number): number => half * (i === 0 || i === cols ? 0.62 : 1)
   const p = (side: number, j: number, i: number): V => [-long / 2 + (long * i) / cols, 0.12 + ((top[i]! - 0.12) * j) / rows, (side ? 1 : -1) * (thick(i) * (j === 0 ? 0.84 : j === rows ? 0.88 : 1) + bump[side]![j]![i]!)]
-  m.surface = tile.enamel
+  m.surface = tile.leafage
   for (const side of [0, 1]) for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
     const ink = pick(LEAF, (j === 0 ? 0 : 1) + ((i * 5 + j * 3 + seed * 2) % 7 === 0 ? 1 : (i * 3 + j * 7) % 11 === 0 && j > 0 ? -1 : 0))
     const q: [V, V, V, V] = [p(side, j, i), p(side, j, i + 1), p(side, j + 1, i + 1), p(side, j + 1, i)]

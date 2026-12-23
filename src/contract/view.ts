@@ -9,6 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
+import type { OwnLevel } from './ownPark.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { Look as Traits } from '../core/data/genes.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
@@ -78,9 +79,11 @@ export interface LampView {
   readonly lightY?: number
   /**
    * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
-   * below 0 red) and the shape of its pool. Absent: as its key says.
+   * below 0 red) and the shape of its pool; `mark`: how its glass is seen past the fog (marks.ts), where it is. Absent: as its key says.
    */
-  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' }
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit'; readonly mark?: 'hatch' | 'stairs' }
+  /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
+  readonly far?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -96,7 +99,7 @@ export type SoundName =
   | 'ui.lost'
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
-  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
+  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.static' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   /** Sound fifteen: the map's night's pistol, its shot and its last shot with the slide locked back (the way lane's `shot`, gun 'pistol'). */
   | 'pistol.shot' | 'pistol.lock'
@@ -106,7 +109,7 @@ export type SoundName =
   // Sound fourteen (gameplay's rifleFull, R95(d)): rounds at a rack and the rifle full: the round will not go in.
   | 'rack.full'
   | 'night.siren' | 'big.call'
-  | 'step.walk' | 'step.sprint' | 'step.crouch'
+  | 'step.walk' | 'step.sprint' | 'step.crouch' | 'step.down' | 'step.up'
   | 'animal.roar' | 'animal.call' | 'animal.hurt' | 'animal.die' | 'animal.charge' | 'animal.near' | 'animal.hiss' | 'animal.step' | 'animal.feed' | 'pack.chitter'
   | 'member.shout' | 'member.step' | 'member.die' | 'member.hit' | 'player.die' | 'player.wake' | 'contain.failed' | 'sting.strike' | 'sting.ending'
   // Sound seven (05 rule 3, the owner's of 2026-12-19): the hit of your own and its mending; a man's scene (his rifle, his
@@ -147,6 +150,9 @@ export type SoundName =
   // home/gondola (R288): a tower set down (count: how many stand), a sight that counts on the test ride (count: which) and one
   // that spoils, a line opened, and the tune its station plays (count: which of LINE_TUNES).
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
+  // R294, what he built, at night (src/game/sound/ownVoices.ts): his gondola's horn, its motor starting, stopping, dying between towers; the cabin's hum as it goes and
+  // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
+  | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -160,6 +166,10 @@ export type SoundName =
   | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
   // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
+  // 2026-12-23: the town's gate's bolt dropping on the all-clear's own little gate; rain on a hatch's steel lid; stones your boots send over an edge.
+  | 'clear.bolt' | 'hatch.rain' | 'edge.stones'
+  // 2026-12-23 (STIRS): the night where nothing hunts near you: a stall's tune running down, a flag's rope on its pole, a bin gone over, a bough down, a lamp guttering, the small ones running.
+  | 'stir.stall' | 'stir.flag' | 'stir.bin' | 'stir.bough' | 'stir.lamp' | 'stir.small'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
@@ -478,6 +488,8 @@ export interface FirstPersonView {
   readonly lamps: readonly LampView[]
   readonly lighting: LightingPreset
   readonly rain: boolean
+  /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
+  readonly over?: number
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
   /**
@@ -666,6 +678,13 @@ export interface GatePost {
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
+/** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */
+export interface SignpostView {
+  readonly at: Vec3
+  readonly facing: number
+  readonly boards: readonly { readonly text: string; readonly to: number }[]
+}
+
 export interface SceneryView {
   readonly key: string
   readonly entities: readonly EntityView[]
@@ -695,10 +714,16 @@ export interface SceneryView {
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
   /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
   readonly land?: LandLevel
+  /** Where a shaft goes down through the ground (a keepers' hatch): the land leaves it open, as wide as its rim. Absent: nowhere. */
+  readonly wells?: readonly Vec2[]
+  /** What the player built for pleasure (R287), drawn by src/game/scene/ownGarden.ts where it stands. Absent: none. */
+  readonly own?: OwnLevel
   /** What keeps the rain off among the houses (`BreachLevel.houses`): each roof and upper floor from above, and its height. Absent: none. */
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
   readonly paper?: ParkPaper
+  /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
+  readonly signposts?: readonly SignpostView[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
   readonly horror?: true
 }

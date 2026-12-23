@@ -9,7 +9,7 @@
 import type { MapNightView } from '../../contract/way.ts'
 import type { MapView } from '../../contract/view.ts'
 import { FONT } from './fonts/faces.ts'
-import { around, grown, placeWords, type Ground, type Wish } from './labels.ts'
+import { around, grown, placeWords, type Ground, type Spot, type Wish } from './labels.ts'
 import { scatter, type Box, type Face, type Printed, type SheetShape } from './sheet.ts'
 
 /** Ballpoint. How dark a stroke is laid is read from its red (held.ts). */
@@ -85,6 +85,32 @@ function rounded(corners: readonly Point[], seed: number): Point[] {
   return out
 }
 
+const within = (ring: readonly Point[], [x, y]: Point): boolean => ring.reduce((hit, [ax, ay], i) => {
+  const [bx, by] = ring[(i + ring.length - 1) % ring.length]!
+  return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !hit : hit
+}, false)
+
+/**
+ * Where the name by a loop may stand: along its line, best just inside it. 2026-12-23: where two loops cross, one player's two "Keepers' room" stood one
+ * under the other and neither was plainly whose; so it costs a name to stand in another's loop or by its line.
+ */
+export function byLoop(ring: readonly Point[], others: readonly (readonly Point[])[], [x, y]: Point, w: number, h: number): Spot[] {
+  const spots: Spot[] = []
+  for (let k = 0; k < ring.length; k += 3) {
+    const [px, py] = ring[k]!
+    const away = Math.atan2(py - y, px - x)
+    for (const side of [1, -1]) {
+      const middle: Point = [px + Math.cos(away) * side * (w / 2 + 3), py + Math.sin(away) * side * (h / 2 + 4)]
+      const near = Math.min(Infinity, ...others.flatMap((o) => o.map(([ox, oy]) => Math.hypot(Math.max(0, Math.abs(ox - middle[0]) - w / 2), Math.max(0, Math.abs(oy - middle[1]) - h / 2)))))
+      const cost = (within(ring, middle) ? 0 : 8) + others.filter((o) => within(o, middle)).length * 30 + Math.max(0, 16 - near) * 2
+      spots.push({ x: middle[0] - w / 2, y: middle[1] - h / 2, cost })
+    }
+  }
+  return spots
+}
+/** Names by loops stand at least so far from each other, sheet units. */
+export const NAMES_APART = 24
+
 const drawn = (since: number): number => (since >= INKED.drawSeconds ? 1 : Math.max(0, since / INKED.drawSeconds))
 
 /** What the marks' picture hangs on: drawn again only when this changes. */
@@ -92,8 +118,8 @@ export function marksKey(night: MapNightView): string {
   return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points])
 }
 
-/** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. */
-export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: MapNightView): void {
+/** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. Gives back where he has written names. */
+export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: MapNightView): readonly Box[] {
   const cell = shape.map.w / 30
   const at = (p: Cell): Point => [shape.map.x + p.x * cell, shape.map.y + p.y * cell]
   ctx.fillStyle = '#fff'
@@ -107,7 +133,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     ctx.globalAlpha = r.crossed ? 1 - (1 - INKED.doneShare) * drawn(r.since) : 1
     if (r.loop !== undefined) {
       const ring = rounded(r.loop.map(at), 5 + i)
-      pen(ctx, [...ring, ...ring.slice(0, 9)], 2.3, share)
+      pen(ctx, [...ring, ...ring.slice(0, 9)], 2.8, share)
     } else {
       pen(ctx, loops(x, y, reach(r), 2.7, 11 + i * 7), 2, share)
     }
@@ -120,7 +146,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
   })
   ctx.globalAlpha = 1
   // The names he writes beside the rings whose place the park never printed (a sensor's), each clear of every word.
-  const size = 13
+  const size = 16
   const written = rings.filter((r) => r.name !== undefined && !printed.words.some((w) => w.text.toLowerCase() === r.name!.toLowerCase()))
   ctx.font = `${size}px ${WRITING}, "Comic Sans MS", cursive`
   const ground: Ground[] = [
@@ -132,15 +158,9 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     const [x, y] = at(r)
     const [w, h] = [ctx.measureText(r.name!).width + 2, size * 0.9]
     const spots = []
-    // A loop's word stands along its line, outside it or in.
     if (r.loop !== undefined) {
-      const line = rounded(r.loop.map(at), 5 + rings.indexOf(r))
-      for (let k = 0; k < line.length; k += 3) {
-        const [px, py] = line[k]!
-        const away = Math.atan2(py - y, px - x)
-        for (const side of [1, -1]) spots.push({ x: px + Math.cos(away) * side * (w / 2 + 3) - w / 2, y: py + Math.sin(away) * side * (h / 2 + 3) - h / 2, cost: side === 1 ? 0 : 3 })
-      }
-      return { id: String(i), w, h, spots }
+      const line = (q: RingView): Point[] => rounded(q.loop!.map(at), 5 + rings.indexOf(q))
+      return { id: String(i), w, h, spots: byLoop(line(r), rings.filter((q) => q !== r && q.loop !== undefined).map(line), [x, y], w, h) }
     }
     // Round the ring, just off its line, a word's middle at each of 24 ways out.
     for (const out of [3, 9, 16, 25])
@@ -153,7 +173,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     return { id: String(i), w, h, spots }
   })
   const field = grown(shape.map, -4)
-  const places = placeWords(wishes, ground, field, 3)
+  const places = placeWords(wishes, ground, field, written.some((r) => r.loop !== undefined) ? NAMES_APART : 3)
   written.forEach((r, i) => {
     if (drawn(r.since) < 1 && !r.crossed) return
     const box = places.get(String(i))!.box
@@ -181,6 +201,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     const box = noted.get(String(i))!.box
     rounds(ctx, box.x + 0.5, box.y + box.h, p.emptied)
   })
+  return [...places.values()].map((p) => p.box)
 }
 
 /** A station that keeps rounds, as he notes it: three of them stood in a row, their feet on `foot`; struck through once he has emptied it. */

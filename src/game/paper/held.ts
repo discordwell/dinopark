@@ -21,8 +21,12 @@ import { loadFaces, printSheet, scatter, SHEET, type SheetDrawing, type Printed 
 
 /** How the sheet is held. Lengths in shares of the window's height unless named otherwise. */
 export const HOLD = {
-  /** At arm's length the sheet's width as a share of the window's, and how far its middle hangs under the window's. [guess] */
-  far: { width: 0.635, under: 0.165, tilt: 0.2 },
+  /**
+   * At arm's length: as large as leaves the upper third of the view (R241), its width no more than so much of the window's and its height of the
+   * window's, and how far its middle hangs under the window's. 2026-12-23: it was 0.635 of the width whatever the window's shape, and three
+   * fresh players of four could not read its small names or its key.
+   */
+  far: { width: 0.72, tall: 0.665, under: 0.165, tilt: 0.2 },
   /** At the face: how much of a site cell's 24 m the window's height holds, in cells. A 720 pixel window shows 72 pixels a cell. [guess] */
   near: { cellsDown: 10 },
   /** One notch of the wheel, of the way from arm's length (0) to the face (1). */
@@ -306,7 +310,7 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
   window.addEventListener('contextmenu', onMenu, true)
   window.addEventListener('blur', away)
 
-  const farZoom = (): number => (HOLD.far.width * Math.min(window.innerWidth, window.innerHeight * 1.78)) / W
+  const farZoom = (): number => Math.min((HOLD.far.width * window.innerWidth) / W, (HOLD.far.tall * window.innerHeight) / H)
   const nearZoom = (): number => (window.innerHeight / HOLD.near.cellsDown) / (shape.map.w / 30)
   /** Window pixels to a sheet unit at a lean: even steps in size look even. */
   const zoomAt = (l: number): number => farZoom() * (nearZoom() / farZoom()) ** l
@@ -335,8 +339,8 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       marked = key
       const units = marks.canvas.width / W
       marks.setTransform(units, 0, 0, units, 0, 0)
-      drawMarks(marks, shape, made.printed, night2)
-      if (taught !== null) drawLesson(marks, shape, made.printed, taught, LESSON.margin)
+      const names = drawMarks(marks, shape, made.printed, night2)
+      if (taught !== null) drawLesson(marks, shape, { ...made.printed, words: [...made.printed.words, ...names.map((box) => ({ text: '', of: 'pen', box }))] }, taught, LESSON.margin)
       marksTexture.needsUpdate = true
     }
     if (guessNow) {

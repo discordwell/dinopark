@@ -38,7 +38,7 @@ for (const look of ['builder', 'breach'] as const)
           expect(parts).toHaveLength(look === 'breach' && clip === 'heliFar' ? 1 : draws)
           let triangles = 0
           for (const { geometry, material } of parts) {
-            expect(material).toBe(lookStock(look).stock)
+            for (const m of [material].flat()) expect([lookStock(look).stock, lookStock(look).fades]).toContain(m)
             triangles += geometry.getAttribute('position').count / 3
           }
           expect(triangles).toBeGreaterThan(0)

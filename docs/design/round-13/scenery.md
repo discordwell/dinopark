@@ -72,7 +72,7 @@ the works from a pen); the acts `decor` and `dress` in `actions.ts`; every numbe
   plain address keeps its square of five by five, and so do the night's test parks.
 - **A kind counts once for a walk**: 1% more guests for each kind worth seeing from the walk to a pen. Ten fountains are one.
 - **Never in the way.** No piece stands on the paving, on a lane, at a gate, or between a platform and its pen.
-- **The night** takes nothing of it yet. A furnished park is cut to the same night as an empty one (tested). Each piece has a
+- **The night** has it standing where he put it: [`night-uses.md`](night-uses.md). Each piece has a
   place in metres, a turn, and its solid boxes with an underside and a top (`boxesOf`), which is what the night's solids want.
 
 ## 3. What it is worth
@@ -115,5 +115,4 @@ their light and shade in four greens.
 
 ## 5. Not here yet
 
-- What each piece is at night (11 section 6).
 - The scripted players of the island lay no garden, so what one is worth there is not measured. The rules are the zoo's own.

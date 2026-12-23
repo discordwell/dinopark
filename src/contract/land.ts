@@ -154,6 +154,8 @@ export interface LandThing {
 export interface LandLamp {
   readonly at: Vec2
   readonly on: boolean
+  /** One the player set by day (the id of its piece, `BreachLevel.own`), which stands as he drew it. */
+  readonly own?: number
 }
 
 /** A place on the land worth a pause to whoever walks a round there (src/core/breach/animals/prowlRounds.ts): what it is, and the way one looks from it (as Actor.facing). */

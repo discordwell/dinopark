@@ -9,7 +9,7 @@ import type { ConsoleCommand } from '../../contract/operations.ts'
 import type { ScreenUi } from '../../contract/view.ts'
 import { advanceGame } from '../../core/game.ts'
 import { IDLE_UI } from '../../core/view/screen.ts'
-import { breachInput, createInput, type Input } from '../tech/input.ts'
+import { breachInput, climbs, createInput, type Input } from '../tech/input.ts'
 
 /** The game as the shell holds it: the state, the screens' UI state, held input and queued console commands. */
 export interface Session {
@@ -46,14 +46,17 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
     events.push(...result.events)
     for (const event of result.events) {
       // A new act starts with the screens' UI at rest; a new day closes the rebuild (r56).
-      if (event.kind === 'actChanged') ui = IDLE_UI
+      if (event.kind === 'actChanged') {
+        ui = IDLE_UI
+        input.standUp()
+      }
       if (event.kind === 'dayStarted') ui = { ...ui, rebuilding: false }
     }
     return result
   }
 
   const tick = (): void => {
-    const taken = input.take()
+    const taken = input.take(game.act === 'breach' && climbs(game.breach))
     switch (game.act) {
       case 'operations':
         run({ act: 'operations', input: { kind: 'tick', input: { command: commands.shift() ?? null } } })
@@ -113,6 +116,7 @@ export function createSession(start: GameState, advance: (state: GameState, inpu
       ui = IDLE_UI
       commands.length = 0
       input.releaseAll()
+      input.standUp()
     },
   }
 }

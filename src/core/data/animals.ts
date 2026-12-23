@@ -121,7 +121,7 @@ export const LARGE = {
 } as const
 
 /** r71, table 3.5: the gallimimus flock. [contract J] It runs when you come this many cells close. */
-export const FLOCK = {
+export const FLOCK = { /** The least open ground it runs for, metres (a night with heights). */ runsMetres: 5,
   fleeCells: 2,
 } as const
 
@@ -346,6 +346,8 @@ export const RELAY_SEARCH = {
  */
 export const ANIMAL_WAY = {
   localMetres: 40,
+  /** On a night with heights the square is this wide each way, and past it a body goes by the whole park's field: never by the middles of site cells (step.ts walkPoint). */
+  wideMetres: 60,
   lookaheadCells: 6,
   memoMax: 64,
 } as const

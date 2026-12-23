@@ -159,7 +159,7 @@ export function deck(ctx: Ctx, onFence: Point, out: Point, tower: boolean): Box 
 }
 
 /** The keepers' hatch: a round steel lid with its wheel. */
-export function hatch(ctx: Ctx, [x, y]: Point, r = 5): Box {
+export function hatch(ctx: Ctx, [x, y]: Point, r = 6.4): Box {
   ctx.beginPath()
   ctx.arc(x, y, r, 0, Math.PI * 2)
   ctx.fillStyle = INK.navy
@@ -178,6 +178,33 @@ export function hatch(ctx: Ctx, [x, y]: Point, r = 5): Box {
   }
   ctx.stroke()
   return { x: x - r, y: y - r, w: 2 * r, h: 2 * r }
+}
+
+/**
+ * A way up out of a cut, larger than life, for it is what is looked for from below: four treads, each wider than the last toward its head,
+ * white on navy. `at`: its foot; `up`: the way it goes.
+ */
+export function stairs(ctx: Ctx, at: Point, up: Point): Box {
+  const [long, treads] = [13, 4]
+  ctx.save()
+  ctx.translate(at[0], at[1])
+  // Its own up (0, -1) is the way it goes.
+  ctx.rotate(Math.atan2(up[0], -up[1]))
+  const half = (k: number): number => 3.1 + k * 1
+  ctx.beginPath()
+  ctx.moveTo(-half(0) - 1.5, 1.6)
+  ctx.lineTo(half(0) + 1.5, 1.6)
+  ctx.lineTo(half(treads) + 1.5, -long - 1.4)
+  ctx.lineTo(-half(treads) - 1.5, -long - 1.4)
+  ctx.closePath()
+  ctx.fillStyle = INK.navy
+  ctx.fill()
+  ctx.fillStyle = INK.cream
+  for (let k = 0; k < treads; k++) ctx.fillRect(-half(k), -((k + 1) * long) / treads + 0.6, 2 * half(k), long / treads - 1.2)
+  ctx.restore()
+  const [cx, cy] = [at[0] + (up[0] * long) / 2, at[1] + (up[1] * long) / 2]
+  const reach = Math.max(Math.abs(up[0]), Math.abs(up[1])) > 0.9 ? [Math.abs(up[0]) * 8 + Math.abs(up[1]) * 8.6, Math.abs(up[1]) * 8 + Math.abs(up[0]) * 8.6] as const : [10, 10] as const
+  return { x: cx - reach[0], y: cy - reach[1], w: 2 * reach[0], h: 2 * reach[1] }
 }
 
 /** Pixels of the sheet to one of its units at SHEET.pixels, so a picture is printed pixel for pixel. */

@@ -9,7 +9,8 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal } from '../../contract/level.ts'
 import type { Bearings, Gun, MapNight, Way, WayLevel, WaySign } from '../../contract/way.ts'
-import { BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
+import { aloft } from './aloft.ts'
+import { LESSON, BEARINGS, boardHalf, CHECKPOINT, MAP_LIE, PISTOL, PLACE_SIGNS, RADIO, TOWN_GATE, WAY_BODIES } from '../data/mapNight.ts'
 import { AMMO, PLAYER } from '../data/breach.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { biteOf } from '../data/opening.ts'
@@ -511,6 +512,14 @@ export function heldMapInput(b: Pick<BreachState, 'map' | 'mapNight'>, input: Fi
   return b.mapNight !== undefined && mapUpNow(b, input) && input.sprint ? { ...input, sprint: false } : input
 }
 
+/** Whether he stands lost with the map never raised (LESSON): about one place a while (`quiet.about`), above ground, nothing after him; once a night, the one night's. */
+function standsLost(b: BreachState, night: MapNight): boolean {
+  const about = b.quiet?.about
+  if (b.prowl === undefined || night.armedAt === undefined || night.lessonAt !== undefined || night.asksAgainAt !== undefined || about === undefined) return false
+  const since = (t: number): number => ((b.tick as number) - t) * TICK_SECONDS
+  return since(night.armedAt) >= LESSON.againAfterSeconds && since(about.since) >= LESSON.lostSeconds && b.prowl.every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp')
+}
+
 /**
  * One tick of the map's night after the rest of the tick: the bearings, the map up and down, the click that shows the
  * points of interest, the lesson's first raise; and R56's circle, which under this night is the bearings circle, drawn
@@ -552,6 +561,7 @@ export function stepMapNight(level: BreachLevel, before: BreachState, b: BreachS
     ...(clicked ? { pointsAsked: true as const } : {}),
     ...(raisedNow ? { readAt: b.tick } : {}),
     ...(raisedNow && night.lessonAt === undefined && night.armedAt !== undefined ? { lessonAt: b.tick } : {}),
+    ...(standsLost(b, night) ? { asksAgainAt: b.tick } : {}),
     upSeconds: night.upSeconds + (up ? TICK_SECONDS : 0),
   }
   const drawn = drawnBearings(bearings, b.player.at, b.player.yaw)
@@ -680,7 +690,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
 export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   const opens = b.mapNight?.gateOpens
   if (level.way === undefined || opens === undefined || b.tick - opens < ticksOf(MAP_LIE.gateOpenSeconds)) return false
-  if (b.player.underground !== null) return false
+  if (b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)

@@ -13,14 +13,15 @@ import { HUNTER_SIGHT, RELAY_SEARCH, TRUCE } from '../../data/animals.ts'
 import { KEEPER_EARS, PEN_WAYS } from '../../data/room.ts'
 import { TICK_SECONDS } from '../../data/scale.ts'
 import { distance, type Vec2 } from '../../geom/vec2.ts'
+import { aloft } from '../aloft.ts'
 import { isUp, keptPenOf, layAt, onRound, penSquare, within } from '../roomPlace.ts'
 import { speedOf } from './spawn.ts'
 import { setLooking } from './prowl.ts'
 
 const squareOf = (level: BreachLevel, h: ZoneHatch) => penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)
 /** Whether you stand on the ground of a pen. */
-export const inPen = (level: BreachLevel, h: ZoneHatch, player: Pick<PlayerState, 'at' | 'underground' | 'inside'>): boolean =>
-  player.underground === null && player.inside === null && within(player.at, squareOf(level, h))
+export const inPen = (level: BreachLevel, h: ZoneHatch, player: Pick<PlayerState, 'at' | 'feet' | 'underground' | 'inside'>): boolean =>
+  player.underground === null && player.inside === null && within(player.at, squareOf(level, h)) && !aloft(level, player)
 
 /**
  * Whether a large animal of a pen minds you: up, and you on its ground within its sight, half as far crouched. Null for

@@ -85,8 +85,7 @@ hand, the strip and the sentence say). Every number is in `src/core/data/gondola
   cabins take up: *Riders an hour* is a cabinful for each time a cabin sets out, and what is measured. **It carries**: a pen further than people's legs last draws what one could ride to.
 - **Nobody waits for ever**: with more than a cabin's worth and a half before them, those who only want to get somewhere
   walk; those who came to ride look at something else first.
-- **The night** takes nothing of it. A park with a line is cut to the night it would have without. For who builds
-  [11 section 6](../11-something-to-build.md): `postAt`, `headM` and `ropeOf` give every post its place and height and the
+- **The night** has it standing where he built it: [`night-uses.md`](night-uses.md). For who builds there: `postAt`, `headM` and `ropeOf` give every post its place and height and the
   cable its hang, a station's deck is `LINE.headM.station - LINE.hangM` up, and `cabinAt(round, line, i, tick)` is where a cabin is.
 
 With no line in a park nothing changes: sixteen scripted zoos played to the boat are the same to the byte with and without
@@ -137,11 +136,8 @@ said twice what a line carries.
 
 ## 6. Not here yet
 
-- The night (11 section 6).
 - Rain, which is to shut the open chairs.
+- Ground with height (R263): the running zoo is flat; where it is not, `headM` has to add the ground's.
 
 On the island it is there (R310): every area has the *Rides* tab, its lines and their riders, glass floors, and the crate's cabins
 for the first line laid. [`isle-of-breeds.md`](isle-of-breeds.md) section 4.
-
-- Ground with height (R263): the running zoo is flat; where it is not, `headM` has to add the ground's.
-

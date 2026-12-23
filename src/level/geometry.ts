@@ -645,6 +645,8 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   // home/rooms (src/core/breach/zones.ts): the foot of a keeper room's mast, and the block a hatch stands on.
   { id: /^mast:/, kind: 'post', reads: 'solid' },
   { id: /^hatch:/, kind: 'cover', reads: 'solid' },
+  // What a torn fence leaves standing (src/core/breach/heights.ts).
+  { id: /^torn:/, kind: 'penFence', reads: 'solid' },
   { id: /^(visitorCenter|lab|bunker|strongpoint|center:\d+)[:]/, kind: 'building', reads: 'solid' },
   // R199 (F), under the map's night only (src/core/breach/wayBodies.ts): the checkpoint's booth, a wrecked helicopter, the town's gate.
   { id: /^way:booth:/, kind: 'booth', reads: 'solid' },
@@ -667,6 +669,14 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^(edge|pipe):/, kind: 'building', reads: 'solid' },
   { id: /^deck:/, kind: 'platform', reads: 'line' },
   { id: /^land:/, kind: 'building', reads: 'solid' },
+  // What the player set out by day (src/core/breach/ownScenery.ts).
+  { id: /^own:stall:/, kind: 'stall', reads: 'solid' },
+  { id: /^own:(lamp|roof):/, kind: 'post', reads: 'solid' },
+  { id: /^own:(trees|shade|post):/, kind: 'trunk', reads: 'solid' },
+  { id: /^own:bench:/, kind: 'table', reads: 'solid' },
+  { id: /^own:/, kind: 'building', reads: 'solid' },
+  { id: /^line:\d+:\d+:rail/, kind: 'platform', reads: 'line' },
+  { id: /^line:/, kind: 'platform', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

@@ -1,6 +1,6 @@
 // What a frame of the island costs, and what in it is dearest. On a machine with a browser:
 //   node tools/areas/cost.ts 'seed=2&days=22' 'whole' 'landing' 'stables:120' ...      (views as shots.ts takes them)
-// `GARDEN=200` in front of it lays that many pieces of scenery over the landing first, of every kind.
+// `GARDEN=200` in front of it lays that many pieces of scenery over the landing first, of every kind; `LINE=1` a gondola, with people on it.
 // It makes a build of its own with every function's name kept, runs the island at noon, and prints for each view: the draw
 // calls and triangles of each part of the frame (the frame drawn once more without it), the page's own milliseconds a
 // frame with nothing drawn (a graphics card's work is not in them), and the functions those milliseconds are spent in.
@@ -11,6 +11,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { AREAS } from '../../src/core/data/areas.ts'
+import type { Breeds } from '../../src/core/areas/breeders.ts'
+import { aLine } from './aLine.ts'
 
 const [query = 'seed=2&days=22', ...asked] = process.argv.slice(2), views = asked.length ? asked : ['whole', ...AREAS.filter((a) => a.priceM !== null).map((a) => a.id)]
 const dist = mkdtempSync(join(tmpdir(), 'cost-'))
@@ -48,6 +50,17 @@ try {
     }
     return laid
   }, pieces)} pieces of scenery over the landing`)
+  if (process.env.LINE) {
+    const q = new URLSearchParams(query), line = aLine(Number(q.get('seed') ?? 1), Number(q.get('days') ?? 0), 'landing', (q.get('breeds') ?? 'none') as Breeds)
+    console.log(await page.evaluate((line) => {
+      const w = window as unknown as Page, g = w.__areas, site = () => g.isle().areas.find((a) => a.id === 'landing')!.site
+      if (!g.act({ do: 'site', area: 'landing', action: line as never }) || !g.act({ do: 'site', area: 'landing', action: { type: 'line', do: 'set', id: site().lines!.at(-1)!.id, set: { open: true } } as never })) return 'no gondola: cash ' + g.isle().cashM.toFixed(0)
+      w.__blind = true
+      for (let i = 0; i < 60 && !g.control(); i++) g.step(0.1)
+      w.__blind = false
+      return 'a gondola over the landing: ' + site().lines!.at(-1)!.posts.length + ' posts, ' + site().lines!.at(-1)!.cabins + ' cabins'
+    }, line))
+  }
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })

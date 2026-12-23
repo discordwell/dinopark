@@ -3,12 +3,15 @@ import { K, streak, tide } from '../keeper.ts'
 
 // Four metres of the room's wall, its face at Z 0: poured concrete between iron stanchions, a painted dado under a bump
 // rail, two conduits and an old flood's line.
-export default define('keeper.wall', (press) => {
+// The dado's paint is the room's own (roomDress.ts): green, a dull oxide, slate, mustard, the grey of a ward.
+const PAINT = [K.green, '#8f5340', '#52748c', '#a08c38', '#a3aca4'] as const
+
+export default define('keeper.wall', (press, variant) => {
   const m = new Cut(press)
   m.surface = tile.cladding
   m.quad(K.concrete, [-2, 0, 0], [2, 0, 0], [2, 5, 0], [-2, 5, 0])
   m.surface = tile.enamel
-  m.quad(K.green, [-2, 0, 0.012], [2, 0, 0.012], [2, 1.5, 0.012], [-2, 1.5, 0.012])
+  m.quad(PAINT[Math.max(0, variant % 5)]!, [-2, 0, 0.012], [2, 0, 0.012], [2, 1.5, 0.012], [-2, 1.5, 0.012])
   tide(m, -2, 2, 0.02, 0.34, K.moss, K.lagging)
   m.box(K.ochre, 0, 1.53, 0.04, 4, 0.07, 0.06)
   m.box(K.soot, 0, 0.98, 0.05, 4, 0.13, 0.08)

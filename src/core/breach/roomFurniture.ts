@@ -6,7 +6,7 @@
  * all-clear and of the ground before it; the middle of the room is left open, so the way from any door to the all-clear is.
  */
 import type { RoomLevel } from '../../contract/room.ts'
-import { FURNITURE, type FurnitureKind } from '../data/roomArt.ts'
+import { FURNITURE, type FurnitureKind, type StandsBy } from '../data/roomArt.ts'
 import { ROOM } from '../data/room.ts'
 import { distance, forward, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import { panelBox, tunnelLegs } from './roomPlace.ts'
@@ -75,6 +75,7 @@ function lay(room: RoomLevel): Furniture[] {
     mouth: () => room.hatches.map((h) => h.mouth),
     far: () => [],
   }
+  const turn: Readonly<Partial<Record<FurnitureKind, StandsBy>>> = F.turns[Math.abs(Math.round(c.x / 12) + 2 * Math.round(c.z / 12)) % F.turns.length]!
   for (const [kind, spec] of Object.entries(F.kinds) as [FurnitureKind, (typeof F.kinds)[FurnitureKind]][]) {
     let best: { piece: Furniture; cost: number } | null = null
     for (const s of sidesOf(room)) {
@@ -91,7 +92,7 @@ function lay(room: RoomLevel): Furniture[] {
         if (open.some((o) => apart(o, box) <= 0) || apart(machine, box) < F.clear.machine) continue
         if (out.some((f) => (f.wall === s.name && from < f.to + F.clear.between && to > f.from - F.clear.between) || (f.box !== null && spec.deep > 0 && apart(f.box, box) < F.clear.between))) continue
         if (behind !== null && legs.some(([a, b]) => apart(behind, boundsOf(a, b)) < F.clear.tunnel)) continue
-        const near = anchors[spec.by]()
+        const near = anchors[turn[kind] ?? spec.by]()
         const cost = near.length === 0 ? -distance(at, room.lever.at) : Math.min(...near.map((p) => distance(at, p)))
         if (best === null || cost < best.cost - 1e-9) best = { piece: { kind, at, front, box: spec.deep > 0 ? box : null, wall: s.name, from, to }, cost }
       }

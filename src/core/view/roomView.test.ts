@@ -4,16 +4,16 @@
  * there, the hand that goes to the wheel and the crank, and the bolts on its little gate.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT } from '../../contract/breach.ts'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
-import { ALL_CLEAR, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
 import { groundAt } from '../ground/world.ts'
 import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
 import { ART } from './roomPieces.ts'
-import { fromCheckpoint, hold, tick, type Played } from '../scripted/roomBot.ts'
+import { fromCheckpoint, hold, tick as step, using, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -30,6 +30,8 @@ const placed = (p: Played, at: { x: number; z: number }, below: boolean): Played
   const { feet: _f, ...player } = p.act.breach.player
   return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...player, at: { x: at.x, z: at.z }, inside: null, underground: below ? room.hatches[out]!.pen : null } } } }
 }
+const tick = (p: Played, input: Partial<FirstPersonInput>): Played => step(p, { ...IDLE_INPUT, ...input })
+const moveOf = (p: Played) => p.act.breach.rooms!.move
 const seen = (p: Played) => breachView(p.act, []).entities
 
 describe('the rooms in the frame', () => {
@@ -87,17 +89,61 @@ describe('the rooms in the frame', () => {
     expect(seen(watch).filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.hatches.map((_, i) => (i === out ? 2 : 1)))
   })
 
+  // Found by a fresh player (one-1, 479 to 482, 2026-12-23): going down, the view jumped outside, then to a slab in black with plants hanging in it.
+  it('down a hatch you go over its rim and down its shaft, and up again by the shaft: your eye is never in the ground or the concrete', () => {
+    const h = room.hatches[out]!
+    const pen = groundAt(level, h.at)
+    // The room under it lies as deep as its zone's: from the lid down, heights are the room's own.
+    const over = (p: Played, below: boolean): number => breachView(p.act, []).camera.at.y - (below ? -depthUnder(level, room) : pen)
+    const off = (p: Played): number => Math.hypot(p.act.breach.player.at.x - h.at.x, p.act.breach.player.at.z - h.at.z)
+    for (const [side, ahead] of [[0, 2], [2, 0], [-1.6, 1], [2.3, -0.7]] as const) {
+      const [s, c] = [Math.sin(h.facing), Math.cos(h.facing)]
+      const from = { x: h.at.x - s * ahead + c * side, z: h.at.z - c * ahead - s * side }
+      let p = tick(placed(roomed, from, false), using(placed(roomed, from, false)))
+      for (let i = 0; i < 300 && p.act.breach.player.underground === null; i++) p = tick(p, using(p))
+      expect(moveOf(p)?.kind, `from ${side}, ${ahead}`).toBe('down')
+      const ways: string[] = []
+      while (moveOf(p) !== undefined) {
+        const view = breachView(p.act, [])
+        const below = view.room!.below
+        const eye = over(p, below)
+        ways.push(below ? 'below' : 'above')
+        // Lower than a hand over the rim's highest edge, you are inside it.
+        if (eye < 1.45) expect(off(p), `eye ${eye.toFixed(2)}`).toBeLessThan(0.8)
+        // Its hatch and the shaft under it are there to be seen the whole way, above ground and below.
+        expect(view.entities.some((e) => e.asset === ART.shaft && Math.hypot(e.at.x - h.at.x, e.at.z - h.at.z) < 0.01)).toBe(true)
+        expect(view.entities.some((e) => e.key === `zone${zone}:room:hatch:${out}`)).toBe(true)
+        p = tick(p, {})
+      }
+      expect(ways.indexOf('below')).toBeGreaterThan(0)
+      expect(ways.slice(ways.indexOf('below')).includes('above')).toBe(false)
+      // And up to look: along the tunnel's floor to the ladder, then up the shaft.
+      const [a, b] = tunnelLegs(h).at(-1)!
+      const d = Math.hypot(a.x - b.x, a.z - b.z)
+      p = placed(p, { x: h.at.x + ((a.x - b.x) / d) * 1.6, z: h.at.z + ((a.z - b.z) / d) * 1.6 }, true)
+      p = tick(p, { ...using(p), crouch: true })
+      expect(moveOf(p)?.kind).toBe('peek')
+      while (moveOf(p) !== undefined) {
+        const eye = over(p, breachView(p.act, []).room!.below)
+        if (eye > -ROOM.floorDepthMetres + 2.6) expect(off(p), `eye ${eye.toFixed(2)}`).toBeLessThan(0.8)
+        p = tick(p, { crouch: true })
+      }
+      // However low you held yourself, under the lid you look out over the rim.
+      expect(over(p, false)).toBeCloseTo(HATCH_PEEK.eyeMetres, 1)
+    }
+  })
+
   it("your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go", () => {
     const h = room.hatches[out]!
     const handOf = (p: Played) => breachView(p.act, []).hands!.reach
     // (The guard post's paper has gone down first: both hands were on it.)
-    let p = hold(placed(roomed, { x: h.at.x + 1.4, z: h.at.z }, false), 1.5)
+    let p = hold(placed(roomed, { x: h.at.x - Math.sin(h.facing) * 1.4, z: h.at.z - Math.cos(h.facing) * 1.4 }, false), 1.5)
     const facing = (q: Played, yaw: number): Played => ({ ...q, act: { ...q.act, breach: { ...q.act.breach, player: { ...q.act.breach.player, yaw } } } })
     // Looked away from, the wheel is nobody's.
-    const away = facing(p, -Math.PI / 2)
+    const away = facing(p, h.facing)
     expect(handOf(away)).toBeNull()
     expect(tick(away, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBe(0)
-    p = facing(p, Math.PI / 2)
+    p = facing(p, h.facing + Math.PI)
     const rest = handOf(p)!
     expect([rest.grip, rest.done]).toEqual(['crank', null])
     p = hold(p, ROOM.wheelSeconds / 2, { use: true })
@@ -105,7 +151,7 @@ describe('the rooms in the frame', () => {
     expect(half.done).toBeCloseTo(0.5, 1)
     expect(Math.hypot(half.at.x - rest.at.x, half.at.y - rest.at.y, half.at.z - rest.at.z)).toBeGreaterThan(0.2)
     // Turning it, one may look behind oneself.
-    p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), -Math.PI / 2)
+    p = facing(hold(p, ROOM.wheelSeconds / 4, { use: true }), h.facing)
     expect(tick(p, { ...IDLE_INPUT, use: true }).act.breach.rooms!.zones[zone]!.wheels[out]).toBeGreaterThan(p.act.breach.rooms!.zones[zone]!.wheels[out]!)
     p = facing(hold(placed(roomed, room.lever.at, true), 1.5), room.lever.facing)
     expect(handOf(p)?.grip).toBe('crank')
@@ -130,5 +176,21 @@ describe('the all-clear among several rooms', () => {
     expect(under(1, []).variant).toBe(zones.length + 10)
     expect(under(1, [0]).variant).toBe(zones.length + 10 + 100)
     expect([under(0, []).clip, under(0, [0]).clip]).toEqual(['on', 'dead'])
+  })
+
+  // Fresh player one-3, 2026-12-23: "a ratchet and a heavy clunk" far off after the first siren sent him back across the hall to see what had opened.
+  it("signalled, the bolt that falls is heard at the machine and seen there, and only then counted aloud", () => {
+    const z = level.rooms!.findIndex((r) => r.hatches.length > 1)
+    const lever = level.rooms![z]!.lever
+    let p = placed(roomed, lever.at, true)
+    p = { ...p, act: { ...p.act, breach: { ...p.act.breach, player: { ...p.act.breach.player, yaw: lever.facing, underground: level.rooms![z]!.hatches[0]!.pen }, mapNight: { ...p.act.breach.mapNight!, lockdown: { tick: p.act.breach.tick, at: 'town' as const } } } } }
+    for (let i = 0; i < (ALL_CLEAR.seconds + 2) * 30 && !p.events.some((e) => e.kind === 'allClear'); i++) p = tick({ ...p, events: [] }, { ...IDLE_INPUT, use: true })
+    const { sounds, entities } = breachView(p.act, p.events)
+    const bolt = sounds.find((c) => c.sound === 'clear.bolt')!
+    const machine = entities.find((e) => e.asset === ART.clear)!
+    expect(bolt.at).not.toBeNull()
+    expect(Math.hypot(bolt.at!.x - machine.at.x, bolt.at!.z - machine.at.z)).toBeLessThan(ROOM.panel.deepMetres + 0.1)
+    expect(sounds.some((c) => c.sound === 'job.done')).toBe(false)
+    expect(sounds.find((c) => c.line === 'you.one')!.after!).toBeGreaterThan(bolt.after!)
   })
 })
