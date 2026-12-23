@@ -16,6 +16,7 @@ import type { Shelf } from '../builder/shelves.ts'
 import { tuneSeconds } from '../sound/lineVoices.ts'
 import { createCoasterHand, type Snap, type TrainNow } from './coasterHand.ts'
 import { createLineHand } from './lineHand.ts'
+import type { HandAsk } from './overheads.ts'
 
 export interface RideHost {
   readonly overlay: HTMLElement
@@ -37,6 +38,8 @@ export interface RideHost {
   covered(x: number, y: number): boolean
   /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
   carried(line: number): { readonly guests: number; readonly pen: string } | null
+  /** How many have ridden it today, and yesterday; null where nobody could have. */
+  rode(ride: number): { readonly today: number; readonly yesterday: number | null } | null
   /** The coaster has come (11 section 2b): its tile stands under the gondola's. */
   coasters(): boolean
   /** People in a cabin or a train now; and a camera's flash at a place, metres. */
@@ -73,7 +76,7 @@ export interface RideHand {
   open(id: number): void
   close(): void
   /** What stands under the hand this frame, and where. */
-  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null } | null
+  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean; /** Under this place where there is room, and not beside `at`. */ readonly foot?: { x: number; y: number } | null; readonly asks?: readonly HandAsk[] } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
   /** Lays the rides for this frame: `tick` the run's with its fraction. */
   frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }

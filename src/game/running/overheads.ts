@@ -26,8 +26,12 @@ const CSS = `
 .run-hand[hidden]{display:none}
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand .bad{color:#c0341f}
+.run-hand .asks{gap:7px;margin-top:5px}
+.run-hand button{pointer-events:auto;cursor:pointer;font:800 13px/1.2 system-ui,sans-serif;color:#123849;background:#fffaf0;border:2px solid #123849;border-radius:9px;padding:6px 11px}
+.run-hand button.main{background:#ffb928;font-size:14.5px;box-shadow:0 2px 0 #123849}
+.run-hand button:hover{filter:brightness(1.06)}
 .run-hand svg{width:19px;height:19px;flex:none}
-.run-tip{position:absolute;left:0;top:0;z-index:5;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+.run-tip{position:absolute;left:0;top:0;z-index:7;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
 .run-flash{position:absolute;left:0;top:0;width:16px;height:16px;margin:-22px -8px 0;animation:run-flash .26s ease-out both}
@@ -81,6 +85,10 @@ const BUBBLE = { half: 16, height: 39 }
 const FLOAT_SECONDS = 1.6
 /** A thought the same as one this near (metres) is not shown beside it: a full platform thinks one thing. */
 const ALIKE = 40
+/** A yes or a no under the hand's lines, where nothing under the pointer is what the click would take. */
+export interface HandAsk { readonly action: string; readonly says: string; readonly main?: boolean }
+/** What stands at the window's top, and at its right: the letter that has just come among them. */
+const TOP = '.run-ask, .run-why', RIGHT = '.run-money, .run-offer, .wantstrip, .run-post .fb-letter, .run-post .run-card'
 /** A box on the page, in pixels. */
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 /** Pixels at the window's foot where the advisor speaks. */
@@ -94,7 +102,7 @@ export interface Overheads {
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
   /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them. Never over `clearOf`: the good spot they speak of. */
-  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null): void
+  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean, clearOf?: Box | null, asks?: readonly HandAsk[]): void
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): Thought | null
   /** What the thing pointed at means, beside the pointer; null: nothing is. */
@@ -107,7 +115,8 @@ export interface Overheads {
   dispose(): void
 }
 
-export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null): Overheads {
+/** `asked`: a button on the hand's lines was pressed. */
+export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: number, y?: number) => { x: number; y: number } | null, asked: (action: string) => void = () => {}): Overheads {
   const style = document.createElement('style')
   style.textContent = CSS
   const el = Object.assign(document.createElement('div'), { className: 'run-over' })
@@ -120,6 +129,9 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   overlay.append(saidEl)
   const handEl = Object.assign(document.createElement('div'), { className: 'run-hand', hidden: true })
   el.append(handEl)
+  handEl.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('button'); if (b?.dataset.action) asked(b.dataset.action) })
+  /** The panels that show, as boxes on the page. */
+  const boxesOf = (which: string): Box[] => [...overlay.querySelectorAll(which)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }))
   const tipEl = Object.assign(document.createElement('div'), { className: 'run-tip', hidden: true })
   tipEl.setAttribute('role', 'tooltip')
   overlay.append(tipEl)
@@ -158,23 +170,27 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
-    hand(lines, foot, side, left = false, clearOf = null) {
+    hand(lines, foot, side, left = false, clearOf = null, asks = []) {
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return
-      const html = lines.map((l) => `<div class="${l.bad ? 'bad' : ''}">${l.icon === 'money' ? COIN : picture(l.icon)}<span>${esc(l.text)}</span></div>`).join('')
+      const html = lines.map((l) => `<div class="${l.bad ? 'bad' : ''}">${l.icon === 'money' ? COIN : picture(l.icon)}<span>${esc(l.text)}</span></div>`).join('') +
+        (asks.length ? `<div class="asks">${asks.map((a) => `<button data-action="${a.action}" class="${a.main ? 'main' : ''}">${esc(a.says)}</button>`).join('')}</div>` : '')
       if (html !== handHtml) handEl.innerHTML = handHtml = html
       const w = handEl.offsetWidth, h = handEl.offsetHeight
       const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const over = (p: { x: number; y: number }): boolean => clearOf !== null && p.x < clearOf.x1 && p.x + w > clearOf.x0 && p.y < clearOf.y1 && p.y + h > clearOf.y0
+      const panels = boxesOf(`${TOP}, ${RIGHT}, .fb-pal`)
+      const over = (p: { x: number; y: number }, b: Box): boolean => p.x < b.x1 && p.x + w > b.x0 && p.y < b.y1 && p.y + h > b.y0
+      const fits = (p: { x: number; y: number }): boolean => p.x > 8 && p.x + w < innerWidth - 8 && p.y + h < innerHeight - ADVISOR && (clearOf === null || !over(p, clearOf))
       const first = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       // Else beside the ground on its right or its left, else on the far side of the good spot.
       const beside = side && foot ? [{ x: side.x + 14, y: side.y - h / 2 }, { x: 2 * foot.x - side.x - 14 - w, y: side.y - h / 2 }] : []
-      const to = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].find((p) => !over(p) && p.x > 8 && p.x + w < innerWidth - 8) ?? first
+      const places = [first, ...beside, ...(clearOf ? [{ x: clearOf.x0 - w - 8, y: first.y }, { x: first.x, y: clearOf.y0 - h - 8 }] : [])].filter(fits)
+      const to = places.find((p) => !panels.some((b) => over(p, b))) ?? places[0] ?? first
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.
-      for (const r of [...overlay.querySelectorAll('.run-ask, .run-why')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x < r.right && x + w > r.left && y < r.bottom) y = r.bottom + 6
-      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer, .wantstrip')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x + w > r.left && y < r.bottom && y + h > r.top) x = r.left - w - 6
+      for (const b of boxesOf(TOP)) if (x < b.x1 && x + w > b.x0 && y < b.y1) y = b.y1 + 6
+      for (const b of boxesOf(RIGHT)) if (over({ x, y }, b)) x = b.x0 - w - 6
       handEl.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`
     },
     thoughtAt(x, y) {
@@ -190,7 +206,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const top = y + 18 + h < innerHeight - 1.6 * ADVISOR ? y + 18 : y - h - 12
       let left = Math.min(innerWidth - w - 8, x + 16)
       // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
-      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && left + w > r.left && left < r.right && top < r.bottom && top + h > r.top) left = r.left - w - 8
+      for (const b of boxesOf(RIGHT)) if (left + w > b.x0 && left < b.x1 && top < b.y1 && top + h > b.y0) left = b.x0 - w - 8
       tipEl.style.transform = `translate(${Math.max(8, left).toFixed(0)}px, ${top.toFixed(0)}px)`
     },
     flash(x, z) {
@@ -230,7 +246,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         if (Math.abs(t.m) < 0.004) continue
         const e = Object.assign(document.createElement('div'), { className: `run-float ${t.m < 0 ? 'out' : 'in'}` })
         e.textContent = `${t.m < 0 ? '−' : '+'}$${(Math.abs(t.m) * 1000).toFixed(0)}k`
-        if (Math.abs(t.m) >= 1) e.textContent = `${t.m < 0 ? '−' : '+'}$${Math.abs(t.m).toFixed(1)}M`
+        if (Math.abs(t.m) >= 0.9995) e.textContent = `${t.m < 0 ? '−' : '+'}$${Math.abs(t.m).toFixed(1)}M`
         el.append(e)
         floats.push({ el: e, x: t.x, z: t.z, left: FLOAT_SECONDS })
       }

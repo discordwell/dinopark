@@ -30,6 +30,12 @@ export function boardsIn(run: Pick<Run, 'park' | 'tick'>, id: number, ticks: num
   return last === undefined || rideTickOf(ofDay(run.tick) + ticks) < last - 6
 }
 
+/** How many rode a ride today up to now, and yesterday; null for yesterday where it did not run the whole of it. */
+export function rodeIn(run: Pick<Run, 'park' | 'past' | 'today'>, id: number): { readonly today: number; readonly yesterday: number | null } {
+  const was = run.past.at(-1)?.pens.get(id), c = run.park.coasters?.find((x) => x.id === id)
+  return { today: run.today.pens.get(id)?.looked ?? 0, yesterday: was && !(c?.open !== undefined && run.park.day - c.open <= 1) ? was.looked : null }
+}
+
 /** Puts a party in the line for a cabin at the station whose door it stands at, to ride for the ride. */
 export function joinTour(run: Run, p: Party, line: Ride): 'waits' | 'full' | 'shut' {
   const stations = line.stops, here = stations.findIndex((s) => s.door === p.at)

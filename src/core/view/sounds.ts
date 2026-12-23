@@ -1,4 +1,5 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
+import { MAP_LIE } from '../data/mapNight.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ProwlEvent } from '../../contract/prowl.ts'
@@ -172,6 +173,13 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
       return [cue('animal.roar', ground(event.at)), cue('door.open', ground(event.at))]
     case 'grab':
       return [cue('member.shout', ground(event.at))]
+    case 'deskAsks':
+      return []
+    case 'domeBlow':
+      return [cue('player.hurt'), cue('step.bump.wall')]
+    // R334: in the voices the night's hunters have, a room's width off.
+    case 'domeHunter':
+      return [cue(PROWL_SOUNDS[event.what], ground(event.at), PROWL_VOICES.volume[event.what])]
     case 'raptorDrop':
       return [cue('pack.chitter', ground(event.at))]
     case 'doorSlam':
@@ -339,8 +347,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'watches':
       return []
     // The last job pulled: the town's gate starts to open, far off, where it is.
-    case 'gateOpens':
+    case 'gateUnlocks':
       return [cue('door.open', ground(event.at))]
+    // R335: before your eyes, on its rails, and home in its piers.
+    case 'gateOpens':
+      return hearing === null ? [cue('door.open', ground(event.at))] : [cue('gate.roll', ground(event.at)), { ...cue('gate.slam', ground(event.at), 0.5), after: MAP_LIE.gateOpenSeconds - 0.3 }]
     // R222 (GATE_LEAVE): out through it. Its leaves roll shut from where they stand and meet; then what was after you is at them,
     // and gives voice on the far side of the steel. Passing it makes no sound of its own: your steps go on.
     case 'gatePassed':
@@ -375,8 +386,9 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'headlineCall':
     // Edited by the gameplay lane, 2026-12-19 (05 step 7, told sound in asks/sound.md): the rules now say the big
     // one's call as `bigOneCalls`, the event sound asked for at 20:00Z; `headlineCall` is no longer sent.
+    // Heard over half a park: it is the night's own weather (R219), and after the last siren what the way out is (R335).
     case 'bigOneCalls':
-      return [cue('big.call', ground(event.from))]
+      return [cue('big.call', ground(event.from), 2.4)]
     // Edited by the gameplay lane, 2026-12-19 (round twenty-one, the quiet wait; asked of sound in asks/sound.md): the big
     // one gives up and goes home. Sound fourteen: it lets you be where it stood, as a large animal backing off does (a huff,
     // a long breath out, a heavy foot set down as it turns away, VOICES.settle); then its walk home is the scene's (homeward).
@@ -392,6 +404,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'hurt':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
     // R294: a fall that hurts: the ground, and your own breath; his gondola's doings.
+    case 'landed':
+      return [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))]
     case 'fell':
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'cable':
@@ -455,6 +469,8 @@ export function soundsFor(events: readonly GameEvent[], hearing: BreachHearing |
     // Sound seven: a man's scene hears its animal where it struck from (its hit's `at`), not where the two go down.
     if (e.kind === 'guardSaves') {
       const hit = events.find((h): h is Extract<GameEvent, { kind: 'hit' }> => h.kind === 'hit' && h.hit.takenBy === e.member)
+      // R334: the opening's is no actor and no hit of the night's: it struck where the event says.
+      if (e.by === 'opening') return saveCues(e, e.striker?.at ?? e.at, undefined, 'animal.velociraptor', e.at)
       const lies = e.by === 'headline' ? null : (hearing?.actorAt(e.by) ?? null)
       return saveCues(e, hit?.at ?? e.at, hit?.you, hearing?.assetOf?.(e.by), lies ?? hit?.at ?? e.at)
     }

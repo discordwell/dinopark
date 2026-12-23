@@ -3,14 +3,15 @@
  * one line under it, the THREAT needle over every area, and an animal's card. The words are areasWords.ts's.
  */
 import type { HeartId } from '../../core/data/areas.ts'
-import { LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
+import { ISLE_ESCAPE, LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
-import { tryAct } from '../../core/areas/acts.ts'
+import { crateSellsM, tryAct } from '../../core/areas/acts.ts'
 import { breedOf } from '../../core/areas/bred.ts'
-import { nextOut, talkOf, threatOn } from '../../core/areas/escapes.ts'
-import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
+import { fenceM } from '../../core/areas/empty.ts'
+import { nextOut, roadTo, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { readIsle, type AreaReading, type IsleReading } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -23,7 +24,7 @@ import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
 import { BREED_QUOTE } from './breedWords.ts'
 import { parentSays } from './broodWords.ts'
-import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
+import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP, THREAT_NEXT, THREAT_WARNS, WANT_LESS } from './areasWords.ts'
 
 const PAPER: Readonly<Record<(typeof LETTERS)[number]['id'], Paper>> = { council: 'founders', tourism: 'tourism', paper: 'welfare', television: 'founders', investors: 'investors', airline: 'underwriters', cruise: 'ministry', record: 'investors' }
 export const senderOf = (id: (typeof LETTERS)[number]['id']): Sender => ({ paper: PAPER[id], mark: sealOf(id), from: LETTER_FROM[id], says: LETTER_SAYS[id] })
@@ -48,6 +49,29 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
   })
 }
 
+/** Guests fewer than wanted to come at dawn, past which it is said why. */
+const FEWER = 5
+/** And the share of them. */
+const MANY_FEWER = 0.08
+/** Why fewer want to come than this morning, where one thing is at least half of it; null otherwise. */
+export function fewerOf(was: IsleReading, now: IsleReading): string | null {
+  const n = was.wanted - now.wanted
+  if (n < FEWER) return null
+  const whys: { readonly lost: number; readonly why: keyof typeof WANT_LESS; readonly name: string }[] = []
+  for (const a of was.areas) {
+    const b = now.areas.find((q) => q.area.id === a.area.id), name = areaSpec(a.area.id).name
+    if (!b) continue
+    const share = b.comfort * b.road
+    whys.push({ why: 'young', name, lost: ((a.brood?.wanted ?? 0) - (b.brood?.wanted ?? 0)) * share }, { why: 'rating', name, lost: (a.comfort - b.comfort) * (a.wanted / a.comfort) })
+    for (const p of a.pens) {
+      const q = b.pens.find((o) => o.pen === p.pen), who = penById(a.area.site, p.pen)?.name ?? ''
+      whys.push({ why: !q ? 'gone' : q.lack === 'bowl' && p.lack !== 'bowl' ? 'hungry' : 'worse', name: who, lost: (p.guests - (q?.guests ?? 0)) * share })
+    }
+  }
+  const most = whys.sort((p, q) => q.lost - p.lost)[0]
+  return most && most.lost >= n / 2 ? WANT_LESS[most.why](Math.round(n), most.name) : null
+}
+
 /**
  * Better or worse than last night, and what holds the rest back. That an area is too safe to be a thrill (the owner's band, 3
  * to 7) is said on the day it comes to be so, kept in `safe`, and not while people talk of somebody hurt: it stood for a week
@@ -70,7 +94,9 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
     text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
-      : read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read),
+      // While rooms or seats hold them back that comes first, unless a good part of them have gone.
+      : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
+        ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
   }
 }
 
@@ -87,14 +113,23 @@ export function headsOf(a: Area): Head[] {
   return [...(pens.length > HEADS ? kinds : pens), ...(flyers.length ? [{ species: 'pteranodon' as const, coat: flyers[0]!.coat, name: flyers.map((f) => f.name).join(', '), pen: null, n: flyers.length }] : []), ...herds]
 }
 
-export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string }
+/** `warns`: whoever looks after the animal, aloud, once it is about to begin (R332); null while nothing is. `why` is the reason and the cure in one word, for what is said again. */
+export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string; readonly why: string; readonly warns: string | null }
+/** Seconds of play before one may come at which its keeper has seen it begin. */
+const BEGINS = 45
+/** Which animal goes next as the island stands, where it is, why, and what would hold it: the THREAT dial's words, pointed at and clicked (R332). */
 export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
-  if (!r.isle.areas.some((a) => a.site.pens.length)) return null
-  const next = nextOut(r.isle, r.tick)
-  if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]) }
-  const { site } = areaOf(r.isle, next.area)!, [pen] = next.case.pens as [number]
-  const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
-  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restlessAll(site, next.case.pens) ?? 'both'](next.case.pens.map((id) => penById(site, id)!.name)) }
+  const { isle } = r
+  if (!isle.areas.some((a) => a.site.pens.length)) return null
+  const next = nextOut(isle, r.tick)
+  if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]), why: 'none', warns: null }
+  const area = areaOf(isle, next.area)!, { site } = area, pens = next.case.pens.map((id) => penById(site, id)!), names = pens.map((p) => p.name)
+  const from = isle.outs > 0 ? RUN_ESCAPE.restSeconds : ISLE_ESCAPE.firstSeconds, rest = isle.outs > 0 && quiet < from * 0.5, why = restlessAll(site, next.case.pens)
+  const wired = pens.filter((p) => p.fence === 'wire'), hungry = why === 'hungry', cure = hungry ? 'feed' : wired.length ? 'fence' : roadTo(isle, next.area) > 0 ? 'station' : 'none', at = areaSpec(next.area).name
+  return {
+    needle: threatOn(isle, quiet), at: { area: next.area, pen: (wired[0] ?? pens[0]!).id }, why: `${next.area}:${next.case.pens.join()}:${cure}`,
+    says: THREAT_NEXT(names, at, rest, cure, fenceM('electric') * wired.length), warns: quiet >= from - BEGINS ? THREAT_WARNS(names, cure, fenceM('electric')) : null,
+  }
 }
 
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
@@ -128,6 +163,6 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
       ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.newCoat ? [{ good: true, text: ANIMAL_NOTE.coat }] : []), ...(row?.breed && nthOf(read, pen) > 1 ? [{ good: true, text: ANIMAL_NOTE.breed(row.breed) }] : []), ...(read.brood ? parentSays(read, pen) : []),
       ...(read.ride?.saddled.includes(pen) ? [{ good: true, text: ANIMAL_NOTE.saddle }] : []), ...(tower ? [{ good: null, text: ANIMAL_NOTE.sees(tower.says) }] : []),
     ],
-    crateM: MOVE_IN.crateM,
+    crateM: MOVE_IN.crateM, sellM: crateSellsM(own), ...(own.fence === 'wire' ? {} : { unfenceM: fenceM(own.fence) }),
   }
 }

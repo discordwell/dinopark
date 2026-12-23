@@ -9,7 +9,8 @@ import type { CoasterReading } from '../../core/frontback/coasterRead.ts'
 import type { FbCoaster } from '../../core/frontback/park.ts'
 import type { RideNote } from '../../core/view/coasterView.ts'
 import { COASTER_CARD, COASTER_TILES } from '../../core/view/coasterWords.ts'
-import { LINE_CARD } from '../../core/view/lineWords.ts'
+import { coasterUpkeepM } from '../../core/frontback/rides.ts'
+import { LINE_CARD, LINE_HAND } from '../../core/view/lineWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { TOP_M, speedInk } from '../builder/coasterScene.ts'
 import { CROSSED, EYE, PAW, createRideCard, endRow, fareRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
@@ -91,7 +92,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
   const p = v.piece, step = (by: number, m: number | null, name: string): string => `<button data-action="lift" data-by="${by}" ${m === null || m > v.cashM ? 'disabled' : ''}>${esc(name)}${m === null || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
   const piece = p ? `<div class="do">${step(-1, p.downM, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.upM, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>` : ''
-  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${c?.open !== undefined ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}</div>` : ''
+  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${c?.open !== undefined ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}${v.rode ? ` ${esc(v.rode)}.` : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}${c || v.build ? ` ${esc(LINE_HAND.runs(coasterUpkeepM(c?.trains ?? 1)))}.` : ''}</div>` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
   const does = v.build
     ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc(COASTER_TILES.build)} ${money(v.build.priceM)}</button></div>`

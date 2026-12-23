@@ -25,7 +25,7 @@ import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep
 import { rumblesOf } from '../breach/train.ts'
 import { trainWakes } from '../breach/animals/alongside.ts'
 import { advanceOpening } from '../breach/opening.ts'
-import { detailAtDoor } from '../breach/start.ts'
+import { detailAtDoor } from '../breach/party.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
 import { stepFirstTimes } from '../breach/firstTimes.ts'
 import { stepStirs } from '../breach/stirs.ts'
@@ -39,7 +39,7 @@ import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
-import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { bodyMeets, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf } from '../ground/world.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -72,9 +72,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
   }
 
-  // ---- R222: out through the town's gate, the night closing by itself (GATE_LEAVE): your input is ignored and nothing lands
+  // ---- R222: out through the town's gate, the night closing by itself (GATE_LEAVE): nothing lands, and on the one night your steps are your own (R335)
   if (b.leaving !== undefined && mapNightOn(level)) {
-    const left = stepLeave(level, b, b.leaving, events)
+    const left = stepLeave(level, b, b.leaving, events, input)
     return left.done ? end(act, left.state, 'escape', events) : { ok: true, state: { ...act, breach: left.state }, events }
   }
 
@@ -110,7 +110,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
   const stop: ReturnType<typeof stoppedShort> = player.up === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
   // R213: walked into the town's gate before it opens, it is heard locked.
-  const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined
+  const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined && b.mapNight?.gateUnlocked === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
   const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
   const blocker = walled ? 'penWall' : stop.blocker
@@ -199,8 +199,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // A drop off an edge is heard as you land, as a run's footfall is.
   if (droppedMetres(before, player) >= HEIGHTS.fall.loud) {
     noises.push({ kind: 'sprint', at: player.at, cells: TRUCE.noise.sprint.cells })
-    events.push({ kind: 'footstep', stance: 'sprint' })
-    b = fallen(before, b, events)
+    const metres = droppedMetres(before, player)
+    events.push({ kind: 'footstep', stance: 'sprint' }, { kind: 'landed', at: player.at, metres })
+    b = fallen(before, { ...b, player: { ...b.player, landed: { at: b.tick, metres } } }, events)
+    player = b.player
   }
   b = { ...b, noises }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
@@ -535,6 +537,7 @@ function fireRay(
   const wall = level.heights !== undefined
     ? lineReach(level, yourEye(level, player), dir, exact.tan(player.pitch), range)
     : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
+  const meets = level.heights === undefined ? shotMeets : bodyMeets
   const lift = (a: Pick<Actor, 'at' | 'feet'>): number => (level.heights === undefined ? 0 : feetOf(level, a) - feetOf(level, player))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
@@ -545,7 +548,7 @@ function fireRay(
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
       if (was === undefined || was.id !== actor.id || passed(was)) continue
-      const t = shotMeets(player, was, was.at, best?.t ?? wall, lift(was))
+      const t = meets(player, was, was.at, best?.t ?? wall, lift(was))
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
@@ -560,7 +563,7 @@ function fireRay(
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.
-  const bigT = level.bigOne === undefined ? null : shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall, lift(big))
+  const bigT = level.bigOne === undefined ? null : meets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall, lift(big))
   if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
   if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
   return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }

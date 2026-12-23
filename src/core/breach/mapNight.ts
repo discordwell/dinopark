@@ -4,6 +4,7 @@
  * `&way=map` and nothing else), the level's things (`wayLevelOf`), and the night's own state (`MapNight`). The owner,
  * 2026-12-19: "we do not want a guiding arrow. It should indicate that you need to look at the map."
  */
+import { huntsBySight } from './sight.ts'
 import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
@@ -210,8 +211,10 @@ function withBigOne(act: BreachAct): BreachAct {
     const { role, strength } = SPECIES[a.species].breach
     return [-strength, role.kind === 'large' && role.attack !== 'tailSwing' ? 0 : 1, distance(penCentre(level, a.pen), door)]
   }
-  const out = level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large')
-    .map((a) => ({ a, r: rank(a) })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.r[2] - y.r[2] || x.a.pen - y.a.pen)[0]?.a
+  const strongest = (from: readonly LevelAnimal[]): LevelAnimal | undefined => from.map((a) => ({ a, r: rank(a) })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.r[2] - y.r[2] || x.a.pen - y.a.pen)[0]?.a
+  // R335: it is there on every park: with no large one out (the island `fenced`), the strongest hunter that is, alone.
+  const out = strongest(level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large'))
+    ?? strongest(level.animals.filter((a) => a.state !== 'held' && huntsBySight(a.species)))
   const big = level.bigOne ?? (out === undefined ? undefined : { pen: out.pen, species: out.species })
   if (!BIG_ONE_NIGHT.on || big === undefined || (level.bigOne !== undefined && level.opening.pair.large === big.species)) return act
   const next: BreachLevel = { ...level, bigOne: big, opening: { ...level.opening, pair: { large: big.species, small: biteOf(big.species) } } }
@@ -637,7 +640,7 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   }
   // R200 (G): the town's gate, locked, on its name read from its front or on standing at it, not once it has begun to open.
   let gateFoundNow = false
-  if (n.gateFound === undefined && n.gateOpens === undefined) {
+  if (n.gateFound === undefined && n.gateOpens === undefined && n.gateUnlocked === undefined) {
     const t = turnsNow(b, gateNameInView(level, way, b.player), n.gateInViewSince, atTheGate(way, b.player.at))
     n = withSince(n, 'gateInViewSince', t.since)
     gateFoundNow = t.now
@@ -678,10 +681,15 @@ function stepLie(level: BreachLevel, way: WayLevel, b: BreachState, night: MapNi
   }
   // The last sensor, or the last zone's all-clear: the town's gate begins to open.
   const sensorsDone = socketsDone(level, b.relaysOn) >= socketsOf(level)
-  if (n.gateOpens === undefined && sensorsDone) {
+  const asYouCome = TOWN_GATE.comes.on && b.hands !== undefined
+  if (n.gateOpens === undefined && n.gateUnlocked === undefined && sensorsDone) {
+    events.push({ kind: asYouCome ? 'gateUnlocks' : 'gateOpens', at: way.town.gate.at })
+    n = { ...n, [asYouCome ? 'gateUnlocked' : 'gateOpens']: tick }
+    changed()
+  }
+  if (n.gateOpens === undefined && n.gateUnlocked !== undefined && b.player.underground === null && distance(b.player.at, way.town.gate.at) <= TOWN_GATE.comes.metres) {
     events.push({ kind: 'gateOpens', at: way.town.gate.at })
     n = { ...n, gateOpens: tick }
-    changed()
   }
   return n
 }
@@ -693,6 +701,7 @@ export function outAtTheGate(level: BreachLevel, b: BreachState): boolean {
   if (b.player.underground !== null || aloft(level, b.player)) return false
   // R214: or anywhere in the open gap, its whole width (TOWN_GATE.gap).
   const { across, out } = gateFrame(level.way, b.player.at)
+  if (TOWN_GATE.comes.on && b.hands !== undefined) return Math.abs(across) <= TOWN_GATE.gap.half && out <= TOWN_GATE.comes.line && out >= -TOWN_GATE.comes.beyond
   return distance(b.player.at, level.way.town.gate.at) <= MAP_LIE.gateReachMetres || (Math.abs(across) <= TOWN_GATE.gap.half && Math.abs(out) <= TOWN_GATE.gap.deep)
 }
 

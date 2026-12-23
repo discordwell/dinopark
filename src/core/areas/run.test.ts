@@ -1,6 +1,6 @@
 /** The island on the zoo's clock (R272 to R274): its guests on their feet, its money, its escapes, the big one, and what a save plays again. */
 import { describe, expect, it } from 'vitest'
-import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, WISHES, type HeartId } from '../data/areas.ts'
+import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, LOST, WISHES, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
 import { ANIMAL_NAMES } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -13,7 +13,9 @@ import { KIND, N, TURNS, cellOf, type Turn } from '../frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { landIsle, tryAct, type AreaAct } from './acts.ts'
 import { bigNow, builtIn, chairIn, ripe, waits } from './bigOne.ts'
+import { emptyOf, emptyPens } from './empty.ts'
 import { dueOut, nextOut, roadTo } from './escapes.ts'
+import { comesHome, fetchM } from './lost.ts'
 import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { readIsle, viewCells } from './reading.ts'
@@ -142,20 +144,133 @@ describe('a name', () => {
     until(r, r.tick + 1e4)
     const ended = resultOf(startEscape(fieldOf(areaOf(r.isle, 'landing')!), r.escape!.case))
     enterIsle(r, { tick: r.tick, kind: 'result', result: { ...ended, animals: ended.animals.map((a) => ({ ...a, fate: 'gone' as const })) } })
-    const [newcomer] = areaOf(r.isle, 'landing')!.site.pens
-    expect(ANIMAL_NAMES).not.toContain(newcomer!.name)
-    expect(newcomer!.zoo).toBeUndefined()
     const given: string[] = []
     r.isle = { ...r.isle, crates: [] }
     for (let i = 0; i < 40; i++) {
       rich(r)
       does(r, { do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner: cellOf(14, 4), turn: 'west', fence: 'wire' } })
-      const { id, name } = areaOf(r.isle, 'landing')!.site.pens.at(-1)!
+      const { id, name, zoo } = areaOf(r.isle, 'landing')!.site.pens.at(-1)!
+      expect(zoo).toBeUndefined()
       expect(given.slice(-20)).not.toContain(name)
       given.push(name)
       does(r, { do: 'site', area: 'landing', action: { type: 'sell', id } })
     }
-    expect(given.slice(0, 20)).not.toContain(lost.name)
+    // It is out there still, and still somebody (R331).
+    expect(given).not.toContain(lost.name)
+  })
+})
+
+/** The first escape on this island, over, with this fate for each that got out. */
+function escaped(r: IsleRun, fate: 'gone' | 'dead'): { readonly area: HeartId; readonly pen: number } {
+  let quiet = 0, at: ReturnType<typeof dueOut> = null
+  while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
+  enterIsle(r, { tick: r.tick, kind: 'out', ...at! })
+  until(r, r.tick + 500)
+  const over = resultOf(playEscape(fieldOf(areaOf(r.isle, at!.area)!), at!.case, commander('idle')))
+  expect(enterIsle(r, { tick: r.tick, kind: 'result', result: { ...over, animals: over.animals.map((a) => ({ ...a, fate })) } })).toBe(true)
+  return { area: at!.area, pen: at!.case.pens[0]! }
+}
+/** Tick by tick until this has happened, or so many days are gone. */
+function till(r: IsleRun, kind: IsleRun['events'][number]['kind'], days = 9): IsleRun['events'][number] | undefined {
+  const from = r.told, end = r.tick + days * DAY_TICKS
+  while (r.tick < end) { tickIsle(r); const h = r.events.slice(from - r.told).find((e) => e.kind === kind); if (r.told > from && h) return h }
+  return undefined
+}
+
+describe('one that got away (R331)', () => {
+  // breeds-1, step 2345: "Wren got away. Fig has the pen now": a stranger stood in the pen in the same breath.
+  it('leaves its pen empty, with its fence and its look, for whoever the player has move in', () => {
+    const r = landed()
+    rich(r)
+    const all = areaOf(r.isle, 'landing')!.site.pens.map((p) => p.id)
+    for (const id of all) { does(r, { do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'electric' } }); does(r, { do: 'site', area: 'landing', action: { type: 'dress', id, look: { fence: 1, ground: 2, plants: 1, sign: 1 } } }) }
+    const was = areaOf(r.isle, 'landing')!.site, { pen } = escaped(r, 'gone'), old = was.pens.find((p) => p.id === pen)!
+    const { site } = areaOf(r.isle, 'landing')!, empty = emptyOf(site, pen)!
+    expect(site.pens.some((p) => p.id === pen)).toBe(false)
+    expect(empty.empty.pen).toMatchObject({ corner: old.corner, turn: old.turn, fence: 'electric', look: old.look })
+    // Nothing is built there meanwhile, no guest comes for it, and its ways stay.
+    expect(empty.cells.every((c) => site.kind[c] === KIND.pen && site.owner[c] === pen)).toBe(true)
+    expect(site.pathParent[empty.front]).not.toBe(-2)
+    expect(readIsle(r.isle).areas[0]!.pens.some((p) => p.pen === pen)).toBe(false)
+    // One of the same size, bought: its own name, its own look, and no past here.
+    rich(r)
+    const kin = r.isle.bred.kin.length
+    does(r, { do: 'refill', area: 'landing', pen, species: old.species })
+    const now = areaOf(r.isle, 'landing')!.site.pens.find((p) => p.id === pen)!
+    expect(now).toMatchObject({ corner: old.corner, turn: old.turn, fence: 'electric', look: old.look })
+    expect([now.name === old.name, now.who === old.who, now.zoo]).toEqual([false, false, undefined])
+    expect(r.isle.bred.kin.length).toBe(kin + 1)
+    expect(emptyOf(areaOf(r.isle, 'landing')!.site, pen)).toBeUndefined()
+  })
+
+  it('is seen by somebody some days later, and sent for comes home into its own pen as it was, or gets away once more', () => {
+    const ends = new Set<string>()
+    for (let seed = 1; seed < 30 && ends.size < 2; seed++) {
+      const r = landed()
+      r.isle = { ...r.isle, seed }
+      const { area, pen } = escaped(r, 'gone'), was = r.isle.lost![0]!
+      expect(was.seen).toBeNull()
+      const h = till(r, 'seen')
+      expect(h).toMatchObject({ key: was.key, name: was.animal.name })
+      expect(r.isle.day - was.day).toBeGreaterThanOrEqual(LOST.seenAfter[0])
+      const act: AreaAct = { do: 'fetch', lost: was.key }, cash = r.isle.cashM
+      does(r, act)
+      expect(cash - r.isle.cashM).toBeCloseTo(fetchM(was.animal.species), 6)
+      expect(actOn(r, act).ok).toBe(false)
+      const back = till(r, 'fetched', 2) as Extract<IsleRun['events'][number], { kind: 'fetched' }>
+      ends.add(String(back.home))
+      if (back.home) {
+        expect(back.pen).toBe(pen)
+        expect(areaOf(r.isle, area)!.site.pens.find((p) => p.id === pen)).toMatchObject(was.animal)
+        expect(r.isle.lost).toBeUndefined()
+      } else {
+        expect(r.isle.lost![0]).toMatchObject({ seen: null, sent: null, tries: 1 })
+        expect(comesHome(r.isle.lost![0]!)).toBeGreaterThan(comesHome(was))
+        expect(till(r, 'seen')).toBeDefined()
+      }
+    }
+    expect(ends.size).toBe(2)
+  })
+
+  it('comes home in a crate where somebody else has its pen by then, and one that is dead is never seen', () => {
+    const dead = landed()
+    escaped(dead, 'dead')
+    expect(dead.isle.lost).toBeUndefined()
+    for (let seed = 1; ; seed++) {
+      const r = landed()
+      r.isle = { ...r.isle, seed }
+      const { pen } = escaped(r, 'gone'), { animal, key } = r.isle.lost![0]!
+      rich(r)
+      does(r, { do: 'refill', area: 'landing', pen, species: animal.species })
+      till(r, 'seen')
+      rich(r)
+      does(r, { do: 'fetch', lost: key })
+      if (!(till(r, 'fetched', 2) as { home: boolean }).home) continue
+      expect(r.isle.crates.at(-1)).toMatchObject(animal)
+      return
+    }
+  })
+})
+
+describe('a fence that was paid for', () => {
+  // breeds-2: "Grape's electric fence, 3M. It did not come along in her crate and nobody said so."
+  it('goes along with its animal, or brings its money back', () => {
+    const r = landed()
+    rich(r)
+    const pen = (name: string) => areaOf(r.isle, 'landing')!.site.pens.find((p) => p.name === name)!
+    const paid = (act: AreaAct): number => { const was = r.isle.cashM; does(r, act); return was - r.isle.cashM }
+    const { id } = pen('Marigold'), wire = tryAct(r.isle, { do: 'site', area: 'landing', action: { type: 'sell', id } })
+    expect(paid({ do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'electric' } })).toBeCloseTo(3, 6)
+    // Taken for a slip, it is taken back.
+    expect(paid({ do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'wire' } })).toBeCloseTo(-3, 6)
+    does(r, { do: 'site', area: 'landing', action: { type: 'fence', id, fence: 'electric' } })
+    const sold = tryAct(r.isle, { do: 'site', area: 'landing', action: { type: 'sell', id } })
+    expect(sold.ok && wire.ok && wire.priceM - sold.priceM).toBeCloseTo(3, 6)
+    const at = pen('Marigold')
+    does(r, { do: 'crate', area: 'landing', pen: id })
+    const crate = r.isle.crates.at(-1)!, plain = tryAct({ ...r.isle, crates: r.isle.crates.map(({ fence: _fence, ...c }) => c) }, { do: 'uncrate', area: 'landing', crate: crate.key, corner: at.corner, turn: at.turn })
+    expect(plain.ok && paid({ do: 'uncrate', area: 'landing', crate: crate.key, corner: at.corner, turn: at.turn }) - plain.priceM).toBeCloseTo(0, 6)
+    expect(pen('Marigold').fence).toBe('electric')
   })
 })
 
@@ -214,26 +329,8 @@ describe('a small escape on the island', () => {
     expect(enterIsle(r, { tick: r.tick, kind: 'result', result })).toBe(true)
     expect(r.isle.cashM).toBeCloseTo(cash - result.billM, 6)
     expect(r.isle.met.length).toBe(ZOO.met!.length + 1)
-    if (result.hurt > 0) { expect(r.isle.talk!.share).toBeLessThan(0); expect(areaOf(r.isle, 'landing')!.site.broken.length).toBeGreaterThan(0) }
+    if (result.hurt > 0) { const { site } = areaOf(r.isle, 'landing')!; expect(r.isle.talk!.share).toBeLessThan(0); expect(site.broken.length + emptyPens(site).length).toBeGreaterThan(0) }
     expect(isleRuns(r)).toBe(true)
-  })
-
-  // Played by hand: the newcomer wore the lost one's family, its look and its lines, and the name of one in the nursery's yard.
-  it('has somebody else in a lost one\'s pen: a name nobody wears, a look of its own, and no past here', () => {
-    const r = landed()
-    let quiet = 0, at: ReturnType<typeof dueOut> = null
-    while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
-    enterIsle(r, { tick: r.tick, kind: 'out', ...at! })
-    until(r, r.tick + 500)
-    const pen = at!.case.pens[0]!, was = areaOf(r.isle, at!.area)!.site.pens.find((p) => p.id === pen)!, kin = r.isle.bred.kin.length
-    const over = resultOf(playEscape(fieldOf(areaOf(r.isle, 'landing')!), at!.case, commander('idle')))
-    expect(enterIsle(r, { tick: r.tick, kind: 'result', result: { ...over, animals: over.animals.map((a) => ({ ...a, fate: a.pen === pen ? 'gone' : 'home' })) } })).toBe(true)
-    const now = areaOf(r.isle, at!.area)!.site.pens.find((p) => p.id === pen)!
-    expect(r.isle.bred.kin.length).toBe(kin + 1)
-    expect(r.isle.bred.kin.at(-1)).toMatchObject({ who: now.who, name: now.name, genes: now.genes, of: null })
-    expect(now.who).not.toBe(was.who)
-    expect(now.genes).not.toEqual(was.genes)
-    expect(r.isle.areas.flatMap((a) => a.site.pens).filter((p) => p.name === now.name).length).toBe(1)
   })
 
   it('has people in it wherever the two that are out stand (between them lay a pocket of rock nobody can walk from, and the page stopped)', () => {

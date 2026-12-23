@@ -4,10 +4,11 @@
  * the tune. It draws what src/core/view/lineView.ts reads and decides nothing.
  */
 import type { CabinKind } from '../../core/data/gondola.ts'
-import type { LineReading } from '../../core/frontback/line.ts'
+import { cabinsFirst, type LineReading } from '../../core/frontback/line.ts'
+import { lineUpkeepM } from '../../core/frontback/rides.ts'
 import type { FbLine } from '../../core/frontback/park.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
-import { CABIN_NAME, LINE_CARD } from '../../core/view/lineWords.ts'
+import { CABIN_NAME, LINE_CARD, LINE_HAND } from '../../core/view/lineWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { CROSSED, EYE, createRideCard, endRow, fareRow, inkRow, num, setRow, tuneRow, type RideCard, type RideCardBase, type RideCardHandlers } from './rideCard.ts'
 
@@ -28,7 +29,7 @@ export interface LineCardView extends RideCardBase {
   readonly told: boolean
   readonly crowd: string
   /** A line only drawn: what it costs whole, and whether the purse has it. */
-  readonly build: { readonly priceM: number; readonly paid: boolean } | null
+  readonly build: { readonly priceM: number; readonly paid: boolean; readonly guests: number } | null
   /** What a click can still take back whole, $M, or null. */
   readonly backM: number | null
   /** What it brings sold; null while taking it back brings all of it. */
@@ -79,7 +80,7 @@ function write(v: LineCardView, sure: boolean): string {
   const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
   const tower = v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}">${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}">${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down">${esc(LINE_CARD.down)}</button></div>` : ''
   const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
-  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}</div>` : ''
+  const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? `${esc(LINE_CARD.brings(Math.round(r.guests / v.per)))}.${v.rode ? ` ${esc(v.rode)}.` : ''}` : v.build && v.build.guests > 0 ? esc(LINE_CARD.would(Math.round(v.build.guests / v.per))) + '.' : ''} ${line || v.build ? esc(LINE_HAND.runs(lineUpkeepM(line ? line.cabins : cabinsFirst(r.long)))) + '.' : ''}</div>` : ''
   const does = v.build
     ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
     : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`

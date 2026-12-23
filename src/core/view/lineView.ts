@@ -6,12 +6,13 @@
 import { LINE } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
-import { asDrawn, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../frontback/line.ts'
+import { asDrawn, cabinsFirst, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../frontback/line.ts'
 import { thingsOf, type Mark, type SightMark, type WorksMark } from '../frontback/rideSight.ts'
 import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { reading } from '../frontback/hand.ts'
+import { lineUpkeepM, ridesOf } from '../frontback/rides.ts'
 import { towersToward } from '../frontback/lineWay.ts'
-import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
+import { H, W, buildingById, cellOf, isLane, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
 import { BROUGHT_TO, LINE_CARD, LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
@@ -131,6 +132,21 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
   return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
 }
 
+/** What stands on a square, as people call it; null where nothing does. */
+function standsAt(park: FbPark, cell: number, posts: readonly LinePost[]): string | null {
+  if (posts.some((p) => postCells(p).includes(cell))) return LINE_HAND.itself
+  const k = park.kind[cell]!, owner = park.owner[cell]!
+  if (isLane(k)) return WORKS_CALLED.lane
+  if (isPath(k)) return 'the walk'
+  const pen = penById(park, owner)
+  if (pen) return `${pen.name}’s pen`
+  const house = buildingById(park, owner), ride = ridesOf(park).find((r) => r.id === owner)
+  if (house) return WORKS_CALLED[house.kind]
+  if (ride) return ride.name
+  const ground = park.terrain[cell]
+  return ground === 'ridge' ? 'the ridge' : ground === 'water' ? 'the water' : null
+}
+
 /** Whom a ride of this Thrill is for (tasteOf): said while it is drawn, not after it is paid (zoo-3 raised every tower and had fewer guests for it). */
 export const crowdOf = (thrill: number): string => (thrill <= 3.6 ? LINE_CARD.families : thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between)
 
@@ -140,7 +156,9 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
   if (aim.fault) {
     const { code } = aim.fault
-    return [row(null, aim.onPath ? LINE_HAND.onPath : aim.station && code === 'occupied' ? 'No room for a station here.' : LINE_REFUSED[code] ?? '', true)]
+    if (aim.onPath || !aim.station || code === 'span') return [row(null, aim.onPath ? LINE_HAND.onPath : LINE_REFUSED[code] ?? '', true)]
+    const cell = 'cell' in aim.fault ? aim.fault.cell : -1, what = (code === 'occupied' || code === 'ground') && cell >= 0 ? standsAt(park, cell, hold.posts) : null
+    return [row(null, LINE_HAND.noStation(what ? LINE_HAND.inTheWay(what) : LINE_REFUSED[code] ?? '', stationSpots(park, ownOf(hold), hold.posts).length > 0), true)]
   }
   const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = []
@@ -148,6 +166,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   if (aim.closes && reading) out.push(row('money', priceM <= cashM + 1e-9 ? LINE_HAND.inAll(priceM, does.guests) : LINE_HAND.short(priceM, cashM), false))
   else out.push(row('money', LINE_HAND.soFar(priceM)))
   if (aim.closes && reading) out.push(row(null, `${LINE_CARD.thrill} ${reading.thrill.toFixed(1)}. ${crowdOf(reading.thrill)}`), row(null, hold.of ? LINE_HAND.builds : LINE_HAND.whole))
+  if (aim.closes && reading && !hold.of) out.push(row(null, LINE_HAND.runs(lineUpkeepM(cabinsFirst(reading.long)))))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
   if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))

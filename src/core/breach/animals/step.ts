@@ -27,7 +27,8 @@ import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.ts'
-import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
+import { bigByNet, bigGoes, STOPS } from './bigWay.ts'
+import { bigOneSetsOut, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -1449,6 +1450,8 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   const speed = headlineSpeed(t)
   if (h.phase === 'away') {
     if (h.until !== undefined && tick < h.until) return h
+    // R335: by the net, to where it was sent off to; its pen may be a hole it has no way into.
+    if (bigByNet(t.level)) return h.goal === undefined || distance(h.at, h.goal) <= STOPS ? h : bigGoes(t.level, h, h.goal, speed, tick, t.player.at)
     const { until: _done, stunned: _up, turnedAt: _limp, ...home } = h
     const walked = { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
     return h.turnedAt === undefined || distance(walked.at, penCentre(t.level, big.pen)) <= EPSILON ? walked : { ...walked, turnedAt: h.turnedAt }
@@ -1486,8 +1489,9 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
   const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
-  if (!bigOneWalks(h, t.input.tick as number)) return h
+  if (!bigOneSetsOut(h, t.input.tick as number)) return h
   const goal = h.goal!
+  if (bigByNet(t.level)) return bigGoes(t.level, h, goal, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1), t.input.tick as number, t.player.at)
   const next = hunt.leg === 'crosses' || (hunt.leg === 'leaves' && t.level.heights === undefined) ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }
@@ -1539,7 +1543,9 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const near = distance(h.at, p.at) <= BIG_ONE.cutInMetres + REACH.largeMetres + EPSILON
   // R182 (1): it does not run on into your view; it comes straight at you, its growl given as it began.
   const goal = !near || t.growls ? p.at : aheadOfYou(t, inFrame(t, h.at) ? REACH.largeMetres / 2 : BIG_ONE.cutInMetres)
-  const moved: HeadlineState = seen
+  const moved: HeadlineState = seen && bigByNet(t.level)
+    ? { ...bigGoes(t.level, h, goal, speed, t.input.tick as number), hits, unseenFor }
+    : seen
     ? { ...h, hits, ...walkPoint(t, h.at, goal, speed), unseenFor }
     : { ...h, hits, at: ahead(t, h.at, h.facing, speed), unseenFor }
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
@@ -1737,7 +1743,7 @@ function sees(t: Tick, from: Vec2 | Pick<Actor, 'at' | 'feet' | 'kind'>): boolea
 }
 
 /** The big one's own eyes, high over the ground. */
-const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'kind'> => ({ at, kind: t.level.bigOne?.species ?? t.level.headline.species })
+const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'feet' | 'kind'> => ({ at, ...(t.input.headline.feet === undefined ? {} : { feet: t.input.headline.feet }), kind: t.level.bigOne?.species ?? t.level.headline.species })
 
 /** Whether you are not over the big one's jaws, up where it comes at nobody: it loses you there as it does behind a wall. */
 const bigReaches = (t: Tick, at: Vec2): boolean => jawsReach(t.level, bigEyes(t, at), t.player)

@@ -32,8 +32,8 @@ export const mayGo = (isle: Isle, o: Order): readonly { readonly who: Owned; rea
   ownedOf(isle, HATCHERY.growDays).filter((a) => a.at.kind !== 'young' || a.at.grown).map((who) => ({ who, share: fills(o, who) })).filter((x) => x.share > 0).sort((x, y) => y.share - x.share || FB_SPECIES[x.who.species].priceM - FB_SPECIES[y.who.species].priceM)
 
 /** The next order for the board, or null: nothing to ask for yet. */
-function drawn(isle: Isle, easy: boolean): Omit<Order, 'key'> | null {
-  const { bred } = isle, rng = createRng(isle.seed).fork(`order:${bred.lastOrder}`), up = new Set(bred.orders.map((o) => o.id))
+function drawn(isle: Isle, easy: boolean, lately: readonly string[]): Omit<Order, 'key'> | null {
+  const { bred } = isle, rng = createRng(isle.seed).fork(`order:${bred.lastOrder}`), up = new Set([...bred.orders.map((o) => o.id), ...lately])
   const own = ownedOf(isle, HATCHERY.growDays)
   const known = (w: Asked): boolean => bred.met.includes(w[0])
   const one = (): Omit<Order, 'key'> | null => {
@@ -58,8 +58,12 @@ const anyFills = (isle: Isle): boolean => isle.bred.orders.some((o) => mayGo(isl
 export function ordersCome(isle: Isle): Isle {
   const { bred } = isle
   if (bred.clutches < BOARD.after || bred.orders.length >= BOARD.open) return isle
-  const o = drawn(isle, !anyFills(isle))
+  // Whoever wrote of late does not write the same again (breeds-2: the harbour police's letter, twice in two days); but somebody writes for what is here, if only they can.
+  const easy = !anyFills(isle), lately = bred.wrote ?? [], can = (o: Omit<Order, 'key'> | null): boolean => o !== null && (!easy || mayGo(isle, { ...o, key: 0 }).length > 0)
+  const fresh = drawn(isle, easy, lately), o = can(fresh) ? fresh : drawn(isle, easy, []) ?? fresh
   if (!o) return isle
   const key = bred.lastOrder + 1
-  return { ...isle, bred: { ...bred, orders: [...bred.orders, { ...o, key }], lastOrder: key } }
+  return { ...isle, bred: { ...bred, orders: [...bred.orders, { ...o, key }], lastOrder: key, wrote: [...lately.filter((id) => id !== o.id), o.id].slice(-WROTE) } }
 }
+/** How many of the last who wrote are remembered. */
+const WROTE = 8

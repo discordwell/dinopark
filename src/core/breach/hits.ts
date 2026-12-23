@@ -389,7 +389,7 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
   // home/rooms (R236; 09 rule 8): with a keeper room reached, the night begins again there.
   const room = atTheRoomAgain(b, level)
   if (room !== null) return room
-  const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick)
+  const cut = b.cut === undefined ? b.save.snapshot : doorSnapshot(level, b.cut.player, b.cut.tick, b.hits)
   // R135 (2): the night begun again keeps nobody's trail (a save, which begins it again, neither).
   // 05 rule 3: at the door again you are well.
   const { containFrom: _from, containFailed: _failed, longerWindow: _longer, shotTrail: _trail, horn: _horn, hurt: _hurt, spell: _spell, ...rest } = b

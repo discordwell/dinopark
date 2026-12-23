@@ -38,3 +38,17 @@ it('leaves alone what somebody else says after it', () => {
   voice.frame(1)
   expect(s.text).toBe('theirs')
 })
+
+// The whole zoo by hand, 2026-12-23: Nettle was the next to go for two days and nobody was told, a warning something else spoke over counting as said.
+it('counts a line as heard only when it has stood to be read', () => {
+  const s = screen(), voice = createVoice(s)
+  let heard = 0
+  voice.say('Next: Nettle', 6, () => heard++)
+  voice.frame(1)
+  s.react('theirs', 4)
+  for (let i = 0; i < 5; i++) voice.frame(1)
+  expect(heard).toBe(0)
+  voice.say('Next: Nettle', 6, () => heard++)
+  for (let i = 0; i < 5; i++) voice.frame(1)
+  expect(heard).toBe(1)
+})

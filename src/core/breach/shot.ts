@@ -9,7 +9,7 @@
  */
 import type { Actor, PlayerState } from '../../contract/breach.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { PLAYER, SHOT_BODY, SHOT_RADIUS } from '../data/breach.ts'
+import { PLAYER, SHOT_BODY, SHOT_LONG, SHOT_RADIUS } from '../data/breach.ts'
 import { eyeHeightOf } from '../ground/sight.ts'
 import { PACKS, SPECIES } from '../data/species.ts'
 import { forward, type Vec2 } from '../geom/vec2.ts'
@@ -78,6 +78,30 @@ export function shotMeets(player: PlayerState, a: Actor, at: Vec2, reach: number
   const gap = exact.hypot(w.x + u.x * s, w.y + u.y * s - tall * t, w.z + u.z * s)
   if (gap > spine.radius) return null
   return Math.max(0, s - Math.sqrt(spine.radius * spine.radius - gap * gap)) * cos
+}
+
+/** The same on the one night: the body as long as it is drawn (SHOT_LONG), its trunk and its neck and head each a rounded bar along the way it faces. */
+export function bodyMeets(player: PlayerState, a: Actor, at: Vec2, reach: number, lift = 0): number | null {
+  const [wide, high, long] = assetSpec((a.kind in SPECIES ? SPECIES[a.kind as keyof typeof SPECIES] : PACKS[a.kind as keyof typeof PACKS]).asset).size
+  const ahead = forward(a.facing), level = forward(player.yaw), cos = exact.cos(player.pitch)
+  const up = lift - eyeHeightOf(player) + (a.mode === 'leap' ? SHOT_BODY.leapLiftShare * high : 0)
+  const u = { x: level.x * cos, y: exact.sin(player.pitch), z: level.z * cos }
+  const from = (end: readonly number[]) => ({ x: at.x - player.at.x + ahead.x * end[0]! * long, y: up + end[1]! * high, z: at.z - player.at.z + ahead.z * end[0]! * long })
+  let best: number | null = null
+  for (const bar of [SHOT_LONG.trunk, SHOT_LONG.head]) {
+    const p = from(bar.from), q = from(bar.to), radius = bar.wide * wide + SHOT_LONG.slack
+    // The nearest points of the round's path (s u) and the bar (p + t (q - p)).
+    const d = { x: q.x - p.x, y: q.y - p.y, z: q.z - p.z }
+    const [uu, dd, ud, up2, dp] = [1, d.x * d.x + d.y * d.y + d.z * d.z, u.x * d.x + u.y * d.y + u.z * d.z, u.x * p.x + u.y * p.y + u.z * p.z, d.x * p.x + d.y * p.y + d.z * p.z]
+    const near = uu * dd - ud * ud
+    const t = Math.max(0, Math.min(1, near > 1e-9 ? (ud * up2 - dp) / near : 0))
+    const s = Math.max(0, Math.min(reach / cos, up2 + t * ud))
+    const gap = exact.hypot(p.x + d.x * t - u.x * s, p.y + d.y * t - u.y * s, p.z + d.z * t - u.z * s)
+    if (gap > radius) continue
+    const met = Math.max(0, s - Math.sqrt(radius * radius - gap * gap)) * cos
+    if (best === null || met < best) best = met
+  }
+  return best
 }
 
 /**

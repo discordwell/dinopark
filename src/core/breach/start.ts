@@ -1,5 +1,5 @@
 /** Unit `breach-core`. The breach's first tick (r61 to r67). */
-import type { BreachSnapshot, BreachState, PlayerState } from '../../contract/breach.ts'
+import type { BreachSnapshot, BreachState, Hit, PlayerState } from '../../contract/breach.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { PublicPark, RiskRecord } from '../../contract/park.ts'
@@ -7,7 +7,7 @@ import { seedOf, tickOf } from '../ids.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { IGNORING } from './animals/step.ts'
 import { openingPlayer, startOpening } from './opening.ts'
-import { QUIET } from './party.ts'
+import { QUIET, detailAtDoor } from './party.ts'
 import { readyNight } from './ready.ts'
 
 /**
@@ -30,22 +30,13 @@ export function startBreach(park: PublicPark, risk: RiskRecord, level: BreachLev
  * R51, R129 (2): the night as it is when the map is taken at the door: the park as at the cut (it waits
  * through the opening), you where you took the map, and the detail as `detailAtDoor` has it. Where the door's save stands and where a lost night begins again.
  */
-export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick): BreachSnapshot {
-  const start = startSnapshot(level)
+export function doorSnapshot(level: BreachLevel, player: PlayerState, tick: Tick, hits: readonly Hit[] = []): BreachSnapshot {
+  const whole = startSnapshot(level)
+  // R334: whom the opening cost is lost before the night at the door begins, and stays so.
+  const dead = hits.flatMap((h) => (h.tick < tick && h.died && h.takenBy !== 'player' ? [h.takenBy] : []))
+  const start = dead.length === 0 ? whole : { ...whole, dead, waiting: whole.waiting.map((w) => ({ ...w, members: w.members.filter((m) => !dead.includes(m)) })) }
   // 05 rule 1: armed from the door.
   return { ...start, tick, player, armed: true, ...detailAtDoor(level, start.waiting) }
-}
-
-/**
- * 05 rule 3 (over R116): at the door the detail is with you, but a man the cut cut off (`level.detail.scattered`),
- * who waits, undrawn, at the station the cut left him at, until you enter it.
- */
-export function detailAtDoor(level: BreachLevel, waiting: BreachSnapshot['waiting']): Pick<BreachSnapshot, 'withYou' | 'waiting'> {
-  const cutOff = new Set(level.detail.scattered.map((s) => s.member))
-  return {
-    withYou: waiting.flatMap((w) => w.members.filter((m) => !cutOff.has(m))),
-    waiting: waiting.map((w) => ({ ...w, members: w.members.filter((m) => cutOff.has(m)) })),
-  }
 }
 
 function startSnapshot(level: BreachLevel): BreachSnapshot {

@@ -2,6 +2,7 @@
 import { H, W, doorOf, isPath, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
+import { cellsTo } from '../frontback/scenery.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Run } from './state.ts'
@@ -27,6 +28,8 @@ export interface Sight {
   readonly room: number
   /** It is a ride, a gondola or a coaster, and not looked at: its id is the ride's, its front a station's door. */
   readonly line?: true
+  /** A coaster: everybody has watched it being built, and comes sooner once it opens (RUN_DRAW.firstLoud). */
+  readonly loud?: true
   /** On the island: $M a guest pays for what it came for; and that who takes it is away with it (a jeep, a saddle) and not at a rail. */
   readonly feeM?: number
   readonly aboard?: true
@@ -56,7 +59,7 @@ export function sightsOf(park: FbPark): readonly Sight[] {
       const home = stepsTo(park, gateOf(park))
       for (const l of rides) {
         const doors = l.stops.flatMap((p) => (home[p.door]! >= 0 ? [p.door] : [])).sort((a, b) => home[a]! - home[b]!), read = readingOf(park, l.id)!
-        if (l.open && doors.length && read.guests > 0) pens.push({ pen: l.id, front: doors[0]!, stars: 3, lack: null, guests: read.guests, nth: 1, tower: null, room: 0, rests: 0, lit: false, line: true })
+        if (l.open && doors.length && read.guests > 0) pens.push({ pen: l.id, front: doors[0]!, stars: 3, lack: null, guests: read.guests, nth: 1, tower: null, room: 0, rests: 0, lit: false, line: true, ...(l.kind === 'coaster' ? { loud: true as const } : {}) })
       }
     }
     kept.set(park, (out = pens))
@@ -145,6 +148,11 @@ export function drawsOf(park: FbPark): number {
   let n = 0
   for (const s of sightsOf(park)) n += s.guests * wordShare(reachShare(home[s.front]!, s))
   return n
+}
+/** The walk from the gate to a pen's platform, square by square; none where no path leads there. */
+export function wayTo(park: FbPark, pen: number): readonly number[] {
+  const s = sightsOf(park).find((x) => x.pen === pen)
+  return s ? cellsTo(stepsTo(park, gateOf(park)), s.front) : []
 }
 /** The share of those who would come for one pen that can walk to it. */
 export function walkTo(park: FbPark, pen: number): number {

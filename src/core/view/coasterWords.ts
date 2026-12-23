@@ -10,12 +10,14 @@ import { of } from './lineWords.ts'
 const sum = (m: number): string => `$${m.toFixed(1)}M`
 const more = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n).toFixed(1)}`
 
-/** The assistant, once: on the first morning nobody asks for anything, or once the money lies about. */
+/** The assistant, once: on the first morning nobody asks for anything, or once the money lies about; and to whoever comes to such a zoo later. */
 export const COASTER_COMES = 'There is room for something loud. A coaster, say. It is under Rides, and you lay it piece by piece.'
+/** Once more, to somebody who has laid none and has the money for one lying about. */
+export const COASTER_AGAIN = (m: number, closing: boolean): string => `We have $${Math.floor(m)}M lying about. A coaster is about $40M${closing ? ', and its drawing comes with us' : ''}. It is under Rides.`
 
 export const COASTER_TILES = {
   start: 'Coaster',
-  more: 'One more coaster',
+  more: 'One more',
   go: 'Go on laying',
   home: 'Bring it home',
   join: 'Join it up',
@@ -44,14 +46,38 @@ export const COASTER_HAND = {
   far: (n: number): string => `${n} pieces to there`,
   home: 'Home again.',
   joins: 'Back on the track.',
+  /** Where the click that closes it lies under the pointer; asked for by *Bring it home* a button says it. */
+  click: 'Click, and it is built.',
+  /** The buttons under *Bring it home*: yes with its price, or drawn until there is enough; and no. */
+  build: (m: number): string => `Build it, ${sum(m)}`,
+  mend: (m: number): string => (m > 0.005 ? `Do it, ${sum(m)}` : 'Do it'),
+  leave: 'Leave it drawn',
   goes: (n: number): string => (n === 1 ? 'One piece has to go for it.' : `${n} pieces have to go for it.`),
   rough: (worth: number): string => `Too fast for so tight a curve: Thrill ${more(worth)}. Take it wider, or higher up.`,
   stirs: (name: string): string => `${name} will try the fence sooner for it`,
   tooDear: (m: number, have: number): string => `${sum(m)} for this change. We have ${sum(have)}.`,
   change: (m: number): string => (m > 0 ? `${sum(m)} for this change` : m < 0 ? `${sum(-m)} back` : 'It costs nothing'),
-  stuck: 'No piece fits from here. Right click takes the last one back.',
+  /** The piece pointed at would be the last that can be laid: why, and what would do. */
+  dead: (why: string): string => `Nothing could follow this one: ${why}.`,
+  deadBut: { higher: 'Higher, it could go on. Turn the wheel.', lower: 'Lower, it could go on. Turn the wheel.', ends: 'The rings are where it can go on.' },
+  stuck: (why: string): string => `Nothing can follow the last piece: ${why}.`,
+  wayBack: (n: number): string => (n === 0 ? 'Right click takes a piece back.' : n === 1 ? 'Click a ring: the last piece goes, and one that goes on comes instead.' : `Click a ring: the last ${n} pieces go, and one that goes on comes instead.`),
+  instead: (n: number): string => (n === 1 ? 'In place of the last piece.' : `In place of the last ${n} pieces.`),
   misfit: (n: number): string => (n === 1 ? 'One piece does not fit here. You lay it.' : `${n} pieces do not fit here. You lay those.`),
   fits: 'All of it fits.',
+} as const
+
+/** What is in the way of every piece that could come next. */
+export const COASTER_BLOCKED = {
+  'off-site': 'our land ends there',
+  'parcel-closed': 'the land beyond is not ours yet',
+  post: `it finds no ground for a post within ${COASTER.post} squares`,
+  low: (what: string): string => `it is too low there to go over ${what}`,
+  tall: 'nothing goes over what stands there',
+  station: 'its own station stands there',
+  own: 'its own track is there',
+  track: (name: string): string => `the track of ${name} is there`,
+  other: 'there is no room for it',
 } as const
 
 /** Before the click: what an animal will do, and what that adds. */

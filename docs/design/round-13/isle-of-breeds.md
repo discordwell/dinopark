@@ -2,7 +2,7 @@
 
 Written 2026-12-23 by the lane that joined breeding ([breeding.md](breeding.md)), the bodies ([bodies.md](bodies.md)), the garden
 ([scenery.md](scenery.md)), the gondola ([gondola.md](gondola.md)) and the island's hour ([one-isle.md](one-isle.md)) on
-`home/isle-of-breeds`. Rulings R310 and R311. (measured) is from the tools named.
+`home/isle-of-breeds`. Rulings R310 and R311; R330 to R332 in section 7. (measured) is from the tools named.
 
 The owner: "you should be able to do genetic engineering to create dinosaurs with custom styles and slightly different stats!"
 
@@ -168,9 +168,69 @@ What I wanted at the end was a triceratops with a frill, for the jar; I had neve
 
 `tools/areas/monkey.ts` came of the first of these: a hand that knows nothing clicks all over the page and prints what stops it.
 
-## 7. Undo, and known and left
+## 7. Mended after three fresh players (R330 to R332)
 
-R310 and R311 name theirs. Any number is in `src/core/data/breeding.ts`, `genes.ts` or `hatchery.ts`; a changed one makes older saves of
+`home/isle-mend`, 2026-12-23, from [breeds-1](../../play/breeds-1/README.md) to [breeds-3](../../play/breeds-3/README.md): all
+three would have gone on tomorrow, and this is what had annoyed them.
+
+- **A place for what is in hand (R330).** Whatever is held (an animal, a yard, a station, a resort, a nursery), its best place in
+  the area is gold with a sign on it, a click on it stands it as it was marked, and *Show me* takes the view there. Where nothing
+  would do, the panel says the one click that would make room, cheapest first (a yard moved, something else moved, a yard built,
+  somebody crated up, else another area), marks it in blue with *First Rook's pen here* and *Then Basil here*, and does it on
+  request. Each proposal is done whole on a copy first, its lanes with it, and nobody who was fed goes hungry for it
+  (`src/core/areas/places.ts`; the page looks a few milliseconds a frame, `src/game/areas/placeSeek.ts`). A refusal names what
+  is in the way. An animal taken up goes to another area by road without a crate in between (`rehouse`).
+- **Nobody who got away is gone (R331).** The pen stands empty with its board, its fence and its look, until somebody is moved in,
+  or it is taken down (`src/core/areas/empty.ts`). Two or three days later one of six people who live on the wild ground writes
+  that they have seen the animal, with its picture as it was painted and born; it stands on the island's map; men go for it for
+  $2M and a tenth of its price, come back in the morning, and bring home four grazers in five, two hunters in three, one tyrant in
+  two, oftener each time (`src/core/areas/lost.ts`, `LOST`). One at a time is seen. **Who is still out when the big one comes is in the
+  night** (`ParkState.strays`, `src/core/breach/strays.ts`): at its own empty pen, or, from another area, leading a pack of its
+  kind, or wandering a piece of open ground, in its coat and with its markings. By day nothing says so.
+- **THREAT says who and what to do (R332).** Pointed at, it names the animals that go next, their area and what would hold them; a
+  click opens the card that has it. Some 45 seconds before one can come the head keeper says so aloud, once for each animal and
+  cure, on no two days running, and only while it is so (`threatOf`, `src/game/areas/isleView.ts`). A station's tile says what it does.
+- **How long the whole takes.** The page of the drawn animal says so in days, by the median of 25 futures of the pairs that stand
+  (`daysLeft`, `src/core/areas/goal.ts`); a pair is chosen by the chance of the whole and never for a step that makes that worse.
+- **Fences.** What was paid for a fence goes along with its animal or comes back, and the card says which; it can be taken down
+  again for what it cost.
+- **The page.** Crates and young keep their places in the list until the next dawn. An animal's card opens in one place, beside the
+  money, and does nothing that costs until the pointer has moved. Signs over the ground take no click while something is in hand. The
+  assistant shares the zoo's voice (R328). What still looks in on a nest or the yard is drawn as a red line, the spots that shut it
+  out are violet, and the *Young* tab leads there. The line under the calendar says why fewer want to come than at dawn, and why
+  rooms stand empty. A lamp lights in the colour of its glass. A full name box says how many letters the board takes.
+
+Scripted islands of 33 days, before (main on the same day) and after (`tools/areas/isles.ts`; the scripted player sends for whoever
+is seen). The middle island, and in brackets all of them together:
+
+| | First-timer at the control screen, seeds 1 to 20 | Good, seeds 1 to 20 | Good, seeds 21 to 60 |
+|---|---|---|---|
+| Guests at the end | 489 (9288); 463 (9067) | 474 (9495); 467 (9111) | 491 (19373); 488 (19343) |
+| Money less the loan, $M | -108; -98 | -106; -106 | -106; -106 |
+| $M a day, the last five | 71 (1333); 68 (1334) | 70 (1369); 64 (1329) | 68 (2719); 67 (2732) |
+| Areas | 8; 8 | 8; 8 | 8; 8 |
+| Letters met | 148; 146 | 146; 147 | 304; 301 |
+| Lost through the gate, all | 32; 31 | 13; 13 | 25; 28 |
+| Brought back, all | 0; 26 | 0; 12 | 0; 24 |
+| $M spent on fetching, all | 0; 95 | 0; 40 | 0; 78 |
+| The drawn animal, on how many, after days | 15, 16.6; 16, 16.8 | 17, 15.6; 17, 15.6 | 33, 15.0; 34, 15.0 |
+
+A single island goes up or down by a tenth for one letter that comes on another day; over eighty no difference is left.
+
+On fourteen scripted islands, 14 and 26 days old, 880 things were held in hand: 72 in a hundred had a place, 26 one click that makes one,
+2 (tyrannosaurs and long-necks) neither, and those are told which area has one. No proposal failed when it was carried out. The looking takes 40 ms in
+the middle, spread over the frames, and 160 at most (`tools/areas/places.ts`).
+
+**Played by hand**, seed 7, thirteen days: ten animals on their gold ground in the first morning, three of them after something else was
+moved or a yard built; a nursery, and every pair hidden for $2.8M in one click; a big striped long-neck with a violet back drawn,
+"about 22 days"; Nettle carried to the hatchery in the hand; Pippin and Rook named by the head keeper on day 7 and out on day 9, left to
+themselves on purpose; Rook gone, seen on the road south on day 11, on the map, sent for, and home on day 13. Mended because of it: the
+row that hid one pair parted two others; the days left said "two months" of a nearer parent; the letter asked for came a day late; a card's
+buttons stood ten pixels lower for an animal with a guest at its rail.
+
+## 8. Undo, and known and left
+
+R310, R311 and R330 to R332 name theirs. Any number is in `src/core/data/breeding.ts`, `genes.ts` or `hatchery.ts`; a changed one makes older saves of
 the island refuse to open, which the page says.
 
 - **A borrowed crown is the longest way there is.** Two carriers of another kind, one egg in four, its jar, two eggs written in, and
