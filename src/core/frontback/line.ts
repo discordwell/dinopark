@@ -12,7 +12,7 @@ import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hides, worksSeen, type Point3 } from './hides.ts'
 import { H, KIND, W, buildingById, isLane, sideOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
-import { middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
+import { cornerSpot, laidOn, middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
 import { furnitureOf } from './scenery.ts'
 
 // ------------------------------------------------------------------ the cable
@@ -276,22 +276,26 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
   const houses = new Map<number, { at: number; gap: number; cell: number; cells: Set<number>; what: BuildingKind; from: number; to: number }>()
   const lanes: { from: number; to: number; cell: number; cells: Set<number> }[] = []
   let open: (typeof lanes)[number] | null = null
+  // Whoever hangs over a planted roof sees the roof. By lines of sight alone a cabin where the cable sags looked in under its
+  // edge, or from inside it, and a roof over the very squares that were seen gave nothing (played by hand, 2026-12-23).
+  const roofed = laidOn(park.decor, true)
   for (const p of samples) {
     const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
-    let lane = -1
+    const lane: number[] = []
     for (const w of worksOf(park)) {
       const box = [xOf(w.cell), yOf(w.cell), xOf(w.cell) + 1, yOf(w.cell) + 1] as const
       const gap = gapTo(p, box)
-      if (gap > reach || (w.what === 'lane' && lane >= 0)) continue
+      if (gap > reach || roofed.has(cornerSpot(w.cell))) continue
       if (worksSeen(park, [eyeAt(p)], w.cell) <= LOOKS.glimpse) continue
-      if (w.what === 'lane') { lane = w.cell; continue }
+      if (w.what === 'lane') { lane.push(w.cell); continue }
       const h = houses.get(w.id)
       if (!h) houses.set(w.id, { at: p.s, gap, cell: w.cell, cells: new Set([w.cell]), what: w.what, from: p.s, to: p.s })
       else { h.to = p.s; h.cells.add(w.cell); if (gap < h.gap) { h.gap = gap; h.at = p.s; h.cell = w.cell } }
     }
-    if (lane < 0) { open = null; continue }
-    if (open) { open.to = p.s; open.cells.add(lane) }
-    else lanes.push((open = { from: p.s, to: p.s, cell: lane, cells: new Set([lane]) }))
+    if (!lane.length) { open = null; continue }
+    if (open) open.to = p.s
+    else lanes.push((open = { from: p.s, to: p.s, cell: lane[0]!, cells: new Set() }))
+    for (const c of lane) open.cells.add(c)
   }
   const w = RIDE_SEES.works, more = glass ? w.throughGlass : 1
   return [

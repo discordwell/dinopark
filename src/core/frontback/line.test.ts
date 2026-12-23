@@ -189,3 +189,18 @@ it('an animal with a rack under a low cable is looked at there and is worth more
   // Played by hand, 2026-12-23: wherever under the cable the rack stood, the line was never the worse for it.
   for (let x = 6; x <= 9; x++) for (let y = 5; y <= 8; y++) expect(readLine(rack(cornerSpot(cellOf(x, y)) + 1 + SW), line).view).toBeGreaterThanOrEqual(bare.view)
 })
+
+// Played by hand, 2026-12-23: a roof laid over the lane under a sagging cable gave the line nothing.
+it('roofs over every square of works a ride shows leave none of it, however low the cable hangs there', () => {
+  const laned = done(done({ ...parkWithPens(), sightlines: true as const }, { type: 'building', kind: 'yard', corner: cellOf(14, 11), turn: 'north' }), { type: 'building', kind: 'yard', corner: cellOf(4, 12), turn: 'north' })
+  let looked = 0
+  for (const high of [false, true]) for (const y of [9, 10, 11]) {
+    const line = drawn([station(2, y), mast(10, y, high), mast(17, y, high), station(24, y)])
+    const marks = readLine(laned, line).marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))
+    if (!marks.length) continue
+    looked++
+    const roofs = [...new Set(marks)].map((c) => ({ kind: 'roof' as const, spot: cornerSpot(c), turn: 'south' as const, look: 0, ink: 0 }))
+    expect(readLine(done(laned, { type: 'decor', take: [], put: roofs }), line).marks.filter((m) => m.mark === 'works')).toEqual([])
+  }
+  expect(looked).toBeGreaterThan(2)
+})
