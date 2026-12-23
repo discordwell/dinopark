@@ -115,7 +115,7 @@ function rolls(s: Strike): void {
   e.connect(s.out)
   noise(s, s.t, v.seconds).connect(filter(s.ctx, 'lowpass', 190, 0.9)).connect(tremolo(s, between(s.rng, [13, 19]), 0.5, v.seconds)).connect(gain(s.ctx, 1.1)).connect(e)
   osc(s, 'sawtooth', v.hz * between(s.rng, [0.94, 1.06]), s.t, v.seconds).connect(filter(s.ctx, 'lowpass', 240, 0.8)).connect(gain(s.ctx, 0.22)).connect(e)
-  for (const at of v.knocks) { const i = { ...s, t: s.t + at + s.rng() * 0.02 }; thud(i, 128, 60, 0.09, 0.5); clang(i, 236, 0.07, 0.14) }
+  for (const at of v.knocks) { const i = { ...s, t: s.t + at + s.rng() * 0.02 }; thud(i, 128, 60, 0.09, 0.5); clang(i, 236, 0.08, 0.3) }
 }
 /** The wind it drags, and iron singing under it. */
 function rush(s: Strike): void {
@@ -151,7 +151,7 @@ function brakes(s: Strike): void {
 /** A small compressor, two strokes and a wheeze. */
 function fills(s: Strike): void {
   const v = T.fills
-  for (const at of [0, v.every * 0.46]) { const i = later(s, at + s.rng() * 0.01); thud(i, v.hz * 2.3, v.hz, 0.11, 0.9); hiss(i, 0.12, 0.25, 1300) }
+  for (const at of [0, v.every * 0.46]) { const i = later(s, at + s.rng() * 0.01); thud(i, v.hz * 2.3, v.hz, 0.11, 0.9); hiss(i, 0.14, 0.5, 1300) }
 }
 /** The wind at the height of the climb: a low moan and the rain it carries. */
 function wind(s: Strike): void {
