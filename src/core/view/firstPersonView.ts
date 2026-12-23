@@ -41,6 +41,7 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { landFrame, landScenery } from './landView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
+import { smallOnes } from '../breach/stirs.ts'
 import { holderOf, zoneBelow } from '../breach/roomPlace.ts'
 import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
@@ -1587,7 +1588,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  shot: true, dryFire: true, stooped: true, tried: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1800,6 +1801,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const kind = a.mode === 'dead' ? null : (watching ?? eyeKind(b.attention[a.id]) ?? (running ? 'look' : null))
     if (kind) glints.push(...eyesOf(e, kind, b.player.at, running ? 180 : watching ? WATCHING.facingDegrees : EYES.facingDegrees))
   }
+
+  // 2026-12-23: the small ones that run across where nothing hunts near you (stirs.ts).
+  smallOnes(level, b).forEach((s, i) => entities.push(entity(`stir:small:${i}`, 'animal.compy', s.at, { facing: s.facing, clip: 'run', clipTime: s.seconds + i * 0.13 })))
 
   const hl = b.headline
   // R123: a member it took stops its strike and the rules send it away, standing where it struck; for his

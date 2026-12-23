@@ -106,7 +106,7 @@ export const PROWLERS = {
    * After `afterSeconds` with none within `nearMetres`, and to where your walk of the last `overSeconds` will have taken you by then, `aheadMetres` on
    * at most: sent to where you stood (until 2026-12-22, after 100 s) it never met one who kept walking, and a park's width was four minutes of rain.
    */
-  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240, afterSeconds: 50, nearMetres: 34, overSeconds: 8, aheadMetres: 90, soonSeconds: 20 },
+  visits: { pace: 2.4, standSeconds: 9, fromMetres: 240, afterSeconds: 30, nearMetres: 34, overSeconds: 8, aheadMetres: 90, soonSeconds: 20 },
   /** What stops its body as it walks, metres round its middle; how many places of the net it looks at for a way before it takes the nearest it has found; how near its pen's wall it comes. */
   bodyMetres: 0.4,
   looksFor: 24000,

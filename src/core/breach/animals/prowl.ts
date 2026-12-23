@@ -10,7 +10,8 @@ import type { ActorId, PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, MadeSound, PairMind, ProwlEvent, Prowling, ProwlRound } from '../../../contract/prowl.ts'
 import type { RoomsNight } from '../../../contract/room.ts'
-import { YOU_HURT } from '../../data/breach.ts'
+import { PLAYER, YOU_HURT } from '../../data/breach.ts'
+import { PASSES } from '../../data/stirs.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -19,8 +20,8 @@ import { collidersIn } from '../../geom/colliders.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { shapeBounds, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, sub, type Bounds, type Spot, type Vec2 } from '../../geom/vec2.ts'
-import { tickOf } from '../../ids.ts'
-import { eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
+import { cellCentreWorld, tickOf } from '../../ids.ts'
+import { clear, eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
 import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../ground/ways.ts'
 import { inArea } from '../../../level/built.ts'
@@ -408,7 +409,7 @@ function visiting(m: PairMind, v: NonNullable<PairMind['visits']>, pair: readonl
   if (v.until !== undefined || distance(pair[0]!.at, v.at) > 1.2) return m
   if (v.casts === true) return comesCasting(tick, m, v.at, pair, events)
   say(events, m, pair[0]!, 'contact')
-  return { ...m, visits: { ...v, until: after(tick, P.visits.standSeconds) } }
+  return { ...m, visits: { ...v, until: after(tick, v.stands ?? P.visits.standSeconds) } }
 }
 
 /**
@@ -437,6 +438,88 @@ export function comesBy(level: BreachLevel, b: BreachState, short: number, casts
     const { stands: _s, ...rest } = m
     const comes: PairMind = { ...rest, visits: { at: to, by: after(b.tick, metres / P.visits.pace + 25), ...(casts ? { casts: true as const } : {}) } }
     return b.prowl!.map((x) => (x.pack === m.pack ? comes : x))
+  }
+  return null
+}
+
+/** The calm free pairs, nearest `to` first. */
+function calmPairs(level: BreachLevel, b: BreachState, to: Vec2, metres: number): readonly { readonly m: PairMind; readonly first: Actor; readonly d: number }[] {
+  return (b.prowl ?? []).flatMap((m) => {
+    const first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
+    return m.knows !== 'unaware' || m.visits !== undefined || roundOf(level, m.pack)!.pen !== undefined || first === undefined || (first.standoff ?? 0) < 0 || first.prowl?.does === 'sleeps' ? [] : [{ m, first, d: distance(first.at, to) }]
+  }).filter((x) => x.d <= metres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
+}
+
+/** `m` sent by `at` by the way it can walk: hurrying till it is `PASSES.walksMetres` of its way from there. Null: it has none. */
+function sentBy(level: BreachLevel, b: BreachState, m: PairMind, first: Actor, at: Spot, clearOf?: { readonly at: Vec2; readonly metres: number }): PairMind | null {
+  const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), at, P.looksFor)
+  if (way === null || !way.there || (clearOf !== undefined && way.at.some((p) => distance(p, clearOf.at) < clearOf.metres))) return null
+  const quick = Math.max(0, way.metres - PASSES.walksMetres) / PASSES.hurryPace
+  const { stands: _s, ...rest } = m
+  return { ...rest, visits: { at, by: after(b.tick, quick + PASSES.walksMetres / P.visits.pace + 20), stands: PASSES.standSeconds, ...(quick > 0 ? { hurries: after(b.tick, quick) } : {}) } }
+}
+
+/** 2026-12-23 (stirs.ts): something fell over or played a tune at `at`: the nearest calm pair goes there to look, knowing nothing of you. */
+export function goesToLook(level: BreachLevel, b: BreachState, at: Spot, metres: number): readonly PairMind[] | null {
+  for (const { m, first } of calmPairs(level, b, at, metres).slice(0, 1)) {
+    const spot = openNear(level, fitOf(first.kind), at, 5)
+    const sent = spot === null ? null : sentBy(level, b, m, first, spot)
+    if (sent !== null) return b.prowl!.map((x) => (x.pack === m.pack ? sent : x))
+  }
+  return null
+}
+
+const passing = new WeakMap<BreachLevel, readonly Vec2[]>()
+/** Places a body is seen at from round about: by a lamp, on a footbridge, on a mound's top or a bank's, before a stall. */
+function seenPlaces(level: BreachLevel): readonly Vec2[] {
+  let all = passing.get(level)
+  if (all === undefined) {
+    const land = level.land
+    all = land === undefined ? [] : [
+      ...land.lamps.filter((l) => l.on).map((l) => l.at),
+      ...level.stations.map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
+      ...land.crossings.filter((c) => c.kind === 'deck').map((c) => scale(add(c.a, c.b), 0.5)),
+      ...land.mounds.map((m) => m.at),
+      ...land.things.filter((t) => t.asset === 'prop.ices').map((t) => t.at),
+      ...land.stops.map((s) => s.at),
+    ]
+    passing.set(level, all)
+  }
+  return all
+}
+
+/**
+ * 2026-12-23 (PASSES; playtest one-3: "in twelve minutes no hunter ever showed itself"): the calm pair that can be there soonest goes by a place you see from where
+ * your walk (`walk`, metres a second) will have you by then: in the light, or against the sky. Null: no such place, or no pair with a way to it that does not run over you.
+ */
+export function passesBy(level: BreachLevel, b: BreachState, walk: Vec2, lit: (at: Spot) => boolean, missed = 0): readonly PairMind[] | null {
+  const pairs = calmPairs(level, b, b.player.at, PASSES.fromMetres)
+  const pair = pairs[missed % Math.max(1, Math.min(3, pairs.length))]
+  if (pair === undefined) return null
+  const pace = exact.hypot2(walk.x, walk.z)
+  const seconds = Math.max(0, pair.d * 1.2 - PASSES.walksMetres) / PASSES.hurryPace + PASSES.walksMetres / P.visits.pace
+  const on = pace < 0.3 ? 0 : Math.min(P.visits.aheadMetres, pace * seconds)
+  const you = pace < 0.3 ? b.player.at : (openNear(level, 'small', { ...add(b.player.at, scale(walk, on / pace)), y: groundAt(level, b.player.at) }, 8) ?? b.player.at)
+  const eye = { x: you.x, z: you.z, y: groundAt(level, you) + PLAYER.eyeHeight }
+  const heading = pace < 0.3 ? { x: -exact.sin(b.player.yaw), z: -exact.cos(b.player.yaw) } : scale(walk, 1 / pace)
+  const [least, most] = PASSES.metres
+  const seen = seenPlaces(level).flatMap((p) => {
+    const d = distance(p, you)
+    if (d < least || d > most) return []
+    const off = exact.atan2(heading.x * (p.z - you.z) - heading.z * (p.x - you.x), heading.x * (p.x - you.x) + heading.z * (p.z - you.z))
+    if (Math.abs(off) > PASSES.aheadDegrees * DEGREES) return []
+    const spot = openNear(level, fitOf(pair.first.kind), { ...p, y: groundAt(level, p) }, 4)
+    if (spot === null) return []
+    const top = { ...spot, y: spot.y + 1.2 }
+    if (!clear(level, eye, top)) return []
+    const past = 1 + 30 / d
+    const light = lit(top)
+    const sky = !light && clear(level, eye, { x: eye.x + (top.x - eye.x) * past, y: eye.y + (top.y - eye.y) * past, z: eye.z + (top.z - eye.z) * past })
+    return light || sky ? [{ spot, score: d + (light ? 0 : 12) }] : []
+  }).sort((x, y) => x.score - y.score || x.spot.x - y.spot.x)
+  for (const { spot } of seen.slice(0, 2)) {
+    const sent = sentBy(level, b, pair.m, pair.first, spot, { at: you, metres: least - 3 })
+    if (sent !== null) return b.prowl!.map((x) => (x.pack === pair.m.pack ? sent : x))
   }
   return null
 }
@@ -527,12 +610,13 @@ function calmOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound,
     const v = mind.visits
     const near = distance(a.at, v.at) <= 0.8 + i * P.round.gapMetres
     if (near || (v.until !== undefined && (a.prowl?.way?.length ?? 0) === 0)) {
-      const into = v.until === undefined ? 0 : 1 - ((v.until as number) - (tick as number)) / ticks(P.visits.standSeconds)
+      const into = v.until === undefined ? 0 : 1 - ((v.until as number) - (tick as number)) / ticks(v.stands ?? P.visits.standSeconds)
       const side = into < 1 / 3 ? 0 : into < 2 / 3 ? 1 : -1
       return inMode({ ...a, facing: turned(a.facing, yawOf(round.home, v.at) + (side * (i % 2 === 0 ? 1 : -1) + i * 0.4) * P.round.turnsDegrees * DEGREES, P.turn.easy) }, doing(a, 'listens', tick))
     }
     const kept = a.prowl?.does === 'walks' && a.prowl.way !== undefined && a.prowl.way.length > 0 && distance(a.prowl.way.at(-1)!, v.at) < 1.5 ? a.prowl.way : [...wayTo(level, a, v.at), v.at]
-    const on = down(level, a, kept, P.visits.pace, P.turn.easy, tick)
+    const hurries = v.hurries !== undefined && tick < v.hurries
+    const on = down(level, a, kept, hurries ? PASSES.hurryPace : P.visits.pace, hurries ? P.turn.quick : P.turn.easy, tick)
     return inMode(on.a, doing(a, 'walks', tick, { way: on.way }))
   }
   if (!walksRound(round, mind)) {

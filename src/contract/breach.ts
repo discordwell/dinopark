@@ -12,6 +12,7 @@ import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomsEvent, RoomsNight } from './room.ts'
 import type { MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
+import type { StirEvent, StirsState } from './stirs.ts'
 import type { HandsState, LockedThing, LooseRounds } from './ownHands.ts'
 
 /** One tick of first-person input, in the breach. */
@@ -646,6 +647,8 @@ export interface BreachState extends BreachSnapshot {
    * is sent, where you stood as they began: where it will be sent. Absent while `QUIET_SENDS` is off for the night.
    */
   readonly quiet?: { readonly since: Tick; readonly sent: number; readonly toward?: Vec2; /** R256: the place you have been about, and since when (PROWLERS.linger). */ readonly about?: { readonly at: Vec2; readonly since: Tick }; /** Where you were a few seconds ago, for which way you are walking (PROWLERS.visits). */ readonly walked?: { readonly at: Vec2; readonly since: Tick }; /** How many pairs in a row had no way to come. */ readonly missed?: number }
+  /** 2026-12-23: what stirs in the night where nothing hunts near you, and its clock (src/core/breach/stirs.ts). Absent: any night but the one. */
+  readonly stirs?: StirsState
   /** R231, R232: what each prowling pair knows of you, present exactly when `BreachLevel.prowl` is. */
   readonly prowl?: readonly PairMind[]
   /**
@@ -750,6 +753,7 @@ export type BreachEvent =
   | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
   /** 2026-12-23: you got down, or up again (the one night), for the ear. */
   | { readonly kind: 'stooped'; readonly down: boolean }
+  | StirEvent
   /** 2026-12-23: your hand on what looks as if it could be used and cannot (src/core/breach/locked.ts); `again`: not the first time. */
   | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */

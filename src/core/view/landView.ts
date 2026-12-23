@@ -3,6 +3,7 @@
  * put at the height of the ground under it, the planting, and the frame's animals, lamps and eye at theirs. Absent
  * `BreachLevel.land` both functions give back what they were given.
  */
+import { gutters } from '../breach/stirs.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -212,14 +213,14 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
   })
   const lamps: LampView[] = [
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
-    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on, lead: i })),
+    ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on && !gutters(b, i), lead: i })),
     ...land.ways.filter(goesUp).map((w): LampView => {
       const at = upLampOf(w)
       const y = here(at) + LAND.up.lamp.high
       return { key: `lamp:${w.id}`, at: v3(at.x, y, at.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
     }),
   ]
-  const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' }))
+  const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on && !gutters(b, i) ? 'on' : 'dead' }))
   return {
     ...flat,
     entities: [...entities, ...posts],

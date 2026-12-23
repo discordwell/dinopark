@@ -117,11 +117,27 @@ export function watcher(say: (line: string) => void) {
     return null
   }
   let last: string = ''
+  /** Which pairs were sent, by whom and when, for what came of it. */
+  const sent = new Map<number, string>()
   return {
-    tick(state: GameState, _events: readonly GameEvent[], tick: number, view: FirstPersonView | null): void {
+    tick(state: GameState, events: readonly GameEvent[], tick: number, view: FirstPersonView | null): void {
       if (state.act !== 'breach' || state.breach.opening !== null || state.breach.leaving !== undefined) return
       const { breach: b, level } = state
       const p = b.player
+      const drew = events.some((e) => e.kind === 'nightStirs' && (e.what === 'stall' || e.what === 'bin'))
+      for (const m of b.prowl ?? []) {
+        const v = m.visits
+        if (v !== undefined && !sent.has(m.pack as number)) {
+          const how = v.casts === true ? 'lingered' : drew ? 'drawn' : v.stands !== undefined ? 'passes' : 'comes by'
+          sent.set(m.pack as number, `${how} from ${clock(tick)}`)
+          const first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
+          say(`${clock(tick)} sent: pair ${m.pack} ${how}, to ${distance(v.at, p.at).toFixed(0)} m off you, from ${first === undefined ? '-' : distance(first.at, p.at).toFixed(0)} m`)
+        } else if (v === undefined && m.knows === 'unaware') sent.delete(m.pack as number)
+      }
+      for (const e of events) if (e.kind === 'hurt' || e.kind === 'guardSaves') {
+        const pack = typeof e.by === 'number' ? b.actors[e.by]?.pack : null
+        say(`${clock(tick)} HURT by ${pack ?? 'the big one'}: ${pack === null || pack === undefined ? '' : (sent.get(pack as number) ?? 'its own round')}`)
+      }
       const above = p.underground === null && p.inside === null
       const h = b.headline
       if (h.phase === 'called' || h.phase === 'striking') body('headline', h, above && distance(h.at, p.at) <= SPELL.near, false, null, tick, () => `${h.phase} ${h.hunt?.leg ?? ''}`)
