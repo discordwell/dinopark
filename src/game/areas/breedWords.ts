@@ -275,6 +275,7 @@ export const SAY_LAB = {
   open: 'That long table in my hall is the laboratory. Six colours in jars, and more as ours show them. Take a jar and an egg, and it is written in before it hatches.',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
+  done: (days: number): string => `That is written in. ${days === 1 ? 'Tomorrow' : `In ${days} days`} we shall see it.`,
   borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature. It costs more.`,
   twin: (name: string, days: number): string => `Another ${name}, the same to the last scale. ${days} days on the lamp.`,
   /** Paid for: the pair's next clutch, all of it. */

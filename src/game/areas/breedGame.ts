@@ -47,6 +47,7 @@ export interface BreedHost {
 }
 /** What a breed shows, as a record to be drawn or named by. */
 const genesOfShown = (shows: readonly Asked[]): Genes => Object.fromEntries(shows.map(([t, c]) => [t, [c, c]])) as unknown as Genes
+type EggAt = { readonly area: HeartId; readonly clutch: number; readonly egg: number }
 type Page = { readonly kind: 'lamp'; readonly area: HeartId; readonly clutch: number } | { readonly kind: 'book'; readonly tab: Tab } | { readonly kind: 'match'; readonly area: HeartId; readonly a: number; readonly b: number }
 
 export interface BreedGame {
@@ -82,7 +83,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** `wantSaid`: he has been asked what he would make, once; `shownSaid`: how many young ones were told of for their looks alone; `labSeen`: he has found the laboratory's page himself. */
   let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false, shownSaid = 0, labSeen = false
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
-  let sure: string | null = null, jar: Asked | null = null, egg: { readonly area: HeartId; readonly clutch: number; readonly egg: number } | null = null, naming = '', familyOf: SpeciesId | null = null
+  let sure: string | null = null, jar: Asked | null = null, egg: EggAt | null = null, wrote: EggAt | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
   /** Traits named to him: those met, and those of the animal he wants. */
   const met = (): readonly Trait[] => { const { met: m, want } = bred(); return want ? TRAITS.filter((t) => m.includes(t) || want.genes[t] !== undefined) : m }
@@ -107,6 +108,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const open = (p: Page | null): void => {
     page = p
     if (p?.kind === 'book' && p.tab === 'lab') labSeen = true
+    wrote = null
     why = null
     sure = null
     if (p?.kind === 'book' && p.tab === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
@@ -174,13 +176,14 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         break
       }
       case 'ask': if (on.act({ do: 'ask', species: d.s as SpeciesId, what: [d.t as Trait, d.v as Copy] })) on.sound('ui.pick'); break
-      case 'jar': jar = jar?.[1] === d.v ? null : [d.t as Trait, d.v as Copy]; on.sound('ui.click'); break
-      case 'labEgg': egg = { area: d.area as HeartId, clutch: Number(d.clutch), egg: Number(d.egg) }; on.sound('ui.click'); break
+      case 'jar': wrote = null; jar = jar?.[1] === d.v ? null : [d.t as Trait, d.v as Copy]; on.sound('ui.click'); break
+      case 'labEgg': wrote = null; egg = { area: d.area as HeartId, clutch: Number(d.clutch), egg: Number(d.egg) }; on.sound('ui.click'); break
       case 'write': {
         if (!jar || !egg || !on.act({ do: 'write', ...egg, what: jar })) break
         on.sound('ui.pick')
         const e = areaOf(isle(), egg.area)?.brood?.clutches.find((c) => c.key === egg!.clutch), x = e?.eggs[egg.egg]
         if (e && x?.extra) on.say(NURSE, SAY_LAB.extra(shown(x.genes, x.extra).map((v) => copySays(e.species, v.copy, v.n)).join(' and ')), 9)
+        wrote = egg
         jar = null
         egg = null
         break
@@ -258,9 +261,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
   const labPage = (names: readonly Trait[]): string => {
     const eggs = eggsNow(), at = egg && eggs.find((e) => e.area === egg!.area && e.clutch.key === egg!.clutch && e.egg === egg!.egg && !e.clutch.eggs[e.egg]!.wrote), g = at?.clutch.eggs[at.egg]?.genes
-    const to = jar && g ? written(g, jar) : null
+    const to = jar && g ? written(g, jar) : null, done = wrote && eggs.find((e) => e.area === wrote!.area && e.clutch.key === wrote!.clutch && e.egg === wrote!.egg)
     return labHtml({
-      has: hasLab(isle()), jars: [...COPIES.coat.map((copy) => bred().jars.find((j) => j.copy === copy) ?? { trait: 'coat' as const, copy, of: null }), ...bred().jars.filter((j) => j.trait !== 'coat')], jar, eggs, on: at ?? null,
+      has: hasLab(isle()), jars: [...COPIES.coat.map((copy) => bred().jars.find((j) => j.copy === copy) ?? { trait: 'coat' as const, copy, of: null }), ...bred().jars.filter((j) => j.trait !== 'coat')], jar, eggs, on: at ?? null, wrote: done || null,
       after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar), borrowed: isBorrowed(at.clutch.species, jar) } : null,
     }, names, picture, on.portraits.curled, bred().want)
   }
