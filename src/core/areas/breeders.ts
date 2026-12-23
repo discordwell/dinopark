@@ -150,7 +150,7 @@ function pairs(isle: Isle, rng: Rng, tries: number): AreaAct | null {
 }
 
 /** What is wanted and nobody has, bought where it is for sale; written into the best egg; the pair nudged. */
-function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
+function helps(isle: Isle, rng: Rng, tries: number, ownM: number): AreaAct | null {
   const { want } = isle.bred
   if (!want) return null
   for (const a of nurseryAreas(isle)) {
@@ -161,17 +161,17 @@ function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
       if (act) return act
     }
     const gap = step.kind === 'missing' ? step.what : step.kind === 'pair' ? step.besides : null
-    if (gap?.from === 'kind' && !isle.bred.asked && isle.cashM > 12) return { do: 'ask', species: want.species, what: [gap.trait, gap.copy] }
+    if (gap?.from === 'kind' && !isle.bred.asked && ownM > 8) return { do: 'ask', species: want.species, what: [gap.trait, gap.copy] }
     if (!hasLab(isle)) continue
     for (const c of a.brood!.clutches) {
-      if (c.species !== want.species || c.settled || isle.cashM < LAB.borrowM + 8) continue
+      if (c.species !== want.species || c.settled || ownM < LAB.borrowM + 8) continue
       const i = nurseKeeps(c, want)[0]!, e = c.eggs[i]!
       if (e.wrote) continue
       const what = (Object.keys(want.genes) as Trait[]).flatMap((t) => copiesOf(want.genes, t).flatMap((copy): Asked[] => (copy !== null && copiesOf(e.genes, t).filter((x) => x === copy).length < copiesOf(want.genes, t).filter((x) => x === copy).length && hasJar(isle.bred, [t, copy]) ? [[t, copy]] : [])))[0]
-      if (what && writeM(c.species, what) < isle.cashM) return { do: 'write', area: a.id, clutch: c.key, egg: i, what }
+      if (what && writeM(c.species, what) < ownM) return { do: 'write', area: a.id, clutch: c.key, egg: i, what }
     }
     const read = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!, p = read.pairs.find((x) => x.species === want.species && x.lays)
-    if (p && isle.cashM > LAB.nudgeM + 8 && !a.brood!.courting.find((c) => c.a === p.pens[0] && c.b === p.pens[1])?.nudge) {
+    if (p && ownM > LAB.nudgeM + 8 && !a.brood!.courting.find((c) => c.a === p.pens[0] && c.b === p.pens[1])?.nudge) {
       const [x, y] = p.pens.map((id) => givesOf(a.site.pens.find((q) => q.id === id)!)) as [Genes, Genes]
       const may = mayNudge(x, y, Object.keys(want.genes) as Trait[]).find(([t, c]) => copiesOf(want.genes, t).includes(c))
       if (may) return { do: 'nudge', area: a.id, a: p.pens[0], b: p.pens[1], what: may }
@@ -180,15 +180,18 @@ function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
   return null
 }
 
-/** The next click of one who breeds, before he sees to anything else; null: nothing to do with it now. */
-export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null {
+/**
+ * The next click of one who breeds, before he sees to anything else; null: nothing to do with it now. `isle` with what the
+ * bank would lend in his hand, `ownM` what is his: he borrows for a nursery and a mate, not for the laboratory.
+ */
+export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number, ownM: number): AreaAct | null {
   if (how === 'none') return null
   const first = starts(isle, rng, tries)
   if (first) return first
   for (const a of nurseryAreas(isle)) for (const c of a.brood!.clutches) if (!c.settled && c.days > 0) {
     const left = c.eggs.map((_, i) => i).filter((i) => !c.kept.includes(i))
     // One toward a goal writes in the egg before he keeps it.
-    const write = how === 'goal' && c.days < 0.5 ? helps(isle, rng, tries) : null
+    const write = how === 'goal' && c.days < 0.5 ? helps(isle, rng, tries, ownM) : null
     if (write?.do === 'write') return write
     return { do: 'egg', area: a.id, clutch: c.key, egg: how === 'goal' ? nurseKeeps(c, isle.bred.want).find((i) => left.includes(i))! : left[rng.int(left.length)]! }
   }
@@ -196,5 +199,5 @@ export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number): 
   // A family that shares enough is given its name the day it does.
   const family = how === 'goal' ? breedToName(isle, HATCHERY.growDays) : null
   if (family) return { do: 'breed', species: family.species, shows: family.shows, name: `Dream${isle.bred.breeds.length + 1}` }
-  return grown(isle, how, rng, tries) ?? (how === 'goal' ? pairs(isle, rng, tries) ?? helps(isle, rng, tries) : null)
+  return grown(isle, how, rng, tries) ?? (how === 'goal' ? pairs(isle, rng, tries) ?? helps(isle, rng, tries, ownM) : null)
 }

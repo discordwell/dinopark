@@ -77,6 +77,16 @@ export interface FbPiece {
   readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
 }
 
+/** On the island, what the zoo's rules do not know of an area (areas/site.ts `lent`). It is lent for an act or a reading, and no site keeps it. */
+export interface About {
+  /** Cells no post of a gondola may stand on: the riding loop and the gates. */
+  readonly kept: ReadonlySet<number>
+  /** Cells no cable passes over: under the cliffs' net, the airstrip, and houses taller than a tower. */
+  readonly tall: ReadonlySet<number>
+  /** What lives on the ranges, to be seen from a cabin. */
+  readonly herds: readonly { readonly id: number; readonly species: string; readonly cells: readonly number[] }[]
+}
+
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
 export type Attention = Readonly<Record<AttentionAct, number>>
 
@@ -328,6 +338,7 @@ export interface FbPark {
   /** The gondolas, in the order they were built; absent in a park that never had one. */
   readonly lines?: readonly FbLine[]
   readonly lineBack?: LineBack | undefined
+  readonly about?: About | undefined
   /**
    * R289: guests see the works by real lines of sight (hides.ts). The running zoo's and the island areas'; absent in the zoo
    * by the button, whose rule stays the square of five by five round the platform.

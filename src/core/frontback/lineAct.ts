@@ -49,6 +49,7 @@ export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly
   const taken = new Set(already.flatMap(postCells))
   for (const c of cells) {
     if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
+    if (park.about?.kept.has(c)) return { code: 'occupied', cell: c }
     // Trees go. A station wants flat, dry ground; a tower stands on a ridge, and in water on a pier.
     if (p.what === 'station' && (park.terrain[c] === 'ridge' || park.terrain[c] === 'water')) return { code: 'ground', cell: c }
     if ((park.kind[c] !== KIND.free && !(own >= 0 && park.owner[c] === own)) || taken.has(c)) return { code: 'occupied', cell: c }
@@ -67,7 +68,7 @@ export const doorPathM = (park: FbPark, p: LinePost): number => (p.what === 'sta
 /** Squares a little over the reach are the reach: a span is measured from middle to middle. */
 export const reaches = (a: LinePost, b: LinePost): boolean => spanOf(a, b) <= LINE.reach + 1e-9
 
-/** The first house a span's cabins would strike, or null. */
+/** The first house a span's cabins would strike, or on the island what no cable passes over, or null. */
 export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
   const rope = ropeOf(park, { posts: [a, b], ring: false })
   const own = new Set([...postCells(a), ...postCells(b)])
@@ -75,6 +76,7 @@ export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | nu
   for (let i = 0; i <= n; i++) {
     const p = ropeAt(rope, (rope.long * i) / n)
     const c = cellOf(Math.floor(p.x), Math.floor(p.y))
+    if (c >= 0 && !own.has(c) && park.about?.tall.has(c)) return { code: 'tall', cell: c }
     if (c < 0 || own.has(c) || park.kind[c] !== KIND.building) continue
     const house = buildingById(park, park.owner[c]!)
     if (house && p.h - LINE.hangM < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
@@ -273,8 +275,8 @@ export function crateOf(park: Pick<FbPark, 'lines'>): LineCrate | null {
   const l = (park.lines ?? []).filter((x) => x.open).reduce<FbLine | null>((a, b) => (!a || b.best > a.best ? b : a), null)
   return l && { name: l.name, ...(l.named ? { named: true as const } : {}), ink: l.ink, tune: l.tune, cabin: l.cabin, cabins: l.cabins, best: l.best }
 }
-/** The first line laid where it was carried to opens with them: handed to the act `line` as its `set`. */
-export const fromCrate = (c: LineCrate): LineSet => ({ name: c.name, ink: c.ink, tune: c.tune, cabin: c.cabin, open: true })
+/** The first line laid where it was carried to has them from the first: handed to the act `line` as its `set`. */
+export const fromCrate = (c: LineCrate): LineSet => ({ name: c.name, ink: c.ink, tune: c.tune, cabin: c.cabin })
 
 /** $M a line brings when it is sold: half of what went into it, and all of it before it has opened. */
 export const soldM = (l: FbLine): number => cents(l.costM * (l.open ? LINE.sellShare : 1))

@@ -20,6 +20,9 @@ export interface IsleGame { readonly isle: Isle; readonly run: IsleRun; readonly
 
 /** A person looks and places about this often: a click every so many seconds of play at the soonest. */
 const SECONDS_A_CLICK = 10
+/** Choosing an egg, selling or sending somebody off, putting two together is a page read and a click, with no place to look for. */
+const SECONDS_A_CHOICE = 4
+const isChoice = (a: AreaAct): boolean => ['egg', 'young', 'send', 'sellCrate', 'want', 'ask', 'breed', 'pair', 'write', 'nudge', 'loan'].includes(a.do) && !(a.do === 'young' && a.to === 'crate')
 
 export interface PlayOptions {
   /** Who sits at the control screen when an animal is out; null: nothing gets out. */
@@ -34,12 +37,13 @@ export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: n
   const r = startIsle(landIsle(seed, zoo))
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
   let quiet = 0, told = 0, cutAt: number | null = null
-  const every = SECONDS_A_CLICK * RUN_CLOCK.ticksASecond
+  let free = 0
   while (r.tick < days * DAY_TICKS) {
-    if (r.tick % every === 0) {
+    if (r.tick >= free && r.tick % RUN_CLOCK.ticksASecond === 0) {
       const act = nextClick(r.isle, player, breeds)
       const out = act && actOn(r, act)
       if (act && out?.ok) acts.push({ tick: r.tick, act, priceM: out.priceM })
+      free = r.tick + (act && isChoice(act) ? SECONDS_A_CHOICE : SECONDS_A_CLICK) * RUN_CLOCK.ticksASecond
     }
     tickIsle(r)
     quiet += 1 / RUN_CLOCK.ticksASecond

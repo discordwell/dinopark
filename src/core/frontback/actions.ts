@@ -101,6 +101,8 @@ export type Refusal =
   /** R288, a gondola: the next post is out of the cable's reach; a cabin would strike the house on `cell`; it does not go from a station to a station; and a house that would stand in a standing line's way. */
   | { readonly code: 'span'; readonly cell: number }
   | { readonly code: 'house'; readonly cell: number }
+  /** On the island: no cable passes over it, however high (About). */
+  | { readonly code: 'tall'; readonly cell: number }
   | { readonly code: 'half-line' }
   | { readonly code: 'under-line'; readonly cell: number }
   /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
@@ -111,7 +113,7 @@ const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
-  span: true, house: true, 'half-line': true, 'under-line': true,
+  span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 

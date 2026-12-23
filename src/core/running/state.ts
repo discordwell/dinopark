@@ -171,6 +171,8 @@ export interface Offers {
   readonly sights: readonly Sight[]
   /** For each cell of path, the door its guests sleep behind: a resort's, or the road's halt. */
   readonly homes: Int16Array
+  /** What a gondola's fare is times here: one guest of the island's is many of the zoo's (data/areas.ts PEN.per). */
+  readonly fares?: number
 }
 
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */

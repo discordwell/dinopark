@@ -61,10 +61,12 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   'no-path': 'No way for a path to its stairs.',
   span: `Too far: a cable reaches ${LINE.reach} squares.`,
   house: 'Too low to pass over that roof. A high tower would clear it.',
+  tall: 'No cable goes over that. Go round it.',
   'half-line': 'It has to go from a station to a station.',
 }
 
 export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
+export const HERD_CALLED = 'the herd'
 export const STATUE_CALLED = (name: string): string => `the statue of ${name}`
 export const WORKS_CALLED: Readonly<Record<BuildingKind | 'lane', string>> = {
   lane: 'the keepers’ lane', yard: 'the keeper yard', lab: 'the back of the lab', station: 'the guard station', control: 'the control room', shelter: 'the shelter', visitorCenter: 'the gate',

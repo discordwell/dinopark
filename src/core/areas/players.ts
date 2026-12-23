@@ -225,7 +225,7 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none'): AreaAct | null {
   // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
-    const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player])
+    const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player], isle.cashM)
     const out = act && areaAct(isle, act)
     if (act && out && (out.ok || out.refusal.code === 'cash')) return out.ok ? act : { do: 'loan', take: true }
   }

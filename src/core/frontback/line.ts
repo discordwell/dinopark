@@ -108,12 +108,13 @@ export function thingsOf(park: FbPark): readonly Thing[] {
   })
   const land = (kind: 'water' | 'woods' | 'rocks', terrain: string): void => {
     const boxes: [number, number, number, number][] = []
-    for (let c = 0; c < W * H; c++) if (park.terrain[c] === terrain && (terrain !== 'forest' || park.kind[c] === KIND.free)) boxes.push([xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1])
+    for (let c = 0; c < W * H; c++) if (park.terrain[c] === terrain && !park.about?.kept.has(c) && (terrain !== 'forest' || park.kind[c] === KIND.free)) boxes.push([xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1])
     if (boxes.length) list.push({ key: kind, kind, sort: kind, pen: null, species: null, boxes, topM: kind === 'water' ? 0 : 5 })
   }
   land('water', 'water')
   land('woods', 'forest')
   land('rocks', 'ridge')
+  for (const g of park.about?.herds ?? []) list.push({ key: `herd:${g.id}`, kind: 'herd', sort: `herd:${g.species}`, pen: null, species: null, boxes: g.cells.map((c) => [xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1] as const), topM: 2 })
   if (park.herd) list.push({ key: `pen:${park.herd.id}`, kind: 'herd', sort: 'herd', pen: park.herd.id, species: null, boxes: park.herd.cells.map((c) => [xOf(c), yOf(c), xOf(c) + 1, yOf(c) + 1] as const), topM: 2 })
   list.push(...shownBy(park))
   things.set(park, (out = list))
@@ -356,7 +357,7 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
     if (over > 0.5) marks.push({ mark: 'dull', at: (from + to) / 2, from, to, worth: -round2(Math.min(RIDE_SEES.dullMost, RIDE_SEES.dull * over)) })
   }
   const best = sights.reduce<SightMark | null>((a, b) => (!a || wonder(b) > wonder(a) ? b : a), null)
-  const live = sights.filter((m) => m.thing.pen !== null)
+  const live = sights.filter((m) => !still(m.thing.kind))
   // Both ends of a line that goes there and back are an end.
   const atEnd = best && (rope.long - best.at <= RIDE_SEES.dullAfter && best === live.at(-1) || (!line.ring && best.at <= RIDE_SEES.dullAfter && best === live[0]))
   if (best && live.length > 1 && atEnd) marks.push({ mark: 'finale', at: best.at, worth: RIDE_SEES.finale, thing: best.thing })
@@ -401,6 +402,12 @@ export function readLines(park: FbPark): ReadonlyMap<number, LineReading> {
     readings.set(park, (out = new Map()))
     for (const l of park.lines ?? []) out.set(l.id, readLine(park, l))
   }
+  return out
+}
+/** Every line of a site as it reads with what else stands about it (`lent`): whoever walks there asks by the site alone. */
+export function readLinesAs(site: FbPark, lent: FbPark): ReadonlyMap<number, LineReading> {
+  const out = new Map(readLines(lent))
+  readings.set(site, out)
   return out
 }
 export const lineById = (park: Pick<FbPark, 'lines'>, id: number): FbLine | undefined => park.lines?.find((l) => l.id === id)

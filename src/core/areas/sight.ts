@@ -26,7 +26,8 @@ export function screens(area: Pick<Area, 'id' | 'site' | 'nursery'>): Screens {
     if (kind[c] === KIND.building) {
       const piece = owner[c]! >= PIECE_ID ? pieces[owner[c]! - PIECE_ID] : undefined
       // A yard with a rail and a strip are looked over.
-      out[c] = piece && (piece.walls === 'rail' || piece.walls === 'open') ? 0 : 1
+      // One looks between the legs of a gondola and under its decks, as the garden's lines do.
+      out[c] = (piece && (piece.walls === 'rail' || piece.walls === 'open')) || area.site.lines?.some((l) => l.id === owner[c]) ? 0 : 1
     } else if (terrain[c] === 'ridge' || (terrain[c] === 'forest' && kind[c] === KIND.free)) out[c] = 1
   }
   // A nursery's lamp room is a house; its yard has a rail.

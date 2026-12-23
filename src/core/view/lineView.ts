@@ -12,7 +12,7 @@ import { reading } from '../frontback/hand.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 
 /** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
@@ -121,6 +121,8 @@ export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean
 
 export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): string {
   if (thing.kind === 'animal') return penById(park, thing.pen!)?.name ?? ''
+  // On the island a herd is one of the ranges'; in the zoo it is the mammoths.
+  if (thing.kind === 'herd' && thing.pen === null) return HERD_CALLED
   if (thing.kind !== 'statue') return SIGHT_CALLED[thing.kind]
   const piece = park.decor?.find((p) => p.id === thing.piece)
   return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
