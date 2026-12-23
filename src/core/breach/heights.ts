@@ -129,9 +129,15 @@ const overhead = (level: BreachLevel, drawn: readonly EntityView[]): Collider[] 
 }))
 
 /** What the land's scenery has set at its own height already (view/landView.ts); a frame's own things are given flat. */
-const AS_PLACED = /^(?!(station|building|way|lamp:station):)/
+const AS_PLACED = /^(?!(station|building|way|lamp:station|room):)/
 
 const HEAVY = 1.5
+/** Whether a point lies on a drawn length of fence. */
+const onLine = (e: EntityView, p: Vec2): boolean => {
+  const [dx, dz] = [p.x - e.at.x, p.z - e.at.z]
+  const [c, s] = [exact.cos(e.facing), exact.sin(e.facing)]
+  return Math.abs(dx * s + dz * c) < 0.5 && Math.abs(dx * c - dz * s) < (e.length ?? 8) / 2 + 0.3
+}
 /** A line of fence as a wall so thick, that ends where the line did: its round ends would have shut the keepers' gate and the chute between two of them. */
 function thickened(s: Extract<Collider['shape'], { kind: 'wall' }>): Collider['shape'] {
   const long = distance(s.a, s.b)
@@ -145,6 +151,9 @@ const OPEN = /^(fence|gate|groundFence|mast):/
 
 /** `level` with the height of every drawn thing that has not said its own. `stood`: what the night's frame draws standing still, beside its scenery (the stations, the shelter, the airfield's crate). */
 export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskRecord, stood: readonly EntityView[] = []): BreachLevel {
+  const scenery = breachScenery(level, park, risk)
+  // A moat pen's fence is a wall as thick as this (fence.heavy) where it is drawn as one.
+  const heavy = scenery.entities.filter((e) => e.asset === 'fence.heavy' && e.key.startsWith('pen:'))
   const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn|seen):/.test(c.id) && !(ROUGH.test(c.id) && stood.length > 0)).map((c): Collider => {
     if (c.band !== undefined) return c
     if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
@@ -156,14 +165,11 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     const { min, max } = shapeBounds(c.shape)
     const middle = { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 }
     if (!OPEN.test(c.id)) return { ...c, blocksSight: true, band: { from: groundAt(level, middle), to: groundAt(level, middle) + tall } }
-    // A moat pen's fence is a wall as thick as this (fence.heavy), whatever the flat night's lines were.
-    const wall = /^fence:(\d+):/.exec(c.id)
-    const shape = wall !== null && c.shape.kind === 'wall' && !c.id.endsWith(':keeper') && park.pens.find((p) => p.id === Number(wall[1]))?.tier === 3 ? thickened(c.shape) : c.shape
+    const shape = c.id.startsWith('fence:') && c.shape.kind === 'wall' && heavy.some((h) => onLine(h, middle)) ? thickened(c.shape) : c.shape
     // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
     const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
     return { ...c, shape, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
   })
-  const scenery = breachScenery(level, park, risk)
   const drawn = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
     if (e.asset === 'fence.broken') return tornBay(e)
     const h = SOFT[e.asset]

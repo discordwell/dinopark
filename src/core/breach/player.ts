@@ -130,6 +130,8 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   const world = worldOf(level)
   const was = feetOf(level, player)
   const at = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand)))
+  // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
+  if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
   const feet = settled(world, at, was, dt)
   const falling = feet > underFoot(world, at, feet) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }

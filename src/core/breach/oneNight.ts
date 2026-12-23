@@ -26,7 +26,9 @@ import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import type { MapSource } from '../../contract/paper.ts'
-import type { Spot } from '../geom/vec2.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { atan2 } from '../geom/exactMath.ts'
+import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { townWall } from './townWall.ts'
@@ -34,6 +36,9 @@ import { withFace } from './nightFace.ts'
 import { withStrays } from './strays.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
+
+/** A thing of the rooms' above ground as its picture has it (view/roomView.ts draws it only near you), on flat ground yet. */
+const standing = (asset: 'prop.mast' | 'keeper.bed', at: Vec2, facing: number): EntityView => ({ key: `room:${asset}:${at.x},${at.z}`, asset, at: { x: at.x, y: 0, z: at.z }, facing, scale: 1, length: null, clip: null, clipTime: 0, tint: 'none' })
 
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
@@ -51,6 +56,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const his = ownStands(grounded)
     // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
     const stood = breachView(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
+    // And over each keepers' room its mast, whose foot is a hut of its own, and the lamp posts by the hatches.
+    for (const r of roomed.level.rooms ?? []) stood.push(standing('prop.mast', r.mast.at, 0), ...r.hatches.flatMap((h) => (h.bed === undefined ? [] : [standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z))])))
     const { level: tall, traps } = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk, stood))
     return { roomed, tall, traps }
   }

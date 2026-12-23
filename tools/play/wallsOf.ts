@@ -51,8 +51,8 @@ export const WALLS = {
 
 /** What is walked through and is no wall, whatever it is drawn as. */
 const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.flowers|marker\.|fx\.|fp\.|held)/
-/** Surfaces of the land's picture and of the look's that are air, water, ground or leaves. */
-const LEAVES = new Set<number>([ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.lagoon, ink.moat])
+/** Surfaces of the land's picture and of the look's that are air, water, ground or leaves, and the flat painting a building far off is lost behind. */
+const LEAVES = new Set<number>([ink.frontage, ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.lagoon, ink.moat])
 const GROUND = new Set<number>([ink.lawn, ink.walk, ink.land])
 
 type Kind = 'through' | 'unseen' | 'slit' | 'fall' | 'pop'
@@ -327,7 +327,7 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
         for (const [ox, oz] of [[A, 0], [-A, 0], [0, A], [0, -A]] as const) {
           const q = { x: p.x + ox, z: p.z + oz }
           const f = floorAt(w, q, y)
-          if (f > y + HEIGHTS.step + 0.02 && blockers(q, y, crouch).length === 0) spots.push({ kind: 'pop', what: `up ${(f - y).toFixed(0)} m, ${land === undefined || w.land === null ? '' : (crossingAt(w.land, q, y)?.crossing.kind ?? 'floor')}`, at: { ...p, y } })
+          if (f > y + HEIGHTS.clamber.metres + 0.02 && blockers(q, y, crouch).length === 0) spots.push({ kind: 'pop', what: `up ${(f - y).toFixed(0)} m, ${land === undefined || w.land === null ? '' : (crossingAt(w.land, q, y)?.crossing.kind ?? 'floor')}`, at: { ...p, y } })
           if (f < y - WALLS.drop && blockers(q, y, stand).length === 0 && w.land !== null && land !== undefined) {
             const off = crossingAt(w.land, p, y)
             const pen = land.pits.find((o) => o.pen !== undefined && Math.max(o.box.min.x - q.x, q.x - o.box.max.x, o.box.min.z - q.z, q.z - o.box.max.z) < 0.8)?.pen
