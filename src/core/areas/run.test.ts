@@ -2,20 +2,21 @@
 import { describe, expect, it } from 'vitest'
 import { BIG_ONE, HOLD, ISLE_DAY, ISLE_ESCAPE, LETTERS, WISHES, type HeartId } from '../data/areas.ts'
 import { RUN_CLOCK, RUN_ESCAPE } from '../data/running.ts'
+import { ANIMAL_NAMES } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { ORDER } from '../control/cases.ts'
 import { commander } from '../control/commanders.ts'
 import { playEscape, startEscape } from '../control/escape.ts'
 import { resultOf } from '../control/result.ts'
 import type { CaseKind } from '../control/state.ts'
-import { cellOf, type Turn } from '../frontback/park.ts'
+import { KIND, N, TURNS, cellOf, type Turn } from '../frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { landIsle, tryAct, type AreaAct } from './acts.ts'
 import { bigNow, builtIn, chairIn, ripe, waits } from './bigOne.ts'
 import { dueOut, nextOut, roadTo } from './escapes.ts'
 import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
-import { readIsle } from './reading.ts'
+import { readIsle, viewCells } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
 import { actOn, enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from './run.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
@@ -97,6 +98,23 @@ describe("the island's day", () => {
 })
 
 describe('what is asked for', () => {
+  // isle-1 to isle-3: "A resort with two things to look at: 1 of 2" beside a resort at another heart that looked out on two.
+  it('of the hotel manager is met by a resort anywhere on the island', () => {
+    const r = landed()
+    rich(r)
+    does(r, { do: 'buy', area: 'hatchery' })
+    r.isle = { ...r.isle, wishes: { ...r.isle.wishes, landing: WISHES.landing.findIndex((w) => w.id === 'roomView') }, asks: {} }
+    expect(wishNow(r.isle, 'landing')?.done).toBe(false)
+    const acts = Array.from({ length: N }, (_, corner) => TURNS.map((turn): AreaAct => ({ do: 'resort', area: 'hatchery', corner, turn }))).flat()
+    const site = (act: AreaAct) => { const t = tryAct(r.isle, act); return t.ok ? t.after.areas.find((a) => a.area.id === 'hatchery')! : null }
+    const act = acts.find((a) => site(a)?.resorts[0]!.views.includes('stegosaurus'))!, before = site(act)!
+    // With a pond before its door as well.
+    const pond = viewCells(before.resorts[0]!.resort).find((c) => before.area.site.kind[c] === KIND.free)!
+    r.isle = { ...r.isle, areas: r.isle.areas.map((a) => (a.id === 'hatchery' ? { ...a, site: { ...a.site, terrain: a.site.terrain.map((t, c) => (c === pond ? 'water' as const : t)) } } : a)) }
+    const built = tryAct(r.isle, act)
+    expect(built.ok && wishNow(built.isle, 'landing')).toMatchObject({ id: 'roomView', done: true })
+  })
+
   it('is one thing a day from each heart, though a click may stand for more, and what stands already is paid for once it has been asked', () => {
     const r = landed()
     rich(r)
@@ -112,6 +130,32 @@ describe('what is asked for', () => {
     until(r, DAY_TICKS)
     expect(wishNow(r.isle, 'stables')?.id).toBe(WISHES.stables[1]!.id)
     expect(met()).toEqual(['loop'])
+  })
+})
+
+describe('a name', () => {
+  // isle-1 to isle-3, 2026-12-22: a newcomer took the name of an animal in its crate, and a hatchling that of the one lost three hours before.
+  it('is worn by one animal at a time, and not given again soon after its bearer is lost', () => {
+    const r = landed([[8, 4, 'west']], { ...ZOO, crates: ANIMAL_NAMES.map((name) => crate('gallimimus', name)) })
+    const lost = areaOf(r.isle, 'landing')!.site.pens[0]!
+    enterIsle(r, { tick: r.tick, kind: 'out', area: 'landing', case: { kind: 'first', pens: [lost.id], rain: false, seed: 1, road: 0 } })
+    until(r, r.tick + 1e4)
+    const ended = resultOf(startEscape(fieldOf(areaOf(r.isle, 'landing')!), r.escape!.case))
+    enterIsle(r, { tick: r.tick, kind: 'result', result: { ...ended, animals: ended.animals.map((a) => ({ ...a, fate: 'gone' as const })) } })
+    const [newcomer] = areaOf(r.isle, 'landing')!.site.pens
+    expect(ANIMAL_NAMES).not.toContain(newcomer!.name)
+    expect(newcomer!.zoo).toBeUndefined()
+    const given: string[] = []
+    r.isle = { ...r.isle, crates: [] }
+    for (let i = 0; i < 40; i++) {
+      rich(r)
+      does(r, { do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner: cellOf(14, 4), turn: 'west', fence: 'wire' } })
+      const { id, name } = areaOf(r.isle, 'landing')!.site.pens.at(-1)!
+      expect(given.slice(-20)).not.toContain(name)
+      given.push(name)
+      does(r, { do: 'site', area: 'landing', action: { type: 'sell', id } })
+    }
+    expect(given.slice(0, 20)).not.toContain(lost.name)
   })
 })
 

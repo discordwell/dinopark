@@ -26,6 +26,7 @@ import { broods } from './broods.ts'
 import { guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, isOut, talkOf } from './escapes.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
+import { parted } from './names.ts'
 import { withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
@@ -196,7 +197,7 @@ export type IsleEntry = { readonly tick: number } & (
 export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
   const out = areaAct(r.isle, act)
   if (!out.ok) return out
-  r.isle = out.isle
+  r.isle = parted(r.isle, out.isle)
   take(r, wishesMet(r.isle))
   walked(r)
   return out

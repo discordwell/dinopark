@@ -13,7 +13,7 @@ import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
 import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
-import { restless } from '../../core/running/escapes.ts'
+import { restlessAll } from '../../core/running/escapes.ts'
 import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
@@ -64,7 +64,7 @@ export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
   if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]) }
   const { site } = areaOf(r.isle, next.area)!, [pen] = next.case.pens as [number]
   const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
-  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restless(site, pen)](next.case.pens.map((id) => penById(site, id)!.name)) }
+  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restlessAll(site, next.case.pens) ?? 'both'](next.case.pens.map((id) => penById(site, id)!.name)) }
 }
 
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */

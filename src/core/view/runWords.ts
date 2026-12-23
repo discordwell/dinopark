@@ -222,12 +222,14 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pens: readonly string[]) => string>> = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> = {
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   strong: (p) => `Next to try the fence: ${both(p)}, electric or not.`,
   rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
+  /** Two that go for two reasons. */
+  both: (p) => `Next to try the fence: ${both(p)}.`,
   none: () => 'Nothing to get out yet.',
 }
 /** The needle in its own few words: on hover, and the advisor's once, on the second day. */

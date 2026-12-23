@@ -18,17 +18,19 @@ export interface Wish {
   readonly done: boolean
 }
 
-function progress(a: AreaReading, id: WishId): { have: number | null; need: number | null; done: boolean } {
+/** `resorts`: every one on the island, for the hotel manager, whose wishes for beds name no place (three players built theirs beside another heart and were told 1 of 2). */
+function progress(a: AreaReading, id: WishId, resorts: AreaReading['resorts']): { have: number | null; need: number | null; done: boolean } {
   const count = (have: number, need: number) => ({ have: Math.min(have, need), need, done: have >= need })
   const yes = (done: boolean) => ({ have: null, need: null, done })
-  const built = a.resorts.filter((r) => !r.resort.given && r.joined)
+  const players = (all: AreaReading['resorts']): AreaReading['resorts'] => all.filter((r) => !r.resort.given && r.joined)
+  const built = players(a.resorts), anywhere = players(resorts)
   const own = a.ranges
   switch (id) {
-    case 'quietBeds': return yes(built.some((r) => r.loud === null))
-    case 'roomView': return count(Math.max(0, ...built.map((r) => r.views.length)), WISH.views)
+    case 'quietBeds': return yes(anywhere.some((r) => r.loud === null))
+    case 'roomView': return count(Math.max(0, ...anywhere.map((r) => r.views.length)), WISH.views)
     case 'threeStars': return count(a.site.pens.filter((p) => p.stars === 3).length, WISH.stars)
     case 'tower': return yes(a.site.towers.some((t) => t.tag !== null))
-    case 'threeViews': return count(Math.max(0, ...built.map((r) => r.views.length)), WISH.viewsMore)
+    case 'threeViews': return count(Math.max(0, ...anywhere.map((r) => r.views.length)), WISH.viewsMore)
     case 'sixStars': return count(a.site.pens.filter((p) => p.stars === 3).length, WISH.starsMore)
     case 'manySaddles': return count(a.ride?.saddles ?? 0, WISH.manyRiders)
     case 'grandLoop': return count(a.ride?.sights.length ?? 0, WISH.grandSights)
@@ -65,6 +67,6 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
 export function wishNow(isle: Isle, heart: HeartId): Wish | null {
   if ((isle.asks[heart] ?? 0) > isle.day) return null
   const w = WISHES[heart][isle.wishes[heart] ?? 0]
-  const a = readIsle(isle).areas.find((x) => x.area.id === heart)
-  return w && a ? { ...w, heart, ...progress(a, w.id) } : null
+  const { areas } = readIsle(isle), a = areas.find((x) => x.area.id === heart)
+  return w && a ? { ...w, heart, ...progress(a, w.id, areas.flatMap((x) => x.resorts)) } : null
 }

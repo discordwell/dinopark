@@ -14,7 +14,7 @@ import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
-import { caseNow, restless, threatNow } from '../running/escapes.ts'
+import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
@@ -324,7 +324,7 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!next) return { pen: null, says: THREAT_SAYS.none([]) }
   const names = next.pens.map((id) => nameOf(run.park, id))
   const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5
-  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : restless(run.park, next.pens[0]!)](names) }
+  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : restlessAll(run.park, next.pens) ?? 'both'](names) }
 }
 
 // ---------------------------------------------------------------- an animal's card

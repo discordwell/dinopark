@@ -62,7 +62,7 @@ export function afterEscape(park: FbPark, r: EscapeResult): FbPark {
     if (a.fate !== 'dead' && a.fate !== 'gone') continue
     const i = draft.pens.findIndex((p) => p.id === a.pen)
     if (i < 0) continue
-    const { named: _named, coat: _coat, ...pen } = draft.pens[i]!
+    const { named: _named, coat: _coat, zoo: _zoo, ...pen } = draft.pens[i]!
     // Named after everything that stands, itself included, so the lost one's name does not come back.
     draft.pens[i] = { ...pen, name: defaultName({ ...draft, nextId: draft.nextId + a.pen } as FbPark) }
   }

@@ -137,6 +137,8 @@ export interface Isle {
   readonly lastOver: number
   /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
   readonly big: { readonly on: number; readonly came: number | null } | null
+  /** The names of animals sold, lost or dead, the latest last: no newcomer is given one for a long while (names.ts). */
+  readonly gone?: readonly string[]
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */

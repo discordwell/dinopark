@@ -14,9 +14,11 @@ import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
 import { breakOut, endEscape, likelies, type Likely } from '../running/escapes.ts'
 import { fieldOf } from './night.ts'
+import { namesWorn, parted } from './names.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
 import { moves, tell, walkOf } from './run.ts'
+import { freeName } from './site.ts'
 import { withArea, areaOf, type Area, type Isle } from './state.ts'
 
 /** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
@@ -106,7 +108,12 @@ export function escapeOver(r: IsleRun, result: EscapeResult): boolean {
   r.escape = null
   // The site's purse is the island's: the bill is all that was in it.
   moves(r, run.park.cashM)
-  const site = { ...run.park, cashM: 0 }
+  const lost = result.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => a.pen)
+  const left = { ...run.park, cashM: 0, pens: run.park.pens.filter((p) => !lost.includes(p.id)) }
+  r.isle = parted(r.isle, withArea(r.isle, { ...areaOf(r.isle, escape.area)!, site: left }))
+  // The zoo's rule names a newcomer by the pens of one site (control/result.ts): here it is one no other on the island wears.
+  const taken = namesWorn(r.isle)
+  const site = { ...left, pens: run.park.pens.map((p) => { if (!lost.includes(p.id)) return p; const name = freeName(taken, r.isle.seed + r.isle.outs * 11 + p.id); taken.add(name); return { ...p, name } }) }
   r.isle = {
     ...withArea(r.isle, { ...areaOf(r.isle, escape.area)!, site }), talk: run.talk, lastOver: r.tick,
     shut: [...r.isle.shut.filter((s) => s.area !== escape.area), ...[...run.shut].map(([pen, until]) => ({ area: escape.area, pen, until }))],
