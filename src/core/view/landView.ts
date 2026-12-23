@@ -4,6 +4,7 @@
  * `BreachLevel.land` both functions give back what they were given.
  */
 import { gutters } from '../breach/stirs.ts'
+import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -50,6 +51,14 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
       continue
     }
     if (e.length !== null) {
+      if (e.key.startsWith('way:wall:')) {
+        const [u, half] = [{ x: exact.cos(e.facing), z: -exact.sin(e.facing) }, e.length / 2]
+        const { low, high } = wallFoot({ x: e.at.x - u.x * half, z: e.at.z - u.z * half }, { x: e.at.x + u.x * half, z: e.at.z + u.z * half }, (p) => surfaceAt(g, p.x, p.z))
+        // On a bank it goes up with it, and a second course stands under it where the ground falls away.
+        const top = Math.max(low, high + 2.6 - TOWN_WALL.high)
+        entities.push(...(top - low > 0.3 ? [low, top] : [low]).map((y, i) => ({ ...e, key: `${e.key}:${i}`, at: { ...e.at, y } })))
+        continue
+      }
       // A run that stands along a line follows the ground a bay at a time.
       entities.push(...baysOf(e).map((b) => ({ ...b, at: { ...b.at, y: fenceFoot(g, b.at, across(b)) } })))
       continue

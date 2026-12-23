@@ -28,6 +28,7 @@ import type { MapSource } from '../../contract/paper.ts'
 import type { Spot } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
+import { townWall } from './townWall.ts'
 import { withFace } from './nightFace.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
@@ -39,7 +40,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
     const roomed = withWay(begun, 'map', { rooms: true })
     // The heart's houses, and the walk's bodies laid again round them.
-    const housed = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
+    const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
+    const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...townWall(round, act.park)] } }
     const laid = landOf(housed, act.park)
     const land = laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] }
     const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }

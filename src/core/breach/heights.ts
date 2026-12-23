@@ -17,6 +17,7 @@ import { collidersIn, createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance } from '../geom/shapes.ts'
 import { groundAt, worldOf } from '../ground/world.ts'
 import { onRectangle } from '../land/bodies.ts'
+import { TOWN_WALL, wallFoot } from './townWall.ts'
 import { FOOTPRINTS } from '../data/footprints.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 
@@ -93,7 +94,10 @@ const ROUGH_DRAWN = /^building:(strongpoint|lab|visitorCenter)/
  */
 function seenBodies(level: BreachLevel, drawn: readonly EntityView[], solids: readonly Collider[]): Collider[] {
   const set = createColliderSet(solids.filter((c) => c.blocksMove))
-  return drawn.flatMap((e) => {
+  // In a pen that stands level the day's exhibit takes the place of the night's own planting (game/scene/exhibits.ts).
+  const sunk = level.land?.pits.filter((p) => p.y < 0) ?? []
+  const planted = (e: EntityView): boolean => !e.asset.startsWith('plant.') || !/^pen:\d+:(tree|\d+)$/.test(e.key) || sunk.some(({ box: b }) => e.at.x > b.min.x && e.at.x < b.max.x && e.at.z > b.min.z && e.at.z < b.max.z)
+  return drawn.filter(planted).flatMap((e) => {
     const variant = e.variant ? `#${e.variant}` : ''
     const pose = e.clip === null ? '' : `:${e.clip}`
     const print = [`${e.asset}${variant}${pose}`, `${e.asset}${variant}`, `${e.asset}${pose}`, e.asset].map((k) => FOOTPRINTS[k]).find((p) => p !== undefined) ?? []
@@ -136,6 +140,10 @@ const OPEN = /^(fence|gate|groundFence|mast):/
 export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskRecord, stood: readonly EntityView[] = []): BreachLevel {
   const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn|seen):/.test(c.id) && !(ROUGH.test(c.id) && stood.length > 0)).map((c): Collider => {
     if (c.band !== undefined) return c
+    if (c.id.startsWith('way:wall:') && c.shape.kind === 'wall') {
+      const { low, high } = wallFoot(c.shape.a, c.shape.b, (p) => groundAt(level, p))
+      return { ...c, band: { from: low - 0.5, to: Math.max(high + 2.6, low + TOWN_WALL.high) } }
+    }
     const tall = BODIES.find(([id]) => id.test(c.id))?.[1]
     if (tall === undefined) return c
     const { min, max } = shapeBounds(c.shape)
