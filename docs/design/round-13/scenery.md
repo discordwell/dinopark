@@ -55,7 +55,8 @@ player has put something of his. Nothing else moves for it.
 
 **On the island** every area of the player's with an animal in it has the same tab, hand, pieces and words: the garden goes where
 the zoo goes. What he laid in the suburb stays there with the pens. `?areas=1&seed=5&days=4` opens on it; Sorrel's guests at the
-landing see a lane there, and two hedges on the gold ground give the star back.
+landing see a lane there, and two hedges on the gold ground give the star back. A hedge, a wall or trees there also hide one animal
+from another, so that a mother lays (R310).
 
 ## 2. The rules
 

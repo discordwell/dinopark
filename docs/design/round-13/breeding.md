@@ -13,6 +13,10 @@ do genetic engineering to create dinosaurs with custom styles and slightly diffe
 | `?areas=1&seed=3&days=14&breeds=goal` | Fourteen days on, by a scripted player who breeds toward an animal he drew: orders, jars, a family |
 | `look-nursery.html?half=52&alone=1` | The nursery's house by itself |
 
+**Joined since** with the bodies, the garden, the gondola and the rest of the hour: [`isle-of-breeds.md`](isle-of-breeds.md) says what changed
+here (R310, R311: orders' and eggs' prices, what one copy draws, a breed of three things and what its name is worth) and has the
+table of the ten seeds as they are now. Section 4's is of this lane alone.
+
 ## 1. What a player meets, in order
 
 | When | What | Who says it |
@@ -24,7 +28,7 @@ do genetic engineering to create dinosaurs with custom styles and slightly diffe
 | The morning after the second clutch | The first order, for something somebody here shows already | the assistant |
 | Each clutch after | One trait nobody has named: crest, colour, temper, voice, throat, build | the nurse, as it shows in that shell |
 | Somebody raised here grows up and shows a thing all over | The first jar, and where the laboratory is | the nurse |
-| Three of a kind that share four things | A breed to name | the family's page |
+| Three of a kind that share three things | A breed to name | the family's page, and the nurse |
 
 No page opens by itself. Nothing here waits for an answer: the nurse chooses an egg when he does not, orders have no date.
 
@@ -45,7 +49,7 @@ The screen's files are in `src/game/areas/`; `breedGame.ts` holds which page is 
 picture from the very body that walks in its pen. The record goes wherever `coat` goes: pen, egg, young one, crate, `PenState.genes`,
 `LevelAnimal.genes`.
 
-**What a trait does,** for two copies; half of it for one. Two that pull apart (a small and a big copy) come to nothing, and the card says so.
+**What a trait does,** for two copies; half of it for one, and of the guests three tenths (R311). Two that pull apart (a small and a big copy) come to nothing, and the card says so.
 
 | Trait | Does |
 |---|---|
@@ -143,8 +147,8 @@ A change to any number in the three data files makes older saves of the island r
   does not say so before one pins it. The line tells the next step's odds only.
 - **The wishes of the hearts are as they were.** The hatchery's six stay beside the board, since they ask about the ground (who sees whom), not
   about an animal. The orders took no wish's place.
-- **A breed's name** is on the card, on the family's page and in the guests' mouths. It is not on the pen's sign, whose plate holds one name of eight
-  letters, nor on the printed map, which another lane draws: `breedOf` in `src/core/areas/bred.ts` answers it for any animal.
+- **A breed's name** is on the card, on the family's page, in the guests' mouths and on the printed map. It is not on the pen's sign, whose
+  plate holds one name of eight letters.
 - **The young of a kind the player breeds fill the yard** of three until he sells them. That is the choice, but nothing says it before it happens.
 - **The night's bodies and minds** are the bodies lane's (R295, R306, R307). This lane gives them `PenState.genes` and stops there.
 - **At night the nursery** is a room of eggs with one door, and a yard before it (`lampHouse` in `night.ts`). Nobody has walked it yet.

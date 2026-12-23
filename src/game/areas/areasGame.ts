@@ -1017,7 +1017,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const keys = new Set<string>()
   /** The press has taken up a post of a gondola, or its cable. */
   let drags = false
-  const clampView = (v: IslandView): IslandView => { const most = wholeIsle().half; return { x: Math.max(-200, Math.min(3000, v.x)), z: Math.max(-200, Math.min(1900, v.z)), half: Math.max(NEAREST, Math.min(most, v.half)) } }
+  const clampView = (v: IslandView): IslandView => { const most = wholeIsle().half; return { ...scene.ashore(v.x, v.z), half: Math.max(NEAREST, Math.min(most, v.half)) } }
   const zoom = (by: number, at: { x: number; y: number }): void => {
     glide = null
     const g = scene.groundAt(at.x, at.y) ?? { x: view.x, z: view.z }

@@ -81,6 +81,8 @@ export interface AreasScene {
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
   /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width. */
   whole(aspect: number, wide?: number): IslandView
+  /** The point itself, or the nearest toward the island's middle that is land: the view is never dragged out to sea. */
+  ashore(x: number, z: number): { readonly x: number; readonly z: number }
   over(id: AreaId, aspect: number, left?: number): IslandView
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
@@ -372,6 +374,11 @@ export function createAreasScene(stage: Stage): AreasScene {
       const mx = (right + left) / 2 + wide * half * aspect, my = (up + down) / 2 + half * 0.05
       // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
       return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
+    },
+    ashore(x, z) {
+      const r = shore.reach, dx = x - shore.x, dz = z - shore.z, t = Math.atan2(dx, dz) / (2 * Math.PI)
+      const k = Math.min(1, r[Math.round((t < 0 ? t + 1 : t) * r.length) % r.length]! / Math.max(1, Math.hypot(dx, dz)))
+      return { x: shore.x + dx * k, z: shore.z + dz * k }
     },
     over(id, aspect, left = 0) {
       const a = areaSpec(id)

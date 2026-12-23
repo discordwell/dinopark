@@ -138,8 +138,10 @@ said twice what a line carries.
 ## 6. Not here yet
 
 - The night (11 section 6).
-- The island: the act serves an area as it does the zoo, and what came in the crate stands in `Isle.gondola` for the first line
-  laid there (`fromCrate`), but the areas have no Rides tab, draw no line and send nobody to one.
-- Rain, which is to shut the open chairs. Glass floors are in the rules and drawn, and nothing sells them before the island.
+- Rain, which is to shut the open chairs.
+
+On the island it is there (R310): every area has the *Rides* tab, its lines and their riders, glass floors, and the crate's cabins
+for the first line laid. [`isle-of-breeds.md`](isle-of-breeds.md) section 4.
+
 - Ground with height (R263): the running zoo is flat; where it is not, `headM` has to add the ground's.
 
