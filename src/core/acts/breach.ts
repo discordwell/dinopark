@@ -108,7 +108,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
   const stop: ReturnType<typeof stoppedShort> = player.up === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
   // R213: walked into the town's gate before it opens, it is heard locked.
-  const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined
+  const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined && b.mapNight?.gateUnlocked === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
   const walled = stop.pen !== undefined && act.park.pens.find((p) => p.id === stop.pen)?.tier === 3
   const blocker = walled ? 'penWall' : stop.blocker

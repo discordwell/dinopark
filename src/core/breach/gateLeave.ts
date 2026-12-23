@@ -13,10 +13,10 @@ import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
 import { BITE } from '../data/opening.ts'
 import { PLAYER } from '../data/breach.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { gateFrame } from './gateWay.ts'
-import { movePlayer, wrapAngle } from './player.ts'
+import { movePlayer, stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
 import { stooped } from './animals/prowl.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
@@ -70,7 +70,9 @@ const hitsOf = (l: Pick<GateLeave, 'free'>): readonly number[] => (l.free === tr
 
 /** R335: how far the picture has gone to black, and how many of the town's lamps burn, `t` seconds after he passed. */
 export const leavingFade = (l: GateLeave, t: number): number => (l.free === true ? share(t, lasts(l) - GATE_LEAVE.free.fade, lasts(l) - 0.15) : 0)
-export const townLampsLit = (l: GateLeave, t: number): number => Math.max(0, Math.floor(l.free === true ? 1 + (t - GATE_LEAVE.free.lampsFrom) / GATE_LEAVE.free.every : t / GATE_LEAVE.lamps.every))
+export const townLampsLit = (l: GateLeave, t: number): number => Math.max(0, Math.floor(l.free !== true ? t / GATE_LEAVE.lamps.every
+  // R335: lit as he comes out; gone with the blow, or the slam; and back one by one.
+  : t < (l.after === undefined ? GATE_LEAVE.free.leaves.to : GATE_LEAVE.free.hits[0]!) ? GATE_LEAVE.lamps.along.length : 1 + (t - GATE_LEAVE.free.lampsFrom) / GATE_LEAVE.free.every))
 
 /** Seconds since you passed. */
 export const leavingFor = (b: Pick<BreachState, 'tick'>, l: GateLeave): number => (b.tick - l.since) / TICK_HZ
@@ -136,12 +138,17 @@ export const lampsOut = (b: Pick<BreachState, 'actors'>, l: GateLeave, t: number
 /** R335: one tick of his own last steps: where he likes, but on out past the line and never back over it. */
 function goesOn(level: GateLevel, before: PlayerState, l: GateLeave, t: number, input: FirstPersonInput): PlayerState {
   const { free } = GATE_LEAVE
-  const { player } = movePlayer(level, before, { ...input, use: false, fire: false }, TICK_SECONDS)
-  const { fireHeld: _held, stoppedMetres: _stopped, ...body } = player
-  const least = -free.step * share(t, 0, free.within)
-  const { across, out } = gateFrame(level.way, player.at)
-  const at = out <= least ? player.at : fromGateFrame(level.way, across, least)
-  return { ...body, at, inside: null, underground: null, ...stooped(before, player.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
+  const start = gateFrame(level.way, l.from.at).out
+  const least = start + (-free.step - start) * share(t, 0, free.within)
+  // In the gap nothing stands in his way (the shut leaves' body does, which stays when they are open).
+  const inGap = gateFrame(level.way, before.at).out > -free.step
+  const s = stride(before, input, TICK_SECONDS)
+  const goes = inGap ? { ...before, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, at: add(before.at, scale(s.dir, s.metres)) } : movePlayer(level, before, { ...input, use: false, fire: false }, TICK_SECONDS).player
+  const { fireHeld: _held, stoppedMetres: _stopped, ...body } = goes
+  const { across, out } = gateFrame(level.way, goes.at)
+  const half = TOWN_GATE.gap.half - 0.5
+  const at = fromGateFrame(level.way, inGap ? Math.max(-half, Math.min(half, across)) : across, Math.min(out, least))
+  return { ...body, at, inside: null, underground: null, ...stooped(before, goes.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
 }
 
 /** One tick of leaving: you go on and look back, what is after you runs to the leaves, and `done` says the night ends now. */

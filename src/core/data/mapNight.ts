@@ -281,6 +281,12 @@ export const TOWN_GATE = {
   way: { half: 6, out: 14 },
   gap: { half: 5.25, deep: 1.1 },
   open: { leavesShown: false as boolean, lamp: 5.6, off: 1.6, power: 10, endSignal: 3.7 as number },
+  /**
+   * R335 (the coordinating session's, 2026-12-23), the one night. Three of four players stood in the open gate and did not know it: "I never saw the gate open for me". So the last
+   * all-clear draws its bolts, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
+   * beyond; and you are out where you walk over its line (`line` metres before it, where the shut leaves' body holds a foot), not somewhere before it. Undo: `on` false.
+   */
+  comes: { on: true as boolean, metres: 36, line: 1.3 },
 } as const
 
 /**

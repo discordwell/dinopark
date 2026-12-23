@@ -182,7 +182,7 @@ export function watchNight(name: ReferenceParkName, profile: BreachProfile, ever
   }
   if (state.act !== 'ending') return { park: name, frames, ended: false }
   // A test park's night has its morning after.
-  const card = cardView(state, true)
+  const card = cardView(state)
   if (card.card !== 'ending') throw new Error('the night ended on another card')
   const texts: ShownText[] = [
     { id: 'card:title', text: card.title },

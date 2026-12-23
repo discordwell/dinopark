@@ -174,10 +174,6 @@ describe('the test door', () => {
     expect(card.deaths).toEqual(named)
     expect(card.deaths.join(' ')).not.toMatch(/cull|out of view/)
     for (const line of named) expect(line).toMatch(/ died at the (station|control room|shelter|keeper yard)\.$/)
-    // The night with no morning (B before the cut) keeps gameplay's card whole.
-    const plain = viewOf(ended, IDLE_UI, [])
-    if (plain.screen !== 'card' || plain.view.card !== 'ending') throw new Error(`got ${plain.screen}`)
-    expect(plain.view.score).not.toBeNull()
   })
 
   // R130: the morning draws exactly the night's list: no pen broken that the report does not name.

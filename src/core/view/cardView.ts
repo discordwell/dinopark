@@ -9,17 +9,17 @@ import { SPECIES } from '../data/species.ts'
 import { missWhy } from '../ratings/funding.ts'
 
 /**
- * `morning`: a morning after follows this night (the shell's ScreenUi.morning), and its card says only how the
- * night ended and who of the detail fell before your eyes.
+ * R335 (two-3, 2026-12-23: "The end card spoke of an IPO of $386M and 'you keep 45%': nobody had told me of an IPO"): a night's card says only how
+ * the night ended and who of the detail fell before your eyes, whether or not a morning after follows it.
  */
-export function cardView(act: DemoDayAct | IpoAct | EndingAct, morning = false): CardView {
+export function cardView(act: DemoDayAct | IpoAct | EndingAct): CardView {
   switch (act.act) {
     case 'demoDay':
       return demoDayCard(act)
     case 'ipo':
       return ipoCard(act)
     case 'ending':
-      return morning ? nightCard(act) : endingCard(act)
+      return nightCard(act)
   }
 }
 
@@ -64,25 +64,6 @@ function ipoCard({ park, risk, valuation, report, outcome }: IpoAct): CardView {
   }
 }
 
-/**
- * r94: the IPO valuation, the share you keep and the cause of each death. Look round seventeen (05 section 6, "The
- * ending card keeps its title (1 word), valuation (5 to 7), share (6) and each lost man's name and what took him
- * (R123). Its 'you went back to a save N times' and the fates of the living are deleted."): no line of how the night
- * ended, of how long it took or how often it began again, and no line for a man who lived.
- */
-function endingCard({ card, park }: EndingAct): CardView {
-  const lines = [card.sold ? `The park sold at ${money(card.valuationM)}.` : `The IPO valued the park at ${money(card.valuationM)}.`]
-  return {
-    card: 'ending',
-    ending: card.ending,
-    ...(card.out === undefined ? {} : { out: card.out }),
-    title: card.ending === 'contain' ? 'Contained' : 'Escaped',
-    lines,
-    ...deathLines(card, park),
-    score: card.sold ? `You keep ${card.sharePercent}%: the park was sold.` : `You keep ${card.sharePercent}% of the company.`,
-  }
-}
-
 // Round nineteen, step 5 (stranger T: "The word 'strongpoint' first appeared on the ending card"; look's 12:45Z
 // suggestion): the card names what the player saw, the helicopter's pad, never "strongpoint".
 // lane/way, 2026-12-20 (the coordinator's 06:35Z, from the room lane's play): under the map's night the way out is the
@@ -99,7 +80,7 @@ const endedLine = (card: EndingCard): string =>
  * ('Lindqvist died at the station'; the player knew them as a red cap and a white helmet)"): the card says only what
  * the player saw: each fallen man's face as the night's row drew him, his name beside it (R123), and what took him,
  * as the other card says it; the place he stood is the morning map's to show, where its sign stands on the place
- * (R137's lines stay the morning's). Undo: the morning's `lost` lines here again.
+ * (R137's lines stay the morning's).
  */
 function nightCard({ card, park }: EndingAct): CardView {
   return { card: 'ending', ending: card.ending, ...(card.out === undefined ? {} : { out: card.out }), title: card.ending === 'contain' ? 'Contained' : 'Escaped', lines: [endedLine(card)], ...deathLines(card, park), score: null }
@@ -136,7 +117,7 @@ const FENCE_NAMED: Readonly<Record<FenceTier, string>> = { 1: 'its wire fence', 
 export function causeText(cause: Cause, park: ParkState): string {
   switch (cause.kind) {
     case 'headline':
-      return 'the headline'
+      return 'the big one'
     case 'opening':
       return 'a raptor in the command center, going for you'
     case 'fence': {
@@ -150,7 +131,7 @@ export function causeText(cause: Cause, park: ParkState): string {
     case 'feeding':
       return cause.site === 'lab' ? 'compys from the lab hatchery' : cause.site === 'crowd' ? 'compys drawn by the IPO crowd' : 'compys feeding where guests were hurt'
     case 'scatter':
-      return 'a hunting pack drawn by your risk'
+      return 'a pair of hunters loose in the park'
     // Gameplay, round fifteen (2026-12-19), for exhaustiveness: a raptor of the park's own ground (06 rule 2); look may reword.
     case 'ground':
       return `a raptor from ${park.grounds?.find((g) => g.id === cause.ground)?.name ?? 'its ground'}`

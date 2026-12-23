@@ -1,4 +1,5 @@
 /** Unit `shell`. Which sounds the events of one advance start. */
+import { MAP_LIE } from '../data/mapNight.ts'
 import { PROWL_VOICES } from '../data/prowl.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { ProwlEvent } from '../../contract/prowl.ts'
@@ -345,8 +346,11 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'watches':
       return []
     // The last job pulled: the town's gate starts to open, far off, where it is.
-    case 'gateOpens':
+    case 'gateUnlocks':
       return [cue('door.open', ground(event.at))]
+    // R335: before your eyes, on its rails, and home in its piers.
+    case 'gateOpens':
+      return hearing === null ? [cue('door.open', ground(event.at))] : [cue('gate.roll', ground(event.at)), { ...cue('gate.slam', ground(event.at), 0.5), after: MAP_LIE.gateOpenSeconds - 0.3 }]
     // R222 (GATE_LEAVE): out through it. Its leaves roll shut from where they stand and meet; then what was after you is at them,
     // and gives voice on the far side of the steel. Passing it makes no sound of its own: your steps go on.
     case 'gatePassed':

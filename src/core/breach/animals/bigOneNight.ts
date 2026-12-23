@@ -178,7 +178,7 @@ function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEve
   const gap = distance(h.at, b.player.at)
   if (bigByNet(level)) {
     const L = N.last
-    if (b.player.underground !== null || !events.some((e) => (e.kind === 'footstep' && e.stance !== 'crouch' && gap <= (e.stance === 'sprint' ? L.runMetres : L.walkMetres)) || ((e.kind === 'shot' || e.kind === 'hatchUp') && gap <= L.shotMetres))) return b
+    if (b.player.underground !== null || !events.some((e) => (e.kind === 'footstep' && e.stance !== 'crouch' && gap <= (e.stance === 'sprint' ? L.runMetres : L.walkMetres)) || ((e.kind === 'shot' || e.kind === 'hatchUp' || e.kind === 'gateOpens') && gap <= L.shotMetres))) return b
     return { ...b, headline: { ...h, hunt: { ...h.hunt, heard: b.player.at } } }
   }
   if (gap > N.hunts.hearsMetres || !events.some((e) => e.kind === 'footstep' || e.kind === 'shot')) return b
