@@ -64,9 +64,12 @@ export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInp
   // At the machine, to where it is wound from: from beside it or from against it too.
   const off = sub(works.kind === 'wheel' ? works.x.h.at : level.rooms![works.zone]!.lever.at, at)
   const metres = exact.hypot2(off.x, off.z)
-  if (metres <= (works.kind === 'wheel' ? ROOM.wheelStandMetres : ROOM.machineStandMetres)) return input
+  const stand = works.kind === 'wheel' ? ROOM.wheelStandMetres : ROOM.machineStandMetres
+  // From right against a hatch, back from it as much as up to it: there the wheel and the hands on it are under a level look.
+  const back = works.kind === 'wheel' && metres < stand - 0.12
+  if (!back && metres <= stand) return input
   const [ahead, side] = [forward(yaw), right(yaw)]
-  const pace = 0.7 / metres
+  const pace = (back ? -0.7 : 0.7) / Math.max(metres, 0.1)
   return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
 }
 

@@ -52,6 +52,8 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'animal.step': 'heavy footfalls',
   'animal.step:velociraptor': 'claws on the ground, light and quick',
   'animal.step:dilophosaurus': 'long steps, two feet',
+  'animal.step:gallimimus': 'long quick steps, two feet',
+  'animal.step:compy': 'small quick feet',
   'wreck.creak': 'torn metal creaking in the wind',
   'animal.feed': 'tearing and chewing',
   'animal.hurt': 'an animal crying out in pain',
