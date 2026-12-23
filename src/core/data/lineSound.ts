@@ -3,13 +3,13 @@
  * A tune is what the station's music box plays: [half tones over its first note, beats], a phrase that comes round.
  */
 export const LINE_SOUND = {
-  tower: { level: 0.7, hz: 150, toHz: 62, seconds: 0.16, ringHz: 520, ringSeconds: 0.5, cableHz: 88, cableSeconds: 0.55 },
+  tower: { level: 0.2, hz: 150, toHz: 62, seconds: 0.16, ringHz: 520, ringSeconds: 0.5, cableHz: 88, cableSeconds: 0.55 },
   /** Each thing that counts rings one step higher than the one before. */
-  sight: { level: 0.5, hz: 660, steps: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], seconds: 0.7 },
-  spoil: { level: 0.55, hz: 210, toHz: 120, seconds: 0.18 },
-  open: { level: 0.55, hz: 523.25, notes: [0, 4, 7, 12, 7, 12, 16], gap: 0.11, motorHz: 46, motorSeconds: 1.6 },
+  sight: { level: 0.09, hz: 660, steps: [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], seconds: 0.7 },
+  spoil: { level: 0.13, hz: 210, toHz: 120, seconds: 0.18 },
+  open: { level: 0.12, hz: 523.25, notes: [0, 4, 7, 12, 7, 12, 16], gap: 0.11, motorHz: 46, motorSeconds: 1.6 },
   tune: {
-    level: 0.34,
+    level: 0.048,
     hz: 784,
     /** Seconds a beat takes, and those between one round of the tune and the next. */
     waltz: { beat: 0.24, notes: [[0, 2], [4, 1], [7, 2], [4, 1], [9, 2], [7, 1], [4, 3], [2, 2], [5, 1], [9, 2], [5, 1], [7, 2], [2, 1], [0, 3]] },
