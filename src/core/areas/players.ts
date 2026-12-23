@@ -223,8 +223,8 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
  * lend in their hand, borrow for what they chose, and pay back when money lies idle.
  */
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none'): AreaAct | null {
-  // The crates off the plane first; then what the nursery wants.
-  if (breeds !== 'none' && isle.crates.filter((c) => !c.raised).length < 4) {
+  // What the nursery wants comes before anything else a click could do.
+  if (breeds !== 'none') {
     const act = breederClick(isle, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player])
     if (act && areaAct(isle, act).ok) return act
   }
