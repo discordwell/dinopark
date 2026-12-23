@@ -328,7 +328,7 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
 /** The same in a stall of an area's heart: round inside its walls, lying where its straw is. */
 function keptInStall(s: HeartStall, pack: PackId | null): PenKept {
   const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
-  const { min, max } = shrink(s.box, HEART_ZONE.insetMetres)
+  const { min, max } = shrink(s.walks ?? s.box, HEART_ZONE.insetMetres)
   const ring = [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }]
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at: s.bed }
 }
@@ -527,8 +527,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     return [{ ...t, cells: t.cells.filter((c) => !wholeCells.has(c)) }]
   })
   for (const h of rooms.flatMap((r) => r.hatches)) {
-    const a = animals.get(h.pen)!
-    if (h.hold === 'kept' && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
+    // A stall the park has nothing to put in stands empty: no animal of that number.
+    const a = animals.get(h.pen)
+    if (a !== undefined && h.hold === 'kept' && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
   }
 
   // ---- the jobs: one a zone, its all-clear; each walk lamp a sensor lit is the nearest zone's now

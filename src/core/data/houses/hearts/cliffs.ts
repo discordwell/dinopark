@@ -127,7 +127,7 @@ export const CLIFFS_NIGHTS: Readonly<Record<string, PieceNight>> = {
       { fit: 'small', stops: [stop(11, 40, 3, [E, N]), stop(36, 40, 0, [], D), stop(57, 45, 3, [N, E], D), stop(76, 43, 2, [N, E], D), stop(66, 35.6, 0, [], D), stop(48, 32, 2, [W, N], D), stop(36, 40, 0, [], D)] },
       { fit: 'big', stops: [stop(182, 18, 4, [W, S]), stop(181, 40, 0), stop(172, 69, 3, [N, W]), stop(142, 70.6, 2, [N]), stop(172, 69.6, 0), stop(181, 40, 0)] },
     ],
-    stalls: [{ key: 'foot', box: { min: { x: 71, z: 14.6 }, max: { x: 87.8, z: 26.8 } }, gate: { x: 88, z: 17.4 }, out: { x: 1, z: 0 }, hatch: { x: 74, z: 17 }, bed: { x: 80.4, z: 23.4 }, who: 'eaters' }],
+    stalls: [{ key: 'foot', box: { min: { x: 71, z: 14.6 }, max: { x: 87.8, z: 26.8 } }, walks: { min: { x: 73.4, z: 19.6 }, max: { x: 88, z: 27.2 } }, gate: { x: 88, z: 17.4 }, out: { x: 1, z: 0 }, hatch: { x: 74, z: 17 }, bed: { x: 80.4, z: 23.4 }, who: 'eaters' }],
   },
   crag: { houses: HOUSE('crag'), doors: [] },
   mast: { houses: HOUSE('cragMast'), doors: [] },

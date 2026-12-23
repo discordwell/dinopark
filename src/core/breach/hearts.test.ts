@@ -13,6 +13,7 @@ import { areaOf, type Isle } from '../areas/state.ts'
 import { HEART, type HeartId } from '../data/areas.ts'
 import { nightOfPiece } from '../data/houses/hearts/index.ts'
 import { KEEPER_GATE } from '../data/room.ts'
+import { SPECIES } from '../data/species.ts'
 import { distance, lerp, type Vec2 } from '../geom/vec2.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { isReached, netOf, nodeCentre, openNear, PERSON, reached } from '../ground/ways.ts'
@@ -107,6 +108,14 @@ describe('a heart by night', () => {
       expect(distance(sleeper.at, stall.bed!)).toBeLessThan(0.01)
     }
   })
+
+  it('leaves the stall shut and empty where the player has no large animal to put in it', () => {
+    // Hatchery, seed 4: every one of them was out or had broken in, and the night could not be laid.
+    const { level } = door.hatchery!
+    const none = level.animals.filter((a) => SPECIES[a.species].breach.role.kind !== 'large' || level.bigOne?.pen === a.pen)
+    const laid = withOneNight({ ...door.hatchery!, level: { ...level, animals: none } }).level.rooms![0]!
+    expect(laid.hatches.find((x) => x.stall !== undefined)!.hold).toBe('kept')
+  }, 30_000)
 
   it('wakes that sleeper when you run about it, and its kick at the boards brings hunters to look', () => {
     const start = fromCheckpoint(night.stables!).act

@@ -151,6 +151,8 @@ export interface HeartStall {
   readonly key: string
   /** The ground it is kept on, inside its walls. */
   readonly box: Bounds
+  /** The part of that it walks round once something has got it up; absent, all of it. */
+  readonly walks?: Bounds
   /** Its half door or its cage's gate, and the way out through it, a unit step. */
   readonly gate: Vec2
   readonly out: Vec2
