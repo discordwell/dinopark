@@ -245,7 +245,7 @@ describe('the letter that opens the towers', () => {
     let opened = 0
     for (let seed = 1; seed <= 20 && opened === 0; seed++) {
       const park = playGame(seed, 'follower', undefined, { stopAtRound: TOWER.round }).park
-      for (const p of park.pens) if (!towerCard(park, p.id).offer && !p.tower) expect(towerCard(park, p.id).sees ?? '').toMatch(/tower\.$/)
+      for (const p of park.pens) if (!towerCard(park, p.id).offer && !p.tower) expect(towerCard(park, p.id).sees ?? '').toMatch(/themed tower/)
       for (const species of Object.keys(FB_SPECIES) as (keyof typeof FB_SPECIES)[]) {
         if (FB_SPECIES[species].round > park.round || opened) continue
         for (let corner = 0; corner < W * H && !opened; corner++) {
