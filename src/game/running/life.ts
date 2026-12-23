@@ -68,13 +68,13 @@ export function createLife(): Life {
 
   /** A place in the pen, as shares of its side, turned to what it is about. */
   const place = (p: FbPen, x: number, z: number, to: { x: number; z: number } | null): NonNullable<Animal['goal']> => {
-    const span = sideOf(p.species) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+    const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
     const at = { x: x0 + inside(x) * span, z: z0 + inside(z) * span }
     return { ...at, facing: to ? Math.atan2(x0 + to.x * span - at.x, z0 + to.z * span - at.z) : null }
   }
   /** The middle of its fence on one side of it, from the cell outside. */
   const gateOf = (p: FbPen, cell: number): { x: number; z: number } => {
-    const span = sideOf(p.species) * M, c = cellCentre(cell)
+    const span = sideOf(p) * M, c = cellCentre(cell)
     return { x: Math.min(1, Math.max(0, (c.x - xOf(p.corner) * M) / span)), z: Math.min(1, Math.max(0, (c.z - yOf(p.corner) * M) / span)) }
   }
 
@@ -146,7 +146,7 @@ export function createLife(): Life {
       const sights = new Map(sightsIn(run).map((s) => [s.pen, s]))
       for (const p of park.pens) {
         let a = all.get(p.id)
-        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p.species) * M
+        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p) * M
         if (!a || a.x < x0 || a.x > x0 + span || a.z < z0 || a.z > z0 + span) {
           // New here, or its pen was moved from round it.
           a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: hunts(p) ? 'prowls' : 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, there: true, fedTo: -1, last: null }

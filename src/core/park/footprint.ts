@@ -2,6 +2,7 @@
  * Footprints and cash: arithmetic every unit needs and no rule changes. Written with the contract;
  * owned by unit `park` from here on.
  */
+import { penLess } from '../data/genes.ts'
 import type { BuildingKind } from '../../contract/builder.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkState, PenState } from '../../contract/park.ts'
@@ -22,9 +23,10 @@ export function blockCells(corner: SiteCell, w: number, h: number): SiteCell[] {
   return out
 }
 
-export const penSide = (pen: Pick<PenState, 'species'>): 3 | 4 | 5 => SPECIES[pen.species].builder.side
+/** An animal small all over has one square less a side, and none has less than three (core/data/genes.ts). */
+export const penSide = (pen: Pick<PenState, 'species' | 'genes'>): 3 | 4 | 5 => Math.max(3, SPECIES[pen.species].builder.side - penLess(pen.genes)) as 3 | 4 | 5
 
-export const penCells = (pen: Pick<PenState, 'species' | 'corner'>): SiteCell[] => {
+export const penCells = (pen: Pick<PenState, 'species' | 'corner' | 'genes'>): SiteCell[] => {
   const side = penSide(pen)
   return blockCells(pen.corner, side, side)
 }

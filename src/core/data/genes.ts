@@ -222,6 +222,9 @@ export const TRAIT_DOES = {
   /** Of a day's guests: many more at dusk, some fewer before noon. */
   glow: { guests: 0.1 },
 } as const
+/** Squares a pen's side is less for an animal small all over; no pen is under three. */
+export const penLess = (g: Genes | undefined): 0 | 1 => (g?.size && along(g, 'size') === -2 ? 1 : 0)
+
 /** An animal's figures against the usual one of its kind: 1 is the same. */
 export interface Stats {
   readonly guests: number
@@ -253,7 +256,7 @@ export function statsOf(species: SpeciesId, g: Genes | undefined, hunts: boolean
     food: 1 + S.food * half(size) + B.food * half(build) + (TRAIT_DOES.brood.food * throat) / 2,
     out: Math.max(0.2, 1 + S.out * half(size) + TRAIT_DOES.crown.out * crown + T.out * half(temper)),
     sells: 1 + B.sells * half(build),
-    pen: size === -2 ? 1 : 0,
+    pen: penLess(g),
     eggs: CLUTCH.eggs + (throat > 0 ? 1 : 0), keep: throat > 1 ? 2 : CLUTCH.keep,
   }
 }

@@ -5,6 +5,7 @@
  */
 import { HEART, RIDE, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
+import { along, type Genes } from '../data/genes.ts'
 import { KIND, N, cellOf, cheb, isLane, isPath, isSolid, penEnds, sideOf, xOf, yOf } from '../frontback/park.ts'
 import { keeperSteps } from '../frontback/rules.ts'
 import { beside } from './range.ts'
@@ -115,6 +116,9 @@ export interface RideReading {
   readonly feeM: number
 }
 
+/** What an animal carries of what the usual one of its kind does: more riders for a gentle one and for a big one, none for a fierce one (R290). */
+export const carriesOf = (g: Genes | undefined): number => (along(g, 'temper') === 2 ? 0 : 1 + RIDE.gentle * -Math.min(0, along(g, 'temper')) / 2 + (RIDE.big * along(g, 'size')) / 2)
+
 /** The animals the grooms reach along the lanes, and the riders they carry a day. */
 export function saddlesOf(area: Area): { readonly pens: readonly number[]; readonly riders: number } {
   if (!HEART[area.id].ride) return { pens: [], riders: 0 }
@@ -122,8 +126,8 @@ export function saddlesOf(area: Area): { readonly pens: readonly number[]; reado
   let riders = 0
   const pens: number[] = []
   for (const p of area.site.pens) {
-    const carries = RIDE.saddles[p.species], back = penEnds(p).back
-    if (!carries || back < 0 || steps[back]! < 0 || steps[back]! > RIDE.reach) continue
+    const carries = Math.round((RIDE.saddles[p.species] ?? 0) * carriesOf(p.genes)), back = penEnds(p).back
+    if (carries <= 0 || back < 0 || steps[back]! < 0 || steps[back]! > RIDE.reach) continue
     pens.push(p.id)
     riders += carries
   }

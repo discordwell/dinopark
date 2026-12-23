@@ -1,0 +1,103 @@
+/**
+ * The animal he wants (R292): how near anybody is to it, and the next step toward it. Pure functions of the island. The step
+ * is the shortest way there from the animals he has: the pair whose eggs are the likeliest to be it; or, where that is a long
+ * wait, the pair that first gives a better parent, and whom that one should go to; or what nobody here carries, and where it is
+ * to be had. It is worked out over what an animal was born with alone, as a person would with a pencil.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { HATCHERY } from '../data/areas.ts'
+import { TRAITS, chances, copiesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { forSale, ownedOf, type Owned } from './bred.ts'
+import type { Isle, Want } from './state.ts'
+
+const named = (want: Genes): Trait[] => TRAITS.filter((t) => want[t] !== undefined)
+
+/** Copies of what is wanted that an animal carries, of how many there are to carry. */
+export function carries(want: Genes, have: Genes): { readonly has: number; readonly of: number } {
+  let has = 0, of = 0
+  for (const t of named(want)) {
+    const left = [...copiesOf(have, t)]
+    for (const c of copiesOf(want, t)) {
+      if (c === null) continue
+      of++
+      const i = left.indexOf(c)
+      if (i >= 0) { has++; left.splice(i, 1) }
+    }
+  }
+  return { has, of }
+}
+/** The same for an animal, an egg or one for sale, of the kind that is wanted; null for another kind, or with nothing wanted. */
+export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { readonly has: number; readonly of: number; readonly it: boolean } | null =>
+  (!want || want.species !== species ? null : { ...carries(want.genes, genes), it: lacksOf(want.genes, genes) === 0 })
+
+/** A copy nobody of the kind here has, and where one is to be had: the one for sale has it, bought ones of this kind may, or it is another kind's. */
+export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'kind' | 'other' }
+export type Step =
+  | { readonly kind: 'here'; readonly who: Owned }
+  /** Fewer than two of the kind. */
+  | { readonly kind: 'two' }
+  | { readonly kind: 'missing'; readonly what: Missing }
+  /** A pair, one egg in `oneIn` being the one; or, with `first`, an egg born with that, which then goes to `then`. */
+  | { readonly kind: 'pair'; readonly a: Owned; readonly b: Owned; readonly oneIn: number; readonly first: Genes | null; readonly then: { readonly with: Owned; readonly oneIn: number } | null }
+
+/** What two parents may give of the traits named, each with its share of the eggs, the likeliest first. */
+function outcomes(want: Genes, a: Genes, b: Genes): readonly { readonly genes: Genes; readonly share: number }[] {
+  let all: { genes: Genes; share: number }[] = [{ genes: {}, share: 1 }]
+  for (const t of named(want)) {
+    const four = chances(a, b, t).flatMap(([p, q]): Pair[] => (t === 'coat' ? [[p, q], [q, p]] : [[p, q], [p, q]]))
+    const kinds = new Map<string, { pair: Pair; n: number }>()
+    for (const c of four) {
+      const pair: Pair = t === 'coat' ? c : [...c].sort((x, y) => (x ?? '~').localeCompare(y ?? '~')) as unknown as Pair, key = pair.join()
+      const k = kinds.get(key)
+      if (k) k.n++; else kinds.set(key, { pair, n: 1 })
+    }
+    all = all.flatMap((o) => [...kinds.values()].map((k) => ({ genes: { ...o.genes, [t]: k.pair }, share: (o.share * k.n) / 8 })))
+    // Past a few dozen the rare ones are nobody's plan.
+    if (all.length > 60) all = all.sort((x, y) => y.share - x.share).slice(0, 60)
+  }
+  return all
+}
+
+/** One that waits a step for a parent is worth it only where that is a good deal shorter. */
+const WORTH = 0.8
+const steps = new WeakMap<readonly Owned[], Map<Want, Step>>()
+/** The next step toward what is wanted, from the animals he has. */
+export function nextStep(isle: Isle, want: Want): Step {
+  const all = ownedOf(isle, HATCHERY.growDays)
+  let m = steps.get(all)
+  if (!m) steps.set(all, (m = new Map()))
+  let s = m.get(want)
+  if (!s || s.kind === 'missing') m.set(want, (s = worked(isle, want, all.filter((o) => o.species === want.species))))
+  return s
+}
+function worked(isle: Isle, { species, genes: want }: Want, own: readonly Owned[]): Step {
+  const it = own.find((o) => lacksOf(want, o.genes) === 0)
+  if (it) return { kind: 'here', who: it }
+  for (const t of named(want)) for (const copy of copiesOf(want, t)) {
+    if (copy === null || own.some((o) => copiesOf(o.genes, t).includes(copy))) continue
+    return { kind: 'missing', what: { trait: t, copy, from: copiesOf(forSale(isle, species), t).includes(copy) ? 'sale' : ofItsKind(species, t).includes(copy) ? 'kind' : 'other' } }
+  }
+  if (own.length < 2) return { kind: 'two' }
+  let best: { step: Step; eggs: number } | null = null
+  const least = Math.min(...own.map((o) => lacksOf(want, o.genes)))
+  const mates = (g: Genes, not: readonly Owned[]): { with: Owned; share: number } | null => own.filter((o) => !not.includes(o)).map((o) => ({ with: o, share: shareMet(want, g, o.genes) })).reduce<{ with: Owned; share: number } | null>((x, y) => (y.share > (x?.share ?? 0) ? y : x), null)
+  const offer = (step: Step, eggs: number): void => { if (!best || eggs < best.eggs - 1e-9) best = { step, eggs } }
+  own.forEach((a, i) => own.slice(i + 1).forEach((b) => {
+    const p = shareMet(want, a.genes, b.genes)
+    if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null }, 1 / p)
+    for (const o of outcomes(want, a.genes, b.genes)) {
+      const left = lacksOf(want, o.genes)
+      if (left === 0) continue
+      const m = mates(o.genes, [])
+      if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) } }, (1 / o.share + 1 / m.share) / WORTH)
+      // Further off than two steps: whoever brings the most of it together first.
+      else if (left < least) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / o.share), first: o.genes, then: null }, 200 * left + 1 / o.share)
+    }
+  }))
+  // Nothing brings any two of its copies together: the two that carry the most of it.
+  const [a, b] = [...own].sort((x, y) => lacksOf(want, x.genes) - lacksOf(want, y.genes))
+  return (best as { step: Step } | null)?.step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null }
+}
+
+/** Traits of `want` that `genes` has not as wanted: what an egg or a parent still wants for. */
+export const wanting = (want: Genes, genes: Genes): Trait[] => named(want).filter((t) => lacks(copiesOf(want, t), copiesOf(genes, t), t) > 0)

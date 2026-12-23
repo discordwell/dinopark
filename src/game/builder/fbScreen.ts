@@ -718,7 +718,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       const path = routeOf(pr.laid.path, after.pathParent, 0.2)
       const lane = routeOf(pr.laid.lane, after.laneParent, 0.2)
-      const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p.species) / 2) * M, z: (yOf(p.corner) + sideOf(p.species) / 2) * M, y: 3 }))
+      const fed = pr.feeds.map((id) => penById(after, id)).filter((p) => p !== undefined).map((p) => ({ x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 3 }))
       // The red lines (04 3.8): from the held pen's spot to each works that spoils it, and from held works to each
       // standing pen's front it would spoil (the third star it costs).
       const fronts = viewsSpoiled(park, pr, h.held.kind === 'moving' ? h.held.id : null).map((id) => penById(after, id) ?? penById(park, id)).filter((p) => p !== undefined).map((p) => penEnds(p).front).filter((c) => c >= 0)
@@ -968,7 +968,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     sirenAnswers = pair
     siren.set(`<div class="who">${BELL}${glyph({ tool: 'pen', species: pen.species })}<span>${esc(pen.name)}</span></div>` +
       `<div class="pair">${pair.map((a, i) => `<button data-action="answer" data-i="${i}">${esc(a.rounds === 'stun' ? BUTTON.stun : BUTTON.lethal)}<small>-${money(a.billM)}</small></button>`).join('')}</div>`)
-    const sq = { x: (xOf(pen.corner) + sideOf(pen.species) / 2) * M, z: (yOf(pen.corner) + sideOf(pen.species) / 2) * M }
+    const sq = { x: (xOf(pen.corner) + sideOf(pen) / 2) * M, z: (yOf(pen.corner) + sideOf(pen) / 2) * M }
     const at = scene.toScreen(sq.x, sq.z) ?? { x: innerWidth / 2, y: innerHeight / 3 }
     siren.el.style.left = `${Math.min(innerWidth - 230, Math.max(8, at.x - 110))}px`
     siren.el.style.top = `${Math.min(innerHeight - 200, Math.max(topRoom(), at.y - 150))}px`
@@ -1047,7 +1047,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
     }
     naming = m.naming
-    const at = scene.toScreen((xOf(pen.corner) + sideOf(pen.species)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
+    const at = scene.toScreen((xOf(pen.corner) + sideOf(pen)) * M, yOf(pen.corner) * M) ?? { x: innerWidth / 2, y: innerHeight / 2 }
     card.el.style.left = `${Math.min(innerWidth - 216, Math.max(8, at.x + 8))}px`
     card.el.style.top = `${Math.min(innerHeight - 120, Math.max(topRoom(), at.y - 40))}px`
   }
@@ -1598,7 +1598,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       for (const id of outPens) {
         const pen = penById(m.park, id)
-        if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
+        if (pen) for (const c of squareCells(pen.corner, sideOf(pen)) ?? []) marks.push({ cell: c as never, colour: '#ed4034', opacity: 0.32 })
         // The ground the animal stands on outside, ringed brighter than its pen.
         const at = looseAt(m.park, id)
         const cell = at ? Math.floor(at.z / M) * W + Math.floor(at.x / M) : -1
@@ -1606,7 +1606,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       }
       if (m.inspecting !== null) {
         const pen = penById(m.park, m.inspecting)
-        if (pen) for (const c of squareCells(pen.corner, sideOf(pen.species)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
+        if (pen) for (const c of squareCells(pen.corner, sideOf(pen)) ?? []) marks.push({ cell: c as never, colour: '#ffb928', opacity: 0.22 })
       }
       const room = occupiedGlow(m.park)
       // R146 (2): the place that shuts the park, washed red (s.7's path is lit by the reach below).

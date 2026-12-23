@@ -1,11 +1,11 @@
 /**
- * What moves in the hatchery (R278): the young behind their keeper round the yard, at the bowls and the pond between
+ * What moves in the hatchery and in a nursery (R278, R291): the young behind their keeper round the yard, at the bowls and the pond between
  * walks, running to the rail when a grown one of their kind calls; the eggs on their tables, rocking as they come due;
  * and the pose of the one that calls, from the fence of its own pen. Drawn only: which there are is the rules'.
  */
 import { Group, type Object3D } from 'three'
 import { batchCopies, lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
-import { EGG_TABLES, TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
+import { EGG_TABLES, LAMP_TABLES, TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
@@ -13,15 +13,20 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import type { PenPlan } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import { nurseryCells } from '../../core/areas/site.ts'
+import { along, drawnScale } from '../../core/data/genes.ts'
 import { HEART } from '../../core/data/areas.ts'
 import { xOf, yOf } from '../../core/frontback/park.ts'
 import type { AnimalPose } from '../builder/roam.ts'
+import { YAW } from './areaEntities.ts'
 
 /** Seconds of the yard's round: the walk behind the keeper, the play after it; and of a call, on its own beat. */
 const WALK = 26, PLAY = 15, LAP = WALK + PLAY
 const CALL = { every: 21, walk: 3.5, calls: 5.5 }
-/** The ring the keeper walks, metres from the yard's middle. */
+/** The ring the keeper walks, metres from the yard's middle, in the hatchery's yard. */
 const RING = { x: 37, z: 25 }
+/** A nursery's yard is this much of it (NURSERY.side by two squares), and its ring. */
+const SMALL = 0.52
 
 /** Where the young go when they are let go, metres from the yard's middle: the bowls, the pond, the ball, the logs, the hut. */
 const PLACES: readonly Spot[] = [
@@ -58,7 +63,16 @@ const pieceMid = (area: AreaReading, what: string): { x: number; z: number } | n
   const p = HEART[area.area.id].pieces.find((q) => q.what === what)
   return p ? { x: (p.x + p.w / 2) * M, z: (p.y + p.d / 2) * M } : null
 }
-export const yardMid = (area: AreaReading): { x: number; z: number } | null => pieceMid(area, 'nursery')
+/** The middle of the yard and how large it is of the hatchery's; and of a nursery's lamp room, how it is turned. */
+interface Ground { readonly x: number; readonly z: number; readonly k: number; readonly hall: { readonly x: number; readonly z: number; readonly turn: number } }
+function groundOf(a: AreaReading): Ground | null {
+  const n = a.area.nursery
+  if (!n) { const mid = pieceMid(a, 'nursery'), hall = pieceMid(a, 'incubator'); return mid && hall ? { ...mid, k: 1, hall: { ...hall, turn: 0 } } : null }
+  const middle = (cells: readonly number[]): { x: number; z: number } => ({ x: (cells.reduce((t, c) => t + xOf(c) + 0.5, 0) / cells.length) * M, z: (cells.reduce((t, c) => t + yOf(c) + 0.5, 0) / cells.length) * M })
+  const { yard, room } = nurseryCells(n)
+  return { ...middle(yard), k: SMALL, hall: { ...middle(room), turn: YAW[n.turn] } }
+}
+export const yardMid = (area: AreaReading): { x: number; z: number } | null => groundOf(area)
 
 /** `open`: by day. At dusk the young go into their hut, and the keeper home. */
 export interface Yard { draw(area: AreaReading, seconds: number, grow: number, open: boolean): boolean; dispose(): void }
@@ -67,7 +81,7 @@ export function createYard(parent: Object3D): Yard {
   const root = new Group()
   parent.add(root)
   interface One { readonly key: string; readonly asset: AssetInstance; x: number; z: number; facing: number }
-  let young: One[] = [], eggs: { readonly key: number; readonly root: Object3D; readonly asset: AssetInstance }[] = []
+  let young: One[] = [], eggs: { readonly key: string; readonly clutch: number; readonly root: Object3D; readonly asset: AssetInstance }[] = []
   let keeper: AssetInstance | null = null
   let batch: ReturnType<typeof batchCopies> | null = null
   let made = '', clock = 0
@@ -80,12 +94,12 @@ export function createYard(parent: Object3D): Yard {
   }
   const sync = (a: AreaReading): boolean => {
     const b = a.brood!
-    const key = `${b.young.map((y) => `${y.young.key}${y.young.coat ?? ''}${y.hides}`).join()}|${b.eggs.map((e) => e.egg.key).join()}`
+    const key = `${b.young.map((y) => `${y.young.key}${y.young.coat ?? ''}${y.hides}`).join()}|${b.clutches.map((c) => `${c.clutch.key}x${c.clutch.eggs.length}`).join()}|${a.area.nursery ? `${a.area.nursery.corner}${a.area.nursery.turn}` : ''}`
     if (key === made && keeper) return false
     made = key
     const was = young.map(({ key: k, x, z, facing }) => ({ k, x, z, facing }))
     clear()
-    const mid = pieceMid(a, 'nursery')!
+    const mid = groundOf(a)!
     keeper = getAsset('person.keeper', assetSpec('person.keeper').size, 0, 'builder')
     young = b.young.filter((y) => y.hides === null).map((y, i) => {
       const asset = hatchling(lookStock('builder'), y.young.species)
@@ -93,16 +107,16 @@ export function createYard(parent: Object3D): Yard {
       const old = was.find((w) => w.k === String(y.young.key))
       return { key: String(y.young.key), asset, x: old?.x ?? mid.x - 34 + i * 3, z: old?.z ?? mid.z - 12, facing: old?.facing ?? 0 }
     })
-    // Every egg on a table of its own while there are tables; the rest wait under straw.
-    const hall = pieceMid(a, 'incubator')!
-    eggs = b.eggs.slice(0, EGG_TABLES.length).map((e, i) => {
-      const m = new Cut(lookStock('builder')), [x, z] = EGG_TABLES[i]!
-      egg(m, e.egg.species)
-      const asset = instance(m.finish(false))
-      asset.root.position.set(hall.x + x, TABLE_HIGH, hall.z + z)
+    // Every clutch on a table of its own while there are tables, its eggs in a ring; the rest wait under straw.
+    const tables = a.area.nursery ? LAMP_TABLES : EGG_TABLES, sin = Math.sin(mid.hall.turn), cos = Math.cos(mid.hall.turn)
+    eggs = b.clutches.slice(0, tables.length).flatMap(({ clutch }, t) => clutch.eggs.map((_, i) => {
+      const m = new Cut(lookStock('builder')), [x, z] = tables[t]!, n = clutch.eggs.length, u = (i / n) * 2 * Math.PI, r = n > 1 ? 3.1 : 0
+      egg(m, clutch.species)
+      const asset = instance(m.finish(false)), px = x + Math.sin(u) * r, pz = z + Math.cos(u) * r
+      asset.root.position.set(mid.hall.x + px * cos + pz * sin, TABLE_HIGH, mid.hall.z - px * sin + pz * cos)
       root.add(asset.root)
-      return { key: e.egg.key, root: asset.root, asset }
-    })
+      return { key: `${clutch.key}:${i}`, clutch: clutch.key, root: asset.root, asset }
+    }))
     batch = batchCopies([{ key: 'keeper', asset: keeper }, ...young.map((y) => ({ key: `y:${y.key}`, asset: y.asset }))])
     root.add(batch.root)
     return true
@@ -113,12 +127,12 @@ export function createYard(parent: Object3D): Yard {
       if (!a.brood) return false
       const changed = sync(a)
       clock += seconds
-      const mid = pieceMid(a, 'nursery')!
+      const mid = groundOf(a)!, { k } = mid
       const t = clock % LAP, lap = Math.floor(clock / LAP), walking = t < WALK
       const u = lap * 2 * Math.PI + (Math.min(t, WALK) / WALK) * 2 * Math.PI
       const lead = ring(u)
       const big = Math.min(2.1, Math.max(1, grow))
-      keeper!.root.position.set(mid.x + lead.x, 0.1, mid.z + lead.z)
+      keeper!.root.position.set(mid.x + lead.x * k, 0.1, mid.z + lead.z * k)
       keeper!.root.rotation.y = walking ? lead.facing : lead.facing + Math.PI / 2
       keeper!.root.scale.setScalar(open ? 2.6 * big : 0)
       keeper!.setPose(walking ? 'walk' : 'interact', clock * 1.2)
@@ -126,7 +140,7 @@ export function createYard(parent: Object3D): Yard {
       const bodies = a.brood.young.filter((y) => y.hides === null)
       young.forEach((y, i) => {
         const row = bodies[i]!
-        const long = (6.4 + 4.6 * row.age) * big
+        const long = (6.4 + 4.6 * row.age) * big * (k < 1 ? 0.8 : 1) * drawnScale(row.young.genes)
         const caller = row.calls === null ? null : a.area.site.pens.find((p) => p.id === row.calls)
         const call = row.calls === null ? -1 : callAt(row.calls, clock)
         let to: Spot
@@ -134,9 +148,9 @@ export function createYard(parent: Object3D): Yard {
         else if (caller && call >= CALL.walk * 0.6) {
           // To the rail nearest the one that calls, side by side.
           const px = (xOf(caller.corner) + 2) * M - mid.x, pz = (yOf(caller.corner) + 2) * M - mid.z
-          const k = Math.min(49 / Math.max(1, Math.abs(px)), 37 / Math.max(1, Math.abs(pz)))
+          const f = Math.min(49 / Math.max(1, Math.abs(px)), 37 / Math.max(1, Math.abs(pz)))
           const side = (i - (young.length - 1) / 2) * long * 0.8, d = Math.hypot(px, pz) || 1
-          to = { x: px * k - (pz / d) * side, z: pz * k + (px / d) * side, facing: Math.atan2(px, pz), clip: 'call' }
+          to = { x: px * f - (pz / d) * side, z: pz * f + (px / d) * side, facing: Math.atan2(px, pz), clip: 'call' }
           to = { ...to, x: Math.max(-50, Math.min(50, to.x)), z: Math.max(-38, Math.min(38, to.z)) }
         } else if (walking) {
           back += (long * 0.9) / 31
@@ -148,7 +162,7 @@ export function createYard(parent: Object3D): Yard {
           to = { ...p, x: p.x + (i % 2) * 4, z: p.z - (i % 3) * 2 }
         }
         // It runs to where it is wanted, as fast as it has far to go.
-        const wx = mid.x + to.x - y.x, wz = mid.z + to.z - y.z, d = Math.hypot(wx, wz)
+        const wx = mid.x + to.x * k - y.x, wz = mid.z + to.z * k - y.z, d = Math.hypot(wx, wz)
         const pace = Math.min(d, Math.max(9, d * 1.4) * Math.min(0.2, seconds))
         const goes = d > 1.6
         if (d > 1e-3) { y.x += (wx / d) * pace; y.z += (wz / d) * pace }
@@ -157,14 +171,16 @@ export function createYard(parent: Object3D): Yard {
         const r = y.asset.root
         r.position.set(y.x, 0.12, y.z)
         r.rotation.y = y.facing
-        r.scale.setScalar(!open && Math.hypot(mid.x + HUT.x - y.x, mid.z + HUT.z - y.z) < 6 ? 0 : long)
+        r.scale.setScalar(!open && Math.hypot(mid.x + HUT.x * k - y.x, mid.z + HUT.z * k - y.z) < 6 ? 0 : long)
         y.asset.setPose(goes ? 'walk' : to.clip === 'walk' ? 'walk' : to.clip, clock * (goes ? 1.7 : 1) + i * 0.8)
       })
-      a.brood.eggs.slice(0, eggs.length).forEach((e, i) => {
-        const near = Math.max(0, e.warm - 0.55) / 0.45, beat = Math.max(0, Math.sin(clock * 2.1 + i * 1.7)) ** 6
-        const o = eggs[i]!.root
-        o.rotation.set(Math.sin(clock * 19 + i) * 0.2 * near * beat, i * 1.3, Math.cos(clock * 17 + i) * 0.26 * near * beat)
-        o.scale.setScalar(Math.min(1.35, 0.9 + 0.2 * grow))
+      const warm = new Map(a.brood.clutches.map((c) => [c.clutch.key, c]))
+      eggs.forEach((e, i) => {
+        // As they come due they rock, a fierce one's harder: temper is felt through the shell.
+        const c = warm.get(e.clutch), n = Number(e.key.split(':')[1]), genes = c?.clutch.eggs[n]?.genes
+        const near = Math.max(0, (c?.warm ?? 0) - 0.55) / 0.45, beat = Math.max(0, Math.sin(clock * 2.1 + i * 1.7)) ** 6, wild = 1 + 0.35 * along(genes, 'temper')
+        e.root.rotation.set(Math.sin(clock * 19 + i) * 0.2 * near * beat * wild, i * 1.3, Math.cos(clock * 17 + i) * 0.26 * near * beat * wild)
+        e.root.scale.setScalar(Math.min(1.35, 0.9 + 0.2 * grow) * (c && c.clutch.eggs.length > 1 ? 0.78 : 1) * drawnScale(genes))
       })
       batch?.update()
       return changed

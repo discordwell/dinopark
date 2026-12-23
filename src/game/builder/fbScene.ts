@@ -71,7 +71,7 @@ function fill(asset: AssetName, cells: number): number {
 export const penSquare = (p: Pick<FbPen, 'corner' | 'species'>): { x: number; z: number; span: number } => ({
   x: xOf(p.corner) * M,
   z: yOf(p.corner) * M,
-  span: sideOf(p.species) * M,
+  span: sideOf(p) * M,
 })
 
 /**
@@ -83,7 +83,7 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
   const t = turnIndex(p.turn)
   const sq = penSquare(p)
   const ends = artEnds({ ...sq, species: p.species, pen: p.id }, t, 'builder', open)
-  const rules = endsOf(p.corner, sideOf(p.species), p.turn)
+  const rules = endsOf(p.corner, sideOf(p), p.turn)
   const want = centre(rules.front)
   const dx = want.x - ends.front.cell.x, dz = want.z - ends.front.cell.z
   if (dx === 0 && dz === 0) return ends
@@ -140,7 +140,7 @@ export function towerLook(species: SpeciesId, t: TowerLook): number {
  * deck outside the front; the animal at its middle.
  */
 export function penEntities(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'fence'>, tint: EntityView['tint'] = 'none', broken = false, mending = false, tower: TowerLook | null = null): EntityView[] {
-  const side = sideOf(p.species)
+  const side = sideOf(p)
   const { x: x0, z: z0, span } = penSquare(p)
   const fence = FENCE_ASSET[p.fence]
   const bay = assetSpec(fence).size[0]
@@ -375,7 +375,7 @@ function forestTrees(seed: number, cell: number, count: number): EntityView[] {
 /** The pen standing on each cell. */
 function penOfCells(park: FbPark): Map<number, FbPen> {
   const out = new Map<number, FbPen>()
-  for (const p of park.pens) for (const c of squareCells(p.corner, sideOf(p.species)) ?? []) out.set(c, p)
+  for (const p of park.pens) for (const c of squareCells(p.corner, sideOf(p)) ?? []) out.set(c, p)
   return out
 }
 
@@ -464,7 +464,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     const pen = pens.get(c)
     if (!pen) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z)))
     const trees = forestTrees(park.mapSeed, c, pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
-    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : trees))
+    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen) * M * PLAN_LOOK.pondReach) : trees))
   })
 
   const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
@@ -685,7 +685,7 @@ export function fbGuests(park: FbPark, seconds: number): { x: number; z: number;
     const route = pathTo(park, front).map(centre)
     if (route.length === 0) continue
     const n = Math.min(Math.max(1, Math.round(p.guests * FB_VIEW.guestsDrawnPer)), FB_VIEW.guestsDrawnMax)
-    const mid = { x: (xOf(p.pen.corner) + sideOf(p.pen.species) / 2) * M, z: (yOf(p.pen.corner) + sideOf(p.pen.species) / 2) * M }
+    const mid = { x: (xOf(p.pen.corner) + sideOf(p.pen) / 2) * M, z: (yOf(p.pen.corner) + sideOf(p.pen) / 2) * M }
     for (let i = 0; i < n && out.length < FB_VIEW.guestsDrawnMax; i++, k++) {
       const rng = createRng(park.mapSeed).fork(`guest:${p.pen.id}:${i}`)
       const start = rng.next() * FB_VIEW.daySeconds * 0.5

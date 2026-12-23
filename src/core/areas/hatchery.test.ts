@@ -50,7 +50,7 @@ const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i 
 const paired = (): Isle => pen(hatchery(), 'stegosaurus', 24, 2, 'north')
 /** The hatchery's pens as animals born with these, in the order they stand. */
 const born = (isle: Isle, genes: readonly Genes[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => (genes[i] ? { ...p, genes: genes[i] } : p)) } } : a)) })
-const withYoung = (isle: Isle, young: readonly Partial<Young>[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: young.map((y, i) => ({ key: 100 + i, species: 'stegosaurus' as const, name: `Y${i}`, parents: ['A', 'B'] as const, days: 0, genes: {}, ...y })) } } : a)) })
+const withYoung = (isle: Isle, young: readonly Partial<Young>[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: young.map((y, i) => ({ key: 100 + i, who: 900 + i, species: 'stegosaurus' as const, name: `Y${i}`, parents: ['A', 'B'] as const, days: 0, genes: {}, ...y })) } } : a)) })
 
 describe('who can see whom', () => {
   it('goes both ways, as far as an animal sees, and no house, wood or ridge is seen through', () => {
@@ -96,7 +96,7 @@ describe('a pair and its eggs', () => {
     const r = read(apart)
     expect(r.brood!.pairs).toEqual([])
     expect(r.brood!.parents.every((p) => p.unseen !== null)).toBe(true)
-    expect(read(days(apart, 7)).brood!.eggs).toEqual([])
+    expect(read(days(apart, 7)).brood!.clutches).toEqual([])
   })
 
   it('stops while a hunter of another kind sees one of them, and begins again behind a wall', () => {
@@ -105,7 +105,7 @@ describe('a pair and its eggs', () => {
     const seen = pen(paired(), 'velociraptor', 26, 9, 'south')
     const pair = read(seen).brood!.pairs[0]!
     expect([pair.lays, pair.why]).toEqual([false, 'hunter'])
-    expect(read(days(seen, 4)).brood!.eggs).toEqual([])
+    expect(read(days(seen, 4)).brood!.clutches).toEqual([])
     // Hunters of one kind do not mind each other: they pair.
     const hunters = pen(watched, 'velociraptor', 22, 12, 'south')
     expect(read(hunters).brood!.pairs.map((p) => p.species)).toEqual(['stegosaurus', 'velociraptor'])
@@ -179,10 +179,10 @@ describe('the young', () => {
     const full = withYoung(paired(), Array.from({ length: HATCHERY.room }, () => ({ days: 0 })))
     const later = days(full, 4)
     expect(area(later).brood!.young.length).toBe(HATCHERY.room)
-    expect(area(later).brood!.eggs.length).toBeGreaterThan(0)
+    expect(area(later).brood!.clutches.length).toBeGreaterThan(0)
     // And nobody lays once every lamp has its egg.
     const long = days(full, HATCHERY.seasonDays * (HATCHERY.lamps + 2))
-    expect(area(long).brood!.eggs.length).toBe(HATCHERY.lamps)
+    expect(area(long).brood!.clutches.length).toBe(HATCHERY.lamps)
     expect(read(long).brood!.pairs[0]!.why).toBe('lamps')
     const room = days(done(later, { do: 'young', area: 'hatchery', key: 100, to: 'sell' }), 1)
     expect(area(room).brood!.young.length).toBe(HATCHERY.room)
@@ -204,14 +204,14 @@ describe('a coat of two', () => {
 
   it('makes a second of a kind draw as a first, once', () => {
     const guests = (i: Isle, k: number): number => read(i).pens[k]!.guests
-    const plain = paired()
+    const plain = born(paired(), [{}, {}])
     const paint = (i: Isle, k: number, coat: string): Isle => done(i, { do: 'site', area: 'hatchery', action: { type: 'paint', id: area(i).site.pens[k]!.id, coat } })
     expect(guests(plain, 1)).toBeLessThan(guests(plain, 0) * 0.6)
     expect(guests(paint(plain, 1, 'rust'), 1)).toBe(guests(plain, 1))
     const mixed = paint(plain, 1, 'moss+rust')
     expect(guests(mixed, 1)).toBeCloseTo(guests(plain, 1) * 2, 0)
     // The same two colours on another are no news.
-    const third = paint(pen(mixed, 'stegosaurus', 18, 13, 'south'), 2, 'moss+rust')
+    const third = paint(born(pen(mixed, 'stegosaurus', 18, 13, 'south'), [{}, {}, {}]), 2, 'moss+rust')
     expect(read(third).pens[2]!.newCoat).toBe(false)
   })
 })
