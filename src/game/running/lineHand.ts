@@ -309,11 +309,17 @@ export function createLineHand(host: LineHost): LineHand {
     card = 'drawn'
     host.opened()
   }
-  const takeUp = (): void => {
-    inHand = true
+  /** The card put away, for whatever reason. The line is open from then on: nobody forgets one behind a shut gate. */
+  const putAway = (): void => {
+    const line = openLine()
     card = null
     test = null
     picked = null
+    if (line && !line.open && host.act({ type: 'line', do: 'set', id: line.id, set: { open: true } })) host.play('line.open')
+  }
+  const takeUp = (): void => {
+    putAway()
+    inHand = true
     if (draft.closed) draft = { ...draft, closed: null, posts: draft.closed === 'ring' ? draft.posts : draft.posts.slice(0, -1) }
     host.opened()
     host.play('ui.pick')
@@ -358,9 +364,7 @@ export function createLineHand(host: LineHost): LineHand {
       const line = openLine(), s = shape(), r = s && read(s.posts, s.ring, s.line)
       switch (action) {
         case 'x':
-          // Put away, it is open: nobody forgets a line behind a shut gate.
-          if (line && !line.open) setLine({ open: true })
-          card = null; test = null; picked = null
+          putAway()
           break
         case 'ride': return ride()
         case 'skip': test = null; break
@@ -444,7 +448,7 @@ export function createLineHand(host: LineHost): LineHand {
       const { id = '' } = data
       if (id === 'lay') { if (inHand) { leave(); host.play('ui.click', 0.6) } else takeUp() }
       else if (id === 'build') build()
-      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) card = null; else tool.open(n) }
+      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) putAway(); else tool.open(n) }
     },
     pick() {
       // A press on a post that went nowhere is a click on it.
@@ -502,6 +506,7 @@ export function createLineHand(host: LineHost): LineHand {
     },
     open(id) {
       if (!lineById(host.park(), id)) return
+      if (card !== id) putAway()
       card = id
       bring = true
       leave()
@@ -510,7 +515,7 @@ export function createLineHand(host: LineHost): LineHand {
       host.opened()
       host.play('ui.click', 0.7)
     },
-    close() { card = null; test = null; picked = null },
+    close: putAway,
     hand() {
       const park = host.park()
       // Beside the post, on the side its cable does not come from: the line already drawn is never written over.

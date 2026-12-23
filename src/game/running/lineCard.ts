@@ -31,11 +31,11 @@ const CSS = `
 .run-line .paper{position:relative;padding:7px 10px 10px;display:flex;flex-direction:column;gap:7px}
 .run-line .strip{display:block;width:100%;height:46px;overflow:visible}
 .run-line .strip g[data-action]{cursor:pointer}
-.run-line .nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
-.run-line .nums div{background:#fffaea;border:1.5px solid var(--rule);border-radius:7px;padding:3px 7px 4px}
+.run-line .nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:5px}
+.run-line .nums div{background:#fffaea;border:1.5px solid var(--rule);border-radius:7px;padding:3px 5px 4px 7px;white-space:nowrap}
 .run-line .nums small{display:block;font-size:11px;font-weight:700;color:#45616a;white-space:nowrap}
 .run-line .nums b{font-size:20px;line-height:1.05;font-variant-numeric:tabular-nums}
-.run-line .nums i{font:700 12px system-ui,sans-serif;margin-left:4px}
+.run-line .nums i{font:700 11.5px system-ui,sans-serif;margin-left:3px}
 .run-line .nums i.up{color:#0b6b3a}.run-line .nums i.down{color:#c0341f}
 .run-line .said{font:italic 600 14px/1.3 Georgia,serif;margin:0}
 .run-line .dim{font-size:12px;line-height:1.3;color:#45616a}

@@ -162,7 +162,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const w = handEl.offsetWidth, h = handEl.offsetHeight
       const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
       const to = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
-      handEl.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, to.x)).toFixed(0)}px, ${Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y)).toFixed(0)}px)`
+      const x = Math.min(innerWidth - w - 8, Math.max(8, to.x))
+      // Under what stands at the window's top, not behind it.
+      const above = [...overlay.querySelectorAll('.run-ask, .run-why')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && x < r.right && x + w > r.left)
+      const top = Math.max(8, ...above.map((r) => r.bottom + 6))
+      handEl.style.transform = `translate(${x.toFixed(0)}px, ${Math.min(innerHeight - ADVISOR - h, Math.max(top, to.y)).toFixed(0)}px)`
     },
     thoughtAt(x, y) {
       // The last drawn lies on top.
