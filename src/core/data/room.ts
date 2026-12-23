@@ -38,7 +38,8 @@ export const ROOM = {
    * this far, and the hands bring you up to `wheelStandMetres` from the hatch's middle as they turn it.
    */
   wheelReachMetres: 3.8,
-  wheelStandMetres: 2,
+  /** 2026-12-23: 2 m, until there the wheel and the hands on it were out at the bottom of a level look. */
+  wheelStandMetres: 2.35,
   /**
    * [guess] With the wheel turned the hatch opens a hand's width first (09 rule 2: "it opens a hand's width to listen"); E
    * still held this long after, or pressed again, takes you down the ladder (from below: up it). Undo: 0 (straight through).
