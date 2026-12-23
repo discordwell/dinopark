@@ -174,6 +174,24 @@ describe('a small escape on the island', () => {
     expect(isleRuns(r)).toBe(true)
   })
 
+  // Played by hand: the newcomer wore the lost one's family, its look and its lines, and the name of one in the nursery's yard.
+  it('has somebody else in a lost one\'s pen: a name nobody wears, a look of its own, and no past here', () => {
+    const r = landed()
+    let quiet = 0, at: ReturnType<typeof dueOut> = null
+    while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
+    enterIsle(r, { tick: r.tick, kind: 'out', ...at! })
+    until(r, r.tick + 500)
+    const pen = at!.case.pens[0]!, was = areaOf(r.isle, at!.area)!.site.pens.find((p) => p.id === pen)!, kin = r.isle.bred.kin.length
+    const over = resultOf(playEscape(fieldOf(areaOf(r.isle, 'landing')!), at!.case, commander('idle')))
+    expect(enterIsle(r, { tick: r.tick, kind: 'result', result: { ...over, animals: over.animals.map((a) => ({ ...a, fate: a.pen === pen ? 'gone' : 'home' })) } })).toBe(true)
+    const now = areaOf(r.isle, at!.area)!.site.pens.find((p) => p.id === pen)!
+    expect(r.isle.bred.kin.length).toBe(kin + 1)
+    expect(r.isle.bred.kin.at(-1)).toMatchObject({ who: now.who, name: now.name, genes: now.genes, of: null })
+    expect(now.who).not.toBe(was.who)
+    expect(now.genes).not.toEqual(was.genes)
+    expect(r.isle.areas.flatMap((a) => a.site.pens).filter((p) => p.name === now.name).length).toBe(1)
+  })
+
   it('has people in it wherever the two that are out stand (between them lay a pocket of rock nobody can walk from, and the page stopped)', () => {
     const r = landed([[8, 9, 'north'], [14, 15, 'north'], [22, 9, 'north']]), area = areaOf(r.isle, 'landing')!, pens = [area.site.pens[0]!.id, area.site.pens[2]!.id]
     const c = { kind: 'two' as const, pens, rain: false, seed: 1, road: 0 }
