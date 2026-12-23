@@ -7,13 +7,14 @@ import { chromium } from 'playwright'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { act, type Action } from '../../src/core/frontback/actions.ts'
-import { pointAt } from '../../src/core/frontback/coaster.ts'
+import { pointAt, trainAt } from '../../src/core/frontback/coaster.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
 import { H, TURNS, W, type FbPark } from '../../src/core/frontback/park.ts'
 import { feedPen } from '../../src/core/frontback/players.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
 import { createRng } from '../../src/core/rng.ts'
+import { lineClock } from '../../src/core/running/clock.ts'
 import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 
@@ -56,7 +57,7 @@ try {
     const there = x && act(site, x)
     if (!there || !there.ok) return []
     const { answers } = readCoasters(there.park).get(there.park.coasters!.at(-1)!.id)!
-    return [{ x, worth: answers.reduce((n, a) => n + (kinds.split(',').includes(a.species) ? 10 : 1), 0) }]
+    return [{ x, worth: answers.reduce((n, a) => n + (kinds.split(',').includes(a.species) ? 10 + a.to - a.from : 1), 0) }]
   }).sort((a, b) => b.worth - a.worth)
   const lay = tried[0]?.x
   if (!lay || !(await doIt(lay))) throw new Error('no coaster stands here')
@@ -78,15 +79,25 @@ try {
   }
   const mid = pointAt(r.run, r.long / 2)
   await shot('whole', { x: (mid.x + c.station.corner % 30) / 2, y: (mid.y + Math.floor(c.station.corner / 30)) / 2 }, 170, 380, 10)
-  for (const a of r.answers) {
-    // The clock to where the first train's middle comes to it, a little before; then drawn a tenth of a second at a time.
-    const tick = await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.run().tick)
-    const { lineClock } = await import('../../src/core/running/clock.ts'), { trainAt } = await import('../../src/core/frontback/coaster.ts')
+  // The animals alone, no panels before them; of the kinds asked for the best two of each, or everybody.
+  await page.addStyleTag({ content: '.overlay { visibility: hidden }' })
+  const asks = kinds.split(',').filter(Boolean), many = new Map<string, number>()
+  const shown = [...r.answers].sort((a, b) => b.worth - a.worth).filter((a) => { const n = (many.get(a.species) ?? 0) + 1; many.set(a.species, n); return asks.length ? asks.includes(a.species) && n <= 2 : n <= 2 })
+  const tickNow = (): Promise<number> => page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.run().tick)
+  for (const a of shown) {
+    // The clock to where the first train's middle comes to it, a little before; then drawn a tenth of a second at a time. An
+    // escape on the way holds the clock, so it is asked again until the train is near.
     let k = 1
-    while (k < 4000) { const t = trainAt(r.run, c.trains, 0, lineClock(tick + k)); if (!t.stands && t.s > a.from + 0.4 && t.s < a.to + 0.7) break; k++ }
+    for (let tries = 0; tries < 6; tries++) {
+      const tick = await tickNow()
+      k = 1
+      while (k < 4000) { const t = trainAt(r.run, c.trains, 0, lineClock(tick + k)); if (!t.stands && t.s > a.from + 0.4 && t.s < a.to + 0.7) break; k++ }
+      if (k <= 40) break
+      await page.evaluate((n) => { const g = (window as unknown as { __areas: Hooks }).__areas; g.skip(n); g.answer() }, k - 34)
+    }
     const p = pointAt(r.run, (a.from + a.to) / 2)
-    await shot(`${a.does}-${a.name}`, p, 52, Math.max(0, k - 32), 34)
-    for (let i = 0; i < 2; i++) await shot(`${a.does}-${a.name}`, p, 52, 0, 4)
+    await shot(`${a.does}-${a.name}`, p, 60, 0, k)
+    for (let i = 0; i < 3; i++) await shot(`${a.does}-${a.name}`, p, 60, 0, 4)
   }
 } finally {
   await browser.close()
