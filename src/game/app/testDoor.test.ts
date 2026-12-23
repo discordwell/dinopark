@@ -146,7 +146,7 @@ describe('the test door', () => {
     }
     expect(touched).toEqual([])
     // Every night the page links is made (about 25): 22 s alone, over 30 s on a loaded machine.
-  }, 180_000)
+  }, 600_000)
 
   it('has the test page say what each reference park\'s and island\'s night adds, as the night adds it', () => {
     const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')

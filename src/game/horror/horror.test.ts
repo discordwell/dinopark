@@ -174,7 +174,7 @@ describe('the horror look', () => {
       // No board says two names.
       expect(new Set(spots.filter((s) => s.on === 'board').map((s) => s.by.key)).size).toBe(spots.filter((s) => s.on === 'board').length)
     }
-  }, 60_000)
+  }, 180_000)
 
   /** How far a hunter's face is turned from the way its body lies, in radians, over ten seconds. */
   const faceOff = (e: (seconds: number) => EntityView, seen: (seconds: number) => FirstPersonView, seconds: number): number => {

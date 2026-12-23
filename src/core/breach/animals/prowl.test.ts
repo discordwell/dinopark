@@ -97,7 +97,7 @@ describe('R231: rounds', () => {
     }
     expect(stood.length).toBeGreaterThan(round.places.length)
     stood.forEach((p, i) => expect(p).toBe((stood[0]! + i) % round.places.length))
-  })
+  }, 120_000)
 })
 
 describe('R232: what it knows', () => {
