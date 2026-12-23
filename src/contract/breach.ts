@@ -321,9 +321,10 @@ export interface HeadlineState {
  * - 'waits': going to, or standing at, one side of your way ahead; 'crosses': walking across it, not hunting you.
  * - 'cuts': after the last sensor, going to a place on your way to the gate; 'stands': there, looking down your way;
  *   'comes': down your way to near where you were; 'looks': round the place, or round where a charge lost you.
+ * - 'train': going to, or standing at, the fence where it came to the train of his coaster by day (R326), while that is out.
  * - 'gone': turned by three hits, fed or stunned, or it gave you up: at rest or going home until a sensor calls it again.
  */
-export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
+export type HuntLeg = 'leaves' | 'about' | 'waits' | 'crosses' | 'train' | 'cuts' | 'stands' | 'comes' | 'looks' | 'gone'
 
 export interface BigHunt {
   readonly leg: HuntLeg
@@ -334,7 +335,7 @@ export interface BigHunt {
   readonly since: Tick
   readonly sets?: Tick
   readonly by?: Tick
-  /** Standing: the tick it stands until; 'gone': the tick until which it hears no sensor. */
+  /** Standing: the tick it stands until; 'gone': the tick until which it hears no sensor; 'train': the tick it roared at it. */
   readonly until?: Tick
   /** 'waits', 'crosses': where it crosses your way, and the far side it walks to. */
   readonly over?: { readonly at: Vec2; readonly to: Vec2 }

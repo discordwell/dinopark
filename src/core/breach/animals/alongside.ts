@@ -5,6 +5,7 @@
  * - a pair whose pen answered gets to where it always ran, waits low for the train, runs beside it, and after it as far as it can, to the station;
  * - a pair kept in such a pen does so on its own side of the wall; a large animal there comes to its fence; whoever of them slept is up for the night;
  * - any other pair within hearing looks up, and comes to where it last heard it;
+ * - the night's big one, if it came to its fence for the train by day, goes there and roars at it;
  * - home again the train stands, and what followed it waits by the stair a while.
  *
  * None of it knows anything of him but by its own eyes, which are on the train; and a pair that is sure of him already is not to be drawn off.
@@ -25,6 +26,7 @@ import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
 import { tickOf } from '../../ids.ts'
 import { onRails } from '../coasters.ts'
 import { hatchOfPen, keptPenOf, penGround } from '../roomPlace.ts'
+import { bigStands } from './bigWay.ts'
 import type { KeptPlace } from './holders.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
 import { speedOf } from './spawn.ts'
@@ -245,4 +247,26 @@ export function trainPlace(level: BreachLevel, trains: readonly Rumble[] | undef
   // The swinging tail is turned to it, all else its face.
   const toward = answer.does === 'swings' ? add(at, sub(at, t.at)) : { x: t.at.x, z: t.at.z }
   return { at, pace: runs ? speedOf(a.kind) : Math.max(3, speedOf(a.kind)), does: 'guards', toward }
+}
+
+/** Where the night's big one goes for a train that it came to its fence for by day, if it can be there before that is: beside the rails; and where the train is. Null: no such train, or it is gone by. */
+export function bigAnswers(level: BreachLevel, trains: readonly Rumble[] | undefined, from: Vec2, pace: number): { readonly at: Vec2; readonly train: Vec2 } | null {
+  for (const t of trains ?? []) {
+    const answer = t.moves ? answerOf(level, t, level.bigOne?.pen) : null
+    if (answer === null || t.m > answer.to + F.penMetres) continue
+    const c = coasterOf(level, t), at = bigStand(level, c, answer)
+    if (at !== null && (distance(from, at) * F.detour) / pace < secondsTo(c, t, answer.to) + 8) return { at, train: { x: t.at.x, z: t.at.z } }
+  }
+  return null
+}
+const stands = new WeakMap<Answer, { readonly of: BreachLevel['geometry']; readonly at: Vec2 | null }>()
+/** Ground as wide as it is beside the rails, where it was at its best by day. */
+function bigStand(level: BreachLevel, c: CoasterWay, answer: Answer): Vec2 | null {
+  let had = stands.get(answer)
+  if (had?.of !== level.geometry) {
+    const { at, aside } = under(level, c, (answer.from + answer.to) / 2)
+    const spots = [1, -1].flatMap((k) => { const p = bigStands(level, add(at, scale(aside, k * F.aside * 1.6)), 9); return p === null ? [] : [p] }).sort((p, q) => distance(p, at) - distance(q, at))
+    stands.set(answer, (had = { of: level.geometry, at: spots[0] ?? null }))
+  }
+  return had.at
 }

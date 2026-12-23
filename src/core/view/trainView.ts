@@ -60,8 +60,8 @@ export function coasterLamps(level: BreachLevel, b: BreachState): LampView[] {
     const lamps: LampView[] = [{ key: `lamp:own:brake:${i}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' }, ...far(s.lamp) }]
     if (!trainLit(n, b.tick)) return lamps
     const front = trainFronts(c, n, b.tick)[outOf(c, n)]!
-    // Low in the bow: what is over it, his own animal's jaws, is lit from beneath and no more.
-    for (const [key, m, up, power, pool] of [['front', front + 1.05, 0.3, 6, 'torch'], ['mid', front - 4 * K.car.apart, 0.9, 2.6, 'street'], ['back', front - (c.of.cars - 1) * K.car.apart - 1.5, 0.7, 2.2, 'ember']] as const) {
+    // Low before the bow: what is over it, his own animal's jaws, is lit from beneath and no more.
+    for (const [key, m, up, power, pool] of [['front', front + 1.95, 0.45, 7.5, 'torch'], ['mid', front - 4 * K.car.apart, 0.9, 2.6, 'street'], ['back', front - (c.of.cars - 1) * K.car.apart - 1.5, 0.7, 2.2, 'ember']] as const) {
       const p = onRails(c, m), at = v3(p.x, p.y + up, p.z)
       lamps.push({ key: `lamp:own:train:${i}:${key}`, at: v3(p.x, p.y, p.z), lightY: at.y, colour: key === 'back' ? 0xff5a3c : 0xffd7a0, on: true, light: { power, pool }, ...(key === 'mid' ? {} : far(at)) })
     }
