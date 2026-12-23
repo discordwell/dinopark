@@ -134,10 +134,10 @@ export const figuresHtml = (rows: readonly Figure[], open: string | null): strin
   `<div class="figs">${rows.map((f) => `<div class="f" data-b="why" data-v="${f.key}" title="${esc(f.why)}"><em class="${f.way === 0 ? '' : f.good ? 'good' : 'bad'}">${ARROW[f.way]}</em>${f.name}</div>`).join('')}</div>${open ? `<div class="why">${esc(rows.find((f) => f.key === open)?.why ?? '')}</div>` : ''}`
 
 /** What an animal was born with, for its card: its traits in words with how many copies, and the five figures. */
-export function bornHtml(species: SpeciesId, genes: Genes, met: readonly Trait[], want: Want | null, open: string | null): string {
+export function bornHtml(species: SpeciesId, genes: Genes, met: readonly Trait[], want: Want | null, open: string | null, breed?: string): string {
   if (!met.length) return ''
   const rows = rowsOf(species, genes, met), t = nearHtml(towards(want, species, genes))
-  return `<div class="born">${rows.map((r) => `<div class="t"><span>${esc(r.text)}</span>${dots(r.n)}</div>`).join('') || `<div class="t dim"><span>Like any other ${esc(animalName(species).toLowerCase())}</span></div>`}${t ? `<div class="t"><span class="dim">Of the one you drew</span>${t}</div>` : ''}${figuresHtml(figuresOf(species, genes, isHunter(species), met), open)}</div>`
+  return `<div class="born">${breed ? `<div class="t" style="font:700 15px Georgia,serif"><span>The ${esc(breed)}</span></div>` : ''}${rows.map((r) => `<div class="t"><span>${esc(r.text)}</span>${dots(r.n)}</div>`).join('') || `<div class="t dim"><span>Like any other ${esc(animalName(species).toLowerCase())}</span></div>`}${t ? `<div class="t"><span class="dim">Of the one you drew</span>${t}</div>` : ''}${figuresHtml(figuresOf(species, genes, isHunter(species), met), open)}</div>`
 }
 
 /** What one copy of each parent makes of a trait, in two or three words. */

@@ -124,7 +124,7 @@ body from one parent, the back from the other), made general.
 
 **Every animal is somebody from the first day.** Animals bought in the zoo already differ a little, by the seed: a tail tip, a
 taller crest, a bigger one. Nothing is said about it. On the island the one he named and painted in his first zoo becomes the
-founder of a line.
+founder of a line: its paint is read as what it was born with as it lands. From then on paint is only paint (R303).
 
 | Trait | Seen or heard | Gives | Costs |
 |---|---|---|---|
@@ -153,13 +153,15 @@ about five days; an animal with two chosen traits takes about 13 days, where one
 
 **The animal he wants** (R292). One page: click its traits and it is drawn as it would be; name it, pin it. Then every egg, mate
 and animal for sale that brings it nearer carries a small mark, and the page says the next step in a line: "Bramble with Juniper:
-one egg in eight. First a second striped one." Interest in breeding comes from a goal one sets oneself; this is where it is set.
+one egg in eight. First a second striped one." Interest in breeding comes from a goal one sets oneself; this is where it is set. It
+shows what anybody can see of an animal from the first, and the rest as it is met (R302). What nobody here carries has a way to
+be had that is the player's to take: the dealer finds it for the day after, or the laboratory writes it (R304).
 
 **What it is for.** Three things at once, so that no animal is simply best:
 
 - *Orders*, three on a board, no due date, each from somebody with a reason: a children's farm wants something small and gentle;
-  a film company wants a big striped hunter with a deep voice. One trait pays about $6M, two $14M, three $30M. One of the three
-  can always be filled from what he has.
+  a film company wants a big striped hunter with a deep voice. One trait pays about $6M over the animal's price, two $14M, three $30M, half of it
+  for a little (R305). One of the three can always be filled from what he has.
 - *The island's hearts want different animals*: the stables gentle and big, the open range two founders whose coat the whole
   herd wears, the resorts high voices, the hunting lodge fierce with a great crown.
 - *Showing off*: three of a kind that share four traits may be given a breed's name, which goes on signs, crates, the brochure
@@ -177,7 +179,7 @@ Breeding shuffles what the parents have. The laboratory chooses, and adds what n
 - **The drawer.** Raise an animal that shows a trait fully and its sample is in the drawer for good, a labelled jar on the wall
   that guests see too. A few jars come only from orders, letters and the cliffs.
 - **Nudge.** For one clutch, one trait takes the copy he names.
-- **Write.** Put one copy of a trait from the drawer into an egg.
+- **Write.** Put one copy of a trait from the drawer into an egg. The brush's six colours are in it from the first (R304).
 - **Borrow.** Another kind's crown, marking or voice: a raptor with a triceratops's frill, a glowing gallimimus.
 - **Twin.** A copy of an animal he owns, dear and slow.
 

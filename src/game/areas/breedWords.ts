@@ -230,7 +230,7 @@ export const SAY_LAB = {
   /** The first jar, before and after the hatchery is ours. */
   jarFar: (name: string, what: string): string => `${name} shows ${what} as plainly as can be, so I took a swab. There is a laboratory at the hatchery with a drawer for just this. Then it can be written into any egg.`,
   jarHere: (name: string, what: string): string => `${name} shows ${what} as plainly as can be, so I took a swab. It is in the drawer now. Pick an egg, and we can write it in.`,
-  jarSent: (what: string): string => `A jar came with the thank-you letter: ${what}. It shines when the light is off.`,
+  jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came with the thank-you letter. Put the light out and look at it. It can be written into an egg like any other.' : `The falconer found this under the net and would not say how he got it off its owner: ${COPY_NAME[c]}. It is in the drawer.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `Now where did that come from? It has ${what} as well. I did not write that.`,

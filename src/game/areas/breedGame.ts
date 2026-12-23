@@ -278,7 +278,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** The first jar opens the laboratory's door, and she says where that is; the rest are quietly put with it. */
   const tellJar = (j: Jar): void => {
     const what = COPY_NAME[j.copy]
-    if (j.of === null) { on.say(NURSE, SAY_LAB.jarSent(what), 9); return }
+    if (j.of === null) { on.say(NURSE, SAY_LAB.jarSent(j.copy), 9); return }
     const kin = bred().kin.findLast((k) => k.name === j.of), shows = kin ? copySays(kin.species, j.copy, 2) : what
     if (bred().jars[0] === j || bred().jars.length === 1) on.say(NURSE, hasLab(isle()) ? SAY_LAB.jarHere(j.of, shows) : SAY_LAB.jarFar(j.of, shows), 13)
   }
@@ -338,7 +338,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.style.right = whole ? '' : '8px'
       strip.style.top = whole ? '62px' : `${Math.round(right + 10)}px`
     },
-    born: (species, genes) => bornHtml(species, genes, met(), bred().want, why),
+    born: (species, genes) => bornHtml(species, genes, met(), bred().want, why, breedOf(bred(), species, genes)?.name),
     mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : '') +
       (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     places(who) {
