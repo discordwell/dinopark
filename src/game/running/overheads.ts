@@ -165,7 +165,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       let x = Math.min(innerWidth - w - 8, Math.max(8, to.x)), y = Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y))
       // Clear of what stands at the window's top and right, not behind it.
       for (const r of [...overlay.querySelectorAll('.run-ask, .run-why')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x < r.right && x + w > r.left && y < r.bottom) y = r.bottom + 6
-      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x + w > r.left && y < r.bottom && y + h > r.top) x = r.left - w - 6
+      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer, .wantstrip')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && x + w > r.left && y < r.bottom && y + h > r.top) x = r.left - w - 6
       handEl.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`
     },
     thoughtAt(x, y) {
