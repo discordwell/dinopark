@@ -12,7 +12,6 @@ import { getAsset } from '../../assets/registry.ts'
 import { lookStock, penDisplay, pressOf, setCoat, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { curl, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
-import { drawn } from '../../assets/looks/brochure/bodies/crowns/index.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SpeciesId } from '../../contract/park.ts'
@@ -70,7 +69,7 @@ function bodies(): void {
   renderer.clear()
   const stock = lookStock('builder')
   stock.setLights({ sun: [-0.49, 0.55, 0.71], time: 0 })
-  drawn.by = q.get('hand') === 'a' ? 'a' : 'b'
+
   const camera = createIsoCamera()
   const info = { draws: 0, triangles: 0 }
   const made: { species: SpeciesId; of: string; draws: number; triangles: number }[] = []
