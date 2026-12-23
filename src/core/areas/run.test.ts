@@ -20,8 +20,7 @@ import { fieldOf } from './night.ts'
 import { playIsle } from './play.ts'
 import { readIsle, viewCells } from './reading.ts'
 import { rideGates, rideOn } from './ride.ts'
-import { actOn, enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from './run.ts'
-import { decodeIsle, encodeIsle } from './save.ts'
+import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleEntry, type IsleRun } from './run.ts'
 import { areaOf, type Isle, type ZooLeft } from './state.ts'
 import { wishNow } from './wishes.ts'
 
@@ -271,30 +270,6 @@ describe('a fence that was paid for', () => {
     const crate = r.isle.crates.at(-1)!, plain = tryAct({ ...r.isle, crates: r.isle.crates.map(({ fence: _fence, ...c }) => c) }, { do: 'uncrate', area: 'landing', crate: crate.key, corner: at.corner, turn: at.turn })
     expect(plain.ok && paid({ do: 'uncrate', area: 'landing', crate: crate.key, corner: at.corner, turn: at.turn }) - plain.priceM).toBeCloseTo(0, 6)
     expect(pen('Marigold').fence).toBe('electric')
-  })
-})
-
-describe('a save', () => {
-  it('is the island at its last dawn and what was done since: the same island goes on from it, to the tick', () => {
-    const r = landed()
-    until(r, DAY_TICKS + 300)
-    const entries: IsleEntry[] = []
-    const act: AreaAct = { do: 'resort', area: 'landing', corner: cellOf(20, 12), turn: 'south' }
-    rich(r)
-    // Riches are no entry: they are put in the dawn as well.
-    r.began = { ...r.began, cashM: r.began.cashM + (900 - replayIsle({ began: r.began, entries: [], tick: r.tick }).isle.cashM) }
-    does(r, act)
-    entries.push({ tick: r.tick, kind: 'act', act })
-    until(r, DAY_TICKS + 700)
-    const text = encodeIsle({ began: r.began, entries, tick: r.tick }, 5), back = decodeIsle(text)
-    if (!back.ok) throw new Error(back.why)
-    const again = replayIsle(back.log)
-    expect(again.isle.cashM).toBeCloseTo(r.isle.cashM, 6)
-    expect({ ...again.isle, cashM: 0 }).toEqual({ ...r.isle, cashM: 0 })
-    expect(walkOf(again, 'landing')!.parties.map((p) => [p.id, p.at])).toEqual(walkOf(r, 'landing')!.parties.map((p) => [p.id, p.at]))
-    until(r, 3 * DAY_TICKS)
-    until(again, 3 * DAY_TICKS)
-    expect(again.isle.cashM).toBeCloseTo(r.isle.cashM, 6)
   })
 })
 

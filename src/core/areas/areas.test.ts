@@ -15,9 +15,10 @@ import { playIsle } from './play.ts'
 import { fenceSides, herdNight, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { isLoop, readRide, rideGates, rideOn } from './ride.ts'
-import { decodeIsle, encodeIsle } from './save.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { groundOf, newArea } from './site.ts'
 import { areaOf, areaPriceM, nextArea, type Isle, type ZooLeft } from './state.ts'
+import { startIsle } from './run.ts'
 
 const crate = (species: SpeciesId, name: string): ZooLeft['crates'][number] => ({ species, name })
 const ZOO = { cashM: 400, crates: [crate('triceratops', 'Bramble'), crate('velociraptor', 'Rook'), crate('gallimimus', 'Basil')] }
@@ -236,19 +237,18 @@ describe('beds and what holds the guests back', () => {
 })
 
 describe('the clock, the save and the night', () => {
-  const played = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11), log = { began: played.isle, entries: [], tick: played.run.tick }
+  const played = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11)
 
   it('plays one seed and one player to the same island twice', () => {
     const again = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11)
-    expect(encodeIsle({ ...log, began: again.isle }, 0)).toBe(encodeIsle(log, 0))
+    expect(encodeIsle({ run: again.run }, 0)).toBe(encodeIsle({ run: played.run }, 0))
   })
-  it('opens a saved island as it was, and refuses one built under other rules', () => {
-    const text = encodeIsle(log, 7)
-    const back = decodeIsle(text)
-    expect(back.ok && back.log).toEqual(log)
-    expect(text.length).toBeLessThan(60_000)
-    expect(decodeIsle(text.replace(/"stamp":"[^"]*"/, '"stamp":"x"')).ok).toBe(false)
-    expect(decodeIsle('{').ok).toBe(false)
+  it('opens a saved island as it was, one built under other rules too', () => {
+    const text = encodeIsle({ run: played.run }, 7)
+    expect(openIsle(text)!.run.isle).toEqual(played.isle)
+    expect(text.length).toBeLessThan(120_000)
+    expect(openIsle(text.replace(/"stamp":"[^"]*"/, '"stamp":"x"'))!.run.isle).toEqual(played.isle)
+    expect(openIsle('{')).toBeNull()
   })
   it('keeps a site whole whatever was built on it: every path cell reached, every cell with one owner', () => {
     for (const a of played.isle.areas) {
@@ -293,8 +293,7 @@ it('lays the player\'s own scenery in an area as in the zoo, pays for it, saves 
   const upOn = (day: number): number => { const up = areaAct({ ...out.isle, day }, { do: 'site', area: 'stables', action: { type: 'decor', put: [], take: areaOf(out.isle, 'stables')!.site.decor!.map((p) => p.id) } }); return up.ok ? up.isle.cashM - out.isle.cashM : NaN }
   expect(upOn(isle.day)).toBeCloseTo(4 * SCENERY.hedge.priceM)
   expect(upOn(isle.day + 1)).toBeCloseTo(4 * SCENERY.hedge.priceM * SCENERY_SELLS)
-  const back = decodeIsle(encodeIsle({ began: out.isle, entries: [], tick: 0 }, 7))
-  if (!back.ok) throw new Error(back.why)
-  expect(back.log.began.areas.map((a) => a.site.decor ?? [])).toEqual(out.isle.areas.map((a) => a.site.decor ?? []))
+  const back = openIsle(encodeIsle({ run: startIsle(out.isle) }, 7))!
+  expect(back.run.isle.areas.map((a) => a.site.decor ?? [])).toEqual(out.isle.areas.map((a) => a.site.decor ?? []))
   expect(cutArea(out.isle, 'stables')!.act.level.animals.length).toBe(cutArea(isle, 'stables')!.act.level.animals.length)
 }, 60_000)

@@ -78,6 +78,6 @@ export function offerRun(where: string, savedAt: number, now: number, discard: (
   })
 }
 
-/** A save that could not be opened, and is gone: said plainly, and a new run begins. */
-export const refusedRun = (why = "Dinopark's rules have changed since then, and the save does not fit them."): Promise<void> =>
-  card((show, close) => show('Your saved run could not be opened', [why, 'It has been discarded.'], [['Start a new run', true, () => close()]]))
+/** A save that could not be opened (R337): said plainly, once, and a new zoo begins. */
+export const refusedRun = (): Promise<void> =>
+  card((show, close) => show('Your saved game is too old', ['It was left in a Dinopark this one cannot read any more.', 'It stays in this browser. Here you begin with a new zoo, and that one will last.'], [['Begin', true, () => close()]]))

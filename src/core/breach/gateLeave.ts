@@ -19,7 +19,7 @@ import { gateFrame } from './gateWay.ts'
 import { groundAt } from '../ground/world.ts'
 import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
-import { stooped } from './animals/prowl.ts'
+import { stooped } from './stoop.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
 import { litAt } from './sight.ts'
 

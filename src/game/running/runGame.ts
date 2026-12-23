@@ -19,7 +19,8 @@ import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../
 import { moreDraw, roomLeft, type More } from '../../core/running/advice.ts'
 import { dueEscape, threatNow } from '../../core/running/escapes.ts'
 import { askOf } from '../../core/running/rounds.ts'
-import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
+import { enter, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
+import type { ZooAsLeft } from '../../core/keep/zooKeep.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
@@ -69,11 +70,11 @@ import { drawnWhole } from '../tech/drawnWhole.ts'
 
 export interface RunGameOptions {
   readonly start: RunStart
-  /** A reload: the log run again. */
-  readonly log?: RunLog
+  /** A zoo as it was left, to go on from. */
+  readonly left?: ZooAsLeft | undefined
   readonly headless?: boolean
-  /** Hears the log after each act and each dawn, for the save. */
-  readonly onLog?: (log: RunLog) => void
+  /** Hears the zoo after each act, at each dawn and as the page goes, for the save. */
+  readonly onKeep?: (zoo: ZooAsLeft) => void
   /** The cut has come (04 8.3): the night is ahead on this park. */
   readonly onCut?: (run: Run) => void
   /** The player has left the zoo, or the year ran out: the island is next. */
@@ -137,8 +138,9 @@ const CHAT_SECONDS = 7
 const closingLine = (park: FbPark): string => { const { gondola, drawings } = packingOf(park); return CLOSING_LINE(gondola, drawings) }
 
 export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
-  const run = options.log ? replay(options.log, options.start) : startRun(options.start)
-  const entries: Entry[] = [...(options.log?.entries ?? [])]
+  const run = options.left?.run ?? startRun(options.start)
+  /** What was done since the first morning; null for a zoo from another version, whose beginning nobody has. */
+  const entries: Entry[] | null = options.left ? options.left.entries && [...options.left.entries] : []
   let speed = 0
   let paused = false
   /** Ticks owed to the clock: the part of one between two. */
@@ -162,7 +164,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The control screen, from the chair's turn to its turn back. */
   let control: ControlView | null = null
   /** An escape a reload came in the middle of, until the chair has turned to it again. */
-  let left = run.escape ? options.log?.fight : undefined
+  let left = run.escape ? options.left?.fight : undefined
   /** The control screen's own module: fetched once there is an animal to lose, so that nothing of it comes with the page. */
   let controls: typeof import('../control/controlScreen.ts') | null = null
   let fetching = false
@@ -199,11 +201,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** Until when the line he said last stands: two that came together were one, the first unread. */
   let chatTo = 0
 
-  const logOf = (): RunLog => ({ seed: options.start.seed, endsAt: options.start.endsAt, entries, tick: run.tick, ...(run.escape && control ? { fight: control.fight() } : left ? { fight: left } : {}) })
+  const fightNow = (): ZooAsLeft['fight'] => (run.escape && control ? control.fight() : left)
+  const keep = (): void => options.onKeep?.({ run, fight: fightNow(), entries })
   const take = (e: Entry): boolean => {
     if (!enter(run, e)) return false
-    entries.push(e)
-    options.onLog?.(logOf())
+    entries?.push(e)
+    keep()
     return true
   }
   const doAct = (action: Action): boolean => {
@@ -666,8 +669,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (e.day === 1) once('night', RUN_FIRST.night, FB_VIEW.reactSeconds)
         break
       case 'morning':
-        options.onLog?.(logOf())
-
+        keep()
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
       case 'pay':
@@ -725,7 +727,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (options.headless) return
     if (run.park.pens.length) fetchControls()
     if (!run.escape || control || runs(run) || !controls) return
-    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: () => options.onLog?.(logOf()) })
+    control = controls.openControl({ stage, overlay }, { ...run.park, cashM: cashOf(run) }, run.escape.case, finish, { left, ordered: keep })
     left = undefined
   }
 
@@ -807,7 +809,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const quietLine = (need: string): string | null => {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0 || askOf(run) !== null) return null
     const b = betweenAsks(run)
-    return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : 'met']
+    // "They have what they asked for" stood over an ask that had been missed (played by hand, 2026-12-23).
+    return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : run.park.record.at(-1)!.met ? 'met' : 'missed']
   }
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
@@ -846,8 +849,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }),
       ...(kind ? { suggested: gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
       line: unfed ? YARD_FIRST(animalName(kind!).toLowerCase(), FB_SPECIES[kind!].reach) : walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round)
-        // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing.
-        : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? packSays(run) : needSays(),
+        // In the closing year nobody asks for more guests: only what is wrong with a pen comes before the packing. Nor does he say beside the notice what stands on it.
+        : closingShown && run.stage === 'closing' && (need.kind === 'open' || reasonOf(need) !== null) ? (hud.slows() ? '' : packSays(run)) : needSays(),
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
@@ -1036,12 +1039,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   if (!options.headless) raf = requestAnimationFrame(loop)
   else draw(0, 0, [])
-  const onHide = (): void => options.onLog?.(logOf())
+  const onHide = (): void => keep()
   window.addEventListener('pagehide', onHide)
 
   const hooks: RunHooks = {
     run: () => run,
-    log: logOf,
+    log: () => ({ seed: run.seed, endsAt: run.endsAt, entries: entries ?? [], tick: run.tick, ...((fight) => (fight ? { fight } : {}))(fightNow()) }),
     step: advance,
     act: doAct,
     enter: (e) => take({ ...e, tick: run.tick }),

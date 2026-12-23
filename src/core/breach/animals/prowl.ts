@@ -50,13 +50,6 @@ export function startMinds(level: BreachLevel, tick: Tick): readonly PairMind[] 
 /** Whether `pack` prowls. */
 export const prowls = (b: Pick<BreachState, 'prowl'>, pack: PackId | null): boolean => pack !== null && b.prowl !== undefined && b.prowl.some((m) => m.pack === pack)
 
-/** R233: going down to a crouch, or getting up from one, over a fifth of a second. */
-export function stooped(was: PlayerState, stance: PlayerState['stance']): { readonly stoop: number } {
-  const step = P.stoop.perSecond * TICK_SECONDS
-  const from = was.stoop ?? 0
-  return { stoop: stance === 'crouch' ? Math.min(1, from + step) : Math.max(0, from - step) }
-}
-
 // ---------------------------------------------------------------- what you give away
 
 /** Whether your feet are on something hard (as the sound engine hears it, scene.ts). */

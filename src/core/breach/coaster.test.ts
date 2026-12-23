@@ -11,7 +11,7 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { HUNTER, isReached, openNear, PERSON, reached, wayBetween } from '../ground/ways.ts'
 import { playRunning } from '../running/play.ts'
-import { encodeSave } from '../save.ts'
+import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { eventsOf, tick, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { headed } from '../testing/ownZoo.ts'
@@ -21,7 +21,7 @@ import { pensOfPacks } from './animals/alongside.ts'
 import { roundOf } from './animals/prowlRounds.ts'
 import { onRails } from './coasters.ts'
 import { atTheDoorAgain } from './hits.ts'
-import { nightLeft, withOneNight } from './oneNight.ts'
+import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
 import { sentTo } from './ownScenery.ts'
 import { penGround } from './roomPlace.ts'
@@ -188,11 +188,15 @@ test('a train that goes by drowns his steps, though no shot; and the lamp over i
 })
 
 test('kept aboard and laid again it goes on as if it had not been; lost and begun again it stands', () => {
-  const p = goes(letOff(atBrake()), 10 * TICK_HZ), back = nightLeft(encodeSave(p.act, 0))!
+  const p = goes(letOff(atBrake()), 10 * TICK_HZ), back = openNight(encodeNight(p.act, 0), night)!
   const later = (act: BreachAct): BreachState => goes({ act, events: [], ended: null }, 10 * TICK_HZ).act.breach
   const [a, b] = [later(p.act), later(back)]
   expect(JSON.stringify([b.coasters, b.prowl, b.actors])).toBe(JSON.stringify([a.coasters, a.prowl, a.actors]))
   expect(atTheDoorAgain(p.act.breach, level).coasters).toEqual([{ phase: 'stands', since: p.act.breach.tick, first: 0, runs: 1 }])
+  // One kept before his coaster stood at night has it from then on; and on ground laid anew it stands again.
+  const { coasters: _c, ...before } = p.act.breach
+  expect(openNight(encodeNight({ ...p.act, breach: before as BreachState }, 0), night)!.breach.coasters).toEqual(night.breach.coasters)
+  expect(openNight(encodeNight({ ...p.act, ground: 'another' }, 0), night)!.breach.coasters).toEqual(night.breach.coasters)
 }, 240_000)
 
 test('no room of the night is dug under its feet, and no tree of the land grows into its rails', () => {
