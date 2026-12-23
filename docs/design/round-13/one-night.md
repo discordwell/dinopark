@@ -101,16 +101,17 @@ Not mended: a body that leaps over you is cut by the eye's near edge for a few f
 
 ## Three scripted players
 
-`tools/play/one-night.ts`, three nights each on the three test parks, everything on. Every night ended at the town's gate, none was lost, no blow came without a voice
+`tools/play/one-night.ts`, three nights each on the three test parks, everything on, at `0b97f8453`. Every night ended at the town's gate, none was lost, no blow came without a voice
 before it.
 
 | Minutes to the gate, the middle one (hurts a night) | Compact | Sprawling | Exposed |
 |---|---|---|---|
-| Sneaks: looks, waits, crosses | 20.6 (1.3) | 23.3 (3.7) | 27.8 (2.3) |
-| Never played before: walks upright, straight at things | 14.7 (3.7) | 17.4 (5.7) | 27.0 (2.3) |
-| Runs whenever he can | 10.8 (3.0) | 14.5 (2.0) | 18.5 (2.0) |
+| Sneaks: looks, waits, crosses | 22.8 (2.0) | 23.3 (3.7) | 28.4 (2.7) |
+| Never played before: walks upright, straight at things | 13.7 (5.3) | 18.7 (6.7) | 20.7 (2.3) |
+| Runs whenever he can | 10.8 (2.0) | 14.5 (2.3) | 19.0 (2.0) |
 
-The runner gets out early and hurt; 18 to 30 minutes is what one who sneaks takes. With the same tool (`--places=built`, `--places=thin,rich,fenced`): on seven parks built
+18 to 30 minutes is what one who sneaks takes, on every park. One who walks upright is through compact in under 14, and one who runs is out sooner still, both hurt: the night is
+shorter for whoever does not play it. With the same tool (`--places=built`, `--places=thin,rich,fenced`): on seven parks built
 by scripted players the sneaker is out of all seven (23.8 minutes, 3.1 hurts), the first-timer out of six (18.0, 5.9); on the seventh he goes to and fro for half an
 hour between two rooms as near as each other, which is the scripted player's fault and not the park's. On the three islands both are out of all three, in 13 to 18 minutes. On
 the island's landing area, four islands: out in 14 to 21 minutes, the sneaker in 23.
