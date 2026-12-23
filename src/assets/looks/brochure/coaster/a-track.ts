@@ -3,6 +3,7 @@ import { COASTER_ART, type CoasterHand, type TrackSpot } from './seam.ts'
 
 const gauge = COASTER_ART.gaugeM
 const sides = [-1, 1]
+
 function across({ at, right, up }: TrackSpot, x: number, y: number): V {
   return [
     at[0] + right[0] * x + up[0] * y,
@@ -20,16 +21,27 @@ function run(m: Cut, a: TrackSpot, b: TrackSpot, color: string, x: number, y: nu
   m.quad(color, across(a, x, y), across(b, x, y), across(b, u, v), across(a, u, v))
 }
 
-function timber(m: Cut, a: TrackSpot, b: TrackSpot, rails: string) {
+// A polished running surface and a shadow below it, both from the same pot of paint.
+function tint(base: string, color: string, amount: number): string {
+  const from = parseInt(base.slice(1), 16), to = parseInt(color.slice(1), 16)
+  const channel = (bits: number) => {
+    const a = (from >> bits) & 255, b = (to >> bits) & 255
+    return Math.round(a + (b - a) * amount).toString(16).padStart(2, '0')
+  }
+  return '#' + channel(16) + channel(8) + channel(0)
+}
+
+type Finish = { rails: string; shine: string; shade: string }
+function timber(m: Cut, a: TrackSpot, b: TrackSpot, { rails, shine, shade }: Finish) {
   for (const s of sides) {
     const edge = (color: string, x: number, y: number, u: number, v: number) => run(m, a, b, color, s * x, y, s * u, v)
     const l = gauge - 0.31, r = gauge + 0.31
-    edge(rails, l, -0.72, l, 0)
-    edge(rails, l, 0, r, 0)
-    edge(rails, r, 0, r, -0.72)
+    edge(shade, l, -0.72, l, 0)
+    edge(shine, l, 0, r, 0)
+    edge(shade, r, 0, r, -0.72)
     edge(rails, r, -0.72, l, -0.72)
     edge(rails, r, -0.21, 2.55, -0.21)
-    edge(rails, 2.55, -0.21, 2.55, -0.54)
+    edge(shade, 2.55, -0.21, 2.55, -0.54)
     edge('#bc7943', 2.55, -0.54, r, -0.54)
   }
   // Two sleepers, with daylight down the middle between them.
@@ -40,24 +52,28 @@ function timber(m: Cut, a: TrackSpot, b: TrackSpot, rails: string) {
   }
 }
 
-function steel(m: Cut, a: TrackSpot, b: TrackSpot, rails: string) {
+function steel(m: Cut, a: TrackSpot, b: TrackSpot, { rails, shine, shade }: Finish) {
   for (const s of sides) {
+    // Hexagonal tubes, with the flat facet at wheel height.
+    const tube = (angle: number) => s * gauge + 0.43 * Math.sin(angle)
+    const height = (angle: number) => 0.46 * (Math.cos(angle) - Math.sqrt(3) / 2)
     for (let i = 0; i < 6; i++) {
-      const u = i * Math.PI / 3, v = (i + 1) * Math.PI / 3
-      run(m, a, b, rails, s * gauge + 0.42 * Math.sin(u), 0.4 * (Math.cos(u) - 1),
-        s * gauge + 0.42 * Math.sin(v), 0.4 * (Math.cos(v) - 1))
+      const u = (i - 0.5) * Math.PI / 3, v = (i + 0.5) * Math.PI / 3
+      const color = i === 0 ? shine : i === 1 || i === 5 ? rails : shade
+      run(m, a, b, color, tube(u), height(u), tube(v), height(v))
     }
-    run(m, a, b, rails, 0, -1.84, s * 0.78, -0.78)
+    run(m, a, b, rails, 0, -1.84, s * 0.63, -0.8)
     const p = (x: number, y: number, t: number) => between(across(a, s * x, y), across(b, s * x, y), t)
     m.quad(rails, p(0.28, -0.84, 0.37), p(gauge, -0.45, 0.37), p(gauge, -0.45, 0.63), p(0.28, -0.84, 0.63))
     for (const t of [0.37, 0.63]) m.tri(rails, p(0.28, -0.84, t), p(gauge, -0.45, t), p(0, -1.67, t))
   }
-  run(m, a, b, rails, -0.78, -0.78, 0.78, -0.78)
+  run(m, a, b, shade, -0.63, -0.8, 0.63, -0.8)
 }
 
 export const track: CoasterHand['track'] = (m, style, spots, { rails }) => {
   const segment = style === 'steel' ? steel : timber
-  for (let i = 1; i < spots.length; i++) segment(m, spots[i - 1]!, spots[i]!, rails)
+  const finish = { rails, shine: tint(rails, '#ffffff', style === 'steel' ? 0.36 : 0.23), shade: tint(rails, ink, 0.23) }
+  for (let i = 1; i < spots.length; i++) segment(m, spots[i - 1]!, spots[i]!, finish)
 }
 
 export const band: CoasterHand['band'] = (m, spots, color, half) => {

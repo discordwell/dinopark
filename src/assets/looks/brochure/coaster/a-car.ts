@@ -3,9 +3,9 @@ import { Cut, ink, instance, paper, type V } from '../ink.ts'
 import type { CoasterHand } from './seam.ts'
 
 const tyre = '#192d3b', cushion = '#274c5b', chrome = '#bde6eb'
-const rows = [0.14, -1.42]
+const rows = [0.08, -1.42]
 export const seats: V[] = rows.flatMap(z => [-0.68, 0.68].map((x): V => [x, 0.53, z]))
-export const nose: V = [0, 1.04, 0.24]
+export const nose: V = [0, 1.04, 0.18]
 
 function wheel(m: Cut, side: number, z: number, trim: string) {
   const hex = (i: number, x: number, r: number): V => {
@@ -58,18 +58,18 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
     const side = edge.slice(0, n).map(([z, x, line, top]) => at(x, z, line, top))
     return [...side, ...side.slice().reverse().map(([x, y, z]): V => [-x, y, z])]
   }
-  const pan = outline((x, z) => [x * 0.91, 0.46, z * 0.96])
-  const chine = outline((x, z) => [x, 0.69, z])
+  const pan = outline((x, z) => [x * 0.9, 0.43, z * 0.89])
+  const chine = outline((x, z) => [x, 0.7, z * 0.985])
   const line = outline((x, z, h) => [x, h, z])
   const lip = outline((x, z, h) => [x, h + 0.22, z])
-  const top = outline((x, z, _, h) => [x - 0.06, h, z])
+  const top = outline((x, z, _, h) => [x - 0.08, h, z])
   lid(m, pan, ink)
   join(m, pan, chine, rails)
   join(m, chine, line, train)
   join(m, line, lip, flash)
   join(m, lip, top, train)
-  const rim = outline((x, z, _, h) => [x - 0.06, h, z], 3)
-  const inside = outline((x, z, _, h) => [x - 0.27, h, z * 0.9], 3)
+  const rim = outline((x, z, _, h) => [x - 0.08, h, z], 3)
+  const inside = outline((x, z, _, h) => [x - 0.3, h, z > 0 ? 0.99 : z * 0.91], 3)
   const floor = inside.map(([x, , z]): V => [x, 0.53, z])
   join(m, rim, inside, rails)
   join(m, inside, floor, ink)
@@ -87,15 +87,15 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
     for (const s of [-1, 1]) {
       m.tri(star, [-0.23, 1.98, 1.76], [0.23, 1.98, 1.76], [0, 1.98, 1.76 + s * 0.43])
       m.tri(star, [0, 1.99, 1.61], [0, 1.99, 1.91], [s * 0.75, 1.99, 1.76])
-      m.at([s * 0.89, 1.25, 2.335], s * 0.26, () => {
+      m.at([s * 0.89, 1.30, 2.335], s * 0.26, () => {
         m.panel(ink, 0, 0, 0, 0.43, 0.31)
         m.panel(paper, 0, 0, 0.02, 0.33, 0.21)
       })
     }
   } else {
     for (const s of [-1, 1]) {
-      m.quad(rails, [s * 0.9, 1.64, 1.61], [s * 1.22, 1.64, 1.61], [s * 0.23, 1.64, 2.22], [0, 1.64, 2.22])
-      m.tri(flash, [s * 0.09, 1.65, 2.27], [0, 1.65, 2.06], [s * 0.89, 1.65, 1.69])
+      m.quad(rails, [s * 0.58, 1.64, 1.61], [s * 1.20, 1.64, 1.61], [0, 1.64, 2.31], [0, 1.64, 1.99])
+      m.tri(flash, [0, 1.66, 2.29], [0, 1.66, 2.12], [s * 1.09, 1.66, 1.65])
     }
   }
   return instance(m.finish())
