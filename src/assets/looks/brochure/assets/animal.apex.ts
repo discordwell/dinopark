@@ -22,6 +22,8 @@ import {
   tile,
   type Press,
   plain,
+  allOver,
+  taller,
   define,
   hide,
   loft,
@@ -108,14 +110,15 @@ function skull(m: Cut) {
       m.beam(m.night ? umber : gold, [-0.41, 0.11, 0.19], [0.33, 0.48, 0.15], 0.175)
     })
     m.beam(mask, [s * 0.616, 0.21, 1.88], [s * 0.646, 0.28, 1.71], 0.115)
+    const great = 1 + 0.42 * taller(m.press.traits, 'horns')
     for (let i = 0; i < 2; i++) {
       const z = 0.54 - i * 0.59
       m.lathe(
         i ? umber : red,
         [
           [0.52 - i * 0.069, 0.23, 0.31, s * 0.42, z],
-          [1.08 - i * 0.083, 0.15, 0.23, s * 0.53, z - 0.23],
-          [1.19 - i * 0.18, 0.033, 0.024, s * 0.62, z - 0.58],
+          [0.52 + (0.56 - i * 0.083) * great, 0.15 * great, 0.23 * great, s * (0.42 + 0.11 * great), z - 0.23 * great],
+          [0.52 + (0.67 - i * 0.18) * great + 0.3 * (great - 1), 0.033, 0.024, s * (0.42 + 0.2 * great), z - 0.58 * great],
         ],
         6,
       )
@@ -195,7 +198,7 @@ function tyrant(press: Press) {
       i >= 4 && i <= 7
         ? throat
         : j % 2 === 1 && (i < 3 || i > 8)
-          ? plain(press, 'all', mask, flank)
+          ? plain(press, 'tail', mask, allOver(press.traits) ? flank : '#c9461c')
           : i === 0 || i === 11
             ? gold
             : i === 3 || i === 8

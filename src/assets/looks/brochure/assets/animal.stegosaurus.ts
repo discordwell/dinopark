@@ -12,6 +12,7 @@ import {
   red,
   tile,
   plain,
+  taller,
   type Cut,
   type V,
 } from '../kit.ts'
@@ -102,7 +103,8 @@ export default define('animal.stegosaurus', (press) => {
     [1.42, 0, 0.69],
     [1.78, -0.19, 0.5],
   ] as const
-  plates.forEach(([z, y, size], i) => plate(trunk, z, y, size, i % 2 ? 1 : -1, i === 3))
+  const great = 1 + 0.24 * taller(press.traits, 'plates')
+  plates.forEach(([z, y, size], i) => plate(trunk, z, y, size * great, i % 2 ? 1 : -1, i === 3))
   trunk.endShadow()
   trunk.surface = press.night ? tile.enamel : tile.hide
   for (const s of sides)
@@ -133,7 +135,7 @@ export default define('animal.stegosaurus', (press) => {
   )
   tail.surface = tile.hide
   for (let i = 0; i < 4; i++)
-    plate(tail, -0.52 - i * 0.315, 0.03 - i * 0.183, 0.68 - i * 0.12, i % 2 ? -1 : 1)
+    plate(tail, -0.52 - i * 0.315, 0.03 - i * 0.183, (0.68 - i * 0.12) * great, i % 2 ? -1 : 1)
   tail.surface = tile.tooth
   for (const s of sides)
     for (let i = 0; i < 2; i++) {

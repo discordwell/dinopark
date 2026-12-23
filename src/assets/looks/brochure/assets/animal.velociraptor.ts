@@ -1,4 +1,4 @@
-import { define, cream, gold, ink, paper, dark, loft, plain, runner, sides, tile } from '../kit.ts'
+import { define, cream, gold, ink, paper, dark, loft, plain, runner, sides, taller, tile } from '../kit.ts'
 
 // Kingfisher blue, broken by a single long cream racing stripe. The swept
 // quills along the nape repeat on the wrist and again at the end of the tail.
@@ -110,7 +110,7 @@ export default define('animal.velociraptor', (press) => {
     crown(m) {
       for (let i = 0; i < 4; i++) {
         const z = .135 - .087 * i, rake = .36 + .108 * i
-        const x = [0, .091, -.092, 0][i]!, length = [.82, .737, .642, .462][i]!
+        const x = [0, .091, -.092, 0][i]!, length = [.82, .737, .642, .462][i]! * (1 + .19 * taller(press.traits, 'crest'))
         const y = .134 - .029 * i
         m.lathe(
           (_, band) => band === 2 ? (i % 2 ? gold : back) : band ? flash : flank,

@@ -4,7 +4,7 @@ import type { Cut, V } from '../ink.ts'
 import { ease } from '../motion.ts'
 
 /** How wide the barrel is at each step, of the usual one's. */
-const GIRTH = [0.78, 0.89, 1, 1.13, 1.27] as const
+const GIRTH = [0.74, 0.88, 1, 1.15, 1.32] as const
 export const girthOf = (t: Traits | undefined): number => GIRTH[(t?.build ?? 0) + 2] ?? 1
 
 /** The barrel: wider, a little higher, and a belly that hangs. `from` and `to`, where given, are where it stops being barrel. */
@@ -24,5 +24,5 @@ export function fillLimb(m: Cut, girth: number, reach: number, axis: 1 | 2 = 2):
   })
 }
 /** Legs stand wider apart under a stout one and are a little thicker. */
-export const legWide = (girth: number): number => 1 + (girth - 1) * 0.4
+export const legWide = (girth: number): number => 1 + (girth - 1) * 0.6
 export const legApart = (girth: number): number => 1 + (girth - 1) * 0.55

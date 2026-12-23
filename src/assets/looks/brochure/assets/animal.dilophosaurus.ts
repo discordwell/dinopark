@@ -1,4 +1,4 @@
-import { define, brick, cream, gold, lemon, paper, red, dark, loft, plain, runner, sides, tile, type V } from '../kit.ts'
+import { define, brick, cream, gold, lemon, paper, red, dark, loft, plain, allOver, runner, sides, taller, tile, type V } from '../kit.ts'
 
 // Two separate scalloped sails, like the parasols over the ticket windows.
 // A third colour between them keeps the trough visible from the map camera.
@@ -41,7 +41,7 @@ export default define('animal.dilophosaurus', (press) => {
                 ? azure
                 : plain(press, 'all', dark, flank)
               : j % 2 === 0 && (press.night ? i < 3 || i > 6 : i < 2 || i > 7)
-                ? plain(press, 'all', dark, flank)
+                ? plain(press, 'tail', dark, allOver(press.traits) ? flank : '#d8640f')
                 : i === 0 || i === 9
                   ? gold
                   : flank,
@@ -81,6 +81,8 @@ export default define('animal.dilophosaurus', (press) => {
       )
     },
     crown(m) {
+      const crest = 1 + .3 * taller(press.traits, 'crest'), collar = 1 + .2 * taller(press.traits, 'frill')
+      const up = (y: number) => .107 + (y - .107) * crest
       for (const s of sides) {
         // A pleated edge swept back from the jaw, with a long lower lobe.
         // The far material culls back faces, so close the rear of each rib.
@@ -91,7 +93,7 @@ export default define('animal.dilophosaurus', (press) => {
           [.881, -.185, -.412], [.86, -.35, -.29], [.68, -.39, -.34], [.57, -.55, -.25],
           [.39, -.535, -.195], [.254, -.663, -.094], [.095, -.355, -.18],
         ]
-        const edge = rim.map(([x, y, z]): V => [s * x, y, z])
+        const edge = rim.map(([x, y, z]): V => [s * x * collar, y * collar, z])
         const ribs = edge.map(([x, y, z], i): V => [
           x * .72, y * .72, z * .56 - (i % 2 ? 0 : .09),
         ])
@@ -112,9 +114,9 @@ export default define('animal.dilophosaurus', (press) => {
           [
             [0.107, 0.066, 0.248, s * 0.095, 0.123],
             [0.176, 0.081, 0.318, s * 0.113, 0.087],
-            [0.311, 0.072, 0.24, s * 0.163, 0.079],
-            [0.441, 0.061, 0.128, s * 0.206, 0.052 + s * .13],
-            [0.576, 0.044, 0.081, s * 0.224, 0.052 + s * .18],
+            [up(0.311), 0.072, 0.24, s * 0.163, 0.079],
+            [up(0.441), 0.061, 0.128 * crest, s * 0.206, 0.052 + s * .13],
+            [up(0.576), 0.044, 0.081 * crest, s * 0.224, 0.052 + s * .18],
           ],
           8,
         )

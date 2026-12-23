@@ -6,7 +6,7 @@ import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
 import { fillLimb, fillTrunk, girthOf, legWide } from './bodies/build.ts'
-import { crowns } from './bodies/crowns/index.ts'
+import { crowns, taller } from './bodies/crowns/index.ts'
 import { dress } from './bodies/markings.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
 import { proneInk } from './living.ts'
@@ -462,7 +462,14 @@ export function runner(press: Press, d: Runner) {
     head = skull.finish(),
     jaw = chin.finish()
   const aim = bend && glance(d, trunk, head, tail, bend)
-  const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, d.fold)
+  // One bred for its crest carries it half raised at rest.
+  const fold = d.fold, risen = { crest: .42 * taller(press.traits, 'crest'), frill: d.sickle ? 0 : .42 * taller(press.traits, 'frill') }
+  const rests: Fold | undefined = fold && risen.crest + risen.frill ? (x, y, z) => {
+    // The sails stand over the brow; what is folded lower down is the collar.
+    const f = fold(x, y, z), k = d.sickle || y > .3 && Math.abs(x) < .3 ? risen.crest : risen.frill
+    return [f[0] + (x - f[0]) * k, f[1] + (y - f[1]) * k, f[2] + (z - f[2]) * k]
+  } : fold
+  const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, rests)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)

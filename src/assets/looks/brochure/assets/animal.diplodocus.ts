@@ -41,8 +41,9 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
     })
     for (let j = 0; j < pos.count; j++) {
       p.fromBufferAttribute(rest, j)
-      const i = Math.round(p.z / spacing)
-      p.z = 0
+      // What stands between two rings, a plate or a feather, goes with the nearer.
+      const i = Math.min(bones.length - 1, Math.max(0, Math.round(p.z / spacing)))
+      p.z -= spacing * i
       p.applyMatrix4(bones[i]!)
       pos.setXYZ(j, p.x, p.y, p.z)
     }

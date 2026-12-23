@@ -2,6 +2,7 @@ import {
   define,
   animal,
   loft,
+  type Section,
   eyes,
   hide,
   sides,
@@ -12,6 +13,7 @@ import {
   paper,
   tile,
   plain,
+  taller,
   type Cut,
   type V,
 } from '../kit.ts'
@@ -26,10 +28,11 @@ const spruce = '#17575c',
 function shield(m: Cut) {
   const jade = jadeOf(m.night)
   const count = 24
+  const great = 1 + 0.22 * taller(m.press.traits, 'frill')
   function ring(i: number, radius: number, depth: number): V {
     const [s, c] = arc(i, count)
     const chip = m.night && i % count === 21 && radius > 0.85
-    const r = radius * (chip ? 0.73 : 1)
+    const r = radius * (chip ? 0.73 : 1) * (radius > 0.6 ? great : 1)
     return [(m.night ? 1.04 : 1.08) * s * r, 0.36 + (m.night ? 1.31 : 1.065) * c * r, depth - 0.59 * c * r - 0.15 * Math.abs(s)]
   }
   for (let i = 0; i < count; i++) {
@@ -121,17 +124,20 @@ function face(m: Cut) {
     ],
     7,
   )
+  // Its brow horns grow from where they stand: longer, thicker and turned up more.
+  const great = taller(m.press.traits, 'horns')
   for (const s of sides) {
     const snapped = m.night && s < 0
+    const horn: Section[] = [
+      [0.25, 0.41, 0.31, 0.29, s * 0.455],
+      [0.64, 0.54, 0.246, 0.235, s * 0.545],
+      [1.05, 0.69, 0.173, 0.174, s * 0.689],
+      [1.54, 0.931, 0.127, 0.136, s * 0.863],
+      snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, m.night ? 1.6 : 1.313, 0.014, 0.017, s * 0.993],
+    ]
     loft(
       m,
-      [
-        [0.25, 0.41, 0.31, 0.29, s * 0.455],
-        [0.64, 0.54, 0.246, 0.235, s * 0.545],
-        [1.05, 0.69, 0.173, 0.174, s * 0.689],
-        [1.54, 0.931, 0.127, 0.136, s * 0.863],
-        snapped ? [1.723, 1.019, 0.082, 0.076, s * 0.896] : [1.99, m.night ? 1.6 : 1.313, 0.014, 0.017, s * 0.993],
-      ],
+      horn.map(([z, y, w, h, x]): Section => [0.25 + (z - 0.25) * (1 + 0.16 * great), y + (y - 0.41) * 0.42 * great, w * (1 + 0.13 * great), h * (1 + 0.13 * great), x! + s * 0.07 * great]),
       (j) => (j === 0 ? '#ce995f' : j === 1 ? cream : paper),
       8,
     )
