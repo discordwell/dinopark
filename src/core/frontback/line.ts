@@ -271,8 +271,10 @@ export function roundTicks(line: Shape, long: number): number {
   const [ways, stands] = line.ring ? [1, stations] : [2, 2 * (stations - 1)]
   return Math.max(1, Math.round(ways * long * LINE_CABINS.ticksACell) + stands * LINE_CABINS.standTicks)
 }
+/** Cabins that come with so much cable, so that a longer line carries as many. */
+export const cabinsFirst = (long: number): number => Math.max(LINE_CABINS.first, Math.ceil(long / LINE_CABINS.firstFor - 1e-6))
 /** Cabins a line of so much cable can have. */
-export const cabinsMost = (line: Shape, long: number): number => Math.max(LINE_CABINS.first, Math.floor((long * (line.ring ? 1 : 2)) / LINE_CABINS.aCabin))
+export const cabinsMost = (line: Shape, long: number): number => Math.max(cabinsFirst(long), Math.floor((long * (line.ring ? 1 : 2)) / LINE_CABINS.aCabin))
 /** People carried an hour, both ways together: `hourTicks` the running clock's. */
 export const ridersAnHour = (line: Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'>, long: number, hourTicks: number): number =>
   Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks * (line.ring ? 1 : 2)) / roundTicks(line, long))
@@ -283,7 +285,7 @@ const OPEN_HOURS = 10
 
 /** What reads a line that stands or one only drawn. */
 export type Drawn = Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'> & Partial<Pick<FbLine, 'id' | 'fareM' | 'news' | 'theme'>>
-export const asDrawn = (posts: readonly LinePost[], ring: boolean): Drawn => ({ posts, ring, cabin: CABIN_KINDS[0], cabins: LINE_CABINS.first })
+export const asDrawn = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): Drawn => ({ posts, ring, cabin: CABIN_KINDS[0], cabins: cabinsFirst(ropeOf(park, { posts, ring }).long) })
 
 export function readLine(park: FbPark, line: Drawn): LineReading {
   const rope = ropeOf(park, line)

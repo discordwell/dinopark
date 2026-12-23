@@ -7,6 +7,8 @@
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
+import { lineById } from '../../core/frontback/line.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { nextCell, sightsIn, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
@@ -47,6 +49,7 @@ interface Drawn {
 export interface PartyAt {
   readonly party: Party
   readonly x: number
+  readonly y: number
   readonly z: number
 }
 
@@ -117,6 +120,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const in_ = ROWS[Math.min(row, ROWS.length - 1)]! - (k === 2 ? 1.4 : 0)
       return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
     }
+    const deck = p.ride && stationDeck(park, p, k)
+    if (deck) return deck
     // The line: back along the way they came, two by two.
     let cell = s ? s.front : p.at
     const home = stepsTo(park, p.home)
@@ -188,7 +193,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
         })
         const first = d.figures[0]
-        if (first) places.push({ party: p, x: first.x, z: first.z })
+        if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
       }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       const keepers = run.keepers.map((k): GuestView => {
@@ -203,6 +208,15 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
     },
     at: () => places,
   }
+}
+
+/** Where a party waits for its cabin: on the station's deck, the first of the line nearest the wheel; null once the deck is full. */
+function stationDeck(park: FbPark, p: Party, k: number): { x: number; y: number; z: number; facing: number } | null {
+  const post = lineById(park, p.ride!.line)?.posts[p.ride!.from]
+  if (post?.what !== 'station' || p.slot >= 12) return null
+  const yaw = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[post.turn], cx = (xOf(post.corner) + 1) * M, cz = (yOf(post.corner) + 1) * M
+  const u = ((p.slot % 4) - 1.5) * 7 + (k - 0.5) * 1.6, v = 7.5 - Math.floor(p.slot / 4) * 6 + (k === 2 ? 1.5 : 0)
+  return { x: cx + Math.cos(yaw) * u + Math.sin(yaw) * v, y: GONDOLA.station.deckM, z: cz - Math.sin(yaw) * u + Math.cos(yaw) * v, facing: yaw + Math.PI }
 }
 
 /** The way from a place on the ground to the middle of a pen, a metre long. */

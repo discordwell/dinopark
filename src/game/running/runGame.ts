@@ -79,6 +79,8 @@ export interface RunHooks {
   control(): ControlView | null
   speed(i: number): void
   screenAt(cell: number): { x: number; y: number } | null
+  /** Where a party is on the page, one in a cabin too. */
+  riderAt(party: number): { x: number; y: number } | null
 }
 
 export interface RunGame {
@@ -820,6 +822,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
+    riderAt(id) { const p = people.at().find((x) => x.party.id === id); return p ? screen.screenOf(p.x, p.z, p.y) : null },
   }
   return {
     hooks,

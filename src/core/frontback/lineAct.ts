@@ -6,7 +6,7 @@
 import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
 import { NAME_MAX, type Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
-import { cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
+import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
 import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
 import { prune } from './ways.ts'
 
@@ -128,7 +128,8 @@ export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolea
   const whole = cents(posts.reduce((n, p) => n + priceOf(p), 0) + cable)
   if (!was) return { priceM: whole, costM: whole }
   // Not open yet, it is still being built: what is new at its price, what is taken away back whole.
-  if (!was.open) return { priceM: cents(whole + extraCabinsM(was) - was.costM), costM: cents(whole + extraCabinsM(was)) }
+  const costM = cents(whole + extraCabinsM(was.cabins, ropeOf(park, { posts, ring }).long))
+  if (!was.open) return { priceM: cents(costM - was.costM), costM }
   const gone = was.posts.filter((p) => !posts.some((q) => same(p, q))), come = posts.filter((p) => !was.posts.some((q) => same(p, q)))
   let priceM = 0
   for (const what of ['mast', 'station'] as const) {
@@ -144,9 +145,10 @@ export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolea
   }
   const more = cable - cableSquares(park, was.posts, was.ring) * LINE.priceM.cable
   priceM += more > 0 ? more : more * LINE.sellShare
-  return { priceM: cents(priceM), costM: cents(whole + extraCabinsM(was)) }
+  return { priceM: cents(priceM), costM }
 }
-const extraCabinsM = (l: Pick<FbLine, 'cabins'>): number => Math.max(0, l.cabins - LINE_CABINS.first) * LINE_CABINS.priceM
+/** What the cabins beyond those that come with so much cable cost. */
+const extraCabinsM = (cabins: number, long: number): number => Math.max(0, cabins - cabinsFirst(long)) * LINE_CABINS.priceM
 
 // ------------------------------------------------------------------ the act
 
@@ -192,8 +194,8 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       else draft.nextId++
       const long = ropeOf(park, action).long
       const plain: FbLine = was
-        ? { ...was, posts: action.posts, ring: action.ring, costM, cabins: Math.min(was.cabins, cabinsMost(action, long)) }
-        : { id, posts: action.posts, ring: action.ring, name: freeName(park), cabin: CABIN_KINDS[0], cabins: LINE_CABINS.first, ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, tune: 'waltz', costM, best: 0, news: park.day }
+        ? { ...was, posts: action.posts, ring: action.ring, costM, cabins: Math.min(Math.max(was.cabins, cabinsFirst(long)), cabinsMost(action, long)) }
+        : { id, posts: action.posts, ring: action.ring, name: freeName(park), cabin: CABIN_KINDS[0], cabins: cabinsFirst(long), ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, tune: 'waltz', costM, best: 0, news: park.day }
       const l = dressed(plain, action.set ?? {})
       if (!l) return refuse({ code: 'name' })
       for (const c of lineCells(l)) { draft.kind[c] = KIND.building; draft.owner[c] = id }
@@ -221,10 +223,10 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const opens = plain.open && !was.open
       const l = opens ? { ...plain, news: park.day, best: readLine(park, plain).view } : plain
       if (set.cabins !== undefined && (set.cabins < 1 || set.cabins > cabinsMost(was, ropeOf(park, was).long))) return refuse({ code: 'same' })
-      const more = l.cabins - was.cabins
-      const priceM = cents((more > 0 ? more * LINE_CABINS.priceM : more * LINE_CABINS.priceM * LINE.sellShare) + (l.cabin !== was.cabin ? l.cabins * LINE_CABINS.kindM[l.cabin] : 0))
+      const { long } = ropeOf(park, was), moreM = extraCabinsM(l.cabins, long) - extraCabinsM(was.cabins, long)
+      const priceM = cents((moreM > 0 ? moreM : moreM * LINE.sellShare) + (l.cabin !== was.cabin ? l.cabins * LINE_CABINS.kindM[l.cabin] : 0))
       const draft = draftOf(park)
-      draft.lines = park.lines!.map((x) => (x.id === l.id ? { ...l, costM: cents(was.costM + Math.max(0, more) * LINE_CABINS.priceM) } : x))
+      draft.lines = park.lines!.map((x) => (x.id === l.id ? { ...l, costM: cents(was.costM + moreM) } : x))
       // Paint is no news and no thing to take back; a cabin bought is both.
       if (priceM !== 0) draft.lineBack = { id: l.id, was, priceM }
       return finish(draft, priceM, NONE)

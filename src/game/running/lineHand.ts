@@ -9,7 +9,7 @@ import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
 import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Action } from '../../core/frontback/actions.ts'
-import { cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type Mark } from '../../core/frontback/line.ts'
+import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type Mark } from '../../core/frontback/line.ts'
 import { linePrice, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
@@ -329,7 +329,7 @@ export function createLineHand(host: LineHost): LineHand {
       before: before.get(key) ?? null, crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && backUntil > clock ? park.lineBack.priceM : null,
-      sellM: line ? line.costM * LINE.sellShare : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: LINE_CABINS.priceM, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
+      sellM: line ? line.costM * LINE.sellShare : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
       cashM: host.cashM(), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, carries: null,
     }

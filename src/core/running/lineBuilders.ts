@@ -36,7 +36,7 @@ export function goodLine(park: FbPark, rng: Rng, mostM: number): Action | null {
   let best: { posts: readonly LinePost[]; worth: number } | null = null
   const worthOf = (posts: readonly LinePost[]): number => {
     const priceM = priceOf(park, posts)
-    return priceM > mostM ? -Infinity : readLine(park, asDrawn(posts, false)).guests - priceM * 4
+    return priceM > mostM ? -Infinity : readLine(park, asDrawn(park, posts, false)).guests - priceM * 4
   }
   for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
     const d = far(at[i]!, at[j]!)

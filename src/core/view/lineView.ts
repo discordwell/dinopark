@@ -3,7 +3,7 @@
  * that is worth and why, and the test ride's one sentence. The rules are frontback/line.ts's and lineAct.ts's; the words
  * are lineWords.ts's; the screen is src/game/running/lineHand.ts.
  */
-import { LINE, LINE_CABINS, type CabinKind } from '../data/gondola.ts'
+import { LINE } from '../data/gondola.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import { drawsOf } from '../running/sights.ts'
 import { asDrawn, lineById, postAt, readLine, ropeAt, ropeOf, thingsOf, type LineReading, type Mark, type SightMark, type WorksMark } from '../frontback/line.ts'
@@ -143,10 +143,9 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
 }
 
 /** The line's own reading while it is only drawn; null until it has two posts. */
-export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean, cabin?: CabinKind, cabins?: number): LineReading | null {
+export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean): LineReading | null {
   if (posts.length < 2) return null
-  const d = asDrawn(posts, ring)
-  return readLine(park, { ...d, cabin: cabin ?? d.cabin, cabins: cabins ?? LINE_CABINS.first })
+  return readLine(park, asDrawn(park, posts, ring))
 }
 
 // ------------------------------------------------------------------ the test ride

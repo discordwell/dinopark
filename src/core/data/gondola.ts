@@ -118,8 +118,9 @@ export const LINE_DRAW = {
 } as const
 
 export const LINE_CABINS = {
-  /** Cabins that come with a line, what one more costs, and the squares of cable each needs. */
+  /** Cabins that come with a line, at least and one for so many squares of cable; what one more costs; and the squares each needs to itself. */
   first: 4,
+  firstFor: 3,
   priceM: 0.3,
   aCabin: 2,
   /** People a cabin holds. */
@@ -133,7 +134,7 @@ export const LINE_CABINS = {
 
 export const LINE_CARRIES = {
   /** Steps a ride counts as, wherever it goes: up the stairs, the wait, and down again. [11: "squares ridden cost the legs nothing"] */
-  steps: 4,
+  steps: 6,
   /** Ticks a party waits for a cabin before it gives up. */
   patience: 160,
 } as const
