@@ -40,6 +40,8 @@ export const CARD_CSS = `
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
 .run-animal .row .run-count{min-height:32px;display:flex;align-items:center}
+/* On the island the buttons under it stand where they stood on the last animal's card: three lines of guests, two of what holds it back. */
+.run-animal.docked .row .run-count{height:48px;overflow:hidden}.run-animal.docked .run-held{height:34px;overflow:hidden}
 .run-animal .run-held{min-height:34px}
 .run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}
@@ -197,6 +199,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         field?.select()
       }
       el.classList.toggle('near', near)
+      el.classList.toggle('docked', born !== undefined && !near)
       set(glass, `<i>${esc(v.does)}</i>`)
       const stars = v.broken ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`

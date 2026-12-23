@@ -187,6 +187,10 @@ describe('the animal he wants', () => {
     if (s.kind !== 'pair' || s.first || !s.nearer) throw new Error(JSON.stringify(s))
     expect(s.nearer.has).toBe(towards(goal, 'gallimimus', better)!.has + 1)
     expect(s.nearer.oneIn).toBeLessThan(s.oneIn / 3)
+    // Played on 2026-12-23: "about 22 days", and "two months or more" once two were nearly it and both wanted for the violet a third one had.
+    const tiger: Want = { species: 'gallimimus', name: 'Tiger', genes: { coat: [null, 'slate'], marking: ['stripes', 'stripes'], size: ['big', 'big'] } }, strong: Genes = { marking: ['stripes', 'stripes'], size: ['big', 'big'] }, violet: Genes = { coat: [null, 'slate'] }
+    expect(daysLeft(herd(strong, strong, violet), tiger)!).toBeLessThan(22)
+    expect(daysLeft(herd(strong, strong, violet), tiger)!).toBeLessThanOrEqual(daysLeft(herd(strong, violet), tiger)!)
     // What nobody here has and nobody can say how to get: no days are promised.
     expect(daysLeft(herd(a, b), { ...goal, genes: { crown: ['frill', 'frill'] } })).toBeNull()
   })

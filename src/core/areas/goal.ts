@@ -205,25 +205,38 @@ export function daysLeft(isle: Isle, want: Want): number | null {
   const key = `${JSON.stringify(goal)}|${herd.map((h) => `${JSON.stringify(h.g)}${Math.round(h.wait * 2)}`).sort().join()}`, known = aheads.get(key)
   if (known !== undefined) return known
   const far = (g: Genes): number => lacksOf(goal, g) + 1.5 * named(goal).filter((t) => copiesOf(goal, t).some((c) => c !== null && !copiesOf(g, t).includes(c))).length
-  const worth = new Map<Genes, Map<Genes, number>>()
+  const worth = new Map<Genes, Map<Genes, number>>(), shares = new Map<Genes, Map<Genes, number>>()
   /** How good a pair is: how near its eggs come, those that are nearly it counting for much the most. */
   const good = (a: Genes, b: Genes): number => {
     let of = worth.get(a)
     if (!of) worth.set(a, (of = new Map()))
     let w = of.get(b)
-    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * chances(a, b, t).reduce((m, pair) => m + 3 ** -(lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / 4, 1)))
+    // What neither of them carries their young can never have: such a pair is not put together while another would bring it.
+    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * (copiesOf(goal, t).some((c) => c !== null && !copiesOf(a, t).includes(c) && !copiesOf(b, t).includes(c)) ? 0.1 : 1) * chances(a, b, t).reduce((m, pair) => m + 3 ** -(lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / 4, 1)))
     return w
+  }
+  /** The share of a pair's eggs that are the one he wants. */
+  const all$ = (a: Genes, b: Genes): number => {
+    let of = shares.get(a)
+    if (!of) shares.set(a, (of = new Map()))
+    let p = of.get(b)
+    if (p === undefined) of.set(b, (p = shareMet(goal, a, b)))
+    return p
   }
   const once = (n: number): number => {
     const rng = createRng(n).fork('ahead'), all = [...herd].sort((x, y) => far(x.g) - far(y.g))
     for (let day = HATCHERY.seasonDays - HATCHERY.soonDays; day < AHEAD.days; day += HATCHERY.seasonDays) {
       const ready = all.filter((x) => x.wait <= day)
-      let top: { a: Genes; b: Genes; w: number } | null = null
-      ready.forEach((x, i) => ready.slice(i + 1).forEach((y) => { const w = good(x.g, y.g); if (!top || w > top.w) top = { a: x.g, b: y.g, w } }))
-      if (!top) continue
-      const { a, b } = top as { a: Genes; b: Genes }, eggs = Array.from({ length: CLUTCH.eggs }, () => childOf(a, b, rng)).sort((x, y) => far(x) - far(y))
-      if (lacksOf(goal, eggs[0]!) === 0) return day + HATCHERY.hatchDays
-      all.push({ g: eggs[0]!, wait: day + HATCHERY.hatchDays + HATCHERY.growDays })
+      const pairs = ready.flatMap((x, i) => ready.slice(i + 1).map((y) => ({ a: x.g, b: y.g })))
+      const top = (score: (a: Genes, b: Genes) => number): (typeof pairs)[number] | undefined => pairs.reduce<{ pair: (typeof pairs)[number]; w: number } | undefined>((m, pair) => { const w = score(pair.a, pair.b); return w > (m?.w ?? 0) ? { pair, w } : m }, undefined)?.pair
+      // Two pairs lay at once: the one whose eggs come nearest, and the likeliest to have all of it. With the first alone two that wanted for the same one thing were put together for good (played: 22 days said, then "two months" with a nearer parent).
+      const twos = [...new Set([top(good), top(all$)])].flatMap((p) => (p ? [p] : []))
+      for (const { a, b } of twos) {
+        const eggs = Array.from({ length: CLUTCH.eggs }, () => childOf(a, b, rng)).sort((x, y) => far(x) - far(y))
+        if (lacksOf(goal, eggs[0]!) === 0) return day + HATCHERY.hatchDays
+        all.push({ g: eggs[0]!, wait: day + HATCHERY.hatchDays + HATCHERY.growDays })
+      }
+      if (!twos.length) continue
       all.sort((x, y) => far(x.g) - far(y.g))
       all.length = Math.min(all.length, AHEAD.keeps)
     }
