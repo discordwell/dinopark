@@ -883,7 +883,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         three = handPreview(placement, mpp)
         // In the hatchery what it is to the nests comes first.
-        const shows = tool.kind === 'pen' && p.part.genes ? breed.forSale(p.part.pen, p.part.genes) : ''
+        const shows = tool.kind === 'pen' && p.part.genes ? breed.shows(p.part.pen, p.part.genes) : ''
         lines.push(money2(t), ...(shows ? [shows] : []), ...(read.brood ? penLines(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
         // What it lacks, and the one thing that would give it: another way round where the player holds it to this one, else other ground.
         const other = turnsItself || fresh.lack === null ? null : bestWay(waysOf(TURNS), turn), reach = FB_SPECIES[fresh.pen.species].reach
@@ -1315,7 +1315,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && now.ground && pointer && (!press?.moved || tool?.kind === 'range') ? { held: onPage(...now.ground), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      toScreen: scene.toScreen, forSale: (species) => breed.forSale(species, forSaleNow(isle, species)), born: breed.born, picture: breed.young, places: breed.places,
+      toScreen: scene.toScreen, shows: breed.shows, born: breed.born, picture: breed.young, places: breed.places,
     }
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()

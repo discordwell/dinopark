@@ -52,19 +52,19 @@ now only where somebody would lay but for it.
 
 One record (`genes.ts` `Look`) cuts and colours all of these; none has a stand-in left.
 
-| | In the shell | Young and grown | Card and crate | Board, statue, map |
+| | In the shell | Young and grown | Card, crate and shop | Board, map, statue |
 |---|---|---|---|---|
-| Size | a small or a large shadow | yes | picture; pen's price | statue |
-| Colour | the shadow's own | yes | picture and head | plate's head, statue, map |
-| Marking | on the shadow | tail tip, then all over | picture, and in words | statue |
-| Crown | its outline | yes, a ruff on a neck without one | picture and head | plate's head, statue |
-| Build | a round or a narrow egg | yes | picture | statue |
-| Throat | a red light in it | yes | picture | |
-| Glow | a pale light in it | yes, from dusk | picture | |
-| Temper | how hard it rocks | how it stands and walks | the five figures | |
-| Voice | under the pointer | its call, a young one's higher | as its card opens; on the page of the one he wants, at a click | |
+| Size | a small or a large shadow | yes | picture, words; the pen it needs | statue |
+| Colour | the shadow's own | yes | picture, head, words | the plate's head, the map's animal, statue |
+| Marking | on the shadow | tail tip, then all over | picture, head, words | the plate's head, the map's animal, statue |
+| Crown | its outline | yes; a ruff on a neck that has none | picture, head, words | the plate's head, the map's animal, statue |
+| Build | a round or a narrow egg | yes | picture, words | statue |
+| Throat | a red light in it | yes | picture, words | |
+| Glow | a pale light in it | yes, from dusk | picture, words | |
+| Temper | how hard it rocks | how it stands and walks | words, the five figures | |
+| Voice | under the pointer | its call, a young one's higher | as its card opens; on the page of the one he wants, at a click; words | |
 
-The breed's name is on the card, on the family's page, in what guests say and on the printed map. A board over a pen has room for
+The breed's name is on the card, on its crate when that is in the hand, on the family's page, in what guests say and on the printed map. A board over a pen has room for
 one name of eight letters, which is the animal's own.
 
 ## 4. The gondola over an area (R310)

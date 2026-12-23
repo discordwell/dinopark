@@ -62,8 +62,8 @@ export interface BreedGame {
   young(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
   /** For one grown or in its crate: whose place it may take, a button each. */
   places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }): string
-  /** What the one for sale shows, in a line with how near it comes; nothing for one like any other. */
-  forSale(species: SpeciesId, genes: Genes): string
+  /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
+  shows(species: SpeciesId, genes: Genes): string
   /** With nothing else said: that a nursery would have eggs in it, or whose looks keep two of a kind from laying. True when it was said. */
   hint(): boolean
   /** The nurse has asked for a nursery, and none stands: where it is bought is lit. */
@@ -414,9 +414,9 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const area = who.at.kind === 'young' ? who.at.area : on.active(), rows = places(area, { ...who, name: '', who: undefined, coat: undefined })
       return rows.map((p) => `<button data-b="swap" data-pen="${p.pen}" data-at='${JSON.stringify(who.at)}' title="${esc(SAY_BREED.swap(p.name))}">In ${esc(p.name)}'s place</button>`).join('')
     },
-    forSale(species, genes) {
-      const rows = rowsOf(species, genes, met()), n = nearHtml(towards(bred().want, species, genes))
-      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
+    shows(species, genes) {
+      const rows = rowsOf(species, genes, met()), family = breedOf(bred(), species, genes)?.name, n = nearHtml(towards(bred().want, species, genes))
+      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${family ? `<b>The ${esc(family)}.</b> ` : ''}${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
     },
     hint() {
       const i = isle(), a = areaOf(i, on.active())
