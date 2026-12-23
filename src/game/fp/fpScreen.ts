@@ -183,7 +183,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
   // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
-  const land = scenery.land === undefined ? null : createLand(scenery.land)
+  const land = scenery.land === undefined ? null : createLand(scenery.land, 'breach', scenery.wells)
   if (land !== null) root.add(land.group)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {

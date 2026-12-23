@@ -690,6 +690,8 @@ export interface SceneryView {
   readonly life?: { readonly laid: readonly EntityView[]; readonly down: readonly string[] }
   /** The land world (src/contract/land.ts): the ground itself, drawn by src/game/scene/land.ts in place of the lawn. Absent: the flat night. */
   readonly land?: LandLevel
+  /** Where a shaft goes down through the ground (a keepers' hatch): the land leaves it open, as wide as its rim. Absent: nowhere. */
+  readonly wells?: readonly Vec2[]
   /** What keeps the rain off among the houses (`BreachLevel.houses`): each roof and upper floor from above, and its height. Absent: none. */
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */

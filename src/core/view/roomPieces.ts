@@ -167,7 +167,12 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string): EntityView[] {
       out.push(entity(`${key}:corner`, ART.corner, at3(legs[k + 1]!.from, FLOOR_Y), { facing: f, variant: tunnelVariant(next.x * exact.sin(f) + next.z * exact.cos(f) > 0 ? 0 : 1, plate, h.pen) }))
     }
   })
-  const last = legs[legs.length - 1]!.dir
-  out.push(entity(`${key}:shaft`, ART.shaft, at3(h.at, FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(0, plate, h.pen) }))
+  out.push(shaftOf(level, h, key))
   return out
+}
+
+/** The foot of a hatch with its ladder and its well, up to the ground at `top` over it. */
+export function shaftOf(level: BreachLevel, h: RoomHatch, key: string, top = 0): EntityView {
+  const last = legsOf(h).at(-1)!.dir
+  return entity(`${key}:shaft`, ART.shaft, at3(h.at, top + FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen) })
 }

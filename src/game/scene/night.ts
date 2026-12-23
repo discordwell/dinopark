@@ -188,8 +188,11 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       const near = lamps
         .filter((l) => l.on)
         .map((l): Light => l.light !== undefined ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.light.power, undefined, l.light.pool] : l.key.startsWith('lamp:bed:') ? [l.at.x, l.lightY ?? P.lampHeight, l.at.z, P.power.bedLamp, undefined, 'sodium'] : [l.at.x, l.lightY ?? P.lampHeight, l.at.z, l.key.startsWith('lamp:station') ? P.power.stationLamp : l.way ? P.power.wayLamp : P.power.walkLamp])
-        .concat(carried, moving, lit(banners, time))
-        .filter((l) => l[1] < UNDER_METRES === below && !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
+        .concat(carried, lit(banners, time))
+        // What moves with the frame is drawn, so its lamps light it: a shaft's, seen from over its open hatch.
+        .filter((l) => l[1] < UNDER_METRES === below)
+        .concat(below ? moving.filter((l) => l[1] < UNDER_METRES) : moving)
+        .filter((l) => !(inRoom && l[5] === 'tunnel' && flat(l) > TUNNEL_SHUT_METRES ** 2))
         .sort((a, b) => flat(a) - flat(b))
       lights.length = 0
       if (!below) for (const b of brief) lights.push([b.at.x, b.at.y, b.at.z, b.power])

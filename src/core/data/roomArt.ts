@@ -30,6 +30,9 @@ export const ROOM_ART = {
   light: { ambient: 0.07, lambert: 0.03, eye: 0.34, bank: 0, dyed: 0.85 },
 } as const
 
+/** The hatch's variant with its well open under it, in place of the picture of one that a hatch far off has (zone.hatch). */
+export const HATCH_OPEN = 5
+
 export type FurnitureKind = 'bay' | 'rack' | 'board' | 'bench' | 'lockers' | 'stores' | 'trolley'
 
 /**

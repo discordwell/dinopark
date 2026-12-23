@@ -4,16 +4,16 @@
  * there, the hand that goes to the wheel and the crank, and the bolts on its little gate.
  */
 import { describe, expect, it } from 'vitest'
-import { IDLE_INPUT } from '../../contract/breach.ts'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { withWay } from '../breach/mapNight.ts'
-import { ALL_CLEAR, ROOM, ROOM_LOOK } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, ROOM, ROOM_LOOK } from '../data/room.ts'
 import { PLAYER } from '../data/breach.ts'
 import { nightOf } from '../frontback/night.ts'
 import { groundAt } from '../ground/world.ts'
 import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
 import { ART } from './roomPieces.ts'
-import { fromCheckpoint, hold, tick, type Played } from '../scripted/roomBot.ts'
+import { fromCheckpoint, hold, tick as step, using, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { oneNight } from '../testing/oneNight.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -30,6 +30,8 @@ const placed = (p: Played, at: { x: number; z: number }, below: boolean): Played
   const { feet: _f, ...player } = p.act.breach.player
   return { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), player: { ...player, at: { x: at.x, z: at.z }, inside: null, underground: below ? room.hatches[out]!.pen : null } } } }
 }
+const tick = (p: Played, input: Partial<FirstPersonInput>): Played => step(p, { ...IDLE_INPUT, ...input })
+const moveOf = (p: Played) => p.act.breach.rooms!.move
 const seen = (p: Played) => breachView(p.act, []).entities
 
 describe('the rooms in the frame', () => {
@@ -85,6 +87,50 @@ describe('the rooms in the frame', () => {
     const raptor = roomed.act.breach.actors.find((a) => a.kind === 'velociraptor')!
     const watch: Played = { ...p, act: { ...p.act, breach: { ...p.act.breach, actors: p.act.breach.actors.map((a) => (a.id === raptor.id ? { ...a, mode: 'rest' as const, at: h.at } : a)) } } }
     expect(seen(watch).filter((e) => e.asset === ART.hatch).map((e) => e.variant)).toEqual(room.hatches.map((_, i) => (i === out ? 2 : 1)))
+  })
+
+  // Found by a fresh player (one-1, 479 to 482, 2026-12-23): going down, the view jumped outside, then to a slab in black with plants hanging in it.
+  it('down a hatch you go over its rim and down its shaft, and up again by the shaft: your eye is never in the ground or the concrete', () => {
+    const h = room.hatches[out]!
+    const pen = groundAt(level, h.at)
+    // The room under it lies as deep as its zone's: from the lid down, heights are the room's own.
+    const over = (p: Played, below: boolean): number => breachView(p.act, []).camera.at.y - (below ? -depthUnder(level, room) : pen)
+    const off = (p: Played): number => Math.hypot(p.act.breach.player.at.x - h.at.x, p.act.breach.player.at.z - h.at.z)
+    for (const [side, ahead] of [[0, 2], [2, 0], [-1.6, 1], [0.4, -2.4]] as const) {
+      const [s, c] = [Math.sin(h.facing), Math.cos(h.facing)]
+      const from = { x: h.at.x - s * ahead + c * side, z: h.at.z - c * ahead - s * side }
+      let p = tick(placed(roomed, from, false), using(placed(roomed, from, false)))
+      for (let i = 0; i < 300 && p.act.breach.player.underground === null; i++) p = tick(p, using(p))
+      expect(moveOf(p)?.kind, `from ${side}, ${ahead}`).toBe('down')
+      const ways: string[] = []
+      while (moveOf(p) !== undefined) {
+        const view = breachView(p.act, [])
+        const below = view.room!.below
+        const eye = over(p, below)
+        ways.push(below ? 'below' : 'above')
+        // Lower than a hand over the rim's highest edge, you are inside it.
+        if (eye < 1.45) expect(off(p), `eye ${eye.toFixed(2)}`).toBeLessThan(0.8)
+        // Its hatch and the shaft under it are there to be seen the whole way, above ground and below.
+        expect(view.entities.some((e) => e.asset === ART.shaft && Math.hypot(e.at.x - h.at.x, e.at.z - h.at.z) < 0.01)).toBe(true)
+        expect(view.entities.some((e) => e.key === `zone${zone}:room:hatch:${out}`)).toBe(true)
+        p = tick(p, {})
+      }
+      expect(ways.indexOf('below')).toBeGreaterThan(0)
+      expect(ways.slice(ways.indexOf('below')).includes('above')).toBe(false)
+      // And up to look: along the tunnel's floor to the ladder, then up the shaft.
+      const [a, b] = tunnelLegs(h).at(-1)!
+      const d = Math.hypot(a.x - b.x, a.z - b.z)
+      p = placed(p, { x: h.at.x + ((a.x - b.x) / d) * 1.6, z: h.at.z + ((a.z - b.z) / d) * 1.6 }, true)
+      p = tick(p, { ...using(p), crouch: true })
+      expect(moveOf(p)?.kind).toBe('peek')
+      while (moveOf(p) !== undefined) {
+        const eye = over(p, breachView(p.act, []).room!.below)
+        if (eye > -ROOM.floorDepthMetres + 2.6) expect(off(p), `eye ${eye.toFixed(2)}`).toBeLessThan(0.8)
+        p = tick(p, { crouch: true })
+      }
+      // However low you held yourself, under the lid you look out over the rim.
+      expect(over(p, false)).toBeCloseTo(HATCH_PEEK.eyeMetres, 1)
+    }
   })
 
   it("your hand goes to a hatch's wheel and round with its knob, and to the all-clear's crank, and E does nothing where it does not go", () => {

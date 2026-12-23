@@ -52,20 +52,39 @@ const FLOOR = 8
 const mix = (a: Corner, b: Corner, t: number): Corner => a.map((v, i) => v + (b[i]! - v) * t) as unknown as Corner
 
 /** A convex piece of ground split where a field is 0: the part under it and the part over it. */
-function split(piece: readonly Corner[], field: number): [Corner[], Corner[]] {
+function split(piece: readonly Corner[], field: number | ((c: Corner) => number)): [Corner[], Corner[]] {
+  const of = typeof field === 'number' ? (c: Corner): number => c[field]! : field
   const under: Corner[] = []
   const over: Corner[] = []
   piece.forEach((a, i) => {
     const b = piece[(i + 1) % piece.length]!
-    const inA = a[field]! < 0
+    const [va, vb] = [of(a), of(b)]
+    const inA = va < 0
     ;(inA ? under : over).push(a)
-    if (inA !== b[field]! < 0) {
-      const c = mix(a, b, a[field]! / (a[field]! - b[field]!))
+    if (inA !== vb < 0) {
+      const c = mix(a, b, va / (va - vb))
       under.push(c)
       over.push(c)
     }
   })
   return [under.length > 2 ? under : [], over.length > 2 ? over : []]
+}
+
+/** The half width of a shaft's hole in the ground: between its well and the foot of its hatch's rim (keeper.shaft 1.02, zone.hatch 1.08). */
+const WELL = { radius: 1.04, sides: 12 } as const
+
+/** What of a piece of ground lies outside a shaft's mouth. */
+function roundWell(piece: readonly Corner[], w: { readonly x: number; readonly z: number }): readonly (readonly Corner[])[] {
+  const out: (readonly Corner[])[] = []
+  let inside = piece
+  for (let k = 0; k < WELL.sides && inside.length > 0; k++) {
+    const a = (k / WELL.sides) * 2 * Math.PI
+    const [nx, nz] = [Math.sin(a), Math.cos(a)]
+    const [under, over] = split(inside, (c) => (c[0] - w.x) * nx + (c[1] - w.z) * nz - WELL.radius)
+    if (over.length > 0) out.push(over)
+    inside = under
+  }
+  return out
 }
 
 /** Patches nearer the eye than this are made (the night's fog ends at 34 m); past `gone` they are let go. */
@@ -82,7 +101,7 @@ export interface LandPicture {
   dispose(): void
 }
 
-export function createLand(land: Ground['land'], look: Look = 'breach'): LandPicture {
+export function createLand(land: Ground['land'], look: Look = 'breach', wells: SceneryView['wells'] = []): LandPicture {
   const g = groundOf(land)
   const press = lookStock(look)
   const night = look === 'breach'
@@ -140,8 +159,9 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     const [from, to] = [pj * n, Math.min(g.rows - 1, (pj + 1) * n)]
     for (let j = from + 2 * cutting.strips; j < to; j += 2) {
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
-        if (whole2(i, j)) square(m, g, fields, i, j, 2, night)
-        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, night)
+        const well = wells.find((w) => Math.abs(w.x - min.x - i - 1) < 1 + WELL.radius && Math.abs(w.z - min.z - j - 1) < 1 + WELL.radius)
+        if (whole2(i, j)) square(m, g, fields, i, j, 2, night, well)
+        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, night, well)
       }
       cutting.strips++
       if (enough()) return
@@ -238,7 +258,7 @@ const steep = (a: V, b: V, c: V): number => {
 }
 
 /** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, night: boolean): void {
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, night: boolean, well?: { readonly x: number; readonly z: number }): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
@@ -253,29 +273,31 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     const at = (c: Corner): V => [c[0], c[layer]!, c[1]]
     for (let k = 2; k < piece.length; k++) m.tri(ink, at(piece[0]!), at(piece[k - 1]!), at(piece[k]!))
   }
-  const [cut, top] = split(whole, OUT)
-  if (top.length > 0) {
-    const [paved, rest] = split(top, PAVE)
-    lay(paved, TOP, tile.walk, INK.paving)
-    const [trod, wild] = split(rest, EARTH)
-    lay(trod, TOP, tile.land, INK.earth)
-    const [bed, dry] = split(wild, BED)
-    lay(bed, TOP, tile.land, INK.bed)
-    if (dry.length > 0) {
-      const [a, b, c] = dry.map((q): V => [q[0], q[TOP], q[1]]) as [V, V, V]
-      const up = steep(a, b, c)
-      // By night the soil is the look's own over all of it (horror/earth.ts), and a square of another colour in it is a black tile on a bank.
-      if (up > 0.8 || night) lay(dry, TOP, tile.lawn, INK.turf)
-      else if (up > 0.68) lay(dry, TOP, tile.land, jitter > 0.5 ? INK.moss : INK.scree)
-      else lay(dry, TOP, tile.land, INK.rock[Math.floor(jitter * 4) % 4]!)
+  for (const piece of well === undefined ? [whole] : roundWell(whole, well)) {
+    const [cut, top] = split(piece, OUT)
+    if (top.length > 0) {
+      const [paved, rest] = split(top, PAVE)
+      lay(paved, TOP, tile.walk, INK.paving)
+      const [trod, wild] = split(rest, EARTH)
+      lay(trod, TOP, tile.land, INK.earth)
+      const [bed, dry] = split(wild, BED)
+      lay(bed, TOP, tile.land, INK.bed)
+      if (dry.length > 0) {
+        const [a, b, c] = dry.map((q): V => [q[0], q[TOP], q[1]]) as [V, V, V]
+        const up = steep(a, b, c)
+        // By night the soil is the look's own over all of it (horror/earth.ts), and a square of another colour in it is a black tile on a bank.
+        if (up > 0.8 || night) lay(dry, TOP, tile.lawn, INK.turf)
+        else if (up > 0.68) lay(dry, TOP, tile.land, jitter > 0.5 ? INK.moss : INK.scree)
+        else lay(dry, TOP, tile.land, INK.rock[Math.floor(jitter * 4) % 4]!)
+      }
     }
-  }
-  if (cut.length > 0) {
-    const [bed, dry] = split(cut, BED)
-    lay(bed, FLOOR, tile.land, INK.bed)
-    const [road, floor] = split(dry, GRAVEL)
-    lay(road, FLOOR, tile.land, INK.gravel)
-    lay(floor, FLOOR, tile.land, jitter > 0.72 && !night ? INK.moss : INK.mud)
+    if (cut.length > 0) {
+      const [bed, dry] = split(cut, BED)
+      lay(bed, FLOOR, tile.land, INK.bed)
+      const [road, floor] = split(dry, GRAVEL)
+      lay(road, FLOOR, tile.land, INK.gravel)
+      lay(floor, FLOOR, tile.land, jitter > 0.72 && !night ? INK.moss : INK.mud)
+    }
   }
 }
 

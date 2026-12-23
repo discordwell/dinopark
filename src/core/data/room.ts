@@ -200,8 +200,18 @@ export const ALL_CLEAR = {
 /** `sure`: how sure a pair that lay at the hatch is of you as you come up beside it (PairMind.sure): short of coming, so it warns first. */
 export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sure: 0.6 } as const
 
-/** The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once). */
-export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } as const
+/**
+ * The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once).
+ * 2026-12-23: down was 1.6, half as long as the rungs are heard; it is over the rim and then down.
+ */
+export const ROOM_MOVES = { gate: 0.8, down: 2.4, up: 0.7, peek: 1, back: 0.7 } as const
+
+/**
+ * On a ladder you are in its shaft and nowhere else (2026-12-23: the way down cut slantwise through the shaft's wall, and a player saw it from
+ * outside, in black): the share of going down that takes you over the hatch's rim to the middle of the shaft, the rest straight down;
+ * of going up to look, to the ladder's foot. `sideMetres`: come at from behind, the lid standing open there is gone round this far out.
+ */
+export const LADDER = { rimShare: 1 / 3, footShare: 0.3, sideMetres: 1.45 } as const
 
 /** Looking out from under the lid: the eye's height over the pen's ground, and how far up or down of level it can look, radians (looking at the ladder as you climb, you would else see only the ground at your chin). [mine] */
 export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const

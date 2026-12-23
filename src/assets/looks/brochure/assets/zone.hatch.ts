@@ -3,6 +3,8 @@ import { downGlass, porthole, hatchSight } from '../porthole.ts'
 
 // The raised back of the manhole gives the porthole a solid angle even
 // at fence height. Pivot on the high tangent. The wheel rides the leaf.
+/** Seen from its pen with the shaft itself under it (keeper.shaft): no picture of a lit well. */
+const OPEN = 5
 export default define(
   'zone.hatch',
   (press, variant) => {
@@ -33,7 +35,7 @@ export default define(
       bed.surface = tile.enamel
     }
     // Branch home/room-art: from below, the well's last ring up to the seat, so no dark gap stands under it.
-    if (variant >= 1 && variant <= 4) for (let i = 0; i < 14; i++) {
+    if (variant >= 1 && variant <= OPEN) for (let i = 0; i < 14; i++) {
       const foot = (k: number): V => [arc(k, 14)[0] * 1.05, -0.1, arc(k, 14)[1] * 1.05]
       bed.quad(i % 4 === 2 ? '#6c7166' : '#8f9184', foot(i), foot(i + 1), top(i + 1, 1.06, -0.05), top(i, 1.06, -0.05))
     }
@@ -41,7 +43,7 @@ export default define(
       [0, 0.8, 0],
       0,
       () => {
-        if (variant < 1 || variant > 4) {
+        if (variant < 1 || variant > OPEN) {
           // Branch home/room-art: the lid up, the well below is lit: the one warm light on the ground, ring under ring.
           bed.surface = tile.interlock
           for (const [r, y, z, col] of [[0.93, -0.06, 0, '#4a3b1b'], [0.8, -0.057, 0.04, '#5f4c22'], [0.65, -0.054, 0.09, '#7a612b'], [0.48, -0.051, 0.14, '#987a37'], [0.31, -0.048, 0.18, '#c9a355']] as const) bed.disc(col, 0, y, z, r, r, 16)
