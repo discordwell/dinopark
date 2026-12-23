@@ -8,7 +8,8 @@ import type { HeadlineState } from '../../../contract/breach.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
-import { distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
+import * as exact from '../../geom/exactMath.ts'
+import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { netOf, openNear, walksStraight, hasWay, wayBetween, wayDown, type Gait } from '../../ground/ways.ts'
 import { groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { tickOf } from '../../ids.ts'
@@ -25,6 +26,8 @@ const LOOKS = 24000
 const FAR = 110
 const ASKS_SECONDS = 0.8
 const PASSED = 0.6
+/** Its middle this far off you as it goes by: half as wide as the widest, and a step. */
+const KEEPS = 2.6
 /** Degrees a second it turns its body, metres it steps on while it does. */
 const TURNS = 150
 
@@ -61,8 +64,8 @@ export function bigComesTo(level: BreachLevel, p: Vec2): Spot | null {
   return at !== null && hasWay(level, at, { x: out.x, z: out.z, y: groundAt(level, out) }, BODY) ? at : null
 }
 
-/** One tick of its walk to `to` at `speed`; standing, turned to it, where there is no way. */
-export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: number, tick: number): HeadlineState {
+/** One tick of its walk to `to` at `speed`; standing, turned to it, where there is no way. About its errands it goes round `you`, never through (two-2, 1626). */
+export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: number, tick: number, you?: Vec2): HeadlineState {
   const here = spotOf(level, h)
   const goal: Spot = { x: to.x, z: to.z, y: groundAt(level, to) }
   let way = h.way
@@ -81,10 +84,20 @@ export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: n
   const facing = wrapAngle(h.facing + Math.max(-most, Math.min(most, off)))
   const pace = Math.abs(off) > 1.4 ? 0.25 : Math.abs(off) > 0.6 ? 0.6 : 1
   const gap = distance(h.at, next)
-  const moved = moveBody(worldOf(level), h.at, here.y, scale(sub(next, h.at), Math.min(gap, speed * pace * TICK_SECONDS) / gap), HEIGHTS.moves, HEIGHTS.fits.big.tall, TICK_SECONDS, false)
+  const moved = moveBody(worldOf(level), h.at, here.y, roundYou(h.at, scale(sub(next, h.at), Math.min(gap, speed * pace * TICK_SECONDS) / gap), you), HEIGHTS.moves, HEIGHTS.fits.big.tall, TICK_SECONDS, false)
   // Held by something its way did not have: from here again.
   if (distance(moved.at, h.at) < speed * pace * TICK_SECONDS * 0.1) return { ...kept, facing, way: { ...way, left: [] } }
   return { ...kept, at: moved.at, feet: moved.feet, facing }
+}
+
+/** A step kept `KEEPS` off you: on round you the way it was going. */
+function roundYou(from: Vec2, step: Vec2, you: Vec2 | undefined): Vec2 {
+  if (you === undefined) return step
+  const off = sub(add(from, step), you), by = exact.hypot2(off.x, off.z)
+  if (by >= KEEPS || by < 1e-6 || by >= distance(from, you)) return step
+  const across = { x: -off.z / by, z: off.x / by }
+  const way = across.x * step.x + across.z * step.z >= 0 ? 1 : -1
+  return scale(across, way * exact.hypot2(step.x, step.z))
 }
 
 /** Whether it has a way in hand to go on by. */

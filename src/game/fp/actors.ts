@@ -250,6 +250,8 @@ export function createActors(pens: SceneryView['animals'] = [], horror: HorrorLo
       if (doing !== undefined && doing !== 'comes' && e.clip !== 'death') {
         const shown = gaits.place(e, instance, now, true)
         rises.place(shown, instance, now, false, PROWL_LOOK.easesSeconds)
+        // As any other: not through your eye, whatever it is about (two-2, 043 and 1626).
+        giveGround(e, instance, eye)
         const at = instance.root
         drawn.set(e.key, { x: at.position.x, y: at.position.y, z: at.position.z, yaw: at.rotation.y })
         if (looking.has(e.key)) {

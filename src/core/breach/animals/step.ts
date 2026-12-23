@@ -1445,7 +1445,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   if (h.phase === 'away') {
     if (h.until !== undefined && tick < h.until) return h
     // R335: by the net, to where it was sent off to; its pen may be a hole it has no way into.
-    if (bigByNet(t.level)) return h.goal === undefined || distance(h.at, h.goal) <= STOPS ? h : bigGoes(t.level, h, h.goal, speed, tick)
+    if (bigByNet(t.level)) return h.goal === undefined || distance(h.at, h.goal) <= STOPS ? h : bigGoes(t.level, h, h.goal, speed, tick, t.player.at)
     const { until: _done, stunned: _up, turnedAt: _limp, ...home } = h
     const walked = { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
     return h.turnedAt === undefined || distance(walked.at, penCentre(t.level, big.pen)) <= EPSILON ? walked : { ...walked, turnedAt: h.turnedAt }
@@ -1485,7 +1485,7 @@ function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneSetsOut(h, t.input.tick as number)) return h
   const goal = h.goal!
-  if (bigByNet(t.level)) return bigGoes(t.level, h, goal, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1), t.input.tick as number)
+  if (bigByNet(t.level)) return bigGoes(t.level, h, goal, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1), t.input.tick as number, t.player.at)
   const next = hunt.leg === 'crosses' || (hunt.leg === 'leaves' && t.level.heights === undefined) ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }

@@ -103,6 +103,8 @@ export interface PlayerState {
   readonly feet?: number
   /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
   readonly fell?: number
+  /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
+  readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R294 (src/contract/ownPark.ts): in a cabin of his gondola, on one of its towers, on a ladder or the cable. Absent: on what the ground's rules know. */
   readonly up?: Aloft
 }
@@ -1000,6 +1002,8 @@ export type BreachEvent =
   | CableEvent
   /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
   | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }
+  /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
+  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number }
   | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals

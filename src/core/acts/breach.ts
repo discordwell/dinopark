@@ -197,8 +197,10 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // A drop off an edge is heard as you land, as a run's footfall is.
   if (droppedMetres(before, player) >= HEIGHTS.fall.loud) {
     noises.push({ kind: 'sprint', at: player.at, cells: TRUCE.noise.sprint.cells })
-    events.push({ kind: 'footstep', stance: 'sprint' })
-    b = fallen(before, b, events)
+    const metres = droppedMetres(before, player)
+    events.push({ kind: 'footstep', stance: 'sprint' }, { kind: 'landed', at: player.at, metres })
+    b = fallen(before, { ...b, player: { ...b.player, landed: { at: b.tick, metres } } }, events)
+    player = b.player
   }
   b = { ...b, noises }
   // home/rooms (R235): what the pens' animals hear of you, before they step.

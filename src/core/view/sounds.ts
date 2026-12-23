@@ -403,6 +403,8 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'hurt':
       return [cue('player.hurt'), cue('animal.call', ground(event.at), HURT.callVolume)]
     // R294: a fall that hurts: the ground, and your own breath; his gondola's doings.
+    case 'landed':
+      return [cue('step.land', null, Math.min(1.4, 0.6 + 0.2 * event.metres))]
     case 'fell':
       return [cue('player.hurt'), cue('step.bump.wall')]
     case 'cable':
