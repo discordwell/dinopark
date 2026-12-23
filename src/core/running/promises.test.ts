@@ -11,7 +11,8 @@ import { shownPalette } from '../view/fbView.ts'
 import { aimAt, lineDoes, lineGain, lineSays, readDrawn } from '../view/lineView.ts'
 import { postFault, stationNearest } from '../frontback/lineAct.ts'
 import { lineUpkeepM } from '../frontback/rides.ts'
-import { billRows, handSays, threatView } from '../view/runView.ts'
+import { billRows, handSays, shortOf, threatView } from '../view/runView.ts'
+import { drawsOf } from './sights.ts'
 import { BACK_HOME } from '../view/runWords.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
@@ -19,7 +20,7 @@ import { nextBill } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
-import { settled } from './rounds.ts'
+import { askOf, settled } from './rounds.ts'
 import { enter, runs, startRun, tickRun } from './step.ts'
 import { cashOf, type Run } from './state.ts'
 
@@ -240,4 +241,17 @@ it('names the rides in the bill they are in, and says what one costs by the day 
     billed++
   }
   expect(billed).toBeGreaterThan(0)
+})
+
+// Played by hand, 2026-12-23: the morning after five guests were hurt he said "That should do. Now let them come", and 719 came of the 1040 asked.
+it('does not say that it will do on a day the talk of the hurt keeps them away', () => {
+  let looked = 0
+  for (const seed of [2, 3, 4, 5]) {
+    const { run } = playRunning(seed, 'follower', { days: 4 }), ask = askOf(run), draws = drawsOf(run.park)
+    if (ask === null || draws < ask || draws * 0.7 >= ask) continue
+    looked++
+    const morning: Run = { ...run, talk: { share: -0.3, from: run.tick, ticks: 2 * DAY_TICKS, pen: run.park.pens[0]!.id, name: 'Bramble' }, today: { ...run.today, guests: 0 } }
+    expect(shortOf(morning, null)).toMatch(/Bramble/)
+  }
+  expect(looked).toBeGreaterThan(0)
 })
