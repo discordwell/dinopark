@@ -17,6 +17,19 @@ interface Piece { readonly shape: Shape; readonly from?: number; readonly to?: n
 const line = (ax: number, az: number, bx: number, bz: number, half: number): Shape => ({ kind: 'wall', a: { x: ax, z: az }, b: { x: bx, z: bz }, thickness: 2 * half })
 const round = (x: number, z: number, radius: number): Shape => ({ kind: 'circle', center: { x, z }, radius })
 
+/** What stands on a rectangle of a thing's own frame, as solids in the world where the thing stands at `at` turned by `facing`: a box where it is square to the site, else a block or a hut's four walls. */
+export function onRectangle([x0, x1, z0, z1]: readonly [number, number, number, number], at: Vec2, facing: number, scale: number): readonly Shape[] {
+  const [cx, cz, hx, hz] = [((x0 + x1) / 2) * scale, ((z0 + z1) / 2) * scale, ((x1 - x0) / 2) * scale, ((z1 - z0) / 2) * scale]
+  const [c, s] = [cos(facing), sin(facing)]
+  if (Math.abs(c * s) < 1e-3) {
+    const [mx, mz] = [at.x + cx * c + cz * s, at.z - cx * s + cz * c]
+    const [w, d] = Math.abs(c) > 0.5 ? [hx, hz] : [hz, hx]
+    return [{ kind: 'box', min: { x: mx - w, z: mz - d }, max: { x: mx + w, z: mz + d } }]
+  }
+  const pieces = Math.min(hx, hz) > 0.9 ? hut(cx - hx, cx + hx, cz - hz, cz + hz, 0.4) : block(hx, hz).map((p) => ({ shape: moved(p.shape, cx, cz) }))
+  return pieces.map((p) => set(p.shape, at, facing))
+}
+
 /** A block `x` to each side along its own X and `z` deep to each: one rounded length of wall, or two side by side where it is deep, so its corners stand near where they are drawn. */
 function block(x: number, z: number): Piece[] {
   if (z > x) return block(z, x).map(({ shape }) => ({ shape: shape.kind === 'wall' ? { ...shape, a: { x: shape.a.z, z: shape.a.x }, b: { x: shape.b.z, z: shape.b.x } } : shape }))

@@ -209,6 +209,8 @@ export interface RoomsNight {
   }
   /** What you did this tick that the animals of a pen may hear, beside your steps: KEEPER_EARS' names. */
   readonly acts?: readonly { readonly what: 'gate' | 'wheel' | 'wheelQuiet' | 'lid'; readonly at: Vec2 }[]
+  /** How far up each pressure door of the zone you are under is, 0 shut to 1 (roomDoors.ts). Absent: all shut, or you are not below. */
+  readonly doors?: readonly number[]
   /** The times you have come up out of a hatch. Absent: never. */
   readonly outs?: number
   /** The first times that have been, in their order. Absent: none. */

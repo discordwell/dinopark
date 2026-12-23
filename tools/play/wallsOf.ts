@@ -17,6 +17,8 @@ import { crossingAt, goesUp, openBrink } from '../../src/core/land/ground.ts'
 import { fitsAt, floorAt, roofAt, stopsAt, worldOf } from '../../src/core/ground/world.ts'
 import { netOf, nodeCentre, PERSON, reached } from '../../src/core/ground/ways.ts'
 import { groundAt } from '../../src/core/ground/world.ts'
+import { clearBelow, tunnelLegs } from '../../src/core/breach/roomPlace.ts'
+import type { ZoneRoom } from '../../src/contract/room.ts'
 import { openingPoint } from '../../src/core/breach/opening.ts'
 import { breachScenery, breachView } from '../../src/core/view/firstPersonView.ts'
 import { nightStills } from '../../src/game/fp/stills.ts'
@@ -237,8 +239,9 @@ function gathered(spots: readonly { readonly kind: Kind; readonly what: string; 
   return out
 }
 
-export function disagreements(act: BreachAct, only?: { readonly x: number; readonly z: number; readonly r: number }): { readonly places: readonly Place[]; readonly stood: number } {
+export function disagreements(act: BreachAct, only?: { readonly x: number; readonly z: number; readonly r: number } | 'below'): { readonly places: readonly Place[]; readonly stood: number } {
   const { level } = act
+  if (only === 'below') return { places: gathered((level.rooms ?? []).flatMap((room) => below(act, room)), 0.8), stood: 0 }
   const w = worldOf(level)
   const { land } = level
   const net = netOf(level)
@@ -342,6 +345,7 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
     slits(nodes, pic, inside)
   }
   drawnLand?.dispose()
+  if (only === undefined) for (const room of level.rooms ?? []) spots.push(...below(act, room))
   return { places: gathered(unique(spots), 0.8), stood }
 
   function slits(nodes: readonly number[], pic: Picture, inside: (p: Vec2) => boolean): void {
@@ -423,6 +427,36 @@ export function disagreements(act: BreachAct, only?: { readonly x: number; reado
       return roofAt(w.land, p, f) >= f + HEIGHTS.you.crouch
     }
   }
+}
+
+/** The keepers' room of a zone and its tunnels, its doors up: what of it is drawn where a body stands, and where a body is stopped by nothing drawn. */
+function below(act: BreachAct, room: ZoneRoom): { kind: Kind; what: string; at: Spot }[] {
+  const { level, breach } = act
+  const seenFrom = (at: Vec2, pen: ZoneRoom['hatches'][number]['pen']): readonly EntityView[] => breachView({ ...act, breach: { ...breach, opening: null, rooms: { ...breach.rooms!, doors: room.hatches.map(() => 1) }, player: { ...breach.player, at, inside: null, underground: pen } } }, []).entities
+  const drawn = [
+    ...seenFrom(room.room.at, room.hatches[0]!.pen).filter((e) => e.asset.startsWith('keeper.') && e.asset !== 'keeper.door'),
+    // Each door as it stands with you in it.
+    ...room.hatches.flatMap((h) => seenFrom(h.mouth, h.pen).filter((e) => e.asset === 'keeper.door' && Math.hypot(e.at.x - h.mouth.x, e.at.z - h.mouth.z) < 0.5)),
+  ]
+  const y = drawn.find((e) => e.key.endsWith(':floor'))!.at.y
+  const soups = drawn.map(placed)
+  const out: { kind: Kind; what: string; at: Spot }[] = []
+  const places = [...room.hatches.flatMap((h) => tunnelLegs(h)).flat(), { x: room.room.at.x - room.room.half.x, z: room.room.at.z - room.room.half.z }, { x: room.room.at.x + room.room.half.x, z: room.room.at.z + room.room.half.z }]
+  const [x0, x1, z0, z1] = [Math.min(...places.map((p) => p.x)) - 2, Math.max(...places.map((p) => p.x)) + 2, Math.min(...places.map((p) => p.z)) - 2, Math.max(...places.map((p) => p.z)) + 2]
+  const G = WALLS.square
+  const A = WALLS.apart
+  for (let gx = x0; gx < x1; gx += G) for (let gz = z0; gz < z1; gz += G) {
+    const pic = new Picture(gx - WALLS.over, gz - WALLS.over, y - 0.5, G + 2 * WALLS.over)
+    for (const s of soups) pic.draw(s)
+    for (let x = gx + A / 2; x < Math.min(x1, gx + G); x += A) for (let z = gz + A / 2; z < Math.min(z1, gz + G); z += A) {
+      const p = { x, z }
+      if (clearBelow(room, p)) {
+        const hit = pic.near(x, z, y + WALLS.knee, y + HEIGHTS.you.stand - 0.1, WALLS.in)
+        if (hit.d < WALLS.in) out.push({ kind: 'through', what: `below: ${hit.what}`, at: { ...p, y } })
+      } else if ([[A, 0], [-A, 0], [0, A], [0, -A]].some(([dx, dz]) => clearBelow(room, { x: x + dx!, z: z + dz! })) && pic.near(x, z, y + WALLS.shin, y + HEIGHTS.you.stand, WALLS.unseen).d >= WALLS.unseen) out.push({ kind: 'unseen', what: 'below', at: { ...p, y } })
+    }
+  }
+  return out
 }
 
 function unique<T extends { readonly kind: Kind; readonly what: string; readonly at: Spot }>(spots: readonly T[]): T[] {

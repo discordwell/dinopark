@@ -9,9 +9,8 @@ import { TICK_SECONDS } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt, moveBody, worldOf } from '../ground/world.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { breachScenery, breachView } from '../view/firstPersonView.ts'
-import { ART } from '../view/roomPieces.ts'
-import { clearBelow, tunnelLegs } from './roomPlace.ts'
+import { breachScenery } from '../view/firstPersonView.ts'
+import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
 import { movePlayer } from './player.ts'
 import { onThing } from './wayBodies.ts'
 
@@ -59,25 +58,26 @@ describe('a wrecked helicopter', () => {
 })
 
 describe("a tunnel's pressure door", () => {
-  // one-2, 588: "Walked through a door leaf".
-  it('stands open along the wall and in your way there: you go by its middle, an arm off the steel', () => {
+  // two-1, 986 to 1001 and two-4, 1629: the open leaf stood in the tunnel, in the way of whoever walked by the wall it hung along; two-3, 1543 to 1578: one slid to and fro
+  // along its frame for 35 seconds, the way through a hand's width aside.
+  it('is a way as wide as it is drawn, with nothing standing in the tunnel behind it, and one who pushes at its frame comes to it', () => {
     for (const room of level.rooms!) for (const h of room.hatches) {
       const [a, b] = tunnelLegs(h)[0]!
       const d = distance(a, b)
       const u = { x: (b.x - a.x) / d, z: (b.z - a.z) / d }
       /** `on` metres into the tunnel from the room and `left` of its middle, as you go in. */
       const of = (on: number, left: number): Vec2 => ({ x: a.x + u.x * on + u.z * left, z: a.z + u.z * on - u.x * left })
-      const leaf = breachView({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: of(1.5, 0), underground: h.pen, inside: null } } }, []).entities.find((e) => e.asset === ART.door && distance(e.at, a) < 0.1)!
-      expect(leaf.clipTime).toBe(1)
-      // Where its hinge is drawn: 1.16 m along its own -X.
-      const hinge = { x: leaf.at.x - 1.16 * Math.cos(leaf.facing), z: leaf.at.z + 1.16 * Math.sin(leaf.facing) }
-      expect(distance(hinge, of(0, 1.16))).toBeLessThan(0.01)
-      for (const on of [0.8, 1.5, 2.3]) {
-        expect(clearBelow(room, of(on, 0.8)), `pen ${h.pen}, ${on} m in`).toBe(false)
-        expect(clearBelow(room, of(on, 0.5))).toBe(true)
-        expect(clearBelow(room, of(on, -0.8))).toBe(true)
+      for (const side of [-1, 1]) {
+        expect(clearBelow(room, of(0, side * 0.75))).toBe(true)
+        expect(clearBelow(room, of(0, side * 1.1))).toBe(false)
+        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.2)), `pen ${h.pen}, ${on} m in`).toBe(true)
+        // Straight at the frame from the room, and from the tunnel along its wall.
+        for (const [from, way] of [[of(-1, side * 1.35), 1], [of(3, side * 1.2), -1]] as const) {
+          let at = from
+          for (let t = 0; t < 2.5; t += TICK_SECONDS) at = walkBelow(room, at, { x: u.x * way * 3 * TICK_SECONDS, z: u.z * way * 3 * TICK_SECONDS })
+          expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `pen ${h.pen}, ${side}, ${way}`).toBeGreaterThan(1)
+        }
       }
-      expect(clearBelow(room, of(3.2, 0.8))).toBe(true)
     }
   })
 })

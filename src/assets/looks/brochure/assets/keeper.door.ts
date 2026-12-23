@@ -2,8 +2,8 @@ import { Cut, PI, clamp, define, instance, tile, type V } from '../kit.ts'
 import { K, plateOf, stencil, streak } from '../keeper.ts'
 
 // The pressure door between a tunnel and the room, +Z to the room: a steel bulkhead with a round-cornered way through,
-// its coaming, the leaf hung in the tunnel on two arms with six dogs and a wheel. Over it, on the room's wall, the pen it
-// leads to: the animal's plate and the pen's number. `open` 0 shut, 1 flat along the tunnel's wall.
+// its coaming, the leaf behind it with its six dogs and a wheel, which goes up into the wall over the way (till 2026-12-23 it swung back along the tunnel, into you). Over it, on the room's wall, the pen it
+// leads to: the animal's plate and the pen's number. `open` 0 shut, 1 up.
 const WIDE = 1.16
 const HIGH = 2.36
 const CUT = 0.34
@@ -78,8 +78,9 @@ export default define('keeper.door', (press, variant) => {
   leaf.position.set(-WIDE, 0, -0.34)
   root.add(leaf)
   const a = instance(root, { open: 1 }, (_, t) => {
-    // It swings into the tunnel, to lie along its wall.
-    leaf.rotation.y = 1.5 * clamp(t)
+    // Slow off its sill, then up, and a hand's breadth of it stays in sight under the lintel.
+    const k = clamp(t)
+    leaf.position.y = (HIGH - 0.1) * k * k * (3 - 2 * k)
   })
   a.setPose('open', 0)
   return a

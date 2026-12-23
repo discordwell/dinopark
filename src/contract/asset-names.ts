@@ -208,7 +208,7 @@ export const ASSETS = [
   { name: 'keeper.lamp', size: [1.2, 0.5, 0.6], pivot: 'base', clips: [], what: 'Caged lamp hung from a tunnel ceiling, origin at its foot, light under it.' },
   { name: 'keeper.shaft', size: [3.2, 6.4, 4.2], pivot: 'base', clips: [], what: 'The foot of a hatch: the blind end of a tunnel, the ladder and the round well up to the pen.' },
   { name: 'keeper.corner', size: [3.2, 3, 3.2], pivot: 'base', clips: [], what: 'Where a keeper tunnel turns a right angle: come into along +X, left toward +Z (kind 0) or -Z (1); variant as the tunnel bay.' },
-  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; open 0 shut to 1 back along the tunnel wall.' },
+  { name: 'keeper.door', size: [3.24, 5, 1], pivot: 'base', clips: ['open'], what: 'The pressure door between a keeper tunnel and its room, +Z to the room, the pen it leads to on a board over it; open 0 shut to 1 up in its wall.' },
   { name: 'keeper.hall', size: [24, 5, 20], pivot: 'base', clips: [], what: "The keeper room's floor and ceiling: wet concrete, a worn painted way, drains, beams, a duct and six shaded lamps." },
   { name: 'keeper.wall', size: [4, 5, 0.4], pivot: 'span', clips: [], what: 'Four metres of the keeper room wall, front +Z into the room: a painted dado, a rail, conduit, an old tide line.' },
   { name: 'keeper.bay', size: [8.2, 5, 5.4], pivot: 'base', clips: ['idle'], what: "The treatment bay behind its glass, origin on the glass line, the room at +Z: a young triceratops asleep in a sling." },

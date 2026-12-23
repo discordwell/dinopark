@@ -1,40 +1,34 @@
 /**
- * Branch home/room-art, 2026-12-22: the pressure doors between a keeper room and its tunnels (ROOM_ART.door). They are pushed
- * open as you come and swing to behind you; nothing is ever held up at one, and no animal is ever below to be. How far a
- * door stands open is where you stand and nothing else, so the frame, the sound and a replayed night agree.
+ * Branch home/room-art, 2026-12-22: the pressure doors between a keeper room and its tunnels (ROOM_ART.door). They open as you come to them and come down
+ * behind you; nothing is ever held up at one, and no animal is ever below to be. 2026-12-23: the leaf goes up into its bulkhead, and by the clock once you are
+ * near. It had swung back along the tunnel's wall, as far as you had come: all four fresh players walked against the open leaf or stood before one a hand's
+ * width open that never opened farther (two-1, 986 and 1586; two-3, 1543 to 1578; two-4, 1614 and 1629).
  */
 import type { GameEvent } from '../../contract/game.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
-import type { PlayerState } from '../../contract/breach.ts'
 import { ROOM_ART } from '../data/roomArt.ts'
 import type { Vec2 } from '../geom/vec2.ts'
-import * as exact from '../geom/exactMath.ts'
+import { distance } from '../geom/vec2.ts'
+import { tunnelLegs } from './roomPlace.ts'
 
-/** The way out of the room at a tunnel's mouth. */
-function outOf(h: RoomHatch): Vec2 {
-  const to = h.bend ?? h.at
-  const run = { x: to.x - h.mouth.x, z: to.z - h.mouth.z }
-  const length = exact.hypot2(run.x, run.z)
-  return length > 1e-6 ? { x: run.x / length, z: run.z / length } : { x: 0, z: -1 }
+/** How far `p` is from the way through a tunnel's bulkhead: from its sill, side to side. */
+export function fromDoor(h: RoomHatch, p: Vec2): number {
+  const [mouth, on] = tunnelLegs(h)[0]!
+  const d = Math.max(1e-6, distance(mouth, on))
+  const side = { x: -(on.z - mouth.z) / d, z: (on.x - mouth.x) / d }
+  const off = Math.max(-ROOM_ART.door.half, Math.min(ROOM_ART.door.half, (p.x - mouth.x) * side.x + (p.z - mouth.z) * side.z))
+  return distance(p, { x: mouth.x + side.x * off, z: mouth.z + side.z * off })
 }
 
-/** How far open the door at a tunnel's mouth stands with you at `p` below ground, 0 shut to 1. */
-export function doorOpen(h: RoomHatch, p: Vec2): number {
+/** The doors of the zone you are under a tick later, with you at `at` below: how far up each is, 0 shut to 1; and each that set off, or came home, told. */
+export function doorsMoved(room: RoomLevel, was: readonly number[] | undefined, at: Vec2, dt: number, events: GameEvent[]): readonly number[] {
   const D = ROOM_ART.door
-  const dir = outOf(h)
-  const [dx, dz] = [p.x - h.mouth.x, p.z - h.mouth.z]
-  const off = Math.abs(dx * dir.x + dz * dir.z) + D.aside * Math.max(0, Math.abs(dz * dir.x - dx * dir.z) - D.lane)
-  const t = Math.min(1, Math.max(0, (D.shut - off) / (D.shut - D.open)))
-  return t * t * (3 - 2 * t)
-}
-
-/** Each door you set moving, or that came home behind you, between two ticks below. */
-export function doorsMoved(room: RoomLevel, before: Pick<PlayerState, 'at' | 'underground'>, now: Pick<PlayerState, 'at' | 'underground'>, events: GameEvent[]): void {
-  if (before.underground === null || now.underground === null) return
-  const S = ROOM_ART.door.stirs
-  room.hatches.forEach((h, hatch) => {
-    const [was, is] = [doorOpen(h, before.at), doorOpen(h, now.at)]
-    if (was <= S && is > S) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
-    else if (was > S && is <= S) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
+  return room.hatches.map((h, hatch) => {
+    const up = was?.[hatch] ?? 0
+    const gap = fromDoor(h, at)
+    const now = gap <= D.opens || (up > 0 && gap < D.shuts) ? Math.min(1, up + dt / D.seconds) : Math.max(0, up - dt / D.seconds)
+    if (up === 0 && now > 0) events.push({ kind: 'roomDoor', hatch, opens: true, at: h.mouth })
+    else if (up > 0 && now === 0) events.push({ kind: 'roomDoor', hatch, opens: false, at: h.mouth })
+    return now
   })
 }

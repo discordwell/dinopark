@@ -22,13 +22,15 @@ const within = (land: LandLevel, p: { readonly x: number; readonly z: number }):
 
 /** Where a fence's foot stands on a line: on the higher ground of its two sides (the wall's top), or the floor where both sides are cut. */
 function fenceFoot(g: Ground, p: Vec2, across: Vec2): number {
-  return Math.max(surfaceAt(g, p.x + across.x * 0.8, p.z + across.z * 0.8), surfaceAt(g, p.x - across.x * 0.8, p.z - across.z * 0.8))
+  const sides = [0.8, -0.8].map((by) => ({ x: p.x + across.x * by, z: p.z + across.z * by })).filter((q) => within(g.land, q))
+  // The site's own edge has ground on its one side (till 2026-12-23 its rail stood at the walk's height, under banks three metres high: nothing seen stopped you).
+  return Math.max(...(sides.length === 0 ? [p] : sides).map((q) => surfaceAt(g, q.x, q.z)))
 }
 
 /** What of the flat night's scenery the land draws itself, or lays again where its own ways go: the paving and its rails, the river, the verges' and the meadow's planting, the forests, the walk's banners and rails. */
 const LAID_AGAIN = /^(ground:site|pave:|rail:|tile:|meadow:|verge:|palm:|corner:|clump:|bank:|bankRail:|tree:|under:|banner:)/
 /** What stands at its own height whatever the ground does. */
-const AS_IT_WAS = /^(building:|site:|bunker|opening|door:|set:)/
+const AS_IT_WAS = /^(building:|bunker|opening|door:|set:)/
 
 export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView {
   const { land } = level
@@ -122,7 +124,7 @@ function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityV
 /** A cap along what stops the walk, cut where its ground steps. */
 function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
   const middle = { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }
-  if (!within(land, middle) || (c.a.x === c.b.x && (c.a.x <= 0 || c.a.x >= land.bounds.max.x)) || (c.a.z === c.b.z && (c.a.z <= 0 || c.a.z >= land.bounds.max.z))) return [c]
+  if (!within(land, { x: middle.x, z: middle.z }) && !(Math.abs(middle.x) < 1 || Math.abs(middle.z) < 1 || Math.abs(middle.x - land.bounds.max.x) < 1 || Math.abs(middle.z - land.bounds.max.z) < 1)) return [c]
   const [dx, dz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = exact.hypot2(dx, dz)
   const n = Math.max(1, Math.round(l / 2))

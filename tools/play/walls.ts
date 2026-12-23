@@ -1,6 +1,6 @@
 // Where the one night's picture and its walls disagree (2026-12-23, R319: "what is drawn between a knee and a head stops you, and nothing else does").
 //
-//   node tools/play/walls.ts [--places=compact,sprawling,exposed,built,own,thin,rich,fenced] [--seeds=1-3] [--jobs=3] [--json=FILE] [--at=x,z,r]
+//   node tools/play/walls.ts [--places=compact,sprawling,exposed,built,own,thin,rich,fenced] [--seeds=1-3] [--jobs=3] [--json=FILE] [--at=x,z,r | --at=below]
 //
 // A body is stood a quarter metre apart everywhere a person gets to, over the meshes the night really draws (wallsOf.ts), and below in every room and tunnel:
 // - through: its middle is inside something drawn between a knee and a head;
@@ -25,8 +25,9 @@ if (process.argv.includes('--one')) {
   const { startOf } = (await server.ssrLoadModule('/tools/play/one-night.ts')) as typeof import('./one-night.ts')
   const [place, seed] = arg('places', 'compact').split(':') as [string, string?]
   const start = startOf(place, seed === undefined ? undefined : Number(seed))
-  const at = arg('at', '').split(',').map(Number)
-  if (start !== null) process.stdout.write(`ROW ${JSON.stringify({ place, seed: seed === undefined ? null : Number(seed), ...disagreements(start.act, at.length === 3 ? { x: at[0]!, z: at[1]!, r: at[2]! } : undefined) } satisfies One)}\n`)
+  const at = arg('at', '') === 'below' ? 'below' as const : arg('at', '').split(',').map(Number)
+  // Whole before the process ends: a pipe takes 64 KB at a time.
+  if (start !== null) await new Promise<void>((done) => { process.stdout.write(`ROW ${JSON.stringify({ place, seed: seed === undefined ? null : Number(seed), ...disagreements(start.act, at === 'below' ? at : at.length === 3 ? { x: at[0]!, z: at[1]!, r: at[2]! } : undefined) } satisfies One)}\n`, () => done()) })
   await server.close()
   process.exit(0)
 }

@@ -116,7 +116,7 @@ export function roomEntities(level: BreachLevel, b: BreachState): EntityView[] {
       if (inside === undefined) insideMemo.set(room, (inside = sunk(level, room, roomPieces(level, room, key))))
       return [...inside, ...sunk(level, room, [
         ...room.hatches.map((h, i) => hatchOf(level, b, h, night, z, i, key, true)),
-        ...roomDoors(level, room, b.player.at, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
+        ...roomDoors(level, room, b.rooms!.doors, key), ...roomLife(level, room, b.tick / TICK_HZ, night.thrownAt !== undefined, key),
         allClear(b, room, night, z, key),
       ])]
     }
