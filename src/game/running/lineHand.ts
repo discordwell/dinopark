@@ -365,6 +365,8 @@ export function createLineHand(host: LineHost): LineHand {
       else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) card = null; else this.open(n) }
     },
     pick() {
+      // A press on a post that went nowhere is a click on it.
+      drag = null
       if (inHand) { place(); return true }
       if (card === null) return false
       const g = grabbed()
@@ -462,10 +464,10 @@ export function createLineHand(host: LineHost): LineHand {
       const a = drag ? null : aimNow()
       const dragged = drag?.line ?? null, line = dragged === null ? null : lineById(park, dragged) ?? null
       let drawn: DrawnLine | null = null
-      if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: drag.fault !== null }
+      if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: drag.fault !== null, chalk: !line }
       else if (draft.posts.length || a) {
         const add = a?.add ?? [], n = draft.posts.length
-        drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: 'closed', inHand: new Set(add.map((_, i) => n + i)), bad: a?.fault != null }
+        drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: 'closed', inHand: new Set(add.map((_, i) => n + i)), bad: a?.fault != null, chalk: true }
       }
       // The empty cabin goes round; each thing it passes counts as it passes.
       if (test) {

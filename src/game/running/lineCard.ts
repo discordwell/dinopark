@@ -203,10 +203,10 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
           `<span>${esc(LINE_CARD.partCabins)}</span>${inks('cabins')}<span>${esc(LINE_CARD.partTowers)}</span>${inks('towers')}<span>${esc(LINE_CARD.partLamps)}</span>${inks('lamps')}` +
           row(LINE_CARD.tune, `<select data-set="tune">${LINE_TUNES.map((t) => `<option value="${t}" ${t === line.tune ? 'selected' : ''}>${esc(TUNE_NAME[t])}</option>`).join('')}</select>`) + '</div>' +
           (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') +
-          `<div class="do">${v.backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} +${money(v.backM)}</button>` : ''}<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(v.sellM)}</button></div>` +
+          `<div class="do">${v.backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${v.backM < 0 ? '−' : '+'}${money(Math.abs(v.backM))}</button>` : ''}<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(v.sellM)}</button></div>` +
           `<div class="dim">${line.best > 0 ? esc(LINE_CARD.best(line.best)) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
       }
-      set(paper, stripSvg(r, v.says, v.riding) + nums + said + tower + does + drag + settings)
+      set(paper, stripSvg(r, v.says, v.riding) + nums + said + does + tower + drag + settings)
       const h = el.offsetHeight
       el.style.top = `${Math.round(Math.max(8, Math.min(topRoom, innerHeight - h - 8)))}px`
       glass.style.top = `${live.offsetTop + 2}px`

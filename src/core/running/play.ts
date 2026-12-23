@@ -15,6 +15,8 @@ import { playEscape } from '../control/escape.ts'
 import { resultOf, type EscapeResult } from '../control/result.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { dueEscape } from './escapes.ts'
+import { LINE } from '../data/gondola.ts'
+import { LINE_BUILDER, type LineBuilder } from './lineBuilders.ts'
 import { askOf } from './rounds.ts'
 import { drawsOf } from './sights.ts'
 import { enter, runs, startRun, tickRun, type Entry } from './step.ts'
@@ -69,6 +71,8 @@ export interface PlayRunning {
   readonly days?: number
   /** Play the closing year too, to the last card of the move. */
   readonly leaves?: boolean | Leaving
+  /** He lays gondolas too, well or carelessly: the first when he has two animals and the money lies about, one more a letter at most. */
+  readonly lines?: LineBuilder
   /** Who sits at the control screen (control/commanders.ts). */
   readonly answers?: CommanderName
   /** Hears each tick, for the measures. */
@@ -96,13 +100,20 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   const rng = createRng(seed).fork(`pace:${player}`)
   /** Ticks of the clock in a second of his. */
   const S = RUN_CLOCK.ticksASecond * (pace.speed ?? 1)
+  let laid = 0
+  const gondola = (park: FbPark): Action | null => {
+    if (!options.lines || park.round < LINE.round || laid >= park.round + (run.stage === 'closing' ? 1 : 0) || park.pens.length < 2 || park.cashM < 8) return null
+    const a = LINE_BUILDER[options.lines](park, createRng(seed).fork(`line:${laid}:${park.day}`), Math.min(14, park.cashM))
+    if (a) laid++
+    return a
+  }
   const decide = (park: FbPark): Action | null => {
-    if (player === 'careless') return careless(park, rng)
+    if (player === 'careless') return careless(park, rng) ?? gondola(park)
     // In the closing year no party asks: whatever still brings more guests, and DinoTopia's animal when he wants it.
-    if (run.stage === 'closing') return leaving?.builds ? sensibleClick(park) : null
+    if (run.stage === 'closing') return (leaving?.builds ? sensibleClick(park) : null) ?? gondola(park)
     // Nothing he would do, and the day still short of the ask: what the walk kept away is made up for.
     const ask = askOf(run)
-    return PLAYER[player](park, memo) ?? (ask !== null && drawsOf(park) < ask ? moreDraw(park)?.action ?? null : null)
+    return PLAYER[player](park, memo) ?? gondola(park) ?? (ask !== null && drawsOf(park) < ask ? moreDraw(park)?.action ?? null : null)
   }
   let due = pace.letter * S
   let letters = 0

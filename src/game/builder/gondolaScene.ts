@@ -25,6 +25,8 @@ export interface DrawnLine extends Shape {
   readonly inHand: ReadonlySet<number>
   /** The hand's own post cannot stand there. */
   readonly bad: boolean
+  /** Nothing of it is paid for yet. */
+  readonly chalk: boolean
 }
 
 export interface GondolaModel {
@@ -48,7 +50,7 @@ const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
 /** Chalk: how far a drawn line's inks are from their own. */
-const CHALK = { ink: [1, 0.985, 0.93], share: 0.62 }
+const CHALK = { ink: [1, 0.985, 0.93], share: 0.5, held: 0.34 }
 
 const hungOf = (land: Land, line: Shape): HungAt[] => line.posts.map((p) => { const at = postAt(p); return { x: at.x * M, z: at.y * M, y: headM(land, p) } })
 const waysOf = (hung: readonly HungAt[], ring: boolean): number[] => hung.map((h, i) => {
@@ -161,11 +163,11 @@ export function createGondolaScene(): GondolaScene {
         const hung = hungOf(park, d), ways = waysOf(hung, d.ring), ink = inksOf(d.ink)
         d.posts.forEach((p, i) => {
           const held = d.inHand.has(i), bad = held && d.bad
-          const id = `${JSON.stringify(p)}${held ? 'h' : ''}${bad ? 'b' : ''}${Object.values(d.ink).join()}`
+          const id = `${JSON.stringify(p)}${held ? 'h' : d.chalk ? 'c' : ''}${bad ? 'b' : ''}${Object.values(d.ink).join()}`
           wanted.add(id)
           let c = chalk.get(id)
           if (!c) {
-            const asset = chalked(cut((q) => post(q, p, { x: 0, y: hung[i]!.y, z: 0 }, 0, ink, false)), held ? 0.42 : CHALK.share)
+            const asset = chalked(cut((q) => post(q, p, { x: 0, y: hung[i]!.y, z: 0 }, 0, ink, false)), held ? CHALK.held : d.chalk ? CHALK.share : 0)
             if (bad) asset.root.traverse((o) => { const a = (o as Mesh).geometry?.getAttribute('paint')?.array as Float32Array | undefined; if (a) for (let k = 0; k < a.length; k += 4) { a[k] = 0.93; a[k + 1] = 0.3 + 0.25 * a[k + 1]!; a[k + 2] = 0.24 + 0.2 * a[k + 2]! } })
             chalk.set(id, (c = { key: id, asset, born: time }))
             moving.add(asset.root)
@@ -175,11 +177,11 @@ export function createGondolaScene(): GondolaScene {
           o.rotation.y = p.what === 'mast' ? ways[i]! : 0
           o.scale.set(1, Math.max(0.05, grown), 1)
         })
-        const rkey = `${d.posts.map((p) => JSON.stringify(p)).join()}${d.ring}${band}${d.bad}`
+        const rkey = `${d.chalk}${d.posts.map((p) => JSON.stringify(p)).join()}${d.ring}${band}${d.bad}`
         if (rkey !== chalkRopeKey) {
           chalkRopeKey = rkey
           if (chalkRope) drop(chalkRope)
-          chalkRope = d.posts.length > 1 ? cut((c) => cable(c, d, hung, ways, wide, d.bad ? '#ed4034' : '#fff5d5')) : null
+          chalkRope = d.posts.length > 1 ? cut((c) => cable(c, d, hung, ways, d.chalk ? wide * 1.35 : wide, d.bad ? '#ed4034' : d.chalk ? '#fffbea' : undefined)) : null
           if (chalkRope) moving.add(chalkRope.root)
         }
       } else if (chalkRope) { drop(chalkRope); chalkRope = null; chalkRopeKey = '' }

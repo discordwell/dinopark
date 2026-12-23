@@ -35,7 +35,7 @@ describe('laying a gondola', () => {
     expect([...back.kind]).toEqual([...park.kind])
     expect(back.lines).toEqual([])
     // Only the last thing done, and only until something else is.
-    const after = done(built, { type: 'pen', species: 'stegosaurus', corner: cellOf(6, 12), turn: 'south', fence: 'electric' })
+    const after = done(built, { type: 'pen', species: 'stegosaurus', corner: cellOf(24, 11), turn: 'south', fence: 'electric' })
     expect(act(after, { type: 'line', do: 'back' }).ok).toBe(false)
   })
 

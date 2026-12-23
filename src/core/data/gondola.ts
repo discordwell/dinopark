@@ -51,11 +51,11 @@ export const RIDE_SEES = {
   /** Below this height of cable (metres) a cabin passes close. */
   closeM: 20,
   /** What each thing adds to the View: an animal passed close and seen from above, a herd, water, trees, rocks, a statue or a garden. */
-  animal: { close: 1.4, far: 1 },
-  herd: { close: 1.8, far: 1.4 },
-  water: { close: 0.7, far: 0.4 },
-  woods: { close: 0.5, far: 0.3 },
-  rocks: { close: 0.5, far: 0.3 },
+  animal: { close: 1.2, far: 0.8 },
+  herd: { close: 1.6, far: 1.2 },
+  water: { close: 0.5, far: 0.3 },
+  woods: { close: 0.3, far: 0.2 },
+  rocks: { close: 0.3, far: 0.2 },
   /** Squares off water, trees and rocks can be and still be seen, close and from above. */
   land: { near: 1, far: 2.5 },
   /** The second of a kind, and the rest. [11: "a second of a kind counts half"] */
@@ -63,11 +63,11 @@ export const RIDE_SEES = {
   /** A sight an older line already shows. [11] */
   sold: 0.5,
   /** Keepers' works under a cabin: squares off the line they show at, close and from above; what a house of them takes away, and a lane by the square. */
-  works: { near: 0.4, far: 1.4, house: 0.7, lane: 0.12, laneMost: 0.6 },
+  works: { near: 0.4, far: 1.4, house: 0.9, lane: 0.2, laneMost: 0.8 },
   /** Squares with nothing new before it is dull, and what each one more takes away. [11: five] */
   dullAfter: 5,
-  dull: 0.12,
-  dullMost: 0.8,
+  dull: 0.18,
+  dullMost: 1,
   /** Ending on the best of them. */
   finale: 0.4,
   most: 10,
@@ -111,8 +111,8 @@ export const LINE_DRAW = {
   /** The fare's steps, $M. */
   fareStepM: 0.001,
   /** $M a day it costs to run: a line, and each cabin. */
-  upkeepM: 0.25,
-  cabinUpkeepM: 0.02,
+  upkeepM: 0.45,
+  cabinUpkeepM: 0.03,
   /** Three animals of one sort under one line, and a name for it: guests more. */
   theme: 0.1,
 } as const

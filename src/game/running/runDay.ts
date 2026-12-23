@@ -38,6 +38,8 @@ export interface RunDayStart {
   /** `&played=<builder>&days=<n>`: the zoo as a scripted builder has it on the morning after so many days, to go on from (the test page). */
   readonly played?: string | null
   readonly days?: number
+  /** `&lines=good|careless`: he lays gondolas too. */
+  readonly lines?: string | null
 }
 
 declare global {
@@ -70,7 +72,7 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
   if (start.played) {
     const { playRunning } = await import('../../core/running/play.ts')
-    const { run, entries } = playRunning(start.seed, start.played as Builder, { days: start.days ?? 8, leaves: true })
+    const { run, entries } = playRunning(start.seed, start.played as Builder, { days: start.days ?? 8, leaves: true, ...(start.lines === 'good' || start.lines === 'careless' ? { lines: start.lines } : {}) })
     window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, ...(start.escape === 'none' ? { escape: 'none' as const } : {}) }).hooks
     return
   }
