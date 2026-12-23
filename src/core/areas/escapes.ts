@@ -12,7 +12,7 @@ import type { Case, CaseKind } from '../control/state.ts'
 import { buildingsOf, penById, type FbPark } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { ofDay, tickAt } from '../running/clock.ts'
-import { breakOut, endEscape, likelies, type Likely, type Restless } from '../running/escapes.ts'
+import { breakOut, endEscape, likelies, type Likely } from '../running/escapes.ts'
 import { fieldOf } from './night.ts'
 import { roadHops, underNet } from './reading.ts'
 import type { IsleRun } from './run.ts'
@@ -22,19 +22,8 @@ import { withArea, areaOf, type Area, type Isle } from './state.ts'
 /** What people say of the last escape, on the island as in the zoo: 1 when nobody speaks of it. */
 export const talkOf = (isle: Isle, tick: number): number => (isle.talk ? 1 + isle.talk.share * Math.max(0, 1 - (tick - isle.talk.from) / isle.talk.ticks) : 1)
 
-export interface LikelyOut { readonly area: HeartId; readonly pen: number; readonly name: string; readonly why: Restless; readonly chance: number }
 /** The pens of an area that can be got out of, the likeliest first: nothing gets out from under the cliffs' net (R275). */
 const outsOf = (a: Area): readonly Likely[] => likelies(a.site).filter((p) => !underNet(a, penById(a.site, p.pen)!))
-
-/** The animal likeliest to get out next, over every area; null with none that could. */
-export function likeliest(isle: Isle): LikelyOut | null {
-  let top: LikelyOut | null = null
-  for (const a of isle.areas) {
-    const [p] = outsOf(a)
-    if (p && (!top || p.chance > top.chance)) top = { area: a.id, pen: p.pen, name: a.site.pens.find((q) => q.id === p.pen)!.name, why: p.why, chance: p.chance }
-  }
-  return top
-}
 
 const chanceOf = (a: Area): number => outsOf(a).reduce((n, p) => n + p.chance, 0)
 /** The THREAT needle, 0 to 1: every pen's chance on the island, and nothing just after an escape. */
@@ -50,12 +39,22 @@ export function dueOut(r: IsleRun, quiet: number): { readonly area: HeartId; rea
   return createRng(isle.seed).fork(`out:${r.tick}`).next() < chance ? nextOut(isle, r.tick) : null
 }
 
+const comes = new WeakMap<Isle, { readonly shut: number; readonly out: { readonly area: HeartId; readonly case: Case } | null }>()
 /**
- * The escape the island has come to. An area is drawn by its pens' chances; there the next kind it has the animals for. The
- * first on the island is of a kind past the hardest met in the zoo, wherever there are animals for one.
+ * The escape the island would have now, by its pens, its fences and its hunger: an area by its pens' chances and a throw
+ * that stands until the next is out, and there the next kind it has the animals for. The first on the island is of a kind
+ * past the hardest met in the zoo, wherever there are animals for one. It does not turn on the hour, so the animal THREAT
+ * names is the one that goes, as in the zoo (R283).
  */
 export function nextOut(isle: Isle, tick: number): { readonly area: HeartId; readonly case: Case } | null {
-  const rng = createRng(isle.seed).fork(`case:${tick}`), seed = rng.int(2147483648)
+  const shut = isle.shut.filter((s) => s.until > tick).length, kept = comes.get(isle)
+  if (kept?.shut === shut) return kept.out
+  const out = drawn(isle, tick)
+  comes.set(isle, { shut, out })
+  return out
+}
+function drawn(isle: Isle, tick: number): { readonly area: HeartId; readonly case: Case } | null {
+  const rng = createRng(isle.seed).fork(`case:${isle.outs}`), seed = rng.int(2147483648)
   const left = isle.areas.map((a) => ({ a, w: chanceOf(a) * (0.4 + rng.next()) })).filter((x) => x.w > 0).sort((x, y) => y.w - x.w).map((x) => x.a)
   const weigh = (area: HeartId, park: FbPark): Weigh => {
     const chances = new Map(outsOf(areaOf(isle, area)!).map((p) => [p.pen, p.chance]))

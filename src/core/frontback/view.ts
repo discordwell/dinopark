@@ -11,7 +11,7 @@ import {
 } from '../data/frontBack.ts'
 import { REFUSAL_CODES, type Action, type PlaceableBuilding, type Refusal } from './actions.ts'
 import { reading, preview, type Preview } from './hand.ts'
-import type { Attack, FbPark, Turn } from './park.ts'
+import { animalPriceM, type Attack, type FbPark, type Turn } from './park.ts'
 import { landsOn, nextPart, nightAhead, projectClosed, stakeCorners } from './iceAge.ts'
 import { advise, type Need } from './players.ts'
 import { brokenThing, mendPriceM, mendTurns, type Lack } from './rules.ts'
@@ -99,7 +99,7 @@ export function palette(park: FbPark): PaletteEntry[] {
     for (const fence of Object.keys(FB_FENCE) as FenceKind[]) {
       const part: Part = { type: 'pen', species: s, fence }
       const round = FB_SPECIES[s].round
-      out.push({ id: partId(part), part, round, ready: park.round >= round, priceM: FB_SPECIES[s].priceM + FB_FENCE[fence].priceM })
+      out.push({ id: partId(part), part, round, ready: park.round >= round, priceM: animalPriceM(park, s) + FB_FENCE[fence].priceM })
     }
   }
   for (const kind of BUILDINGS) {

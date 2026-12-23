@@ -88,7 +88,7 @@ describe('the net', () => {
     expect(ratingOf(at(hung))).toBe(ratingOf(at(isle)) + 1)
     // The zoo's own rules would let it out sooner or later; under the net nobody asks for it, day after day.
     expect(breakoutChance(at(hung).site, raptor.id, true)).toBeGreaterThan(0)
-    const out = (from: Isle): number => Array.from({ length: 60 }, (_, d) => nextOut({ ...from, day: d }, d * DAY_TICKS + 400)).filter((x) => x?.area === 'aviary').length
+    const out = (from: Isle): number => Array.from({ length: 60 }, (_, d) => nextOut({ ...from, outs: d }, d * DAY_TICKS + 400)).filter((x) => x?.area === 'aviary').length
     expect(out(isle)).toBeGreaterThan(0)
     expect(out(hung)).toBe(0)
   })

@@ -165,6 +165,12 @@ export interface PastBreakout {
   readonly billM: number
 }
 
+/** An animal that goes for less than its own price for a while (src/core/running/offers.ts). */
+export interface Sale {
+  readonly species: SpeciesId
+  readonly priceM: number
+}
+
 export interface FbPark {
   /** An area of the island, handed to the control screen: what stands in it that is no pen and no building of the zoo's (areas/night.ts `standsOf`). */
   readonly stands?: readonly ParkStand[]
@@ -238,6 +244,8 @@ export interface FbPark {
   /** 04 8.5: pens broken in the night: no stars until they mend by the same needs. */
   readonly broken: readonly number[]
   readonly fallen: readonly Fallen[]
+  /** One animal at another price than its own, until it is put in a pen. */
+  readonly sale?: Sale | undefined
 }
 
 export const cellOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x)
@@ -373,6 +381,9 @@ export const occupiedRoom = (park: FbPark): FbBuilding => buildingsOf(park, 'con
 
 /** A mutable copy, for the actions to change before they hand it back as the next park. */
 export type Draft = { -readonly [K in keyof FbPark]: FbPark[K] } & { pens: FbPen[]; buildings: FbBuilding[]; record: RoundRecord[]; breakouts: PastBreakout[]; plots: FbPlot[]; grounds: FbGround[] }
+
+/** What an animal costs in this park now, its fence, path and lane aside. */
+export const animalPriceM = (park: Pick<FbPark, 'sale'>, species: SpeciesId): number => (park.sale?.species === species ? park.sale.priceM : FB_SPECIES[species].priceM)
 
 export function draftOf(park: FbPark): Draft {
   return {

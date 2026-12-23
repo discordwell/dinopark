@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_ESCAPE, RUN_OFFERS } from '../data/running.ts'
+import { RUN_CLOCK, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
 import { isPath, penById, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
@@ -14,7 +14,7 @@ import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
-import { likelies, threatNow } from '../running/escapes.ts'
+import { caseNow, restless, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
@@ -235,6 +235,7 @@ export function penSays(run: Run, pen: number): PenSaysView | null {
   const d = run.draw.get(pen)
   if (worst && now && worst.n * 10 > now.looked) return { count, held: { icon: worst.why, text: HELD_BY[worst.why](worst.n) } }
   if (d && d.now < s.guests * wordShare(d.word) * 0.9) return { count, held: { icon: 'walk', text: PEN_SAYS.rising(Math.round(d.now), s.guests) } }
+  if (s.nth === 1 && s.stars < 3 && park.round < STAR_ROUND.unspoilt) return { count, held: { icon: 'heart', text: PEN_SAYS.nothingYet } }
   if (s.nth > 1) return { count, held: { icon: 'same', text: PEN_SAYS.same(animalName(penById(park, pen)!.species).toLowerCase(), NOVELTY[Math.min(s.nth, NOVELTY.length) - 1]!) } }
   return { count, held: { icon: 'heart', text: PEN_SAYS.nothing } }
 }
@@ -272,6 +273,8 @@ export interface OfferView {
   readonly species: SpeciesId | null
   readonly says: string
   readonly yes: string
+  /** Asked before `yes` is done, where it cannot be undone. */
+  readonly sure?: string
   readonly no: string
   /** The cash is there for it. */
   readonly affordable: boolean
@@ -287,6 +290,8 @@ export function offerView(run: Run): OfferView | null {
 }
 
 export interface ClosingView {
+  /** Animals that go with the player as the zoo stands. */
+  readonly animals: number
   /** The town can be told goodbye. */
   readonly canSayGoodbye: boolean
   readonly monthsLeft: number
@@ -297,6 +302,7 @@ export function closingView(run: Run): ClosingView | null {
   if (run.stage !== 'closing' || !run.move) return null
   const stage = stageOf(run.move)
   return {
+    animals: run.park.pens.length,
     canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
@@ -307,19 +313,18 @@ export function closingView(run: Run): ClosingView | null {
 // ---------------------------------------------------------------- the THREAT needle
 
 export interface ThreatView {
-  /** The needle, 0 to 1. */
-  readonly needle: number
-  /** The pen likeliest to be got out of, and the line that says so. */
+  /** The pen the next animal gets out of, and the line that names it, or both where two go together. */
   readonly pen: number | null
   readonly says: string
 }
-/** What the needle says and which animal it means, `quiet` seconds of play after the last escape. Null before the first pen. */
+/** Which animal the needle means, `quiet` seconds of play after the last escape: the very one that would go (escapes.ts caseNow). Null before the first pen. */
 export function threatView(run: Run, quiet: number): ThreatView | null {
-  const [top] = likelies(run.park)
   if (!run.park.pens.length) return null
-  if (!top) return { needle: 0, pen: null, says: THREAT_SAYS.none('') }
-  const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && run.met.length > 0
-  return { needle: threatNow(run, quiet), pen: top.pen, says: THREAT_SAYS[rest ? 'rest' : top.why](nameOf(run.park, top.pen)) }
+  const next = caseNow(run)
+  if (!next) return { pen: null, says: THREAT_SAYS.none([]) }
+  const names = next.pens.map((id) => nameOf(run.park, id))
+  const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5
+  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : restless(run.park, next.pens[0]!)](names) }
 }
 
 // ---------------------------------------------------------------- an animal's card
@@ -343,10 +348,14 @@ export interface AnimalView {
   readonly mendsIn: number | null
   readonly mend: { readonly priceM: number; readonly affordable: boolean } | null
   readonly fence: { readonly priceM: number; readonly affordable: boolean } | null
+  /** It has the electric fence already. */
+  readonly fenced: boolean
   readonly tower: TowerCard
   readonly towerWanted: boolean
   /** Guests a day the tower on offer would bring. */
   readonly towerBrings: number
+  /** The pen whose tower that one would take from. */
+  readonly towerShares: string | null
   readonly moveM: number
   readonly sellM: number
   /** On the island: what else is true of it there, and what crating it up for another area costs. */
@@ -354,15 +363,20 @@ export interface AnimalView {
   readonly crateM?: number
 }
 
-const towersOf = new WeakMap<FbPark, Map<number, { readonly tower: TowerCard; readonly brings: number }>>()
+interface Upgrade {
+  readonly tower: TowerCard
+  readonly brings: number
+  readonly shares: string | null
+}
+const towersOf = new WeakMap<FbPark, Map<number, Upgrade>>()
 /** What a pen's platform could be made into and what that brings, worked out once for each park: the card asks at every frame. */
-function towerOf(park: FbPark, pen: number): { readonly tower: TowerCard; readonly brings: number } {
+function towerOf(park: FbPark, pen: number): Upgrade {
   let known = towersOf.get(park)
   if (!known) towersOf.set(park, (known = new Map()))
   let out = known.get(pen)
   if (!out) {
     const rich = { ...park, cashM: 1e6 }, tower = towerCard(rich, pen), built = tower.offer ? act(rich, { type: 'tower', id: pen }) : null
-    known.set(pen, (out = { tower, brings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(park)) : 0 }))
+    known.set(pen, (out = { tower, brings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(park)) : 0, shares: built?.ok ? towerCard(built.park, pen).sharedWith : null }))
   }
   return out
 }
@@ -379,15 +393,16 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   // Of a pen that lacks something they say so; else what they see it do.
   const lines = doing?.there && says.held.icon !== 'eye' ? RAIL_SAYS[doing.what] : []
   const quote = first ? (lines.length ? lines[first.id % lines.length]!(p.name) : guestSays(run, first).text) : null
-  const { tower, brings } = towerOf(run.park, pen)
+  const { tower, brings, shares } = towerOf(run.park, pen)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
     pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
+    fenced: p.fence === 'electric',
     // The money is the clock's, which has run on since the park was last built in.
-    tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
+    tower: tower.offer ? { ...tower, offer: { ...tower.offer, affordable: tower.offer.priceM <= cash } } : tower, towerBrings: brings, towerShares: shares, towerWanted: frame.need.kind === 'tower' && frame.need.pen === pen,
     moveM: MOVE.priceM, sellM: FB_SPECIES[p.species].priceM * MOVE.sellShare,
   }
 }

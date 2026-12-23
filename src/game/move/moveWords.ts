@@ -34,7 +34,8 @@ export const MOVE_WORDS = {
   closureSays: 'The park must shut down within a year.',
   closureGoal: 'Keep the zoo earning while your assistant finds it a new home.',
   closureGoalFound: 'Move when you are ready, before the clock runs out.',
-  lobbyDoes: 'They fight the closure for you.',
+  // R259 (play-run-2, play-run-3: "no hint of the odds", "felt like being tricked"): the odds are said before the money goes.
+  lobbyDoes: 'They fight the closure for you. A long shot, and the money is gone either way.',
   /** Round twenty-five: a month's takings by the cash as the month turns. */
   monthEarned: (earnedM: number): string => (earnedM >= 0 ? `+$${earnedM.toFixed(1)}M` : `−$${(-earnedM).toFixed(1)}M`),
   monthDoes: (earnedM: number): string => (earnedM >= 0 ? `The zoo earns $${earnedM.toFixed(1)}M a month.` : `The zoo costs $${(-earnedM).toFixed(1)}M a month.`),

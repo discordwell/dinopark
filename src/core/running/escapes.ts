@@ -20,8 +20,8 @@ import { scatter, sendHome } from './guests.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 
-/** Why an animal is the likeliest: hunger, what it is, or only that it is there. */
-export type Restless = 'hungry' | 'hunter' | 'calm'
+/** Why an animal is the one: hunger, what it is behind wire, wire alone, or that it is the last left to try a strong fence. */
+export type Restless = 'hungry' | 'hunter' | 'wire' | 'strong'
 export interface Likely {
   readonly pen: number
   readonly chance: number
@@ -35,45 +35,72 @@ export function likelies(park: FbPark): readonly Likely[] {
   if (!out) {
     out = reading(park).pens.filter((p) => !p.broken).map((p): Likely => ({
       pen: p.pen.id, chance: breakoutChance(park, p.pen.id, p.kept),
-      why: p.lack === 'bowl' ? 'hungry' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'calm',
+      why: p.lack === 'bowl' ? 'hungry' : p.pen.fence !== 'wire' ? 'strong' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'wire',
     })).sort((a, b) => b.chance - a.chance || a.pen - b.pen)
     kept.set(park, out)
   }
   return out
 }
 
+type Resting = Pick<Run, 'park' | 'met' | 'stage' | 'tick' | 'lastOver' | 'firstEscapeOn'>
 /**
- * What the THREAT needle says, 0 to 1: how near the next one is. The pens' chances added up, and nothing just after an
- * escape, when none can come.
+ * How much of the rest before the next one is over, 0 to 1, by the player's own seconds. In the closing year the first two
+ * are owed him before he can leave, however fast he runs the zoo (R284): the first at once, and for the second the four
+ * minutes are the zoo's, as many ticks as four minutes have at the first speed. The island is named in its fifth month at the
+ * soonest, and one who never hurries meets no two within four minutes of his own.
  */
-export function threatNow(run: Pick<Run, 'park' | 'buses' | 'tick'>, quiet: number): number {
+function rested(run: Resting, quiet: number): number {
+  if (run.park.round < DAY.firstSirenRound || (run.firstEscapeOn !== null && run.park.day + 1 < run.firstEscapeOn)) return 0
+  const own = quiet / (run.met.length ? RUN_ESCAPE.restSeconds : RUN_ESCAPE.firstSeconds)
+  const zoos = !owed(run) ? 0 : run.met.length ? (run.tick - run.lastOver) / (RUN_ESCAPE.restSeconds * RUN_CLOCK.ticksASecond) : 1
+  return Math.min(1, Math.max(own, zoos))
+}
+/** The first two are not left to chance in the closing year. */
+const owed = (run: Pick<Run, 'met' | 'stage'>): boolean => run.stage === 'closing' && run.met.length < 2
+
+/**
+ * What the THREAT needle says, 0 to 1: how near the next one is. The pens' chances added up, high while one is sure to come
+ * (the first two), and nothing just after an escape, when none can.
+ */
+export function threatNow(run: Resting & Pick<Run, 'buses'>, quiet: number): number {
   const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.buses ? RUN_OFFERS.busesThreat : 0)
-  return Math.min(1, sum) * Math.min(1, quiet / RUN_ESCAPE.restSeconds)
+  const sure = run.met.length === 0 || owed(run)
+  return Math.min(1, Math.max(sum, sure ? RUN_ESCAPE.dueThreat : 0)) * rested(run, quiet)
 }
 
-/** The hour the first comes at, its own in every zoo. */
-const firstHour = (run: Run): number => RUN_ESCAPE.from + 0.5 + createRng(run.seed).fork('first out').next() * (RUN_ESCAPE.to - RUN_ESCAPE.from - 1.5)
+/**
+ * The hour the first and the second come at when nothing is left to chance, its own in every zoo. A first of the closing
+ * year comes before one o'clock, so that a hurried player's second falls in the third month, the emptiest there was.
+ */
+const hourOf = (run: Run): number =>
+  RUN_ESCAPE.from + 0.5 + createRng(run.seed).fork(run.met.length ? 'second out' : 'first out').next() * (run.met.length === 0 && run.stage === 'closing' ? 2 : RUN_ESCAPE.to - RUN_ESCAPE.from - 1.5)
 
 /** Whether an animal gets out at this tick, and how, `quiet` seconds of play after the last was over; asked at every tick, answered on the half hours. */
 export function dueEscape(run: Run, quiet: number): Case | null {
   const t = ofDay(run.tick), half = RUN_CLOCK.hourTicks / 2
   if (run.escape || run.cut || run.stage === 'moved' || t % half !== 0 || t < tickAt(RUN_ESCAPE.from) || t > tickAt(RUN_ESCAPE.to)) return null
-  if (!run.park.pens.length || run.park.round < DAY.firstSirenRound || !run.parties.length) return null
-  if (run.met.length === 0) {
-    const day = run.park.day + 1, on = run.firstEscapeOn ?? day
-    if (quiet < RUN_ESCAPE.firstSeconds || day < on || (day === on && t < tickAt(firstHour(run)))) return null
-    return caseNow(run)
-  }
-  if (quiet < RUN_ESCAPE.restSeconds) return null
+  if (!run.park.pens.length || !run.parties.length || rested(run, quiet) < 1) return null
+  if (run.met.length === 0 || owed(run)) return t < tickAt(hourOf(run)) ? null : caseNow(run)
   const chance = (RUN_ESCAPE.anHour + RUN_ESCAPE.threatAdds * threatNow(run, quiet)) / 2
   return createRng(run.seed).fork(`out:${run.tick}`).next() < chance ? caseNow(run) : null
 }
 
-/** The escape this park has come to: the next kind it has the animals for, from the likeliest pens (control/cases.ts). */
+const comes = new WeakMap<FbPark, { readonly of: string; readonly case: Case | null }>()
+/**
+ * The escape this zoo would have now, by its pens, its fences and its hunger alone: the next kind it has the animals for, from
+ * the likeliest pens (control/cases.ts). It does not turn on the hour, so the animal THREAT names is the one that goes (R283).
+ */
 export function caseNow(run: Run): Case | null {
-  const chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.chance * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
-  return nextCase(run.park, run.met, (pen) => chance.get(pen) ?? 0, createRng(run.seed).fork(`case:${run.tick}`).int(2147483648))
+  const of = `${run.seed}:${run.met.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+  let kept = comes.get(run.park)
+  if (kept?.of !== of) {
+    const chance = new Map(likelies(run.park).filter((p) => !run.shut.has(p.pen)).map((p) => [p.pen, p.chance * (p.pen === run.lastOut ? RUN_ESCAPE.again : 1)]))
+    comes.set(run.park, (kept = { of, case: nextCase(run.park, run.met, (pen) => chance.get(pen) ?? 0, createRng(run.seed).fork(`case:${run.met.length}`).int(2147483648)) }))
+  }
+  return kept!.case
 }
+/** Why the animal of a pen is the one to go. */
+export const restless = (park: FbPark, pen: number): Restless => likelies(park).find((p) => p.pen === pen)?.why ?? 'wire'
 
 /** It is out: people near its pen run for the gate. */
 export function breakOut(run: Run, c: Case): boolean {

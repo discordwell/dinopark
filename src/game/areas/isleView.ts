@@ -7,12 +7,13 @@ import { LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { tryAct } from '../../core/areas/acts.ts'
-import { likeliest, talkOf, threatOn } from '../../core/areas/escapes.ts'
+import { nextOut, talkOf, threatOn } from '../../core/areas/escapes.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { gateSigns, mendOrder } from '../../core/frontback/view.ts'
-import { penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { penById, penEnds, xOf, yOf } from '../../core/frontback/park.ts'
+import { restless } from '../../core/running/escapes.ts'
 import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } from '../../core/view/runView.ts'
 import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
@@ -59,10 +60,11 @@ export function whyOf(r: IsleRun): Why {
 export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string }
 export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
   if (!r.isle.areas.some((a) => a.site.pens.length)) return null
-  const top = likeliest(r.isle)
-  if (!top) return { needle: 0, at: null, says: THREAT_SAYS.none('') }
+  const next = nextOut(r.isle, r.tick)
+  if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]) }
+  const { site } = areaOf(r.isle, next.area)!, [pen] = next.case.pens as [number]
   const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
-  return { needle: threatOn(r.isle, quiet), at: { area: top.area, pen: top.pen }, says: THREAT_SAYS[rest ? 'rest' : top.why](top.name) }
+  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restless(site, pen)](next.case.pens.map((id) => penById(site, id)!.name)) }
 }
 
 /** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
@@ -87,7 +89,7 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   return {
     ...v,
     held: row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
-    tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, offer: null } : v.tower,
+    tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0,
     notes: [
       ...(own.zoo ? [{ good: null, text: ANIMAL_NOTE.zoo }] : []), ...(row?.newCoat ? [{ good: true, text: ANIMAL_NOTE.coat }] : []), ...(read.brood ? parentSays(read, pen) : []),
