@@ -3,8 +3,13 @@
 Written 2026-12-22 by the hatchery's lane, for `docs/design/round-12/areas.md` section 3, which had this heart on paper. The
 owner's words it answers to: "You may find yourself wanting to start a breeding operation", and "the precon zone + built zoo per
 area is intended to inentivize the player to build their own future levels". Rulings R277 and R278. It is behind `?areas=1`;
-`?areas=1&seed=2&months=20` opens an island where a scripted player has one. (measured) is from the tools named; (guess) is a
+`?areas=1&seed=2&days=16` opens an island where a scripted player has one. (measured) is from the tools named; (guess) is a
 guess.
+
+**Since it was joined to the island's days** ([one-isle.md](one-isle.md)) its clock is the zoo's: an egg every second day from a fed pair, a day under
+the lamps, three days in the yard, the nest work done four times a day, and the guests at the yard's rail pay as they do at a pen.
+Sections 4, 7 and the hour's table below were written when the island counted months of a minute, and say months. The numbers in force
+are in `src/core/data/hatchery.ts`.
 
 ## 1. The heart
 
@@ -40,18 +45,17 @@ different things: a hunter's young fetches a quarter more than its kind's price 
 plant-eater breeds beside others of its sort and fills the yard with guests. Three hunting pairs of different kinds want three
 rooms of their own.
 
-**Three good keepers** (measured, `tools/areas/hatchery.ts 1-10 30 180`: the same land and purse, 30 months, ten seeds; medians,
-the least and the most in brackets; a guest counted at $0.2M a month):
+**Three good keepers** (measured on the joined island, `tools/areas/hatchery.ts 1-10 18 140`: the same land and purse, 18 days, ten seeds;
+medians, the least and the most in brackets):
 
-| Keeper | Pairs laying | Guests a month | Young sold, $M | Spent, $M | Worth a month, $M |
+| Keeper | Pairs laying | Guests a day | Young sold, $M | Spent, $M | Worth a day, $M |
 |---|---|---|---|---|---|
-| gentle: plant-eaters only | 3 (1 to 3) | 91 (41 to 105) | 80 (21 to 90) | 114 (66 to 121) | 21 (9 to 24) |
-| teeth: hunters only | 2 (2 to 3) | 57 (33 to 83) | 133 (133 to 243) | 83 (78 to 178) | 16 (11 to 25) |
-| both | 3 (2 to 3) | 50 (42 to 80) | 203 (66 to 264) | 149 (117 to 191) | 19 (12 to 23) |
+| gentle: plant-eaters only | 3 (3 to 3) | 79 (54 to 102) | 72 (57 to 79) | 90 (59 to 127) | 32 (23 to 41) |
+| teeth: hunters only | 2 (1 to 3) | 52 (29 to 92) | 197 (70 to 223) | 136 (79 to 176) | 29 (17 to 44) |
+| both | 3 (1 to 3) | 50 (32 to 93) | 89 (19 to 146) | 133 (62 to 161) | 24 (12 to 42) |
 
-They end near each other by three different roads: one lives by its guests, one by its buyers, and the one with both costs a third
-more to build, so a hatchery begun gentle in the first months has somewhere to go when the money is large. Any two of them
-have the same thing on 13 to 17 of 100 squares they build on, and the gentle keeper given another hand on the same land 17.
+They end near each other by different roads: one lives by its guests, one by its buyers. Any two of them have the same thing on
+17 to 22 of 100 squares they build on, and the gentle keeper given another hand on the same land 22.
 
 ## 3. The young
 
@@ -184,7 +188,7 @@ Unclear or dull, and mended:
 - Coats were named by their tins (moss, rust). They are said by the colour one sees.
 - The wheel did nothing over a sign that stands on the ground, such as the yard's own.
 - Nothing said what the gold and the red ground are. The nurse says it once, the first time each is seen.
-- The page stopped where a pen's front was the very square the guests arrive on, in any area (`herds.test.ts`). It was there before.
+- The page stopped where a pen's front was the very square the guests arrive on, in any area (the days' walks, `src/core/areas/walks.ts`, replaced that code). It was there before.
 
 ## 8. What it costs, and where it meets the others
 
@@ -196,8 +200,7 @@ Nothing of it is in the other areas but two things, both by hooks of one line: t
 (`coatShare` in `reading.ts`), and the crate with a name on it that goes by road (`send` in `areasScene.ts`), which any animal
 crated up in any area now takes.
 
-- **The running clock** (`home/isle-days`): call `broodsDay(isle, happened)` (`src/core/areas/broods.ts`) once a day, wherever
-  `passDay`'s work is done. It says `laid`, `hatched` and `grown` in `Happened`, and `tell` in `areasGame.ts` says them on the screen.
+- **The running clock**: joined. `broods` (`src/core/areas/broods.ts`) is called by `run.ts` at four hours of the day.
 - **The cliffs** (R275, R276): joined on this branch from main. Both hearts stand whole in the same tables (`src/core/data/areas.ts`,
   `HEART_PIECES`, `drawPiece`, `areasWords.ts`, `wishes.ts`); `nextArea` is the cliffs' (`src/core/areas/state.ts`), and the copy this
   branch had is gone. A pteranodon lives under its net and no other area holds one, so none is seen from a nest.

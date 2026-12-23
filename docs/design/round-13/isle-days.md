@@ -15,7 +15,7 @@ is much larger, ofc, since the big escape only happens after you switch location
 | `?day=run` | The whole of it: the zoo, the move, the island, the night, the morning after. One save |
 | `?day=run&seed=5&at=move` | The same, from the zoo's last card, with a scripted player's zoo |
 | `?areas=1` | The island as a scripted zoo lands on it, or the island saved in this browser. `&seed=N` opens it new |
-| `?areas=1&seed=2&days=12` | The island a scripted player has built in twelve days |
+| `?areas=1&seed=2&days=12` | The island a scripted player has built in twelve days (22: five hearts; 36: all eight areas) |
 | `?areas=1&seed=2&days=12&big=1` | The same, with the big one that evening |
 | `?areas=1&seed=2&days=12&cut=stables&attack=door&way=map` | The night on one area |
 
@@ -84,8 +84,8 @@ sooner the higher THREAT stands, no kind twice running.
 
 ## 4. The big one
 
-**When.** It is ripe at the dawn when three areas each hold four things of the player's own, two letters are answered, and
-two animals or packs that hunt live there. It then waits three days, and one more for each 2.5 of the middling safety of
+**When.** It is ripe at the dawn when four areas each hold four things of the player's own, four letters are answered, and
+two animals or packs that hunt live there (`BIG_ONE`; three areas and two letters before R281); from day 28 the landing built and hunters on it are enough. It then waits three days, and one more for each 2.5 of the middling safety of
 his areas, four at most. It comes between 18:20 and 19:25. No escape comes in the minute before it. Nothing said, drawn or
 heard differs before that.
 
@@ -107,10 +107,13 @@ assistant says whom the night took. It comes once.
 
 ## 5. An hour
 
+(As measured on this branch with four hearts. The hour of the joined island, with five hearts and the bare ground, is in
+[one-isle.md](one-isle.md), section 2.)
+
 `node tools/areas/table.ts 1-10 60 sensible --desk=first-timer --night`, ten seeds, first speed, medians (least to most). The
 night takes no time in it. A placement is a pen, a building, a resort, a range, a loop, a mast, a lookout, an area, a tower
-or a move. Four hearts are the landing, the stables, the open range and the cliffs; the fifth is a stand-in for the
-hatchery with nothing ready-built in it (`tools/areas/five.ts`, to be deleted when the real one joins).
+or a move. Four hearts are the landing, the stables, the open range and the cliffs; the fifth was a stand-in for the
+hatchery with nothing ready-built in it (deleted since).
 
 | | Four hearts | Five |
 |---|---|---|

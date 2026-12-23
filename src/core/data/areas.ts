@@ -263,8 +263,8 @@ export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, r
  * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
  *
- * And an area costs `areaM` more for each bought before it (R281): "it costs more as the areas become more inhabited"
- * (the owner). So which comes next is a player's taste (R276), and when it comes is spread over the hour.
+ * And an area costs `areaM` more for each bought before it (R281), as the owner said of the ground toward the
+ * town: "it costs more as the areas become more inhabited". So which comes next is a player's taste (R276), and when it comes is spread over the hour.
  */
 export const DEARER = { animal: 0.35, resortM: 3, areaM: 14 } as const
 
