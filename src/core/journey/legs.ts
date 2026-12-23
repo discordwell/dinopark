@@ -36,6 +36,14 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 /** How an area is laid on the journey, by how many he saw to before it. */
 export const layingOf = (isle: Pick<Isle, 'areas'>, j: Journey): Laying => ({ halls: 1, late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
 
+/** The journey with what the night knows of the opening's animal, which has the last road (R335), as soon as the leg it is on has one. */
+function remembering(act: BreachAct): Journey {
+  const { journey: j, level } = act as BreachAct & { readonly journey: Journey }
+  if (j.big !== undefined || level.road !== undefined || level.bigOne === undefined) return j
+  const { species, coat, genes } = level.animals.find((a) => a.pen === level.bigOne!.pen) ?? { ...level.bigOne, coat: undefined, genes: undefined }
+  return { ...j, big: { species, ...(coat === undefined ? {} : { coat }), ...(genes === undefined ? {} : { genes }) } }
+}
+
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
 export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey, to: Goal | 'road'): Journey {
   const { through: _t, ...rest } = j
@@ -113,7 +121,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   }
   const snapshot: BreachSnapshot = snapshotOf(b)
   const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }
-  const { through: _t, ...gone } = last.journey!
+  const { through: _t, ...gone } = remembering(last)
   const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
   return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot }, arrived } }
 }
@@ -138,15 +146,14 @@ export function headedFor(act: BreachAct): Goal | 'road' | null {
 }
 
 /** The journey as the leg toward `to` will have it, before he is through: what `layLeg` needs of it. */
-export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey, to: Goal | 'road'): Journey {
-  const { leg } = j
+export function journeyToward(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, act: BreachAct, to: Goal | 'road'): Journey {
+  const j = remembering(act), { leg } = j
   return legAfter(isle, leg.kind === 'area' && !j.done.includes(leg.area) ? { ...j, done: [...j.done, leg.area] } : j, to)
 }
 
 /** The next leg, laid and stepped into: for the scripted players and whoever has the time. */
 export function nextLeg(isle: Isle, act: BreachAct): BreachAct {
-  const j = act.journey!
-  return stepInto(act, layLeg(isle, legAfter(isle, j, j.through!.to), act))
+  return stepInto(act, layLeg(isle, legAfter(isle, remembering(act), act.journey!.through!.to), act))
 }
 
 /** The night with its first `n` legs taken as walked, by the first arm of each road, armed as at the guard post: for the test page and the tools. */

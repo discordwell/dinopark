@@ -3,6 +3,7 @@
  * by, how his eye goes with it, and what is heard of it. The smashed ones are the land's (core/journey/roadJeeps.ts).
  */
 import type { BreachState } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
 import type { JeepEvent } from '../../contract/journey.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
@@ -40,12 +41,30 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
 }
 
 /** Where the wheel's hub sits and how it leans (src/assets/looks/brochure/journey/seam.ts WHEEL). */
-const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52 } as const
+const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52, rim: 0.2 } as const
+/** Its key, to the right of the wheel under the dials. */
+const KEY_AT = { ahead: 0.42, right: -0.12, high: 1.1 } as const
 /** How far the wheel is turned: by the bend of the road just ahead. */
 function wheelTurn(level: BreachLevel, n: NonNullable<BreachState['jeeps']>[number]): number {
   const line = level.road!.lines[n.road!.arm]!, on = pointAlong(line, n.road!.along + 6).along, now = pointAlong(line, n.road!.along).along
   const bend = exact.atan2(now.x * on.z - now.z * on.x, now.x * on.x + now.z * on.z)
   return Math.max(-1.1, Math.min(1.1, bend * 2.6))
+}
+
+/** Where his hands are on its wheel, at ten and at two, going round a little with it; the right one at the key until it runs. Null: he sits in none, or it stands dead. */
+export function jeepHands({ level, breach: b }: BreachAct): { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean } | null {
+  const sits = b.player.jeep
+  if (sits === undefined || level.road === undefined) return null
+  const n = b.jeeps![sits.id]!
+  if (n.dead !== undefined) return null
+  const y = groundAt(level, n.at), turn = n.road === undefined ? 0 : wheelTurn(level, n), lean = WHEEL_AT.lean
+  // Round the rim from its top, to the right as he sits; its top leans away from him.
+  const on = (a: number): Vec3 => {
+    const [r, u] = [WHEEL_AT.rim * exact.sin(a), WHEEL_AT.rim * exact.cos(a)], p = onJeep(n, { ahead: WHEEL_AT.z + u * exact.sin(lean), right: -WHEEL_AT.x + r })
+    return v3(p.x, y + WHEEL_AT.y + u * exact.cos(lean), p.z)
+  }
+  const key = !n.runs && b.useHeld, at = onJeep(n, KEY_AT)
+  return { left: on(-1 + turn * 0.6), right: key ? v3(at.x, y + KEY_AT.high, at.z) : on(1 + turn * 0.6), share: seatedShare(b, sits), key }
 }
 
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */

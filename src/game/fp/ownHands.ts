@@ -5,6 +5,7 @@
  */
 import * as T from 'three'
 import type { OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
+import type { Vec3 } from '../../contract/view.ts'
 import { createOwnHands, lookStock } from '../../assets/looks/brochure/index.ts'
 
 /** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
@@ -57,6 +58,9 @@ export function createLean(): (hands: OwnHandsView | null, eye: { readonly x: nu
   }
 }
 
+/** A place of the world before the eye. */
+const seen = (at: Vec3, camera: T.Camera): Vec3 => { const q = new T.Vector3(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse); return { x: q.x, y: q.y, z: q.z } }
+
 export interface OwnHandsLayer {
   /** The rig's root, under the eye. */
   readonly root: T.Object3D
@@ -92,7 +96,7 @@ export function createOwnHandsLayer(eye: T.Object3D, prepare: (root: T.Object3D)
       const out = reach(hands.reach, seconds)
       camera.updateMatrixWorld()
       const at = out === null ? null : p.set(out.to.at.x, out.to.at.y, out.to.at.z).applyMatrix4(camera.matrixWorldInverse)
-      rig.pose({ ...hands, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, share: out.share } })
+      rig.pose({ ...hands, drawn: drawn * drawn * (3 - 2 * drawn), reach: out === null || at === null ? null : { ...out.to, at: { x: at.x, y: at.y, z: at.z }, share: out.share }, ...(hands.wheel === undefined ? {} : { wheel: { ...hands.wheel, left: seen(hands.wheel.left, camera), right: seen(hands.wheel.right, camera) } }) })
     },
     flash: () => shot,
     dispose() {

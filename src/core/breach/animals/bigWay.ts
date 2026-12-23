@@ -32,7 +32,7 @@ const KEEPS = 2.6
 const TURNS = 150
 
 /** Whether this night's big one goes by the net. */
-export const bigByNet = (level: BreachLevel): boolean => level.rooms !== undefined && level.heights !== undefined
+export const bigByNet = (level: BreachLevel): boolean => (level.rooms !== undefined || level.road !== undefined) && level.heights !== undefined
 
 /** The place nearest `p` it can stand at, `metres` off at most; null: none. */
 export const bigStands = (level: BreachLevel, p: Vec2, metres = 4): Spot | null => openNear(level, BODY.fit, { x: p.x, z: p.z, y: groundAt(level, p) }, metres)

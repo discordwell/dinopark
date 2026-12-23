@@ -339,6 +339,8 @@ export interface BreachLevel {
   readonly road?: RoadLevel
   /** R339 (src/core/journey/byRoad.ts): an area he comes to by road: no control room, guard post or airfield is on it. Absent: they are. */
   readonly byRoad?: true
+  /** R339: its gate leads to a road and not to the town, so what R335 says of the last walk does not happen here. */
+  readonly onward?: true
   /** R341 (src/core/journey/worse.ts): those who did not get away, where they lie. Absent: none is shown. */
   readonly lie?: readonly LyingDead[]
 }

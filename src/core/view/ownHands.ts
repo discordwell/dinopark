@@ -19,6 +19,7 @@ import { usableOf } from '../breach/usable.ts'
 import { HATCH_PEEK } from '../data/room.ts'
 import { forward } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
+import { jeepHands } from './jeepView.ts'
 import { roomReachOf } from './roomView.ts'
 import { spoken } from './speech.ts'
 
@@ -94,10 +95,12 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   }
   const took = secondsSince(b, h.took?.tick)
   const caps = view.keycaps ?? []
+  // R340: at a jeep's wheel both hands are on it, and what is in reach is the key; stopped for good, the door.
+  const wheel = jeepHands(act), sits = b.player.jeep !== undefined
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined ? 0 : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 ? 0 : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -109,7 +112,8 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loading: gun === 'revolver' ? loading : null,
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
-    reach: paper || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    ...(wheel === null || paper ? {} : { wheel }),
+    reach: paper || h.open > 0 || h.raised > 0.5 || (sits && b.jeeps![b.player.jeep!.id]!.dead === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
     low: b.player.stoop ?? 0,

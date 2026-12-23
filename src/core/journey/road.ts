@@ -5,14 +5,16 @@
  * night was cut from (for the men, the names and the card) and from nothing else: the same road every time, so a save keeps the spec.
  */
 import type { BreachAct } from '../../contract/game.ts'
-import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
-import type { RoadEnd, RoadLevel, RoadSpec } from '../../contract/journey.ts'
+import type { HeadlineState } from '../../contract/breach.ts'
+import type { PackId, PenId, SiteCell, Tick } from '../../contract/ids.ts'
+import type { BigOut, RoadEnd, RoadLevel, RoadSpec } from '../../contract/journey.ts'
 import type { BreachLevel, CellKind, LevelAnimal, LevelPack } from '../../contract/level.ts'
 import type { PublicPark, SpeciesId } from '../../contract/park.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import { buildGeometry } from '../../level/geometry.ts'
 import { withHeights } from '../breach/heights.ts'
 import { spawnActors, startHeadline } from '../breach/animals/spawn.ts'
+import { bigStands } from '../breach/animals/bigWay.ts'
 import { startMinds } from '../breach/animals/prowl.ts'
 import { prowlLevelOf } from '../breach/animals/prowlRounds.ts'
 import { IGNORING } from '../breach/animals/step.ts'
@@ -104,6 +106,12 @@ function wildOne(spec: RoadSpec, lies: Lies, inside: (c: SiteCell) => boolean): 
   const pen = WILD_PEN as PenId
   return { animal: { pen, species: spec.wild, state: 'loose', cause: { kind: 'scatter' }, cells: [home] }, territory: { pen, cells } }
 }
+/** R335: the opening's animal on the road to the town, where it stands as he comes out of the last gate. */
+function bigOn(of: BigOut, lies: Lies): LevelAnimal {
+  const line = lies.lines[0]!, at = pointAlong(line, metresOf(line) * ROAD_LIFE.big.at).at
+  return { ...of, pen: BIG_PEN as PenId, state: 'headline', cause: { kind: 'scatter' }, cells: [cellOfWorld(at, M)!] }
+}
+const BIG_PEN = 991
 /** A number no pen has, for the road's own large one: after those that got away, who go before it (jeep.ts `whoCrosses`). */
 const WILD_PEN = 990
 
@@ -153,20 +161,21 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at))
   const large = wildOne(spec, lies, inside)
   const lead: SpeciesId = 'velociraptor'
+  const big = town === undefined || spec.big === undefined ? null : bigOn(spec.big, lies)
   const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
     grid, door, bunker: park.bunker, strongpoint: park.strongpoint, strongpointStep: park.strongpoint, doorRelays: [], lab: park.lab,
     headline: { pen: -1 as PenId, species: lead, alpha: false, strength: 3 },
-    animals: [large.animal], territories: [large.territory], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
+    animals: [large.animal, ...(big === null ? [] : [big])], ...(big === null ? {} : { bigOne: { pen: big.pen, species: big.species } }), territories: [large.territory], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
     stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds })),
     detail: { injured: [], culled: [], inRoom: null, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
     ending: { containOffered: false, headlineGate: door },
     geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
     spawn: { at: start.at, yaw: start.yaw },
-    opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: 'tyrannosaurus', small: 'gallimimus' } },
+    opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: big?.species ?? 'tyrannosaurus', small: 'gallimimus' } },
     way, heights: true, land, road,
   }
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...landColliders(bare, land)] } }
@@ -176,11 +185,17 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)
   const breach = {
-    ...base, actors, attention: actors.map(() => IGNORING), headline: startHeadline(level), opening: null, phase: 'crossing' as const, armed: true,
+    ...base, actors, attention: actors.map(() => IGNORING), headline: big === null ? startHeadline(level) : outOnTheRoad(level, tick), opening: null, phase: 'crossing' as const, armed: true,
     way: 'map' as const, mapNight: startMapNight(tick, spec.seed), prowl: startMinds(level, tick)!, jeeps: startJeeps(road),
   }
   // Its hands and its look, and no printed map of its own: on a road the island's sheet is the one that comes up (R342).
   return withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach, laidOn: { level: STUB, road: spec } })
+}
+
+/** It is about from the first: it has heard the last siren, and is between him and the town. */
+function outOnTheRoad(level: BreachLevel, tick: Tick): HeadlineState {
+  const home = startHeadline(level), at = bigStands(level, home.at, 24) ?? home.at
+  return { ...home, at, facing: level.spawn.yaw, phase: 'called', goal: at, hunt: { leg: 'about', sensors: 0, crossed: 0, since: tick } }
 }
 
 /** What a save writes in a road's place: its spec says all of it (src/core/save.ts). */

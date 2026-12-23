@@ -75,7 +75,7 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const { roomed, tall } = laidOut(act, heart, how)
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
   const walked: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
-  const level: BreachLevel = how === undefined ? withStrays(walked, act.park) : { ...walked, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: GATE_NAMES.road } : s)) } }
+  const level: BreachLevel = how === undefined ? withStrays(walked, act.park) : { ...walked, onward: true, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: GATE_NAMES.road } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed

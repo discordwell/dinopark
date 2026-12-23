@@ -251,7 +251,9 @@ export function jeepStep(level: BreachLevel, b: BreachState, input: FirstPersonI
   const n = b.jeeps![s.id]!, { yaw, pitch, sprintLeft } = stride(b.player, { ...input, moveX: 0, moveZ: 0, sprint: false }, dt)
   const { fell: _f, winded: _w, ...rest } = b.player
   const seat = onJeep(n, J.seat), k = seatedShare(b, s), at = add(scale(s.door, 1 - k), scale(seat, k))
-  return { player: { ...rest, yaw, pitch, sprintLeft, at, feet: groundAt(level, at), inside: null, stance: input.crouch ? 'crouch' : 'walk' }, walkedCells: 0 }
+  // As he sits down he comes round to look where it points; from then on his look is his own.
+  const comes = s.leaves === undefined && k < 1 ? 0.15 : 0
+  return { player: { ...rest, yaw: wrapAngle(yaw + wrapAngle(n.yaw - yaw) * comes), pitch: pitch * (1 - comes), sprintLeft, at, feet: groundAt(level, at), inside: null, stance: input.crouch ? 'crouch' : 'walk' }, walkedCells: 0 }
 }
 
 /** The jeep that is heard, for what comes to it (jeepCalls.ts); undefined: none is. */

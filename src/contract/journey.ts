@@ -12,6 +12,7 @@ import type { PackSpecies, ParkStray, SpeciesId } from './park.ts'
 import type { LandCharacter } from './land.ts'
 import type { ActorId, Tick } from './ids.ts'
 import type { FirstTime } from './room.ts'
+import type { LevelAnimal } from './level.ts'
 
 /** Where a road goes: an area he has still to see to, or the town, whose gate is the last. */
 export type Goal = HeartId | 'town'
@@ -24,6 +25,8 @@ export type Leg =
 export interface Journey {
   /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
   readonly areas: readonly HeartId[]
+  /** R335: the opening's animal, whose own area he left it in: it has the walk to the town. Absent: not known yet, or none is out. */
+  readonly big?: BigOut
   /** Every area that is his, for the paper's second sheet. */
   readonly owns: readonly HeartId[]
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
@@ -62,6 +65,9 @@ export interface Laying {
   readonly chair?: true
 }
 
+/** The opening's animal as it goes from its own area to the last road: its kind and what he gave it. */
+export type BigOut = Pick<LevelAnimal, 'species' | 'coat' | 'genes'>
+
 /** What a road is laid from: the same spec gives the same road. */
 export interface RoadSpec {
   readonly seed: number
@@ -72,6 +78,8 @@ export interface RoadSpec {
   readonly late: number
   /** How bad each place its arms go to is by now, 0 to 3 (R341): the smoke over it. */
   readonly bad: readonly number[]
+  /** R335, on the road to the town alone: the opening's animal, which is on it. */
+  readonly big?: BigOut
   /** The kinds that live wild between the areas and are large: one of them has this road (R343). */
   readonly wild: SpeciesId
   /** The kinds of the island's own that hunt out here (R141). */
