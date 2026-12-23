@@ -11,7 +11,7 @@ import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { moveCircle, type Blocks } from '../geom/move.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { LAND } from '../data/land.ts'
-import { feetOf, fitsAt, floorAt, settled, stopsAt, underFoot, worldOf } from '../ground/world.ts'
+import { feetOf, fitsAt, floorAt, settled, stopsAt, underFoot, worldOf, type World } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
@@ -127,13 +127,32 @@ function walkAboveGround(level: BreachLevel, player: PlayerState, delta: Vec2, i
   // The one night: what stops you is what stands between your step and your head, and you stand on what is under your feet.
   const world = worldOf(level)
   const was = feetOf(level, player)
-  const at = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand)))
+  const tall = input.crouch ? HEIGHTS.you.crouch : HEIGHTS.you.stand
+  const went = clampToBounds(level, slideStep(world.set, from, delta, stopsAt(world, from, was, tall)))
+  const at = distance(went, from) < 1e-6 && length(delta) > 0 ? (letOut(world, from, was, tall) ?? went) : went
   // Up nothing higher than your waist, where a cut's side has no wall of its own either (a stream's bank by a yard's corner).
   if (underFoot(world, at, was) > was + HEIGHTS.clamber.metres + 1e-6 && underFoot(world, from, was) <= was + HEIGHTS.step) return { at: from, underground: null, feet: settled(world, from, was, dt) }
   const feet = settled(world, at, was, dt)
   const falling = feet > underFoot(world, at, feet) + HEIGHTS.step
   return { at, underground: null, feet, ...(falling ? { fell: (player.fell ?? 0) + was - feet } : {}) }
 }
+
+/**
+ * A step out for one whose body stands in a wall, toward the nearest place on his own floor where it would not; null for one who only stands against something.
+ * In the slanted corner of a sunk pen's edge a scripted player pushed every way for half an hour and never moved (sprawling seed 7, 2026-12-23).
+ */
+function letOut(world: World, from: Vec2, feet: number, tall: number): Vec2 | null {
+  const r = PLAYER.radius
+  const room = (p: Vec2, y: number): number => Math.min(...collidersIn(world.set, { min: { x: p.x - r, z: p.z - r }, max: { x: p.x + r, z: p.z + r } }, stopsAt(world, p, y, tall)).map((c) => signedDistance(c.shape, p).distance), r)
+  if (room(from, feet) > r - 0.08) return null
+  for (let d = 0.1; d < 1.35; d += 0.1) for (let k = 0; k < 16; k++) {
+    const to = { x: exact.cos((k * Math.PI) / 8) * d, z: exact.sin((k * Math.PI) / 8) * d }, p = add(from, to), y = underFoot(world, p, feet)
+    if (Math.abs(y - feet) <= HEIGHTS.step && room(p, y) >= r - 1e-3) return add(from, scale(to, Math.min(1, LET_OUT / d)))
+  }
+  return null
+}
+/** Metres a tick. */
+const LET_OUT = 0.1
 
 /** One step of a walker against what `blocks` it: round posts, along walls and round their ends (the feel lane). */
 function slideStep(set: ColliderSet, from: Vec2, delta: Vec2, blocks: Blocks): Vec2 {
