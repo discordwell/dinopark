@@ -4,6 +4,7 @@
  * `&way=map` and nothing else), the level's things (`wayLevelOf`), and the night's own state (`MapNight`). The owner,
  * 2026-12-19: "we do not want a guiding arrow. It should indicate that you need to look at the map."
  */
+import { huntsBySight } from './sight.ts'
 import type { Actor, BreachState, FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { RelayId, SiteCell, Tick } from '../../contract/ids.ts'
@@ -210,8 +211,10 @@ function withBigOne(act: BreachAct): BreachAct {
     const { role, strength } = SPECIES[a.species].breach
     return [-strength, role.kind === 'large' && role.attack !== 'tailSwing' ? 0 : 1, distance(penCentre(level, a.pen), door)]
   }
-  const out = level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large')
-    .map((a) => ({ a, r: rank(a) })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.r[2] - y.r[2] || x.a.pen - y.a.pen)[0]?.a
+  const strongest = (from: readonly LevelAnimal[]): LevelAnimal | undefined => from.map((a) => ({ a, r: rank(a) })).sort((x, y) => x.r[0] - y.r[0] || x.r[1] - y.r[1] || x.r[2] - y.r[2] || x.a.pen - y.a.pen)[0]?.a
+  // R335: it is there on every park: with no large one out (the island `fenced`), the strongest hunter that is, alone.
+  const out = strongest(level.animals.filter((a) => a.state === 'loose' && SPECIES[a.species].breach.role.kind === 'large'))
+    ?? strongest(level.animals.filter((a) => a.state !== 'held' && huntsBySight(a.species)))
   const big = level.bigOne ?? (out === undefined ? undefined : { pen: out.pen, species: out.species })
   if (!BIG_ONE_NIGHT.on || big === undefined || (level.bigOne !== undefined && level.opening.pair.large === big.species)) return act
   const next: BreachLevel = { ...level, bigOne: big, opening: { ...level.opening, pair: { large: big.species, small: biteOf(big.species) } } }

@@ -49,6 +49,7 @@ async function played(policyName: string, place: string, seedArg: number | undef
       if (say && treads % TICK_HZ === 0) console.log(`${(tick / TICK_HZ).toFixed(0)} s treads: ${h.phase} ${h.hunt?.leg ?? ''} at ${h.at.x.toFixed(0)},${h.at.z.toFixed(0)} goal ${h.goal?.x.toFixed(0)},${h.goal?.z.toFixed(0)}, ${distance(h.at, you).toFixed(0)} m from him`)
       treads++
     }
+    if (say && jobsLeft(level, b.relaysOn).length > 0 && tick % (20 * TICK_HZ) === 0) console.log(`${(tick / TICK_HZ).toFixed(0)} s ${h.phase} ${h.hunt?.leg ?? ''} at ${h.at.x.toFixed(0)},${h.at.z.toFixed(0)}, ${distance(h.at, you).toFixed(0)} m from him at ${you.x.toFixed(0)},${you.z.toFixed(0)} ${b.player.stance}, ${jobsLeft(level, b.relaysOn).length} left`)
     if (jobsLeft(level, b.relaysOn).length > 0) return
     if (keep !== undefined && !wrote) { wrote = true; writeFileSync(`${keep}/${place}-${door.seed}.json`, encodeSave(state, 0)) }
     const leg = `${h.phase} ${h.hunt?.leg ?? ''}`
