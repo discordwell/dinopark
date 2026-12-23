@@ -39,8 +39,8 @@ export interface DrawnTrack {
   /** Squares the next piece can end on; what the track is to come home to, once that is near enough to matter. */
   readonly ends: readonly number[]
   readonly goal: number | null
-  /** Of a drawing set down: the squares on which it does not fit. */
-  readonly wrong?: readonly number[]
+  /** A drawing about to be set down, whole, and which of its pieces do not fit there. */
+  readonly paper?: { readonly track: readonly TrackNode[]; readonly wrong: readonly number[] }
 }
 export interface CoasterModel {
   readonly park: FbPark
@@ -263,20 +263,30 @@ export function createCoasterScene(): CoasterScene {
         }), 0, d.bad))
         // The rest of it, that the hand has still to come to: the station's own mouth, or the far half.
         const goal = d.after[0] ?? endsOfStation(d.station).home, closed = d.add.length ? sameEnd(d.add.at(-1)!, goal) : false
-        put('rest', d.after.length > 1 ? `${id}${JSON.stringify(d.after)}${closed}` : null, () => washed(cut((q) => {
+        const paper = d.paper && d.paper.wrong.length ? runFor({ station: d.station, track: d.paper.track }) : null
+        if (paper) put('rest', `${id}${JSON.stringify(d.paper!.track)}${d.paper!.wrong.join()}`, () => cut((q) => {
+          // All of a drawing from where it stops fitting: what does not is red.
+          const spots = spotsFor(paper)
+          for (const [i, p] of paper.pieces.entries()) {
+            if (i < d.add.length) continue
+            const of = spots.slice(p.a, p.b + 1), wrong = d.paper!.wrong.includes(i)
+            coaster.track(q, d.look, of, { ...ink, rails: wrong ? '#ed4034' : '#fff8e0' })
+            if (wrong) coaster.band(q, of, '#ed4034', half * 1.4)
+          }
+        }))
+        else put('rest', d.after.length > 1 ? `${id}${JSON.stringify(d.after)}${closed}` : null, () => washed(cut((q) => {
           const points = restOf(d.station, d.after), spots = spotsOf(points, false)
           coaster.track(q, d.look, spots, ink)
           props(q, d.park, d.id, d.station, points, spots, d.look, ink)
         }), CHALK.share))
         const now = d.add.at(-1)?.cell ?? -1
-        put('ends', d.ends.length || d.goal !== null || now >= 0 || d.wrong?.length ? `${d.ends.join()}:${now}:${d.goal}:${d.bad}:${d.wrong?.join() ?? ''}` : null, () => cut((q) => {
+        put('ends', d.ends.length || d.goal !== null || now >= 0 ? `${d.ends.join()}:${now}:${d.goal}:${d.bad}` : null, () => cut((q) => {
           const ring = (cell: number, ink: string, r: number, hole: number): void => {
             const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, y = (ink === '#123849' ? 1 : 1.6) + (d.park.terrain[cell] === 'ridge' ? LINE.ridgeM : 0)
             const at = (i: number, by: number): V => [x + Math.sin((i * Math.PI) / 8) * by, y, z + Math.cos((i * Math.PI) / 8) * by]
             for (let i = 0; i < 16; i++) q.quad(ink, at(i, r), at(i + 1, r), at(i + 1, hole), at(i, hole))
           }
           for (const c of d.ends) if (c !== now && c !== d.goal) { ring(c, '#123849', 5.6, 2.8); ring(c, '#fff8e0', 5.1, 2.8) }
-          for (const c of d.wrong ?? []) { ring(c, '#123849', 9.2, 0); ring(c, '#ed4034', 8.4, 3) }
           if (d.goal !== null) { ring(d.goal, '#123849', 9.4, 5.4); ring(d.goal, '#ffb928', 8.8, 5.4) }
           if (now >= 0) { ring(now, '#123849', 8.6, 0); ring(now, d.bad ? '#ed4034' : '#fff8e0', 8, 0) }
         }))

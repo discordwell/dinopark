@@ -434,7 +434,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         under = `<div class="fb-line-next"><button data-action="co-down">&minus; ${esc(COASTER_CARD.lower)}<small>Q</small></button><button disabled style="opacity:1"><b>${hold.wish * COASTER.stepM} m</b><small>high</small></button><button data-action="co-up">+ ${esc(COASTER_CARD.higher)}<small>E</small></button></div>` +
           (home ? `<button data-action="co-home" class="${homing ? 'on' : ''}">${esc(hold.after.length ? COASTER_TILES.join : COASTER_TILES.home)}</button>` : '') + (hold.of && hold.after.length > 1 ? `<button data-action="co-more">${esc(COASTER_TILES.nextToo)}</button>` : '') +
           (s && r ? coasterSoFar(r, notesOf(s.on.park, r)) : '') + `<div class="fb-line-say">${esc(COASTER_TILES.keys)} ${esc(COASTER_TILES.back)}</div>`
-      } else if (inHand) under = `<div class="fb-line-say">${esc(COASTER_TILES.turn)}</div>`
+      } else if (inHand) under = `<div class="fb-line-say">${esc(hold.paper ? COASTER_TILES.turnPaper : COASTER_TILES.turn)}</div>`
       return { tab: 'rides', tiles, ...(under ? { under } : {}) }
     },
     shelfDid(action, data) {
@@ -557,7 +557,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? hold.before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null, ends: inHand ? litForCoaster(park, hold) : [], goal: inHand && (hold.before.length > 1 || hold.after.length > 0) ? goalOf(halfOf(hold, on)).cell : null }
       } else if (inHand && a?.station) {
         const s = stood(park, a.station), ok = !('code' in s) && !a.fault
-        drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: a.laid?.before ?? NONE, after: a.laid?.after ?? NONE, look: hold.paper?.look ?? 'timber', ink: hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], goal: null, wrong: a.laid?.bad ?? [] }
+        drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: a.laid?.before ?? NONE, after: a.laid?.after ?? NONE, look: hold.paper?.look ?? 'timber', ink: hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], goal: null, ...(a.laid ? { paper: a.laid } : {}) }
       }
       // The empty train goes round, or over the piece just laid; each thing it passes counts as it passes.
       if (test) {

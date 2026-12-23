@@ -260,9 +260,16 @@ export function drawingOf(c: Omit<FbCoaster, 'id' | 'costM' | 'best' | 'news'>, 
  * A drawing set down: the track as far as it fits from the station on, and the rest of it from the other end, with the squares
  * of what does not; nothing between them when all of it does.
  */
-export function setDown(park: FbPark, d: Drawing, station: CoasterStation): { readonly before: readonly TrackNode[]; readonly after: readonly TrackNode[]; readonly bad: readonly number[] } {
+export interface SetDown {
+  readonly before: readonly TrackNode[]
+  readonly after: readonly TrackNode[]
+  /** The whole of it as it would lie, and which of its pieces do not fit. */
+  readonly track: readonly TrackNode[]
+  readonly wrong: readonly number[]
+}
+export function setDown(park: FbPark, d: Drawing, station: CoasterStation): SetDown {
   const track = placed(d, station), { home, out } = endsOfStation(station), on = stood(park, station)
-  if ('code' in on) return { before: [], after: [], bad: track.filter((t) => t.cell >= 0).map((t) => t.cell) }
+  if ('code' in on) return { before: [], after: [], track, wrong: track.map((_, i) => i) }
   const crossed = crossedBy(on.park, on.id), ends = new Set(stationCells(station))
   const good = track.map((to, i) => {
     const from = i ? track[i - 1]! : out
@@ -270,12 +277,12 @@ export function setDown(park: FbPark, d: Drawing, station: CoasterStation): { re
     const run = runFor({ station, track: track.slice(0, i + 1) })
     return run !== null && !overFault(on.park, overOf(run.points.slice(run.pieces[i]!.a, run.pieces[i]!.b + 1)).filter((o) => !ends.has(o.cell)), on.id, crossed, 0.6)
   })
-  const bad = track.filter((t, i) => !good[i] && t.cell >= 0).map((t) => t.cell)
-  if (good.every(Boolean) && !trackFault(on.park, station, track, on.id).fault) return { before: track, after: [], bad: [] }
+  const wrong = track.flatMap((_, i) => (good[i] ? [] : [i]))
+  if (!wrong.length && !trackFault(on.park, station, track, on.id).fault) return { before: track, after: [], track, wrong }
   const first = good.indexOf(false) < 0 ? track.length - 2 : good.indexOf(false), last = good.lastIndexOf(false) < 0 ? track.length - 2 : good.lastIndexOf(false)
   // What comes after the last that does not fit begins where that one was to end.
   const after = track.slice(last).filter((t) => t.cell >= 0)
-  return { before: track.slice(0, Math.max(0, first)), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], bad }
+  return { before: track.slice(0, Math.max(0, first)), after: last < track.length - 1 && after.length && after.every((t, i) => i === 0 || shapeOf(after[i - 1]!, t)) ? after : [home], track, wrong }
 }
 
 // ------------------------------------------------------------------ the act

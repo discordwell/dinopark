@@ -26,6 +26,7 @@ export const COASTER_TILES = {
   keys: 'Wheel, or E and Q: higher and lower.',
   back: 'Right click takes the last piece back.',
   turn: 'R sends the train the other way.',
+  turnPaper: 'R turns it. What does not fit is red: you lay that yourself.',
   paper: 'On paper',
   half: 'half its price',
 } as const

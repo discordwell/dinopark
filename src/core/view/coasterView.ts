@@ -7,7 +7,7 @@ import { COASTER } from '../data/coaster.ts'
 import { act, type Refusal } from '../frontback/actions.ts'
 import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
-import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type Stood } from '../frontback/coasterAct.ts'
+import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
 import { goalOf, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
@@ -56,8 +56,8 @@ export interface CoasterAim {
   /** The track would be whole. */
   readonly closes: boolean
   readonly fault: Refusal | null
-  /** A drawing where it would lie: as far as it fits from the station on, the rest of it, and the squares of what does not fit. */
-  readonly laid?: { readonly before: readonly TrackNode[]; readonly after: readonly TrackNode[]; readonly bad: readonly number[] }
+  /** A drawing where it would lie: as far as it fits from the station on, the rest of it, and what does not fit. */
+  readonly laid?: SetDown
 }
 
 /** Squares off the pointer the end of a piece may lie and still be the one pointed at; and how far off the hand looks for a way of several. */
@@ -158,10 +158,10 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (!hold.station || !on) {
     const st = aim.station && stood(park, aim.station), wayM = st && !('code' in st) ? st.pathM : 0
     if (hold.paper && aim.station && aim.laid && st && !('code' in st)) {
-      const { before, after, bad } = aim.laid, run = runFor({ station: aim.station, track: before })
+      const { before, after, wrong } = aim.laid, run = runFor({ station: aim.station, track: before })
       const priceM = run ? coasterPrice(park, aim.station, before, run, null, hold.paper).priceM + st.pathM : 0
       if (!after.length) return [row(null, COASTER_HAND.fits), row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, park.cashM))]
-      return [row(null, COASTER_HAND.misfit(Math.max(1, bad.length)), true), row('money', COASTER_HAND.soFar(priceM))]
+      return [row(null, COASTER_HAND.misfit(Math.max(1, wrong.length)), true), row('money', COASTER_HAND.soFar(priceM))]
     }
     return [row(null, COASTER_HAND.first), row('money', COASTER_HAND.soFar(COASTER.priceM.station + wayM)), ...(wayM >= 0.25 ? [row(null, LINE_HAND.path(wayM))] : [])]
   }
