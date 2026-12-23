@@ -15,10 +15,10 @@ const TO_EYE = { x: Math.sin(degrees(PLAN_LOOK.iso.yawDegrees)), z: Math.cos(deg
 /** Toward the day's sun along the ground, as its inks have it (looks/brochure/press.ts). */
 const SUN = { x: -0.568, z: 0.823 } as const
 /**
- * The lines a bank is stepped by, at these heights, as on a relief map: pale and thin on the side the sun is on, dark and broad on the other. The
- * lawn takes no ink of its own, so these are all that says how high it is.
+ * The lines a bank is stepped by, at these heights, as on a relief map: pale and thin on the side the sun is on, darker and broader on the other. The
+ * lawn takes no ink of its own, so these are all that says how high it is. Two of them, near the lawn's own greens: four dark ones read as cracks.
  */
-const STEPS = { at: [0.7, 1.9, 3.1, 4.3], wide: [0.35, 1.15], lit: ['#c4e085', '#8cc46a', '#55a55f', '#38895a', '#2c7850'] } as const
+const STEPS = { at: [1, 2.8], wide: [0.3, 0.75], lit: ['#b5dc7c', '#93cc6d', '#6fbb66', '#57ad63', '#4a9f5f'] } as const
 const STONE = { face: '#9c8f7a', foot: '#6f6552', coping: '#e6dabf' } as const
 /** Over all that lies on a pen's floor. */
 const OVER = 1.1
