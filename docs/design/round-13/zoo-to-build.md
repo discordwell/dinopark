@@ -25,7 +25,7 @@ So a player in a hurry clicks once a letter and loses nothing, and one who likes
 | Minutes of the clock at the first speed (median of 24 seeds; pauses not counted) | the notice | gone |
 |---|---|---|
 | Before | 10.8 | 20 to 27 |
-| Opens each letter as it comes | 14.4 | 24 (31 for one who stays two months more) |
+| Opens each letter as it comes | 14 to 16 | 24 to 25 (31 for one who stays longer) |
 | Lets each letter lie | 32.4 | 42 (49) |
 
 The year itself is as it was: the island is named in month 5 at the soonest and he may stay till month 12, which is 21 minutes.
@@ -97,28 +97,48 @@ them on the best one. And 16 animals go with us:", then their names and the mone
 | 24 seeds, four builders; medians | guests a day | $M | days until it has paid |
 |---|---|---|---|
 | second letter: the best animal | 84 | 9.0 | 6.8 |
-| a good line; a careless one | 83; 69 | 8.2; 7.7 | 8.0; 12.3 |
+| a good line; a careless one | 83; 69 | 8.2; 7.8 | 8.0; 12.2 |
 | all of a garden there is yet (a fountain, beds, a bench) | 7 | 1.4 | 15 |
-| third letter: the best animal | 120 | 11.6 | 7.0 |
-| a good line; a careless one | 138; 76 | 8.6; 8.3 | 4.1; 10.6 |
+| third letter: the best animal | 120 | 11.5 | 6.8 |
+| a good line; a careless one | 139; 77 | 8.6; 8.3 | 4.1; 10.0 |
 | the whole garden | 37 | 4.3 | 4.7 |
-| hedges, where works are seen | 46 | 0.3 | 0.4 |
+| hedges, where works are seen | 45 | 0.3 | 0.4 |
 
-A good line pays better than the best animal in 434 of 726. Alone none of them carries a zoo: $60M in animals brings 570 guests a
+A good line pays better than the best animal in 432 of 724. Alone none of them carries a zoo: $60M in animals brings 570 guests a
 day more, in lines 77, in hedges and a garden (all there is to lay) 143.
 
 Whole zoos, `--whole`, 16 seeds; guests a day over days 7 to 9, which every zoo has before the notice:
 
 | | neither | a garden | a good line a letter | both | a careless line a letter |
 |---|---|---|---|---|---|
-| follower | 1,060 | 1,092 | 1,183 | 1,187 | 1,118 |
-| optimiser | 1,060 | 1,179 | 1,253 | 1,319 | 1,146 |
-| careful | 995 | 1,130 | 1,097 | 1,220 | 1,028 |
+| follower | 1,082 | 1,078 | 1,183 | 1,180 | 1,123 |
+| optimiser | 1,060 | 1,179 | 1,267 | 1,319 | 1,146 |
+| careful | 995 | 1,130 | 1,097 | 1,231 | 1,028 |
 
-So each is worth building, both together are worth more than either, and a line drawn without looking is worth a third of a good
-one. Over the whole zoo a garden brings home $2M to $36M more than none, and lines $2M more to $23M less, since what is built
-stays and only the cabins go along.
+So each is worth building, both together are worth more than either to two of the three, and a line drawn without looking is
+worth a third to a half of a good one. The follower's garden shows only later (his best day is 2,039 with it and 1,864 without).
+Over the whole zoo a garden brings home as much as none or up to $34M more, and lines $4M to $35M less, since what is built stays
+and only the cabins go along: a line is built for the guests and the ride, not for the boat.
 
-**Money.** The three who open their letters leave with $137M, $115M and $44M (they left with $121M, $114M and $16M); those who let
-them lie leave with $225M, $256M and $138M, because two of the three stop buying when the land is full. The island was set with
+**Money.** The three who open their letters leave with $137M, $131M and $42M (they left with $121M, $114M and $16M); those who let
+them lie leave with $225M, $242M and $143M, because two of the three stop buying when the land is full. The island was set with
 the first of these numbers ([one-isle.md](one-isle.md)), so a patient miser lands richer than it was made for.
+
+## 6. Played
+
+One whole zoo by hand (seed 31), from the first morning to the island's first card, as somebody who likes building: the first ask
+met on day 1, the second on day 5, the third on day 8, two escapes, two lines, a garden, a fountain, a statue of Bramble and an
+arch, moved in month 5 with seven animals. Three more were opened half way to look at one thing. What it changed is in sections 3
+and 4, and besides: the evening of a met ask no longer says "Now let them come"; a row of blossom kept the hedge from being named;
+the closure's last card lay under the sound buttons in a window 800 pixels high; two shade trees had one name; the tabs ran out of
+the panel by two pixels; the money over a stall was drawn over what the hand said.
+
+## 7. Not done, or not known
+
+- No fresh player has met any of it. Whether one leaves a letter lying, and whether he builds in the days without one, is the
+  question for the next three.
+- The scripted players lay no roofs and set no racks under a cable, so what those add over a whole zoo is not measured.
+- The assistant's line about a pen people turn back from has not been seen on the screen: no pen of the played zoos was that far.
+- In the closing year the money goes on growing with little left to want once the land is full (R285's sale and the offers aside).
+- The photograph is taken in the light of the hour the button is pressed, which is often dawn.
+- The island has no Rides tab yet; the crate with the cabins arrives and waits.
