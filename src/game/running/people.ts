@@ -50,7 +50,7 @@ interface Figure {
   facing: number
 }
 interface Drawn {
-  readonly figures: readonly Figure[]
+  figures: readonly Figure[]
 }
 
 export interface PartyAt {
@@ -190,6 +190,15 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           }
           drawn.set(p.id, (d = { figures }))
           while (people.length < pool) people.push(HIDDEN)
+        }
+        // Of a crowd too large to draw whole, whoever rides over it or waits on the deck to is drawn, in place of some who stand at a rail behind others.
+        if ((p.doing === 'ride' || (p.doing === 'wait' && p.ride)) && !d.figures.length) {
+          const from = run.parties.filter((q) => q.doing === 'look' && drawn.get(q.id)?.figures.length).sort((q, r) => r.slot - q.slot)[0]
+          if (from) {
+            const theirs = drawn.get(from.id)!
+            d.figures = theirs.figures.map((f, k): Figure => { const to = aim(run, p, k, frac); return { slot: f.slot, x: to.x, y: to.y, z: to.z, facing: to.facing ?? 0 } })
+            theirs.figures = []
+          }
         }
         // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
         const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
