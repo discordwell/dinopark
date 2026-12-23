@@ -61,7 +61,7 @@ export interface RunGameOptions {
   /** The player has left the zoo, or the year ran out: the island is next. */
   readonly onMoved?: (run: Run) => void
   /** Escapes of this kind and no other, a few seconds apart (the test page's `&escape=`). */
-  readonly escape?: CaseKind
+  readonly escape?: CaseKind | 'none'
 }
 
 export interface RunHooks {
@@ -356,17 +356,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
   })
 
-  const gondola = createLineHand({
-    overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v) => sound?.play(s, v),
-    screenOf: screen.screenOf, point: screen.point, pointer: () => pointer, look: (x, z) => screen.look(x, z),
-    opened() {
-      held = null
-      inspecting = null
-      asked = null
-      tab = 'rides'
-    },
-    covered: (x, y) => screen.covered(x, y),
-  })
   const people = createPeople((line, cabin, k) => gondola.scene.seat(line, cabin, k))
   const animals = createLife()
   const card = createAnimalCard(overlay, {
@@ -408,6 +397,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const flashes: { x: number; z: number; in: number }[] = []
   const dusk = createDusk(stage.scene)
   const over_ = createOverheads(overlay, screen.screenOf)
+  const gondola = createLineHand({
+    overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v) => sound?.play(s, v),
+    screenOf: screen.screenOf, point: screen.point, pointer: () => pointer, look: (x, z) => screen.look(x, z),
+    opened() {
+      held = null
+      inspecting = null
+      asked = null
+      tab = 'rides'
+    },
+    covered: (x, y) => screen.covered(x, y),
+  })
   const setSpeed = (i: number): void => {
     paused = false
     speed = i
@@ -572,7 +572,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => (quiet < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
   const escapes = (): void => {
-    if (run.escape) return
+    if (run.escape || options.escape === 'none') return
     const c = options.escape ? askedFor(options.escape) : dueEscape(run, quiet)
     if (c) take({ tick: run.tick, kind: 'out', case: c })
   }
@@ -690,10 +690,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
     const line = free ? gondola.hand() : null
-    if (line) over_.hand(line.rows, line.foot, line.side)
+    if (line) over_.hand(line.rows, null, line.at, line.left)
     else over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
     if (free) gondola.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
-    else gondola.close()
+    else gondola.card(null)
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)

@@ -13,7 +13,7 @@ import { cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type Lin
 import { linePrice, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
-import { NOTHING_HELD, aimAt, drawnPriceM, lineSays, litFor, markSays, movedPost, readDrawn, rideSentence, sightName, type Aim, type HandRow, type Hold } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, drawnPriceM, lineGain, lineSays, litFor, markSays, movedPost, readDrawn, rideSentence, sightName, type Aim, type HandRow, type Hold } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, LINE_REFUSED, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
@@ -60,12 +60,12 @@ export interface LineHand {
   open(id: number): void
   close(): void
   /** What stands under the hand this frame, and where. */
-  hand(): { readonly rows: readonly HandRow[]; readonly foot: { x: number; y: number } | null; readonly side: { x: number; y: number } | null } | null
+  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
   /** Lays the lines for this frame: `tick` the run's with its fraction. */
   frame(tick: number, seconds: number, half: number, mpp: number): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
-  /** After the plan is drawn: the card, under `top` on the page. */
-  card(top: number): void
+  /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
+  card(top: number | null): void
   /** The window on the test cabin: where on the page and what it looks at. */
   window(): { readonly box: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
   readonly scene: GondolaScene
@@ -88,8 +88,8 @@ const CSS = `
 const TILE_ICON = '<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 9L34 5" stroke="#123849" stroke-width="2"/><path d="M18 7v6" stroke="#123849" stroke-width="2.4"/><rect x="8" y="12" width="20" height="17" rx="5" fill="#ed4034" stroke="#123849" stroke-width="2.2"/><path d="M10 15h16v6H10z" fill="#fff5d5" stroke="#123849" stroke-width="1.6"/><path d="M18 15v6" stroke="#123849" stroke-width="1.6"/></svg>'
 const iconOf = (l: FbLine): string => TILE_ICON.replace('#ed4034', lineInk[l.ink.cabins])
 
-/** Squares a second the test cabin rides, and metres of half height its window shows. */
-const RIDE = { squares: 0.95, half: 34 }
+/** Squares a second the test cabin rides, at least and at most, so that a ride takes about so many seconds; and metres of half height its window shows. */
+const RIDE = { squares: [0.9, 1.7], seconds: 19, half: 28 }
 /** Pixels off a tower or a cable a press still takes it. */
 const GRAB = { post: 13, cable: 7 }
 
@@ -201,6 +201,14 @@ export function createLineHand(host: LineHost): LineHand {
       if (on && Math.hypot(on.x - p.x, on.y - p.y) < GRAB.cable) return { i: rope.spans[q.span]!.from, fresh: true }
     }
     return null
+  }
+
+  let gainKept: { of: FbPark; key: string; n: number } | null = null
+  /** Guests a day a whole line would bring, those it carries among them. */
+  const gained = (park: FbPark, posts: readonly LinePost[], ring: boolean): number => {
+    const key = `${ring}${JSON.stringify(posts)}`
+    if (gainKept?.of !== park || gainKept.key !== key) gainKept = { of: park, key, n: lineGain(park, posts, ring) }
+    return gainKept.n
   }
 
   // ---------------------------------------------------------------- the marks over the park
@@ -335,7 +343,6 @@ export function createLineHand(host: LineHost): LineHand {
   let clock = 0, backUntil = 0, backOf: unknown = null
   const BACK_SECONDS = 12
 
-  let lastTop = 0
   return {
     scene, el: lineCard.el,
     holding: () => inHand,
@@ -424,19 +431,24 @@ export function createLineHand(host: LineHost): LineHand {
     close() { card = null; test = null; picked = null },
     hand() {
       const park = host.park()
-      const spot = (post: LinePost): { foot: { x: number; y: number } | null; side: { x: number; y: number } | null } => { const q = postAt(post), r = post.what === 'station' ? 1 : 0.5; return { foot: host.screenOf((q.x + r) * M, (q.y + r) * M), side: host.screenOf((q.x + r) * M, (q.y - r) * M) } }
+      // Beside the post, on the side its cable does not come from: the line already drawn is never written over.
+      const spot = (post: LinePost, from: LinePost | undefined): { at: { x: number; y: number } | null; left: boolean } => {
+        const q = postAt(post), r = post.what === 'station' ? 1 : 0.5, y = headM(park, post) / 2, f = from && postAt(from)
+        const left = f !== undefined && f.x - f.y > q.x - q.y + 0.5
+        return { at: host.screenOf((q.x + (left ? -r : r)) * M, (q.y + (left ? r : -r)) * M, y), left }
+      }
       if (drag) {
         const post = drag.posts[drag.at]!, line = drag.line === null ? null : lineById(park, drag.line) ?? null
         const rows: HandRow[] = drag.fault !== null ? [{ icon: null, text: drag.fault, bad: true }] : [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring')), bad: false }]
-        return { rows, ...spot(post) }
+        return { rows, ...spot(post, drag.posts[drag.at - 1] ?? drag.posts[drag.at + 1]) }
       }
       if (!inHand) return null
       const a = aimNow(), post = a?.add.at(-1)
       if (!a) return null
       const posts = [...draft.posts, ...a.add], ring = a.closes === 'ring'
-      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring), readDrawn(park, draft.posts, false))
+      const rows = lineSays(park, draft, a, a.fault ? null : readDrawn(park, posts, ring), readDrawn(park, draft.posts, false), a.closes && !a.fault ? gained(park, posts, ring) : 0)
       if (!draft.posts.length && !a.fault) rows.unshift({ icon: null, text: LINE_HAND.first, bad: false })
-      return { rows, ...(post ? spot(post) : { foot: null, side: null }) }
+      return { rows, ...(post ? spot(post, posts[posts.length - 2]) : { at: null, left: false }) }
     },
     marks() {
       if (!inHand || drag) return []
@@ -460,7 +472,7 @@ export function createLineHand(host: LineHost): LineHand {
         const s = shape(), r = s && read(s.posts, s.ring, s.line)
         if (!s || !r) test = null
         else {
-          test.s += seconds * RIDE.squares
+          test.s += seconds * Math.min(RIDE.squares[1]!, Math.max(RIDE.squares[0]!, r.long / RIDE.seconds))
           for (; test.seen < r.marks.length && r.marks[test.seen]!.at <= test.s; test.seen++) {
             const m = r.marks[test.seen]!
             if (m.mark === 'finale') continue
@@ -476,8 +488,11 @@ export function createLineHand(host: LineHost): LineHand {
       return { still: scene.still, moving: scene.moving, keys }
     },
     card(topRoom) {
-      lastTop = topRoom
-      lineCard.frame(cardView(), lastTop, card !== null && test !== null)
+      if (topRoom === null) {
+        for (const [key, e] of marksUp) { e.remove(); marksUp.delete(key) }
+        return lineCard.frame(null, 0, false)
+      }
+      lineCard.frame(cardView(), topRoom, card !== null && test !== null)
       drawMarks()
     },
     window() {

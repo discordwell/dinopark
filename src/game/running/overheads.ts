@@ -87,8 +87,8 @@ export interface Overheads {
   think(t: ThoughtAt): void
   /** Money at a place (world metres), $M, in or out. */
   money(key: string, x: number, z: number, m: number): void
-  /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner where the advisor would lie over them. */
-  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null): void
+  /** The lines beside what is in hand, or null: under the foot of its ground, or at its right corner (`left`: its left) where the advisor would lie over them. */
+  hand(lines: readonly HandLine[] | null, foot: { x: number; y: number } | null, side: { x: number; y: number } | null, left?: boolean): void
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): Thought | null
   /** What the thing pointed at means, beside the pointer; null: nothing is. */
@@ -152,7 +152,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (t) t.m += m
       else till.set(side, { x, z, m, left: m < 0 ? 0 : GATHER_SECONDS })
     },
-    hand(lines, foot, side) {
+    hand(lines, foot, side, left = false) {
       const at = foot ?? side
       handEl.hidden = !lines?.length || !at
       if (!lines?.length || !at) return
@@ -160,7 +160,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       if (html !== handHtml) handEl.innerHTML = handHtml = html
       const w = handEl.offsetWidth, h = handEl.offsetHeight
       const under = foot && foot.y + 12 + h < innerHeight - ADVISOR ? { x: foot.x - w / 2, y: foot.y + 12 } : null
-      const to = under ?? (side ? { x: side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
+      const to = under ?? (side ? { x: left ? side.x - 14 - w : side.x + 14, y: side.y - h / 2 } : { x: at.x - w / 2, y: at.y })
       handEl.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, to.x)).toFixed(0)}px, ${Math.min(innerHeight - ADVISOR - h, Math.max(8, to.y)).toFixed(0)}px)`
     },
     thoughtAt(x, y) {

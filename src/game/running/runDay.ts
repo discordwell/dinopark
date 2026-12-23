@@ -33,7 +33,7 @@ export interface RunDayStart {
   readonly tellNoSave: () => void
   /** A test park's name (`&park=`), or null for the zoo. */
   readonly park: string | null
-  /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
+  /** `&escape=<kind>`: escapes of that kind alone, one after another; `none`: none at all (the test page). */
   readonly escape?: string | null
   /** `&played=<builder>&days=<n>`: the zoo as a scripted builder has it on the morning after so many days, to go on from (the test page). */
   readonly played?: string | null
@@ -71,7 +71,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
   if (start.played) {
     const { playRunning } = await import('../../core/running/play.ts')
     const { run, entries } = playRunning(start.seed, start.played as Builder, { days: start.days ?? 8, leaves: true })
-    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless }).hooks
+    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, ...(start.escape === 'none' ? { escape: 'none' as const } : {}) }).hooks
     return
   }
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
@@ -95,7 +95,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
       start: from,
       log,
       headless: start.headless,
-      escape: ORDER.find((k): k is CaseKind => k === start.escape),
+      escape: start.escape === 'none' ? 'none' : ORDER.find((k): k is CaseKind => k === start.escape),
       onLog: (l) => { if (l.entries.length) write(KEY, JSON.stringify({ rules: RUN_RULES_STAMP, savedAt: Date.now(), log: l })) },
       onCut: (run) => toNight(from, run),
       onMoved: (run) => void toIsland(run),
