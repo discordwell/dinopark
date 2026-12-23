@@ -91,6 +91,12 @@ bring 4% more guests for $0.65M, and the garden 10% for $4.5M: half of that is w
 the benches, which bring the far pens within people's legs. Of the pens whose guests see the works a hedge or a wall can clear
 two in three; the third has a lane at its platform's own foot, or works seen over another pen, and has to be moved.
 
+**A fresh player** (an agent told nothing of the garden; ten days) opened the tab on the first day, "a pleasant surprise and made
+the park feel more personal", and in quiet minutes laid flowers, palms, two shade trees, a bench, lamps and a short wall that
+nobody had asked for. "I would have kept the landscaping because it made the pens pleasant"; he stopped "when the prices rose and
+when the park already had enough decoration". Mended after him: a second tree laid by clicking an animal, a wall held where nothing
+would hide the works and nothing said so, a stall that found no room.
+
 **What it costs a frame.** `GARDEN=100 node tools/areas/cost.ts 'seed=5&days=12' landing`: the landing at midday, 1280 by 800, is 267
 draw calls and 443,000 triangles; with 100 pieces of fourteen kinds in six colours, 354 and 547,000; with 150, 372 and 602,000. The
 garden is one batch a kind, style and colour, so a hundred more hedges add triangles and no calls. The page's own work
