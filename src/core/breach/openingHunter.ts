@@ -115,7 +115,8 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   const barks = t.sinceCut < hunter.since + H.barkSeconds
   // From the desk it leaps down to the floor before it.
   if (!barks && hunter.place < 0) return { o: { raptor: { ...o.raptor, at: landing(level, t.now.at) }, hunter: { ...hunter, place: 0 }, ...framed }, lost: null }
-  const raptor = barks ? turned(o.raptor, yawTo(o.raptor.at, t.now.at), H.turn.quick, 'warn') : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, seen, graceLeft(t), heels || member === undefined)
+  const inRoom = planPoint(level, t.now.at).v > MOUTH_V
+  const raptor = barks ? turned(o.raptor, yawTo(o.raptor.at, t.now.at), H.turn.quick, 'warn') : inRoom ? comesBefore(level, o.raptor, t.now) : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, seen, graceLeft(t), heels || member === undefined)
   const prey = planPoint(level, t.now.at).v < 0 ? doorway(level) : t.now.at
   if (o.thrown !== undefined && member !== undefined) {
     // Over you as you land; and there is the shot.
@@ -123,14 +124,48 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
       const shot = guardRunsIn(level, b, o.raptor, t, member, events)
       return { ...shot, o: { ...shot.o, thrown: o.thrown } }
     }
-    const over = add(o.thrown.to, scale(sub(o.raptor.at, o.thrown.to), Math.min(1, OPENING.raptorReachMetres / Math.max(EPSILON, distance(o.raptor.at, o.thrown.to)))))
-    return { o: { raptor: { ...o.raptor, at: lerp(o.raptor.at, over, 0.12), facing: yawTo(o.raptor.at, t.now.at), clip: 'attack', clipSeconds: t.sinceCut - o.thrown.at }, hunter, thrown: o.thrown, ...framed }, lost: null }
+    const over = add(o.thrown.to, scale(sub(o.raptor.at, o.thrown.to), Math.min(1, H.beforeMetres / Math.max(EPSILON, distance(o.raptor.at, o.thrown.to)))))
+    return { o: { raptor: { ...o.raptor, at: lerp(o.raptor.at, over, 0.15), facing: yawTo(o.raptor.at, t.now.at), clip: 'attack', clipSeconds: t.sinceCut - o.thrown.at }, hunter, thrown: o.thrown, ...framed }, lost: null }
   }
-  const has = member !== undefined && !t.shutting && distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (framed.raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON
+  const before = inRoom
+    ? raptor.clip === 'warn' && raptor.clipSeconds >= H.rearsSeconds && !barks
+    : distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (framed.raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON
+  const has = member !== undefined && !t.shutting && before && inTheFrame(level, t.now, raptor.at)
   if (!has) return { o: { raptor, hunter, ...framed }, lost: null }
   if (planPoint(level, t.now.at).v < 0) return guardRunsIn(level, b, raptor, t, member, events)
   events.push({ kind: 'domeBlow', at: raptor.at })
   return { o: { raptor, hunter, thrown: { from: t.now.at, to: thrownBack(level, t.now), at: t.sinceCut }, ...framed }, lost: null }
+}
+
+/** In the room: to the spot before your face, round you where you stand between, and there up on its toes over you. */
+function comesBefore(level: BreachLevel, a: SceneAnimal, you: PlayerState): SceneAnimal {
+  const look = forward(you.yaw)
+  let spot = you.at
+  for (let m: number = H.beforeMetres; m >= H.asideMetres; m -= 0.1) {
+    const p = add(you.at, scale(look, m))
+    if (walkable(planPoint(level, p))) { spot = p; break }
+  }
+  // Nowhere to stand there (your nose to a wall): beside you, on the side it is on.
+  if (spot === you.at) spot = add(you.at, scale(sub(a.at, you.at), H.asideMetres / Math.max(EPSILON, distance(a.at, you.at))))
+  const gap = distance(a.at, spot)
+  // Reared, it goes from side to side with you.
+  const rears = gap <= (a.clip === 'warn' ? H.beforeMetres : 0.35)
+  if (gap <= EPSILON) return turned(a, yawTo(a.at, you.at), H.turn.quick * 2, 'warn')
+  const at = roundYou(level, a.at, add(a.at, scale(sub(spot, a.at), Math.min(gap, OPENING.raptorSpeed * TICK_SECONDS) / gap)), you.at)
+  return rears ? { ...turned(a, yawTo(at, you.at), H.turn.quick * 2, 'warn'), at } : { ...turned(a, yawTo(a.at, at), H.turn.quick * 3, 'run'), at }
+}
+
+/** A step from `from` to `to`, kept off you: round you, never through you. */
+function roundYou(level: BreachLevel, from: Vec2, to: Vec2, you: Vec2): Vec2 {
+  const off = sub(to, you)
+  const by = exact.hypot2(off.x, off.z)
+  if (by >= H.asideMetres || by <= EPSILON) return to
+  // On round the way it was going.
+  const across = { x: -off.z / by, z: off.x / by }
+  const way = across.x * (to.x - from.x) + across.z * (to.z - from.z) >= 0 ? 1 : -1
+  const on = add(scale(off, 1 / by), scale(across, way * (distance(from, to) / H.asideMetres)))
+  const at = add(you, scale(on, H.asideMetres / exact.hypot2(on.x, on.z)))
+  return walkable(planPoint(level, at)) ? at : to
 }
 
 /** Metres of open floor from `at` toward `dir`: to the walls and the desk. */
@@ -239,18 +274,15 @@ function minds(level: BreachLevel, a: SceneAnimal, h: OpeningHunter, t: DomeTick
       return { raptor: a, hunter: { does: place.does, since: now, sure, place: h.place, still: 0 } }
     }
     const step = add(a.at, scale(sub(to, a.at), Math.min(gap, H.pace * TICK_SECONDS) / gap))
-    const off = sub(step, t.now.at)
-    const by = exact.hypot2(off.x, off.z)
-    // Round you, never through you.
-    const side = by < H.asideMetres && by > EPSILON ? add(t.now.at, scale(add(off, scale({ x: -off.z, z: off.x }, 0.02)), H.asideMetres / by)) : step
-    const at = walkable(planPoint(level, side)) ? side : step
+    const at = roundYou(level, a.at, step, t.now.at)
     // Somebody stands on the place itself: it goes on to the next.
     if (distance(to, t.now.at) < H.asideMetres && gap < H.asideMetres * 2) return goes(next)
     return { raptor: { ...turned(a, yawTo(a.at, at), H.turn.easy * 2, 'walk'), at }, hunter: { ...h, sure } }
   }
   if (h.does === 'sniffs' && (crossed(h, now, 0.4) || crossed(h, now, 2.6))) say('sniff')
   if (now >= h.since + place.seconds) return goes(next)
-  return { raptor: turned(a, wrapAngle(level.opening.outward + radians(place.faces)), H.turn.easy, h.does === 'listens' ? 'listen' : 'sniff'), hunter: { ...h, sure } }
+  const faces = place.faces === 'you' ? yawTo(a.at, t.now.at) : wrapAngle(level.opening.outward + radians(place.faces))
+  return { raptor: turned(a, faces, H.turn.easy, h.does === 'listens' ? 'listen' : 'sniff'), hunter: { ...h, sure } }
 }
 
 /** Whether `seconds` into what it does fall in this tick. */

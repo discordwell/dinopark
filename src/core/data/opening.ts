@@ -144,10 +144,10 @@ export const OPENING_HUNT = {
   listensSeconds: 1.6,
   /**
    * Its round of the dome, plan points: how long it stands at each, nosing or listening, and the way it faces there (the plan's yaw: 0 looks out through the
-   * tunnel, positive to the left of one walking out). Beside where you stand at the cut first; after the last it goes on from `again`.
+   * tunnel, positive to the left of one walking out). Before your face first, where you stood at the cut; after the last it goes on from `again`.
    */
   round: [
-    { u: 1.95, v: 35.9, seconds: 2.4, does: 'sniffs', faces: 40 },
+    { u: 0.8, v: 37.1, seconds: 2.6, does: 'sniffs', faces: 'you' },
     { u: 4.8, v: 31.2, seconds: 4.2, does: 'sniffs', faces: -90 },
     { u: 1.4, v: 26.4, seconds: 2, does: 'listens', faces: 0 },
     { u: -4.7, v: 29.6, seconds: 4.4, does: 'sniffs', faces: 100 },
@@ -155,7 +155,7 @@ export const OPENING_HUNT = {
   ],
   again: 1,
   /** Where it comes down off the desk, to one side of you or the other. */
-  lands: { u: 1.7, v: 37.5 },
+  lands: { u: 1.5, v: 37.6 },
   pace: 1.6,
   /** It does not walk through you: it goes round you at this distance. */
   asideMetres: 1.35,
@@ -170,6 +170,12 @@ export const OPENING_HUNT = {
   letsGoSeconds: 1.7,
   /** Its bark, before it runs. */
   barkSeconds: 0.45,
+  /**
+   * In the room it comes before your face and nowhere else: round you, `beforeMetres` off along your look; there it rears for `rearsSeconds` in your
+   * frame, and then it has you.
+   */
+  beforeMetres: 1.9,
+  rearsSeconds: 0.6,
   /**
    * It has you: a blow that throws you on your back in `seconds`, as far as leaves `roomMetres` of open floor before your eyes for what comes then
    * (`metres`, the least and the most), and keeps you down until `upAfter` from the shot.
