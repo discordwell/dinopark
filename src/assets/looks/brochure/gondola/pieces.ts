@@ -99,13 +99,26 @@ function cabin(press: Press, look: CabinLook, c: LineInks) {
   return instance(m.finish())
 }
 
+/**
+ * Where people stand in a cabin with a roof: at the sill on the side the plan is seen from, or the roof would hide them. Angles from
+ * that side, how near the wall, the wall's own half width and length, and metres over the floor: head and shoulders over the sill.
+ */
+const SILL = { angles: [-0.42, 0.42, -1.1, 1.1], share: 0.8, half: [1.85, 2.62], up: 0.45 } as const
+/** Side by side on a chair, their feet hanging. */
+const CHAIR = { x: [-1.2, 0, 1.2], y: -4.1, z: 0.3 } as const
+const seat: GondolaHand['seat'] = (look, k, facing, scale) => {
+  const sin = Math.sin(facing), cos = Math.cos(facing)
+  if (look === 'chair') {
+    const x = CHAIR.x[k % CHAIR.x.length]!
+    return { x: (cos * x + sin * CHAIR.z) * scale, y: CHAIR.y * scale, z: (cos * CHAIR.z - sin * x) * scale, facing }
+  }
+  const a = PI / 4 + SILL.angles[k % SILL.angles.length]!, x = Math.sin(a), z = Math.cos(a)
+  const r = (SILL.share * scale) / Math.hypot((cos * x - sin * z) / SILL.half[0], (sin * x + cos * z) / SILL.half[1])
+  return { x: x * r, y: (SILL.up - GONDOLA.hangM) * scale, z: z * r, facing: a }
+}
+
 export const gondola: GondolaHand = {
   station, wheel, tower, cabin,
-  seats: {
-    closed: [{ x: -1, z: 1.4, facing: 0.5 }, { x: 1, z: 1.2, facing: -0.6 }, { x: -0.95, z: -1.2, facing: 2.4 }, { x: 0.95, z: -1.4, facing: -2.6 }],
-    glass: [{ x: -1, z: 1.4, facing: 0.5 }, { x: 1, z: 1.2, facing: -0.6 }, { x: 0, z: -1.4, facing: 3 }],
-    chair: [{ x: -1.2, z: 0.3, facing: 0 }, { x: 0, z: 0.3, facing: 0 }, { x: 1.2, z: 0.3, facing: 0 }],
-  },
-  chairM: -4.1,
+  seat,
   cable: { ink: '#2b4650', wide: 0.45 },
 }

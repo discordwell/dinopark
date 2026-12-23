@@ -41,7 +41,7 @@ const cabin = (look: CabinLook, x: number, y: number, z: number, turn: number, i
   const a = hand.cabin(stock, look, tint)
   a.root.position.set(x, y, z); a.root.rotation.y = turn; a.root.scale.setScalar(s)
   cabins.push({ key: `${look}${tint.cabins}`, asset: a })
-  hand.seats[look].forEach((p, k) => { if ((i + k) % 5 === 4) return; const u = p.x * s, v = p.z * s; guest(x + Math.cos(turn) * u + Math.sin(turn) * v, y + (look === 'chair' ? hand.chairM : -GONDOLA.hangM) * s, z - Math.sin(turn) * u + Math.cos(turn) * v, turn + p.facing, i * 3 + k) })
+  for (let k = 0; k < (look === 'chair' ? 3 : 4); k++) { if ((i + k) % 5 === 4) continue; const p = hand.seat(look, k, turn, s); guest(x + p.x, y + p.y, z + p.z, p.facing, i * 3 + k) }
 }
 
 if (view === 'station') {

@@ -28,9 +28,8 @@ export interface GondolaHand {
   tower(m: Cut, high: boolean, ink: LineInks): void
   /** A cabin, its grip on the cable at y 0, its floor at y -4, the way it goes +Z: about 3.6 wide and 5 long. At most three meshes, 500 triangles. */
   cabin(press: Press, look: CabinLook, ink: LineInks): AssetInstance
-  /** Where people sit or stand in one: x, z and the way they look (0 is +Z); the floor is y -4 for closed and glass, the seat is `chairM` for a chair. */
-  readonly seats: Readonly<Record<CabinLook, readonly { readonly x: number; readonly z: number; readonly facing: number }[]>>
-  readonly chairM: number
+  /** Where the `k`th of its people is, from the cable over it, and the way he looks (0 is +Z), in one that looks `facing` and is drawn `scale` times its size. */
+  seat(look: CabinLook, k: number, facing: number, scale: number): { readonly x: number; readonly y: number; readonly z: number; readonly facing: number }
   /** The cable's ink and how thick it is drawn, close in. */
   readonly cable: { readonly ink: string; readonly wide: number }
 }

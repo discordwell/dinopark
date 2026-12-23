@@ -49,8 +49,6 @@ export interface Placed { readonly x: number; readonly y: number; readonly z: nu
 const YAW: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /** Seconds a post takes to rise out of the ground once clicked, and how far past its height it springs. */
 const RISES = 0.42
-/** Metres over a cabin's floor its people stand: head and shoulders over the sill, which would hide all but their hats. */
-const RIDERS_STAND = 0.75
 /** Chalk: how far a drawn line's inks are from their own. */
 const CHALK = { ink: [1, 0.985, 0.93], share: 0.5, held: 0.34 }
 
@@ -225,8 +223,8 @@ export function createGondolaScene(): GondolaScene {
     seat(line, cabin, k) {
       const l = places.get(line), at = l?.at[cabin]
       if (!l || !at || !model) return null
-      const seats = gondola.seats[l.look], p = seats[k % seats.length]!, s = scaleOf(model.half), u = p.x * s, v = p.z * s
-      return { x: at.x + Math.cos(at.facing) * u + Math.sin(at.facing) * v, y: at.y + (l.look === 'chair' ? gondola.chairM : RIDERS_STAND - GONDOLA.hangM) * s, z: at.z - Math.sin(at.facing) * u + Math.cos(at.facing) * v, facing: at.facing + p.facing }
+      const p = gondola.seat(l.look, k, at.facing, scaleOf(model.half))
+      return { x: at.x + p.x, y: at.y + p.y, z: at.z + p.z, facing: p.facing }
     },
     testAt: () => tested,
     dispose() {
