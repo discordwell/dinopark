@@ -94,7 +94,7 @@ describe('the night harness', () => {
     }
   }, 120_000)
 
-  it('steps a twenty-minute night of waits in under thirty seconds of its own time', () => {
+  it('steps a twenty-minute night of waits in under a minute of its own time', () => {
     const { act, seed } = nightAtTheDoor('exposed')
     const night = createNightPlay({ start: act, park: 'exposed', seed, out: null })
     // The step's own time is the CPU this thread spends on it. The wall clock also counts the time a busy machine keeps
@@ -103,12 +103,14 @@ describe('the night harness', () => {
     // Coordinator, 2026-12-20: on the gate's worker (8 slower threads, the whole suite beside it) the thread's own time
     // was 10.85 s against the 10 s this first asked, with nothing else failing. The budget is 30 s: forty times faster
     // than play, which still runs hundreds of nights in the time one is played.
+    // 2026-12-23: the one night (ground, rounds, hiding) takes about twice the old night's time: 16 s for the whole test alone on
+    // the gate's worker, 35 s of the thread's own time beside the whole suite. A minute: twenty times faster than play.
     const before = process.threadCpuUsage()
     night.act([], 20 * 60 * TICK_HZ)
     const used = process.threadCpuUsage(before)
     expect(night.tick).toBe(night.over ? night.tick : 20 * 60 * TICK_HZ)
-    expect((used.user + used.system) / 1000).toBeLessThan(30_000)
-  }, 120_000)
+    expect((used.user + used.system) / 1000).toBeLessThan(60_000)
+  }, 180_000)
 
   it('turns words into actions that take effect a reaction after the look', () => {
     const { actions, ticks } = parseAct(new URLSearchParams('do=turn,fire&deg=90&ms=500'))
