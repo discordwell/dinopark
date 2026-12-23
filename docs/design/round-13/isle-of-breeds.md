@@ -154,3 +154,20 @@ What I wanted at the end was a triceratops with a frill, for the jar; I had neve
 - A young one's card and a sheet lay over the strip and over each other; the view could be dragged out to where there is only sea.
 
 `tools/areas/monkey.ts` came of the first of these: a hand that knows nothing clicks all over the page and prints what stops it.
+
+## 7. Undo, and known and left
+
+R310 and R311 name theirs. Any number is in `src/core/data/breeding.ts`, `genes.ts` or `hatchery.ts`; a changed one makes older saves of
+the island refuse to open, which the page says.
+
+- **A borrowed crown is the longest way there is.** Two carriers of another kind, one egg in four, its jar, two eggs written in, and
+  one in four of theirs: some two weeks, a hatching at a time. The page says each step as it comes and never the whole length.
+- **The breed's worth stands on its members' cards and in one line of the nurse's.** That up to four in one area draw so, and a fifth
+  does not, is only in the number on its card.
+- **The second of a kind still draws half**, and a pair is two of a kind: whoever breeds lives with that until his breed has a name.
+- **An hour by hand was played to day 20** (36 minutes); what comes after was seen on a scripted player's island of day 21 to 23. Of the
+  building after day 15 little was done, so the $258M at the end is a breeder's who does not build, not a player's.
+- The scripted players of the island lay no gondola and no garden, so what they bring in an hour is known for one line at a time
+  (section 5) and not for a whole island.
+- **At night the gondola over an area is not there yet** (11 section 6): its stations and towers stand in the park the night is made
+  from, and nobody can ride. The nursery at night is a room of eggs nobody has walked.
