@@ -60,9 +60,12 @@ export const SCENERY_SELLS = 0.5
 
 /** What the scenery does for the guests (R300). A kind counts once for a walk, so a heap of them wins nothing. */
 export const SCENERY_DOES = {
-  /** What is worth seeing from a walk, and the share more it draws to the pens at the end of that walk, each kind once. [measured] */
+  /**
+   * What is worth seeing from a walk, and the share more it draws to the pens at the end of that walk, each kind once.
+   * [measured: at 0.02 all five paid for themselves in two days, where an animal takes four; 0.015 is three]
+   */
   worth: ['fountain', 'arch', 'topiary', 'statue', 'garden'],
-  worthShare: 0.02,
+  worthShare: 0.015,
   /** It is seen from this many cells of the walk off, if nothing stands between. */
   seenCells: 2,
   /** So many beds of flowers within reach of one stretch of walk are a garden: it is worth seeing, and people sit down in it. */
