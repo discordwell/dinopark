@@ -597,6 +597,14 @@ export const LESSON = {
   margin: { circle: 'about here', fan: 'facing about so' },
   /** [guess] The line stays while that first raise lasts, at most this long. Undo: any number. */
   mostSeconds: 12,
+  /**
+   * 2026-12-23: in the night with nothing over the picture his line and the key's stand so long from control's return (they stayed until M was pressed, minutes
+   * for some), and once more where he has not raised the map: from `againAfterSeconds` on, when he has been about one place for `lostSeconds` with nothing
+   * after him. His words are as they were. Undo: `asksSeconds` 1e9.
+   */
+  asksSeconds: 15,
+  againAfterSeconds: 45,
+  lostSeconds: 8,
 } as const
 /** How a scripted player reads the map under the map's night (src/core/scripted/mapReader.ts). [guess] all, this lane's. */
 export interface MapReader {
