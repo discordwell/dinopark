@@ -14,9 +14,9 @@ roller coaster tycoon until they're interrupted by either a small escape (RTS mo
 |---|---|
 | `?areas=1` | The island as a scripted zoo lands on it, or the one saved in this browser |
 | `?day=run&seed=7&at=move` | From the running zoo's last card, as played below |
-| `?areas=1&seed=2&days=22` | Five hearts, built by a scripted player |
+| `?areas=1&seed=5&days=16` | Five hearts, built by a scripted player |
 | `?areas=1&seed=2&days=36` | All eight areas |
-| `?areas=1&seed=2&days=22&big=1` | The same evening it all goes |
+| `?areas=1&seed=5&days=16&big=1` | The same, on the evening it all goes |
 
 ## 1. What was joined, and which of two was kept
 
@@ -43,11 +43,11 @@ escape of a kind not met, larger planes.
 | Two-minute stretches with none, of 30 | 8 | 4 (1 to 5); 30 of all 300 |
 | Longest time with nothing new, minutes | not kept | 6 (4 to 12) |
 | New things in each ten minutes | not kept | 25, 12, 13, 11, 6, 4 |
-| Money at 10, 20 ... 60 minutes, $M | 483 at the end | 1, 0, 9, 2, 7, -9 |
-| Guests at 10, 20 ... 60 minutes | | 121, 178, 197, 272, 403, 488 |
-| Letters met | 4 of 4 | 7 (6 to 8) of 8 |
-| Wishes done | 16 of 24 | 21 (17 to 27) of 34 |
-| Small escapes | 9 | 9 (8 to 11) |
+| Money at 10, 20 ... 60 minutes, $M | 483 at 60 | 1, 0, 9, 2, 7, -9 |
+| Guests at 10, 20 ... 60 minutes | not kept | 121, 178, 197, 272, 403, 488 |
+| Letters met | not kept | 7 (6 to 8) of 8 |
+| Wishes done | not kept | 21 (17 to 27) of 34 |
+| Small escapes | not kept | 9 (8 to 11) |
 | The big one, minute | 21 | 39 (25 to 45) |
 
 **What was asked for and what is so.** Something worth placing every two minutes: nine stretches in ten; the longest wait is five
@@ -89,14 +89,14 @@ island's clock. Two shorter ones on later builds. The account is [one-isle-1](..
 | The night is not on the island they built | It is on the landing as it was built: its pens, hotels, runway, rocks and water, with the animals that lived there (`cutArea`) |
 | THREAT: nobody knows what it promises | It names the animal that will go next, and that one goes. A click takes one to its pen. It stands at nothing for a while after an escape. It says nothing of the big one |
 | "Guests see the works": which, seen from where? | Red crosses lie on the ground when a pen is clicked, without picking it up, and in the hand before it is placed |
-| The same animal twice draws half; one kind of grazer to a square; dilophosaurus does not eat stegosaurus | Said in the hand before the money goes: what a second draws and why. A lot of hunters says what it eats, and where that is not on the range the hand refuses: "It wants triceratops. There is nothing else on that range it will touch." |
+| The same animal twice draws half; one kind of grazer to a square; dilophosaurus does not eat stegosaurus | Said in the hand before the money goes: "The second here draws less", with how many guests it brings. A lot of hunters says what it eats, and where that is not on the range the hand refuses: "It wants triceratops. There is nothing else on that range it will touch." |
 | A restaurant that lowers income | There are none on the island. Every building's hand says what it does to a day's money |
 | "Roam" and "Tours" cost $1M to $23M by what they bundle | Both are gone. A range is fenced by the yard, and its herd, its pack, jeeps and guns are bought one by one at the price on the button |
 | "+1 +2 +3" with no unit | "+6 guests want to come", "+$1.8M a day" |
 | The large orange star; two helicopter pictures | Both are the night's map and ending, not the island's. Not looked at here |
 | "No room for a gallimimus" when the money was short | A refusal names its own reason; money says "Needs $12M" |
 | Lethal costs more than Stun: why? | Pointed at: "Puts it to sleep, for keepers to lead home", "Quicker and from further off. You pay for the animal" |
-| A label and a button said $1.8M, $4.0M went | One price in the hand, path and lane in it, and the bill is that number (tests in `areas.test.ts`) |
+| A label and a button said $1.8M, $4.0M went | One price in the hand, path and lane in it, and the bill is that number |
 | Prices run out of their buttons; the tyrannosaur lies under the sound buttons | The list is one column with room for the price; the sound buttons are alone in their corner |
 | One dead on the card, three on the next | One result of an escape is counted once and is what the screen, the bill, the talk and the pen all read |
 | "Animals lost: Velociraptor 4", and still 4 with "-4" | A range shows the heads it has. The dead leave it at the moment |
@@ -110,32 +110,31 @@ island's clock. Two shorter ones on later builds. The account is [one-isle-1](..
 
 ## 5. What a frame costs
 
-`node tools/areas/cost.ts 'seed=2&days=22'`, 1280 by 800, at midday. Draw calls and triangles are of the whole frame. The
-milliseconds are the page's own work in one frame on a rented machine's processor, at the first speed, without the drawing.
-**No graphics card was measured**, so frames a second cannot be given.
+`node tools/areas/cost.ts 'seed=5&days=16'`: five hearts, all built on; 1280 by 800, at midday. Draw calls and triangles are of the
+whole frame. The milliseconds are the page's own work in one frame on a rented machine's processor, at the first speed, without the
+drawing. **No graphics card was measured**, so frames a second cannot be given.
 
 | View | Draw calls | Triangles | The page's own work, ms |
 |---|---|---|---|
-| Five hearts: the whole island | 265 | 447,000 | 6 |
-| The landing | 282 | 427,000 | 7 |
-| The landing from near (a thicker one, day 30) | 551 | 497,000 | 12 |
-| The stables | 223 | 373,000 | 5 |
-| The cliffs | 239 | 442,000 | 8 |
-| The hatchery | 273 | 458,000 | 9 |
-| The open range, its herd running | 203 | 438,000 | 9 |
-| All eight areas (day 36): the whole island | 260 | 380,000 | 9 |
-| The open range among eight, 495 guests about | 190 | 385,000 | 17 |
+| The whole island | 256 | 402,000 | 7 |
+| The landing | 267 | 416,000 | 7 |
+| The landing from near | 592 | 452,000 | not kept |
+| The stables | 311 | 396,000 | 7 |
+| The cliffs | 188 | 322,000 | 4 |
+| The hatchery | 223 | 373,000 | 6 |
+| The open range | 151 | 266,000 | 5 |
+| All eight areas built (`seed=2&days=36`): the landing, 387 guests about | 273 | 415,000 | 6 |
+| The open range among eight, its herds running | 239 | 444,000 | 9 |
 
-**The dearest thing is the pens that stand in the area one looks at.** Of 458,000 triangles over the hatchery 248,000 are what stands
-there, and of those the pens' own ground 47,000, the rest of the ground 95,000, the raised stands 25,000, the heart itself 22,000.
-Next is the island's own ground, trees and rocks: 120,000 in every view with five areas, 85,000 with eight, because an area that is
-built on takes its wood out. Then what moves: 32,000 to 95,000, the most over a range with a herd on it. Shadows are 26,000 and
-flowers 19,000 to 28,000. Each area that is not looked at is one picture: two triangles and 5.2 MB. So the fifth area costs what the
-second did, and eight cost less than five.
+**The dearest thing is the pens that stand in the area one looks at.** Of the landing's 416,000 triangles 233,000 are what stands
+there: the pens' own ground 54,000, the raised stands 28,000, the keepers' yards 14,000, and most of the rest the ground with its
+pools and paths. From near, the same things in full detail are 441 of the 592 draw calls. Next is the island's own ground, trees and
+rocks: 84,000 in every view. Then what moves, 35,000 to 57,000, and up to 95,000 over a range with herds on it. Shadows are 20,000 to
+32,000, flowers and stones 20,000 to 35,000. An area that is not looked at is one picture: two triangles and 5.2 MB. So the fifth area costs
+what the second did, and the eighth too.
 
-Of the page's own work the largest part is three.js placing its objects (1 to 2 ms), then people's legs. It grows with guests over
-the whole island and not with areas: about 3 ms for each 200 more. If a slower computer needs help the first thing to take is there:
-people of areas not looked at walk by the rules and need no poses.
+**One mend.** The areas not in view were hidden and still had every object of theirs placed again each frame: with eight areas that
+was 5 ms of the 17 a frame took over the range. Only the area in view hangs in the scene now, and the same view takes 9.
 
 ## 6. What makes it the game's own island
 
@@ -159,8 +158,9 @@ dawn. Whoever puts it on the plain address should decide that first.
 ## 7. Known, and left
 
 - The night from an island at day 22, played by the skilled scripted hands: out of three of six landings in 6, 20 and 24 minutes;
-  on the other three they stand somewhere until the 45 minutes are up, killed by nothing. It was four of six at day 12.
-- A pen on bare ground brings few people until a station makes the area safe, and the hand does not say that this is why.
+  on the other three they stand somewhere until the 45 minutes are up, killed by nothing. It was four of six at day 12. On the real page
+  (`tools/areas/after.ts`, seed 4) the big one, a night of 18 minutes, its card and the next morning on the same island follow each other.
+- A pen on bare ground brings few people until a station makes the area safe. The hand says so since the last build and was not played with it.
 - The three bare areas have no name for whoever speaks for them, and no letter of thanks.
 - The lake is wild and not for sale. Its house is on paper.
 - With five hearts the hour's first ten minutes hold 25 new things and the last ten four.

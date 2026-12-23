@@ -15,7 +15,7 @@ is much larger, ofc, since the big escape only happens after you switch location
 | `?day=run` | The whole of it: the zoo, the move, the island, the night, the morning after. One save |
 | `?day=run&seed=5&at=move` | The same, from the zoo's last card, with a scripted player's zoo |
 | `?areas=1` | The island as a scripted zoo lands on it, or the island saved in this browser. `&seed=N` opens it new |
-| `?areas=1&seed=2&days=12` | The island a scripted player has built in twelve days (22: five hearts; 36: all eight areas) |
+| `?areas=1&seed=2&days=12` | The island a scripted player has built in twelve days (`&seed=5&days=16`: five hearts; `&seed=2&days=36`: all eight areas) |
 | `?areas=1&seed=2&days=12&big=1` | The same, with the big one that evening |
 | `?areas=1&seed=2&days=12&cut=stables&attack=door&way=map` | The night on one area |
 
