@@ -37,7 +37,7 @@ import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
 import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
-import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
+import { bodyMeets, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
 import { eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
 import { feetOf } from '../ground/world.ts'
 import { HEIGHTS } from '../data/ground.ts'
@@ -529,6 +529,7 @@ function fireRay(
   const wall = level.heights !== undefined
     ? lineReach(level, yourEye(level, player), dir, exact.tan(player.pitch), range)
     : Math.min(raycast(colliders, player.at, dir, range, (c) => c.blocksSight)?.distance ?? range, groundAhead(player.pitch, eyeHeightOf(player)))
+  const meets = level.heights === undefined ? shotMeets : bodyMeets
   const lift = (a: Pick<Actor, 'at' | 'feet'>): number => (level.heights === undefined ? 0 : feetOf(level, a) - feetOf(level, player))
   let best: { id: ActorId; t: number } | null = null
   // Round twenty-two (actors' 17:22Z, stranger W n612): an animal a man's scene holds and kills (`busy.dies`) is the
@@ -539,7 +540,7 @@ function fireRay(
     // R135 (2): where it stands, or where it stood in the quarter second before the press.
     for (const was of [actor, ...trail.map((past) => past[actor.id])]) {
       if (was === undefined || was.id !== actor.id || passed(was)) continue
-      const t = shotMeets(player, was, was.at, best?.t ?? wall, lift(was))
+      const t = meets(player, was, was.at, best?.t ?? wall, lift(was))
       if (t !== null && (best === null || t < best.t)) best = { id: actor.id, t }
     }
   }
@@ -554,7 +555,7 @@ function fireRay(
   }).sort((x, y) => distance(player.at, x.at) - distance(player.at, y.at))[0]
   // 05 rule 8: the big one is shot as an animal is, its body as wide as its kind's.
   // R135 (1): its body up and down as well as across, as its kind is drawn.
-  const bigT = level.bigOne === undefined ? null : shotMeets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall, lift(big))
+  const bigT = level.bigOne === undefined ? null : meets(player, bigOneBody(level.bigOne, big), big.at, best?.t ?? wall, lift(big))
   if (sure !== undefined && (bigT === null || distance(player.at, sure.at) < bigT)) return { to: sure.at, hit: sure.id, bigOne: false }
   if (bigT !== null) return { to: add(player.at, scale(dir, bigT)), hit: null, bigOne: true }
   return { to: add(player.at, scale(dir, best?.t ?? wall)), hit: best?.id ?? null, bigOne: false }
