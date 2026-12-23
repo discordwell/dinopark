@@ -16,7 +16,7 @@ export const LAND = {
   /** A keepers' road: half its width, and the longest it is dug (metres of price); where none that wide fits, a passage half as wide and not so long; then a court of the gate's own with steps. */
   lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
   /** The ways up out of a yard: half their width and how long, the first that fits. `along` a keepers' road longer than `from`: steps from `first` metres of its gate, then each `every`, none within `yard` metres of the yard and its own; looked for every `step`. */
-  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] }, along: { from: 36, first: 9, every: 28, yard: 15, step: 2 } },
+  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
   /**
    * 2026-12-23: how a way up is known from below in the dark: a rail round it on the guests' ground so high, that stands over the wall wherever
    * you are in the cut, and one down it; and a battery lamp at your right hand as you go up, the share `along` of its length, `out` metres off its side, so high

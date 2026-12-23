@@ -11,8 +11,12 @@ const GLASS = ['#3f8fb0', '#d8eedd', '#58a9a4', '#c9d7e8', '#7fb7a8', '#e9e2c4']
 
 /** A bottle on a shelf behind glass: its glass, its neck, its label. */
 function shelved(m: Cut, x: number, y: number, z: number, r: number, h: number, ink: string, label: boolean) {
-  m.box(ink, x, y + h / 2, z, r * 1.8, h, r * 1.8)
-  m.box(K.bone, x, y + h + r * 0.5, z, r * 0.9, r, r * 0.9)
+  // Its front and its two sides are all that is seen of it from the room.
+  const [w, t, b] = [r * 0.9, z + r * 0.9, z - r * 0.9]
+  m.quad(ink, [x - w, y, t], [x + w, y, t], [x + w, y + h, t], [x - w, y + h, t])
+  m.quad(ink, [x - w, y, b], [x - w, y, t], [x - w, y + h, t], [x - w, y + h, b])
+  m.quad(ink, [x + w, y, t], [x + w, y, b], [x + w, y + h, b], [x + w, y + h, t])
+  m.quad(K.bone, [x - r * 0.45, y + h, z], [x + r * 0.45, y + h, z], [x + r * 0.45, y + h + r, z], [x - r * 0.45, y + h + r, z])
   if (label) m.panel('#f3efdc', x, y + h * 0.46, z + r * 0.9 + 0.004, r * 1.5, h * 0.42)
 }
 
@@ -45,7 +49,7 @@ export default define('keeper.rack', (press, variant) => {
   m.box(K.green, 0, 0.44, 0.36, 3.5, 0.88, 0.72)
   m.box(K.steel, 0, 0.91, 0.38, 3.56, 0.07, 0.8)
   for (let i = 0; i < 5; i++) for (const y of [0.24, 0.56]) {
-    const out = kit === 1 && i === 3 && y > 0.5 ? 0.24 : 0
+    const out = kit === 1 && i === 3 && y > 0.5 ? 0.09 : 0
     m.box('#5d8371', -1.38 + i * 0.69, y, 0.73 + out / 2, 0.62, 0.27, 0.02 + out)
     m.box(K.bone, -1.38 + i * 0.69, y + 0.02, 0.745 + out, 0.2, 0.05, 0.02)
   }

@@ -225,20 +225,25 @@ function stepsAlong(site: Site, tiles: Tiles, cuts: Cuts, z: number, w: LandWay)
   const legs = w.at.slice(1).map((b, i) => ({ a: w.at[i]!, b, long: distance({ x: w.at[i]![0], z: w.at[i]![1] }, { x: b[0], z: b[1] }) }))
   const metres = legs.reduce((s, l) => s + l.long, 0)
   if (metres < from) return
-  let due: number = first
-  for (let went: number = first; went < metres - yard; went += step) {
-    if (went < due) continue
-    let on = went
-    const { a, b, long } = legs.find((l) => on < l.long || ((on -= l.long), false))!
-    const [x, q, y] = [0, 1, 2].map((k) => a[k]! + ((b[k]! - a[k]!) * on) / long) as [number, number, number]
-    // Square to the road, whichever way it runs here.
-    const left = { x: -(b[1] - a[1]) / long, z: (b[0] - a[0]) / long }
-    const mouths = [left, scale(left, -1)].map((out) => ({ at: add({ x, z: q }, scale(out, w.half)), out }))
-    const away = cuts.heads.filter((h) => h.zone === z).map((h) => h.at)
-    const id = `${w.id}:up:${Math.round(went)}`
-    // Where a whole stretch has no room for a broad one, a tight one.
-    const up = flight(site, tiles, cuts, z, mouths, y, 'steps', away, id) ?? (went < due + every / 3 ? null : flight(site, tiles, cuts, z, mouths, y, 'steps', away, id, 0.4))
-    if (up !== null) due = went + every
+  /** Steps up at the first place from `start` with `room` round them, and before `end`; how far along they are, or null. */
+  const upFrom = (start: number, end: number, room?: number): number | null => {
+    for (let went = start; went < end; went += step) {
+      let on = went
+      const { a, b, long } = legs.find((l) => on < l.long || ((on -= l.long), false))!
+      const [x, q, y] = [0, 1, 2].map((k) => a[k]! + ((b[k]! - a[k]!) * on) / long) as [number, number, number]
+      // Square to the road, whichever way it runs here.
+      const left = { x: -(b[1] - a[1]) / long, z: (b[0] - a[0]) / long }
+      const mouths = [left, scale(left, -1)].map((out) => ({ at: add({ x, z: q }, scale(out, w.half)), out }))
+      if (flight(site, tiles, cuts, z, mouths, y, 'steps', cuts.heads.filter((h) => h.zone === z).map((h) => h.at), `${w.id}:up:${Math.round(went)}`, room) !== null) return went
+    }
+    return null
+  }
+  const end = metres - yard
+  for (let due: number = first; due < end; ) {
+    // Where a stretch has no room for them with ground to spare, a tight place will do.
+    const stretch = Math.min(end, due + every / 2)
+    const at = upFrom(due, stretch) ?? upFrom(due, stretch, 0.4)
+    due = at === null ? stretch : at + every
   }
 }
 

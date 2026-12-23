@@ -57,6 +57,6 @@ export default define('keeper.stores', (press, variant) => {
     m.box('#f3efdf', x, 1.3, 0.32, 0.18, 0.12, 0.02)
   }
   m.box(K.iron, 0.78, 1.15, 0.34, 0.66, 0.05, 0.03)
-  stencil(m, String(kit + 1), -0.42, 1.78, 0.02, 0.4, 0.5, 0.1, K.shade)
+  stencil(m, String(kit + 1), -0.42, 1.72, 0.02, 0.4, 0.5, 0.1, K.shade)
   return instance(m.finish(false))
 })
