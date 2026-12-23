@@ -30,6 +30,8 @@ import { coveredByWater } from '../ownScenery.ts'
 import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
 import { followCables, followOn } from './follows.ts'
+import { followMotor } from '../../journey/jeepCalls.ts'
+import { JEEP } from '../../data/journey.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
 
@@ -175,6 +177,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   })
   // R294: a pair that hears his gondola's motor goes by it.
   if (input.hums !== undefined) next.splice(0, next.length, ...followCables(level, input, next, members, eyes as ReadonlySet<number>, events))
+  // R340: and one that hears a jeep's runs with that.
+  next.splice(0, next.length, ...followMotor(level, input.tick, input.motor, next, members, eyes as ReadonlySet<number>, player.at, player.jeep === undefined || (input.motor?.dead ?? 0) > JEEP.smash.soonest, inLight, (m, at, pair) => searching(input.tick, m, at, pair, events), events))
   // A bark brings the nearest other calm pair within reach to look.
   const barked = events.filter((e): e is ProwlEvent => e.kind === 'prowl' && e.what === 'bark')
   for (const bark of barked) {

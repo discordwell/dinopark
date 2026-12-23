@@ -189,7 +189,7 @@ export function roadLand(spec: RoadSpec, lies: Lies, kept: readonly Kept[]): Lan
   const { min, max } = ROAD_GROUND
   return {
     bounds: ROAD_GROUND, sheet: ROAD_GROUND, rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
-    pits: [], ways, crossings, clearings: kept.filter((k) => k.radius >= 4).map((k) => ({ at: k.at, radius: k.radius })), pads: [], level: [], ramps: [], mounds: [],
+    pits: [], ways, crossings, clearings: kept.filter((k) => k.radius >= 2.6).map((k) => ({ at: k.at, radius: k.radius })), pads: [], level: [], ramps: [], mounds: [],
     stands: lampless, runs: [], things: [], lamps, zones, stops, haha: [],
   }
 }

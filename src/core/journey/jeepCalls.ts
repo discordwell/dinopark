@@ -1,0 +1,104 @@
+/**
+ * What a jeep's motor calls (R340: "the dinosaurs will certainly be attracted to it"): every free pair within a hundred metres goes with it, one on
+ * each side, running where it runs; and where it stands at last they come to it, strike it until its lamps are out, and look about for
+ * whoever was in it. A pair's mind goes by it as by his gondola's hum (animals/follows.ts): `followMotor` turns the minds after they have
+ * thought and before they move. While he is driven no blow of theirs lands. Pure.
+ */
+import type { Actor, BreachEvent } from '../../contract/breach.ts'
+import type { PackId, Tick } from '../../contract/ids.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import type { PairMind } from '../../contract/prowl.ts'
+import { JEEP } from '../data/journey.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { roundOf } from '../breach/animals/prowlRounds.ts'
+import { groundAt } from '../ground/world.ts'
+import { add, distance, scale, type Spot, type Vec2 } from '../geom/vec2.ts'
+
+/** A jeep as it is heard. */
+export interface Motor {
+  readonly at: Vec2
+  /** The way it goes, a unit step, and its pace. */
+  readonly ahead: Vec2
+  readonly pace: number
+  readonly metres: number
+  /** He is in it. */
+  readonly his: boolean
+  /** Seconds since it stopped for good. Absent: it runs. */
+  readonly dead?: number
+  readonly struck: number
+  /** Metres left to what stops it. */
+  readonly left: number
+  /** A large one stands before it: they keep back. */
+  readonly held?: true
+}
+
+/** The line a pair goes by that goes by a motor, where a gondola's has its number. */
+export const MOTOR_LINE = -1
+const J = JEEP.calls
+
+type Pairs = ReadonlyMap<PackId, readonly Actor[]>
+const near = (pair: readonly Actor[] | undefined, p: Vec2): number => Math.min(Infinity, ...(pair ?? []).map((a) => distance(a.at, p)))
+export const byMotor = (m: Pick<PairMind, 'knows' | 'follows'>): boolean => m.knows === 'following' && m.follows?.line === MOTOR_LINE
+
+export function followMotor(level: BreachLevel, tick: Tick, motor: Motor | undefined, minds: readonly PairMind[], pairs: Pairs, eyes: ReadonlySet<number>, you: Vec2, onFoot: boolean, inLight: boolean, search: (m: PairMind, at: Spot, pair: readonly Actor[]) => PairMind, events: BreachEvent[]): readonly PairMind[] {
+  if (motor === undefined && !minds.some(byMotor)) return minds
+  const say = (m: PairMind, what: Extract<BreachEvent, { kind: 'prowl' }>['what'], a = pairs.get(m.pack)?.[0]): void => { if (a !== undefined) events.push({ kind: 'prowl', pack: m.pack, actor: a.id, at: a.at, what }) }
+  const free = (m: PairMind): boolean => roundOf(level, m.pack)?.pen === undefined && (pairs.get(m.pack)?.length ?? 0) > 0 && !pairs.get(m.pack)!.some((a) => a.busy !== undefined || (a.standoff ?? 0) < 0)
+  const spot = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
+  const goes = motor !== undefined && motor.dead === undefined
+  const lets = (m: PairMind, knows: PairMind['knows']): PairMind => { const { follows: _f, until: _u, ...rest } = m; return { ...rest, knows, since: tick } }
+  const next = minds.map((m): PairMind => {
+    const pair = pairs.get(m.pack) ?? []
+    if (!byMotor(m)) {
+      // One that comes at him in it, while it goes, runs with it.
+      if (m.knows === 'coming' && goes && motor.his && motor.pace > 1.5 && free(m)) return joins(m, tick, spot(motor.at), true)
+      return m
+    }
+    if (motor === undefined) { say(m, 'givesUp'); return lets(m, 'givingUp') }
+    // On his feet again and seen: it is he they want.
+    // Their eyes are on the jeep: one who has got out of its light is seen by them only close by.
+    if (onFoot && m.sure >= 1 - 1e-9) { const seer = pair.find((a) => eyes.has(a.id) && (inLight || distance(a.at, you) <= JEEP.smash.sees)); if (seer !== undefined) { say(m, 'bark', seer); return { ...lets(m, 'coming'), senser: seer.id, sure: 1 } } }
+    if (motor.struck >= JEEP.smash.blows) return search(lets(m, 'searching'), spot(motor.at), pair)
+    const k = m.follows!.rank ?? 0, side = { x: -motor.ahead.z, z: motor.ahead.x }, gap = near(pair, motor.at)
+    if (goes) {
+      // They have run themselves out, or it is near its end, or a large one is in the way: they hang back, and lose it by degrees.
+      const ran = ((tick as number) - (m.since as number)) / TICK_HZ, back = ran > J.seconds || motor.left < J.last || motor.held === true
+      const at = add(motor.at, scale(motor.ahead, back ? -J.back : 1.5 - J.behind * k + motor.pace * 0.55))
+      return { ...m, follows: { ...m.follows!, at: spot(at), side, pace: back ? J.tired : Math.min(J.pace, Math.max(4.4, motor.pace + (gap - 5) * 0.35)) } }
+    }
+    // It stands. None of them is at it before he has had time to be somewhere else.
+    const left = Math.max(0.5, JEEP.smash.soonest - motor.dead!)
+    const pace = Math.min(7.5, Math.max(2.2, motor.dead! >= JEEP.smash.soonest ? 7.5 : gap / left))
+    return { ...m, follows: { ...m.follows!, at: spot(motor.at), side, pace, near: true } }
+  })
+  if (motor === undefined || (motor.dead ?? 0) > 6 || motor.struck > 0) return next
+  // Who hears it and is free comes too, the nearest first.
+  const calm = (m: PairMind): boolean => (m.knows === 'unaware' || m.knows === 'curious' || m.knows === 'searching' || m.knows === 'givingUp') && free(m)
+  while (next.filter(byMotor).length < J.pairs) {
+    const by = next.map((m, k) => ({ m, k, d: near(pairs.get(m.pack), motor.at) })).filter((x) => calm(x.m) && x.d <= motor.metres && (motor.left > J.last || x.d > J.clear)).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)[0]
+    if (by === undefined) break
+    say(by.m, 'bark')
+    next[by.k] = joins(by.m, tick, spot(motor.at), false)
+  }
+  // Each keeps its own place by it.
+  const taken = new Set(next.flatMap((m) => (byMotor(m) && m.follows!.rank !== undefined ? [m.follows!.rank] : [])))
+  return next.map((m) => {
+    if (!byMotor(m) || m.follows!.rank !== undefined) return m
+    let rank = 0
+    while (taken.has(rank)) rank++
+    taken.add(rank)
+    return { ...m, follows: { ...m.follows!, rank } }
+  })
+}
+
+function joins(m: PairMind, tick: Tick, at: Spot, saw: boolean): PairMind {
+  const { until: _u, stands: _s, visits: _v, guards: _g, heading: _h, follows: _f, ...rest } = m
+  return { ...rest, knows: 'following', since: tick, follows: { line: MOTOR_LINE, at, ...(saw ? { saw: true as const } : {}) }, sure: Math.min(m.sure, 0.6) }
+}
+
+/** How many of them are at the jeep, near enough to strike it, no sooner than they may be. */
+export function atTheJeep(motor: Motor | undefined, minds: readonly PairMind[] | undefined, actors: readonly Actor[]): number {
+  if (motor === undefined || motor.dead === undefined || motor.dead < JEEP.smash.soonest || minds === undefined) return 0
+  const packs = new Set(minds.filter(byMotor).map((m) => m.pack))
+  return actors.filter((a) => a.mode !== 'dead' && a.pack !== null && packs.has(a.pack) && distance(a.at, motor.at) <= JEEP.smash.reach).length
+}

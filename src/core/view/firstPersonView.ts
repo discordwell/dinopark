@@ -75,6 +75,7 @@ import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
 import { cableEntities, cableLamps, carriedEye, overTheMist, ownMoments } from './cableView.ts'
+import { jeepEntities, jeepEye, jeepLamps, jeepMoments } from './jeepView.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
@@ -1593,7 +1594,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  jeep: true, shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1791,7 +1792,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const happened = breachEvents(events)
   // lane/room: below ground under the zone's room the eye stands on its floor.
   // On the ground or the floor you stand on, as low as you hold yourself (src/core/ground/sight.ts).
-  const eye = carriedEye(b, v3(b.player.at.x, eyeHeightOf(b.player) + (b.player.underground === null ? feetOf(level, b.player) : 0) + eyeDrop(level, b), b.player.at.z))
+  const eye = jeepEye(level, b, carriedEye(b, v3(b.player.at.x, eyeHeightOf(b.player) + (b.player.underground === null ? feetOf(level, b.player) : 0) + eyeDrop(level, b), b.player.at.z)))
   const look = forward(b.player.yaw)
   const ahead = (metres: number, y: number): Vec3 => v3(eye.x + look.x * metres, y, eye.z + look.z * metres)
   const entities: EntityView[] = []
@@ -2108,6 +2109,11 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(...cableEntities(level, b))
     lamps.push(...cableLamps(level, b))
   }
+  // R340: the road's jeeps.
+  if (b.jeeps !== undefined) {
+    entities.push(...jeepEntities(level, b))
+    lamps.push(...jeepLamps(level, b))
+  }
   // The houses' lamps hang in them, no post of their own; below ground none of them shows.
   if (level.houses !== undefined && !belowRoom(level, b)) {
     lamps.push(...houseLamps(level, b.tick))
@@ -2167,7 +2173,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     ...(!belowRoom(level, b) && underRoof(level, b) ? { roofed: true as const } : {}),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...jeepMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds)],
     ...(b.cables === undefined || b.player.underground !== null ? {} : { over: overTheMist(level, b) }),
     glints,
     opening: null,

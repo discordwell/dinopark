@@ -99,7 +99,7 @@ export interface PairMind {
    * R294, following: which of his lines, and where the cabin was last heard, and on which `side` its door is; how many went by it before this pair (`rank`), for they do not walk on each other; once that has stopped, where it `waits` by the stair, and until when. `saw`: it has had
    * him in its eyes up there; `second`: another pair has gone to the stair for it.
    */
-  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true }
+  readonly follows?: { readonly line: number; readonly at: Spot; readonly side?: Vec2; readonly rank?: number; readonly waits?: Spot; readonly until?: Tick; readonly saw?: true; readonly second?: true; /** R340, by a jeep's motor: how fast it runs with it now; and `near`: it stands, and they go right up to it. */ readonly pace?: number; readonly near?: true }
   /** A pen's pair that slept or ate, up for the night (RoomsNight's `risen`). */
   readonly up?: true
   /** Until this tick it is wary: the next thing it half senses it goes and searches. */

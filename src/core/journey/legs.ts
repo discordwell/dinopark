@@ -96,6 +96,7 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   const { fireHeld: _h, stoppedMetres: _s, feet: _f, fell: _l, up: _u, stoop: _p, ...body } = was.player
   const player = { ...body, at, yaw: inAt.yaw, pitch: 0, stance: 'walk' as const, underground: null, inside: null, cooldown: 0 }
   const { armed, rounds, withYou, dead, reloads, grabSeen, longerWindow, lostNights, hurt, hurtTold, flares, hands, mapNight, rooms } = was
+  const told = rooms?.first ?? last.journey!.told
   const him = {
     player, armed, rounds, withYou, dead, hits: was.hits.map((h) => ({ ...h, tick: tickOf(h.tick - by) })), reloads,
     ...(grabSeen === undefined ? {} : { grabSeen }), ...(longerWindow === undefined ? {} : { longerWindow }), ...(lostNights === undefined ? {} : { lostNights: lostNights.map((t) => tickOf(t - by)) }),
@@ -105,12 +106,12 @@ export function stepInto(last: BreachAct, fresh: BreachAct): BreachAct {
   }
   const b: BreachState = {
     ...fresh.breach, ...him, phase: 'crossing', opening: null, tick: tickOf(0), map: { raisedSeconds: 0, circle: null, notes: [], ...(was.map?.heldOnce === true ? { heldOnce: true as const } : {}) }, doorSince: null,
-    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(rooms?.first === undefined ? {} : { first: rooms.first }) } }),
+    ...(fresh.breach.rooms === undefined ? {} : { rooms: { ...fresh.breach.rooms, ...(told === undefined ? {} : { first: told }) } }),
   }
   const snapshot: BreachSnapshot = snapshotOf(b)
   const arrived = { snapshot, gun: b.mapNight!.gun, hands: b.hands!, ...(b.mapNight!.holstered === undefined ? {} : { holstered: b.mapNight!.holstered }) }
   const { through: _t, ...gone } = last.journey!
-  const journey: Journey = { ...gone, seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
+  const journey: Journey = { ...gone, ...(told === undefined ? {} : { told }), seen: fresh.journey!.seen, leg: fresh.journey!.leg, before: tickOf((gone.before as number) + by) as Tick }
   return { ...fresh, journey, breach: { ...b, save: { at: 'door', snapshot }, arrived } }
 }
 

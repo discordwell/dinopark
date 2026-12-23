@@ -10,6 +10,7 @@ import type { BreachAct, GameEvent } from '../../contract/game.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
+import { JEEP } from '../data/journey.ts'
 import { LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -51,6 +52,11 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
       case 'rungs':
       case 'rope':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
+      // R340: a jeep's door, its key held over, what it wants.
+      case 'jeep': {
+        const { does, id } = u.use, turned = b.jeeps![id]!.turned
+        return { grip: does === 'key' ? 'press' : 'take', at: u.at, done: does === 'key' && b.useHeld ? Math.min(1, turned / JEEP.key.seconds) : null, strain: does === 'key' && b.useHeld ? 0.6 : 0 }
+      }
       default:
         return roomReachOf(level, b, u)
     }

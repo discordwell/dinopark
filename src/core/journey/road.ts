@@ -7,7 +7,7 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { PackId, PenId, SiteCell } from '../../contract/ids.ts'
 import type { RoadEnd, RoadLevel, RoadSpec } from '../../contract/journey.ts'
-import type { BreachLevel, CellKind, LevelPack } from '../../contract/level.ts'
+import type { BreachLevel, CellKind, LevelAnimal, LevelPack } from '../../contract/level.ts'
 import type { PublicPark, SpeciesId } from '../../contract/park.ts'
 import type { WayLevel } from '../../contract/way.ts'
 import { buildGeometry } from '../../level/geometry.ts'
@@ -17,7 +17,6 @@ import { startMinds } from '../breach/animals/prowl.ts'
 import { prowlLevelOf } from '../breach/animals/prowlRounds.ts'
 import { IGNORING } from '../breach/animals/step.ts'
 import { startMapNight } from '../breach/mapNight.ts'
-import { startRooms } from '../breach/rooms.ts'
 import { startBreach } from '../breach/start.ts'
 import { onThing, wayColliders } from '../breach/wayBodies.ts'
 import { ROAD_LIFE, ROAD_LIES } from '../data/journey.ts'
@@ -35,6 +34,8 @@ import { withStrays } from '../breach/strays.ts'
 import { NOWHERE } from './byRoad.ts'
 import { metresOf, offLine, pointAlong, ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { countryOf, roadLand, type Kept } from './roadLand.ts'
+import { layJeeps } from './roadJeeps.ts'
+import { startJeeps } from './jeep.ts'
 
 const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
 
@@ -68,8 +69,8 @@ function hutsOf(spec: RoadSpec, lies: Lies): SiteCell[] {
   return spec.late >= 3 ? out.slice(0, 1) : out
 }
 
-/** The pairs that are out on it: so many for its length and for how late it is, spread along its arms, none by the gate he comes out of. */
-function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[]): LevelPack[] {
+/** The pairs that are out on it: so many for its length and for how late it is, spread along its arms, none by the gate he comes out of nor where a jeep has to stop. */
+function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[], blocks: readonly Vec2[]): LevelPack[] {
   const L = ROAD_LIFE.pairs
   const rng = createRng(spec.seed).fork('pairs')
   const trunk = lies.fork === null ? 0 : offLine(lies.lines[0]!, lies.fork).along
@@ -79,7 +80,7 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[]): LevelPa
   const places: Vec2[] = lies.lines.flatMap((l) => Array.from({ length: Math.floor(metresOf(l) / 12) }, (_, i) => pointAlong(l, 6 + 12 * i)))
     .map((p) => add(p.at, scale({ x: -p.along.z, z: p.along.x }, (rng.next() < 0.5 ? -1 : 1) * (8 + 16 * rng.next()))))
     .filter((p) => p.x > ROAD_GROUND.min.x + 12 && p.x < ROAD_GROUND.max.x - 12 && p.z > ROAD_GROUND.min.z + 12 && p.z < ROAD_GROUND.max.z - 12)
-    .filter((p) => distance(p, lies.ends[0]!.at) > ROAD_LIFE.clearOfStart && offLine(lies.river, p).d > 9 && huts.every((h) => distance(cellCentreWorld(h, M), p) > 26))
+    .filter((p) => distance(p, lies.ends[0]!.at) > ROAD_LIFE.clearOfStart && offLine(lies.river, p).d > 9 && huts.every((h) => distance(cellCentreWorld(h, M), p) > 26) && blocks.every((b) => distance(b, p) > ROAD_LIFE.clearOfBlock))
   const taken: Vec2[] = []
   while (taken.length < n && places.length > 0) {
     const gap = (p: Vec2): number => Math.min(300, distance(p, lies.ends[0]!.at) * 1.1, ...taken.map((t) => distance(t, p)))
@@ -93,6 +94,18 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[]): LevelPa
     return { id: i as PackId, cell: cellOfWorld(at, M)!, species, behaviour: 'hunting', strength: PACKS[species].strength, count: 2, cause: { kind: 'scatter' }, at }
   })
 }
+
+/** The large one that has this road: wild, on a piece of ground beside one of its arms, met grazing by who walks and in the lamps by who drives. */
+function wildOne(spec: RoadSpec, lies: Lies, inside: (c: SiteCell) => boolean): { readonly animal: LevelAnimal; readonly territory: BreachLevel['territories'][number] } {
+  const rng = createRng(spec.seed).fork('large'), W = ROAD_LIFE.wild, line = lies.lines[rng.int(lies.lines.length)]!
+  const q = pointAlong(line, metresOf(line) * W.at), hand = rng.next() < 0.5 ? 1 : -1
+  const home = [hand, -hand].map((h) => cellOfWorld(add(q.at, { x: -q.along.z * W.aside * h, z: q.along.x * W.aside * h }), M)).find((c) => c !== null && inside(c)) ?? cellOfWorld(q.at, M)!
+  const cells = lies.lines.length === 0 ? [] : Array.from({ length: SITE.width * SITE.height }, (_, i) => i as SiteCell).filter((c) => inside(c) && Math.max(Math.abs(cellX(c) - cellX(home)), Math.abs(cellY(c) - cellY(home))) <= W.squares)
+  const pen = WILD_PEN as PenId
+  return { animal: { pen, species: spec.wild, state: 'loose', cause: { kind: 'scatter' }, cells: [home] }, territory: { pen, cells } }
+}
+/** A number no pen has, for the road's own large one: after those that got away, who go before it (jeep.ts `whoCrosses`). */
+const WILD_PEN = 990
 
 /** What stops a walk at the road's gates: the art's own walls (WAY_BODIES.gate); the leaves only where he came from, and at the town's. */
 export const gateColliders = (e: RoadEnd, i: number): Collider[] => WAY_BODIES.gate.flatMap((w, k): Collider[] => (k === 0 && e.to !== null && e.to !== 'town' ? [] : [{ id: `road:gate:${i}:${k}`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: w.thickness }, blocksMove: true, blocksSight: true }]))
@@ -116,7 +129,9 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...huts.map((c) => ({ at: cellCentreWorld(c, M), radius: 8 })),
     ...lies.bridges.flatMap((b) => [-1, 1].map((s) => ({ at: add(b.at, scale(b.along, s * 11)), radius: 2.5 }))),
   ]
-  const land = roadLand(spec, lies, kept)
+  const jeeps = layJeeps(spec, lies, huts.map((c) => cellCentreWorld(c, M)))
+  const bareLand = roadLand(spec, lies, [...kept, ...jeeps.kept])
+  const land = { ...bareLand, stands: [...bareLand.stands, ...jeeps.stands], things: [...bareLand.things, ...jeeps.things] }
   const inside = (c: SiteCell): boolean => cellX(c) >= ROAD_LIES.cells.from && cellX(c) < ROAD_LIES.cells.to && cellY(c) >= ROAD_LIES.cells.top && cellY(c) < ROAD_LIES.cells.bottom
   const grid = park.terrain.map((_, i): CellKind => {
     const c = i as SiteCell
@@ -135,15 +150,16 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     named: [...huts.map((c) => ({ kind: 'station' as const, at: cellCentreWorld(c, M) })), ...(town === undefined ? [] : [{ kind: 'town' as const, at: town.at }])],
     ...(town === undefined ? {} : { signs: [{ place: 'town' as const, at: town.at, yaw: town.yaw }] }),
   }
-  const packs = pairsOf(spec, lies, huts)
+  const packs = pairsOf(spec, lies, huts, jeeps.blocks.map((b) => b.at))
+  const large = wildOne(spec, lies, inside)
   const lead: SpeciesId = 'velociraptor'
-  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec) }
+  const road: RoadLevel = { spec, ends: lies.ends, fork: lies.fork, lines: lies.lines, country: countryOf(spec), jeeps: jeeps.jeeps, blocks: jeeps.blocks }
   const rounds = ROAD_LIFE.hut.rounds[Math.min(3, spec.late)]!
   const bare: BreachLevel = {
     version: 1, rulesVersion: RULES_VERSION, seed: spec.seed, cellWorldMetres: M,
     grid, door, bunker: park.bunker, strongpoint: park.strongpoint, strongpointStep: park.strongpoint, doorRelays: [], lab: park.lab,
     headline: { pen: -1 as PenId, species: lead, alpha: false, strength: 3 },
-    animals: [], territories: [], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
+    animals: [large.animal], territories: [large.territory], tunnels: [], relays: [], tour: { waypoints: [], cells: [] }, packs, memberRolls: [0.5],
     stations: huts.map((c) => ({ cell: c, waiting: [], dark: false, rounds })),
     detail: { injured: [], culled: [], inRoom: null, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
@@ -151,7 +167,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
     spawn: { at: start.at, yaw: start.yaw },
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: 'tyrannosaurus', small: 'gallimimus' } },
-    way, rooms: [], heights: true, land, road,
+    way, heights: true, land, road,
   }
   const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...landColliders(bare, land)] } }
   const tall = withHeights(solid, park, from.risk)
@@ -161,7 +177,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const base = startBreach(park, from.risk, level)
   const breach = {
     ...base, actors, attention: actors.map(() => IGNORING), headline: startHeadline(level), opening: null, phase: 'crossing' as const, armed: true,
-    way: 'map' as const, mapNight: startMapNight(tick, spec.seed), rooms: startRooms([], tick), prowl: startMinds(level, tick)!,
+    way: 'map' as const, mapNight: startMapNight(tick, spec.seed), prowl: startMinds(level, tick)!, jeeps: startJeeps(road),
   }
   return withFace({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach, laidOn: { level: STUB, road: spec } })
 }

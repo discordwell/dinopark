@@ -74,6 +74,58 @@ export const ROAD_LIFE = {
   pairs: { every: 210, late: 0.5, least: 2, most: 6 },
   /** None lives within this many metres of the gate he comes out of. */
   clearOfStart: 95,
+  clearOfBlock: 48,
+  /** The large one that has the road: its ground is so many squares round a place at this share of an arm. */
+  wild: { at: 0.5, squares: 2, aside: 26 },
   /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is; nothing: a dark hut. */
   hut: { at: [0.46, 0.62], rounds: [4, 3, 2, 0] },
+} as const
+
+/**
+ * R340: the jeeps on the road. "Driving is generally going to be a fast way to travel although it might be fairly noticeable" (the owner). Metres,
+ * seconds, metres a second.
+ */
+export const JEEP = {
+  /** Half its length and half its width; the driver's seat and his eye in it, ahead and to the right of its middle, and over the ground; where he stands to get in. */
+  half: { long: 2.25, wide: 1.2 },
+  seat: { ahead: -0.2, right: -0.44, eye: 1.62, low: 1.08 },
+  door: { ahead: -0.25, right: -1.75 },
+  /** How far the hand reaches for its door, and for what lies on the ground for it. */
+  reach: 1.7,
+  /** Getting in and getting down. */
+  inSeconds: 1.1,
+  outSeconds: 0.8,
+  /** The key: held over so long it catches; at `coughs` of the way it dies once and is turned again without letting go. */
+  key: { seconds: 2.9, cough: 1.45 },
+  /** Its paces: driven, held to at the fork so that nobody has to be quick, and backwards; how it gathers and how it slows. */
+  pace: { drives: 9.2, hurries: 11.4, fork: 4, back: 2.2, gathers: 2.6, brakes: 5.4, coasts: 1.5 },
+  /** How far off the middle of the road it goes, and how quickly. */
+  aside: { most: 1.75, pace: 2.1 },
+  /** At a fork a lean of this much takes the arm on that hand; within so many metres before it, it goes no faster than `pace.fork`. */
+  fork: { lean: 0.5, metres: 24, choose: 7 },
+  /** Its lamps: how far they light the road and whoever stands in them, and how wide, radians; and the ground round it. */
+  lamps: { metres: 24, half: 0.34, round: 3.4 },
+  /** What it calls: from how far, starting and running; how many pairs go with it at once; what they keep to its side and behind; how fast they can go. */
+  calls: { starter: 45, metres: 100, pairs: 3, beside: 4.6, behind: 2.4, pace: 11,
+    /** They run beside it for so long, and not over its last metres: then they fall behind at `tired`, and come on after it. Beside a large one that stands before it they keep back so far. */
+    seconds: 12, last: 115, tired: 5, back: 15, /** None joins from nearer than this to where it will stop, once it is near that. */ clear: 45, /** So long after it has stopped nothing goes by it any more. */ after: 75 },
+  /** It stands at what stops it this far short; its motor dies so long after. */
+  stop: { short: 5.2, dies: 0.9 },
+  /** What comes to it once it stands: none of them is there sooner than this after it stopped, so that whoever gets down and goes has time. They strike it every so often, so many times, its lamps out at these blows, and then look about. */
+  smash: { soonest: 12, every: 0.8, blows: 12, dark: [3, 6], reach: 3.1, /** On their way to it they see somebody out of its light from no farther. */ sees: 6.5 },
+  /** The one time something stands across the road: how far ahead it steps out, how near the jeep comes to it, and how long it looks into the lamps. */
+  across: { ahead: 36, short: 8.5, comes: 1.9, looks: 3.4, goes: 3, off: 8 },
+} as const
+
+/** Which jeeps a road has, by how late it is (R341): how many lie smashed, whether one runs, and what it wants. */
+export const ROAD_JEEPS = {
+  smashed: [1, 2, 3, 4],
+  runs: [1, 1, 0.75, 0.35],
+  wants: [[], ['battery'], ['key', 'battery'], ['key', 'wheel']],
+  /** Where the one that runs stands, metres from the gate he comes out of. */
+  along: [38, 58],
+  /** How far off what it wants lies. */
+  part: [16, 30],
+  /** What stops it, at this share of each arm. */
+  block: [0.8, 0.87],
 } as const
