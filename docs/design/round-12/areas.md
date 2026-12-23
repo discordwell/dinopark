@@ -21,11 +21,11 @@ lie between, so an area reads as a clearing. The island is 2.9 by 1.9 km, six ti
 | The stables | two barns, a riding yard, a treat store, one paddock | yes | $30M |
 | The open range | lodge, jeep yard, gun room, a gate onto open range | yes | $44M |
 | The cliffs | the aviary: a net over a gorge | yes, `docs/design/round-13/heart-cliffs.md` | $36M |
-| The high land | none: sold bare (R282); the mammoths' ground is on paper | bare | $14M |
+| The high land | none: sold bare (R282); the mammoths' ground is on paper | bare | $2M |
 | The old woods | none: sold bare; the night walk is on paper | bare | $6M |
 | The hatchery | long houses of nests, eggs under lamps, a yard for the young (`docs/design/round-13/heart-hatchery.md`) | yes | $38M |
 | The lake | the lake house | on paper | |
-| The town road | none: sold bare; the ticket hall is on paper | bare | $2M |
+| The town road | none: sold bare; the ticket hall is on paper | bare | $14M |
 
 Each area costs $14M more for every one bought before it, and the bare ones are sold once all five hearts are the player's
 (R281, R282; `docs/design/round-13/one-isle.md`).
