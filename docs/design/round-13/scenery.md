@@ -1,6 +1,6 @@
 # Scenery with a use
 
-Behind `?day=run` (`home/scenery`, 2026-12-23; rulings R299 to R301; what it builds is section 3 of
+Behind `?day=run` and on its island (`home/scenery`, 2026-12-23; rulings R299 to R301; what it builds is section 3 of
 [11](../11-something-to-build.md)). The owner: "I would like options to customize and build", and "If they want to paint
 their pen, even if they want to paint their dinosaurs".
 
@@ -12,8 +12,8 @@ stands at its cut.)
 
 **Laying.** A piece from the tab goes over spots of six metres, sixteen to a square. It stands there as it will stand, with
 the free ground round the pointer faintly marked. A click sets it, a drag draws a row (a field, of flowers), `R` turns it,
-colours and styles are chosen under the tiles, `Z` takes the last back. It stays in hand: these are small things, laid one
-after another. What it is laid beside it joins: hedges and walls turn corners and meet, beds lie as one field. A row drawn
+colours and styles are chosen under the tiles, `Z` takes the last back. What is laid in rows stays in
+hand; of the rest (a statue, a shade tree) one is set, as a pen is. What it is laid beside it joins: hedges and walls turn corners and meet, beds lie as one field. A row drawn
 along the paving runs beside it. The first time the tab is opened the view goes in, since a spot is a few pixels from afar.
 
 **Taking up.** A click on a piece says what became of it today ("14 guests sat down here today.") and turns, moves,
@@ -24,7 +24,9 @@ A path or a pen laid over scenery takes it up and pays for it, before the click,
 they see our lanes and yards. A hedge between would hide them." With the hedge in hand every line from a platform to a lane
 or a yard is drawn in red, and goes as the hedge cuts it. Where a hedge would do it the ground is gold. The hand says for
 whom: "The guests at Rook see less of the works. Go on.", then "Hides the works from the guests at Rook." with what the star
-brings a day. Where nothing would (a lane at the platform's own foot) he says to move the pen, as before.
+brings a day. Where nothing
+would (a lane at the platform's own foot, one pen in three) the hand says so by that rail: "Nothing will hide the works from Rook's
+rail. Its pen has to move." A fresh player had tried a wall there twice and been told nothing.
 
 **What each is for**
 
@@ -50,6 +52,10 @@ number changes or is shown.
 
 **What the zoo dresses itself with** (beds, flags, parasols along the paths) stays as the plain start, and steps aside where the
 player has put something of his. Nothing else moves for it.
+
+**On the island** every area of the player's with an animal in it has the same tab, hand, pieces and words: the garden goes where
+the zoo goes. What he laid in the suburb stays there with the pens. `?areas=1&seed=5&days=4` opens on it; Sorrel's guests at the
+landing see a lane there, and two hedges on the gold ground give the star back.
 
 ## 2. The rules
 
@@ -85,6 +91,12 @@ bring 4% more guests for $0.65M, and the garden 10% for $4.5M: half of that is w
 the benches, which bring the far pens within people's legs. Of the pens whose guests see the works a hedge or a wall can clear
 two in three; the third has a lane at its platform's own foot, or works seen over another pen, and has to be moved.
 
+**What it costs a frame.** `GARDEN=100 node tools/areas/cost.ts 'seed=5&days=12' landing`: the landing at midday, 1280 by 800, is 267
+draw calls and 443,000 triangles; with 100 pieces of fourteen kinds in six colours, 354 and 547,000; with 150, 372 and 602,000. The
+garden is one batch a kind, style and colour, so a hundred more hedges add triangles and no calls. The page's own work
+is the same with and without it, within what the machine's other jobs do to the number. No graphics card was measured. The rules read a zoo with
+800 pieces in half a millisecond, once for each act.
+
 ## 4. Who drew it
 
 Two hands were asked, as for the cliffs. The design model's first run had copied this session's drawing and mended it here and
@@ -97,4 +109,4 @@ their light and shade in four greens.
 ## 5. Not here yet
 
 - What each piece is at night (11 section 6).
-- The island's areas take the act and draw the pieces, but have no Garden tab of their own.
+- The scripted players of the island lay no garden, so what one is worth there is not measured. The rules are the zoo's own.
