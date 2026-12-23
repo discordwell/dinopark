@@ -13,6 +13,8 @@ import { playRunning } from '../running/play.ts'
 import { eventsOf, tick, type Played } from '../scripted/roomBot.ts'
 import { leverFront, nextFrom, onDeck, rideStep, type Ride } from '../scripted/rideBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
+import { carriedEye } from '../view/cableView.ts'
+import { intoCabin, outOfCabin } from './cabin.ts'
 import { cabinSpot } from './cableways.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { oneNightAgain, withOneNight } from './oneNight.ts'
@@ -144,4 +146,19 @@ test('its floor carries him: riding he makes no step anybody hears', () => {
   expect(distance(was.at, now.at)).toBeGreaterThan(0.05)
   expect(now.walkedMetres).toBe(was.walkedMetres)
   expect(Math.abs(now.feet! - cabinSpot(line(SHORT), cable(p, SHORT).run, cable(p, SHORT).cabin).y)).toBeLessThan(CABIN.half.x)
+}, 120_000)
+
+test('no tree of the land grows into a cabin', () => {
+  const trees = level.land!.stands.filter((s) => s.kind === 'tree')
+  expect(trees.length).toBeGreaterThan(20)
+  for (const c of level.own!.lines!) for (const q of c.path) for (const t of trees) if (distance(q, t.at) < CABIN.half.z + 3.6) throw new Error(`a tree at ${t.at.x.toFixed(0)},${t.at.z.toFixed(0)} by the cable at ${q.x.toFixed(0)},${q.z.toFixed(0)}`)
+})
+
+test('standing at its side and looking down, his eye comes out over it; crouched it does not', () => {
+  const p = rides(atLever(SHORT, alone), SHORT, true, (q) => cable(q, SHORT).phase === 'carries').p, b = p.act.breach, up = b.player.up as Extract<PlayerState['up'], { on: 'cabin' }>
+  const pose = { ...up.at, facing: up.facing }, at = outOfCabin(pose, { x: 0.61, z: 0 }), over = outOfCabin(pose, { x: 5, z: 0 })
+  const eye = (pitch: number, stoop = 0): number => intoCabin(pose, carriedEye({ ...b, player: { ...b.player, at, yaw: yawTo(at, over), pitch, stoop } }, { x: at.x, y: up.at.y + 1.6, z: at.z })).x
+  expect(eye(-0.8)).toBeGreaterThan(CABIN.half.x)
+  expect(eye(0)).toBeLessThan(CABIN.half.x - 0.3)
+  expect(eye(-0.8, 1)).toBeLessThan(CABIN.half.x - 0.3)
 }, 120_000)

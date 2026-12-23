@@ -10,6 +10,7 @@
  * Everything here is where the thing stands in the night's own ground, in world metres (x east, z south), as the park was
  * built: no fence is broken, nothing the night left is on it, and nothing on it says what the night holds.
  */
+import type { OwnLine } from './ownPark.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { FbPark } from '../core/frontback/park.ts'
 import type { SpeciesId } from './park.ts'
@@ -92,6 +93,14 @@ export interface PaperGround {
   readonly courts: readonly (readonly Vec2[])[]
 }
 
+/** R294: a gondola of the player's, as part of his park: its name, its posts in order (a tower where it is no station), and its colours (src/core/data/gondola.ts LINE_INKS). */
+export interface PaperRide {
+  readonly name: string
+  readonly posts: readonly { readonly at: Vec2; readonly station: boolean }[]
+  readonly ring: boolean
+  readonly ink: OwnLine['ink']
+}
+
 export interface ParkPaper {
   /** The site's size, metres, and a cell's side. */
   readonly site: { readonly width: number; readonly height: number; readonly cell: number }
@@ -107,4 +116,6 @@ export interface ParkPaper {
   readonly places: readonly PaperPlace[]
   readonly lines: readonly PaperLine[]
   readonly ground: PaperGround
+  /** Absent: he built no gondola. */
+  readonly rides?: readonly PaperRide[]
 }

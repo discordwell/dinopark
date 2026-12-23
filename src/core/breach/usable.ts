@@ -129,6 +129,8 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
 }
 
 /** What use works of his gondola from where he is, with how far off his look it is. */
+/** Looking farther down than this one does not reach for the cable overhead, radians. */
+const ROPE_PITCH = -0.3
 function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; readonly off: number }[] {
   const lines = level.own?.lines
   if (lines === undefined || b.cables === undefined) return []
@@ -146,8 +148,8 @@ function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; re
       return
     }
     if (up?.on === 'cabin') {
-      if (up.line !== line || n.phase !== 'stuck' || n.cabin !== up.cabin) return
-      // Hanging dead: the cable goes on over his head to a tower near enough.
+      if (up.line !== line || n.phase !== 'stuck' || n.cabin !== up.cabin || player.pitch < ROPE_PITCH) return
+      // Hanging dead: the cable goes on over his head to a tower near enough. One who looks down over the side has no hand up at it.
       const near = c.masts.flatMap((m, mast) => m.ms.map((s) => ({ m, mast, d: gap(m.at, at), s }))).sort((p, q) => p.d - q.d)[0]
       if (near === undefined || near.d > CABLE_RUNS.dies.offMetres[1] + 4) return
       const way = { x: (near.m.at.x - at.x) / near.d, z: (near.m.at.z - at.z) / near.d }

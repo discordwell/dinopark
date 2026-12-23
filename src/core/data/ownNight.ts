@@ -84,6 +84,8 @@ export const CABLE = {
   clearM: 0.5,
   /** And over the ground, banks and all, wherever a tower can lift it. */
   overGroundM: 4,
+  /** No tree of the land's stands nearer the line's middle than this: its crown is 4.2 m wide. */
+  treesM: 7.8,
   /** A station: half its deck, how thick it is, its rail; its stair, half its width and its run; how near the cable an opening for it is left. */
   deck: { half: 6, thick: 0.35, rail: 1.1, gap: 1.75 },
   stair: { half: 1.15, run: 7.8 },

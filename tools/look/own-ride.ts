@@ -79,6 +79,7 @@ await driveBuild(1500, async (page, url) => {
     if (phase === 'waits' && now.cables[line]!.came === true) break
     if (phase !== said) { said = phase; await look(f + Math.PI, 0, crouch, `${phase}-on`) }
     // Out over one side after another, and the last from down behind it.
+    if (now.near !== null) { await go({ yawDelta: wrap(toward(now.you.at, now.near) - now.you.yaw), moveZ: 1, crouch: crouch }); now = await go({ moveZ: 1, crouch }, 12) }
     if (now.near !== null) await look(toward(now.you.at, now.near), -Math.atan2(now.you.feet! + 1.2, distance(now.you.at, now.near)), false, `${phase}-below-${distance(now.you.at, now.near).toFixed(0)}`)
     const turn = [[f + Math.PI, -0.12, false, 'ahead'], [f - Math.PI / 2, -0.45, false, 'over'], [f + Math.PI / 2, -0.35, false, 'far'], [f - Math.PI / 2, 0.15, true, 'low']][k++ % 4] as [number, number, boolean, string]
     await look(turn[0], turn[1], turn[2] || crouch, `${phase}-${turn[3]}`)

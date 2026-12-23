@@ -9,11 +9,12 @@ import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../
 import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
 import { CABIN, CABLE_HEARD } from '../data/ownNight.ts'
 import { OWN_SOUND } from '../data/ownSound.ts'
-import { JOB } from '../data/breach.ts'
+import { JOB, PLAYER } from '../data/breach.ts'
 import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { distance } from '../geom/vec2.ts'
+import { distance, forward } from '../geom/vec2.ts'
+import { intoCabin, outOfCabin } from '../breach/cabin.ts'
 import { cabinSpot } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
 import { cabinLit, doorOpenOf, linesOf, motorRuns } from '../breach/ride.ts'
@@ -58,14 +59,25 @@ export function cableLamps(level: BreachLevel, b: BreachState): LampView[] {
   })
 }
 
-/** How the eye goes with a cabin: a hand's breadth, slow. */
+/** Standing at a cabin's side and looking down, he leans out over it: from how near the side, over how much of a downward look, and how far beyond the side his eye comes, metres and radians. */
+const LEANS = { near: 0.35, from: 0.18, over: 0.4, beyond: 0.14, most: 0.75 } as const
+const share = (x: number): number => Math.min(1, Math.max(0, x))
+
+/** How the eye goes with a cabin: a hand's breadth, slow; and out over its side with one who stands there and looks down. */
 export function carriedEye(b: BreachState, eye: Vec3): Vec3 {
-  const { up } = b.player
+  const { up, pitch, yaw } = b.player
   if (up?.on !== 'cabin' || b.cables === undefined) return eye
   const n = b.cables[up.line]!, t = ((b.tick as number) - (n.phase === 'stuck' ? (n.since as number) : 0)) / TICK_HZ
   const [much, hz] = n.phase === 'stuck' ? [0.13 * (0.35 + 0.65 * Math.max(0, 1 - t / 20)), 1.12] : n.phase === 'carries' ? [0.045, 1.7] : [0.012, 1.5]
   const by = much * exact.sin(t * hz), [s, c] = [exact.sin(up.facing), exact.cos(up.facing)]
-  return { x: eye.x + c * by, y: eye.y + 0.25 * Math.abs(by) * exact.sin(t * hz * 2), z: eye.z - s * by }
+  const pose = { ...up.at, facing: up.facing }, at = intoCabin(pose, eye), way = intoCabin({ x: 0, z: 0, y: 0, facing: up.facing }, forward(yaw))
+  const down = share((-pitch - LEANS.from) / LEANS.over) * (1 - share(b.player.stoop ?? 0))
+  const lean = (k: 'x' | 'z'): number => {
+    const room = CABIN.half[k] + LEANS.beyond - Math.abs(at[k]), side = at[k] * way[k] > 0 ? share((Math.abs(at[k]) - (CABIN.half[k] - CABIN.wall - PLAYER.radius - LEANS.near)) / LEANS.near) : 0
+    return way[k] * down * side * Math.min(LEANS.most, Math.max(0, room))
+  }
+  const to = outOfCabin(pose, { x: at.x + lean('x'), z: at.z + lean('z') })
+  return { x: to.x + c * by, y: eye.y + 0.25 * Math.abs(by) * exact.sin(t * hz * 2), z: to.z - s * by }
 }
 
 /** What goes on sounding: the motor and the cabin that runs, the creak of the rest where one hangs near, and water that still falls. */

@@ -5,6 +5,7 @@
  */
 import type { LandCrossing, LandLamp, LandLevel, LandRun, LandStand, LandThing, LandWay, LandZone } from '../../../contract/land.ts'
 import type { SiteCell } from '../../../contract/ids.ts'
+import { CABLE } from '../../data/ownNight.ts'
 import { LAND, LAND_CHARACTERS, PEN_OVER } from '../../data/land.ts'
 import { collidersIn, type ColliderSet } from '../../geom/colliders.ts'
 import { atan2, cos, sin } from '../../geom/exactMath.ts'
@@ -375,6 +376,7 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
   /** `close`: it may stand on the level round a big place too, only not in its middle. */
   const free = (s: Pick<LandStand, 'at' | 'radius' | 'half' | 'yaw' | 'kind'>, own: number, close = false): boolean => {
     if (!inside(site.bounds, s.at, -2.5) || site.kept.some((k) => inside(k, s.at, 2.5))) return false
+    if (s.kind === 'tree' && site.cables.some(([a, b]) => fromSegment([a.x, a.z], [b.x, b.z], s.at) < CABLE.treesM)) return false
     const spine = spineOf(s)
     const road = own >= 0 && land.ways[own]!.kind === 'road'
     for (const q of spine) {

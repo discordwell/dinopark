@@ -74,6 +74,8 @@ export interface Site {
   readonly lamps: readonly { readonly cell: SiteCell; readonly on: boolean }[]
   /** The middles of the cells the site's own ridges run through, where nothing was built over them. */
   readonly ridges: readonly Vec2[]
+  /** R294: the ways of the player's gondolas from post to post: no tree of the land's grows into a cabin. */
+  readonly cables: readonly (readonly [Vec2, Vec2])[]
   /** Where the park's own trees stand by day. */
   readonly trees: readonly Vec2[]
 }
@@ -208,6 +210,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     m, bounds: { min: { x: 0, z: 0 }, max: { x: SITE.width * m, z: SITE.height * m } }, use, pens, zones, steps, spots, pads, kept, doors: level.houses?.doors ?? [],
     lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
+    cables: level.own === undefined ? [] : (park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] })),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
   }
 }
