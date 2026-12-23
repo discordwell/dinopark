@@ -351,7 +351,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let wheel = 0
   const onWheel = (e: WheelEvent): void => {
     const raises = inHand && hold.station !== null, piece = !inHand && picked !== null && openOne() !== null
-    if ((!raises && !piece) || !host.pointer().plan || e.ctrlKey || e.metaKey) return
+    // The height is set wherever he points, past the zoo's edge too: that is where one is along the outermost fence.
+    if ((!raises && !(piece && host.pointer().plan)) || e.ctrlKey || e.metaKey) return
     e.preventDefault()
     e.stopImmediatePropagation()
     wheel += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
@@ -536,7 +537,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: across && at_ ? { x: at_.x, y: at_.y + 16 } : null }
       }
       const st = a.station
-      return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false }
+      return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false, foot: st ? host.screenOf((xOf(st.corner) + 2) * M, (yOf(st.corner) + 2) * M, 0) : null }
     },
     marks() {
       if (!inHand) return []
