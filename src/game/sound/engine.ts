@@ -6,6 +6,7 @@
 import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { ANIMAL_UNSEEN } from '../../core/data/animals.ts'
+import { OWN_SOUND } from '../../core/data/ownSound.ts'
 import { BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
@@ -57,6 +58,8 @@ export interface Law {
   readonly power: number
 }
 
+/** What of his coaster's train is loud. */
+const FAR_TRAIN: ReadonlySet<string> = new Set(['train.off', 'train.bell', 'train.chain', 'train.rolls', 'train.rush', 'train.falls', 'train.brakes'])
 /** Volume, side and distance of a placed cue for a listener; `given`: a law of the caller's own (sound thirteen: a flight's feet). */
 export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): Heard {
   if (!cue.at || !listener) return { gain: cue.volume, pan: 0, ahead: 1, metres: 0 }
@@ -68,8 +71,8 @@ export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): 
   const front = forward(listener.yaw)
   // Round four: the big one's call keeps its own law, so its loudness says how far (BIG_CALL); round six: the
   // siren its own, heard across the park from the shelter (VOICES.siren.law).
-  // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND).
-  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : { nearMetres: PLACE.nearMetres, power: 1 })
+  // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND). R326: his coaster's train, heard across the park.
+  const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : FAR_TRAIN.has(cue.sound) ? OWN_SOUND.train.law : { nearMetres: PLACE.nearMetres, power: 1 })
   return {
     gain: cue.volume * Math.min(1, (law.nearMetres / metres) ** law.power),
     pan: (dx * side.x + dz * side.z) / metres,

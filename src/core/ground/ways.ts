@@ -90,7 +90,8 @@ function build(level: BreachLevel, w: World): Net {
   for (const s of w.surfaces) each(s.box, 0, (k) => {
     const p = at(k)
     if (p.x < s.box.min.x || p.x > s.box.max.x || p.z < s.box.min.z || p.z > s.box.max.z) return
-    extra.push({ y: heightOn(s, p), k, pipe: null })
+    const y = heightOn(s, p)
+    if (y > -Infinity) extra.push({ y, k, pipe: null })
   })
   const crossed = (c: LandCrossing): Bounds => ({ min: { x: Math.min(c.a.x, c.b.x), z: Math.min(c.a.z, c.b.z) }, max: { x: Math.max(c.a.x, c.b.x), z: Math.max(c.a.z, c.b.z) } })
   for (const c of w.land?.land.crossings ?? []) each(crossed(c), c.half, (k) => {

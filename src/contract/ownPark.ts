@@ -63,8 +63,8 @@ export interface OwnCoaster {
   readonly ink: { readonly train: LineInk; readonly rails: LineInk; readonly posts: LineInk }
   /** The middle of its station, the side people come up at, and the way its train leaves (as an entity's facing). */
   readonly station: { readonly x: number; readonly z: number; readonly turn: OwnTurn; readonly out: number }
-  /** The rails, closed: `y` over the ground. */
-  readonly path: readonly { readonly x: number; readonly z: number; readonly y: number; readonly m: number }[]
+  /** The rails, closed: `y` over the ground; `v` how fast its train goes there by day, metres a second (absent: a park written before 2026-12-23T20). */
+  readonly path: readonly { readonly x: number; readonly z: number; readonly y: number; readonly m: number; readonly v?: number }[]
   readonly long: number
   /** Where a chain takes the train up, from and to; the first is the first climb. */
   readonly chains: readonly (readonly [number, number])[]
@@ -105,6 +105,8 @@ export interface OwnLevel {
   /** His gondolas, and what of them is stood on over the ground (level at `y0`, or rising along `axis` to `y1`). Absent: he built none. */
   readonly lines?: readonly Cableway[]
   readonly floors?: readonly OwnFloor[]
+  /** His coasters (R326). Absent: he built none. */
+  readonly coasters?: readonly CoasterWay[]
 }
 
 export interface OwnFloor {
@@ -112,6 +114,8 @@ export interface OwnFloor {
   readonly axis: 'x' | 'z' | null
   readonly y0: number
   readonly y1: number
+  /** Of the box only the strip from `a` to `b`, so wide to each side, from `y0` at `a` to `y1` at `b`: a walk that runs askew. */
+  readonly strip?: { readonly a: Vec2; readonly b: Vec2; readonly half: number }
 }
 
 /**
@@ -210,4 +214,86 @@ export interface CableEvent {
   readonly at: Spot
   /** `horn`; the motor `starts` and `stops`; a cabin `stands` at a deck, and `goes`; it passes a `mast`; it `dies` between them, and `wakes`; hands on a ladder's rungs or the cable (`rung`). */
   readonly what: 'horn' | 'starts' | 'stops' | 'stands' | 'goes' | 'mast' | 'dies' | 'wakes' | 'rung'
+}
+
+/**
+ * A coaster at night (R326, src/core/breach/coasters.ts): his track to the metre on the plan, its heights a night's. Everything along it is by metres of the
+ * rails from the middle of the station, the way its train goes.
+ */
+export interface CoasterWay {
+  readonly of: OwnCoaster
+  /** The rails, closed: the top of them in the world, how far they lean (radians, to the right more than nothing), and how fast a train let go goes there. */
+  readonly path: readonly RailPlace[]
+  readonly long: number
+  readonly station: CoasterStop
+  /** The stair beside the first climb, from the platform's end to the first crest: the middle of its treads. `side`: 1 it lies right of the rails, -1 left. */
+  readonly walk: { readonly at: readonly Spot[]; readonly half: number; readonly side: 1 | -1 }
+  /** The widened place at the head of it, the highest in the park. */
+  readonly top: { readonly at: Spot; readonly a: Vec2; readonly b: Vec2; readonly half: number }
+  /** Keepers' ladders to the ground: at the end of the platform; and from the walk, as near its head as there is ground to come down on (none, where it is all pens, ways and water). */
+  readonly ladders: readonly { readonly foot: Vec2; readonly top: Spot }[]
+  /** What holds the rails up: where along them, the ground there, and its feet. */
+  readonly bents: readonly Bent[]
+  /** Where the front car of each train stands, the first at the platform; and of the one that is out, the metres it has gone by the seconds since it was let off. */
+  readonly stands: readonly number[]
+  readonly round: readonly { readonly m: number; readonly t: number }[]
+}
+
+export interface RailPlace {
+  readonly x: number
+  readonly z: number
+  readonly y: number
+  readonly m: number
+  readonly v: number
+  readonly lean: number
+}
+
+export interface Bent {
+  readonly m: number
+  readonly ground: number
+  readonly feet: readonly Vec2[]
+  /** One of those he set himself; the others stand between them wherever the night left room. */
+  readonly main?: true
+}
+
+/** Its station: a platform on the side people come up at, with a stair, and the rails along its back. */
+export interface CoasterStop {
+  /** The middle of the rails in it, and the side its stair goes down at. */
+  readonly at: Vec2
+  readonly turn: OwnTurn
+  /** Unit steps: the way its train leaves, and out over the platform toward its stair. */
+  readonly out: Vec2
+  readonly front: Vec2
+  /** The ground it stands on, the top of its rails, and its platform. */
+  readonly y: number
+  readonly rail: number
+  readonly deck: number
+  readonly stair: { readonly foot: Vec2; readonly head: Vec2 }
+  /** The brake's lever, the way its front faces (as an entity's facing), and the lamp over it. */
+  readonly brake: { readonly at: Vec2; readonly facing: number }
+  readonly lamp: Spot
+  /** Rails at the platform's edge between its openings; those along the track are its gates, shut (`gate`). */
+  readonly rails: readonly { readonly a: Vec2; readonly b: Vec2; readonly gate?: true }[]
+  readonly legs: readonly Vec2[]
+}
+
+/** One of his coasters as it stands or runs tonight (src/core/breach/train.ts), by its place in `OwnLevel.coasters`. */
+export interface CoasterNight {
+  /** `stands`: the brake holds the train in the station. `runs`: it is out. `fills`: home again, and the brake has no air yet: the lever comes back up as it fills. */
+  readonly phase: 'stands' | 'runs' | 'fills'
+  readonly since: Tick
+  /** Which of its trains stands in the station; the next stands behind it. */
+  readonly first: number
+  /** The seconds of a pull at the brake. */
+  readonly pull?: number
+  /** Times it was let off tonight. */
+  readonly runs: number
+}
+
+/** What a coaster does that is seen and heard: the brake lets go (`off`), the bell (`goes`), the train over a crest (`falls`), home (`stands`), and its brake full again (`ready`). */
+export interface CoasterEvent {
+  readonly kind: 'coaster'
+  readonly coaster: number
+  readonly at: Spot
+  readonly what: 'off' | 'goes' | 'falls' | 'stands' | 'ready'
 }

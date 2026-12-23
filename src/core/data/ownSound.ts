@@ -16,4 +16,19 @@ export const OWN_SOUND = {
   rung: { level: 0.7, hz: 760 },
   rain: { level: 0.3, every: 0.7, seconds: 1.15, taps: 26, volume: 1 },
   water: { level: 0.32, every: 0.8, seconds: 1.25, metres: 26, volume: 1 },
+  /** R326, his coaster (src/core/view/trainView.ts). `law`: how far the loud of it carries, for it is heard across the park (engine.ts hearCue). */
+  train: {
+    law: { nearMetres: 24, power: 1.15 },
+    off: { level: 0.7, seconds: 1.5 },
+    bell: { level: 0.55, hz: 1320, strokes: 9, gap: 0.085 },
+    chain: { level: 0.5, every: 0.62, clacks: 5, hz: 520, lowHz: 74 },
+    rolls: { level: 0.42, every: 0.55, seconds: 0.95, hz: 62, knocks: [0, 0.13, 0.31, 0.44] },
+    rush: { level: 0.5, every: 0.7, seconds: 1.2, hz: [300, 1150] },
+    falls: { level: 0.75, seconds: 2.4 },
+    brakes: { level: 0.7, seconds: 1.9, hz: 1480 },
+    fills: { level: 0.4, every: 0.5, hz: 41, metres: 26 },
+    ready: { level: 0.7 },
+    creaks: { level: 0.6, every: 6.3, metres: 22, near: 0.8, hz: [96, 170], seconds: 1.1 },
+    wind: { level: 0.42, every: 1.3, seconds: 2.3, hz: [210, 420] },
+  },
 } as const

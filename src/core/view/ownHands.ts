@@ -48,6 +48,11 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         const seconds = b.cables![u.line]!.pull?.seconds ?? 0, pulling = b.useHeld && seconds > 0
         return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
+      // R326: his coaster's brake.
+      case 'brake': {
+        const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
+        return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
+      }
       case 'rungs':
       case 'rope':
         return { grip: 'take', at: u.at, done: null, strain: 0 }

@@ -12,6 +12,7 @@ import type { Does, MadeSound, PairMind, ProwlEvent, Prowling, ProwlRound } from
 import type { RoomsNight } from '../../../contract/room.ts'
 import { PLAYER, YOU_HURT } from '../../data/breach.ts'
 import { PASSES } from '../../data/stirs.ts'
+import { ALONGSIDE, ON_HIGH } from '../../data/ownNight.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -29,6 +30,8 @@ import { isUp, layAt, penGround, within } from '../roomPlace.ts'
 import { coveredByWater } from '../ownScenery.ts'
 import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
+import { hearsFar, onHigh } from '../train.ts'
+import { followTrains, runOn } from './alongside.ts'
 import { followCables, followOn } from './follows.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
@@ -106,15 +109,22 @@ export function shareAt(off: number): number {
 
 const wrap = (a: number): number => exact.atan2(exact.sin(a), exact.cos(a))
 
-/** Its head: down at its food it sees less, asleep nothing. */
-const headShare = (a: Actor): number => (a.prowl?.does === 'sleeps' ? 0 : a.prowl?.does === 'eats' ? P.eyes.eats : 1)
+/** Its head: down at its food it sees less, turned to a train it runs beside too; asleep nothing. */
+const headShare = (a: Actor): number => (a.prowl?.does === 'sleeps' ? 0 : a.prowl?.does === 'eats' ? P.eyes.eats : a.prowl?.does === 'runs' ? ALONGSIDE.eyes : 1)
+
+/** How many times as far you are seen for standing over it: upright on a crest or on a tower's board, however you stand there; and up on his coaster's climb (R326) farther the higher, crouched less. */
+function skyShare(level: BreachLevel, player: PlayerState, over: number): number {
+  if (over < P.eyes.skyline.over) return 1
+  const high = onHigh(level, player), crouched = player.stance === 'crouch'
+  if (high > 0) return (ON_HIGH.share + (ON_HIGH.most - ON_HIGH.share) * high) * (crouched ? ON_HIGH.crouched : 1)
+  return !crouched || (player.up !== undefined && player.up.on !== 'cabin') ? P.eyes.skyline.share : 1
+}
 
 /** R232, R233: how much of you one animal's eyes have now: the share of you in view, and how near for its reach (0 at the edge, 1 at its nose); null when none. */
 export function eyesOn(level: BreachLevel, a: Actor, player: PlayerState, inReach: number): { readonly share: number; readonly near: number } | null {
   const d = distance(a.at, player.at)
   const over = feetOf(level, player) - feetOf(level, a)
-  // Upright on a crest over it you stand against the sky; on a tower's board, however you stand.
-  const reach = (player.stance !== 'crouch' || (player.up !== undefined && player.up.on !== 'cabin')) && over >= P.eyes.skyline.over ? inReach * P.eyes.skyline.share : inReach
+  const reach = inReach * skyShare(level, player, over)
   const touching = d <= P.eyes.touchMetres && Math.abs(over) <= HEIGHTS.bite
   const far = touching ? P.eyes.touchMetres : reach * shareAt(wrap(yawOf(a.at, player.at) - a.facing)) * headShare(a)
   if (d > far + EPSILON) return null
@@ -175,6 +185,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
   })
   // R294: a pair that hears his gondola's motor goes by it.
   if (input.hums !== undefined) next.splice(0, next.length, ...followCables(level, input, next, members, eyes as ReadonlySet<number>, events))
+  // R326: and what hears the train of his coaster goes along with it.
+  if (input.trains !== undefined) next.splice(0, next.length, ...followTrains(level, input, next, members, eyes as ReadonlySet<number>, events))
   // A bark brings the nearest other calm pair within reach to look.
   const barked = events.filter((e): e is ProwlEvent => e.kind === 'prowl' && e.what === 'bark')
   for (const bark of barked) {
@@ -184,7 +196,7 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     next[other.k] = noticed(input.tick, other.m, { ...bark.at, y: groundAt(level, bark.at) }, members.get(other.m.pack)!, events)
   }
   // What is heard from where you are: the pair's own quiet clicks near by, its other voices farther off.
-  const told = events.filter((e) => e.kind !== 'prowl' || distance(e.at, player.at) <= (e.what === 'contact' ? P.contactHeardMetres : P.voiceHeardMetres))
+  const far = hearsFar(level, player), told = events.filter((e) => e.kind !== 'prowl' || distance(e.at, player.at) <= (e.what === 'contact' ? P.contactHeardMetres : P.voiceHeardMetres) * far)
   return { minds: next, byPack: new Map(next.map((m) => [m.pack, m])), eyes, events: told }
 }
 
@@ -335,7 +347,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
     }
     case 'following':
       // Waiting by the stair, a sound near by is him.
-      return m.follows?.waits !== undefined && strong && !aloft(level, player) ? searching(tick, at, spot(heard!.s.at), pair, events) : at
+      return (m.follows ?? m.runs)?.waits !== undefined && strong && !aloft(level, player) ? searching(tick, at, spot(heard!.s.at), pair, events) : at
     case 'guarding': {
       if (best !== null && sure >= P.sure.curious) return noticed(tick, at, you, pair, events, best.a)
       if (heard !== null && heard.s.kind !== 'wheel' && heard.s.kind !== 'lid') return noticed(tick, at, spot(heard.s.at), pair, events)
@@ -651,7 +663,7 @@ export function prowlOn(level: BreachLevel, given: Actor, mind: PairMind, i: num
     case 'guarding':
       return guardOn(level, a, mind, i, tick)
     case 'following':
-      return followOn(level, a, mind, i, tick, (x, way, pace) => down(level, x, way, pace, P.turn.quick, tick), (from, to) => turned(from, to, P.turn.quick))
+      return (mind.runs === undefined ? followOn : runOn)(level, a, mind, i, tick, (x, way, pace) => down(level, x, way, pace, P.turn.quick, tick), (from, to) => turned(from, to, P.turn.quick))
     default:
       return calmOn(level, a, mind, round, i, tick, events)
   }

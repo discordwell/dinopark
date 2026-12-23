@@ -20,6 +20,7 @@ import { IGNORING } from './animals/step.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
+import { startCoasters } from './train.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
@@ -29,6 +30,7 @@ import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
 import { cableTops, withCableways } from './cableways.ts'
+import { railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
@@ -43,8 +45,8 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const land = laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] }
     const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
-    const his = ownStands(grounded)
-    const { level: tall, traps } = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk))
+    const his = ownStands(grounded, act.park)
+    const { level: tall, traps } = ownOpened(withHeights(withCoasters(withCableways(his, act.park, [...topsOf(his), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park, act.risk))
     return { roomed, tall, traps }
   }
   let { roomed, tall, traps } = lay()
@@ -69,15 +71,17 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
-  const cables = startCables(level, b.tick)
-  return withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables }, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) } }, built)
+  const cables = startCables(level, b.tick), coasters = startCoasters(level, b.tick)
+  return withFace({ ...roomed, level, breach: { ...breach, ...(cables === undefined ? {} : { cables }), ...(coasters === undefined ? {} : { coasters }) }, laidOn: { level: act.level, ...(built === undefined ? {} : { built: { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) } }) } }, built)
 }
 
 /** A night whose save left out what was laid on it (`BreachAct.laidOn`): laid again on the level it has, its state as it was saved. */
 export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
   const actors = spawnActors(saved.level)
   const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
-  return { ...withOneNight(cut, { built }), breach: saved.breach }
+  const again = withOneNight(cut, { built })
+  // One saved before his coasters stood at night (2026-12-23) goes on with them.
+  return { ...again, breach: saved.breach.coasters === undefined && again.breach.coasters !== undefined ? { ...saved.breach, coasters: again.breach.coasters } : saved.breach }
 }
 
 /** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */
