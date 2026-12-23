@@ -7,7 +7,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { CableEvent, CableNight } from '../../contract/ownPark.ts'
 import type { EntityView, LampView, OpeningMoment, SoundCue, Vec3 } from '../../contract/view.ts'
 import { CABIN_KINDS, LINE_INKS } from '../data/gondola.ts'
-import { CABIN, CABLE_HEARD } from '../data/ownNight.ts'
+import { CABIN, CABLE, CABLE_HEARD } from '../data/ownNight.ts'
 import { OWN_SOUND } from '../data/ownSound.ts'
 import { JOB, PLAYER } from '../data/breach.ts'
 import { WARNING } from '../data/look.ts'
@@ -110,6 +110,8 @@ export function ownMoments(level: BreachLevel, b: BreachState, seconds: number):
     // The motor itself, under the deck it was started from.
     if (motorRuns(n)) for (const s of c.stations) if (distance(s.at, you) < 40) beat(S.hum.every, `motor:${i}:${s.post}`, 'cable.motor', v3(s.at.x, s.y + 1, s.at.z), S.hum.motor)
   })
+  // Rain on the roof close over his head, in a cabin and on a deck.
+  if (b.player.up?.on === 'cabin' || linesOf(level).some((c) => c.stations.some((s) => distance(s.at, you) < CABLE.deck.half && (b.player.feet ?? 0) > s.deck - 1))) beat(S.rain.every, 'rain', 'cable.rain', v3(you.x, (b.player.feet ?? 0) + 2.4, you.z), S.rain.volume)
   const w = [...level.own.water].sort((p, q) => distance(p, you) - distance(q, you))[0]
   if (w !== undefined && distance(w, you) < S.water.metres) beat(S.water.every, 'water', 'fountain.falls', v3(w.x, w.y, w.z), S.water.volume)
   return out

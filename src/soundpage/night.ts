@@ -195,6 +195,7 @@ const cueRows: readonly Row[] = [
   { id: 'cable.mast', sound: 'cable.mast', cue: ahead('cable.mast', 1, 2), seconds: 3, tells: 'You go over a tower', event: 'cable mast', reach: 'you, in it', deserves: 4 },
   { id: 'cable.creak', sound: 'cable.creak', cue: ahead('cable.creak', 0.6, 3), seconds: 2, tells: 'A cabin hangs and swings', event: 'now and then within 24 m of one', reach: 'near it', deserves: 5 },
   { id: 'cable.rung', sound: 'cable.rung', cue: ahead('cable.rung', 0.6, 0.6), tells: 'A hand on a rung', event: 'cable rung', reach: 'at your hand', deserves: 5 },
+  { id: 'cable.rain', sound: 'cable.rain', cue: ahead('cable.rain', 1, 1), seconds: 2, tells: 'A roof over your head', event: 'every 0.7 s in a cabin and on a deck', reach: 'you', deserves: 5 },
   { id: 'fountain.falls', sound: 'fountain.falls', cue: ahead('fountain.falls', 1, 4), seconds: 2, tells: 'Water that covers your steps', event: 'every 0.8 s within 26 m of one that runs', reach: 'near it', deserves: 5 },
   { id: 'lever.clunk', sound: 'lever.clunk', cue: ahead('lever.clunk', 1, LEVER_METRES), tells: 'Thrown', event: 'leverThrown', reach: 'at your hand', deserves: 3 },
   { id: 'alarm.dies', sound: 'alarm.dies', cue: ahead('alarm.dies', 1, 4), seconds: 4, tells: 'The alarm is off', event: 'leverThrown (after the clunk)', reach: 'the room', deserves: 3 },

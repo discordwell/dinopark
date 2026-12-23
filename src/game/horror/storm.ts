@@ -92,7 +92,8 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       const { x, z } = stage.camera.position
       // Under a roof of the houses none falls on you, and it is seen to fall past its windows.
       drops.visible = !interior && (view.rain || ground.roofOver(x, z) !== null)
-      feet.value = lie
+      // From high up it falls past you and on down, out of sight.
+      feet.value = Math.max(lie, stage.camera.position.y - 7.5)
       buried.value = below
       lid.value = view.room?.lid ?? 0
       over.value = view.over ?? 0

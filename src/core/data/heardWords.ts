@@ -166,6 +166,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'cable.mast': 'wheels rattling over iron, and a creak',
   'cable.creak': 'something heavy creaking as it swings',
   'cable.rung': 'a hand on an iron rung',
+  'cable.rain': 'rain drumming on a roof over you',
   'fountain.falls': 'water falling into water',
   'clear.steady': 'a siren on one steady note',
   'animal.sleep': 'something big breathing in its sleep',

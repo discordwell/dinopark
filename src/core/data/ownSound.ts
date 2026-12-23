@@ -14,5 +14,6 @@ export const OWN_SOUND = {
   clunk: { level: 0.6 },
   mast: { level: 0.7, ticks: 7, gap: 0.075 },
   rung: { level: 0.7, hz: 760 },
+  rain: { level: 0.3, every: 0.7, seconds: 1.15, taps: 26, volume: 1 },
   water: { level: 0.32, every: 0.8, seconds: 1.25, metres: 26, volume: 1 },
 } as const

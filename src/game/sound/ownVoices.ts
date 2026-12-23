@@ -63,6 +63,19 @@ function water(s: Strike): void {
   noise(s, s.t, v.seconds).connect(filter(s.ctx, 'highpass', 2600)).connect(tremolo(s, between(s.rng, [5, 9]), 0.6, v.seconds)).connect(gain(s.ctx, 0.22)).connect(e)
 }
 
+/** Rain on thin boards close over the head: a low rush, and the drops one hears each. */
+function onTheRoof(s: Strike): void {
+  const v = O.rain, e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, v.seconds * 0.38, v.seconds, v.seconds * 0.38)
+  e.connect(s.out)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'bandpass', 310, 0.7)).connect(gain(s.ctx, 0.5)).connect(e)
+  for (let k = 0; k < v.taps; k++) {
+    const t = s.t + s.rng() * (v.seconds - 0.05), tap = envelope(s.ctx)
+    strike(tap.gain, t, 0.25 + 0.75 * s.rng() * s.rng(), 0.001, 0.03)
+    noise(s, t, 0.04).connect(filter(s.ctx, 'bandpass', between(s.rng, [420, 1300]), 4)).connect(tap).connect(e)
+  }
+}
+
 type OwnCue = Extract<SoundName, `cable.${string}` | 'fountain.falls'>
 export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'cable.horn': (s) => horn(into(s, O.horn.level)),
@@ -85,5 +98,6 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   },
   'cable.creak': (s) => creak(into(s, O.creak.level), O.creak.hz, O.creak.seconds, 1),
   'cable.rung': (s) => clang(into(s, O.rung.level), O.rung.hz * between(s.rng, [0.94, 1.06]), 0.14, 0.7),
+  'cable.rain': (s) => onTheRoof(into(s, O.rain.level)),
   'fountain.falls': (s) => water(into(s, O.water.level)),
 }

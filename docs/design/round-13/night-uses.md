@@ -63,7 +63,20 @@ animal's jaws come as high as 0.86 of it. Each place that asked only the ground 
 `node tools/play/one-night.ts --policy=sneak --places=own` (scripted builders' zoos with gondolas and the full garden; `bare` is the same zoos with neither). `rider` is the
 sneaker who rides once where that saves him 45 m of walking or more, `rides` one who rides at the first station near.
 
-NUMBERS
+| 18 zoos, three builders, at most 45 minutes | out | minutes, the middle one | hurts a night | men lost | minutes near a hunter | of them behind something of his |
+|---|---|---|---|---|---|---|
+| bare | 16 | 23.0 | 6.0 | 1.2 | 10.6 | 0 |
+| his garden and gondolas, no ride | 16 | 21.6 | 4.0 | 0.5 | 8.6 | 0.3 |
+| the same, and one ride | 16 | 23.3 | 4.1 | 0.8 | 11.0 | 0.9 |
+
+- **Hurts stay in R262's band** of two to five. His things do not lean them one way: on the zoos as they were before a merge of the same day the bare ones had 2.4 and the
+  furnished 4.1. Night by night the furnished differ from the bare by -2.0, give or take 1.2.
+- **The ride** was worth taking by that rule in 15 of 18 nights. It carried him 2.3 minutes, something went along below every time, it died in 2, and one night in fifteen he was hurt
+  between the lever and a minute after he got off. Against the same night on foot: hurts +0.1, give or take 0.5; minutes +1.5, give or take 1.6, for he waits for the cabin and then
+  on the deck until what waits below has gone. Of the twelve such nights that ended both ways it was quicker in 2, and he was hurt less in 5 and more in 4.
+- Taken at the first station near whichever way it goes (`rides`, 12 zoos, before the merge) it costs eight minutes and a hurt.
+- Without his lamps he was hurt 3.3 times where he was hurt 4.1 with them (18 zoos, before the merge); without hedges and walls 3.1; without gondolas 3.9. A single night differs by more than that.
+- Two nights of 18 do not end, in the bare zoos as in the furnished: the scripted player's own trouble, as before.
 
 ## Pictures and tools
 
