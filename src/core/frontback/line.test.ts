@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { LINE, LINE_DRAW, RIDE_SEES } from '../data/gondola.ts'
+import { cornerSpot } from './pieces.ts'
 import { act } from './actions.ts'
 import { reading } from './hand.ts'
 import { cabinAt, roundOf } from './cabins.ts'
 import { fareShare, readLine, ropeOf, tasteOf, type Drawn, type Mark } from './line.ts'
 import { lineFault, postFault, stationSpots } from './lineAct.ts'
 import { towersToward } from './lineWay.ts'
-import { KIND, W, cellOf, isPath, newFbPark, penEnds, type FbPark, type LinePost } from './park.ts'
+import { KIND, W, cellOf, isPath, newFbPark, penEnds, squareCells, type FbPark, type LinePost } from './park.ts'
 
 const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 200 })
 const mast = (x: number, y: number, high = false): LinePost => ({ what: 'mast', cell: cellOf(x, y), high })
@@ -110,6 +111,30 @@ describe('what riders see', () => {
     const sold = second.marks.filter((m) => m.mark === 'sight' && m.thing.pen !== null)
     expect(sold.length).toBeGreaterThan(0)
     for (const m of sold) expect(m.mark === 'sight' && m.sold).toBe(true)
+  })
+
+  it('sees no yard through a planted roof, and counts the statue of an animal and a garden of four beds', () => {
+    const yard = done(park, { type: 'building', kind: 'yard', corner: cellOf(13, 12), turn: 'south' })
+    const high = drawn([station(3, 12), mast(10, 12, true), mast(17, 12, true), station(21, 12)])
+    const houses = (p: FbPark): number => readLine(p, high).marks.filter((m) => m.mark === 'works' && m.what === 'yard').length
+    expect(houses(yard)).toBe(1)
+    const piece = { turn: 'south' as const, look: 0, ink: 0 }
+    const roofs = squareCells(cellOf(13, 12), 2)!.map((c) => ({ ...piece, kind: 'roof' as const, spot: cornerSpot(c) }))
+    expect(houses(done(yard, { type: 'decor', put: roofs, take: [] }))).toBe(0)
+    const beds = [0, 1, 2, 3].map((i) => ({ ...piece, kind: 'flowers' as const, spot: cornerSpot(cellOf(13, 13)) + i }))
+    const dressed = done(park, { type: 'decor', put: [{ ...piece, kind: 'statue', spot: cornerSpot(cellOf(15, 13)), of: park.pens[0]!.id }, ...beds], take: [] })
+    const seen = readLine(dressed, high).marks.flatMap((m) => (m.mark === 'sight' ? [m.thing.kind] : []))
+    expect(seen).toContain('statue')
+    expect(seen).toContain('garden')
+  })
+
+  it('built over a hedge pays for it, and taken back sets it out again', () => {
+    const hedged = done(park, { type: 'decor', put: [{ kind: 'hedge', spot: cornerSpot(cellOf(16, 6)), turn: 'south', look: 0, ink: 0 }], take: [] })
+    const built = done(hedged, { type: 'line', do: 'lay', id: null, posts: over, ring: false })
+    expect(built.decor).toEqual([])
+    const back = done(built, { type: 'line', do: 'back' })
+    expect(back.decor).toEqual(hedged.decor)
+    expect(back.cashM).toBeCloseTo(hedged.cashM, 9)
   })
 
   it('makes the park no richer and no poorer until it opens', () => {
