@@ -93,11 +93,11 @@ export function worksMask(park: FbPark): Uint8Array {
 
 /**
  * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a
- * house or a wood that stands between hides them (hides.ts).
+ * house or a wood that stands between hides them (hides.ts). In a park without `lines` all of them count, as they always did.
  */
-export function worksInView(park: Seen, works: Uint8Array, spot: number, turn?: Turn): number[] {
+export function worksInView(park: Seen & Pick<FbPark, 'lines'>, works: Uint8Array, spot: number, turn?: Turn): number[] {
   const near = spoilersOf(works, spot)
-  if (!near.length) return near
+  if (!near.length || !park.lines) return near
   const eyes = eyesAt(spot, turn)
   return near.filter((c) => worksSeen(park, eyes, c) > LOOKS.glimpse)
 }

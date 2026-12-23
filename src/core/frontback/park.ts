@@ -269,6 +269,11 @@ export interface FbPark {
   readonly fallen: readonly Fallen[]
   /** One animal at another price than its own, until it is put in a pen. */
   readonly sale?: Sale | undefined
+  /**
+   * R289: guests see the works by real lines of sight (hides.ts). The running zoo's and the island areas'; absent in the zoo
+   * by the button, whose rule stays the square of five by five round the platform.
+   */
+  readonly lines?: true
   /** R299: the player's own scenery, oldest first; absent while he has laid none. */
   readonly decor?: readonly FbPiece[]
   /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */

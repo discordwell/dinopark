@@ -1,6 +1,7 @@
 /** The zoo's clock (R245): one tick of everything, and the run's log, from which the same zoo is made again. */
 import { RUN_EDITION, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
 import * as RUNNING from '../data/running.ts'
+import * as SCENERY_TABLES from '../data/scenery.ts'
 import type { Action } from '../frontback/actions.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case } from '../control/state.ts'
@@ -24,7 +25,7 @@ export interface RunStart {
 }
 
 export function startRun(start: RunStart): Run {
-  const park = start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.days }
+  const park: FbPark = { ...(start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.days }), lines: true }
   // A park built elsewhere opens on the morning of its own day, with its round's days before it.
   const tick = park.day * DAY_TICKS
   return {
@@ -101,5 +102,5 @@ export function replay(log: RunLog, start: RunStart = { seed: log.seed, endsAt: 
   return run
 }
 
-/** The rules a log was made under: the builder's tables and this clock's. */
-export const RUN_RULES_STAMP = `${FB_RULES_STAMP}.${RUN_EDITION}.${stampOf(RUNNING)}`
+/** The rules a log was made under: the builder's tables, this clock's and the scenery's. */
+export const RUN_RULES_STAMP = `${FB_RULES_STAMP}.${RUN_EDITION}.${stampOf(RUNNING)}.${stampOf(SCENERY_TABLES)}`

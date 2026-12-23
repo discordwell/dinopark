@@ -24,7 +24,7 @@ const lay = (...pieces: Put[]): Action => ({ type: 'decor', put: pieces, take: [
 
 /** A flat zoo in the round where guests mind the works, with a triceratops whose front looks south on to a lane two cells off. */
 function zoo(): { park: FbPark; pen: number; front: number } {
-  let park: FbPark = { ...newFbPark(1, Array.from({ length: N }, (): Terrain => 'open')), round: 2, cashM: 200 }
+  let park: FbPark = { ...newFbPark(1, Array.from({ length: N }, (): Terrain => 'open')), round: 2, cashM: 200, lines: true }
   park = done(park, { type: 'pen', species: 'triceratops', corner: cellOf(4, 6), turn: 'south', fence: 'wire' })
   const pen = park.pens[0]!, { front } = penEnds(pen)
   // A lane laid right across, two cells south of the platform.
@@ -44,6 +44,12 @@ describe('hiding the works', () => {
     const row = (sy: number): Put[] => Array.from({ length: 28 }, (_, i) => put('hedge', spotAt((xOf(front) - 3) * 4 + i, sy))).filter((p) => act(park, lay(p)).ok)
     expect(seen(done(park, lay(...row(y))), front)).toEqual([])
     expect(seen(done(park, lay(...row((yOf(front) + 3) * 4 + 2))), front)).toEqual(before)
+  })
+  test('the zoo by the button minds everything within two cells, as it always did', () => {
+    const { park, front } = zoo(), y = (yOf(front) + 1) * 4 + 1
+    const row = Array.from({ length: 28 }, (_, i) => put('hedge', spotAt((xOf(front) - 3) * 4 + i, y))).filter((p) => act(park, lay(p)).ok)
+    const hidden = done(park, lay(...row))
+    expect(seen({ ...hidden, lines: undefined } as unknown as FbPark, front)).toEqual(seen(park, front))
   })
   test('beds of flowers and benches hide nothing however many there are', () => {
     const { park, front } = zoo()

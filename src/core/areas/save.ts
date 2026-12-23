@@ -4,12 +4,13 @@
  * under other rules is not opened.
  */
 import * as areas from '../data/areas.ts'
+import * as scenery from '../data/scenery.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
 import type { Isle } from './state.ts'
 
 /** This build's rules of the areas: every number they are played by, the zoo's among them. */
-export const AREAS_STAMP = `${stampOf(areas)}.${FB_RULES_STAMP}`
+export const AREAS_STAMP = `${stampOf(areas)}.${FB_RULES_STAMP}.${stampOf(scenery)}`
 
 /** Values as "value*count" runs. */
 const runs = (values: ArrayLike<number | string>): string => {
