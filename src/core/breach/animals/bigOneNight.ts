@@ -532,10 +532,11 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
 
 /** The fields the errands read, built a little a tick before they are wanted: where it goes now, then the gate's and each sensor's left. */
 function warmWays(level: BreachLevel, b: BreachState): void {
-  if (bigByNet(level) && jobsLeft(level, b.relaysOn).length <= 1) {
-    const out = wayOut(level)
-    warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, N.last.warms)
-    warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, N.last.warms, BIG_BODY)
+  if (bigByNet(level)) {
+    const out = wayOut(level), gate = { x: out.x, z: out.z, y: groundAt(level, out) }
+    // Its own whole by the end of the opening (warmHome), and again after a night is opened from its save; his once one room is left.
+    warmWay(level, gate, N.last.warms, BIG_BODY)
+    if (jobsLeft(level, b.relaysOn).length <= 1) warmWay(level, gate, N.last.warms)
   }
   let left: number = JOB.warmUnitsPerTick
   const leg = b.headline.hunt?.leg
