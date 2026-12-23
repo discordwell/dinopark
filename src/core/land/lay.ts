@@ -10,13 +10,14 @@ import type { LandCharacter, LandLevel, LandRun, LandWay, LandZone } from '../..
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState } from '../../contract/park.ts'
 import { LAND } from '../data/land.ts'
+import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { groundOf, isThick, outOfBox, sampleAt, sideOf } from './ground.ts'
+import { groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt } from './ground.ts'
 import { bridgedOver, dig, yardMiddle, type Cuts } from './place/cuts.ts'
 import { drainsOf } from './place/drains.ts'
 import { furnish, runsOf, scattered, zoneAt } from './place/dress.ts'
@@ -97,8 +98,17 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
       ...zones.flatMap((z, i) => (cuts.yards[i] === null ? [] : [{ at: z.yard, why: 'yard' as const }])),
     ],
   }
-  const planted = scattered(site, bare, solids)
-  const stood: LandLevel = { ...bare, stands: [...bare.stands, ...planted.stands] }
+  // A table, a kiosk or a pair of flags stands on level ground or not at all (two-1, 1395: "Two parasol tables stand on steep banks"): what the ground is there is known only now.
+  const laid = groundOf(bare)
+  const even = (t: LandLevel['things'][number]): boolean => {
+    const b = LAND.things[t.asset]
+    const r = b === null ? 1 : b.half + b.radius
+    const y = Array.from({ length: 8 }, (_, i) => surfaceAt(laid, t.at.x + cos(i * 0.7854) * r, t.at.z + sin(i * 0.7854) * r))
+    return Math.max(...y) - Math.min(...y) <= LAND.stepUp
+  }
+  const flat: LandLevel = { ...bare, things: bare.things.filter(even) }
+  const planted = scattered(site, flat, solids)
+  const stood: LandLevel = { ...flat, stands: [...flat.stands, ...planted.stands] }
   const ways = zones.map((_, i) => waysAcross(site, level, stood, dug, drains, solids, i))
   planted.cover(ways.flat().map((w) => w.at))
   return { ...stood, stands: [...bare.stands, ...planted.stands], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
