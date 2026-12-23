@@ -3,9 +3,9 @@ import { Cut, ink, instance, paper, type V } from '../ink.ts'
 import type { CoasterHand } from './seam.ts'
 
 const tyre = '#192d3b', cushion = '#274c5b', chrome = '#bde6eb'
-const rows = [0.47, -1.31]
+const rows = [0.49, -1.30]
 export const seats: V[] = rows.flatMap(z => [-0.65, 0.65].map((x): V => [x, 0.61, z]))
-export const nose: V = [0, 1.48, 1.24]
+export const nose: V = [0, 1.14, 1.00]
 
 function wheel(m: Cut, side: number, z: number, trim: string) {
   const hex = (i: number, x: number, r: number): V => {
@@ -13,19 +13,19 @@ function wheel(m: Cut, side: number, z: number, trim: string) {
     return [side * x, 0.35 + r * Math.cos(a), z + r * Math.sin(a)]
   }
   for (let i = 0; i < 6; i++)
-    m.quad(tyre, hex(i, 1.24, 0.35), hex(i + 1, 1.24, 0.35), hex(i + 1, 1.5, 0.35), hex(i, 1.5, 0.35))
-  for (const [x, r, color] of [[1.5, 0.35, tyre], [1.51, 0.17, trim]] as const)
+    m.quad(tyre, hex(i, 1.24, 0.35), hex(i + 1, 1.24, 0.35), hex(i + 1, 1.49, 0.35), hex(i, 1.49, 0.35))
+  for (const [x, r, color] of [[1.49, 0.35, tyre], [1.5, 0.17, trim]] as const)
     for (let i = 1; i < 5; i++) m.tri(color, hex(0, x, r), hex(i, x, r), hex(i + 1, x, r))
 }
 
 function bench(m: Cut, z: number, trim: string) {
   const back = z - 0.38
-  m.quad(cushion, [-1.25, 0.69, back], [1.25, 0.69, back], [1.21, 1.72, back - 0.16], [-1.21, 1.72, back - 0.16])
-  m.quad(ink, [-1.25, 0.69, back - 0.2], [1.25, 0.69, back - 0.2], [1.21, 1.72, back - 0.36], [-1.21, 1.72, back - 0.36])
-  m.quad(trim, [-1.21, 1.72, back - 0.16], [1.21, 1.72, back - 0.16], [1.21, 1.72, back - 0.36], [-1.21, 1.72, back - 0.36])
+  m.quad(cushion, [-1.25, 0.69, back], [1.25, 0.69, back], [1.21, 1.83, back - 0.16], [-1.21, 1.83, back - 0.16])
+  m.quad(ink, [-1.25, 0.69, back - 0.2], [1.25, 0.69, back - 0.2], [1.21, 1.83, back - 0.36], [-1.21, 1.83, back - 0.36])
+  m.quad(trim, [-1.21, 1.83, back - 0.16], [1.21, 1.83, back - 0.16], [1.21, 1.83, back - 0.36], [-1.21, 1.83, back - 0.36])
   m.quad(cushion, [-1.25, 0.98, back - 0.06], [1.25, 0.98, back - 0.06], [1.25, 0.98, z + 0.26], [-1.25, 0.98, z + 0.26])
   // The safety bar clips straight into the two sides.
-  const bar = (x: number, h: number, d: number): V => [x, 1.46 + h, z + 0.52 + d]
+  const bar = (x: number, h: number, d: number): V => [x, 1.57 + h, z + 0.34 + d]
   for (const [a, b, c, d, color] of [[-0.08, -0.08, 0.08, 0, chrome], [0.08, 0, -0.08, 0.08, paper], [-0.08, 0.08, -0.08, -0.08, ink]] as const)
     m.quad(color, bar(-1.41, a, b), bar(1.41, a, b), bar(1.41, c, d), bar(-1.41, c, d))
 }
@@ -75,7 +75,7 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   for (const s of [-1, 1]) {
     for (const z of [-1.49, 1.49]) wheel(m, s, z, chrome)
     // Swept tips on the coach line, like the fins of a '59 convertible.
-    m.tri(rails, [s * 1.504, 1.23, -2.04], [s * 1.46, 1.56, -2.04], [s * 1.504, 1.10, 0.38])
+    m.tri(rails, [s * 1.512, 1.23, -2.04], [s * 1.49, 1.56, -2.04], [s * 1.512, 1.10, 0.38])
   }
   if (front) {
     // A low, flared socket: it wears a star when the train goes out without a figurehead.
