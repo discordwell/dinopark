@@ -6,7 +6,7 @@ import type { Look as Traits } from '../core/data/genes.ts'
 import { brochure } from './looks/brochure/index.ts'
 import { gardenAssets } from './looks/brochure/garden/index.ts'
 import { nightCabin } from './looks/brochure/gondola/night.ts'
-import { nightBrake, nightCar } from './looks/brochure/coaster/night.ts'
+import { nightBrake, nightCar } from './looks/brochure/coaster/nightCar.ts'
 import { demoCrate } from './demo-crate.ts'
 import { canvasTexture, disposeTree } from './kit/materials.ts'
 

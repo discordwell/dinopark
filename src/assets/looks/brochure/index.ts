@@ -55,4 +55,4 @@ export { backAwayMetres } from './night-reads.ts'
 export { keyRing } from './key-ring.ts'
 export { flankDarts, dartAdvance } from './keeper-poses.ts'
 export { hatchSight } from './porthole.ts'
-export { createHand, createOwnHands, handFrame, sleeve, type OwnHandsRig } from './ownHands.ts'
+// Your own hands are the night's: ./ownHands.ts, asked for by itself, or they came with the zoo's first load.

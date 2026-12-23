@@ -6,7 +6,7 @@ import type { PlayerState } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { PLAYER } from '../data/breach.ts'
 import { NIGHT_PRINT } from '../data/look.ts'
-import { OPENING, OPENING_PLAN } from '../data/opening.ts'
+import { DOOR_EYE_V, OPENING, OPENING_PLAN } from '../data/opening.ts'
 import * as exact from '../geom/exactMath.ts'
 import type { PlanPoint } from '../geom/planPoint.ts'
 import { distance, forward, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -14,8 +14,7 @@ import { wrapAngle } from './player.ts'
 
 export const MOUTH_V = OPENING_PLAN.tunnel.lengthMetres
 export const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
-/** At the door you have stepped out and turned to face back in, clear of the leaf's swing: your eye's place on the plan (drawn by view/opening.ts). */
-export const DOOR_EYE_V = -3.4
+export { DOOR_EYE_V }
 
 /** The plan point of a world point. */
 export function planPoint(level: BreachLevel, at: Vec2): PlanPoint {

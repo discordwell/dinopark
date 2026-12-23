@@ -88,7 +88,7 @@ export const SHELF_CSS = `
   .fb-pal .dp-tile{gap:5px;padding-right:5px}
   .fb-pal .dp-tile .ic,.fb-pal .dp-tile svg{width:28px;height:28px}
   .fb-pal .dp-tile .nm{font-size:12.5px;letter-spacing:-.01em}
-  .fb-pal .small .dp-tile .nm b,.fb-pal .small .dp-tile .sub{font-size:10px;letter-spacing:-.02em}
+  .fb-pal .small .dp-tile .nm b,.fb-pal .small .dp-tile .sub{font-size:10px;letter-spacing:-.04em;text-overflow:clip}
   .fb-tabs button{flex:1 1 auto}
 }
 `
