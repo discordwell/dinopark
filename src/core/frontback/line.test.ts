@@ -176,3 +176,15 @@ it('a pen’s front is still where guests stand once a station’s path joins it
   expect(built.kind.filter((k) => k === KIND.building).length).toBe(park.kind.filter((k) => k === KIND.building).length + 2 * 4 + 2)
   expect(W).toBe(30)
 })
+
+it('an animal with a rack under a low cable is looked at there and is worth more; the same rack at the far side of its pen gives nothing', () => {
+  const park = { ...parkWithPens(), sightlines: true as const }
+  const line = drawn([station(3, 6), mast(11, 6), station(21, 6)]), bare = readLine(park, line)
+  const rack = (spot: number): FbPark => done(park, { type: 'decor', take: [], put: [{ kind: 'rack', spot, turn: 'south', look: 0, ink: 0 }] })
+  // The stegosaurus's pen is cells 6 to 9 by 5 to 8, and the cable passes over its second row.
+  const near = readLine(rack(cornerSpot(cellOf(7, 6))), line), far = readLine(rack(cornerSpot(cellOf(7, 8)) + 3 * SW), line)
+  const rook = (r: typeof bare): number => r.marks.flatMap((m) => (m.mark === 'sight' && m.thing.species === 'stegosaurus' ? [m.worth] : []))[0]!
+  expect(rook(near) - rook(bare)).toBeCloseTo(RIDE_SEES.brought.worth, 9)
+  expect(near.view).toBeGreaterThan(bare.view)
+  expect(far.view).toBe(bare.view)
+})

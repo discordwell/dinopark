@@ -16,6 +16,7 @@ import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import { railOf } from '../../core/frontback/scenery.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import type { Run } from '../../core/running/state.ts'
+import { besideTheWay, middleOfSpot, towardWalk } from '../../core/view/gardenRow.ts'
 import { pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
 import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
@@ -131,17 +132,6 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
 
   // ---------------------------------------------------------------- where it would stand
 
-  /** Toward the nearest walk, so that a bench looks at the people. */
-  const towardWalk = (park: FbPark, at: Point): Turn | null => {
-    let best: { d: number; turn: Turn } | null = null
-    const x0 = Math.floor(at.x / 24), y0 = Math.floor(at.z / 24)
-    for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = x0 - 1; x <= x0 + 1; x++) {
-      if (x < 0 || y < 0 || x >= 30 || y >= 20 || !isPath(park.kind[y * 30 + x]!)) continue
-      const dx = (x + 0.5) * 24 - at.x, dz = (y + 0.5) * 24 - at.z, d = Math.hypot(dx, dz)
-      if (!best || d < best.d) best = { d, turn: Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north' }
-    }
-    return best?.turn ?? null
-  }
   /** One piece with the pointer at its middle; near ground that takes it, on that ground. */
   const single = (park: FbPark, kind: SceneryKind, at: Point): Pick<Put, 'spot' | 'turn'> | null => {
     const { place } = SCENERY[kind]
@@ -179,18 +169,6 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // Where it fits nowhere near, where the pointer is: the refusal says why.
     return { spot: best && best.far < 1.5 + 6 * reach ? best.spot : spotAt(sx, sy), turn: facing }
   }
-  /** A row drawn along the paving, on it or at its edge, runs beside it: each piece at the nearer side that takes it (`down`: the row runs north to south). */
-  const besideTheWay = (park: FbPark, kind: SceneryKind, { down, ...p }: InRow): Pick<Put, 'spot' | 'turn'> => {
-    if (p.spot < 0 || SCENERY[kind].place !== 'open' || kind === 'flowers' || refusedAt(park, { kind, ...p })?.code !== 'way') return p
-    const x = sxOf(p.spot), y = syOf(p.spot)
-    for (let far = 1; far <= SPOT.aCell; far++) for (const by of [-far, far]) {
-      const spot = down ? spotAt(x + by, y) : spotAt(x, y + by)
-      if (spot < 0) continue
-      const to = { spot, turn: SCENERY[kind].run || turned ? p.turn : towardWalk(park, { x: (sxOf(spot) + 0.5) * SPOT.metres, z: (syOf(spot) + 0.5) * SPOT.metres }) ?? p.turn }
-      if (!refusedAt(park, { kind, ...to })) return to
-    }
-    return p
-  }
   /** A cell and those round it. */
   const aroundCell = (cell: number): number[] => {
     const out: number[] = []
@@ -209,7 +187,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       if (n % every) return []
       const by = cells[n + 1] ?? cells[n - 1], along = by !== undefined && by.i === c.i
       if (SCENERY[kind].place === 'works') return [{ spot: cornerSpot(cellOfSpot(spotAt(c.i, c.j))), turn: 'south' as Turn, down: along }]
-      return [{ spot: spotAt(c.i, c.j), turn: SCENERY[kind].run ? (along ? 'east' : 'south') as Turn : turned ? turn : towardWalk(host.park(), { x: (c.i + 0.5) * 6, z: (c.j + 0.5) * 6 }) ?? turn, down: along }]
+      return [{ spot: spotAt(c.i, c.j), turn: SCENERY[kind].run ? (along ? 'east' : 'south') as Turn : turned ? turn : towardWalk(host.park(), middleOfSpot(spotAt(c.i, c.j))) ?? turn, down: along }]
     }).slice(0, MOST)
   }
 
@@ -235,7 +213,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const but = new Set(moving ? [moving.id] : [])
     const put: Put[] = [], mine = new Set<number>()
     for (const at of want) {
-      const w = rowed ? besideTheWay(park, kind, at) : { spot: at.spot, turn: at.turn }
+      const w = rowed ? besideTheWay(park, kind, at.spot, at.turn, at.down, turned || SCENERY[kind].run === true) : { spot: at.spot, turn: at.turn }
       const p: Put = { kind, ...w, look: lookOf(kind), ink: inkOf(kind), ...(of !== null ? { of } : {}) }
       const spots = spotsOf(p)
       // A row steps over what is in its way; one alone is refused with its reason.
