@@ -29,7 +29,7 @@ import { waysAcross } from './place/across.ts'
 const GONE = /^(water|trunk|body):/
 
 export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
-  const site = siteOf(level, park)
+  let site = siteOf(level, park)
   if (site.pens.length === 0) return null
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
   const solids = createColliderSet(stays.filter((c) => !c.id.startsWith('site:')))
@@ -45,12 +45,22 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   for (const p of site.pads) tiles.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
   // The guard's post and the airfield are crossed by a walk and by nothing dug.
   for (const s of streams) tiles.line(s.at, s.half + 4, LAND.price.stream)
-  const digging = new Tiles(site.bounds)
-  digging.clear.set(tiles.clear)
-  digging.laid.set(tiles.laid)
-  for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
-  const cuts = dig(site, digging)
-  for (const w of cuts.ways) tiles.line(w.at, w.half + 1.2, LAND.price.road)
+  const dugFor = (): Cuts => {
+    const digging = new Tiles(site.bounds)
+    digging.clear.set(tiles.clear)
+    digging.laid.set(tiles.laid)
+    for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
+    return dig(site, digging)
+  }
+  let cuts = dugFor()
+  // A pen that cannot be left by its keepers' gate stands level with the ground outside it, and all of it is dug again round that.
+  while (cuts.shut.length > 0) {
+    const { shut } = cuts
+    site = { ...site, pens: site.pens.map((p) => (shut.includes(p.id) ? { ...p, sunk: false } : p)), zones: site.zones.map((z) => ({ ...z, pens: z.pens.map((p) => (shut.includes(p.id) ? { ...p, sunk: false } : p)) })) }
+    cuts = dugFor()
+  }
+  // A walk goes over a road on a footbridge; over a flight of steps its rail would stand where they come up.
+  for (const w of cuts.ways) tiles.line(w.at, w.half + 1.2, w.kind === 'steps' ? LAND.price.steps : LAND.price.road)
   for (const y of cuts.yards) if (y !== null) tiles.over(y, 1, (k) => { tiles.laid[k] = LAND.price.road })
   const walks = layWalks(site, tiles, cuts, streams)
   layDoors(site, tiles, cuts, streams, walks)

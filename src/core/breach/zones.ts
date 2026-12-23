@@ -527,8 +527,9 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     return [{ ...t, cells: t.cells.filter((c) => !wholeCells.has(c)) }]
   })
   for (const h of rooms.flatMap((r) => r.hatches)) {
-    const a = animals.get(h.pen)!
-    if (h.hold === 'kept' && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
+    // A stall that stands empty is no pen, and has no animal.
+    const a = animals.get(h.pen)
+    if (a !== undefined && h.hold === 'kept' && SPECIES[a.species].breach.role.kind === 'gentle') territories.push({ pen: h.pen, cells: a.cells })
   }
 
   // ---- the jobs: one a zone, its all-clear; each walk lamp a sensor lit is the nearest zone's now

@@ -25,6 +25,8 @@ export interface Cuts {
   readonly yards: (Bounds | null)[]
   /** Where each ramp and each flight of steps comes up. */
   readonly heads: { readonly at: Vec2; readonly zone: number; readonly kind: 'ramp' | 'steps' }[]
+  /** Sunk pens whose keepers' gate opens on a pit nothing leads up out of. */
+  readonly shut: SitePen['id'][]
 }
 
 export const penY = (p: Pick<SitePen, 'tier'>): number => -PEN_DEPTH[p.tier]
@@ -39,7 +41,7 @@ export function outOfCuts(c: Pick<Cuts, 'pits' | 'ways'>, p: Vec2): number {
 }
 
 export function dig(site: Site, tiles: Tiles): Cuts {
-  const cuts: Cuts = { pits: [], ways: [], ramps: [], level: [], haha: [], yards: [], heads: [] }
+  const cuts: Cuts = { pits: [], ways: [], ramps: [], level: [], haha: [], yards: [], heads: [], shut: [] }
   for (const p of site.pens) {
     cuts.pits.push({ id: `pen:${p.id}`, box: p.box, y: p.sunk ? penY(p) : 0, round: 0, pen: p.id })
     if (p.sunk) for (const at of p.level) cuts.level.push(at)
@@ -195,12 +197,17 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
   }
   // A court of its own.
   const side = { x: -out.z, z: out.x }
-  const court = [add(gate.at, scale(side, -3.4)), add(add(gate.at, scale(side, 3.4)), scale(out, 6))]
+  const court = [add(gate.at, scale(side, -COURT.wide)), add(add(gate.at, scale(side, COURT.wide)), scale(out, COURT.deep))]
   const box = { min: { x: Math.min(court[0]!.x, court[1]!.x), z: Math.min(court[0]!.z, court[1]!.z) }, max: { x: Math.max(court[0]!.x, court[1]!.x), z: Math.max(court[0]!.z, court[1]!.z) } }
   cuts.pits.push({ id: `court:${p.id}`, box, y, round: 0 })
-  // It is left somehow, however tight.
-  if (flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`) === null) flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`, 0.4)
+  // It is left by steps, however tight. Where none go the pen is not sunk at all (lay.ts): whoever came out by its gate stood in a pit whose only
+  // way on was back through the pen, and two scripted players spent forty minutes in one.
+  const { half, narrow } = LAND.flight.steps
+  for (const [room, wide] of [[1.1, half], [0.4, half], [0.1, narrow]] as const) if (flight(site, tiles, cuts, z, box, y, 'steps', [], `court:${p.id}`, room, wide) !== null) return
+  cuts.shut.push(p.id)
 }
+/** A court before a keepers' gate: half as wide as it is, and how far out it goes. */
+const COURT = { wide: 3.4, deep: 6 } as const
 
 /** How a yard is left: a ramp a truck takes, toward a walk or a road, and steps well away from it; steps out of a long road too. */
 function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
@@ -218,8 +225,10 @@ function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
 }
 
 /** A ramp or a flight of steps up out of a box's side, on ground nothing else has; its head, or null where none goes. */
-function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds, y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string, room = 1.1): Vec2 | null {
-  const F = LAND.flight[kind]
+function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds, y: number, kind: 'ramp' | 'steps', away: readonly Vec2[], id: string, room = 1.1, half: number = LAND.flight[kind].half): Vec2 | null {
+  const F = { metres: LAND.flight[kind].metres, half }
+  // What it keeps from on either side of it.
+  const beside = room < 0.4 ? 0.3 : 0.9
   const paved = (p: Vec2): boolean => {
     const c = cellAt(Math.floor(p.x / site.m), Math.floor(p.z / site.m))
     return c !== null && (site.use[c as SiteCell] === 'walk' || site.use[c as SiteCell] === 'road')
@@ -232,7 +241,7 @@ function flight(site: Site, tiles: Tiles, cuts: Cuts, zone: number, box: Bounds,
         const at = along(box, side, d / long, out, 0)
         const across = { x: -out.z, z: out.x }
         let clear = true
-        for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-F.half - 0.9, 0, F.half + 0.9]) {
+        for (let s = 1; s <= metres + 2 && clear; s += 1.5) for (const o of [-F.half - beside, 0, F.half + beside]) {
           const q = add(add(at, scale(out, s)), scale(across, o))
           const k = tiles.at(q)
           if (!inside(site.bounds, q, -4) || tiles.clear[k]! < room || (room > 1 && tiles.laid[k]! > 1.5) || outOfCuts(cuts, q) < 0.4) { clear = false; break }

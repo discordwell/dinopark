@@ -98,10 +98,19 @@ describe('a heart by night', () => {
     expect(distance(sleeper.at, stall.bed!)).toBeLessThan(0.01)
   })
 
+  it('leaves the stall shut and empty where the player raised none to put there, and the night is laid all the same', () => {
+    const bare = playIsle(4, landingZoo(4), 'sensible', 22).isle
+    const { level } = withOneNight(atTheDoor(cutArea(bare, 'stables')!.act))
+    const stall = level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
+    expect(stall.hold).toBe('kept')
+    expect(level.animals.some((a) => a.pen === stall.pen)).toBe(false)
+  }, 60_000)
+
   it('wakes that sleeper when you run about it, and its kick at the boards brings hunters to look', () => {
     const start = fromCheckpoint(night.stables!).act
     const stall = start.level.rooms![0]!.hatches.find((x) => x.stall !== undefined)!
-    const pair = start.level.prowl!.rounds.find((r) => r.pen === undefined && r.ring.some((p) => distance(p, stall.gate.outside) < 8))!
+    const nearest = (r: { readonly ring: readonly Vec2[] }): number => Math.min(...r.ring.map((p) => distance(p, stall.gate.outside)))
+    const pair = start.level.prowl!.rounds.filter((r) => r.pen === undefined).sort((a, b) => nearest(a) - nearest(b))[0]!
     // That pair stands about the end of the aisle; you go round inside the stall.
     const by = { x: stall.gate.outside.x - 14, z: stall.gate.outside.z }
     const actors = start.breach.actors.map((a) => (a.pack === pair.pack ? { ...a, at: { x: by.x, z: by.z + a.id % 2 }, feet: 0, facing: Math.PI / 2 } : a))

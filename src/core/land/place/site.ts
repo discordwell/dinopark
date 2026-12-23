@@ -8,7 +8,7 @@ import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, ParkState } from '../../../contract/park.ts'
-import { gateInside } from '../../../level/geometry.ts'
+import { buildingDoor, gateInside } from '../../../level/geometry.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
 import { openingPoint } from '../../breach/opening.ts'
 import { SITE } from '../../data/scale.ts'
@@ -191,7 +191,9 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     for (const s of way.signs ?? []) spots.push({ at: s.at, radius: 3.5 })
   }
   const pads: { box: Bounds; round: number }[] = use.flatMap((u, c) => (u === 'building' ? [{ box: grown(cellBox(c as SiteCell), 1.5), round: 2 }] : []))
-  if (park.visitorCenter !== null) pads.push({ box: grown({ min: cellBox(park.visitorCenter).min, max: { x: (cellX(park.visitorCenter) + 2) * m, z: SITE.height * m } }, 3), round: 3 })
+  // The guests' way in, from the road behind it to its door: the zoo's stands by the south edge, an area's by whichever its road comes to. (Till
+  // 2026-12-23 it was level from its building to the south edge, which on the landing is the whole of the area: a strip 54 m wide and flat, end to end.)
+  if (park.visitorCenter !== null) pads.push({ box: grown(entrance(park, park.visitorCenter, m), 3), round: 3 })
   // The control room's dome and its tunnel, where the night begins.
   pads.push({ box: grown(boundsOf([-9, 9].flatMap((u) => [1, 41].map((v) => openingPoint(level, { u, v }))).map((p) => ({ min: p, max: p }))), 1), round: 2 })
   for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
@@ -207,6 +209,17 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     lamps: use.flatMap((u, c) => (u === 'walk' || u === 'road' ? [{ cell: c as SiteCell, on: burn.has(c) }] : [])),
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
+  }
+}
+
+/** The guests' building and the ground behind it, away from its door, as far as the site's edge. */
+function entrance(park: ParkState, corner: SiteCell, m: number): Bounds {
+  const [x, z] = [cellX(corner), cellY(corner)]
+  const door = buildingDoor(park, 'visitorCenter', corner)
+  const [dx, dz] = [cellX(door.inside) - cellX(door.outside), cellY(door.inside) - cellY(door.outside)]
+  return {
+    min: { x: (dx < 0 ? 0 : x) * m, z: (dz < 0 ? 0 : z) * m },
+    max: { x: (dx > 0 ? SITE.width : x + 2) * m, z: (dz > 0 ? SITE.height : z + 2) * m },
   }
 }
 
