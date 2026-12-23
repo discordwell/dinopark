@@ -54,7 +54,7 @@ export default define('keeper.rack', (press, variant) => {
   for (const x of [-1.68, 0, 1.68]) m.box(white, x, 2.1, 0.2, 0.06, 1.7, 0.4)
   for (const y of [1.26, 2.94]) m.box(white, 0, y, 0.2, 3.42, 0.07, 0.42)
   m.surface = tile.interlock
-  m.panel('#cfe9df', 0, 2.1, 0.066, 3.3, 1.6)
+  m.panel('#6f9189', 0, 2.1, 0.066, 3.3, 1.6)
   m.box('#f4fff6', 0, 2.88, 0.2, 3.1, 0.04, 0.1)
   m.surface = tile.enamel
   const shelves = [1.32, 1.86, 2.4]

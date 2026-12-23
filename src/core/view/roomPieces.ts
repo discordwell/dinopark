@@ -88,7 +88,7 @@ export const dressOf = (level: BreachLevel, room: RoomLevel): Dress => dressesOf
 /** What stands still below: the room's shell, each tunnel with its lamps and the foot of its hatch. `key` begins every key. */
 export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): EntityView[] {
   const dress = DRESSES.indexOf(dressOf(level, room))
-  const out: EntityView[] = [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y))]
+  const out: EntityView[] = [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y), { variant: dress })]
   out.push(...walls(room, key, dress))
   for (const f of furnitureOf(room)) if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: f.kind === 'board' ? 0 : dress }))
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`)))

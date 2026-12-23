@@ -4,7 +4,7 @@ import { K, streak, tide } from '../keeper.ts'
 // Four metres of the room's wall, its face at Z 0: poured concrete between iron stanchions, a painted dado under a bump
 // rail, two conduits and an old flood's line.
 // The dado's paint is the room's own (roomDress.ts): green, a dull oxide, slate, mustard, the grey of a ward.
-const PAINT = [K.green, '#6e4a3c', '#52636f', '#7a733c', '#747c78'] as const
+const PAINT = [K.green, '#8f5340', '#52748c', '#a08c38', '#a3aca4'] as const
 
 export default define('keeper.wall', (press, variant) => {
   const m = new Cut(press)
