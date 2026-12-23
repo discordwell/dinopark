@@ -43,6 +43,7 @@ const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
   shut: '<rect width="30" height="30" rx="6" fill="#ed4034"/><rect x="4.500" y="11" width="21" height="8" rx="1.500" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
   same: '<rect width="30" height="30" rx="6" fill="#8a7bb0"/><path d="M5 9h12v12H5z" fill="none" stroke="#fff5d5" stroke-width="2.600"/><path d="M12 13h13v12H12z" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
   heart: '<rect width="30" height="30" rx="6" fill="#2f9e6b"/><path d="M15 25C4 17 5 8 10.500 8c3 0 4.500 3 4.500 3s1.500-3 4.500-3C25 8 26 17 15 25z" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
+  flower: '<rect width="30" height="30" rx="6" fill="#8a7bb0"/><g fill="#ff9dc0" stroke="#123849" stroke-width="1.800"><circle cx="15" cy="7.500" r="4.200"/><circle cx="22" cy="13" r="4.200"/><circle cx="19.500" cy="21" r="4.200"/><circle cx="10.500" cy="21" r="4.200"/><circle cx="8" cy="13" r="4.200"/><circle cx="15" cy="15" r="4" fill="#ffb928"/></g>',
   out: '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M15 5v13" stroke="#fff5d5" stroke-width="5" stroke-linecap="round"/><circle cx="15" cy="24.500" r="2.800" fill="#fff5d5"/>',
   walk: '<rect width="30" height="30" rx="6" fill="#fff8e0" stroke="#123849" stroke-width="2"/><circle cx="16" cy="7" r="3" fill="#123849"/><path d="M15 11l-2 7l4 3l1 5M13 18l-4 7M15 12l5 4M14 12l-5 4" stroke="#123849" stroke-width="2.400" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
 }
@@ -51,7 +52,7 @@ export const picture = (icon: SaysIcon): string => (icon === null ? '' : `<svg v
 const COIN = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="#ffca28" stroke="#123849" stroke-width="2.400"/><path d="M18.500 10.500c-1-1.600-7-2-7 1.200 0 3.600 7.400 2 7.400 5.800 0 3.400-6.600 3-7.800 1M15 7v16" fill="none" stroke="#123849" stroke-width="2.200" stroke-linecap="round"/></svg>'
 const FLASH = '<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="M0-12L2.500-2.500L12 0L2.500 2.500L0 12L-2.500 2.500L-12 0L-2.500-2.500Z" fill="#fff" stroke="#ffe9a8" stroke-width="1.500"/></svg>'
 
-const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', pretty: 'heart', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
+const THOUGHT_ICON: Readonly<Partial<Record<Thought, Exclude<SaysIcon, null>>>> = { lovely: 'heart', pretty: 'flower', hungry: 'bowl', works: 'eye', same: 'same', far: 'far', full: 'full', shut: 'shut', scared: 'out' }
 const bubble = (t: Thought): string => {
   const icon = THOUGHT_ICON[t]
   return icon ? `<svg viewBox="-3 -3 36 42" aria-hidden="true"><path d="M11 30l4 8l4-8z" fill="#123849"/><rect x="-2.500" y="-2.500" width="35" height="35" rx="8" fill="#123849"/>${PICTURE[icon]}</svg>` : ''
@@ -129,11 +130,11 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
   return {
     think(t) {
       if (!THOUGHT_ICON[t.thought]) return
-      const glad = t.thought === 'lovely'
+      const glad = t.thought === 'lovely' || t.thought === 'pretty'
       if (thoughts.some((x) => x.thought === t.thought && Math.hypot(x.x - t.x, x.z - t.z) < ALIKE)) return
-      if (glad && thoughts.filter((x) => x.thought === 'lovely').length >= 2) return
+      if (glad && thoughts.filter((x) => x.thought === t.thought).length >= 2) return
       if (thoughts.length >= THOUGHTS) {
-        const i = thoughts.findIndex((x) => x.thought === 'lovely')
+        const i = thoughts.findIndex((x) => x.thought === 'lovely' || x.thought === 'pretty')
         if (glad || i < 0) return
         thoughts.splice(i, 1)[0]!.el.remove()
       }

@@ -5,8 +5,10 @@ import { SCENERY, SCENERY_DOES } from '../data/scenery.ts'
 import { act, type Action, type Put } from './actions.ts'
 import { reading } from './hand.ts'
 import { KIND, N, cellOf, isLane, penEnds, xOf, yOf, type FbPark, type Turn } from './park.ts'
-import { boxesOf, cellOfSpot, cornerSpot, joinsOf, kindOn, spotAt, sxOf, syOf, unfit } from './pieces.ts'
+import { boxesOf, cellOfSpot, cornerSpot, joinsOf, kindOn, spotAt, statueOf, sxOf, syOf, unfit } from './pieces.ts'
 import { newFbPark, type FbPiece } from './park.ts'
+import { draftOf } from './park.ts'
+import { afterEscape, type EscapeResult } from '../control/result.ts'
 import { morningAfter } from './morning.ts'
 import { nightOf, parkStateOf } from './night.ts'
 import { referencePark } from '../testing/referenceParks.ts'
@@ -120,6 +122,18 @@ test('hedges set side by side join, and one alone runs across its front', () => 
   expect(joins).toEqual([2 | 8, 4 | 8, 1 | 4])
   expect(boxesOf(decor[1]!, joins[1]!)).toHaveLength(2)
   expect(joinsOf(put('hedge', s, 'east'), () => undefined)).toBe(1 | 4)
+})
+
+test('a statue wears its animal\'s name and coat while it lives here, and stays as it was once it is sold or lost', () => {
+  const { park, pen } = zoo()
+  const with_ = done(done(park, lay(put('statue', cornerSpot(cellOf(12, 3)), 'south', { of: pen }))), { type: 'rename', id: pen, name: 'Plum' })
+  const painted = done(with_, { type: 'paint', id: pen, coat: 'moss' })
+  expect(statueOf(painted, painted.decor![0]!)).toMatchObject({ name: 'Plum', coat: 'moss' })
+  const sold = done(painted, { type: 'sell', id: pen })
+  expect(statueOf(sold, sold.decor![0]!)).toMatchObject({ name: 'Plum', coat: 'moss', species: 'triceratops' })
+  const lost = afterEscape(draftOf(painted), { pen, animals: [{ pen, name: 'Plum', fate: 'gone', hurt: false }] } as unknown as EscapeResult)
+  expect(lost.pens[0]!.name).not.toBe('Plum')
+  expect(statueOf(lost, lost.decor![0]!)).toMatchObject({ name: 'Plum', coat: 'moss' })
 })
 
 describe('what a walk gives', () => {

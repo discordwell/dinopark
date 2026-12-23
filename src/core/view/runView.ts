@@ -177,7 +177,7 @@ function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: nu
 // ---------------------------------------------------------------- what is said by what is clicked
 
 /** The picture beside what is said: a sign's own pennants, and the few a guest has besides. */
-export type SaysIcon = 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
+export type SaysIcon = 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'flower' | 'out' | 'walk' | null
 export interface Says {
   readonly icon: SaysIcon
   readonly text: string
@@ -190,8 +190,8 @@ export function guestSays(run: Run, p: Party): Says {
   if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
   if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
     const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
-    if (of) return { icon: 'heart', text: STATUE_SAYS(of.name) }
-    if (what && what !== 'statue') return { icon: 'heart', text: PRETTY_SAYS[what] }
+    if (of) return { icon: 'flower', text: STATUE_SAYS(of.name) }
+    if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
   }
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
@@ -417,7 +417,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean

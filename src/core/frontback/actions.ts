@@ -15,7 +15,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
-import { carried, refusedAt, settled, statueOf, worthM, type Unfit } from './pieces.ts'
+import { carried, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -335,7 +335,7 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)
       draft.broken = park.broken.filter((id) => id !== pen.id)
       // Its statues stay, as it was.
-      if (draft.decor?.some((p) => p.of?.pen === pen.id)) draft.decor = draft.decor.map((p) => (p.of?.pen === pen.id ? { ...p, of: statueOf(park, p)! } : p))
+      if (draft.decor) draft.decor = remembered(park, pen.id)
       prune(draft)
       return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
     }

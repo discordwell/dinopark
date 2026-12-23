@@ -55,13 +55,13 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   const worth = (SCENERY_DOES.worth as readonly string[]).includes(kind) ? (kind as Worth) : null
   if (worth && put.length) {
     const on = now.filter((p) => p.walk.worth.includes(worth) && !was.get(p.pen.id)!.walk.worth.includes(worth))
-    if (on.length) said.push(line('heart', GARDEN_SAYS.seen(names(on.map((p) => p.pen.id)))))
+    if (on.length) said.push(line('flower', GARDEN_SAYS.seen(names(on.map((p) => p.pen.id)))))
     else said.push(line('walk', put.some((p) => seenFrom(after, p).length) ? GARDEN_SAYS.seenAlready(kind === 'arch' ? 'an arch' : `a ${PIECE_NAME[kind].toLowerCase()}`) : GARDEN_SAYS.unseen))
   }
   if (kind === 'flowers' && put.length) {
     const by = new Set(put.flatMap((p) => reaches(after, middleOf(p)))), along = alongOf(after), before = alongOf(park)
     const beds = Math.max(0, ...[...by].map((c) => after.decor!.filter((p) => p.kind === 'flowers' && reaches(after, middleOf(p)).includes(c)).length))
-    if ([...by].some((c) => along.rest[c] && !before.rest[c])) said.push(line('heart', GARDEN_SAYS.garden))
+    if ([...by].some((c) => along.rest[c] && !before.rest[c])) said.push(line('flower', GARDEN_SAYS.garden))
     else if (beds && beds < SCENERY_DOES.gardenBeds) said.push(line(null, GARDEN_SAYS.beds(beds)))
   }
   if ((kind === 'bench' || kind === 'stall') && put.length) {

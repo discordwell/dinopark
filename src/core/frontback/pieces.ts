@@ -288,6 +288,10 @@ export const kindOn = (decor: readonly FbPiece[] | undefined, over = false): ((s
 }
 
 export type StatueOf = { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string }
+/** The scenery once the animal of pen `id` is gone: its statues stay as it was, whoever has the pen after it. */
+export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): readonly FbPiece[] | undefined {
+  return park.decor?.some((p) => p.of?.pen === id) ? park.decor.map((p) => (p.of?.pen === id ? { ...p, of: { ...statueOf(park, p)!, pen: -1 } } : p)) : park.decor
+}
 /** The animal a statue shows: as it is now while it lives here, else as it was when it was cast. */
 export function statueOf(park: Pick<FbPark, 'pens'>, p: FbPiece): StatueOf | null {
   if (!p.of) return null
