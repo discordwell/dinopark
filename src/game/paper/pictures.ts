@@ -6,6 +6,7 @@
 import { DirectionalLight, HemisphereLight, OrthographicCamera, Box3, Color, Euler, Group, Scene, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three'
 import { lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
+import type { AssetInstance } from '../../contract/assets.ts'
 import { assetSpec, type AssetName, type ClipName } from '../../contract/asset-names.ts'
 import type { Look } from '../../core/data/genes.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
@@ -62,14 +63,21 @@ const canvasOf = (width: number, height: number): HTMLCanvasElement => {
   return canvas
 }
 
-function pose({ asset, variant = 0, clip, clipTime = 0, coat, traits, turn = 0, pitch = 0, scale }: PictureOf): Posed {
+/** The model a picture is of: that animal and no other, in the coat it wears. */
+export function modelOf({ asset, variant = 0, clip, clipTime = 0, coat, traits }: PictureOf): AssetInstance {
+  const model = getAsset(asset, assetSpec(asset).size, variant, 'builder', traits)
+  if (coat !== undefined) setCoat(model, coat)
+  if (clip !== undefined) model.setPose(clip, clipTime)
+  return model
+}
+
+function pose(of: PictureOf): Posed {
+  const { turn = 0, pitch = 0, scale } = of
   const scene = new Scene()
   const sun = new DirectionalLight(LIGHT.sun, LIGHT.sunIntensity)
   sun.position.set(...LIGHT.sunFrom)
   scene.add(new HemisphereLight(LIGHT.sky, LIGHT.ground, LIGHT.skyIntensity), sun)
-  const model = getAsset(asset, assetSpec(asset).size, variant, 'builder', traits)
-  if (coat !== undefined) setCoat(model, coat)
-  if (clip !== undefined) model.setPose(clip, clipTime)
+  const model = modelOf(of)
   const turned = new Group()
   turned.setRotationFromEuler(new Euler(0, (turn * Math.PI) / 180, 0))
   turned.add(model.root)

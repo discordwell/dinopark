@@ -60,8 +60,8 @@ export const RAPTOR: Build = {
       // Bred for its crest, it has the day's quills, laid back and standing off the ridge.
       const crest = taller(look, 'crest'), rise = 1 + 0.75 * crest
       for (let i = 0; i < (crest ? 4 : 0); i++) {
-        const x = [0, 0.028, -0.028, 0][i]!, long = (0.2 + 0.13 * crest) * (1 - 0.13 * i)
-        c.as(PART.grown, () => c.blade([[BONE.head, 1]], [x, 0.4 - 0.012 * i, 1.09 - 0.045 * i], [2.6 * x, 0.4 + long * (0.94 - 0.16 * i), 1.02 - 0.05 * i - long * (0.5 + 0.17 * i)], [0.004, 0.006, 0.034], i % 2 ? [0.11, 0.1, 0.09] : [0.2, 0.17, 0.13], 1))
+        const x = [0, 0.028, -0.028, 0][i]!, long = (0.25 + 0.16 * crest) * (1 - 0.13 * i)
+        c.as(PART.grown, () => c.blade([[BONE.head, 1]], [x, 0.4 - 0.012 * i, 1.09 - 0.045 * i], [2.6 * x, 0.4 + long * (0.94 - 0.16 * i), 1.02 - 0.05 * i - long * (0.5 + 0.17 * i)], [0.006, 0.008, 0.052], i % 2 ? [0.11, 0.1, 0.09] : [0.2, 0.17, 0.13], 1))
       }
       const h = [[BONE.head, 1]] as const
       const n2 = [[BONE.neck2, 0.6], [BONE.head, 0.4]] as const

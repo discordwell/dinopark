@@ -6,7 +6,7 @@
  * `mark`, per vertex: how much of the kind's one mark is on it; below 0, bare horn, which no coat is painted over.
  */
 import * as T from 'three'
-import { SPANS, WEAR, PART, markGLSL, wearOf, wornGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
+import { SPANS, WEAR, PART, markGLSL, shineGLSL, wearOf, wornGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Look as Traits } from '../../core/data/genes.ts'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
@@ -87,6 +87,7 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
       uniform vec4 dye, dyeBack;
       ${markGLSL}
       ${wornGLSL}
+      ${shineGLSL}
       varying vec4 vFlesh, vPelt;
       varying float vMark;
       varying vec3 vWorld, vNorm, vBind;
@@ -130,7 +131,7 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         float colour, light, torch;
         wetHide(coat,paint,film,n,vWorld,eye,r,scale,c,glow,spot,colour,light,bounce,torch);
         // A belly that shines: the one light in the dark that is not a lamp, and comes nearer.
-        if(worn==${WEAR.shines}) c+=vec3(.2,.72,.45)*(.55+.45*scale)*(1.-smoothstep(8.,19.,r));
+        if(worn==${WEAR.shines}) c+=shineOf(vPelt.y/max(length(vPelt.xy),.001),scale,r);
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
       }`,
   })

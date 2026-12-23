@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { lightGLSL } from '../../assets/looks/brochure/illumination.ts'
 import { lookStock } from '../../assets/looks/brochure/press.ts'
-import { WEAR, markGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
+import { WEAR, markGLSL, shineGLSL } from '../../assets/looks/brochure/bodies/markings.ts'
 import { coatInk, dayCoats, nightCoats, wornTin } from '../../assets/looks/brochure/coats.ts'
 
 // The last components of paint from Cut. Leave the original kit's numbers to
@@ -119,6 +119,7 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
       varying vec4 ink, coat, wear;
       uniform sampler2D scales;
       ${markGLSL}
+      ${shineGLSL}
       void main(){
         vec3 ray=world-cameraPosition;
         float r=length(ray);
@@ -143,7 +144,7 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
         else if(tissue==93 || tissue==94) c=ink.rgb*clamp(.08+torch*1.3+light+length(bounce)*.6,0.,1.);
         else if(tissue==95) c=ink.rgb*(.52+light+.4*bounce);
         else if(tissue==96) c=ink.rgb*(.05+.3*torch*(.2+.8*pow(clamp(dot(-eye,n),0.,1.),2.))+.7*light+.4*bounce)*(.7+.6*grainAt)+vec3(.5,.42,.36)*.1*torch*smoothstep(.62,.9,grainAt);
-        if(worn==${WEAR.shines}) c+=vec3(.2,.72,.45)*(.55+.45*grainAt)*(1.-smoothstep(8.,19.,r));
+        if(worn==${WEAR.shines}) c+=shineOf(wear.y/max(length(wear.xy),.001),grainAt,r);
         gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
       }`,
   })

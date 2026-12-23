@@ -31,11 +31,11 @@ export interface Span { readonly unit: number; readonly rump: number; readonly w
 /** Each kind as it is by day, in metres: what the night's body is measured against, so that a bar lies on the same rib of both. */
 export const SPANS: Readonly<Record<SpeciesId, Span & { readonly tip: number }>> = {
   gallimimus: { unit: 0.399, tip: -2.82, rump: -0.63, withers: 0.715, eyes: 1.879 },
-  stegosaurus: { unit: 1, tip: -4.05, rump: -1.24, withers: 1.65, eyes: 3.27 },
-  triceratops: { unit: 1.08, tip: -4, rump: -1.54, withers: 1, eyes: 2.533 },
+  stegosaurus: { unit: 0.951, tip: -4.05, rump: -1.24, withers: 1.65, eyes: 3.27 },
+  triceratops: { unit: 1.027, tip: -4, rump: -1.54, withers: 1, eyes: 2.533 },
   diplodocus: { unit: 1.69, tip: -11.92, rump: -3.12, withers: 2.41, eyes: 12.034 },
-  dilophosaurus: { unit: 0.249, tip: -1.442, rump: -0.336, withers: 0.5, eyes: 1.036 },
-  velociraptor: { unit: 0.243, tip: -1.451, rump: -0.336, withers: 0.5, eyes: 1.065 },
+  dilophosaurus: { unit: 0.237, tip: -1.442, rump: -0.336, withers: 0.5, eyes: 1.036 },
+  velociraptor: { unit: 0.231, tip: -1.451, rump: -0.336, withers: 0.5, eyes: 1.065 },
   tyrannosaurus: { unit: 1.18, tip: -7.05, rump: -1.97, withers: 1.6, eyes: 3.41 },
 }
 
@@ -185,6 +185,12 @@ int wornAt(vec4 pelt){
     return kind;
   }
   return 0;
+}
+`
+/** GLSL: what a belly that shines gives of its own in the dark, brightest along its middle; it is gone with the fog. `c`: how far up the side. */
+export const shineGLSL = `
+vec3 shineOf(float c, float grain, float metres){
+  return vec3(.1,.5,.33)*(.35+.65*smoothstep(-.35,-.95,c))*(.6+.4*grain)*(1.-smoothstep(9.,20.,metres));
 }
 `
 /** The number a marking is worn by. */

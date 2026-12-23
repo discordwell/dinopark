@@ -9,7 +9,9 @@ import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, FirstPersonView } from '../../contract/view.ts'
 import type { Does } from '../../contract/prowl.ts'
+import { COPIES, bornScale, lookOf, type Genes } from '../../core/data/genes.ts'
 import { CHOMP } from '../../core/data/opening.ts'
+import { SPECIES } from '../../core/data/species.ts'
 import { PROWL_LOOK } from '../../core/data/prowl.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { coatInk } from '../../assets/looks/brochure/index.ts'
@@ -49,6 +51,91 @@ const bodyIn = (root: T.Object3D): T.SkinnedMesh => {
   if (!found) throw new Error('no body was drawn')
   return found
 }
+
+/** One frame of an animal under the look, with what the view says of it. */
+function drawn(asset: AssetName, more: Partial<FirstPersonView> = {}, genes?: Genes) {
+  const { root, horror } = look()
+  const kind = Object.values(SPECIES).find((k) => k.asset === asset)!.id
+  const traits = genes && lookOf(kind, genes)
+  const a = getAsset(asset, assetSpec(asset).size, 0, 'breach', traits)
+  root.add(a.root)
+  const e = { ...animal(asset, 8, 'idle', 0.3), ...(traits ? { traits, scale: bornScale(traits) } : {}) }
+  horror.begin({ ...view(), ...more } as FirstPersonView, 1)
+  put(a, e)
+  horror.animal(e, a)
+  return { root, horror, a, e }
+}
+const uniform = (m: T.Mesh, name: string): { x: number; y: number; z: number; w: number } => (m.material as T.ShaderMaterial).uniforms[name]!.value as never
+
+describe('an animal of its own in the dark (R307)', () => {
+  it('wears both the colours it hatched in: a coat of two was lost at night', () => {
+    for (const asset of ['animal.velociraptor', 'animal.triceratops'] as const) {
+      const { root, horror, a } = drawn(asset, { coats: { 'actor:1': 'moss+rust' } })
+      const body = bodyIn(root), ink = (c: { x: number; y: number; z: number }): string => new T.Color(c.x, c.y, c.z).getHexString(T.LinearSRGBColorSpace)
+      expect(ink(uniform(body, 'dye'))).toBe(coatInk.moss.slice(1))
+      expect(ink(uniform(body, 'dyeBack'))).toBe(coatInk.rust.slice(1))
+      expect([uniform(body, 'dye').w, uniform(body, 'dyeBack').w]).toEqual([1, 1])
+      horror.dispose()
+      a.dispose()
+    }
+    // With a coat down its back alone, the rest of it is as nature made it.
+    const { root, horror, a } = drawn('animal.triceratops', { coats: { 'actor:1': '+rust' } })
+    expect([uniform(bodyIn(root), 'dye').w, uniform(bodyIn(root), 'dyeBack').w]).toEqual([0, 1])
+    horror.dispose()
+    a.dispose()
+  })
+
+  it('has a body of its own, and lends it to none of its kind', () => {
+    const plain = drawn('animal.velociraptor'), frilled = drawn('animal.velociraptor', {}, { crown: ['frill', 'frill'] })
+    const corners = (root: T.Object3D): number => bodyIn(root).geometry.getAttribute('position').count
+    expect(corners(frilled.root)).toBeGreaterThan(corners(plain.root))
+    // The same look, one after the other: the second is not cut like the first.
+    const { root, horror } = look()
+    const genes: (Genes | undefined)[] = [{ crown: ['plates', 'plates'] }, undefined, { crown: ['plates', 'plates'] }]
+    horror.begin(view(), 1)
+    const all = genes.map((g, i) => {
+      const traits = g && lookOf('triceratops', g), a = getAsset('animal.triceratops', assetSpec('animal.triceratops').size, 0, 'breach', traits)
+      const e = { ...animal('animal.triceratops', 8, 'idle', 0.2), key: `actor:${i}`, ...(traits ? { traits } : {}) }
+      root.add(a.root)
+      put(a, e)
+      horror.animal(e, a)
+      return a
+    })
+    const skins: T.BufferGeometry[] = []
+    root.traverse((o) => void ((o as T.SkinnedMesh).isSkinnedMesh && skins.push((o as T.SkinnedMesh).geometry)))
+    expect(skins.length).toBe(3)
+    expect(skins[0]).toBe(skins[2])
+    expect(skins[1]).not.toBe(skins[0])
+    horror.dispose()
+    for (const d of [plain, frilled]) { d.horror.dispose(); d.a.dispose() }
+    for (const a of all) a.dispose()
+  })
+
+  for (const { id, asset } of Object.values(SPECIES))
+    it(`draws a ${id} with every crown and all else in as many pieces as a plain one, and whole as it moves`, () => {
+      const count = (root: T.Object3D): number => { let n = 0; root.traverseVisible((o) => void ((o as T.Mesh).isMesh && n++)); return n }
+      const plain = drawn(asset)
+      for (const crown of COPIES.crown) {
+        const own = drawn(asset, {}, { crown: [crown, crown], marking: ['stripes', 'stripes'], build: ['stout', 'stout'], brood: ['red', 'red'], size: ['big', 'big'] })
+        // The tyrannosaur's stands on its skull as one piece more.
+        expect(count(own.root) - count(plain.root)).toBeLessThanOrEqual(id === 'tyrannosaurus' ? 1 : 0)
+        let now = 1
+        for (const clip of own.a.clips.filter((c) => /^(idle|walk|run|eat|warn|attack|death)$/.test(c))) for (const share of [0.1, 0.8]) {
+          now += 1 / 30
+          const e = { ...own.e, clip: clip as EntityView['clip'], clipTime: own.a.clipLength(clip) * share }
+          own.horror.begin(view(), now)
+          put(own.a, e)
+          own.horror.animal(e, own.a)
+          own.root.updateMatrixWorld(true)
+          own.root.traverse((o) => { if (!o.matrixWorld.elements.every(Number.isFinite)) throw new Error(`${crown}, ${clip}: ${o.name || o.type} is nowhere`) })
+        }
+        own.horror.dispose()
+        own.a.dispose()
+      }
+      plain.horror.dispose()
+      plain.a.dispose()
+    })
+})
 
 describe('the horror look', () => {
   for (const asset of ['animal.velociraptor', 'animal.dilophosaurus', 'animal.apex', 'animal.triceratops', 'animal.stegosaurus', 'animal.diplodocus', 'animal.gallimimus', 'animal.compy'] as const)
