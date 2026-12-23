@@ -41,5 +41,7 @@ export function takeAid(level: BreachLevel, b: BreachState, events: GameEvent[])
   // The blood is let stand its least seconds first (YOU_HURT.leastSeconds): the hand stays on the box.
   if (said.length === 0) return state
   events.push(...said)
-  return { ...state, aidUsed: [...(b.aidUsed ?? []), u.station] }
+  // He has seen it empty: his hand does not go back to it (locked.ts).
+  const hands = state.hands === undefined ? undefined : { ...state.hands, tried: [...(state.hands.tried ?? []), `aid:${u.station}`] }
+  return { ...state, aidUsed: [...(b.aidUsed ?? []), u.station], ...(hands === undefined ? {} : { hands }) }
 }

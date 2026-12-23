@@ -100,7 +100,7 @@ export const garden: GardenHand = {
           // building with no door (playtest two-4, 1225 to 1280).
           for (let u = from + 0.7, i = 0; u < to - 0.4; u += 1.15, i++) {
             const v = 1.35 + (i % 2) * 0.42
-            for (const d of [-0.24, 0, 0.24]) tri(trim, p(u - 0.1, v + d * 0.35 - 0.055, 0.01), p(u - 0.1, v + d * 0.35 + 0.055, 0.01), p(u + 0.36 - Math.abs(d) * 0.4, v + d, 0.01))
+            for (const d of [-0.24, 0, 0.24]) tri(trim, p(u - 0.1, v + d * 0.35 - 0.055, 0.01), p(u + 0.36 - Math.abs(d) * 0.4, v + d, 0.01), p(u - 0.1, v + d * 0.35 + 0.055, 0.01))
             tri(trim, p(u - 0.3, v, 0.01), p(u - 0.04, v - 0.14, 0.01), p(u - 0.04, v + 0.14, 0.01))
           }
         }

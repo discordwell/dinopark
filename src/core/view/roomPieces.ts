@@ -134,7 +134,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       if (!pens.has(pen)) continue
       if (e.asset === ART.door) hang(pen, e.at, e.facing, 0.46, 3.78, 0.13, 1.42, 0.42)
       else if (e.asset === ART.shaft) hang(pen, e.at, e.facing, 0.88, 1.78, -1.45, 0.92, 0.28)
-      else if (e.asset === ART.corner) hang(pen, e.at, e.facing, 0, 2.26, -1.44, 1.05, 0.26, -Math.PI / 2)
+      else if (e.asset === ART.corner) hang(pen, e.at, e.facing, 0, 2.1, -1.44, 1.1, 0.27, -Math.PI / 2)
       else if (e.asset === ART.tunnel && (e.variant ?? 0) % 10 === 2) for (const [turn, x] of [[0, -0.2], [Math.PI, 0.2]] as const) hang(pen, e.at, e.facing, x, 1.66, -1.45, 1.5, 0.44, turn)
       else if (e.asset === ART.board && e.key.includes(':tag:')) hang(pen, e.at, e.facing, 0, -0.16, 0.215, 0.52, 0.15)
     }
