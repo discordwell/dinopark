@@ -9,7 +9,7 @@ import type { Answer } from '../frontback/answers.ts'
 import { endsOfStation, pointAt, runFor, sameEnd, type TrackRun } from '../frontback/coaster.ts'
 import { coasterPrice, needsAt, overOf, setDown, stationCells, stood, stepsOf, trackFault, type SetDown, type Stood } from '../frontback/coasterAct.ts'
 import { readCoaster, stirs, type CoasterReading, type ThrillAt } from '../frontback/coasterRead.ts'
-import { goalOf, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
+import { comesHome, goalOf, headOf, nextPieces, wayHome, wayTo, wholeOf, type Half, type Next } from '../frontback/coasterWay.ts'
 import { reading } from '../frontback/hand.ts'
 import { stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { KIND, buildingById, cellOf, isPath, penById, xOf, yOf, type CoasterStation, type Drawing, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../frontback/park.ts'
@@ -79,7 +79,7 @@ export function aimCoaster(park: FbPark, hold: CoasterHold, at: { readonly x: nu
   if (!hold.station) {
     const s = stationNear(park, at, -1, [], hold.face ?? null)
     if (!s || s.post.what !== 'station') return { station: null, add: [], closes: false, fault: { code: 'occupied', cell: under } }
-    const { corner, turn, door } = s.post, station: CoasterStation = { corner, turn, door, flip: hold.paper?.flip ?? hold.flip }, on = s.fault ? s.fault : stood(park, station), fault = s.fault ?? ('code' in on ? on : null)
+    const { corner, turn, door } = s.post, station: CoasterStation = { corner, turn, door, flip: hold.paper?.flip ?? hold.flip }, on = s.fault ? s.fault : stood(park, station), fault = s.fault ?? ('code' in on ? on : comesHome(park, station) ? null : { code: 'half-track' as const })
     if (!hold.paper || fault) return { station, add: [], closes: false, fault }
     const laid = setDown(park, hold.paper, station)
     return { station, add: laid.before, closes: laid.after.length === 0, fault: null, laid }
@@ -153,6 +153,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (aim.fault) {
     const { code } = aim.fault
     if (hold.station && !aim.add.length && code === 'post') return [row(null, COASTER_HAND.stuck, true)]
+    if (!hold.station && code === 'half-track') return [row(null, COASTER_HAND.shutIn, true)]
     return [row(null, !hold.station && code === 'occupied' ? 'No room for a station here.' : COASTER_REFUSED[code] ?? '', true)]
   }
   if (!hold.station || !on) {

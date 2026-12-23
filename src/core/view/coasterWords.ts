@@ -33,6 +33,7 @@ export const COASTER_TILES = {
 
 export const COASTER_HAND = {
   first: 'Its station: beside a path. R sends the train the other way.',
+  shutIn: 'No train could come home here. It wants more room.',
   next: 'Point where the next piece should end. The wheel lifts it.',
   high: (m: number, kmh: number): string => `${m} m up, ${kmh} km/h`,
   chain: (m: number): string => `A chain pulls it up: ${sum(m)}`,
@@ -43,6 +44,7 @@ export const COASTER_HAND = {
   far: (n: number): string => `${n} pieces to there`,
   home: 'Home again.',
   joins: 'Back on the track.',
+  goes: (n: number): string => (n === 1 ? 'One piece has to go for it.' : `${n} pieces have to go for it.`),
   rough: (worth: number): string => `Too fast for so tight a curve: Thrill ${more(worth)}. Take it wider, or higher up.`,
   stirs: (name: string): string => `${name} will try the fence sooner for it`,
   tooDear: (m: number, have: number): string => `${sum(m)} for this change. We have ${sum(have)}.`,
@@ -94,7 +96,7 @@ export const COASTER_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>>
   low: 'Too low over what stands there.',
   steep: 'Too steep for a train.',
   post: `No ground for a post: it wants one every ${COASTER.post} squares.`,
-  'half-track': 'It has to come home to its station.',
+  'half-track': 'No way home from here. Right click takes a piece back.',
   'under-track': 'A train would hit that.',
 }
 
