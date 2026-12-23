@@ -40,6 +40,8 @@ export interface MapFace {
   onSheet(x: number, z: number): readonly [number, number]
   /** Round twelve: what the last draw put within the grown circle's radius of you on the paper (`knotOf`), for the look tools. */
   knot(): readonly KnotItem[]
+  /** home/paper-map (R240): the printed map of src/game/paper shown on this face from now on, as the pinboard's and the scene's paper; the raised map is that module's own. */
+  printed(sheet: HTMLCanvasElement): void
   dispose(): void
 }
 
@@ -74,6 +76,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
   let knot: readonly KnotItem[] = []
   // Look round twenty-nine: the last draw was the map's night's (the pencil is on the sheet, not the face).
   let pencilled = false
+  let print: HTMLCanvasElement | null = null
   // R95(d): what a refused press waits for, and when (on the map's raised clock) its pulse began.
   let asked: { cells: readonly { readonly x: number; readonly y: number }[]; from: number | null } | null = null
   // R126 (b): the dead stations asked at, each with the relay that wakes it.
@@ -113,6 +116,7 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       })
     },
     draw(map, pair = null) {
+      if (print) return
       if (pic === undefined) {
         pic = picture()
         if (pic) crop = fitted(pic, map, metres, (W - 2 * margin) / (H - 2 * margin))
@@ -234,6 +238,18 @@ export function createMapFace(picture: () => Picture | null, metres: number): Ma
       return [(fx * sheet.width) / W, (fy * sheet.height) / H]
     },
     knot: () => knot,
+    printed(from) {
+      print = from
+      sheetCtx.imageSmoothingEnabled = true
+      sheetCtx.imageSmoothingQuality = 'high'
+      sheetCtx.fillStyle = F.paper
+      sheetCtx.fillRect(0, 0, sheet.width, sheet.height)
+      // R265: on the guard post's wall it is the paper it will be in the hands, not a lit sign.
+      sheetCtx.filter = 'saturate(.6) brightness(.74)'
+      sheetCtx.drawImage(from, 0, 0, sheet.width, sheet.height)
+      sheetCtx.filter = 'none'
+      texture.needsUpdate = true
+    },
     dispose() {
       texture.dispose()
       material.dispose()

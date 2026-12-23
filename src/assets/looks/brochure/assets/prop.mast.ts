@@ -1,4 +1,4 @@
-import { Cut, define, ink, instance, paper, sea, sides, tile } from '../kit.ts'
+import { Cut, PI, define, ink, instance, paper, sea, sides, tile } from '../kit.ts'
 
 // One solid opal head. A wide folded section survives the island survey.
 export default define('prop.mast', (press, variant) => {
@@ -21,8 +21,14 @@ export default define('prop.mast', (press, variant) => {
     for (let i = 0; i < 5; i++) m.post(paper, 0, 4.5 + 4 * i, 0, 0.58 - i * 0.05, 0.4, undefined, 6)
     m.post(sea, 0, 25.36, 0, 0.54, 0.82, 1.1, 8)
     m.post(ink, 0, 27.75, 0, 1.04, 0.43, 0.35)
-    m.surface = tile.beaconWhite
-    m.post('#ffffff', 0, 26.67, 0, 1.18, 1.78)
+    // Branch home/room-art: the room's siren, whose crank is below: four horns under the lamp. Variant 1, its lamp dark
+    // until the zone has signalled.
+    if (m.night) for (let i = 0; i < 4; i++) m.at([0, 24.4, 0], i * PI / 2 + PI / 4, () => {
+      m.beam('#799494', [0, 0, 0.2], [0, 0.05, 0.75], 0.24)
+      m.at([0, 0.08, 1.15], 0, () => m.post('#8d9a86', 0, 0, 0, 0.16, 0.95, 0.62, 7), 1, 0, PI / 2)
+    })
+    m.surface = variant === 1 ? tile.mast : tile.beaconWhite
+    m.post(variant === 1 ? '#3b4a49' : '#ffffff', 0, 26.67, 0, 1.18, 1.78)
     m.shadowShape((c) => c.panel(ink, 0, 14, 0, 0.7, 28))
   }
   const root = m.finish()

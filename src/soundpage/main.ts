@@ -9,6 +9,7 @@ import { dayList, nightList } from './nightList.ts'
 import { eightStruck, LISTEN_FIRST, MEASURES, NIGHT_FIRST, PARTS, SAMPLES, SCENES, sampleTimeline } from './scenes.ts'
 import { type Played, playTimeline, renderTimeline, type Timeline } from './timeline.ts'
 import { struckAs, type Struck } from '../game/sound/synth.ts'
+import type { Part } from '../game/sound/engine.ts'
 import { behindAs, type BehindWay, type EarsMode } from '../game/sound/out.ts'
 import { BEHIND } from '../core/data/sound.ts'
 
@@ -28,6 +29,8 @@ export interface RenderSpec {
   /** Sound fifteen: heard on speakers or headphones (EARS_OUT), and on speakers behind told which way (BEHIND.way). Absent: the game's. */
   readonly ears?: EarsMode
   readonly behind?: BehindWay
+  /** R265: one part of it alone, everything else going on unheard (engine.ts Part). */
+  readonly only?: Part
 }
 
 export interface Rendered {
@@ -86,7 +89,7 @@ async function render(spec: RenderSpec): Promise<Rendered> {
   const timeline = timelineOf(spec)
   struckAs(spec.struck ?? 'now')
   behindAs(spec.behind ?? BEHIND.way)
-  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed, spec.ears).finally(() => {
+  const { channels, played } = await renderTimeline(timeline, spec.sampleRate, spec.seed, spec.ears, spec.only).finally(() => {
     struckAs(switched)
     behindAs(BEHIND.way)
   })

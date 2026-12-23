@@ -113,6 +113,8 @@ export const CHECKPOINT = {
   seconds: 5,
   pistolAt: 2.5,
   mapAt: 4.1,
+  /** Of these, from the pistol's grip until the hands are free for the map (the rest of `takePistol`): what loading the revolver takes the place of (R271, guardPostTimes). */
+  freeAfterSeconds: 1,
   /**
    * Actors' ask (asks/way.md 23:44Z (2)): control comes back where the hands are, at the booth's counter looking in
    * (`back`, plan metres as `desk`; the yaw `level.opening.outward` + PI), so the view need not ease the eye 4.4 m round the
@@ -546,12 +548,20 @@ export const LOCKDOWN = {
   draft: true as boolean,
   // DRAFT, not the owner's words: the coordinating session's of 2026-12-20 (ruling D). Replace with his when he gives them.
   draftLine: 'The road to town. Locked down: the town insisted on it. The sensors hold it shut, one in each zone. I can reach those.',
+  /**
+   * home/rooms, 2026-12-22 (R236): on the one night what holds the gate is each zone's all-clear, so the draft names that and the
+   * way to it. DRAFT likewise, the builder's; the owner's words behind it: "to open the town gate you need to manually make
+   * all them signal all-clear" and "you pretty much have to go through a pen".
+   */
+  draftRooms: "The town gate, then. It stays locked until every keepers' room sounds the all-clear. And the rooms are under the pens. I have to go in through a pen.",
+  /** The same, found out at the town's own gate. */
+  draftRoomsAtTheGate: "Locked. It stays locked until every keepers' room sounds the all-clear. And the rooms are under the pens. I have to go in through a pen.",
   /** [guess] The line stands this long from the lockdown's moment (22 words). Undo: MAP_LIE.lockdownSeconds. */
   lineSeconds: 8,
 } as const
 
 /** The character's line at the lockdown's moment (LOCKDOWN), or null: the moment wordless. */
-export const lockdownLine = (): string | null => (LOCKDOWN.draft ? LOCKDOWN.draftLine : null)
+export const lockdownLine = (rooms = false, at: 'town' | 'airfield' = 'airfield'): string | null => (LOCKDOWN.draft ? (!rooms ? LOCKDOWN.draftLine : at === 'town' ? LOCKDOWN.draftRoomsAtTheGate : LOCKDOWN.draftRooms) : null)
 
 /**
  * R175 (1), 08 section 2.5: the lesson, shown once, the first time the map is up after the checkpoint.

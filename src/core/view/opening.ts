@@ -122,6 +122,9 @@ function onTheSet(p: PlanPoint): boolean {
 
 /** Points over an entity's footprint, every 2 m, in world metres. Flat ground (a tile) has none: the set stands on it. */
 function footprint(e: EntityView): Vec2[] {
+  // A house is one asset for every plan, sized for the widest: its box says nothing of where its walls stand, and the plans
+  // are laid clear of the set (src/core/data/houses/compact.ts).
+  if (e.asset === 'built.house') return []
   const spec = assetSpec(e.asset)
   if (spec.size[1] * e.scale <= 0.1) return []
   const across = spec.pivot === 'span' && e.length !== null ? e.length : spec.size[0] * e.scale

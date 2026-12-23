@@ -125,8 +125,7 @@ export type Gun = 'pistol' | 'rifle'
  * The town's ring is never crossed: it is the way out, locked until the last job.
  */
 export interface Ring {
-  /** lane/room, 2026-12-20: `room`, the zone's room under the room (src/contract/room.ts), its ring at the mast's cell. */
-  readonly kind: 'airfield' | 'town' | 'job' | 'room'
+  readonly kind: 'airfield' | 'town' | 'job'
   readonly cell: SiteCell
   /** The job, for a job's ring. */
   readonly job?: RelayId
@@ -210,9 +209,10 @@ export interface MapNightView {
    * paper beside the mark as a park's own map prints it (PLACE_SIGNS.names): "Airfield", "Town gate", and "Sensor" by
    * each job's ring; absent on the others. `radius`: R203 (ruling J), how far the ring reaches on the ground to each side
    * of its middle, site cells (PLACE_SIGNS.ringMetres: no wider than sight reaches, so its sign is in sight from inside
-   * it); absent: the picture's own size (PLACE_SIGNS.ringMetres null).
+   * it); absent: the picture's own size (PLACE_SIGNS.ringMetres null). `loop`: home/rooms (R234), a zone's ring goes round
+   * its pens: the closed loop the pencil draws, site cells, in place of an oval.
    */
-  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number }[]
+  readonly rings: readonly { readonly kind: Ring['kind']; readonly x: number; readonly y: number; readonly crossed: boolean; readonly since: number; readonly name?: string; readonly radius?: number; readonly loop?: readonly { readonly x: number; readonly y: number }[] }[]
   /**
    * The coordinating session's ruling R (2026-12-21, R211): every place the night will ring by name (WayLevel.signs: the
    * airfield, the town's gate, each sensor the gate waits for), its ring drawn yet or not, in the night's order: where it
@@ -220,7 +220,7 @@ export interface MapNightView {
    * once for the night against all of them, so no name moves when a ring is drawn; nothing is drawn for a place whose
    * ring is not.
    */
-  readonly places: readonly { readonly x: number; readonly y: number; readonly name: string; readonly radius?: number }[]
+  readonly places: readonly { readonly x: number; readonly y: number; readonly name: string; readonly radius?: number; readonly loop?: readonly { readonly x: number; readonly y: number }[] }[]
   /**
    * 08 section 2.4, R179 (3): the points of interest while shown, null while hidden: every weapon station (a station with a
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
@@ -315,6 +315,8 @@ export interface CheckpointView {
   readonly of: number
   readonly pistolAt: number
   readonly mapAt: number
+  /** R271: from `pistolAt`, the seconds the player's own hands load the revolver he has taken up, before they are free for the map. Absent: it is taken up loaded. */
+  readonly loads?: number
 }
 
 /**

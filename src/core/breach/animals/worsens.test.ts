@@ -13,8 +13,8 @@ import { corridorBreachState, corridorLevel, corridorPoint } from '../../../test
 import { spawnActors, startHeadline } from './spawn.ts'
 import { jobWakes, stepAnimals } from './step.ts'
 
-/** A night with no room (lane/room's `&room=1` is off). */
-const NO_ROOM: Pick<BreachLevel, 'room'> = {}
+/** A night with no keeper rooms. */
+const NO_ROOM: Pick<BreachLevel, 'rooms'> = {}
 
 /** You stand far off, by a third job left (`left`'s last), the one you are making for. */
 const YOU = { x: 0, z: -5000 }
@@ -64,8 +64,8 @@ describe('a job done wakes the sleeping pairs nearest the jobs left', () => {
   })
 
   it('never wakes the pair a room\'s held pen holds (09 rule 3), and wakes the next nearest in its place', () => {
-    const room = { hatches: [{ holder: { pack: packId(1), ring: [], roundSeconds: 1 } }] } as unknown as Pick<BreachLevel, 'room'>['room']
-    const woke = jobWakes({ room }, actors, attention, left, YOU, OUT, 1)
+    const rooms = [{ hatches: [{ holder: { pack: packId(1), ring: [], roundSeconds: 1 } }] }] as unknown as NonNullable<BreachLevel['rooms']>
+    const woke = jobWakes({ rooms }, actors, attention, left, YOU, OUT, 1)
     expect(woke.filter((a) => a.feedsAt !== undefined).map((a) => a.pack)).toEqual([packId(2), packId(2)])
   })
 

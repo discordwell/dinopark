@@ -10,9 +10,10 @@ export class CellHeap {
   private size = 0
   private readonly done: Uint8Array
 
-  constructor(cells: number) {
-    this.idx = new Int32Array(Math.max(1, cells))
-    this.key = new Float64Array(Math.max(1, cells))
+  /** `room`: how many it holds before it first grows. */
+  constructor(cells: number, room = cells) {
+    this.idx = new Int32Array(Math.max(1, room))
+    this.key = new Float64Array(Math.max(1, room))
     this.done = new Uint8Array(cells)
   }
 

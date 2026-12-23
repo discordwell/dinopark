@@ -1,0 +1,252 @@
+import { bunting } from './bunting.ts'
+import { roofBy, squall } from './rain.ts'
+import * as T from 'three'
+import type { HorrorLook, HorrorStage } from './look.ts'
+import { SAVE_LIGHT } from '../../core/data/look.ts'
+import { lookStock } from '../../assets/looks/brochure/press.ts'
+import { nightDefaults } from '../../assets/looks/brochure/illumination.ts'
+import { earth, earthGLSL, type Earth } from './earth.ts'
+
+interface Shadows {
+  readonly ground: Earth
+  clear(): void
+  shade(root: T.Object3D, width: number, length: number): void
+}
+
+export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 'light' | 'grade' | 'frame' | 'dispose'> {
+  const { lightUniforms: u } = lookStock('breach')
+  // The print stock is shared across visits, including nights without this look.
+  const initialLight = structuredClone(u.dp.value)
+  const span = { value: 1 }
+  // At the wheel the player is outdoors, still looking into the tunnel.
+  const passage = { value: false }
+  const cloth = bunting(stage.root)
+  const ground = earth(stage.scenery)
+  const landed = stage.scenery.land !== undefined
+  const { drops, feet, shelter } = squall(ground)
+  stage.root.add(drops)
+  const indoors = { value: false }
+  const buried = { value: false }
+  /** A hatch's lid over your eyes, how far it still shuts the view (RoomView.lid). */
+  const lid = { value: 0 }
+  const rainClock = { value: 0 }
+  const basis = { value: new T.Matrix3() }
+  const origin = { value: new T.Vector3() }
+  const shadows = { value: Array.from({ length: 8 }, () => new T.Vector4()) }
+  const widths = { value: new Float32Array(8) }
+  const count = { value: 0 }
+  return {
+    ground,
+    clear() {
+      count.value = 0
+    },
+    shade(root, width, length) {
+      if (count.value >= 8) return
+      const { x, z } = root.position
+      const angle = root.rotation.y
+      shadows.value[count.value]!.set(x, z, Math.sin(angle) / length, Math.cos(angle) / length)
+      widths.value[count.value++] = 1 / width
+    },
+    // Fixtures are sorted by distance. Beyond the fog and the edge of
+    // the largest pool there is no spill to integrate, even on the path.
+    lamps(lights, { interior }) {
+      const { x, y, z } = stage.camera.position
+      const reach = interior ? 33 : 41
+      let n = lights.length
+      while (n > 0) {
+        const [lx, ly, lz] = lights[n - 1]!
+        if ((lx - x) ** 2 + (ly - y) ** 2 + (lz - z) ** 2 <= reach * reach) break
+        n--
+      }
+      const near = n === lights.length ? lights : lights.slice(0, n)
+      // The light a man brings to save you is on his own body (SAVE_LIGHT): in this dark a third of it is him, and all of it a bonfire.
+      return near.map((l) => (l.length === 4 && l[3] === SAVE_LIGHT.power ? [l[0], l[1], l[2], l[3] * 0.22] : l))
+    },
+    light: (base, { interior, below, feet: lie, flash }) => below ? {
+      // The keepers' rooms have their own lamps and dark (night.ts underLight); what comes down into them is only damp.
+      ...base,
+      lamp: nightDefaults.lamp,
+      glow: nightDefaults.glow,
+      wet: nightDefaults.wet,
+      rain: { film: 0.12, held: 0.45, fill: 0.14 },
+    } : ({
+      ...base,
+      fog: { near: 8, far: 26, bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
+      // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
+      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : landed ? 0.027 : 0.013,
+      // The sky's own light is what gives a bank its shape where no lamp is.
+      lambert: landed ? 0.085 : 0.029,
+      // The mist lies at your feet and, over the land, in every cut below them.
+      mist: { height: lie + 0.53, sharpness: 1.35, strength: landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
+      lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },
+      glow: { strength: interior ? 0.014 : 0.074, from: 6, by: 23 },
+      wet: { strength: 0.56, exponent: 76 },
+      // Everything stands in the same rain, your own hands first; a lit inside is only damp.
+      rain: { film: interior ? 0.16 : 0.5, held: interior ? 0.5 : 0.85, fill: interior ? 0.1 : 0.2 },
+      eye: { power: (interior ? 0.19 : 0.61) + 2.2 * flash, spread: 11 - 6 * flash, from: 1, by: 13 + flash * 6, widens: 5 },
+    }),
+    frame({ interior, below, feet: lie, view, seconds }) {
+      cloth.hang()
+      const { x, z } = stage.camera.position
+      // Under a roof of the houses none falls on you, and it is seen to fall past its windows.
+      drops.visible = !interior && (view.rain || ground.roofOver(x, z) !== null)
+      feet.value = lie
+      buried.value = below
+      lid.value = view.room?.lid ?? 0
+      rainClock.value = seconds % 60
+      shelter(roofBy(view.entities, stage.camera.position))
+      passage.value = view.opening?.beat === 'door' || view.opening?.beat === 'tunnel'
+      indoors.value = interior || passage.value
+      stage.camera.updateWorldMatrix(true, false)
+      origin.value.setFromMatrixPosition(stage.camera.matrixWorld)
+      basis.value.setFromMatrix4(stage.camera.matrixWorld)
+      span.value = 2 * stage.camera.projectionMatrixInverse.elements[5]
+      for (let i = 0; i < u.lampCount.value; i++) {
+        const c = u.tint.value[i]!
+        const pool = u.falloff.value[i]!
+        if (passage.value && c.x === 1 && c.z === 1) {
+          c.set(0.61, 0.81, 0.88, c.w * 0.54)
+          pool.y *= 0.9
+        } else if (c.x === 1 && c.z === 1 && !interior) c.set(1, 0.64, 0.32, c.w)
+      }
+    },
+    grade: {
+      uniforms: {
+        indoors,
+        passage,
+        buried,
+        lid,
+        rainClock,
+        earthMap: ground.map,
+        earthFrame: ground.frame,
+        soil: ground.soil,
+        count,
+        shadows,
+        widths,
+        basis,
+        origin,
+        span,
+        textureWear: { value: lookStock('breach').maps.patina },
+        lamps: u.lamps,
+        lampCount: u.lampCount,
+        tint: u.tint,
+        falloff: u.falloff,
+      },
+      glsl: `
+      uniform bool indoors, passage, buried;
+      ${earthGLSL}
+      uniform mat3 basis;
+      uniform vec3 origin;
+      uniform float span, lid, rainClock;
+      uniform int count, lampCount;
+      uniform sampler2D textureWear, soil;
+      uniform vec4 lamps[16], tint[16];
+      uniform vec4 falloff[16];
+      uniform vec4 shadows[8];
+      uniform float widths[8];
+      vec3 grade(vec3 lit, vec2 uv, vec2 spot, float metres) {
+        vec3 ray = basis * vec3(span * spot,-1.);
+        float r = length(ray)*metres;
+        float edge = smoothstep(.27,1.04,length(spot));
+        float y = dot(lit, vec3(.28,.60,.12));
+        // Bare earth in the light you carry is brown, and is not a lamp: it stays cold.
+        float amber = smoothstep(.075,.21,lit.r-lit.b);
+        vec3 cold = vec3(.61,.92,1.09);
+        vec3 sodium = vec3(1.39,1.,.62);
+        vec3 c = mix(y*mix(cold,sodium,amber),lit,.36);
+        if (buried) {
+          c = mix(c,lit,.5)*(1.-.4*edge);
+        } else if (indoors) {
+          c = mix(c,lit,.12);
+          if (passage) {
+            c*=.96+.4*smoothstep(5.,11.,r);
+            c+=vec3(.04,.078,.09)*smoothstep(6.,14.,r);
+          }
+          c *= (.72+.26*smoothstep(.65,1.23,y))*(1.-.55*edge);
+        } else {
+          c *= 1.-.19*edge;
+          float range = smoothstep(19.,32.,r);
+          c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
+          vec3 pos=origin+metres*ray;
+          vec3 here=lie(pos.xz);
+          vec3 up=rise(pos.xz);
+          float down=-dot(normalize(ray),up);
+          // The ground itself, however it lies: wet under the open sky, and dry earth where a roof keeps the sky off it (a floor there is the floor's own).
+          float open = here.g<pos.y+.4 ? 1. : 0.;
+          if(abs(pos.y-here.r)<.16+.012*r && down>.03 && open+here.b>.5){
+            // What a lamp lights is the lamp's colour, be it grass or trodden earth; what none lights is the sky's.
+            float warm = 0.;
+            for(int i=0;i<min(6,lampCount);i++){
+              vec3 d=lamps[i].xyz-pos;
+              warm+=max(0.,tint[i].r-tint[i].b)*max(0.,1.-dot(d,d)*falloff[i].x);
+            }
+            c = mix(y*mix(cold,sodium,smoothstep(0.,.42,warm)),lit,.22)*(1.-.19*edge);
+            c = mix(c, min(c,vec3(.134,.185,.209)), .78*range);
+            // Use the low spots in the same wear map as the paving. A
+            // lamp only makes a long streak when it is across the water.
+            float patchTone = texture2D(textureWear,pos.xz/17.).r;
+            float tooth = texture2D(textureWear,pos.zx/4.3).r;
+            float damp = smoothstep(.58,.94,.83*patchTone+.17*tooth);
+            float wet = open*smoothstep(.54,.12,down)*(1.-smoothstep(10.,21.,r));
+            // Earth is not a floor: tussock and hollow, blades where you stand over them, and water in the low places.
+            vec3 earth = texture2D(soil,pos.xz/9.3).rgb, close = texture2D(soil,mat2(.8,.6,-.6,.8)*pos.xz/4.4).rgb;
+            float near = 1.-smoothstep(5.,13.,r);
+            float grown = 1.45*(.36+.93*smoothstep(.25,.75,earth.r))*mix(.74,.42+1.1*close.g*(.55+.8*close.r),near);
+            float pool = open*here.b*smoothstep(.985,.998,up.y)*smoothstep(.6,.66,earth.b);
+            c *= mix(1.,grown,here.b*(1.-smoothstep(14.,26.,r)));
+            // Standing water: the sky dimly in it, broken by the rain that falls on it.
+            float drops = .55+.9*texture2D(soil,pos.xz/1.9+.013*floor(rainClock*9.)).g;
+            c = mix(c,vec3(.012,.021,.027)*drops+.3*c,pool*.75);
+            damp = open*mix(damp,mix(.12*earth.r,.8*drops,pool),here.b);
+            c+=vec3(.043,.074,.091)*(.45*(1.-.55*here.b*(1.-pool))+.77*damp)*wet;
+            vec3 v=normalize(ray);
+            for(int i=0;i<min(4,lampCount);i++){
+              vec3 d=lamps[i].xyz-pos;
+              float rr=dot(d,d);
+              if(rr>120. || rr<.1)continue;
+              vec3 h=normalize(normalize(d)-v);
+              float crossRay=dot(h.xz,vec2(-v.z,v.x))+.053*(tooth-.5);
+              float streak=max(0.,1.-16.*crossRay*crossRay);
+              c+=tint[i].rgb*pow(max(0.,dot(h,up)),11.)*streak*streak*damp*.51*(1.-rr/120.);
+            }
+            for(int i=0;i<count;i++) {
+              vec2 v=pos.xz-shadows[i].xy;
+              vec2 axis=shadows[i].zw;
+              float across=dot(v,normalize(vec2(-axis.y,axis.x)))*widths[i];
+              float along=dot(v,axis);
+              c*=.34+.66*smoothstep(.05,.79,across*across+along*along);
+            }
+          }
+          float bank = smoothstep(8.,22.,r) * (1.-smoothstep(.02,.31,abs(ray.y)));
+          c += vec3(.018,.026,.038)*bank;
+        }
+        // Under a hatch's lid (R235): its steel over your eyes, the hatch's rim under them, and a hand's width of the night between. What is
+        // in your own hands is this side of it.
+        if (lid>0. && metres>1.05) {
+          float bow = .16*spot.x*spot.x;
+          float over = spot.y-(.5-.36*lid-bow), low = (-.5+.31*lid-bow*.7)-spot.y;
+          if (max(over,low)>0.) {
+            float worn = texture2D(textureWear,over>0.?vec2(spot.x*1.9,spot.y*3.1):vec2(spot.x*2.6,spot.y*4.7)).r;
+            float into = over>0.?over:low;
+            // The tunnel's lamp comes up from under you and is lost along the lid; the seal is black, its lip rubbed bright.
+            vec3 steel = vec3(.105,.082,.05)*(.35+1.1*worn)*exp(-into*(over>0.?5.:9.));
+            steel += vec3(.11,.16,.185)*(1.-smoothstep(.004,.013,into));
+            c = mix(steel,vec3(.004),smoothstep(.013,.018,into)*(1.-smoothstep(.03,.036,into)));
+          }
+        }
+        // Blood on your own hands is dark too.
+        float gore = smoothstep(.45,.72,(c.r-max(c.g,c.b))/max(.02,c.r))*(1.-smoothstep(1.1,1.9,metres));
+        c *= 1.-.55*gore;
+        return max(vec3(0.), c * (1.09 - .16*smoothstep(.63,1.2,y)) - .013);
+      }`,
+    },
+    dispose() {
+      Object.assign(u.dp.value, initialLight)
+      cloth.dispose()
+      ground.dispose()
+      drops.removeFromParent()
+      drops.geometry.dispose()
+      drops.material.dispose()
+    },
+  }
+}

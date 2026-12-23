@@ -292,3 +292,41 @@ After `night-step-51` to `-53` and the cold check of candidate 84. `node tools/l
 
 Not done: from right under a feeding deck a sensor's word is hidden by its floor. A trunk or a post 30 to 34 m off prints as mist over a far building behind it (night-step-52's 480.jpg, a pale strip down the shelter).
 The far ground has no test but the frames.
+## The keepers' way down and their room (2026-12-22, branch `home/room-art`)
+
+Seen in every zone of `?park=compact&attack=door&way=map&night=one`. The grey
+stand-ins are gone. Every piece was looked at on the built page from fixed places by `tools/look/room-frames.ts`
+(`--only words`, `--zone 1` for a zone of the night of rooms, `--signalled 0,2`, `--states` for step mode, `--art a=b` to
+stand one asset in another's place), and the way in and out was walked by hand in step mode.
+
+- **Two sets, chosen on the screen.** The design model and the builder each made the hatch, the tunnel and the all-clear for the
+  same places; both were photographed at 1, 4 and 12 m. The hatch is the design model's (`zone.hatch`: massive, its window legible).
+  The tunnel, its lamp, the ladder's foot and the all-clear are the builder's (`keeper.*`: signs that read, light, a machine
+  whose rest, work and end differ from across the room), and from the design model's machine comes the red strip that goes as the
+  words light. The rest of the room followed in the second hand, on `src/assets/looks/brochure/keeper.ts`. The gate (`gate.wicket`)
+  and the mast (now with the siren's horns; variant 1 its lamp dark) are the design model's of 2026-12-20.
+- **Where each piece stands** is `src/core/view/roomPieces.ts` (`ART` names them) for one room; a park with several calls it
+  once a zone. The furniture's places are `src/core/breach/roomFurniture.ts` with `FURNITURE` in `src/core/data/roomArt.ts`: one
+  rule for any room, clear of every mouth and of the all-clear, and the walk below goes round it (`ROOM.furnished`).
+- **Light.** Under the ground the night's colour inks are kept (not the opening's paper print) and only the lamps down there
+  light it (`NightFrame.below`, `ROOM_ART.light`): sodium in the tunnels, a wide amber shade in the hall, white in the
+  treatment bay. `dyed` lets a coloured lamp's light take a surface's own colour; it is 0 outside, so the night above
+  prints as it did. Nothing on the ground is drawn from below.
+- **The all-clear** (`keeper.clear`). *At rest*: ALL CLEAR stands dark on a red strip over a model of the town's gate as the
+  player saw it, TOWN GATE on its lintel, its leaves shut and barred by red bolts, one for each keeper room; the wall round it is red.
+  *Being worked*: the crank goes round under your hand (three and a half turns), your room's bolt draws apart, and letter by letter
+  the red goes and the words light; let go, it runs back. *Done*: no red; ALL CLEAR lit whole, the wall white; your bolt is gone,
+  and with the last one drawn the little gate has swung open on the road and the town's lit windows.
+- **The ladder.** In the prototype the eye climbed and came down it (`ladderEye`, `ROOM_ART.climb`; gone with it): E from below took it to the
+  lid's window, which shows grass and rain or the head of what stands there, `watched`'s animal by kind. `&rooms=1` has its own way under the lid.
+- **The hand** goes round with the wheel and the crank (`fp.hands`' `turn`, `ROOM_ART.grip`); on the ladder both hands are its own and the gun is out of the frame.
+- **The doors** (`roomDoors.ts`) stand open for you and swing to behind you, by where you stand alone; `roomDoor` is their event.
+- **Heard** (`KEEPER_SOUND`, `roomMoments`): the doors, the steel walk of a tunnel underfoot (`stepOn`'s `grille`), water, the bay's
+  monitor and its sleeper's breath; the prototype's crank winds home/rooms' siren, heard at the machine and not from the mast over your head.
+- **Cost** (compact, 288 x 180, draws / triangles, the grey room before and this one after): the ladder's foot 49 / 16.9k and
+  6 / 3.0k; mid tunnel 104 / 24.4k and 41 / 16.3k; the room from its corners 104 to 160 / 25.7k to 31.9k and 55 to 63 / 19.7k to 23.4k;
+  the all-clear from 12 m 53 / 24.0k and 28 / 8.1k; the hatch at 4 m 34 / 17.1k and 36 / 21.3k. Below is cheaper than it was, because the
+  surface is no longer drawn from under it.
+
+Not done: the dart rack stands behind a shut mesh (variant 1 is open), because no rule gives darts yet; the older `zone.floor`, `zone.wall`,
+`zone.panel`, `zone.mouth`, `zone.bay`, `zone.rack` and `zone.ladder` are drawn only by `look-rooms.html`; no cold player has seen the room.

@@ -6,7 +6,9 @@
 import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
-import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES } from '../../core/data/sound.ts'
+import { PROWL_VOICE } from './prowlVoices.ts'
+import { HANDS_VOICE } from './ownHandsVoices.ts'
+import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, seeded, shaper, type Strike, strike, swell, tremolo, vibrato } from './synth.ts'
 
 /** Which animal a voice is: the ones the night can place, and the headline. */
@@ -1001,7 +1003,8 @@ export type Stance = 'crouch' | 'walk' | 'sprint'
  * Your step. `surface` is set by the engine from where you stand. Round four: a sprint is loud and sprays
  * grit, a crouch a soft dull roll of the foot, so your feet say which you are doing.
  */
-export function stepOn(given: Strike, surface: 'paving' | 'grass', stance: Stance): void {
+export type Surface = 'paving' | 'grass' | 'grille'
+export function stepOn(given: Strike, surface: Surface, stance: Stance): void {
   const v = VOICES.steps
   const sprint = stance === 'sprint'
   const crouch = stance === 'crouch'
@@ -1025,7 +1028,25 @@ export function stepOn(given: Strike, surface: 'paving' | 'grass', stance: Stanc
   const feet: readonly (readonly [number, number])[] = crouch ? [[0, 1], [v.crouch.toeAt, v.crouch.toe]] : [[0, 1]]
   for (const [after, share] of feet) {
     const t = s.t + after
-    if (surface === 'paving') {
+    if (surface === 'grille') {
+      // Branch home/room-art: the steel walk of a keepers' tunnel.
+      const p = KEEPER_SOUND.grille
+      const out = into(s, p.level * g * share)
+      const click = noise(s, t, 0.012)
+      const ce = envelope(s.ctx)
+      strike(ce.gain, t, p.click, 0.001, 0.012 * short)
+      click.connect(filter(s.ctx, 'bandpass', p.clickHz * jitter, 4)).connect(ce).connect(out.out)
+      for (const hz of p.ringHz) {
+        const ring = noise(s, t, p.ringSeconds)
+        const re = envelope(s.ctx)
+        strike(re.gain, t, p.ring, 0.002, p.ringSeconds * short)
+        ring.connect(filter(s.ctx, 'bandpass', hz * jitter, 16)).connect(re).connect(out.out)
+      }
+      const knock = osc(s, 'sine', p.knockHz * jitter, t, p.knockSeconds)
+      const ke = envelope(s.ctx)
+      strike(ke.gain, t, p.knock * heelBy, 0.003, p.knockSeconds)
+      knock.connect(ke).connect(out.out)
+    } else if (surface === 'paving') {
       const p = v.paving
       const out = into(s, p.level * g * share)
       const click = noise(s, t, p.clickSeconds)
@@ -1994,6 +2015,10 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   // Round five: the builder's acts (dayVoices.ts); a pen is its fence going up, then its animal's voice from inside.
   ...DAY_VOICE,
   ...PROTO_VOICE,
+  ...PROWL_VOICE,
+  ...HANDS_VOICE,
+  // A spoken line is a recording, played by the engine (speech.ts), not made here.
+  'voice.say': () => {},
   'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),
   'animal.slur': (s, kind) => slur(into(s, ROOM_SOUND.slur.level), kind),
   'animal.overhead': (s, kind) => overheadOf(into(s, ROOM_SOUND.overhead.volume), kind ?? 'triceratops'),

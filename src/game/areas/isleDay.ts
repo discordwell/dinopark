@@ -3,15 +3,18 @@
  * area where the player's chair is, and the morning after on the same island. Both ways onto the island open it here: the
  * test page's `?areas=1` (startAreas.ts) and the running zoo's move (running/runDay.ts).
  */
+import type { BreachAct } from '../../contract/game.ts'
 import type { ZooLeft, Isle } from '../../core/areas/state.ts'
 import { chairIn } from '../../core/areas/bigOne.ts'
 import { cutArea } from '../../core/areas/night.ts'
 import type { IsleEntry, IsleLog, IsleRun } from '../../core/areas/run.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { nightReportOf } from '../../core/frontback/night.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { cutNight, whileItIsLaid } from '../app/cutNight.ts'
 import { createApp, type App } from '../app/hooks.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
@@ -31,6 +34,7 @@ export interface IsleDayStart {
 
 export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   registerAssets(heartAssets)
+  const theNight = cutNight()
   let game: AreasHooks | null = null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'log'>): void => {
     game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, onLog: start.onLog, onCut: toNight })
@@ -42,12 +46,19 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     game = null
     window.__areas = undefined
     const night = cutArea(r.isle, chairIn(r.isle))!
+    void theNight.then((n) => {
+      const laid = n.lay(night.act, night.park, (act) => withWay(act, 'map'))
+      if (laid instanceof Promise) whileItIsLaid(laid, (act) => playTheNight(log, night.park, act))
+      else playTheNight(log, night.park, laid)
+    })
+  }
+  const playTheNight = (log: IsleLog, park: FbPark, act: BreachAct): void => {
     let after: IsleLog | null = null
     const app: App = createApp(stage, {
-      headless: start.headless, start: withWay(night.act, 'map'), saving: undefined, cutByClick: !start.headless,
+      headless: start.headless, start: act, saving: undefined, cutByClick: !start.headless,
       morning: {
         ended(level, card) {
-          const over: IsleEntry = { tick: log.tick, kind: 'morning', report: nightReportOf(night.park, level, card) }
+          const over: IsleEntry = { tick: log.tick, kind: 'morning', report: nightReportOf(park, level, card) }
           after = { ...log, entries: [...log.entries, over] }
           start.onLog?.(after)
           return []
