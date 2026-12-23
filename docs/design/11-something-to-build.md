@@ -3,7 +3,7 @@
 Written 2026-12-23 by the session the owner talks to, from his words of that day in
 [`../owner-notes.md`](../owner-notes.md) ("Something to build while you wait, breeding, genetic engineering"). Read those
 first. Lines marked **his** are not a builder's to change; everything else is this session's, reversible, and every number
-is a *guess* until a tool or a player has tried it. Rulings R286 to R295.
+is a *guess* until a tool or a player has tried it. Rulings R286 to R295, and R324 to R326 for the coaster.
 
 ## 1. What it is for
 
@@ -84,11 +84,76 @@ close, yards too). Chairs come with the third letter and glass on the island; it
 cable $0.1M a square). When the zoo closes, the pens stay; the cabins, colours, name and tune come along in a crate, and the
 first line on the island opens with them.
 
-**Not now.** No breakdowns, inspections or staffing. No second kind of ride until fresh players have been seen changing a line
-after its test unasked; if they do not, more kinds would not help.
+**Not now.** No breakdowns, inspections or staffing.
 
-**Next from the same kit, in this order:** a glass tunnel under a pen; boats on the river; a coaster, where height becomes
-speed and raptors run along their fence beside it.
+**A second kind of ride** waited until fresh players had been seen changing a line after its test unasked. They were (2026-12-23,
+candidate 98): the first two on the finished zoo each drew two lines no letter asked for; one changed theirs four times (a rack
+under the cable, more cabins, a longer way, roofs over the lanes), the other went from cabins to open chairs because the card
+said "Too much for families, too tame for the bold". The second also stood on day 6 with $38M, then $54M, "and nothing I
+wanted". So the next is the largest, and it comes at that hour: the coaster (section 2b). After it, only if players ask for more:
+a glass tunnel under a pen; boats on the river.
+
+## 2b. The coaster (R324 to R326)
+
+**His:** "like how rollercoaster tycoon yeah you were waiting a lot but you could just build a rollercoaster while you waited?"
+
+A coaster anybody has built before is hills and curves. This one is laid among living animals, and **they answer the train**. That
+is the one idea; everything below serves it. So the best coaster is not the highest one. It is the one that runs low for four
+squares along Karen's long fence with Karen beside it.
+
+**Laying it, piece by piece.** A station stands by a path, as a gondola's does. From the end of the track the squares the next piece
+can end on are lit: ahead, a gentle curve or a tight one to either side. Pointing shows the piece, the wheel (and two keys) raises
+or lowers its end, a click lays it, right click takes the last one back. There is no list of parts to choose from. **Every piece
+answers at once**: a ghost of the train runs over what has just been laid at the speed it would have, and the chalk is coloured
+by that speed. Height becomes speed and friction eats it. Where the train would not get over a rise the hand puts a chain under
+it and says what that costs, so nothing is refused for physics. Posts stand on free ground at most six squares apart; a track may
+run low along a fence, cross any pen, path or lane above their heads, and go through a wood. When the end is near enough,
+*Bring it home* proposes the rest: the plainest way, so that there is something to better. Like a line it is **chalk until it
+arrives**, kept half drawn, free to rub out, paid whole; afterwards pieces are taken out of the middle and laid anew at a small fee.
+
+**How each kind answers**, once for a ride, when the train passes close (two squares):
+
+| | |
+|---|---|
+| raptor, dilophosaurus | runs along its fence beside the train, as far as the track follows the fence; the longer the race, the better |
+| tyrannosaurus | comes to the fence and roars as the train goes by; low and slow past it is the best there is |
+| triceratops | lowers its head and charges beside it, then stops dead at the corner |
+| stegosaurus | turns its tail to it and swings |
+| diplodocus, brachiosaurus | lifts its neck and looks in at the riders, for a track at the height of its head |
+| gallimimus | the whole run of it goes along |
+| pteranodon | flies beside the train to the end of its net |
+| any other | looks up and calls |
+
+An animal answers only if it stands near enough, so a rack or a pool by the fence brings it there, a long pen makes a long race, and
+who is asleep or hungry does not come. The hand says it before the click: "Karen will run beside this: Thrill +1.4".
+
+**The same three numbers.** *Thrill*: drops, speed, a rise that lifts one out of the seat, and most of all the animals that answer.
+A tight curve taken too fast is rough and takes some away (marked, with its cure: slower or wider). Above 9 only a few dare.
+*View*: as from a cabin, but what goes by fast counts half. *Riders an hour*. The strip, the marks, the test ride seen from outside,
+the one sentence and the fare are the gondola's own.
+
+**What it costs him besides money.** The animals that answer are stirred up, and a stirred one tries its fence sooner. The hand says so,
+THREAT shows it, and a better fence or a stretch farther off mends it. It is his to choose: the thing that makes the ride great is
+the thing that gets out.
+
+**His own.** The front car wears **the head of one of his animals, by name, in its colours**. Timber or steel, colours, name, tune. At the
+best mark a camera takes the riders' **photograph**, hands up, the animal behind them; it hangs on the ride's card, and he can move
+the camera.
+
+**When.** On the first morning on which nobody wants anything, or once $30M lies about with every kind bought that can be, whichever is first; the
+assistant says it once. About $40M for a first good one (guess: station and train $8M, track $0.6M a square and $0.3M more for each step of
+height, chain $1M a square). It earns, for the same money, about what the best animal does in a good player's hand and half of that in a
+careless one's (guess).
+
+**It is not lost at the move** (R325). The second player minded leaving the pens, because they were what he had painted. So the coaster's
+**drawing** goes along: the train, the name, the colours, and the whole track on paper. On the island the drawing can be set down and
+turned anywhere, at half its price; what does not fit there is marked, and he draws on from it. A drawing can be made of any ride
+at any time, so he keeps his good ones. And the Ministry's letter never comes until the newest ride has been open for two days.
+
+**At night** (R326; not a word of this by day). The track stands as he built it, with a stair up the first climb to the highest place in
+the park. **What ran beside the train by day runs beside it by night**: he taught them that. Let off its brake, the empty train goes
+round once, loud and lit, and every hunter that answered it goes along. He is somewhere else meanwhile. The day's lane carries the
+track into `ParkState` and changes no night; the night's use is built after it.
 
 ## 3. Scenery with a use (R289)
 
@@ -228,6 +293,7 @@ player opens it, and a morning without one is his own (R308); the zoo's rows are
 | the first time guests see the works | a hedge, by the assistant | it answers the complaint on the screen |
 | the second letter | the gondola | a second pen stands, and money comes in |
 | a pen too far to walk to | the line carries people | it answers it |
+| the first morning nobody wants anything, or $30M lying about | the coaster (R324) | money without a use, and time |
 | the zoo's last ask is met | two days without a letter, and the best day so far to beat | the zoo is at its best, and the news can wait |
 | the closing year | a statue of the one he cared for most; at the move, a photograph of all of it | money without a use; and it is goodbye |
 | the island's first morning | a nursery; the first clutch differs in size alone | animals come out of their crates |
@@ -264,6 +330,7 @@ night in this code) is with this session, not in the repository.
 | the zoo with both (built) | gondola, scenery | when each comes, money, letters, scripted players | |
 | the island with all of it (built) | breeding, bodies, the zoo with both | what each is worth in an hour, one voice at a time | |
 | the night uses it | the joined night | section 6 | |
+| the coaster | candidate 98 | section 2b; `src/core/frontback/coaster*.ts`; what a line and a coaster share moves into one reader | |
 
 One act in `src/core/frontback/actions.ts` serves the zoo and every area. The rope and the cabins occupy no square. A line is a
 sight like the riding loop (`aboard`), then a carrier of people, then a way to ground no path can reach. Scenery and lines reach
