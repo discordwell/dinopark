@@ -72,6 +72,20 @@ describe('the rooms in the frame', () => {
     }
   })
 
+  // 2026-12-23 (playtest two-4, 1509): the all-clear's red lamp lay in the gutters of the tunnel outside its shut door, and was taken for blood.
+  it("no lamp of the room reaches down a tunnel whose door is shut, its bay's and its all-clear's among them", () => {
+    const h = room.hatches[out]!
+    const [mouth, next] = tunnelLegs(h)[0]!
+    const long = Math.hypot(next.x - mouth.x, next.z - mouth.z)
+    const down = (m: number) => breachView(placed(roomed, { x: mouth.x + ((next.x - mouth.x) * m) / long, z: mouth.z + ((next.z - mouth.z) * m) / long }, true).act, [])
+    expect(down(0.5).room!.behindDoor).toBeUndefined()
+    const shut = down(Math.min(long, 8))
+    const { min, max } = shut.room!.behindDoor!
+    for (const e of shut.entities.filter((x) => [ART.clear, ART.floor, ART.bay, ART.bench, ART.rack].includes(x.asset as never))) {
+      expect(e.at.x > min.x && e.at.x < max.x && e.at.z > min.z && e.at.z < max.z, e.key).toBe(true)
+    }
+  })
+
   it("above ground the empty pen's gate stands bent; below, the eye is on the tunnel's floor, no rain falls, and each pane shows what stands over it", () => {
     const h = room.hatches[out]!
     const above = breachView(placed(roomed, h.at, false).act, [])
