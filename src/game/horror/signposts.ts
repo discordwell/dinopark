@@ -1,7 +1,7 @@
 /**
  * The park's signposts on the night's land (src/core/view/signposts.ts, 2026-12-23): a post in a stone foot, and boards cut to a point,
  * each turned to the place it names, lettered on both sides in the printed map's own letters. The paint is pale and the letters are
- * dark, for within a few steps your own light finds a pale thing first. Nothing lights them but that and the lamps.
+ * dark, for your own light finds a pale thing first. Nothing lights them but that and the lamps.
  * All of a park's are one mesh and one sheet of names: one more call to draw, however many stand.
  */
 import * as T from 'three'
@@ -128,6 +128,9 @@ export function signposts(posts: readonly SignpostView[]): { readonly object: T.
           vec3 base=paint*(.94+.06*run)*(1.-.93*letter);
           // As a painted coat is: within a few steps it is known in the dark for what it is (wetSkin.ts).
           wetHide(base,vec4(base,1.),.3,n,world,eye,r,.5,c,glow,spot,colour,light,bounce,torch);
+          // Road paint: it gives the light you carry back to you from farther than anything else does, so that a post is read from its path and not from
+          // under it (playtest two-2: "finger posts are black on black until you are under them").
+          c+=base*.21*smoothstep(.06,.45,clamp(dot(-eye,n),0.,1.))*(1.-smoothstep(9.,21.,r));
           gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);
         }`,
     })

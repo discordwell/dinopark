@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { groundAt, moveBody, worldOf } from '../ground/world.ts'
-import { oneNight } from '../testing/oneNight.ts'
-import { breachScenery, breachView } from '../view/firstPersonView.ts'
-import { ART } from '../view/roomPieces.ts'
-import { clearBelow, tunnelLegs } from './roomPlace.ts'
+import { fitsAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
+import { groundOf, intoTheCut } from '../land/ground.ts'
+import { oneNight, stepNight } from '../testing/oneNight.ts'
+import { breachScenery } from '../view/firstPersonView.ts'
+import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
 import { movePlayer } from './player.ts'
 import { onThing } from './wayBodies.ts'
 
@@ -59,25 +59,90 @@ describe('a wrecked helicopter', () => {
 })
 
 describe("a tunnel's pressure door", () => {
-  // one-2, 588: "Walked through a door leaf".
-  it('stands open along the wall and in your way there: you go by its middle, an arm off the steel', () => {
+  // two-1, 986 to 1001 and two-4, 1629: the open leaf stood in the tunnel, in the way of whoever walked by the wall it hung along; two-3, 1543 to 1578: one slid to and fro
+  // along its frame for 35 seconds, the way through a hand's width aside.
+  it('is a way as wide as it is drawn, with nothing standing in the tunnel behind it, and one who pushes at its frame comes to it', () => {
     for (const room of level.rooms!) for (const h of room.hatches) {
       const [a, b] = tunnelLegs(h)[0]!
       const d = distance(a, b)
       const u = { x: (b.x - a.x) / d, z: (b.z - a.z) / d }
       /** `on` metres into the tunnel from the room and `left` of its middle, as you go in. */
       const of = (on: number, left: number): Vec2 => ({ x: a.x + u.x * on + u.z * left, z: a.z + u.z * on - u.x * left })
-      const leaf = breachView({ ...act, breach: { ...act.breach, player: { ...act.breach.player, at: of(1.5, 0), underground: h.pen, inside: null } } }, []).entities.find((e) => e.asset === ART.door && distance(e.at, a) < 0.1)!
-      expect(leaf.clipTime).toBe(1)
-      // Where its hinge is drawn: 1.16 m along its own -X.
-      const hinge = { x: leaf.at.x - 1.16 * Math.cos(leaf.facing), z: leaf.at.z + 1.16 * Math.sin(leaf.facing) }
-      expect(distance(hinge, of(0, 1.16))).toBeLessThan(0.01)
-      for (const on of [0.8, 1.5, 2.3]) {
-        expect(clearBelow(room, of(on, 0.8)), `pen ${h.pen}, ${on} m in`).toBe(false)
-        expect(clearBelow(room, of(on, 0.5))).toBe(true)
-        expect(clearBelow(room, of(on, -0.8))).toBe(true)
+      for (const side of [-1, 1]) {
+        expect(clearBelow(room, of(0, side * 0.75))).toBe(true)
+        expect(clearBelow(room, of(0, side * 1.1))).toBe(false)
+        for (const on of [0.9, 1.5, 2.3]) expect(clearBelow(room, of(on, side * 1.05)), `pen ${h.pen}, ${on} m in`).toBe(true)
+        // Straight at the frame from the room, and from the tunnel along its wall.
+        for (const [from, way] of [[of(-1, side * 1.35), 1], [of(3, side * 1.05), -1]] as const) {
+          let at = from
+          for (let t = 0; t < 2.5; t += TICK_SECONDS) at = walkBelow(room, at, { x: u.x * way * 3 * TICK_SECONDS, z: u.z * way * 3 * TICK_SECONDS })
+          expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `pen ${h.pen}, ${side}, ${way}`).toBeGreaterThan(1)
+        }
       }
-      expect(clearBelow(room, of(3.2, 0.8))).toBe(true)
+    }
+  })
+})
+
+describe('where nothing stops you', () => {
+  /** You, set down and walking ahead with W held, upright, for so many seconds: how far you got, and the knocks that were heard. */
+  function ahead(from: Vec2, to: Vec2, seconds: number, feet = groundAt(level, from)): { readonly metres: number; readonly knocks: number } {
+    let now = act
+    now = { ...now, breach: { ...now.breach, opening: null, actors: [], attention: [], player: { ...now.breach.player, at: from, feet, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)), pitch: 0, inside: null, underground: null, stance: 'walk', stoop: 0 } } }
+    let knocks = 0
+    for (let t = 0; t < seconds; t += TICK_SECONDS) {
+      const r = stepNight(now, { ...IDLE_INPUT, moveZ: 1 })
+      now = r.act
+      knocks += r.events.filter((e) => e.kind === 'blocked').length
+    }
+    return { metres: distance(now.breach.player.at, from), knocks }
+  }
+  // two-4, 133 to 139 and 2831: "Grass banks that look walkable: some are, some are a wall. I never learned which."
+  it('a cut’s edge no higher than your waist is got up on, and one that is higher is not', () => {
+    const w = worldOf(level)
+    const g = groundOf(level.land!)
+    const tried = { low: 0, high: 0 }
+    for (const e of g.edges) {
+      const tall = e.high - e.low
+      const kind = tall > 0.55 && tall < 0.85 ? 'low' : tall > 1.3 ? 'high' : null
+      if (kind === null || tried[kind] >= 8) continue
+      const n = intoTheCut(g, e)
+      const on = (m: number): Vec2 => ({ x: (e.a.x + e.b.x) / 2 + n.x * m, z: (e.a.z + e.b.z) / 2 + n.z * m })
+      if (![1.4, 0.9, -0.9, -1.4].every((m) => fitsAt(w, on(m), groundAt(level, on(m)), 0.45, 1.72))) continue
+      // Where the length beside it is a higher one, that stops you.
+      if (kind === 'low' && !fitsAt(w, on(0), e.low, 0.45, 1.72)) continue
+      tried[kind]++
+      const { metres } = ahead(on(1.4), on(-1.4), 2.5)
+      if (kind === 'low') expect(metres, `${e.a.x},${e.a.z}`).toBeGreaterThan(2)
+      else expect(metres, `${e.a.x},${e.a.z}`).toBeLessThan(1.6)
+    }
+    expect(tried.low).toBeGreaterThan(0)
+    expect(tried.high).toBe(8)
+  })
+  // two-4, 047 to 057 and 116 to 125: a shoulder at every step.
+  it('a culvert is crept through without a knock, by one who walked into it upright too', () => {
+    const pipes = level.land!.crossings.filter((c) => c.kind === 'pipe' && distance(c.a, c.b) > 8)
+    expect(pipes.length).toBeGreaterThan(1)
+    for (const c of pipes) {
+      const l = distance(c.a, c.b)
+      const on = (m: number): Vec2 => ({ x: c.a.x + ((c.b.x - c.a.x) * m) / l, z: c.a.z + ((c.b.z - c.a.z) * m) / l })
+      const { metres, knocks } = ahead(on(1), on(l - 1), 4, c.lower)
+      expect(metres, c.id).toBeGreaterThan(3.5)
+      expect(knocks, c.id).toBe(0)
+    }
+  })
+  it('a bank as steep as one is climbed without a knock', () => {
+    const w = worldOf(level)
+    const climbs: [Vec2, Vec2][] = []
+    for (let x = 30; x < 690 && climbs.length < 12; x += 7) for (let z = 20; z < 460 && climbs.length < 12; z += 7) for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+      const at = [0, 0.5, 1, 1.5, 2, 2.5, 3].map((m) => ({ x: x + dx * m, z: z + dz * m }))
+      const y = at.map((p) => groundAt(level, p))
+      if (at.every((p, i) => fitsAt(w, p, y[i]!, 0.5, 1.72) && (i === 0 || (y[i]! - y[i - 1]! > 0.32 && y[i]! - y[i - 1]! < 0.42)))) climbs.push([at[0]!, at[6]!])
+    }
+    expect(climbs.length).toBeGreaterThan(5)
+    for (const [a, b] of climbs) {
+      const { metres, knocks } = ahead(a, b, 1.6)
+      expect(metres, `${a.x},${a.z}`).toBeGreaterThan(1.8)
+      expect(knocks, `${a.x},${a.z}`).toBe(0)
     }
   })
 })

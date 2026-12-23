@@ -148,7 +148,7 @@ const overwalk: Plan = {
     ...[10, 18, 26, 34, 42, 50].flatMap((z) => [post(8.2, z, 0, 2.96, 0.17), post(10.8, z, 0, 2.96, 0.17)]),
     ...[18, 25].flatMap((x) => [post(x, 52.2, 0, 2.96, 0.17), post(x, 54.8, 0, 2.96, 0.17)]),
     ...[54, 62, 70, 78, 86, 94].flatMap((z) => [post(30.2, z, 0, 2.96, 0.17), post(32.8, z, 0, 2.96, 0.17)]),
-    dress('planks', 31.5, 92, 0.2, H.floor), dress('arrowsSign', 9.5, 5, 0, H.floor), dress('leaves', 9, 30, 0, H.floor), dress('leaves', 31, 64, 0, H.floor), dress('cables', 31.5, 74, PI / 2, 2.9),
+    dress('planks', 31.5, 92, 0.2, H.floor), dress('arrowsSign', 9.5, 5, 0, H.floor, 1), dress('leaves', 9, 30, 0, H.floor), dress('leaves', 31, 64, 0, H.floor), dress('cables', 31.5, 74, PI / 2, 2.9),
   ],
   lamps: [lantern(10.4, 30, 5.6), lantern(32.5, 57, 5.6), lantern(30.4, 88, 5.6)],
 }
@@ -230,7 +230,7 @@ const viewingDeck: Plan = {
     box(14.8, 2.6, 16.2, 7.6, 1.3, 'crates'), box(3, 3, 5.6, 4.6, 1.3, 'crates'), box(7.4, 12, 9, 14.6, 1.3, 'crates'), box(2.4, 13.4, 4.6, 14.6, 2, 'crates'), prop('cage', 10.6, 4, 0.2), prop('cart', 6.6, 17.6, 0.5), wall(0, 5, 0, 12, 'skirt', { to: 2.96, thick: 0.12 }), wall(0, 16, 0, 21, 'skirt', { to: 2.96, thick: 0.12 }),
     // On it: a bench, the scopes, a kiosk's back.
     prop('bench', 8, 5, 0, H.floor), prop('bench', 20, 18, PI, H.floor), box(5, 9, 6.4, 15, H.floor + 1.25, 'planter', { from: H.floor }), box(13, 13, 17, 14.4, H.floor + 1.25, 'planter', { from: H.floor }),
-    dress('planks', 17.3, 0.6, 0.4, H.floor), dress('awning', 12, 17, 0, H.floor + 2.6), dress('poster', -0.1, 9, -PI / 2, H.floor + 0.05), dress('arrowsSign', 1.4, 17.2, PI / 2, H.floor), dress('leaves', 18, 9, 0, H.floor), dress('staffSign', 13.6, 10, -PI / 2, 2.2),
+    dress('planks', 17.3, 0.6, 0.4, H.floor), dress('awning', 12, 17, 0, H.floor + 2.6), dress('poster', -0.1, 9, -PI / 2, H.floor + 0.05), dress('arrowsSign', 1.4, 17.2, PI / 2, H.floor, 3), dress('leaves', 18, 9, 0, H.floor), dress('staffSign', 13.6, 10, -PI / 2, 2.2),
   ],
   lamps: [lantern(12, 10, 5.8), redLamp(13.4, 10, 2.5), bulb(6, 10, 2.7), bulb(21, 7, 2.7, false)],
 }
@@ -342,7 +342,7 @@ const backLane: Plan = {
     ground(4.6, 0, 24, 72, 'concrete'),
     box(17, 4, 19.4, 10, 2.6, 'container'), box(7.4, 11, 10.6, 13.4, 2, 'crates'), box(16.6, 16, 18.4, 19, 1.35, 'skip'), prop('cage', 20.4, 24, 0.1), prop('cage', 20.6, 26.4, -0.1), hoard(9.6, 21, 9.6, 27), ...bed(14, 27, 19.6, 28.8),
     box(17, 33, 23, 35.4, 2.6, 'container'), box(8.6, 41, 11.4, 43.6, 2, 'crates'), prop('cart', 15.6, 44.6, 0.8), box(19, 41, 21.4, 47, 2.6, 'container'), box(10, 50, 16, 52.4, 2.6, 'container'), hoard(18.6, 54, 18.6, 60), ...bed(7.6, 58, 9.4, 64), prop('barrier', 15, 61, 0.3), box(19.6, 64, 22.6, 66, 2, 'crates'), hoard(11, 67.6, 16.4, 67.6),
-    prop('lampPost', 6.4, 36), dress('pipes', 22, 38, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('leaves', 20, 56), dress('drip', 12, 47), dress('poster', 9.74, 24, PI / 2, 0.5), dress('poster', 13.6, 67.46, PI, 0.5), dress('arrowsSign', 17.8, 69, 0.6),
+    prop('lampPost', 6.4, 36), dress('pipes', 22, 38, PI / 2, 0.2), dress('paper', 13, 22), dress('leaves', 12, 38), dress('leaves', 20, 56), dress('drip', 12, 47), dress('poster', 9.74, 24, PI / 2, 0.5), dress('poster', 13.6, 67.46, PI, 0.5), dress('arrowsSign', 17.8, 69, 0.6, 0, 2),
   ],
   lamps: [lantern(6.4, 36), lantern(20.6, 62), bulb(18.4, 11.4, 2.9)],
 }
@@ -378,7 +378,7 @@ export const PLANS: Readonly<Record<string, Plan>> = {
   wallYard: zoneWall([
     wall(191, 93, 240, 93, 'zone', Z), wall(191, 93, 191, 104, 'zone', Z), wall(191, 112, 191, 120, 'zone', Z), wall(240, 93, 240, 120.4, 'zone', { ...Z, open: [door(15, 3, 'open', 2.9)] }),
     ground(191, 94, 240, 114, 'paving'), box(233, 97, 235.4, 104, 2.6, 'container'), ...bed(224, 105, 230, 107), hoard(207, 97.6, 213, 97.6), hoard(220, 95.6, 220, 101), prop('barrier', 226, 100.4, 0), prop('cart', 226, 97, 0.3), prop('bench', 200, 95.4, 0), ...bed(197.4, 111.6, 203, 113.4), prop('lampPost', 219, 104.6), prop('lampPost', 200, 100), dress('poster', 210, 97.74, 0, 0.5), dress('poster', 219.86, 98, -PI / 2, 0.5),
-    dress('paper', 208, 103), dress('leaves', 230, 110), dress('poster', 224, 93.3, 0, 0.9, 1.5), dress('poster', 208, 93.3, 0, 0.9, 1.5), dress('arrowsSign', 214, 112, PI, 0),
+    dress('paper', 208, 103), dress('leaves', 230, 110), dress('poster', 224, 93.3, 0, 0.9, 1.5), dress('poster', 208, 93.3, 0, 0.9, 1.5), dress('arrowsSign', 214, 112, PI, 0, 4),
   ], [lantern(219, 104.6), lantern(200, 100, 4.2, false), bulb(238.6, 108, 3.2)]),
   wallWalk: zoneWall([
     wall(240, 143.6, 240, 168, 'zone', { ...Z, open: [door(12.4, 3, 'open', 2.9)] }), wall(120, 143.6, 120, 264, 'zone', { ...Z, open: [door(108.4, 3, 'open', 2.9)] }),

@@ -15,7 +15,7 @@ import { atTheDoor } from '../../testing/cut.ts'
 import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../../testing/referenceParks.ts'
 import { advanceBreach } from '../../acts/breach.ts'
 import { clear, eyeOf } from '../../ground/sight.ts'
-import { groundAt } from '../../ground/world.ts'
+import { fitsAt, groundAt, worldOf } from '../../ground/world.ts'
 import { withWay } from '../mapNight.ts'
 import { inTheLight } from '../wayLamps.ts'
 import { oneNight } from '../../testing/oneNight.ts'
@@ -47,8 +47,8 @@ const pairOf = (a: BreachAct, pack: PackId): Actor[] => a.breach.actors.filter((
 const put = (a: BreachAct, at: Vec2, crouch: boolean): BreachAct => ({ ...a, breach: { ...a.breach, player: { ...a.breach.player, at: { x: at.x, z: at.z }, feet: groundAt(a.level, at), stance: crouch ? 'crouch' : 'walk', stoop: crouch ? 1 : 0 } } })
 const said = (events: readonly GameEvent[], pack: PackId): ProwlEvent['what'][] => events.flatMap((e) => (e.kind === 'prowl' && e.pack === pack ? [e.what] : []))
 
-/** A pair of the park standing at a place of its round, and a dark spot `metres` in front of its first, open to it. */
-function watched(name: ReferenceParkName, metres: number): { readonly act: BreachAct; readonly pack: PackId; readonly spot: Vec2 } {
+/** A pair of the park standing at a place of its round, and a dark spot `metres` in front of its first, open to it, with room to stand there. `like`: only such a pair. */
+function watched(name: ReferenceParkName, metres: number, like: (first: Actor, second: Actor, act: BreachAct, spot: Vec2) => boolean = () => true): { readonly act: BreachAct; readonly pack: PackId; readonly spot: Vec2 } {
   let act = night(name)
   const packs = act.level.prowl!.rounds.filter((r) => r.habit === 'rounds').map((r) => r.pack)
   for (let i = 0; i < 90 * TICK_HZ; i++) {
@@ -60,7 +60,8 @@ function watched(name: ReferenceParkName, metres: number): { readonly act: Breac
       if (first === undefined || second === undefined || distance(first.at, act.breach.player.at) < 60) continue
       const spot = { x: first.at.x - Math.sin(first.facing) * metres, z: first.at.z - Math.cos(first.facing) * metres }
       const top = { ...spot, y: groundAt(act.level, spot) + PROWLERS.eyes.you.crouch }
-      if (inTheLight(act.level, act.park, act.breach.relaysOn, top, act.breach.tick) || !clear(act.level, eyeOf(act.level, first), top)) continue
+      if (!fitsAt(worldOf(act.level), spot, groundAt(act.level, spot), 0.6, 1.72) || !like(first, second, act, spot)) continue
+      if (inTheLight(act.level, act.park, act.breach, top, act.breach.tick) || !clear(act.level, eyeOf(act.level, first), top)) continue
       return { act, pack, spot }
     }
   }
@@ -161,7 +162,8 @@ describe('R232: what it knows', () => {
   // Playtests one-1, one-2 and one-4, 2026-12-23: in reach of the player a raptor stood like a switched-off thing for one and a half to four seconds while
   // he changed guns or loaded; and once it had bitten, it stood behind him stepping on the spot.
   it('coming for you it is never still near you, and when it has bitten you it is off at a run', () => {
-    const { act, pack, spot } = watched('compact', 9)
+    // On ground with room for the two of them round you: held behind a yard's tank the second waits its turn there.
+    const { act, pack, spot } = watched('compact', 9, (_a, _b, now, at) => fitsAt(worldOf(now.level), at, groundAt(now.level, at), 3.5, 1.72))
     let a = put(act, spot, false)
     const still = new Map<number, number>()
     let [longest, bitten, nearest] = [0, -1, Infinity]
@@ -232,7 +234,8 @@ describe('R232: what it knows', () => {
     }
   })
   it('your feet walking behind it are heard, crouched they are not', () => {
-    const { act, pack } = watched('compact', 12)
+    // Both with their backs to where you will be.
+    const { act, pack } = watched('compact', 12, (a, b) => Math.cos(a.facing - b.facing) > 0.5)
     const [first, second] = pairOf(act, pack)
     // Behind both, a few metres off.
     const mid = { x: (first!.at.x + second!.at.x) / 2, z: (first!.at.z + second!.at.z) / 2 }

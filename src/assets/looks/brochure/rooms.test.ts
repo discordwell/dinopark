@@ -5,6 +5,8 @@ import { assetSpec, type AssetName } from '../../../contract/asset-names.ts'
 import { batchCopies, hatchSight, dartAdvance, flankDarts, shadowPass, worldLights, penPlateVariant } from './index.ts'
 import { PLATES } from '../../../core/view/roomPieces.ts'
 import { bounds } from './measure.ts'
+import { ROOM_ART } from '../../../core/data/roomArt.ts'
+import { ALONG } from './assets/keeper.along.ts'
 
 function make(name: AssetName, v = 0, day = false) {
   return getAsset(name, assetSpec(name).size, v, day ? 'builder' : 'breach')
@@ -25,10 +27,15 @@ it('a pen\'s plate below is the one the kit prints on its gate', () => {
 })
 
 it('keeps every piece of the keeper area within its budget, whatever it shows', () => {
+  expect(ALONG).toBe(ROOM_ART.along.animals + ROOM_ART.along.keepers)
   for (const [name, variants, faces, calls, lights] of [
     ['keeper.tunnel', [0, 1, 652, 653], 870, 1, 0],
     ['keeper.corner', [0, 651], 400, 1, 0],
-    ['keeper.lamp', [0], 220, 1, 1],
+    ['keeper.lamp', [0, 1], 220, 1, 1],
+    ['keeper.lamp', [2], 230, 1, 0],
+    // What stands along one tunnel and no other: two of them have a lamp of their own.
+    ['keeper.along', Array.from({ length: ALONG }, (_, i) => i).filter((i) => !(ROOM_ART.along.lit as readonly number[]).includes(i)), 900, 1, 0],
+    ['keeper.along', ROOM_ART.along.lit, 900, 1, 1],
     ['keeper.shaft', [1850], 1100, 1, 1],
     ['keeper.door', [1840], 1100, 2, 1],
     ['keeper.hall', [0], 2200, 1, 6],

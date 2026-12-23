@@ -84,13 +84,13 @@ export const FODDER = {
 /**
  * Round eleven (actors' ask, round ten: the player walks into an animal's head): the player stops at a
  * living animal's body, this many metres from its middle (plus the player's radius): the raptor and the
- * dilophosaurus as measured; a large one half its length (`largeShare` of BITE.lengthMetres). The small
+ * dilophosaurus as measured; a large one along its whole length, half its width and `largeOver`. The small
  * ones and the gentle giant (which hurts only what blunders under it) do not stop you.
  */
 export const BODY = {
   velociraptor: 0.9,
   dilophosaurus: 1.4,
-  largeShare: 0.5,
+  largeOver: 0.1,
 } as const
 
 /** r70, table 3.7: large animals. */

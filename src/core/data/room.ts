@@ -16,7 +16,7 @@ export const ROOM = {
   /** [guess] The room's floor and the tunnels' lie this far under the ground (the view's eye goes down by it). Undo: any above the room's own height. */
   floorDepthMetres: 6,
   /** [09] 08 section 5.3's tunnel; [guess] its width, the opening's tunnel's 2.4 m (OPENING_PLAN). Undo: any wider than the player. */
-  tunnelWidthMetres: 2.4,
+  tunnelWidthMetres: 2.9,
   /**
    * [guess] The hatch stands this far in from the pen's fence, at the side of the pen nearest the room ("Three pens back
    * onto a low concrete block, each with a keeper's gate and a round steel hatch", 09 section 2). Undo: any under half a pen.
@@ -38,7 +38,8 @@ export const ROOM = {
    * this far, and the hands bring you up to `wheelStandMetres` from the hatch's middle as they turn it.
    */
   wheelReachMetres: 3.8,
-  wheelStandMetres: 2,
+  /** 2026-12-23: 2 m, until there the wheel and the hands on it were out at the bottom of a level look. */
+  wheelStandMetres: 2.35,
   /**
    * [guess] With the wheel turned the hatch opens a hand's width first (09 rule 2: "it opens a hand's width to listen"); E
    * still held this long after, or pressed again, takes you down the ladder (from below: up it). Undo: 0 (straight through).

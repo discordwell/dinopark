@@ -21,20 +21,20 @@ export function stencil(m: Cut, text: string, x: number, y: number, z: number, w
   lettering(m, text, x, y, z, w, cap / 0.8, col, stroke)
 }
 
-/** The way to a pen, clear of a bay's middle rib, reading toward +X (`to` 1) or -X (-1): the animal's plate, the pen's number, an arrow. */
-export function penSign(m: Cut, plate: number, pen: number, y: number, z: number, to: 1 | -1, tall = 0.74) {
+/**
+ * The way to a pen, clear of a bay's middle rib, reading toward +X (`to` 1) or -X (-1): the animal's plate, room for the pen's name (the brass plate that
+ * is on its gate too: src/core/view/roomPieces.ts nameSpots), an arrow. It had the pen's number, which no map and no gate has (playtests two-2, two-4).
+ */
+export function penSign(m: Cut, plate: number, y: number, z: number, to: 1 | -1, tall = 0.74) {
   const before = m.surface
-  const label = String(pen)
-  const wide = Math.min(0.96, 0.62 * tall * label.length)
   const p = (u: number): number => u * to
   m.surface = tile.enamel
   m.panel(K.soot, 0, y, z, 3.8, tall + 0.24)
   m.panel(K.green, 0, y, z + 0.006, 3.7, tall + 0.14)
   m.surface = tile.kerb
-  stencil(m, label, p(-0.6), y, z + 0.014, wide, tall, tall * 0.19)
   // The shaft and the head of the arrow.
-  const b = p(1.6)
-  m.panel(K.bone, p(0.78), y, z + 0.014, 0.94, tall * 0.2)
+  const b = p(1.72)
+  m.panel(K.bone, p(1.1), y, z + 0.014, 0.5, tall * 0.2)
   m.tri(K.bone, [b, y, z + 0.014], [b - p(0.42), y + tall * 0.44, z + 0.014], [b - p(0.42), y - tall * 0.44, z + 0.014])
   plateOf(m, plate, p(-1.47), y, z + 0.014, tall + 0.04)
   m.surface = before

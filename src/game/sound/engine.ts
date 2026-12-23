@@ -7,6 +7,7 @@ import type { SoundCue } from '../../contract/view.ts'
 import { WAKE } from '../../core/data/breach.ts'
 import { ANIMAL_UNSEEN } from '../../core/data/animals.ts'
 import { BIG_CALL, EARS, EARS_OUT, FB_SOUND, GROWL, KINDS, LIMP_GAIT, MIX, NIGHT_ORDER, PACK_FOLLOW, PACK_VOICE, PACK_WOUND, PLACE, PROWL, CLEAR_SOUND, ROOM_SOUND, SPACES, STRUCK_MEANT, VOICES, WALLED, WAY_OUT_SOUND } from '../../core/data/sound.ts'
+import { ROOM } from '../../core/data/room.ts'
 import { forward, right } from '../../core/geom/vec2.ts'
 import { type Bed, createDayBed, createIslandBed, createNightBed, createRoomBed, type Hearing } from './beds.ts'
 import { createFeeding, type Feeding, heldAt, heldAtYou, type HeldStart } from './feeding.ts'
@@ -47,6 +48,8 @@ export interface Heard {
   readonly pan: number
   readonly ahead: number
   readonly metres: number
+  /** Over your head, through the earth (SoundCue.over). */
+  readonly over?: true
   /** Round three: what the cue was played as, when a cue has more than one way of sounding (a pack's warning: `hiss`, `clack`...; `alarm` first). */
   readonly as?: string
 }
@@ -70,11 +73,14 @@ export function hearCue(cue: SoundCue, listener: Listener | null, given?: Law): 
   // siren its own, heard across the park from the shelter (VOICES.siren.law).
   // Sound thirteen: a far wound and its pair's flight, theirs (PACK_WOUND).
   const law = given ?? (cue.sound === 'big.call' ? BIG_CALL : cue.sound === 'night.siren' || cue.sound === 'clear.siren' || cue.sound === 'clear.steady' ? VOICES.siren.law : cue.sound === 'pack.wound' || cue.sound === 'pack.flee' ? PACK_WOUND.law : { nearMetres: PLACE.nearMetres, power: 1 })
+  // What is over you has less of a side the more it is over you.
+  const off = cue.over === undefined ? metres : Math.hypot(metres, cue.over)
   return {
-    gain: cue.volume * Math.min(1, (law.nearMetres / metres) ** law.power),
-    pan: (dx * side.x + dz * side.z) / metres,
-    ahead: (dx * front.x + dz * front.z) / metres,
-    metres,
+    gain: cue.volume * Math.min(1, (law.nearMetres / off) ** law.power),
+    pan: (dx * side.x + dz * side.z) / off,
+    ahead: (dx * front.x + dz * front.z) / off,
+    metres: off,
+    ...(cue.over === undefined ? {} : { over: true as const }),
   }
 }
 
@@ -455,7 +461,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
     }
     const heard = scene && below ? belowClock.update(below, scene.player, scene.animals, now) : { steps: [], atHatch: [] }
     for (const a of heard.steps) {
-      const { node, heard: h } = place({ sound: 'animal.overhead', at: { x: a.at.x, y: 0, z: a.at.z }, volume: R.overhead.volume })
+      const { node, heard: h } = place({ sound: 'animal.overhead', at: { x: a.at.x, y: 0, z: a.at.z }, volume: R.overhead.volume, over: ROOM.floorDepthMetres })
       overheadOf({ ctx, out: node, t: now, rng }, a.kind)
       started.push({ ...heldAt('animal.overhead', h), ...(a.key ? { who: a.key } : {}) })
     }
@@ -471,7 +477,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       const was = rumbles.get(key)
       if (was && now < was.until) continue
       if (was) cut(was, now, R.rumble.inSeconds)
-      const { node, heard: h } = place({ sound: 'hatch.rumble', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1 })
+      const { node, heard: h } = place({ sound: 'hatch.rumble', at: { x: a.at.x, y: 0, z: a.at.z }, volume: 1, over: ROOM.floorDepthMetres })
       const level = gain(ctx, R.rumble.level)
       level.connect(node)
       rumbles.set(key, { level, sources: rumbleOf({ ctx, out: level, t: now, rng }, a.kind, R.rumble.heldSeconds), until: now + R.rumble.heldSeconds - R.rumble.outSeconds, heard: h })
@@ -814,7 +820,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
       // Sound fifteen: an animal's sound from where it is, round a wall when one stands between (WALLED); its own clock of prowling hears it.
       const owner = scene.kind === 'night' && cue.at ? animalAt(scene, cue.at, cue.by) : null
       if (owner?.key) prowl.heard(owner.key, at)
-      const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? intoOf(cue.sound), undefined, owner?.walled === true)
+      const { node, heard } = place(seen ? { ...cue, at: null, volume: cue.volume * Math.min(FB_SOUND.cueMost, seen.gain) } : cue, dayInto ?? intoOf(cue.sound), undefined, owner?.walled === true || cue.over !== undefined)
       // Sound fifteen (GROWL): the rules' growl rises from now over its lead, where its animal is, until its bite lands.
       if (cue.sound === 'animal.growl' && owner?.key) {
         const lead = cue.lead ?? GROWL.leadSeconds

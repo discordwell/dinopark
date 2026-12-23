@@ -108,6 +108,55 @@ nothing in them. What follows from them is R317 to R319. `tools/play/spell.ts` c
 
 Two more whole nights were then played on the real screen, compact and exposed, sneaking, to the town's gate and the morning.
 
+### After four more (2026-12-23, `home/night-mend`)
+
+`docs/play/two-1` to `two-4`: four of four would pay for it, all out by the town's gate. What broke it for them, and what stands now (R333 to R335):
+
+**The first half minute (R334, `src/core/breach/openingHunter.ts`, `OPENING_HUNT`).** The claw has its man at 1.6 s. The set on the desk asks for him by name, in the voice of one who
+will answer at the guard post. The raptor comes down to that voice, noses at the set, lifts its head over the room, comes down and has its face before yours for three seconds, and goes on round
+the room, nosing at the walls with its back to you for four seconds at a time. It is a hunter as the night's are:
+
+| You | It |
+|---|---|
+| are still, or only look | goes past you, every time |
+| move where it sees you, or walk within 5.5 m of its back | "huh?", its head up at you, low and still |
+| are still again for 1.7 s | snorts and goes on |
+| go on | barks, comes round before your face, and throws you on your back; a shot from the tunnel; the guard runs in past your shoulder; both go down |
+| creep while its back is turned, or run | is behind you as the door shuts |
+
+You say his name, and "It saw me move." Nobody is caught, and only the first mistake costs a man: his killer's mate follows you to the door and no farther. Ten ways of behaving were played by script on
+three parks: touching nothing, clicking and turning, and stepping and stopping cost nothing; walking back, to and fro and at it cost one man; every way out ends at a shut door.
+
+**The last walk (R335, `src/core/breach/animals/bigWay.ts`, `theLastWalk` in `bigOneNight.ts`, `BIG_ONE_NIGHT.last`).** The big one had gone by the flat night's grid, on which a sunk pen and a
+district of houses are solid. Sent to where you were, it had no way and trod on the spot for 55 to 140 seconds a night (the steps "exactly the same loudness" of two-1), and after the last siren it was never
+met. It goes by the net every body of the night walks now. From when you are down in the last room it stands 45 to 95 m down your way out; it calls as you come up; it comes up that way to
+meet you, a leg of 17 m at a time with a stand to listen between; looks round 11 m short of where it heard you; and goes back to stand ahead of you, until you are out, it has had its bite, or three rounds have driven it off.
+It hears a step at 16 m, a run at 55, a shot or a lid at 120.
+
+The gate's bolts are drawn far off as the siren holds. It opens when you are 36 m from it, on its rails, before your eyes, the town's lamps coming on down the road beyond, and that is heard by whatever hunts you.
+You are out as you walk over its line; the feet and the look stay yours. The leaves meet three seconds after. What was after you is at them twice. The lamps are gone with the blow, and there is rain and your
+breath for four seconds; then the town's lamps come back one by one, and the picture goes to black before the card, which says how it ended and who fell, and nothing of money.
+
+**Smaller things.** A round meets a body as long as it is drawn (`SHOT_LONG`): it was a post round its middle, so a head at arm's length was missed and the air beside one that faced you was hit. The
+all-clear takes the hand from 2.4 m and the hands bring you up to it. A turned wheel's lid has your fingers under its edge, trying its weight, until E lifts it. The arm goes out from lower down and no longer lies across
+the picture. The dead go slack. A fall is heard in both boots and your breath, and the eye goes down with it. Only a hand at a hut's rack finds it empty.
+
+`tools/play/lastWalk.ts` counts the last walk over scripted nights; `?park=<name>&attack=last` opens a test park's night before its last all-clear.
+
+### What is lit, and what is below (2026-12-23, `home/night-mend-below`, after two-1 to two-4)
+
+- **A hut shows on its roof what is in it** (R333). Dark cartridges on amber: rounds in its case. A green cross on a cold white: a dressing in the white box on its back wall, straight
+  in from the door. Each on all four sides, lit while it is there, told apart at 45 m and as two colours at 90; the lamp over the door is cold for a dressing. A hut with neither
+  is a dark house, its lamp post out, and it no longer shows whoever stands by it. About 0.45 of the huts have a dressing (`AID`, `src/core/breach/aid.ts`). It is taken by hand,
+  hurt, once. Standing on a hut's ground mends nobody any more. The printed map has a red cross on the huts that have one.
+- **Being bandaged is something you do and see** (`BINDING`): the gun goes down, your right hand winds the cloth round your left forearm, four turns in three seconds, the end is pulled
+  tight and the red goes. You can walk meanwhile and nothing else. Your sleeve wears it for the rest of the night. In a keepers' room, safe, you do the same by yourself.
+- **One thing for each 36 m of a tunnel that no other tunnel of its zone has** (`alongOf`, `keeper.along`): nearest the pen what its animal is given or left (seed, fern, a horn, a
+  prop under a cracked roof, meat on a rail), then the keepers' own (a bicycle, a painted wall, a birthday). One tunnel has amber lamps and the next cold tubes.
+- **A pen has one name**, on its gate, its door below, the board, the signs and the foot of its ladder, as on the map. Its number is gone.
+- **What stands in the pens over you is heard from above**, dull, and not beside you. In step mode it reads `overhead`.
+- A post's boards give your own light back and are read from 12 m. The map's ring stays on the paper and has a pointer the way you face.
+
 ## Three scripted players
 
 `tools/play/one-night.ts`, three nights each on the three test parks, everything on, at `0b97f8453`. Every night ended at the town's gate, none was lost, no blow came without a voice

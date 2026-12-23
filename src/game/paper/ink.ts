@@ -31,7 +31,9 @@ export const INKED = {
   /** What is left of a ring's ink once its place is done and crossed through. */
   doneShare: 0.42,
   /** How deep the facing's band lies outside the circle. */
-  band: 19,
+  band: 14,
+  /** The pointer out of the band's middle: how far past it, and half its foot. */
+  pointer: { long: 15, half: 7 },
 } as const
 
 /** A ring's reach where the rules give none, cells. */
@@ -227,9 +229,11 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
   const night = map.way
   if (!night || !map.circle) return null
   const cell = shape.map.w / 30
+  // Its middle stays on what is printed: he is in the park, and drawn half off the sheet it told him nothing (playtest two-4, 817).
+  const onto = (v: number, from: number, long: number): number => Math.min(from + long, Math.max(from, v))
   return {
-    x: shape.map.x + night.fan.x * cell,
-    y: shape.map.y + night.fan.y * cell,
+    x: onto(shape.map.x + night.fan.x * cell, shape.map.x, shape.map.w),
+    y: onto(shape.map.y + night.fan.y * cell, shape.map.y, shape.map.h),
     r: Math.max(INKED.leastGuess, map.circle.radius * cell),
     // A yaw of 0 faces north, up the sheet, and grows to the left; the sheet's angles grow to the right from east.
     facing: -Math.PI / 2 - night.fan.yaw,
@@ -238,7 +242,7 @@ export function guessOf(shape: SheetShape, map: MapView): Guess | null {
 }
 
 /** Sheet units from the guess's middle to the edge of its picture. */
-export const guessReach = (g: Guess): number => g.r + INKED.band + 9
+export const guessReach = (g: Guess): number => g.r + INKED.band + INKED.pointer.long + 9
 
 /** The guess on a white square `size` pixels, its middle at the square's. */
 export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
@@ -268,14 +272,21 @@ export function drawGuess(ctx: Ctx, size: number, g: Guess): void {
   ctx.stroke()
   ctx.restore()
   pen(ctx, loops(0, 0, r, 2.1, 5), 2)
-  // The way he faces: a band just off the circle, across all the ways it may be, darkest in the middle.
+  // The way he faces: a band just off the circle, across all the ways it may be, and out of its middle a pointer as long again. The band alone was a
+  // piece of a ring, and which way it looked "hard to read" (playtest two-2).
   const [near, far] = [r + 4, r + 4 + INKED.band]
   const wide = Math.max(from + 0.24, to)
   ctx.beginPath()
   ctx.arc(0, 0, near, from, wide)
   ctx.arc(0, 0, far, wide, from, true)
   ctx.closePath()
-  ctx.fillStyle = 'rgba(36,86,255,.78)'
+  ctx.fillStyle = 'rgba(36,86,255,.42)'
+  ctx.fill()
+  const point = (out: number, aside: number): Point => [Math.cos(g.facing) * out - Math.sin(g.facing) * aside, Math.sin(g.facing) * out + Math.cos(g.facing) * aside]
+  ctx.beginPath()
+  for (const [i, p] of [point(near - 1, -INKED.pointer.half), point(far + INKED.pointer.long, 0), point(near - 1, INKED.pointer.half)].entries()) i === 0 ? ctx.moveTo(...p) : ctx.lineTo(...p)
+  ctx.closePath()
+  ctx.fillStyle = 'rgba(24,62,230,.95)'
   ctx.fill()
   pen(ctx, [...arc(near, from, wide), ...arc(far, wide, from), [Math.cos(from) * near, Math.sin(from) * near]], 1.5)
 }
@@ -287,7 +298,7 @@ export function drawLesson(ctx: Ctx, shape: SheetShape, printed: Printed, g: Gue
   const size = 15
   ctx.font = `${size}px ${WRITING}, "Comic Sans MS", cursive`
   const ground: Ground[] = [...printed.words.map((w) => ({ box: grown(w.box, 1), cost: 6 })), ...printed.things.map((t) => ({ box: t.box, cost: 0.5 })), ...(printed.busy ?? []).map((box) => ({ box, cost: 0.12 })), { box: { x: g.x - g.r - 4, y: g.y - g.r - 4, w: 2 * g.r + 8, h: 2 * g.r + 8 }, cost: Infinity }]
-  const reach = g.r + INKED.band + 5
+  const reach = g.r + INKED.band + INKED.pointer.long + 5
   const wish = (id: string, text: string, toward: number, from: number): Wish => {
     const [w, h] = [ctx.measureText(text).width + 2, size]
     const spots = []

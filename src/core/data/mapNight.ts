@@ -286,7 +286,7 @@ export const TOWN_GATE = {
    * all-clear draws its bolts, and it opens when you come within `metres` of it in the open, before your eyes and loud enough for whatever hunts you, the town's lamps coming on down the road
    * beyond; and you are out where you walk over its line (`line` metres before it, where the shut leaves' body holds a foot), not somewhere before it. Undo: `on` false.
    */
-  comes: { on: true as boolean, metres: 36, line: 1.3, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
+  comes: { on: true as boolean, metres: 36, /** Hidden by something, not before he is this near. */ at: 12, line: 1.3, /** One who has come round by the outside of the wall is out as he stands before it. */ beyond: 4 },
 } as const
 
 /**
@@ -318,7 +318,7 @@ export const GATE_LEAVE = {
   after: { big: 30, pack: 20 },
   hit: { at: 2.75, jolt: { big: 0.75, pack: 0.12 }, seconds: 0.55, recoil: 0.45, dark: [[0, 0.12], [0.24, 0.3]] },
   free: { on: true as boolean, seconds: { struck: 11.5, quiet: 9.5 }, step: 1.3, within: 0.8, /** As far as he may go out there, and to each side. */ road: { out: 16, half: 6 }, leaves: { from: 1.5, to: 3 }, big: 75, hits: [3.7, 5.6], lampsFrom: 7.4, every: 0.5, fade: 1.4 },
-  lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37]] as readonly (readonly [number, number])[] },
+  lamps: { every: 0.17, along: [[-7, -13], [-7, -21], [-7, -29], [-7, -37], [-7, -50], [-7, -66]] as readonly (readonly [number, number])[] },
 } as const
 
 /**

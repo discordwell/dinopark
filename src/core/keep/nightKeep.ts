@@ -13,6 +13,7 @@ import type { HandsState } from '../../contract/ownHands.ts'
 import type { RoomsNight, ZoneNight } from '../../contract/room.ts'
 import type { MapNight } from '../../contract/way.ts'
 import { advanceBreach } from '../acts/breach.ts'
+import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { insideOf, movePlayer } from '../breach/player.ts'
 import { clearBelow, zoneBelow } from '../breach/roomPlace.ts'
 import { PLAYER } from '../data/breach.ts'
@@ -141,6 +142,7 @@ export function openNight(text: string, laid: BreachAct): BreachAct | null {
     const read = file.night === undefined ? file.state?.breach : file.breach
     if (typeof read?.tick !== 'number' || !read.player || !Array.isArray(read.actors)) return null
     const was = asOfToday(read, laid.breach)
+    if (was.opening === null) wayOutWhole(laid.level)
     const ways = [...(file.ground !== undefined && file.ground === laid.ground ? [(): BreachState => was] : []), (): BreachState => onOtherGround(was, laid)]
     for (const way of ways) {
       try {

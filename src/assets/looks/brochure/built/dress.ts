@@ -21,6 +21,12 @@ function board(m: Cut, text: string, w: number, h: number, back = deep, size = 0
   m.surface = was
 }
 
+/** The compact heart's four posts (plans.ts, in the order of their `size`): each board's turn from the post's own, to the food court, the gift shop and the washroom. */
+const ARROWS: readonly (readonly [number, number, number])[] = [[2.08, -1.7, -2.82], [1.21, -2.81, 1.44], [0.16, 2.3, 0.35], [0.88, 1.3, 0.87]]
+/** What the posters say, two lines each, and the menu's three columns under their heads. */
+const POSTERS: readonly (readonly [string, string])[] = [['FEEDING', 'TODAY AT 4'], ['MEET THE', 'RAPTORS'], ['BRING THE', 'CHILDREN']]
+const MENU: readonly (readonly string[])[] = [['HOT', 'BURGER', 'FRIES', 'PIE'], ['COLD', 'COLA', 'JUICE', 'TEA'], ['SWEET', 'CONE', 'CAKE', 'FUDGE']]
+
 const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>> = {
   ...HEART_DRESS,
   ...PLACE_DRESS,
@@ -64,12 +70,12 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
     m.box(ink, 0, h / 2, 0, w + 0.16, h + 0.16, 0.08)
     m.box(['#8a4730', '#23606b', '#8d6a1d'][seed % 3]!, 0, h / 2, 0.02, w, h, 0.08)
     m.label(seed % 2 === 0 ? badge : banner, 0, h * 0.58, 0.075, w * 0.84, seed % 2 === 0 ? w * 0.8 : h * 0.7)
-    for (let k = 0; k < 2; k++) m.box(cream, 0, h * 0.16 - k * 0.12 * size, 0.07, w * (0.7 - k * 0.2), 0.06 * size, 0.01)
+    POSTERS[seed % 3]!.forEach((line, k) => lettering(m, line, 0, h * 0.18 - k * 0.17 * size, 0.068, Math.min(w * 0.86, line.length * 0.15 * size), 0.17 * size, cream, 0.028 * size))
   },
   menu(m, _seed, size) {
     m.at([0, 0, 0], 0, () => {
       m.box(ink, 0, 0.6, 0, 2.8, 1.2, 0.1)
-      for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) m.box(k === 0 ? gold : cream, -0.9 + i * 0.9, 1 - k * 0.24, 0.06, 0.6 - 0.1 * (k % 2), 0.06, 0.02)
+      MENU.forEach((column, i) => column.forEach((word, k) => lettering(m, word, -0.9 + i * 0.9, 1 - k * 0.25, 0.058, word.length * 0.12, k === 0 ? 0.2 : 0.16, k === 0 ? gold : cream, 0.028)))
     }, size)
   },
   awning(m, seed, size) {
@@ -166,14 +172,20 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
   staffSign(m) {
     board(m, 'STAFF', 1.9, 0.48, ink, 0.72)
   },
-  arrowsSign(m, seed) {
+  // `size`: which of ARROWS: where the heart's food, shop and washroom lie from there. It had bars for words (playtest two-1, 097).
+  arrowsSign(m, _seed, size) {
     m.post(ink, 0, 1.35, 0, 0.07, 2.7, 0.06, 6)
-    for (let k = 0; k < 3; k++) m.at([0, 2.4 - k * 0.42, 0], [0.4, -1.1, 2.3][(k + seed) % 3]!, () => {
+    ARROWS[size - 1]!.forEach((turn, k) => m.at([0, 2.4 - k * 0.42, 0], turn, () => {
       const c = [teal, rust, '#8d6a1d'][k]!
-      m.box(c, 0.6, 0, 0, 1.1, 0.32, 0.07)
-      m.tri(c, [1.15, -0.16, 0.035], [1.42, 0, 0.035], [1.15, 0.16, 0.035])
-      m.box(cream, 0.55, 0, 0.04, 0.7, 0.07, 0.01)
-    })
+      m.box(c, 0.72, 0, 0, 1.34, 0.36, 0.07)
+      for (const s of [1, -1]) {
+        const p = (x: number, y: number): [number, number, number] => [x, y, s * 0.035]
+        if (s > 0) m.tri(c, p(1.39, -0.18), p(1.68, 0), p(1.39, 0.18))
+        else m.tri(c, p(1.39, 0.18), p(1.68, 0), p(1.39, -0.18))
+        const text = ['FOOD', 'SHOP', 'TOILETS'][k]!
+        m.at([0.72, 0, 0], s > 0 ? 0 : Math.PI, () => lettering(m, text, 0, 0, 0.042, text.length > 4 ? 1.14 : 0.78, 0.25, cream, 0.035))
+      }
+    }))
   },
 }
 

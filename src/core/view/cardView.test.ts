@@ -186,7 +186,7 @@ describe('the ending card (r94, r87)', () => {
     if (v.card !== 'ending') throw new Error(`got the ${v.card} card`)
     expect(v.title).toMatch(/^\w+$/)
     expect(v.lines).toHaveLength(1)
-    expect(v.lines.join(' ')).not.toMatch(/save|again|took/i)
+    expect(v.lines.join(' ')).not.toMatch(/\bsaves?\b|again|minutes/i)
   })
 })
 

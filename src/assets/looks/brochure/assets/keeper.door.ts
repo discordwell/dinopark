@@ -1,9 +1,9 @@
 import { Cut, PI, clamp, define, instance, tile, type V } from '../kit.ts'
-import { K, plateOf, stencil, streak } from '../keeper.ts'
+import { K, plateOf, streak } from '../keeper.ts'
 
 // The pressure door between a tunnel and the room, +Z to the room: a steel bulkhead with a round-cornered way through,
-// its coaming, the leaf hung in the tunnel on two arms with six dogs and a wheel. Over it, on the room's wall, the pen it
-// leads to: the animal's plate and the pen's number. `open` 0 shut, 1 flat along the tunnel's wall.
+// its coaming, the leaf behind it with its six dogs and a wheel, which goes up into the wall over the way (till 2026-12-23 it swung back along the tunnel, into you). Over it, on the
+// room's wall, the pen it leads to: the animal's plate, and room for the pen's name (nameSpots). `open` 0 shut, 1 up.
 const WIDE = 1.16
 const HIGH = 2.36
 const CUT = 0.34
@@ -14,7 +14,6 @@ const way = (by: number, z: number): V[] => {
 }
 export default define('keeper.door', (press, variant) => {
   const plate = Math.floor(variant / 10) % 10
-  const pen = Math.floor(variant / 100)
   const m = new Cut(press)
   const inner = way(0, -0.2)
   const outer: V[] = [[-1.62, 0, -0.2], [-1.62, 2.3, -0.2], [-1.0, 3.02, -0.2], [1.0, 3.02, -0.2], [1.62, 2.3, -0.2], [1.62, 0, -0.2]]
@@ -40,10 +39,7 @@ export default define('keeper.door', (press, variant) => {
   // The pen's board, its own lamp over it.
   m.box(K.soot, 0, 3.78, 0.06, 2.5, 1.16, 0.1)
   m.box(K.green, 0, 3.78, 0.085, 2.4, 1.06, 0.07)
-  plateOf(m, plate, -0.6, 3.78, 0.14, 0.9)
-  m.surface = tile.kerb
-  stencil(m, String(pen), 0.56, 3.78, 0.126, 0.52 * String(pen).length, 0.72, 0.14)
-  m.surface = tile.enamel
+  plateOf(m, plate, -0.74, 3.78, 0.14, 0.86)
   m.box(K.iron, 0, 4.5, 0.2, 1.7, 0.09, 0.3)
   m.surface = tile.interlock
   m.box(K.amber, 0, 4.44, 0.24, 1.5, 0.04, 0.14)
@@ -78,8 +74,9 @@ export default define('keeper.door', (press, variant) => {
   leaf.position.set(-WIDE, 0, -0.34)
   root.add(leaf)
   const a = instance(root, { open: 1 }, (_, t) => {
-    // It swings into the tunnel, to lie along its wall.
-    leaf.rotation.y = 1.5 * clamp(t)
+    // Slow off its sill, then up, and a hand's breadth of it stays in sight under the lintel.
+    const k = clamp(t)
+    leaf.position.y = (HIGH - 0.1) * k * k * (3 - 2 * k)
   })
   a.setPose('open', 0)
   return a

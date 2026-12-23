@@ -56,7 +56,7 @@ async function played(policyName: string, place: string, seedArg: number | undef
     if (jobsLeft(level, b.relaysOn).length > 0) return
     if (keep !== undefined && !wrote) { wrote = true; writeFileSync(`${keep}/${place}-${door.seed}.json`, encodeSave(state, 0)) }
     const leg = `${h.phase} ${h.hunt?.leg ?? ''}`
-    if (say && (leg !== legs || tick % (5 * TICK_HZ) === 0)) console.log(`${(tick / TICK_HZ).toFixed(0)} s ${leg} at ${h.at.x.toFixed(0)},${h.at.z.toFixed(0)}, ${distance(h.at, you).toFixed(0)} m from him at ${you.x.toFixed(0)},${you.z.toFixed(0)}${b.player.underground === null ? '' : ' under'} ${b.player.stance}`)
+    if (say && (leg !== legs || tick % (5 * TICK_HZ) === 0)) console.log(`${(tick / TICK_HZ).toFixed(0)} s ${leg} at ${h.at.x.toFixed(0)},${h.at.z.toFixed(0)}, ${distance(h.at, you).toFixed(0)} m from him at ${you.x.toFixed(0)},${you.z.toFixed(0)}${b.player.underground === null ? '' : ' under'} ${b.player.stance}, goal ${h.goal?.x.toFixed(0)},${h.goal?.z.toFixed(0)} by ${(h.way?.left ?? []).slice(0, 3).map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)},${p.y.toFixed(1)}`).join(' ')} of ${h.way?.left.length ?? '-'}, feet ${h.feet?.toFixed(1)}`)
     legs = leg
     if (b.player.underground !== null) { if (came !== null && ticks < 5 * TICK_HZ) came = null; return }
     const field = fieldTo(level, wayOut(level), 1), mine = costFrom(level, field, you), its = costFrom(level, field, h.at)
