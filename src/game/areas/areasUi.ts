@@ -127,7 +127,7 @@ const CSS = `
 .ar .wish .w>span{flex:1}
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
 .ar .wish .w em{font-style:normal;font-weight:800;color:var(--good);white-space:nowrap}
-.ar .ours{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:200px;pointer-events:auto}
+.ar .ours{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:232px;pointer-events:auto}
 .ar .ours button{display:flex;align-items:center;gap:2px;height:24px;font-size:12px;padding:1px 2px;background:#fff5d5;border:1.5px solid var(--ink);border-radius:6px;box-shadow:none}
 .ar .ours button svg{width:20px;height:20px}
 .isle-foot{display:flex;flex-direction:column;gap:5px;border-top:1.5px solid #12384929;padding-top:6px}
@@ -437,7 +437,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
           html = `<div class="h"><div class="ic">${buildIcon('resort')}</div><b>${r.resort.given ? 'The hotel' : 'Resort'}</b>${x}</div><div class="n">${r.rooms} rooms let of ${r.beds}, $${r.roomM.toFixed(2)}M a night each</div>` +
             (r.loud ? `<div class="bad">${r.loud === 'strip' ? 'The planes keep half of them away.' : 'The guns keep half of them away.'}</div>` : '') +
             `<div class="${r.views.length ? 'good' : 'dim'}">${r.views.length ? `Looks out on ${r.views.map(VIEW_NAME).join(', ')}.` : 'Looks out on nothing. Water, an animal or a herd before its door is worth more a room.'}</div>` +
-            (r.resort.given ? '' : `<div class="r"><button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button></div>`)
+            (r.resort.given ? `<div class="dim">${SAY.givenStands}</div>` : `<div class="r"><button data-a="moveResort" data-id="${i.id}">Move $1M</button><button data-a="pullDown" data-id="${i.id}">Pull down +$${RESORT.priceM / 2}M</button></div>`)
         }
       } else if (i.kind === 'range') {
         const r = a.ranges.find((q) => q.range.id === i.id)
