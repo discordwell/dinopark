@@ -11,6 +11,7 @@ import type { MapNight } from '../../contract/way.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { cutArea, type Cuttable } from '../areas/night.ts'
 import type { Isle } from '../areas/state.ts'
+import { wayOutWhole } from '../breach/animals/bigOneNight.ts'
 import { withOneNight } from '../breach/oneNight.ts'
 import { placeCell } from '../breach/mapNight.ts'
 import { doorRelaysOf } from '../breach/power.ts'
@@ -54,6 +55,12 @@ export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j:
 
 /** The leg `j.leg` laid fresh, nobody on it yet: from the island and the journey and nothing else, so that a night left on it is laid again the same. */
 export function layLeg(isle: Cuttable, j: Journey): BreachAct {
+  const act = laid(isle, j)
+  // The big one's way out is known whole from the first, on the night as it is laid and as it is laid again.
+  wayOutWhole(act.level)
+  return act
+}
+function laid(isle: Cuttable, j: Journey): BreachAct {
   const { leg } = j
   // The men and the books are the night's: those of its first area's cut.
   const first = cutArea(isle, j.areas[0]!)

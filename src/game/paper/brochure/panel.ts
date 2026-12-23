@@ -117,10 +117,8 @@ export function drawPanel(c: SheetContext, area: Box): void {
   if (up) row('Way up', ([mx, my]) => void stairs(ctx, [mx - 6.5, my], [1, 0]), 17)
   if (pens.some((p) => p.hatch)) row("Keepers' hatch", (m) => void hatch(ctx, m, 7), 17)
   if (pens.some((p) => p.gates.some((g) => g.for === 'keepers'))) row("Keepers' gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'keepers'))
-  row('Security, first aid', ([mx, my]) => {
-    const box = stand(c, { asset: 'station.security', turn: 0, pitch: 40, clip: 'staffed' }, [mx - 2, my], 21, { middle: true })
-    cross(ctx, [box.x + box.w - 1, box.y + 3], 4.4)
-  }, 25)
+  row('Security hut', ([mx, my]) => void stand(c, { asset: 'station.security', turn: 0, pitch: 40, clip: 'staffed' }, [mx - 2, my], 21, { middle: true }), 25)
+  if (paper.buildings.some((b) => b.aid === true)) row('First aid', (m) => cross(ctx, m, 5.4), 17)
   if (pens.some((p) => p.front)) row('Viewing deck', ([mx, my]) => void deck(ctx, [mx, my + 5], [0, -1], false), 17)
   if (pens.some((p) => p.gates.some((g) => g.for === 'guests'))) row("Guests' gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'guests'))
   if (pens.some((p) => p.gates.some((g) => g.for === 'animals'))) row("Animal's gate", ([mx, my]) => void gate(ctx, [mx, my], [0, -1], 'animals'))

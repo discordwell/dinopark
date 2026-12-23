@@ -84,9 +84,10 @@ export function storm(stage: HorrorStage): Shadows & Pick<HorrorLook, 'lamps' | 
       ...base,
       fog: { near: 8 + 9 * (view.over ?? 0), far: 26 + NIGHT_PRINT.overMetres * (view.over ?? 0), bank: 0.32, at: 0.025, sharpness: 2.55, colour: [0.003, 0.006, 0.009] },
       // A look tool may light everything evenly, to look a body over (tools/look/horror-moments.ts --lit); play never sets it.
-      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : landed ? 0.027 : 0.013,
+      // R326: from the head of his coaster's climb, higher than any tower, the land lies in the sky's own light under him.
+      ambient: (globalThis as { __fpLit?: boolean }).__fpLit === true ? 0.75 : (landed ? 0.027 : 0.013) + 0.026 * Math.max(0, (view.over ?? 0) - 1),
       // The sky's own light is what gives a bank its shape where no lamp is.
-      lambert: landed ? 0.085 : 0.029,
+      lambert: (landed ? 0.085 : 0.029) + 0.07 * Math.max(0, (view.over ?? 0) - 1),
       // The mist lies at your feet and, over the land, in every cut below them.
       mist: { height: lie + 0.53, sharpness: 1.35, strength: landed ? 0.095 : 0.14, from: 5, by: 16, pool: landed ? 1 : 0 },
       lamp: { cap: interior ? 0.74 : 1.4, wrap: interior ? 0.025 : -0.11, reach: interior ? 6.4 : 9.3, spread: interior ? 0.22 : 0.12 },

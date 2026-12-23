@@ -11,7 +11,7 @@ import type { PenHold, ZoneHatch } from '../../contract/room.ts'
 import { ALL_CLEAR, KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { islandNight } from '../island/night.ts'
 import { newRisk } from '../park/newPark.ts'
@@ -22,6 +22,7 @@ import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../
 import { roundLater } from './animals/prowl.ts'
 import { HUNTER, isReached, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
+import { fromGateFrame } from './gateLeave.ts'
 import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
@@ -315,6 +316,14 @@ describe('the all-clear (R236)', () => {
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
   })
+  // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
+  it('a tunnel walked to its end has its ladder in reach', () => {
+    for (const x of room.hatches) {
+      const end = tunnelLegs(x).at(-1)!, on = scale(sub(end[1], end[0]), 1 / distance(end[0], end[1]))
+      const p = walkTo(placed(night(compact), add(end[1], scale(on, -3)), x), add(end[1], scale(on, 6)), { straight: true, within: 0.5, seconds: 4 })
+      expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `pen ${x.pen}`).toBe('ladder')
+    }
+  })
   // Found playing it (2026-12-22): against the machine at its wheel's left, the wheel filling the frame, E did nothing.
   it('is wound from either side of its wheel too', () => {
     const wheel = crankAt(room)
@@ -328,10 +337,13 @@ describe('the all-clear (R236)', () => {
     let p = placed(night(compact, h), room.lever.at, h)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, relaysOn: p.act.breach.relaysOn.map((_, i) => i !== z) } } }
     p = hold(p, ALL_CLEAR.seconds + 0.2, { use: true })
+    // R335: its bolts are drawn far off, it opens as you come to it, and you walk out over its line on your own feet.
+    expect(eventsOf(p, 'gateUnlocks').length).toBe(1)
+    expect(eventsOf(p, 'gateOpens')).toEqual([])
+    const way = compact.level.way!
+    p = walkTo(placed(p, fromGateFrame(way, 0, 12)), fromGateFrame(way, 0, -3), { straight: true, within: 0.5, seconds: 12 })
     expect(eventsOf(p, 'gateOpens').length).toBe(1)
-    const town = compact.level.way!.town.at
-    // The gate opens, and shuts behind you by itself (R222).
-    p = hold(walkTo(placed(p, town), compact.level.way!.town.gate.at, { straight: true, within: 0.5, seconds: 12 }), 6)
+    p = hold(p, 16)
     expect(p.ended).toBe('ended')
   })
 })

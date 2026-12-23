@@ -5,6 +5,7 @@
  */
 import type { PenId } from '../../contract/ids.ts'
 import type { LandCrossing, LandLevel, LandPit, LandPoint, LandSide, LandStand, LandWay } from '../../contract/land.ts'
+import { HEIGHTS } from '../data/ground.ts'
 import { LAND, LAND_CHARACTERS } from '../data/land.ts'
 import { square } from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
@@ -352,6 +353,17 @@ function build(land: LandLevel): Ground {
     if (i > 0 && j + 1 < rows) under(k, k + cols - 1, Math.SQRT2)
   }
 
+  // ---- over a culvert the earth covers it: a ditch's banks fall away to its mouth, and hung in it as turf at the height of a head
+  for (const c of land.crossings) if (c.kind === 'pipe') {
+    const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+    const l = sqrt(ux * ux + uz * uz)
+    nodesNear(bounds, cols, rows, min(c.a.x, c.b.x), min(c.a.z, c.b.z), max(c.a.x, c.b.x), max(c.a.z, c.b.z), 2, (k, x, z) => {
+      const [dx, dz] = [x - c.a.x, z - c.a.z]
+      const m = (dx * ux + dz * uz) / l
+      if (m > -1 && m < l + 1 && Math.abs(dx * uz - dz * ux) / l < c.half + 0.6) top[k] = max(top[k]!, c.lower + LAND.pipeHigh + 0.2)
+    })
+  }
+
   // ---- the cuts' floors: a pen's ground swells, a stream runs in it, earth is heaped in it, a ramp goes up out of it
   const swell = swells(land)
   for (let k = 0; k < n; k++) {
@@ -386,8 +398,14 @@ function build(land: LandLevel): Ground {
   }
 
   const edges = edgesOf(land, cols, rows, top, floor, out)
-  const walls: Collider[] = edges.map((e, k) => ({ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }))
-  return { land, cols, rows, top, floor, out, edges, stops: [...walls, ...land.crossings.flatMap((c) => sideWalls(land, c))] }
+  const shape = { land, cols, rows, top, floor, out }
+  // What is no higher than your waist is drawn as a wall and got up on (HEIGHTS.clamber).
+  const walls = edges.flatMap((e, k): Collider[] => e.high - e.low <= HEIGHTS.clamber.metres ? [] : [{ id: `edge:${k}`, shape: { kind: 'wall', a: e.a, b: e.b, thickness: 0.2 }, blocksMove: true, blocksSight: false, band: { from: e.low, to: e.high } }])
+  const posts = edges.flatMap((e, k): Collider[] => {
+    const at = bollardOn(land, e, intoTheCut(shape, e))
+    return at === null ? [] : [{ id: `bollard:${k}`, shape: { kind: 'circle', center: at, radius: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.high - 0.3, to: e.high + 0.06 + LAND.brink.high } }]
+  })
+  return { ...shape, edges, stops: [...walls, ...posts, ...land.crossings.flatMap((c) => [...sideWalls(shape, c), ...(c.kind === 'deck' ? underDeck(shape, c) : mouthsOf(c))]), ...land.ways.flatMap((w) => (goesUp(w) ? railsUp(shape, w) : []))] }
 }
 
 const inAPit = (land: LandLevel, p: Vec2): boolean => land.pits.some((q) => q.y !== 0 && outOfBox(q.box, q.round, p.x, p.z) < 0)
@@ -420,11 +438,11 @@ export interface Side {
 }
 
 /** The sides of a crossing as they stand: whole for a culvert; a footbridge's open on the banks and where another meets it, and on a long one boarded a stretch on one hand and then on the other. */
-export function sidesOf(land: Pick<LandLevel, 'crossings'>, c: LandCrossing): readonly Side[] {
+export function sidesOf(g: Shape, c: LandCrossing): readonly Side[] {
   if (c.kind === 'pipe') return [{ s: -1, from: 0, to: 1, boarded: false }, { s: 1, from: 0, to: 1, boarded: false }]
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = sqrt(ux * ux + uz * uz)
-  const meets = land.crossings.filter((o) => o !== c && o.kind === 'deck')
+  const meets = g.land.crossings.filter((o) => o !== c && o.kind === 'deck')
   const B = LAND.boards
   const n = max(1, Math.round(l / 0.4))
   const out: Side[] = []
@@ -435,8 +453,9 @@ export function sidesOf(land: Pick<LandLevel, 'crossings'>, c: LandCrossing): re
       const p = at((i + 0.5) / n)
       if (meets.some((o) => onCrossing({ ...o, half: o.half - 0.1 }, p.x, p.z) !== null)) return 0
       const along = ((i + 0.5) / n) * l
-      // Its ends lie on the banks, and are stepped on and off from any side.
-      if (along < B.open || along > l - B.open) return 0
+      // Its ends lie on the banks, and are stepped on and off from any side; not where the bank has gone from beside them (two-2, 1329: off the rail's end into the lane).
+      const beside = { x: p.x + (-uz / l) * 0.45 * s, z: p.z + (ux / l) * 0.45 * s }
+      if ((along < B.open || along > l - B.open) && c.upper - surfaceAt(g, beside.x, beside.z) < LAND.brink.from) return 0
       return l > B.from && (along + (s > 0 ? B.every / 2 : 0)) % B.every < B.long ? 2 : 1
     }
     for (let i = 0; i < n; i++) {
@@ -451,18 +470,118 @@ export function sidesOf(land: Pick<LandLevel, 'crossings'>, c: LandCrossing): re
 }
 
 /** Those sides as walls a body cannot pass: a footbridge's rails (`deck:<id>:`), a culvert's walls (`pipe:<id>:`). */
-function sideWalls(land: LandLevel, c: LandCrossing): Collider[] {
+function sideWalls(g: Shape, c: LandCrossing): Collider[] {
   const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = sqrt(ux * ux + uz * uz)
   const n = { x: (-uz / l) * c.half, z: (ux / l) * c.half }
   const on = (t: number, s: number): Vec2 => ({ x: c.a.x + ux * t + s * n.x, z: c.a.z + uz * t + s * n.z })
-  return sidesOf(land, c).map(({ s, from, to, boarded }, i) => ({
+  return sidesOf(g, c).map(({ s, from, to, boarded }, i) => ({
     id: `${c.kind}:${c.id}:${i}`,
     shape: { kind: 'wall', a: on(from, s), b: on(to, s), thickness: 0.1 },
     blocksMove: true,
     blocksSight: boarded,
     band: c.kind === 'deck' ? { from: c.upper, to: c.upper + LAND.railHigh } : { from: c.lower, to: c.lower + LAND.pipeHigh },
   }))
+}
+
+/** A culvert's two mouths from outside: its brick stands out of the wall a step and a half, and is walked round (`mouth:<id>:`; who is in it meets its own sides). */
+function mouthsOf(c: LandCrossing): Collider[] {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const l = sqrt(ux * ux + uz * uz)
+  const on = (m: number, s: number): Vec2 => ({ x: c.a.x + (ux * m) / l - (uz / l) * s, z: c.a.z + (uz * m) / l + (ux / l) * s })
+  return [[0.05, 1.3], [l - 1.3, l - 0.05]].flatMap(([from, to], k) => [-1, 1].map((s): Collider => ({
+    id: `mouth:${c.id}:${k}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'wall', a: on(from!, s * (c.half + 0.16)), b: on(to!, s * (c.half + 0.16)), thickness: 0.3 },
+    blocksMove: true, blocksSight: false, lets: 'animal', band: { from: c.lower - 0.4, to: c.lower + LAND.pipeHigh + 0.35 },
+  })))
+}
+
+/** The trestles a long footbridge stands on, each a share of its length. */
+export function trestlesOf(c: Pick<LandCrossing, 'a' | 'b'>): readonly number[] {
+  const l = sqrt(square(c.b.x - c.a.x) + square(c.b.z - c.a.z))
+  const n = l < 11 ? 0 : whole(l / 7)
+  return Array.from({ length: n }, (_, i) => (i + 1) / (n + 1))
+}
+
+type Shape = Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>
+
+/** Under a footbridge: its trestles' legs, and its ends where the ground comes up under the planks and leaves no room to creep (`under:<id>:`). */
+function underDeck(g: Shape, c: LandCrossing): Collider[] {
+  const [ux, uz] = [c.b.x - c.a.x, c.b.z - c.a.z]
+  const l = sqrt(ux * ux + uz * uz)
+  const on = (t: number, s: number): Vec2 => ({ x: c.a.x + ux * t - (uz / l) * s, z: c.a.z + uz * t + (ux / l) * s })
+  const under = c.upper - LAND.deckThick
+  const wall = (id: string, a: Vec2, b: Vec2): Collider => ({ id: `under:${c.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.1 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: c.lower - 1, to: c.upper } })
+  const legs = trestlesOf(c).flatMap((t, i) => [-1, 1].map((s): Collider => ({ id: `under:${c.id}:leg:${i}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'circle', center: on(t, s * (c.half + 0.18)), radius: 0.16 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: under } })))
+  // By squares of its floor below: a wall between one that leaves room and one beside it, on ground that goes on into it, that leaves none (where a cut's edge stands, it stops you).
+  const [n, m] = [max(1, Math.ceil(l / 0.4)), max(2, Math.ceil((2 * c.half) / 0.5))]
+  const [dt, ds] = [1 / n, (2 * c.half) / m]
+  const ground = (i: number, k: number): number => { const p = on((i + 0.5) * dt, -c.half + (k + 0.5) * ds); return surfaceAt(g, p.x, p.z) }
+  const roomy = (y: number): boolean => under - y >= HEIGHTS.you.crouch
+  const shut = (a: number, b: number): boolean => roomy(a) !== roomy(b) && Math.abs(a - b) < LAND.stepUp
+  const out = [...legs]
+  for (let k = 0; k <= m; k++) for (let i = 0, from = -1; i <= n; i++) {
+    // Beside it, from the bank: what is too low to creep into is met at its planks' edge, but by one high enough to step on.
+    const [a, b] = i === n ? [0, 0] : [ground(i, k - 1), ground(i, k)]
+    const side = k === 0 ? b : a
+    const wants = i < n && (k === 0 || k === m ? !roomy(side) && Math.abs(a - b) < LAND.stepUp : shut(a, b))
+    if (wants && from === -1) from = i
+    if (wants || from === -1) continue
+    out.push(wall(`s${k}:${from}`, on(from * dt, -c.half + k * ds), on(i * dt, -c.half + k * ds)))
+    from = -1
+  }
+  for (let i = 1; i < n; i++) for (let k = 0, from = -1; k <= m; k++) {
+    const wants = k < m && shut(ground(i - 1, k), ground(i, k))
+    if (wants && from === -1) from = k
+    if (wants || from === -1) continue
+    out.push(wall(`t${i}:${from}`, on(i * dt, -c.half + from * ds), on(i * dt, -c.half + k * ds)))
+    from = -1
+  }
+  return out
+}
+
+/** How far out from its foot the rails down a way up stand, where they are seen from along the wall: not at a court's own narrow steps, which they would shut. */
+export const railFoot = (w: Pick<LandWay, 'half'>): number => (w.half > 0.9 ? 0.55 : 0)
+
+/** A length of rail round a way up, from one post to the next, each with the ground it stands on. */
+export interface RailLength { readonly a: Spot; readonly b: Spot }
+
+/**
+ * The rails round a way up on the guests' ground (LAND.up): where one would step off that ground into its cut, or off its side. Where the two lie level (a court's steps
+ * by a stream's bank) one goes on to it from beside, and no rail stands.
+ */
+export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly RailLength[] {
+  const [foot, head] = [w.at[1]!, w.at[2]!]
+  const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
+  const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
+  const n = max(2, Math.round(long / 1.9))
+  return [-1, 1].flatMap((s) => {
+    /** A post `k` along, and how far the ground it stands on is off the way beside it. */
+    const post = (k: number): Spot & { readonly off: number } => {
+      const t = 0.15 + (k * (long - 0.15)) / n
+      const at = (o: number): Vec2 => ({ x: foot[0] + ux * t - uz * o, z: foot[1] + uz * t + ux * o })
+      const [p, q] = [at(s * (w.half + 0.16)), at(s * (w.half + 0.56))]
+      const y = surfaceAt(g, q.x, q.z)
+      return { ...p, y, off: y - (foot[2] + ((head[2] - foot[2]) * t) / long) }
+    }
+    return Array.from({ length: n }, (_, k) => k).filter((k) => {
+      const offs = [0, 0.25, 0.5, 0.75, 1].map((f) => post(k + f).off)
+      return max(...offs.map(Math.abs)) > LAND.stepUp && (offs.every((o) => o > 0) || offs.every((o) => o < 0) || k === n - 1)
+    }).map((k) => ({ a: post(k), b: post(k + 1) }))
+  })
+}
+
+/** Those rails, and the foot of the ones down its two sides, as walls. */
+function railsUp(g: Shape, w: LandWay): Collider[] {
+  const [foot, head] = [w.at[1]!, w.at[2]!]
+  const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
+  const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
+  const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
+  const out = railFoot(w)
+  const inner = (s: number, t: number): Vec2 => ({ x: foot[0] + ux * t - uz * s * (w.half - 0.1), z: foot[1] + uz * t + ux * s * (w.half - 0.1) })
+  return [
+    ...(out > 0 ? [-1, 1].map((s) => rail(`foot:${s}`, inner(s, -out), inner(s, 0), foot[2] - 0.3, foot[2])) : []),
+    ...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))),
+  ]
 }
 
 /** The line where `out` is 0, cell by cell, with the ground's height on each side of it; only where the wall is more than a step. */
@@ -505,7 +624,7 @@ function edgesOf(land: LandLevel, cols: number, rows: number, top: Float32Array,
 // ---------------------------------------------------------------- reading it
 
 /** The grids at a point: the top, the floor and how far out of a cut. Off the land: level ground. */
-export function sampleAt(g: Ground, x: number, z: number): { top: number; floor: number; out: number } {
+export function sampleAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, x: number, z: number): { top: number; floor: number; out: number } {
   const { min: lo } = g.land.bounds
   const u = (x - lo.x) / LAND.step
   const v = (z - lo.z) / LAND.step
@@ -523,7 +642,7 @@ export function sampleAt(g: Ground, x: number, z: number): { top: number; floor:
 }
 
 /** The height of the ground seen from above: the cut's floor in a cut, else the top. A culvert's roof counts, a footbridge does not. */
-export function surfaceAt(g: Ground, x: number, z: number): number {
+export function surfaceAt(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, x: number, z: number): number {
   const s = sampleAt(g, x, z)
   return s.out < 0 ? s.floor : s.top
 }
@@ -540,11 +659,28 @@ export function onCrossing(c: LandCrossing, x: number, z: number): number | null
 
 /** Whether nothing stands on a cut's edge at `p` between a foot and the drop (`pen`: whose wall it is): no fence, no bridge's end, no way up with rails of its own. */
 export function openBrink(land: LandLevel, p: Vec2, pen: PenId | undefined): boolean {
-  if (land.crossings.some((c) => onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
+  if (land.crossings.some((c) => c.kind === 'deck' && onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
   if (land.ways.some((w) => goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
   if (pen === undefined) return true
   const pit = land.pits.find((q) => q.pen === pen)!
   return land.haha.some((h) => h.pen === pen && h.sides.includes(sideOf(pit, p)))
+}
+
+/** The step from an edge of a cut toward its floor, a unit long. */
+export function intoTheCut(g: Pick<Ground, 'land' | 'cols' | 'rows' | 'top' | 'floor' | 'out'>, e: Pick<LandEdge, 'a' | 'b'>): Vec2 {
+  const [ux, uz] = [e.b.x - e.a.x, e.b.z - e.a.z]
+  const l = max(1e-6, sqrt(ux * ux + uz * uz))
+  const n = { x: -uz / l, z: ux / l }
+  const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
+  return sampleAt(g, mid.x + n.x * 0.3, mid.z + n.z * 0.3).out > sampleAt(g, mid.x - n.x * 0.3, mid.z - n.z * 0.3).out ? { x: -n.x, z: -n.z } : n
+}
+
+/** Where the bollard on a length of an open drop's edge stands (LAND.brink), `into` the step toward the cut; null for most of them. */
+export function bollardOn(land: LandLevel, e: LandEdge, into: Vec2): Vec2 | null {
+  const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
+  const run = Math.abs(e.b.x - e.a.x) > Math.abs(e.b.z - e.a.z) ? mid.x : mid.z
+  if (whole(run) % LAND.brink.every !== 0 || e.high - e.low <= LAND.brink.from || !openBrink(land, mid, e.pen)) return null
+  return { x: mid.x - into.x * 0.27, z: mid.z - into.z * 0.27 }
 }
 
 /** For feet at height `y` over `p` within `loose` metres of a drop (LAND.brink) that nothing stands before: the foot of its wall there. Null: none. */
@@ -564,7 +700,9 @@ export function brinkBy(g: Ground, p: Vec2, y: number): Spot | null {
 export function crossingAt(g: Ground, p: Vec2, y: number): { readonly over: boolean; readonly crossing: LandCrossing } | null {
   for (const c of g.land.crossings) {
     if (onCrossing(c, p.x, p.z) === null) continue
-    const over = y > (c.upper + c.lower) / 2
+    // On a footbridge are feet no more than a step under its planks; between them and its middle one stood under its end, where its bank rises to it, and
+    // was put up through the planks (two-2, 1479).
+    const over = y > (c.kind === 'deck' ? c.upper - LAND.stepUp : (c.upper + c.lower) / 2)
     // Over a culvert is the path itself, and under a footbridge the ground itself.
     if (over === (c.kind === 'deck')) return { over, crossing: c }
   }

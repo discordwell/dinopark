@@ -34,6 +34,8 @@ import { createRng } from '../rng.ts'
 import { printOf } from '../save.ts'
 import { withNoScreen } from '../breach/ownHands.ts'
 import { withStrays } from '../breach/strays.ts'
+import { townWallAcross } from '../breach/townWall.ts'
+import { withAid } from '../breach/aid.ts'
 import { NOWHERE } from './byRoad.ts'
 import { ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { metresOf, offLine, pointAlong } from './roadLine.ts'
@@ -180,9 +182,9 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: big?.species ?? 'tyrannosaurus', small: 'gallimimus' } },
     way, heights: true, land, road, lie: jeeps.lie,
   }
-  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...landColliders(bare, land)] } }
+  const solid: BreachLevel = { ...bare, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...(town === undefined ? [] : townWallAcross(town, ROAD_GROUND)), ...landColliders(bare, land)] } }
   const tall = withHeights(solid, park, from.risk)
-  const level: BreachLevel = withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park)
+  const level: BreachLevel = withAid(withStrays({ ...tall, ...prowlLevelOf(tall, park) }, park))
   const actors = spawnActors(level)
   const tick = tickOf(0)
   const base = startBreach(park, from.risk, level)

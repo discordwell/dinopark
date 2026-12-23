@@ -11,7 +11,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { OwnHands, OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { EntityView, FirstPersonView, Keycap } from '../../contract/view.ts'
 import { JEEP } from '../data/journey.ts'
-import { LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
+import { BINDING, LOOK_IN, REVOLVER, SWAP } from '../data/ownHands.ts'
 import { AMMO, JOB } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { aimOf, pulledBy } from '../breach/ownHands.ts'
@@ -41,13 +41,19 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       case 'radio':
         return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
+      case 'aid':
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       case 'locked':
-        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' ? 1 : 0 }
+        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' && u.thing.what !== 'aid' ? 1 : 0 }
       // R294: his gondola's lever, a ladder's rungs, the cable over a cabin that hangs dead.
       case 'cable': {
         const seconds = b.cables![u.line]!.pull?.seconds ?? 0, pulling = b.useHeld && seconds > 0
+        return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
+      }
+      // R326: his coaster's brake.
+      case 'brake': {
+        const seconds = b.coasters![u.coaster]!.pull ?? 0, pulling = b.useHeld && seconds > 0
         return { grip: 'lever', at: u.at, done: pulling ? Math.min(1, seconds / JOB.pullSeconds) : null, strain: pulling ? (pulledBy(seconds, 1 / TICK_HZ).stuck ? 1 : 0.3) : 0 }
       }
       case 'rungs':
@@ -100,7 +106,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
   const waking = b.wokeAt !== undefined && b.tick - b.wokeAt < 60
   return {
     gun,
-    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 ? 0 : swapped,
+    drawn: paper || waking || b.leaving !== undefined || (wheel?.share ?? 0) > 0.15 || h.binding !== undefined ? 0 : swapped,
     raised: h.raised,
     aim: aimOf(b),
     hammer: h.hammer,
@@ -113,8 +119,10 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     loose: h.loose,
     magazine: gun === 'rifle' && h.open > 0 ? { out: h.open, rounds: b.rounds, holds: AMMO.doorRifle.holds } : null,
     ...(wheel === null || paper ? {} : { wheel }),
-    reach: paper || h.open > 0 || h.raised > 0.5 || (sits && b.jeeps![b.player.jeep!.id]!.dead === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
+    reach: paper || h.binding !== undefined || h.open > 0 || h.raised > 0.5 || (sits && b.jeeps![b.player.jeep!.id]!.dead === undefined) ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
+    binding: h.binding === undefined ? null : h.binding / (BINDING.seconds * TICK_HZ),
+    bound: h.bound === true,
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
     low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,

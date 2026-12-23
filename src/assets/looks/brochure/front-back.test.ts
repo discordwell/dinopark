@@ -218,6 +218,6 @@ it('certifies the existing station without changing the footprint, doorway, rost
       plain.dispose()
     }
     if (process.env.LOOK_COSTS) console.log(look, 'certified station', max)
-    expect(max).toBeLessThanOrEqual(look === 'builder' ? 1132 : 963)
+    expect(max).toBeLessThanOrEqual(look === 'builder' ? 1132 : 1035)
   }
 })

@@ -76,7 +76,94 @@ function onTheRoof(s: Strike): void {
   }
 }
 
-type OwnCue = Extract<SoundName, `cable.${string}` | 'fountain.falls'>
+// ---------------------------------------------------------------- his coaster (R326)
+
+const T = O.train
+
+/** Air let go through a valve: a hiss that falls. */
+function hiss(s: Strike, seconds: number, peak: number, hz: number): void {
+  const e = envelope(s.ctx), f = filter(s.ctx, 'bandpass', hz, 0.7)
+  f.frequency.exponentialRampToValueAtTime(hz * 0.35, s.t + seconds)
+  swell(e.gain, s.t, peak, 0.02, seconds, seconds * 0.8)
+  noise(s, s.t, seconds).connect(f).connect(e).connect(s.out)
+}
+/** The dispatcher's bell, rusted: strokes close together, each over the last one's ring. */
+function bell(s: Strike): void {
+  for (let k = 0; k < T.bell.strokes; k++) {
+    const t = s.t + k * T.bell.gap + s.rng() * 0.012, e = envelope(s.ctx)
+    strike(e.gain, t, 0.34 * (0.75 + s.rng() * 0.4), 0.002, k === T.bell.strokes - 1 ? 1.7 : 0.5)
+    for (const [k2, share] of [[1, 1], [2.76, 0.5], [5.4, 0.25], [0.5, 0.3]] as const) osc(s, 'sine', T.bell.hz * k2 * (0.994 + s.rng() * 0.012), t, 1.8).connect(gain(s.ctx, share)).connect(e)
+    e.connect(s.out)
+  }
+}
+/** The dog of the lift falling from link to link, over the drag of the chain. */
+function chain(s: Strike): void {
+  const v = T.chain, gap = v.every / v.clacks
+  for (let k = 0; k < v.clacks; k++) {
+    const i = { ...s, t: s.t + k * gap + s.rng() * 0.008 }
+    clang(i, v.hz * (k % 2 ? 0.94 : 1.03), 0.09, 0.55)
+    thud(i, v.lowHz * 1.7, v.lowHz, 0.08, 0.7)
+  }
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.4, 0.1, v.every * 1.25, 0.15)
+  noise(s, s.t, v.every * 1.25).connect(filter(s.ctx, 'bandpass', 260, 1.2)).connect(tremolo(s, 1 / gap, 0.7, v.every * 1.25)).connect(e).connect(s.out)
+}
+/** Its wheels: a rumble one feels, and seven cars' knocks over a joint. */
+function rolls(s: Strike): void {
+  const v = T.rolls, e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, v.seconds * 0.3, v.seconds, v.seconds * 0.35)
+  e.connect(s.out)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'lowpass', 190, 0.9)).connect(tremolo(s, between(s.rng, [13, 19]), 0.5, v.seconds)).connect(gain(s.ctx, 1.1)).connect(e)
+  osc(s, 'sawtooth', v.hz * between(s.rng, [0.94, 1.06]), s.t, v.seconds).connect(filter(s.ctx, 'lowpass', 240, 0.8)).connect(gain(s.ctx, 0.22)).connect(e)
+  for (const at of v.knocks) { const i = { ...s, t: s.t + at + s.rng() * 0.02 }; thud(i, 128, 60, 0.09, 0.5); clang(i, 236, 0.08, 0.3) }
+}
+/** The wind it drags, and iron singing under it. */
+function rush(s: Strike): void {
+  const v = T.rush, e = envelope(s.ctx), f = filter(s.ctx, 'bandpass', v.hz[0], 0.8)
+  f.frequency.linearRampToValueAtTime(v.hz[1], s.t + v.seconds * 0.5)
+  f.frequency.linearRampToValueAtTime(v.hz[0], s.t + v.seconds)
+  swell(e.gain, s.t, 0.9, v.seconds * 0.35, v.seconds, v.seconds * 0.4)
+  noise(s, s.t, v.seconds).connect(f).connect(e).connect(s.out)
+  osc(s, 'triangle', between(s.rng, [1720, 1900]), s.t, v.seconds).connect(tremolo(s, between(s.rng, [27, 36]), 0.8, v.seconds)).connect(gain(s.ctx, 0.05)).connect(e)
+}
+/** Over the crest: the chain lets go, a breath of nothing, and all of its weight. */
+function falls(s: Strike): void {
+  const v = T.falls
+  clang(s, 190, 0.5, 0.7)
+  const i = later(s, 0.35), e = envelope(s.ctx), f = filter(s.ctx, 'lowpass', 120, 0.8)
+  f.frequency.exponentialRampToValueAtTime(1500, i.t + v.seconds * 0.55)
+  swell(e.gain, i.t, 1, v.seconds * 0.5, v.seconds, v.seconds * 0.35)
+  noise(i, i.t, v.seconds).connect(f).connect(tremolo(i, 17, 0.35, v.seconds)).connect(e).connect(s.out)
+}
+/** Braked: iron on iron, a high voice that will not hold its note, and seven cars closing up. */
+function brakes(s: Strike): void {
+  const v = T.brakes, e = envelope(s.ctx)
+  swell(e.gain, s.t, 0.5, 0.18, v.seconds, 0.5)
+  for (const k of [1, 1.013, 1.49]) {
+    const o = osc(s, 'sawtooth', v.hz * k, s.t, v.seconds)
+    o.frequency.linearRampToValueAtTime(v.hz * k * 0.86, s.t + v.seconds)
+    o.connect(filter(s.ctx, 'bandpass', v.hz * 1.6, 3)).connect(tremolo(s, between(s.rng, [21, 29]), 0.6, v.seconds)).connect(gain(s.ctx, 0.3)).connect(e)
+  }
+  e.connect(s.out)
+  for (let k = 0; k < 6; k++) { const i = later(s, v.seconds - 0.2 + k * 0.07); thud(i, 120, 55, 0.12, 0.7); clang(i, 205 - k * 6, 0.16, 0.4) }
+  hiss(later(s, v.seconds + 0.25), 0.9, 0.5, 2600)
+}
+/** A small compressor, two strokes and a wheeze. */
+function fills(s: Strike): void {
+  const v = T.fills
+  for (const at of [0, v.every * 0.46]) { const i = later(s, at + s.rng() * 0.01); thud(i, v.hz * 2.3, v.hz, 0.11, 0.9); hiss(i, 0.14, 0.5, 1300) }
+}
+/** The wind at the height of the climb: a low moan and the rain it carries. */
+function wind(s: Strike): void {
+  const v = T.wind, e = envelope(s.ctx), hz = between(s.rng, v.hz), f = filter(s.ctx, 'bandpass', hz, 5)
+  f.frequency.linearRampToValueAtTime(hz * between(s.rng, [0.75, 1.35]), s.t + v.seconds)
+  swell(e.gain, s.t, 1, v.seconds * 0.42, v.seconds, v.seconds * 0.45)
+  noise(s, s.t, v.seconds).connect(f).connect(gain(s.ctx, 1.5)).connect(e)
+  noise(s, s.t, v.seconds).connect(filter(s.ctx, 'lowpass', 150)).connect(gain(s.ctx, 0.7)).connect(e)
+  e.connect(s.out)
+}
+
+type OwnCue = Extract<SoundName, `cable.${string}` | `train.${string}` | 'fountain.falls'>
 export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'cable.horn': (s) => horn(into(s, O.horn.level)),
   'cable.starts': (s) => { const i = into(s, O.starts.level); clang(i, 210, 0.3, 0.8); thud(i, 90, 42, 0.2, 0.9); runUp(later(i, 0.12), O.starts.fromHz, O.starts.hz, O.starts.seconds, 0.8) },
@@ -100,4 +187,15 @@ export const OWN_VOICE: Readonly<Record<OwnCue, (s: Strike) => void>> = {
   'cable.rung': (s) => clang(into(s, O.rung.level), O.rung.hz * between(s.rng, [0.94, 1.06]), 0.14, 0.7),
   'cable.rain': (s) => onTheRoof(into(s, O.rain.level)),
   'fountain.falls': (s) => water(into(s, O.water.level)),
+  'train.off': (s) => { const i = into(s, T.off.level); clang(i, 150, 0.4, 0.9); thud(i, 95, 40, 0.3, 1); hiss(later(i, 0.05), T.off.seconds, 0.8, 3200) },
+  'train.bell': (s) => bell(into(s, T.bell.level)),
+  'train.chain': (s) => chain(into(s, T.chain.level)),
+  'train.rolls': (s) => rolls(into(s, T.rolls.level)),
+  'train.rush': (s) => rush(into(s, T.rush.level)),
+  'train.falls': (s) => falls(into(s, T.falls.level)),
+  'train.brakes': (s) => brakes(into(s, T.brakes.level)),
+  'train.fills': (s) => fills(into(s, T.fills.level)),
+  'train.ready': (s) => { const i = into(s, T.ready.level); hiss(i, 0.35, 0.8, 2400); clang(later(i, 0.12), 172, 0.35, 0.8) },
+  'train.creaks': (s) => creak(into(s, T.creaks.level), T.creaks.hz, T.creaks.seconds, 1),
+  'train.wind': (s) => wind(into(s, T.wind.level)),
 }

@@ -68,6 +68,10 @@ export interface OwnHands {
   readonly wheel?: { readonly left: Vec3; readonly right: Vec3; readonly share: number; readonly key: boolean }
   /** Seconds since the free hand closed on something it took, and what: it comes back toward the coat with it. Null: nothing taken lately. */
   readonly took: { readonly seconds: number; readonly what: 'rounds' | 'box'; readonly rounds: number } | null
+  /** A dressing wound round the left forearm by the right hand, 0 to 1 (the gun is away meanwhile); null: none being wound. */
+  readonly binding: number | null
+  /** It is on: the left sleeve wears it. */
+  readonly bound: boolean
   /** The walk under the hands: metres walked in all (the gait's phase, a step each 0.8 m) and how. */
   readonly walk: { readonly metres: number; readonly pace: 'still' | 'walk' | 'run' | 'crouch' }
   /** How far down you are, 0 on your feet to 1 crouched: the gun is drawn in low and laid over, moving or still, so that one look at it says which. */
@@ -118,6 +122,10 @@ export interface HandsState {
   readonly taken: readonly number[]
   /** What looked as if it could be used and could not, tried, by id (LockedThing): the hand goes to none of it again. Absent: nothing. */
   readonly tried?: readonly string[]
+  /** R333: a dressing being wound round your left arm, ticks into it (BINDING, src/core/data/ownHands.ts; src/core/breach/aid.ts). Absent: none is. */
+  readonly binding?: number
+  /** One is on it, for the rest of the night. Absent: none. */
+  readonly bound?: true
   /** The last taking: when, what. Absent: none. */
   readonly took?: { readonly tick: Tick; readonly what: LooseRounds['what']; readonly rounds: number }
 }
@@ -125,7 +133,7 @@ export interface HandsState {
 /** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
 export interface LockedThing {
   readonly id: string
-  readonly what: 'door' | 'bar' | 'bay' | 'radio'
+  readonly what: 'door' | 'bar' | 'bay' | 'radio' | 'aid'
   readonly at: Vec3
   /** Long: `half` to each side of its middle, `along` it (a unit step). */
   readonly along?: Vec2

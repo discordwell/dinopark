@@ -7,18 +7,26 @@ const strips = [209, 337, 504]
 const left = 224, width = 34
 /**
  * The coordinating session's ruling R226 (2026-12-22), over its R216 of the day before: a station with power and no rounds is
- * dark, its eaves, its windows, its name and its doorway, but for the shield with its cross, which says that it mends you.
+ * dark, its eaves, its windows, its name and its doorway.
  * R216 had darkened its windows alone, and two players walked to one for its lit eaves and shield ("The orange sign and
  * its shield stay lit when the hut has nothing ... I felt cheated the first time and tired the third time", night-step-51).
- * Its faces read the lit station's paintings from `SHUT` columns on (no painting of their own there), all but the shield
- * inked dark: `shield`, its columns across a painting and its rows from the top.
+ * Its faces are the lit station's paintings inked dark, from `SHUT` columns on (no painting of their own there).
  */
 export const SHUT = 5
-const shield = { columns: [11, 23], rows: [0, 7] } as const
+/**
+ * R333 (2026-12-23): what a hut holds is on its roof, a sign for each, near and far on all four sides: rounds, dark cartridges on amber; a dressing, a green cross
+ * on a cold white, told from the amber as far as either is seen. What it has not is dark. By rule and not from the sheet: `SIGNS`, each one's
+ * columns across a painting and the rows of both; a painting from `AID` columns on has the second one lit.
+ */
+export const AID = 10
+const SIGNS = { rounds: [4, 15], aid: [19, 30], rows: [0, 7] } as const
+export const SIGN_INK = { rounds: '#ffb13d', aid: '#d9fff0' } as const
 /** The shelter's side and back walls, drawn by rule and not from the sheet: its front's own wall, parapet, sill and corner piers. */
 const WALL = 7
-/** The cross on a powered station's shield, near and far: first aid's green, as the sign over the nearest one when you are hurt (MEND_SIGN). */
+/** The cross on a hut's first-aid sign, near and far: first aid's green, as the sign over the nearest one when you are hurt (MEND_SIGN). */
 export const CROSS = '#0b7038'
+
+const rgb = (hex: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(',')})`
 
 export function printFronts(c: CanvasRenderingContext2D) {
   const fill = (colour: string, x: number, y: number, w: number, h: number) => {
@@ -36,19 +44,11 @@ export function printFronts(c: CanvasRenderingContext2D) {
     c.translate(0, -6*j)
     if (id < 4) {
       const small = id >= 2
-      // Amber strip, projecting shield and the shadow under the eaves. R226: the large pair in the near building's own
-      // heights, so nothing moves as one gives way to the other.
+      // Amber strip and the shadow under the eaves. R226: the large pair in the near building's own
+      // heights, so nothing moves as one gives way to the other. The signs over them are drawn by rule (faceGLSL).
       fill(ink, 0, small ? 3 : 4, 34, 15)
       fill(gold, 0, small ? 3.5 : 4.5, 34, small ? 3.5 : 1)
-      fill(ink, 11, .5, 12, small ? 6.5 : 6)
-      if (small) fill(cream, 12, .5, 10, 6.5)
-      else {
-        fill(cream, 14, 1, 6, 3.5)
-        fill(cream, 14.5, 4.5, 5, .5)
-        fill(cream, 15.5, 5, 3, .5)
-        fill(cream, 16.5, 5.5, 1, .5)
-        fill(CROSS, 16.5, 1.5, 1, 3)
-        fill(CROSS, 15, 2.5, 4, 1)
+      if (!small) {
         for (let x = 5.5; x < 29; x += 3) fill('#e9ddb8', x, 6.5, 2, 1.5)
         fill('#1b3034', 1, 14, 32, 3)
         fill('#532e1b', 1, 17, 32, 1)
@@ -95,7 +95,8 @@ export function printFronts(c: CanvasRenderingContext2D) {
 // keep the sill on its projected row. Reserve a row of shadow between
 // roof and glass even as the eye bobs. No change to world bounds or depth.
 export const counterSnap = `
-  if(paint.w==${tile.frontage}. && uv.x>0. && (uv.x<${left+2*width}./512. || (uv.x>${left+SHUT*width}./512. && uv.x<${left+(SHUT+2)*width}./512.)) && gl_Position.w>110.) {
+  float hut=mod(floor((uv.x*512.-${left}.)/${width}.),${AID}.);
+  if(paint.w==${tile.frontage}. && uv.x>0. && (hut<2. || (hut>=${SHUT}. && hut<${SHUT + 2}.)) && gl_Position.w>110.) {
     vec4 pivot=projectionMatrix*viewMatrix*transform[3];
     vec2 centre=pivot.xy/pivot.w*viewport*.5;
     vec2 pixel=gl_Position.xy/gl_Position.w*viewport*.5;
@@ -113,6 +114,8 @@ export const faceGLSL = `
   vec4 frontage(vec2 uv, float metres, float facing) {
     float row=clamp((1.-uv.y)*18.,0.,17.99);
     float x=uv.x*512.;
+    bool aid=x>=${left+AID*width}.;
+    if(aid) x-=${AID*width}.;
     if(x>=${left+WALL*width}.) {
       float c=x-${left+WALL*width}.;
       if(row<1.) return vec4(.306,.667,.667,1.);
@@ -122,17 +125,25 @@ export const faceGLSL = `
     float y=row<6.?${strips[0]}.:row<12.?${strips[1]}.:${strips[2]}.;
     bool shut=x>=${left+SHUT*width}. && x<${left+(SHUT+2)*width}.;
     if(shut) x-=${SHUT*width}.;
-    if(x<${left+2*width}.) {
-      // A nearly edge-on return has only the strip under the eave.
-      // A second white shield here can resolve as a detached pin light.
-      if(facing<.48 && row<7.) x=${left+width+4}.;
-      // The shield loses its cross before the two panes lose their divider.
-      if(metres>118. || (metres>65. && row<5.)) x+=${width*2}.;
-    }
-    if(shut) {
+    // The two signs. Nearly edge-on they are left out: a plate there can resolve as a detached pin light.
+    if(x<${left+2*width}. && row<${SIGNS.rows[1]}. && facing>=.48) {
       float c=mod(x-${left}.,${width}.);
-      if(c<${shield.columns[0]}. || c>=${shield.columns[1]}. || row>=${shield.rows[1]}.) return vec4(.043,.09,.118,step(4.,row));
+      bool mark=metres<65.;
+      if(!shut && c>=${SIGNS.rounds[0]}. && c<${SIGNS.rounds[1]}.) {
+        float u=c-${SIGNS.rounds[0]}.;
+        bool brass=mark && row>=1. && row<6. && mod(u-1.,3.3)<1.7 && u>=1. && u<9.7;
+        return vec4(brass?vec3(.043,.09,.118):${rgb(SIGN_INK.rounds)},1.);
+      }
+      if(aid && c>=${SIGNS.aid[0]}. && c<${SIGNS.aid[1]}.) {
+        vec2 u=vec2(c-${(SIGNS.aid[0] + SIGNS.aid[1]) / 2},row-3.5);
+        bool cross_=mark && ((abs(u.x)<1.2 && abs(u.y)<2.6) || (abs(u.x)<3.9 && abs(u.y)<.8));
+        return vec4(cross_?${rgb(CROSS)}:${rgb(SIGN_INK.aid)},1.);
+      }
     }
+    if(x<${left+2*width}.) {
+      if(metres>118.) x+=${width*2}.;
+    }
+    if(shut) return vec4(.043,.09,.118,step(4.,row));
     return texture2D(sheet,vec2(x,512.-y-mod(row,6.))/512.);
   }
 `
@@ -144,17 +155,17 @@ function face(m: Cut, z: number, w: number, h: number, id: number) {
 export const frontageReach = 320
 /** Metres from a building's middle its far faces are drawn from, over it: their own pixels come in by FAR_FRONT. */
 const FACES_FROM = 14
-/** `emptyRack` (R216, R226): dark but for the shield's cross, the rack taken or never filled. */
-export function stationFronts(m: Cut, emptyRack = false) {
+/** `emptyRack` (R216, R226): dark, the rack taken or never filled; `aid` (R333): the first-aid sign lit, and with no rounds its cold light on the paving. */
+export function stationFronts(m: Cut, emptyRack = false, aid = false) {
   // Start with the paving so the near range can include the same pool
   // for the last steps before the door lamp takes over.
-  if (!emptyRack) {
+  if (!emptyRack || aid) {
     m.surface = tile.apron
-    m.quad('#ffbd60', [-1,.064,1], [1,.064,1], [1,.064,-1], [-1,.064,-1])
+    m.quad(emptyRack ? '#7fb8a4' : '#ffbd60', [-1,.064,1], [1,.064,1], [1,.064,-1], [-1,.064,-1])
   }
   m.surface = tile.frontage
   for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
-    face(m, i % 2 ? 3.4 : 2.5, i % 2 ? 5 : 6.8, 4.77, (i ? 1 : 0) + (emptyRack ? SHUT : 0))
+    face(m, i % 2 ? 3.4 : 2.5, i % 2 ? 5 : 6.8, 4.77, (i ? 1 : 0) + (emptyRack ? SHUT : 0) + (aid ? AID : 0))
   })
 }
 

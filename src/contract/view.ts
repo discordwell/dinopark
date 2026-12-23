@@ -44,6 +44,8 @@ export interface EntityView {
    * means level. Round sixteen: a shot's tracer, which runs from the muzzle up or down to where the shot went.
    */
   readonly tilt?: number
+  /** R326: radians it leans to its right about its own front, turned after `tilt`. Absent: upright. */
+  readonly roll?: number
   readonly clip: ClipName | null
   /** Absolute seconds into `clip`; the asset's setPose is a pure function of (clip, time). */
   readonly clipTime: number
@@ -157,6 +159,8 @@ export type SoundName =
   // R340: a jeep on the road.
   | 'jeep.bell' | 'jeep.door' | 'jeep.fits' | 'jeep.dead' | 'jeep.starter' | 'jeep.coughs' | 'jeep.catches' | 'jeep.idles' | 'jeep.rolls' | 'jeep.drives' | 'jeep.brakes' | 'jeep.stops' | 'jeep.cools' | 'jeep.struck' | 'jeep.glass'
   | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
+  // R326, his coaster at night: its brake let off, its bell; the chain, the wheels, the rush of it, over a crest, braked home; the compressor, its valve; timber that gives, and the wind at the head of the climb.
+  | 'train.off' | 'train.bell' | 'train.chain' | 'train.rolls' | 'train.rush' | 'train.falls' | 'train.brakes' | 'train.fills' | 'train.ready' | 'train.creaks' | 'train.wind'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -183,7 +187,7 @@ export type SoundName =
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
-  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give'
+  | 'magazine.out' | 'magazine.in' | 'rounds.take' | 'rounds.box' | 'lever.stick' | 'lever.give' | 'aid.lid' | 'aid.wind' | 'aid.tight'
   // lane/no-screen (R239): a line spoken aloud (`SoundCue.line`): the player's, a guard's, the radio's.
   | 'voice.say'
 
@@ -209,6 +213,8 @@ export interface SoundCue {
    * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
    */
   readonly by?: SpeciesId | PackSpecies
+  /** 2026-12-23: how far over your head it is, metres, where the earth is between you and it (you are in the keepers' way): heard dull, and from above. Absent: on your level. */
+  readonly over?: number
   /** Cents its caller's voice is bent by, as it was born (genes.ts voiceCents), where the scene does not know which animal it is. */
   readonly cents?: number
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
@@ -688,6 +694,16 @@ export interface GatePost {
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
+/** Where a pen's name hangs below: on the plate over its door, on the signs along its tunnel, at the corner, at the foot of its ladder and on the board by the all-clear. */
+export interface NameSpot {
+  readonly pen: number
+  readonly at: Vec3
+  /** The way its face looks (an entity's facing). */
+  readonly facing: number
+  readonly width: number
+  readonly height: number
+}
+
 /** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */
 export interface SignpostView {
   readonly at: Vec3
@@ -738,6 +754,8 @@ export interface SceneryView {
   readonly signposts?: readonly SignpostView[]
   /** R341, on a road of the journey: the smoke over the areas it goes to, on their bearings, by how bad each is. */
   readonly smoke?: readonly { readonly at: Vec3; readonly strength: 1 | 2 | 3 }[]
+  /** Where the pens' names hang in the keepers' rooms and tunnels (src/core/view/roomPieces.ts nameSpots); absent: a night without them. */
+  readonly namesBelow?: readonly NameSpot[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
   readonly horror?: true
 }

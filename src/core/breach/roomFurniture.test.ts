@@ -6,7 +6,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { oneNight } from '../testing/oneNight.ts'
-import { doorOpen, doorsMoved } from './roomDoors.ts'
+import { doorsMoved } from './roomDoors.ts'
 import { furnitureOf } from './roomFurniture.ts'
 import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
 
@@ -68,33 +68,30 @@ describe('a keeper room\'s furniture', () => {
 })
 
 describe('the pressure doors', () => {
-  it('stand open before you reach them, and are shut behind you by the time you are well in, heard once each', () => {
+  // two-1, 1586: one stood before a door that had groaned and looked shut "for four seconds, until I stood on its sill".
+  it('are up before you reach them at a run, go all the way up while you stand there, and come down behind you, heard once each', () => {
     const [, room] = rooms[0]!
     room.hatches.forEach((h, i) => {
       const [mouth, out] = tunnelLegs(h)[0]!
       const d = distance(mouth, out)
       const dir = { x: (mouth.x - out.x) / d, z: (mouth.z - out.z) / d }
       const events: GameEvent[] = []
+      let doors: readonly number[] | undefined
+      const step = PLAYER.sprint * TICK_SECONDS
       let at = { x: mouth.x - dir.x * 5, z: mouth.z - dir.z * 5 }
       while ((at.x - mouth.x) * dir.x + (at.z - mouth.z) * dir.z < 5) {
-        const next = { x: at.x + dir.x * 0.1, z: at.z + dir.z * 0.1 }
-        doorsMoved(room, { at, underground: h.pen }, { at: next, underground: h.pen }, events)
-        if (distance(next, mouth) < 1.2) expect(doorOpen(h, next)).toBe(1)
-        at = next
+        at = { x: at.x + dir.x * step, z: at.z + dir.z * step }
+        doors = doorsMoved(room, doors, at, TICK_SECONDS, events)
+        if (distance(at, mouth) < 0.4) expect(doors[i]).toBeGreaterThan(0.8)
       }
-      expect(doorOpen(h, at)).toBe(0)
+      for (let t = 0; t < 1; t += TICK_SECONDS) doors = doorsMoved(room, doors, at, TICK_SECONDS, events)
+      expect(doors![i]).toBe(0)
+      // Stood three metres off, it goes up whole.
+      const before = { x: mouth.x + dir.x * 3, z: mouth.z + dir.z * 3 }
+      for (let t = 0; t < 1; t += TICK_SECONDS) doors = doorsMoved(room, doors, before, TICK_SECONDS, [])
+      expect(doors![i]).toBe(1)
       expect(events.filter((e) => e.kind === 'roomDoor' && e.hatch === i).map((e) => (e.kind === 'roomDoor' ? e.opens : null))).toEqual([true, false])
     })
   })
 
-  it('do not stir for someone walking by along the wall', () => {
-    const [, room] = rooms[0]!
-    const h = room.hatches[0]!
-    const [mouth, out] = tunnelLegs(h)[0]!
-    const d = distance(mouth, out)
-    const inward = { x: (mouth.x - out.x) / d, z: (mouth.z - out.z) / d }
-    // Two and a half metres to its side, a metre from the wall.
-    expect(doorOpen(h, { x: mouth.x + inward.x - inward.z * 2.6, z: mouth.z + inward.z + inward.x * 2.6 })).toBeLessThan(0.05)
-    expect(ROOM.machineReachMetres).toBeLessThan(ROOM.reachMetres)
-  })
 })

@@ -32,18 +32,21 @@ export interface HeldStart {
    */
   readonly ahead?: number
   readonly placed?: boolean
+  /** Over your head, through the earth (SoundCue.over). */
+  readonly over?: true
   /** Sound twelve: whose (HeardAnimal.key), for a step or a chuckle. */
   readonly who?: string
 }
 
 /** A held sound's start or stop in the night, heard from where `h` says (held.ts heldHeard, engine.ts hearCue). */
-export const heldAt = (key: string, h: { readonly gain: number; readonly pan: number; readonly ahead: number; readonly metres: number }): HeldStart => ({
+export const heldAt = (key: string, h: { readonly gain: number; readonly pan: number; readonly ahead: number; readonly metres: number; readonly over?: true }): HeldStart => ({
   key,
   gain: h.gain,
   pan: h.pan,
   ahead: h.ahead,
   metres: h.metres,
   placed: true,
+  ...(h.over === undefined ? {} : { over: true }),
 })
 
 /** A held sound's start or stop at you, with no place: your breath, your boots. */

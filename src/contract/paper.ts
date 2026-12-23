@@ -10,7 +10,7 @@
  * Everything here is where the thing stands in the night's own ground, in world metres (x east, z south), as the park was
  * built: no fence is broken, nothing the night left is on it, and nothing on it says what the night holds.
  */
-import type { OwnLine } from './ownPark.ts'
+import type { OwnCoaster, OwnLine } from './ownPark.ts'
 import type { Genes } from '../core/data/genes.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { FbPark } from '../core/frontback/park.ts'
@@ -69,6 +69,8 @@ export interface PaperBuilding {
   readonly door: Vec2
   /** A piece of an area's heart, or a resort (`ParkState.stands`): its picture as the day has it (building.heart's variant), what it is called, and whether it lies flat (a yard, the strip). */
   readonly heart?: { readonly variant: number; readonly name: string; readonly flat: boolean }
+  /** R333: a security hut with a first-aid box in it. */
+  readonly aid?: boolean
 }
 
 /** A place that is more than a building: where it stands and the way its front looks (a unit step). */
@@ -119,6 +121,14 @@ export interface PaperRide {
   readonly ink: OwnLine['ink']
 }
 
+/** One of his coasters (R326): its rails as they run, a place every few metres round to the first again, the middle of its station with the way its rails run through it, and its colours. */
+export interface PaperTrack {
+  readonly name: string
+  readonly at: readonly Vec2[]
+  readonly station: { readonly at: Vec2; readonly out: Vec2 }
+  readonly ink: OwnCoaster['ink']
+}
+
 export interface ParkPaper {
   /** The site's size, metres, and a cell's side. */
   readonly site: { readonly width: number; readonly height: number; readonly cell: number }
@@ -136,4 +146,6 @@ export interface ParkPaper {
   readonly ground: PaperGround
   /** Absent: he built no gondola. */
   readonly rides?: readonly PaperRide[]
+  /** Absent: he built no coaster. */
+  readonly tracks?: readonly PaperTrack[]
 }

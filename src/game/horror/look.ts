@@ -21,7 +21,7 @@ export interface HorrorStage {
   /** The scenery as the night draws it (exhibits, wrecks, walk life). */
   readonly still: readonly EntityView[]
   /** The ground's height and the roofs over it (earth.ts), and the signposts on it. */
-  readonly scenery: Pick<SceneryView, 'land' | 'roofs' | 'signposts' | 'smoke'>
+  readonly scenery: Pick<SceneryView, 'land' | 'roofs' | 'signposts' | 'namesBelow' | 'smoke'>
   /** The park's pens as the printed map has them, with the names the player gave (R257). */
   readonly pens?: ParkPaper['pens']
 }

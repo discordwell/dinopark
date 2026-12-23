@@ -21,7 +21,8 @@ const inside = (pens: Pens, x: number, z: number): boolean => pens.some((p) => x
 export function exhibitsAtNight(entities: readonly EntityView[], pens: Pens | undefined): readonly EntityView[] {
   if (!pens || pens.length === 0) return entities
   const kept = entities
-    .filter((e) => e.asset !== 'ground.pen' && !(e.asset.startsWith('plant.') && PEN_SCATTER.test(e.key)))
+    // Only what stands in a pen that has its exhibit: a sunk one's is not here, and its trees stay (till 2026-12-23 one level pen in a park took the trees out of all the others).
+    .filter((e) => e.asset !== 'ground.pen' && !(e.asset.startsWith('plant.') && PEN_SCATTER.test(e.key) && inside(pens, e.at.x, e.at.z)))
     .map((e) => (e.key.startsWith('pave:square:') ? servicePad(e) : e))
   return [...kept, ...pens.flatMap((p) => exhibitPieces(p.species, p, p.pen, entities))]
 }

@@ -4,7 +4,7 @@ import type { OwnHands } from '../../contract/ownHands.ts'
 export const REST: OwnHands = {
   gun: 'revolver', drawn: 1, raised: 0, aim: { yaw: 0, pitch: 0 }, hammer: 0, trigger: 0, turned: 0,
   chambers: ['live', 'live', 'live', 'live', 'live', 'live'], shot: null, open: 0, loading: null, loose: 0, magazine: null,
-  reach: null, took: null, walk: { metres: 0, pace: 'still' }, low: 0, seconds: 3, hurt: false,
+  reach: null, took: null, walk: { metres: 0, pace: 'still' }, low: 0, seconds: 3, hurt: false, binding: null, bound: false,
 }
 const two: OwnHands['chambers'] = ['live', 'live', 'spent', 'spent', 'spent', 'spent']
 const at = (x: number, y: number, z: number) => ({ x, y, z })
@@ -43,6 +43,8 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   took: { took: { seconds: 0.4, what: 'rounds', rounds: 3 } },
   tookbox: { took: { seconds: 0.4, what: 'box', rounds: 6 } },
   hurt: { hurt: true },
+  ...Object.fromEntries([0.12, 0.22, 0.33, 0.45, 0.58, 0.7, 0.8, 0.86, 0.94].map((t) => [`bind${Math.round(t * 100)}`, { drawn: 0, binding: t, bound: t > 0.84, hurt: t < 0.84 }])),
+  boundhand: { bound: true, reach: { grip: 'take', at: at(-0.05, -0.3, -0.9), share: 1, done: null, strain: 0 } },
   hurteye: { hurt: true, raised: 1 },
   rifle: { gun: 'rifle' },
   riflelow: { gun: 'rifle', low: 1 },

@@ -13,7 +13,7 @@ import { signedDistance } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellX, cellY } from '../../ids.ts'
 import { walkPieces } from '../../view/walkLife.ts'
-import { groundOf, hash, outOfBox, sampleAt } from '../ground.ts'
+import { groundOf, hash, isThick, outOfBox, sampleAt } from '../ground.ts'
 import { outOfCuts, type Cuts } from './cuts.ts'
 import { inside, middleOf, type Site } from './site.ts'
 import { fromSegment, onto, type Tiles } from './route.ts'
@@ -379,12 +379,15 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
     if (s.kind === 'tree' && site.cables.some(([a, b]) => fromSegment([a.x, a.z], [b.x, b.z], s.at) < CABLE.treesM)) return false
     const spine = spineOf(s)
     const road = own >= 0 && land.ways[own]!.kind === 'road'
+    // Between two things that stop you there is room for you, or they would look as if there were (two-3, 1069; two-4, 231): leaves are pushed through, and in a keepers' road
+    // a thing stands against its wall.
+    const room = isThick(s) || road ? 0 : LAND.passes - 0.4
     for (const q of spine) {
-      if (Math.abs(sampleAt(g, q.x, q.z).out) < (road ? -0.15 : 0.95) + s.radius || shelf.meets(q, s.radius)) return false
+      if (Math.abs(sampleAt(g, q.x, q.z).out) < (road ? -0.15 : 0.95) + s.radius || shelf.meets(q, s.radius + room)) return false
       const k = node(q)
       const other = whose[k] === own ? next[k]! : near[k]!
       if (own >= 0 ? other < s.radius - 0.4 : near[k]! < s.radius + 0.1) return false
-      for (const c of collidersIn(solids, { min: { x: q.x - 2.5, z: q.z - 2.5 }, max: { x: q.x + 2.5, z: q.z + 2.5 } }, (x) => x.blocksMove)) if (signedDistance(c.shape, q).distance < s.radius + 0.3) return false
+      for (const c of collidersIn(solids, { min: { x: q.x - 2.5, z: q.z - 2.5 }, max: { x: q.x + 2.5, z: q.z + 2.5 } }, (x) => x.blocksMove)) if (signedDistance(c.shape, q).distance < s.radius + 0.3 + room) return false
     }
     return !spots.some((c) => distance(c.at, s.at) < (close ? Math.min(5.5, c.radius - 1.5) : c.radius - 1.5))
   }
@@ -498,8 +501,9 @@ export function scattered(site: Site, land: LandLevel, solids: ColliderSet): Pla
           const reach = s.radius + (s.half ?? 0) + off
           const at = { x: p.x - u.z * reach * side, z: p.z + u.x * reach * side }
           const k = node(at)
-          // A keepers' road has its own, against its walls: another would shut it.
-          if (whose[k]! >= 0 && near[k]! < s.radius + (s.half ?? 0) && land.ways[whose[k]!]!.id.startsWith('road:')) continue
+          // A keepers' road has its own, against its walls, and a drain's ditch and a way up are no wider than you: another would shut them (a furnished zoo's drain had a
+          // rock in its ditch: one crept out into a hole).
+          if (whose[k]! >= 0 && near[k]! < s.radius + (s.half ?? 0) && /^(road|ditch|ramp|steps):/.test(land.ways[whose[k]!]!.id)) continue
           if (spineOf({ at, ...s }).some((q) => kept.meets(q, s.radius)) || !free({ at, ...s }, near[k]! < s.radius ? whose[k]! : -1, true)) continue
           place({ id: `${kind}:by:${Math.round(p.x)}:${Math.round(p.z)}`, at, ...s })
           put = true

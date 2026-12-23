@@ -37,6 +37,7 @@ import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf 
 import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
+import { trainPlace } from './alongside.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
 
 type Hit = AnimalTickResult['hits'][number]
@@ -694,7 +695,10 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const there = distance(a.at, spot) <= ARRIVED
       // There, or with no way to you, it goes from side to side.
       const beside = paces && (there || (!open && distance(a.at, t.player.at) <= FODDER.stalkMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), spotOf(t.level, t.player))))
-      const moved = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      const goes = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      // Held by what stands between it and its place (a yard's tank), it goes from side to side where it is and does not stand like a post.
+      const held = paces && !beside && !there && distance(goes.at, a.at) < PROWLERS.hunt.sidlePace * TICK_SECONDS * 0.3
+      const moved = held ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : goes
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }
@@ -1074,6 +1078,9 @@ function stepFlock(t: Tick, a: Actor): Actor {
   if (attentionOf(t, a).state === 'warning' && !t.safe) return { ...shadow(t, a, speedOf(a.kind)), mode: 'wander' }
   const gap = distance(a.at, t.player.at)
   if (t.safe || gap / t.level.cellWorldMetres > FLOCK.fleeCells || gap <= EPSILON) {
+    // R326: along its fence with the train of his coaster, as by day.
+    const beside = trainPlace(t.level, t.input.trains, a)
+    if (beside !== null) return { ...(distance(a.at, beside.at) <= ARRIVED ? { ...a, facing: yawTo(a.at, beside.toward!) } : walkTo(t, a, beside.at, beside.pace)), mode: 'wander' }
     const pen = a.pen === null ? [] : penCells(t.level, a.pen)
     return { ...wander(t, a, new Set(pen)), mode: 'wander' }
   }
@@ -1132,7 +1139,7 @@ function keptStep(t: Tick, a: Actor): Actor | null {
   if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
   const att = attentionOf(t, a)
   if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
-  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number)
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number, t.input.trains)
   if (place === null) return null
   const { watches, ...rest } = a
   const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest
@@ -1140,8 +1147,10 @@ function keptStep(t: Tick, a: Actor): Actor | null {
   if (there) return { ...kept, timer: 0, penned: place.does, ...(place.toward === undefined ? {} : { facing: yawTo(a.at, place.toward) }) }
   const moved = walkTo(t, { ...kept, timer: 0 }, place.at, place.pace)
   // Held up on its way (a pen's own things), it is not drawn walking on the spot.
-  return { ...moved, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+  return { ...moved, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : place.pace >= PEN_RUNS ? 'runs' : 'walks' }
 }
+/** From this pace on, metres a second, a pen's large animal is seen to run. */
+const PEN_RUNS = 6
 
 /**
  * home/rooms (R235): a large animal of a zone's pen. It walks its round, or lies asleep, until it senses you on its ground (`largeMinds`)

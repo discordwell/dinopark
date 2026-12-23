@@ -63,7 +63,7 @@ test('water that still runs covers a step beside it, and no shot', () => {
 
 test('his lamps still burn', () => {
   const l = one('lamp')
-  expect(inTheLight(level, night.park, night.breach.relaysOn, { x: l.x + 3, z: l.z, y: l.y + 1.7 }, night.breach.tick)).toBe(true)
+  expect(inTheLight(level, night.park, night.breach, { x: l.x + 3, z: l.z, y: l.y + 1.7 }, night.breach.tick)).toBe(true)
 })
 
 test('ground hedged shut is opened, every place the night sends him to is reached, and no piece is taken away', () => {

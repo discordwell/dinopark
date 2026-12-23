@@ -138,35 +138,44 @@ function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
 const toSegment = (p: Vec2, a: Vec2, b: Vec2): number => distance(p, nearestOnSegment(p, a, b))
 
 /** Whether a body of PLAYER.radius stands clear below ground at `p`: in the room, or in a tunnel from its mouth to its ladder. */
-export const clearBelow = (room: RoomLevel, p: Vec2): boolean => onFloor(room, p) && !inALeaf(room, p)
-
-/** Whether a body at `p` stands in the leaf of one of the room's doors. */
-const inALeaf = (room: RoomLevel, p: Vec2): boolean => room.hatches.some((h) => inTheLeaf(h, p, PLAYER.radius))
-
-function onFloor(room: RoomLevel, p: Vec2): boolean {
+export function clearBelow(room: RoomLevel, p: Vec2): boolean {
   const r = PLAYER.radius
   const box = { min: sub(room.room.at, room.room.half), max: add(room.room.at, room.room.half) }
   if (within(p, shrink(box, r))) return !within(p, grow(panelBox(room), r)) && !furnitureBoxes(room).some((f) => within(p, grow(f, r)))
   const half = ROOM.tunnelWidthMetres / 2 - r
   // A tunnel's floor runs on a step into the room: ended at the wall, a body coming out of its mouth close to one side stood in
   // neither, and one who pressed on aslant stuck there (a scripted player, exposed seed 2, for forty minutes; a hand's step-mode walk, home/room-art).
-  return room.hatches.some((h) => tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half))
+  return room.hatches.some((h) => {
+    const { along, side } = byDoor(h, p)
+    // Its bulkhead stands in from both walls, as it is drawn: by its middle one goes through.
+    if (along > -r && along < ROOM_ART.door.deep + r && side > ROOM_ART.door.half - r) return false
+    // Nor through the ladder at its other end: one who walked on stood between its rungs and the wall, and E there found nothing (2026-12-23, by hand on exposed).
+    const way = tunnelWay(h), past = sub(h.at, p)
+    if (past.x * way.x + past.z * way.z > ROOM.rungsMetres - r && toSegment(p, h.at, ladderAt(h)) < ROOM.tunnelWidthMetres) return false
+    return tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half)
+  })
 }
 
-const LEAF_END = 0.6
-
-/** Whether a body at `p` stands in the leaf of a tunnel's pressure door, which hangs open along its left wall as you go in from the room (2026-12-23: one was walked along with your nose in its steel). */
-function inTheLeaf(h: RoomHatch, p: Vec2, r: number): boolean {
-  const L = ROOM_ART.leaf
+/** Where `p` is by a tunnel's door: metres into the tunnel from its mouth, and off its middle; `toward`, the step to its middle. */
+function byDoor(h: RoomHatch, p: Vec2): { readonly along: number; readonly side: number; readonly in: Vec2; readonly toward: Vec2 } {
   const [a, b] = tunnelLegs(h)[0]!
   const metres = Math.max(1e-6, distance(a, b))
-  const [ux, uz] = [(b.x - a.x) / metres, (b.z - a.z) / metres]
+  const u = { x: (b.x - a.x) / metres, z: (b.z - a.z) / metres }
   const [dx, dz] = [p.x - a.x, p.z - a.z]
-  const along = dx * ux + dz * uz
-  // Its two ends are rounded off, so that you slide by them.
-  const past = Math.max(0, L.from - along, along - L.to)
-  const left = dx * uz - dz * ux
-  return past < LEAF_END && left > L.off + past * 0.55 - r && left < ROOM.tunnelWidthMetres
+  const left = dx * u.z - dz * u.x
+  return { along: dx * u.x + dz * u.z, side: Math.abs(left), in: u, toward: left > 0 ? { x: -u.z, z: u.x } : { x: u.z, z: -u.x } }
+}
+
+/** Pushed against a door's frame by one who goes for the tunnel or comes out of it, the step along it to its way (two-3 slid from side to side of one for 35 seconds). */
+function toTheWay(room: RoomLevel, from: Vec2, delta: Vec2): Vec2 | null {
+  const D = ROOM_ART.door
+  for (const h of room.hatches) {
+    const d = byDoor(h, from)
+    if (d.side > D.half + 0.75 || d.side <= D.half - PLAYER.radius || d.along < -1.2 || d.along > D.deep + 0.8) continue
+    const ahead = (delta.x * d.in.x + delta.z * d.in.z) * (d.along < D.deep / 2 ? 1 : -1)
+    if (ahead > 0.5 * length(delta)) return scale(d.toward, length(delta))
+  }
+  return null
 }
 
 /** The point MOUTH_STEP inside the room from a tunnel's mouth `a`, on the line of its first piece to `b`. */
@@ -202,11 +211,9 @@ export function inTheRoom(room: RoomLevel, p: Vec2): boolean {
 
 /** One step below ground: taken where it ends clear, else along x or z alone, else a little to either side of where you push, else not at all. */
 export function walkBelow(room: RoomLevel, from: Vec2, delta: Vec2): Vec2 {
-  // Where a leaf has come to stand on you, you walk out of it.
-  const clear = inALeaf(room, from) ? onFloor : clearBelow
-  for (const step of [delta, { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
-    const to = add(from, step)
-    if (length(step) > 0 && clear(room, to)) return to
+  if (length(delta) > 0 && clearBelow(room, add(from, delta))) return add(from, delta)
+  for (const step of [toTheWay(room, from, delta), { x: delta.x, z: 0 }, { x: 0, z: delta.z }, aslant(delta, 1), aslant(delta, -1)]) {
+    if (step !== null && length(step) > 1e-9 && clearBelow(room, add(from, step))) return add(from, step)
   }
   return from
 }

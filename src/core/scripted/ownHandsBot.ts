@@ -8,13 +8,13 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { AIM, REVOLVER } from '../data/ownHands.ts'
-import { levelColliders } from '../../level/geometry.ts'
+import { doorstepOf, levelColliders } from '../../level/geometry.ts'
 import { lineOfSight } from '../geom/ray.ts'
 import { distance, sub, type Vec2 } from '../geom/vec2.ts'
 import { moveCircle } from '../geom/move.ts'
 import { PLAYER } from '../data/breach.ts'
 import * as exact from '../geom/exactMath.ts'
-import { rackAt, rackPoint } from '../breach/power.ts'
+import { aidAt, aidPoint, rackAt, rackPoint } from '../breach/power.ts'
 import { rackRoom } from '../breach/hands.ts'
 import { LEVER_BAR } from '../breach/usable.ts'
 
@@ -58,6 +58,19 @@ export function errandOf(level: BreachLevel, b: BreachState, shunned: readonly s
     .filter((r) => !h.taken.includes(r.id) && !shunned.includes(`rounds:${r.id}`) && distance(r.at, you) <= HANDS_BOT.looseMetres && lineOfSight(set, you, r.at))
     .sort((x, y) => distance(x.at, you) - distance(y.at, you))[0]
   if (loose !== undefined) return { key: `rounds:${loose.id}`, stand: loose.at, at: loose.at }
+  // R333: hurt, the box of a hut whose sign says it has one.
+  const box = b.hurt === undefined ? undefined : level.stations
+    .filter((s) => s.aid === true && aidAt(level, b, s.cell) && !shunned.includes(`aid:${s.cell}`))
+    .map((s) => ({ cell: s.cell, p: aidPoint(level, s.cell) }))
+    .filter((s) => b.player.inside === s.cell || distance(s.p, you) <= HANDS_BOT.lockerMetres)
+    .sort((x, y) => distance(x.p, you) - distance(y.p, you))[0]
+  if (box !== undefined) {
+    // It hangs straight in from the door; the grid knows a hut as solid (geometry.ts outOfHut), so he goes to the doorstep and then in.
+    const before = { x: box.p.x, z: box.p.z + 1 }
+    const step = doorstepOf(level, before) ?? before
+    const inLine = Math.abs(you.x - step.x) < 0.45 && you.z <= step.z + 0.6 && you.z > box.p.z
+    return { key: `aid:${box.cell}`, stand: inLine ? before : step, at: box.p }
+  }
   const room = rackRoom(b)
   const deep = assetSpec('station.ammo').size[2]
   const locker = level.stations

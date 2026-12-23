@@ -108,9 +108,10 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
     rock: terrain('ridge'),
     buildings: buildingsOf(level, park),
     places: placesOf(level),
-    lines: [...linesOf(m), ...(land?.lines ?? [])],
+    lines: [...linesOf(m, level), ...(land?.lines ?? [])],
     ground: land?.ground ?? { banks: [], streams: [], cuts: [], yards: [], houses: [], courts: [] },
     ...(level.own?.lines === undefined ? {} : { rides: level.own.lines.map(({ line }) => ({ name: line.name, posts: line.posts.map((p) => ({ at: { x: p.x, z: p.z }, station: p.what === 'station' })), ring: line.ring, ink: line.ink })) }),
+    ...(level.own?.coasters === undefined ? {} : { tracks: level.own.coasters.map((c) => ({ name: c.of.name, at: c.path.filter((_, i) => i % 2 === 0).map(({ x, z }) => ({ x, z })), station: { at: c.station.at, out: c.station.out }, ink: c.of.ink })) }),
   }
 }
 
@@ -186,7 +187,7 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
   // The visitor center and the laboratory stand on the middle of their two by two cells, their fronts to the south.
   const square = (c: SiteCell): Vec2 => ({ x: (cellX(c) + 1) * m, z: (cellY(c) + 1) * m })
   const south: Vec2 = { x: 0, z: 1 }
-  const huts = level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south }))
+  const huts = level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south, aid: s.aid ?? true }))
   if (level.road !== undefined) return huts
   return [
     { key: 'visitorCenter', kind: 'visitorCenter', at: square(park.visitorCenter), size: size('building.visitor-center'), door: south },
@@ -219,10 +220,13 @@ function placesOf(level: BreachLevel): PaperPlace[] {
   ]
 }
 
-/** The wall round the park. */
-function linesOf(m: number): PaperLine[] {
+/** The wall round the park, and the town's own round its gate and the guests' way in (breach/townWall.ts). */
+function linesOf(m: number, level: BreachLevel): PaperLine[] {
   const [w, h] = [SITE.width * m, SITE.height * m]
-  return [{ kind: 'parkWall', at: [{ x: 0, z: 0 }, { x: w, z: 0 }, { x: w, z: h }, { x: 0, z: h }, { x: 0, z: 0 }], width: 1 }]
+  return [
+    { kind: 'parkWall', at: [{ x: 0, z: 0 }, { x: w, z: 0 }, { x: w, z: h }, { x: 0, z: h }, { x: 0, z: 0 }], width: 1 },
+    ...level.geometry.colliders.flatMap((c): PaperLine[] => (c.id.startsWith('way:wall:') && c.shape.kind === 'wall' ? [{ kind: 'parkWall', at: [c.shape.a, c.shape.b], width: 1 }] : [])),
+  ]
 }
 
 /**
