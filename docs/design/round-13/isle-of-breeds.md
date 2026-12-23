@@ -217,8 +217,8 @@ is seen). The middle island, and in brackets all of them together:
 
 A single island goes up or down by a tenth for one letter that comes on another day; over eighty no difference is left.
 
-On fourteen scripted islands, 14 and 26 days old, 880 things were held in hand: 69 in a hundred had a place, 29 one click that makes one,
-2 (tyrannosaurs) neither, and those are told which area has one. No proposal failed when it was carried out. The looking takes 40 ms in
+On fourteen scripted islands, 14 and 26 days old, 880 things were held in hand: 72 in a hundred had a place, 26 one click that makes one,
+2 (tyrannosaurs and long-necks) neither, and those are told which area has one. No proposal failed when it was carried out. The looking takes 40 ms in
 the middle, spread over the frames, and 160 at most (`tools/areas/places.ts`).
 
 **Played by hand**, seed 7, thirteen days: ten animals on their gold ground in the first morning, three of them after something else was

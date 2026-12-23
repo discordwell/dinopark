@@ -36,7 +36,7 @@ it('names who goes next, where, and what would hold it, and says so aloud only a
   expect(actOn(r, { do: 'site', area: 'landing', action: { type: 'fence', id: pen.id, fence: 'electric' } }).ok).toBe(true)
   const now = threatOf(r, 200)!
   expect(now.why).not.toBe(soon.why)
-  expect(now.says).not.toMatch(/Only wire/)
+  expect(now.says).not.toMatch(/Plain wire/)
 })
 
 // breeds-1: 255 wanted to come and a day later 247, "I never learned why". breeds-2: "180 rooms let, of 200", and $28M for larger planes that changed nothing.

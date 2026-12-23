@@ -69,7 +69,7 @@ const two = (names: readonly string[]): string => names.join(' and ')
 /** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
 export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number): string => {
   const many = names.length > 1, lead = rest ? `Nothing will try the fence for a while. ${two(names)} would be the first, at ${area.replace(/^The /, 'the ')}.` : `Next to try the fence: ${two(names)}, at ${area.replace(/^The /, 'the ')}.`
-  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Only wire holds ${many ? 'them' : 'it'}. An electric fence makes it half as likely: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
+  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Plain wire is all that holds ${many ? 'them' : 'it'}. An electric fence makes it half as likely: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
     : cure === 'station' ? `The fence is electric already. No station stands there: with one, men are on the spot if it gets out.` : 'The fence is electric already, and our men are near.'}`
 }
 /** Whoever looks after it, aloud, once, as it begins. */
