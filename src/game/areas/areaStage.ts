@@ -56,7 +56,7 @@ export interface About {
 export interface AreaStage {
   readonly root: Group
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -153,7 +153,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   return {
     root,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true, wall = Infinity }) {
       time += seconds
       const { site, ride } = a.area
       const fences = site.grounds
@@ -200,7 +200,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       layer.sync(ground(day.park))
       flowers.sync(day.flowers)
       pieces(pieceSet)
-      garden.draw(all.filter(isGarden), seconds, half)
+      garden.draw(all.filter(isGarden), wall, half)
       movers.sync(moving)
       heldCoat = held?.coat ?? null
       heldLayer.sync((held?.entities ?? []).map((e) => (isGarden(e) ? fromAfar(e, half) : e)))

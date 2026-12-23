@@ -103,8 +103,8 @@ const CSS = `
 .ar .home .ic{width:24px;height:24px}
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
-.ar .tabs{display:flex;flex-wrap:wrap;gap:4px}
-.ar .tabs button{flex:1 1 auto;padding:4px 3px;font-size:12px;letter-spacing:-.3px}
+.ar .tabs{display:flex;flex-wrap:wrap;gap:4px 3px}
+.ar .tabs button{flex:1 1 auto;padding:4px 1px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
 .ar .tile span{flex:1;min-width:0}
@@ -117,7 +117,6 @@ const CSS = `
 .ar .gd>i{grid-column:1/-1;font:700 12px system-ui;color:#136372;margin-top:2px}
 .ar .gd .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
 .ar .gd .dp-tile.on{background:var(--gold);border-color:var(--ink)}
-.ar .gd .dp-tile.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 .ar .gd .dp-tile svg{width:30px;height:28px}
 .ar .gd .dp-tile b{display:block;font-size:11px;white-space:nowrap}
 .ar .gd .dp-tile .pr{display:block;font-size:11px;font-weight:600;color:#123849a6}
