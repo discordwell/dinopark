@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest'
+import { LINE, LINE_DRAW, RIDE_SEES } from '../data/gondola.ts'
+import { act } from './actions.ts'
+import { reading } from './hand.ts'
+import { cabinAt, roundOf } from './cabins.ts'
+import { fareShare, readLine, ropeOf, tasteOf, type Drawn, type Mark } from './line.ts'
+import { lineFault, postFault, stationSpots } from './lineAct.ts'
+import { towersToward } from './lineWay.ts'
+import { KIND, W, cellOf, isPath, newFbPark, penEnds, type FbPark, type LinePost } from './park.ts'
+
+const flat = (): FbPark => ({ ...newFbPark(1, Array.from({ length: 600 }, () => 'open' as const)), round: 5, cashM: 200 })
+const mast = (x: number, y: number, high = false): LinePost => ({ what: 'mast', cell: cellOf(x, y), high })
+const done = (p: FbPark, a: Parameters<typeof act>[1]): FbPark => {
+  const out = act(p, a)
+  if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+  return out.park
+}
+const pen = (p: FbPark, species: 'stegosaurus' | 'gallimimus' | 'tyrannosaurus' | 'triceratops', x: number, y: number): FbPark => done(p, { type: 'pen', species, corner: cellOf(x, y), turn: 'south', fence: 'electric' })
+const station = (x: number, y: number): LinePost => ({ what: 'station', corner: cellOf(x, y), turn: 'south', door: cellOf(x + 1, y + 2) })
+/** Three pens in a row on open ground, and a line over them. */
+function parkWithPens(): FbPark {
+  return pen(pen(pen(flat(), 'stegosaurus', 6, 5), 'gallimimus', 12, 5), 'gallimimus', 17, 5)
+}
+const over: readonly LinePost[] = [station(3, 6), mast(11, 6), mast(16, 6), station(21, 6)]
+const drawn = (posts: readonly LinePost[], more: Partial<Drawn> = {}): Drawn => ({ posts, ring: false, cabin: 'closed', cabins: 4, ...more })
+const view = (marks: readonly Mark[]): number => Math.round(marks.reduce((n, m) => n + m.worth, 0) * 100) / 100
+
+describe('laying a gondola', () => {
+  it('is taken back whole: the money, the ground and the path to its stations', () => {
+    const park = parkWithPens()
+    const built = done(park, { type: 'line', do: 'lay', id: null, posts: over, ring: false })
+    expect(built.cashM).toBeLessThan(park.cashM - 7)
+    const back = done(built, { type: 'line', do: 'back' })
+    expect(back.cashM).toBeCloseTo(park.cashM, 9)
+    expect([...back.kind]).toEqual([...park.kind])
+    expect(back.lines).toEqual([])
+    // Only the last thing done, and only until something else is.
+    const after = done(built, { type: 'pen', species: 'stegosaurus', corner: cellOf(6, 12), turn: 'south', fence: 'electric' })
+    expect(act(after, { type: 'line', do: 'back' }).ok).toBe(false)
+  })
+
+  it('stands on free squares alone, trees, ridge and water among them, and reaches eight', () => {
+    const park = parkWithPens()
+    const wild = { ...park, terrain: park.terrain.map((t, c) => (c === cellOf(11, 12) ? 'ridge' : c === cellOf(12, 12) ? 'water' : c === cellOf(13, 12) ? 'forest' : t)) } as FbPark
+    for (const x of [11, 12, 13]) expect(postFault(wild, mast(x, 12))).toBeNull()
+    expect(postFault(park, mast(7, 6))?.code).toBe('occupied')
+    const path = [...park.kind].findIndex((k) => isPath(k))
+    expect(postFault(park, { what: 'mast', cell: path, high: false })?.code).toBe('occupied')
+    expect(lineFault(park, [station(2, 13), station(11, 13)], false)?.code).toBe('span')
+    expect(lineFault(park, [station(2, 13), station(10, 13)], false)).toBeNull()
+  })
+
+  it('goes low round a tall house and high over it, and keeps a house from being built up into it', () => {
+    const park = done(flat(), { type: 'building', kind: 'shelter', corner: cellOf(12, 8), turn: 'south' })
+    const line = (high: boolean): readonly LinePost[] => [station(4, 8), mast(10, 9, high), mast(16, 9, high), station(20, 8)]
+    expect(lineFault(park, line(false), false)?.code).toBe('house')
+    expect(lineFault(park, line(true), false)).toBeNull()
+    const under = done(flat(), { type: 'line', do: 'lay', id: null, posts: line(false), ring: false })
+    const out = act(under, { type: 'building', kind: 'shelter', corner: cellOf(12, 8), turn: 'south' })
+    expect(out.ok ? null : out.refusal.code).toBe('under-line')
+  })
+
+  it('finds towers from one station to another, none of them on anything, none out of reach', () => {
+    const park = parkWithPens()
+    const [a, b] = [station(2, 6), station(24, 6)]
+    const way = towersToward(park, a, b, false)!
+    expect(way.length).toBeGreaterThan(0)
+    expect(lineFault(park, [a, ...way, b], false)).toBeNull()
+  })
+
+  it('offers a place for a station in every park with a path and room beside it', () => {
+    expect(stationSpots(flat()).length).toBeGreaterThan(100)
+  })
+
+  it('costs nothing more than what is new in it until it opens, and a small fee after', () => {
+    const park = parkWithPens()
+    const built = done(park, { type: 'line', do: 'lay', id: null, posts: over, ring: false })
+    const moved = [over[0]!, mast(11, 7), over[2]!, over[3]!], id = built.lines![0]!.id
+    const free = done(built, { type: 'line', do: 'lay', id, posts: moved, ring: false })
+    expect(built.cashM - free.cashM).toBeLessThanOrEqual(LINE.priceM.cable + 1e-9)
+    const open = done(built, { type: 'line', do: 'set', id, set: { open: true } })
+    const paid = done(open, { type: 'line', do: 'lay', id, posts: moved, ring: false })
+    expect(open.cashM - paid.cashM).toBeCloseTo(LINE.moveM.mast + (free.cashM < built.cashM - 1e-9 ? LINE.priceM.cable : 0), 9)
+  })
+})
+
+describe('what riders see', () => {
+  const park = parkWithPens(), r = readLine(park, drawn(over))
+
+  it('is the sum of its marks, and nothing else', () => {
+    expect(r.view).toBeCloseTo(view(r.marks), 6)
+    expect(r.view).toBeGreaterThan(2)
+  })
+
+  it('counts each kind once and the second of a kind half', () => {
+    const galli = r.marks.filter((m) => m.mark === 'sight' && m.thing.species === 'gallimimus')
+    expect(galli.map((m) => m.worth)).toEqual([RIDE_SEES.animal.close, RIDE_SEES.animal.close / 2])
+  })
+
+  it('shows keepers’ works to a high cabin that a low one passes by', () => {
+    const lanes = done(park, { type: 'building', kind: 'yard', corner: cellOf(12, 1), turn: 'south' })
+    const high = over.map((p) => (p.what === 'mast' ? { ...p, high: true } : p))
+    const works = (posts: readonly LinePost[]): number => readLine(lanes, drawn(posts)).marks.filter((m) => m.mark === 'works').reduce((n, m) => n + m.worth, 0)
+    expect(works(high)).toBeLessThan(works(over))
+  })
+
+  it('gives a second line over the same animals half', () => {
+    const one = done(park, { type: 'line', do: 'lay', id: null, posts: over, ring: false, set: { open: true } })
+    const second = readLine(one, drawn([station(3, 10), mast(9, 10), mast(16, 10), station(21, 10)]))
+    const sold = second.marks.filter((m) => m.mark === 'sight' && m.thing.pen !== null)
+    expect(sold.length).toBeGreaterThan(0)
+    for (const m of sold) expect(m.mark === 'sight' && m.sold).toBe(true)
+  })
+
+  it('makes the park no richer and no poorer until it opens', () => {
+    const shut = done(park, { type: 'line', do: 'lay', id: null, posts: over, ring: false })
+    expect(reading(shut).guests).toBe(reading(park).guests)
+    const open = done(shut, { type: 'line', do: 'set', id: shut.lines![0]!.id, set: { open: true } })
+    expect(reading(open).guests).toBeGreaterThan(reading(park).guests)
+  })
+})
+
+describe('who rides, and for how much', () => {
+  it('takes everybody for nothing, most at half its worth, nobody at twice', () => {
+    expect(fareShare(0, 0.006)).toBe(LINE_DRAW.free)
+    expect(fareShare(0.003, 0.006)).toBeGreaterThan(fareShare(0.006, 0.006))
+    expect(fareShare(0.012, 0.006)).toBe(0)
+  })
+  it('pleases families when it is gentle and the bold when it is not, and fewest in between', () => {
+    expect(tasteOf(2)).toBeGreaterThan(tasteOf(7))
+    expect(tasteOf(4.5)).toBeLessThan(tasteOf(7))
+  })
+})
+
+describe('its cabins', () => {
+  it('go by the clock alone: out, a stand at the end, home, and round again', () => {
+    const park = parkWithPens(), line = drawn(over), round = roundOf(park, line), long = ropeOf(park, line).long
+    const at = (t: number): ReturnType<typeof cabinAt> => cabinAt(round, line, 0, t)
+    expect(at(0).stand).toBe(0)
+    expect(at(round.ticks).s).toBe(at(0).s)
+    const far = Array.from({ length: round.ticks }, (_, t) => at(t)).filter((c) => c.stand === over.length - 1)
+    expect(far.length).toBeGreaterThan(5)
+    expect(far[0]!.s).toBeCloseTo(long, 6)
+  })
+})
+
+it('a pen’s front is still where guests stand once a station’s path joins it', () => {
+  const park = parkWithPens(), built = done(park, { type: 'line', do: 'lay', id: null, posts: over, ring: false })
+  for (const p of built.pens) expect(isPath(built.kind[penEnds(p).front]!)).toBe(true)
+  expect(built.kind.filter((k) => k === KIND.building).length).toBe(park.kind.filter((k) => k === KIND.building).length + 2 * 4 + 2)
+  expect(W).toBe(30)
+})

@@ -308,7 +308,8 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
   const best = sights.reduce<SightMark | null>((a, b) => (!a || wonder(b) > wonder(a) ? b : a), null)
   const live = sights.filter((m) => m.thing.pen !== null)
   // Both ends of a line that goes there and back are an end.
-  if (best && live.length > 1 && best.thing.pen !== null && (best === live.at(-1) || (!line.ring && best === live[0]))) marks.push({ mark: 'finale', at: best.at, worth: RIDE_SEES.finale, thing: best.thing })
+  const atEnd = best && (rope.long - best.at <= RIDE_SEES.dullAfter && best === live.at(-1) || (!line.ring && best.at <= RIDE_SEES.dullAfter && best === live[0]))
+  if (best && live.length > 1 && atEnd) marks.push({ mark: 'finale', at: best.at, worth: RIDE_SEES.finale, thing: best.thing })
   marks.sort((a, b) => a.at - b.at)
   const view = Math.min(RIDE_SEES.most, Math.max(0, round2(marks.reduce((n, m) => n + m.worth, 0))))
   const bad = marks.filter((m): m is WorksMark | DullMark => m.mark === 'works' || m.mark === 'dull')

@@ -1,20 +1,17 @@
-// The gondola's pieces by the day's own light and camera: look-gondola.html?hand=a|b&view=line|station|towers|cabins
+// The gondola's pieces by the day's own light and camera: look-gondola.html?view=line|station|towers|cabins
 //   &half= half the view's height in metres, &x= &z= its middle, &t= seconds, &inks=red,cream,gold (cabins, towers, lamps)
 // Writes nothing; tools/look/gondola-sheet.ts photographs it.
 import * as T from 'three'
 import { batchCopies, guestScale, lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { flat } from '../../assets/looks/brochure/terrain.ts'
-import { handA } from '../../assets/looks/brochure/gondola/a.ts'
-import { handB } from '../../assets/looks/brochure/gondola/b.ts'
-import { GONDOLA, lineInk, span, wayPast, type CabinLook, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
+import { GONDOLA, gondola as hand, lineInk, span, wayPast, type CabinLook, type HungAt, type LineInks } from '../../assets/looks/brochure/gondola/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import { createIsoCamera } from '../../gfx/rigs/iso.ts'
 
 const q = new URLSearchParams(location.search)
-const hand = q.get('hand') === 'a' ? handA : handB
 const view = q.get('view') ?? 'line', num = (k: string, d: number): number => Number(q.get(k) ?? d)
 const defaults: Record<string, [number, number, number]> = { line: [110, 0, 0], station: [30, 0, 0], towers: [30, 0, 0], cabins: [11, 0, 0] }
 const [h0, x0, z0] = defaults[view] ?? defaults.line!

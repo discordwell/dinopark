@@ -41,8 +41,8 @@ export const LINE = {
   least: 4,
 } as const
 
-/** Metres to the top of what stands on the plan, as the plan draws it: what a cabin has to pass over. */
-export const ROOF_M = { visitorCenter: 14, lab: 10, yard: 8, station: 8, control: 12, shelter: 21 } as const
+/** Metres to a roof as a cabin has to clear it: no low cable goes over a house, every high one does. (The plan draws its small houses larger than this.) */
+export const ROOF_M = { visitorCenter: 14, lab: 13, yard: 13, station: 14, control: 14, shelter: 16 } as const
 
 export const RIDE_SEES = {
   /** Squares to each side a cabin sees at a low tower's height and at a high one's; between them, between. [11] */
