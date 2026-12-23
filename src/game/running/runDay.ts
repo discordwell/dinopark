@@ -77,6 +77,8 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
   }
 }
 
+const escapeOf = (start: RunDayStart): CaseKind | 'none' | undefined => (start.escape === 'none' ? 'none' : ORDER.find((k): k is CaseKind => k === start.escape))
+
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
   const theNight = await cutNight()
   if (start.played) {
@@ -86,7 +88,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     // He has left by then: his last day but one.
     if (game.run.stage === 'moved') game = play(Math.max(1, Math.floor(game.run.tick / DAY_TICKS) - 1))
     const { run, entries } = game
-    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, ...(start.escape === 'none' ? { escape: 'none' as const } : {}) }).hooks
+    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, escape: escapeOf(start) }).hooks
     return
   }
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
@@ -110,7 +112,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
       start: from,
       log,
       headless: start.headless,
-      escape: start.escape === 'none' ? 'none' : ORDER.find((k): k is CaseKind => k === start.escape),
+      escape: escapeOf(start),
       onLog: (l) => { if (l.entries.length) write(KEY, JSON.stringify({ rules: RUN_RULES_STAMP, savedAt: Date.now(), log: l })) },
       onCut: (run) => toNight(from, run),
       onMoved: (run) => void toIsland(run),
