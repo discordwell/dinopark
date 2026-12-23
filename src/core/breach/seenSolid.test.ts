@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { IDLE_INPUT, type PlayerState } from '../../contract/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { groundAt, moveBody, worldOf } from '../ground/world.ts'
-import { oneNight } from '../testing/oneNight.ts'
+import { fitsAt, groundAt, moveBody, worldOf } from '../ground/world.ts'
+import { oneNight, stepNight } from '../testing/oneNight.ts'
 import { breachScenery } from '../view/firstPersonView.ts'
 import { clearBelow, tunnelLegs, walkBelow } from './roomPlace.ts'
 import { movePlayer } from './player.ts'
@@ -78,6 +78,48 @@ describe("a tunnel's pressure door", () => {
           expect(((at.x - a.x) * u.x + (at.z - a.z) * u.z) * way, `pen ${h.pen}, ${side}, ${way}`).toBeGreaterThan(1)
         }
       }
+    }
+  })
+})
+
+describe('where nothing stops you', () => {
+  /** You, set down and walking ahead with W held, upright, for so many seconds: how far you got, and the knocks that were heard. */
+  function ahead(from: Vec2, to: Vec2, seconds: number, feet = groundAt(level, from)): { readonly metres: number; readonly knocks: number } {
+    let now = act
+    now = { ...now, breach: { ...now.breach, opening: null, actors: [], attention: [], player: { ...now.breach.player, at: from, feet, yaw: Math.atan2(-(to.x - from.x), -(to.z - from.z)), pitch: 0, inside: null, underground: null, stance: 'walk', stoop: 0 } } }
+    let knocks = 0
+    for (let t = 0; t < seconds; t += TICK_SECONDS) {
+      const r = stepNight(now, { ...IDLE_INPUT, moveZ: 1 })
+      now = r.act
+      knocks += r.events.filter((e) => e.kind === 'blocked').length
+    }
+    return { metres: distance(now.breach.player.at, from), knocks }
+  }
+  // two-4, 047 to 057 and 116 to 125: a shoulder at every step.
+  it('a culvert is crept through without a knock, by one who walked into it upright too', () => {
+    const pipes = level.land!.crossings.filter((c) => c.kind === 'pipe' && distance(c.a, c.b) > 8)
+    expect(pipes.length).toBeGreaterThan(1)
+    for (const c of pipes) {
+      const l = distance(c.a, c.b)
+      const on = (m: number): Vec2 => ({ x: c.a.x + ((c.b.x - c.a.x) * m) / l, z: c.a.z + ((c.b.z - c.a.z) * m) / l })
+      const { metres, knocks } = ahead(on(1), on(l - 1), 4, c.lower)
+      expect(metres, c.id).toBeGreaterThan(3.5)
+      expect(knocks, c.id).toBe(0)
+    }
+  })
+  it('a bank as steep as one is climbed without a knock', () => {
+    const w = worldOf(level)
+    const climbs: [Vec2, Vec2][] = []
+    for (let x = 30; x < 690 && climbs.length < 12; x += 7) for (let z = 20; z < 460 && climbs.length < 12; z += 7) for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
+      const at = [0, 0.5, 1, 1.5, 2, 2.5, 3].map((m) => ({ x: x + dx * m, z: z + dz * m }))
+      const y = at.map((p) => groundAt(level, p))
+      if (at.every((p, i) => fitsAt(w, p, y[i]!, 0.5, 1.72) && (i === 0 || (y[i]! - y[i - 1]! > 0.32 && y[i]! - y[i - 1]! < 0.42)))) climbs.push([at[0]!, at[6]!])
+    }
+    expect(climbs.length).toBeGreaterThan(5)
+    for (const [a, b] of climbs) {
+      const { metres, knocks } = ahead(a, b, 1.6)
+      expect(metres, `${a.x},${a.z}`).toBeGreaterThan(1.8)
+      expect(knocks, `${a.x},${a.z}`).toBe(0)
     }
   })
 })

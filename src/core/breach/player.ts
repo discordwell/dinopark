@@ -337,8 +337,11 @@ export function stopAtBodies(level: BreachLevel, before: Vec2, after: Vec2, acto
  */
 export function stoppedShort(level: BreachLevel, before: PlayerState, after: PlayerState, input: FirstPersonInput, dt: number): { readonly stoppedMetres: number | undefined; readonly bump: 'water' | 'solid' | null; readonly blocker?: BlockerKind; /** Whose fence, where it was a pen's. */ readonly pen?: number } {
   // Sound's 12:30Z line (stranger T's step.bump four times a second standing still): the pace times the push, so no key down asks for no metres.
-  const s = stride(before, input, dt)
-  const asked = s.metres * length(s.dir)
+  // What the ground and a roof leave of it: one who walked into a culvert upright was put on all fours, went half as far as asked, and heard a shoulder at every step
+  // (two-4, 047 to 057); and so did one who climbed a grass bank.
+  const low = after.stance === 'crouch' && !input.crouch ? { ...input, crouch: true, sprint: false } : input
+  const s = stride(before, low, dt)
+  const asked = s.metres * length(s.dir) * (level.heights !== undefined && before.underground === null ? paceAt(level, before, low) : 1)
   const went = distance(before.at, after.at)
   const above = before.underground === null && after.underground === null && before.inside === after.inside
   if (!above || asked <= 0 || went >= asked / 2) return { stoppedMetres: undefined, bump: null }

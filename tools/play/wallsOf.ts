@@ -50,7 +50,7 @@ export const WALLS = {
 } as const
 
 /** What is walked through and is no wall, whatever it is drawn as. */
-const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.(flowers|trees)|marker\.|fx\.|fp\.|held)/
+const SOFT = /^(ground\.|plant\.(meadow|rosette|heliconia)|animal\.|person\.|prop\.(half-mast|carcass|debris|spoor|trample|wreath|balloons|keycap|rounds|rifle|flare|fall|left|repair|welcome|plot)|garden\.flowers|marker\.|fx\.|fp\.|held)/
 /** Surfaces of the land's picture and of the look's that are air, water, ground or leaves. */
 const LEAVES = new Set<number>([ink.sedge, ink.brook, ink.brush, ink.garden, ink.water, ink.sky, ink.breath, ink.skyline, ink.lagoon, ink.moat])
 const GROUND = new Set<number>([ink.lawn, ink.walk, ink.land])
@@ -172,8 +172,8 @@ function assetSoup(e: EntityView): Soup {
   if (s === undefined) {
     const made: AssetInstance = getAsset(e.asset, assetSpec(e.asset).size, e.variant ?? 0, 'breach')
     if (e.clip !== null && made.clips.includes(e.clip)) made.setPose(e.clip, e.clipTime)
-    const trunk = e.asset.startsWith('plant.')
-    cut.set(key, (s = soupOf(made.root, e.asset, (w, _, p) => !LEAVES.has(w) && (!trunk || Math.hypot(p.x, p.z) < 0.5))))
+    const trunks = e.asset.startsWith('plant.') ? [[0, 0]] : e.asset === 'garden.trees' ? [[-1.4, 0.4], [1.4, -0.4]] : null
+    cut.set(key, (s = soupOf(made.root, e.asset, (w, _, p) => !LEAVES.has(w) && (trunks === null || trunks.some(([x, z]) => Math.hypot(p.x - x!, p.z - z!) < 0.5)))))
   }
   return s
 }
