@@ -1,7 +1,7 @@
 /**
  * The hand that furnishes the zoo (R299): a piece from the Garden tab over the spots of six metres, set with a click or
  * drawn in a row, turned, coloured, taken up again. What it shows is the act done to a copy, as the builder's own hand
- * does. It stays in hand until it is put down: these are small things, laid one after another.
+ * does. What is laid in rows stays in hand until it is put down; of the rest one is set, as a pen is.
  */
 import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import type { SoundName } from '../../contract/view.ts'
@@ -73,7 +73,7 @@ export interface GardenHand {
   dispose(): void
 }
 
-/** Laid along a drag: one after another, or one in so many spots; the rest are set one at a time. */
+/** Laid along a drag, one after another or one in so many spots, and kept in hand; the rest are set one at a time. */
 const EVERY: Readonly<Partial<Record<SceneryKind, number>>> = { flowers: 1, hedge: 1, wall: 1, trees: 1, bench: 3, lamp: 4, topiary: 2, roof: 4 }
 /** The most a drag lays at once. */
 const MOST = 160
@@ -285,7 +285,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (!host.act(p.action)) return
     host.play('ui.place')
     last = { ids: p.action.put.map((_, i) => from + i) }
-    if (moving) { moving = null; held = null }
+    // What is laid in rows stays in hand; of the rest one is put down and the hand is free (a fresh player laid a second tree by clicking an animal).
+    if (moving || EVERY[p.kind] === undefined) { moving = null; held = null }
   }
 
   // ---------------------------------------------------------------- the piece looked at

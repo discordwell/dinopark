@@ -12,8 +12,8 @@ stands at its cut.)
 
 **Laying.** A piece from the tab goes over spots of six metres, sixteen to a square. It stands there as it will stand, with
 the free ground round the pointer faintly marked. A click sets it, a drag draws a row (a field, of flowers), `R` turns it,
-colours and styles are chosen under the tiles, `Z` takes the last back. It stays in hand: these are small things, laid one
-after another. What it is laid beside it joins: hedges and walls turn corners and meet, beds lie as one field. A row drawn
+colours and styles are chosen under the tiles, `Z` takes the last back. What is laid in rows stays in
+hand; of the rest (a statue, a shade tree) one is set, as a pen is. What it is laid beside it joins: hedges and walls turn corners and meet, beds lie as one field. A row drawn
 along the paving runs beside it. The first time the tab is opened the view goes in, since a spot is a few pixels from afar.
 
 **Taking up.** A click on a piece says what became of it today ("14 guests sat down here today.") and turns, moves,
