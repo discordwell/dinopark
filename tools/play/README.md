@@ -27,6 +27,8 @@ have it where it's just playing the game natively so we can test game balance!"
 `node tools/play/running.ts` plays whole zoos with the scripted builders and prints when each ask is met, what comes in and how
 long nothing is worth doing. `node tools/play/escapes.ts` plays them at a person's pace and hurried, and prints which small
 escapes come before the move, how far apart, and whether THREAT had named the animal that got out.
+`node tools/play/scenery.ts` plays each zoo with no scenery, with hedges and a garden where they do something, and with the
+same things strewn about, and prints what that brings in guests and money.
 
 ## The night
 
