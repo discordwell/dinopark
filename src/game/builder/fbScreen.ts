@@ -169,6 +169,10 @@ export interface FbScreen {
 
 const CSS = `
 .fb-pal{top:8px;left:8px;width:196px;padding:8px;display:flex;flex-direction:column;gap:4px}
+.fb-pal{max-height:calc(100% - 16px);overflow-y:auto;scrollbar-width:thin}
+.fb-pal>*{flex-shrink:0}
+/* What the thing in hand can be stays in view, however long the list over it is. */
+.fb-pal .under{position:sticky;bottom:-8px;margin:0 -8px -8px;padding:4px 8px 8px;display:flex;flex-direction:column;gap:4px;background:var(--stock,#fff5d5);z-index:1}
 .fb-pal .dp-tile{min-height:44px}
 /* A name is never cut: a long one takes a second line. */
 .fb-pal .dp-tile .nm>b{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
@@ -680,7 +684,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const shelf = shelves.find((s) => s.tab === openTab)
     if (shelf) {
       pal.el.classList.remove('many')
-      pal.set(`${row}<div class="dp-tiles${shelf.small ? ' small' : ''}">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
+      pal.set(`${row}<div class="dp-tiles${shelf.small ? ' small' : ''}">${shelfTiles(shelf)}</div>${shelf.under ? `<div class="under">${shelf.under}</div>` : ''}`)
       return
     }
     // A part the purse does not reach yet fills as the money comes in: something to watch while saving

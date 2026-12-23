@@ -98,10 +98,13 @@ const CSS = `
 .run-post .left i{display:block;height:100%;background:#123849;transform-origin:left}
 .run-post .run-card .left{position:static;height:4px}
 @keyframes run-post{from{transform:translateX(90px);opacity:0}to{transform:none;opacity:1}}
-@container page (max-width:1100px){.run-ask{transform:translateX(-50%) scale(.8);transform-origin:top center}.run-money{width:184px}.run-post{transform:scale(.85);transform-origin:top right}}
+/* A card he opened takes the strip's room in a small window, and what is seen through its hole is the animal. */
+@container page (max-width:1100px){.overlay:has(.run-animal:not([hidden]),.run-ride:not([hidden])) .run-ask{visibility:hidden}.run-ask{transform:translateX(-50%) scale(.8);transform-origin:top center}.run-money{width:184px}.run-post{transform:scale(.85);transform-origin:top right}}
 @container page (max-width:820px){.run-ask{left:214px;transform:scale(.62);transform-origin:top left}}
 `
 
+/** The room the corner's buttons take at the foot, and where what stands beside the purse begins: under the strip of days. */
+const CORNER = 50, STRIP = 122
 /** Seconds a month's offer slows the game as it comes, to be read. */
 const OFFER_SECONDS = 7
 
@@ -392,11 +395,19 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
         set(offer, html)
         offered += seconds
         offer.querySelector<HTMLElement>('.left i')!.style.transform = `scaleX(${(1 - v.today).toFixed(3)})`
-        offer.style.top = `${cash.offsetTop + cash.offsetHeight + 12}px`
       }
+      const under = cash.offsetTop + cash.offsetHeight, foot = cash.offsetParent!.clientHeight - CORNER
+      /** Under the purse where it fits over the corner's buttons, beside it where it does not. */
+      const stand = (el: HTMLElement, top: number): boolean => {
+        const beside = top + el.offsetHeight > foot
+        el.style.top = `${beside ? STRIP : top}px`
+        el.style.right = beside ? `${cash.offsetWidth + 16}px` : ''
+        return beside
+      }
+      const aside = o !== null && stand(offer, under + 12)
       postFrame(seconds)
-      const top = o ? offer.offsetTop + offer.offsetHeight + 14 : cash.offsetTop + cash.offsetHeight + 14
-      post.style.top = `${top}px`
+      const top = o && !aside ? offer.offsetTop + offer.offsetHeight + 14 : under + 14
+      stand(post, top)
       post.style.setProperty('--room', `calc(100cqh - ${top + 60}px)`)
     },
     post(note) {

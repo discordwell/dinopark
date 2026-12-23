@@ -1,7 +1,7 @@
 // The picture shown when the game's address is shared (index.html's og:image): a scripted player's zoo on a busy day, with the game's name on it.
 // Nothing of what comes after the zoo is in it, nor in the file's name.
 // Usage: node tools/share-picture.ts OUT_DIR
-//   OUT_DIR  gets one picture for each of a few places in the zoo, to choose from; the chosen one goes to public/dinopark.jpg
+//   OUT_DIR  gets one picture for each of a few places in the zoo, to choose from; the chosen one goes to public/dinopark.jpg (the fifth, 2026-12-23)
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { name } from '../src/assets/looks/brochure/ui/title.ts'
