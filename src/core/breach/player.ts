@@ -20,11 +20,14 @@ import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 
-/** One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. */
-export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number): { readonly player: PlayerState; readonly walkedCells: number } {
+/**
+ * One tick of movement with `moveCircle` against `levelColliders(level)`. Returns the new player and the cells walked. `led`: your hands are taking you through a gate or
+ * up a ladder (rooms.ts), so that nothing over the place you are at that moment makes you duck.
+ */
+export function movePlayer(level: BreachLevel, player: PlayerState, input: FirstPersonInput, dt: number, led = false): { readonly player: PlayerState; readonly walkedCells: number } {
   const over = level.heights !== undefined && player.underground === null
   // Under a low deck or in a culvert you stay down, whatever you ask for (src/core/ground).
-  if (over && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
+  if (over && !led && !input.crouch && !fitsAt(worldOf(level), player.at, feetOf(level, player), PLAYER.radius, HEIGHTS.you.stand)) input = { ...input, crouch: true, sprint: false }
   // r74, R21: at night the ground under you sets your pace; a keeper tunnel's floor is firm.
   const ground = player.underground !== null ? GROUND.firm : over ? paceAt(level, player, input) : groundSpeedAt(level, player.at)
   const { yaw, pitch, dir, stance, sprintLeft, winded, metres: flat } = stride(player, input, dt)

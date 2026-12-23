@@ -91,7 +91,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // R294: his gondola first: what it carries him by is no step of his.
   b = stepCables(level, b, input, events)
   const before = b.player
-  const moved = upStep(level, b, input, TICK_SECONDS) ?? movePlayer(level, before, input, TICK_SECONDS)
+  const moved = upStep(level, b, input, TICK_SECONDS) ?? movePlayer(level, before, input, TICK_SECONDS, b.rooms?.move !== undefined)
   // Round eleven (BODY): you stop at a living animal's body.
   const stopped = moved.player.underground === null && moved.player.up === undefined ? stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet) : moved.player.at
   let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
