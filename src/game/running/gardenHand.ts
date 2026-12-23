@@ -77,6 +77,8 @@ export interface GardenHand {
 const EVERY: Readonly<Partial<Record<SceneryKind, number>>> = { flowers: 1, hedge: 1, wall: 1, trees: 1, bench: 3, lamp: 4, topiary: 2, roof: 4 }
 /** The most a drag lays at once. */
 const MOST = 160
+/** Pixels at the window's right that the money, the clock and the wishes take. */
+const PANELS = 220
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -411,7 +413,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
         `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(PIECE_BUTTON.take(v.backM))}</button></div>`)
       const at = host.screenOf(m.x + 4, m.z - 4, 3)
       const w = panel.el.offsetWidth, h = panel.el.offsetHeight
-      panel.el.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, (at?.x ?? innerWidth / 2) + 14)).toFixed(0)}px`
+      // At its right, or at its left where the panels at the window's right end begin.
+      const x = at?.x ?? innerWidth / 2, right = x + 14 + w < innerWidth - PANELS ? x + 14 : x - w - 44
+      panel.el.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, right)).toFixed(0)}px`
       panel.el.style.top = `${Math.min(innerHeight - h - 90, Math.max(150, (at?.y ?? innerHeight / 2) - h / 2)).toFixed(0)}px`
     },
     dispose() {
