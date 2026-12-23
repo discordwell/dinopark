@@ -336,6 +336,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- acts
   const doAct = (a: AreaAct, at?: number): boolean => {
+    const yard = (): string[] => r.isle.areas.flatMap((x) => (x.brood?.young ?? []).map((y) => y.name)), had = yard()
     const out = tryAct(r.isle, a)
     if (!out.ok) {
       const t = REFUSED(out.refusal)
@@ -347,6 +348,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
     if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
     news()
+    // Who has left the yard already is not to be found a place in a line that waited its turn.
+    for (const name of had.filter((n) => !yard().includes(n))) hush(SAY_BROOD.grown(name))
     return true
   }
   /** Every event since the last time, told. */
