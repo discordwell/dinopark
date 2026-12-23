@@ -532,8 +532,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- the zoo's panels, its people and its animals (R272, R258)
   const site$ = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => doAct({ do: 'site', area: active, action })
+  /** Refused, a piece says why beside the pointer already: nothing more is said of it. */
+  const plants = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => {
+    if (tryAct(r.isle, { do: 'site', area: active, action }).ok) return site$(action)
+    sound('ui.refuse')
+    return false
+  }
   /** The zoo's own garden over this area (areaGarden.ts): what it holds stands apart from `tool`. */
-  const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: (a) => site$(a), play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y) })
+  const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y) })
   /** The assistant asked for a hedge in this area, and its tab is shut. */
   const hedgeAsked = (): boolean => said.has('hedge') && tab !== 'garden' && garden.wanted() !== null
   /** Under the pointer, in the metres of the area in view. */
