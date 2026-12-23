@@ -519,10 +519,16 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'watch': watch = watch === id ? null : id; sound('ui.click'); break
         case 'unmast': if (doAct({ do: 'mast', area, cell: id, down: true })) { inspect = null; sound('island.coin') } break
         case 'moveLookout': { tool = { kind: 'lookout', moving: id }; const l = areaOf(r.isle, area)?.sky?.lookouts.find((q) => q.id === id); if (l) turn = l.turn; inspect = null; sound('ui.pick'); break }
-        case 'inspect': inspect = d.kind === 'loop' ? { kind: 'loop' } : { kind: d.kind as 'pen', id }; putDown(); sound('ui.card', 0.7); break
+        // A sheet that is open lay over the card.
+        case 'inspect': breed.open(null); inspect = d.kind === 'loop' ? { kind: 'loop' } : { kind: d.kind as 'pen', id }; putDown(); sound('ui.card', 0.7); break
         case 'nameYoung': doAct({ do: 'young', area, key: id, to: { name: d.v! } }); break
         case 'paintYoung': if (doAct({ do: 'young', area, key: id, to: { coat: repainted(areaOf(r.isle, area)?.brood?.young.find((y) => y.key === id)?.coat, d.v!) } })) sound('ui.click'); break
         case 'sellYoung': if (doAct({ do: 'young', area, key: id, to: 'sell' }, yardOf(areaOf(r.isle, area)))) { inspect = null; sound('island.coin') } break
+        case 'sellSpare': {
+          const go = readIsle(r.isle).areas.find((q) => q.area.id === area)!, spare = breed.use.spare(go), sum = go.brood!.young.reduce((n, y) => n + (spare.includes(y.young.key) ? y.sellsM : 0), 0)
+          if (spare.filter((key) => doAct({ do: 'young', area, key, to: 'sell' })).length) { inspect = null; float(localOf(area, yardOf(areaOf(r.isle, area))), moneyDelta(sum), true); sound('island.coin') }
+          break
+        }
         case 'crateYoung': {
           const key = r.isle.nextCrate
           if (!doAct({ do: 'young', area, key: id, to: 'crate' })) break
@@ -820,7 +826,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool.kind === 'crate' && pasture) {
       const act: AreaAct = { do: 'found', area: active, range: pasture.id, crate: tool.key }, t = tryAct(r.isle, act), c = r.isle.crates.find((q) => q.key === (tool as { key: number }).key)
       washes.push({ cells: groundOf(area, pasture.id)!.cells, colour: t.ok ? '#ffd23f' : '#ed4034', opacity: 0.34, size: 1 })
-      return done({ act: t.ok ? act : null, tried: t, bad: !t.ok, lines: t.ok ? [`<span class="good">${SAY.founds(c!.name, (pasture.founders?.length ?? 0) > 0)}</span>`, ...worth(t)] : [`<span class="bad">${t.refusal.code === 'unknown' ? SAY.noHerd : REFUSED(t.refusal)}</span>`] })
+      return done({ act: t.ok ? act : null, tried: t, bad: !t.ok, lines: t.ok ? [`<span class="good">${SAY.founds(c!.name, (pasture.founders?.length ?? 0) > 0)}</span>`, ...(pasture.prey ? [] : [`<span class="dim">${SAY.oneHerd}</span>`]), ...worth(t)] : [`<span class="bad">${t.refusal.code === 'unknown' ? SAY.noHerd : REFUSED(t.refusal)}</span>`] })
     }
     const p = partOf(tool)
     if (!p) return done({})
@@ -886,7 +892,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         }
         three = handPreview(placement, mpp)
         // In the hatchery what it is to the nests comes first.
-        const shows = tool.kind === 'pen' && p.part.genes ? breed.forSale(p.part.pen, p.part.genes) : ''
+        const shows = tool.kind === 'pen' && p.part.genes ? breed.shows(p.part.pen, p.part.genes) : ''
         lines.push(money2(t), ...(shows ? [shows] : []), ...(read.brood ? penLines(readIsle(r.isle).areas.find((q) => q.area.id === active)!, read, fresh.pen.id).map(tipHtml) : []), ...worth(t).slice(0, read.brood ? 2 : 4))
         // What it lacks, and the one thing that would give it: another way round where the player holds it to this one, else other ground.
         const other = turnsItself || fresh.lack === null ? null : bestWay(waysOf(TURNS), turn), reach = FB_SPECIES[fresh.pen.species].reach
@@ -909,8 +915,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         lines.push(money2(t), ...lookoutLines(read, p.ignore >= 0 ? p.ignore : area.site.nextId), ...worth(t))
       } else if ('nursery' in p.part) {
         const b = read.brood!, was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.brood
+        const apart = b.parents.find((q) => q.unseen !== null)
         const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
-        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0])) : '<span class="dim">Two of a kind that see each other would lay</span>')
+        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0]))
+          : apart ? `<span class="bad">${whoIs(read, apart.pen)} and ${whoIs(read, apart.unseen!)} would lay, if they saw each other</span>` : '<span class="dim">Two of a kind that see each other would lay</span>')
         if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} could see the yard: young of another kind would hide</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!
@@ -1318,7 +1326,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && now.ground && pointer && (!press?.moved || tool?.kind === 'range') ? { held: onPage(...now.ground), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      toScreen: scene.toScreen, forSale: (species) => breed.forSale(species, forSaleNow(isle, species)), born: breed.born, picture: breed.young, places: breed.places,
+      toScreen: scene.toScreen, shows: breed.shows, born: breed.born, picture: breed.young, places: breed.places, young: breed.use,
     }
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()

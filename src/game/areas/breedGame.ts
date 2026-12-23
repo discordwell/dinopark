@@ -20,11 +20,14 @@ import { penById, sideOf } from '../../core/frontback/park.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD, pairSays, when } from './broodWords.ts'
 import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
+import type { YoungUse } from './broodUi.ts'
 import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
 /** The nurse speaks for every nursery, wherever it stands. */
 const NURSE: HeartId = 'hatchery'
+/** Pixels the strip's picture gives where there is no room (breedUi.ts `.wantstrip.small`). */
+const STRIP_GIVES = 52
 
 export interface BreedHost {
   readonly isle: () => Isle
@@ -62,8 +65,9 @@ export interface BreedGame {
   young(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
   /** For one grown or in its crate: whose place it may take, a button each. */
   places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }): string
-  /** What the one for sale shows, in a line with how near it comes; nothing for one like any other. */
-  forSale(species: SpeciesId, genes: Genes): string
+  readonly use: YoungUse
+  /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
+  shows(species: SpeciesId, genes: Genes): string
   /** With nothing else said: that a nursery would have eggs in it, or whose looks keep two of a kind from laying. True when it was said. */
   hint(): boolean
   /** The nurse has asked for a nursery, and none stands: where it is bought is lit. */
@@ -199,7 +203,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'fly': { const at = JSON.parse(d.at!) as Owned['at']; open(null); on.find(at); break }
       case 'nameBreed': {
         const b = breedToName(isle(), HATCHERY.growDays)
-        if (b && on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) { on.sound('verdict.met'); on.say(NURSE, SAY_BREEDS.named(bred().breeds.at(-1)!.name), 8); naming = '' }
+        if (b && on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) { on.sound('verdict.met'); on.hush(SAY_BREEDS.ready(b.who.map((o) => o.name))); on.say(NURSE, SAY_BREEDS.named(bred().breeds.at(-1)!.name), 8); naming = '' }
         break
       }
       case 'idea': if (draft) { redraw(idea(draft.species)); on.sound('ui.click') } break
@@ -235,6 +239,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   for (const kind of ['pointerdown', 'wheel'] as const) for (const el of [sheet, strip]) el.addEventListener(kind, (e) => e.stopPropagation())
 
   const kept = new Map<HTMLElement, string>()
+  /** What the strip's picture was last measured for, and whether it had to give way. */
+  let stripFor: { readonly html: string | undefined; readonly most: number; readonly small: boolean } = { html: undefined, most: 0, small: false }
   const set = (el: HTMLElement, cls: string, html: string): void => {
     if (el.className !== cls) el.className = cls
     if (kept.get(el) === html) return
@@ -397,14 +403,24 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.hidden = !shows
       if (!shows) return
       const step = want && nextStep(isle(), want)
-      set(strip, 'breed wantstrip', stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step ? wayHtml(step) : '', nearest()))
-      // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
+      set(strip, `breed wantstrip${stripFor.small ? ' small' : ''}`, stripHtml(want, step, picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM, step ? wayHtml(step) : '', nearest()))
+      // Over the whole island the asks fill the right side, and the areas' names the rest: it stands on the sea at the lower left.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'
+      // Over a name that comes there as the view goes in, and under a card and the hand's words in an area.
+      strip.style.zIndex = whole ? '2' : ''
       const top = whole ? 62 : Math.round(right + 10)
-      strip.style.top = `${top}px`
+      strip.style.top = whole ? '' : `${top}px`
+      strip.style.bottom = whole ? '10px' : ''
       // Under a letter there is less room for it: it ends over the sound's buttons.
-      strip.style.maxHeight = `${Math.max(90, innerHeight - top - 62)}px`
+      const most = Math.max(90, innerHeight - top - 62)
+      strip.style.maxHeight = `${most}px`
+      // Where that is less than it has to say the picture gives way, never the next step.
+      if (kept.get(strip) !== stripFor.html || most !== stripFor.most) {
+        const small = strip.scrollHeight + (stripFor.small ? STRIP_GIVES : 0) > most
+        stripFor = { html: kept.get(strip), most, small }
+        strip.classList.toggle('small', small)
+      }
     },
     born: (species, genes) => bornHtml(species, genes, met(), bred().want, why, breedOf(bred(), species, genes)?.name),
     young: (species, genes, coat) => on.portraits.young(species, genes, coat ?? null),
@@ -414,9 +430,16 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const area = who.at.kind === 'young' ? who.at.area : on.active(), rows = places(area, { ...who, name: '', who: undefined, coat: undefined })
       return rows.map((p) => `<button data-b="swap" data-pen="${p.pen}" data-at='${JSON.stringify(who.at)}' title="${esc(SAY_BREED.swap(p.name))}">In ${esc(p.name)}'s place</button>`).join('')
     },
-    forSale(species, genes) {
-      const rows = rowsOf(species, genes, met()), n = nearHtml(towards(bred().want, species, genes))
-      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
+    use: {
+      near: (species, genes) => nearHtml(towards(bred().want, species, genes)),
+      spare(a) {
+        const wanted = new Set(bred().orders.flatMap((o) => mayGo(isle(), o).flatMap(({ who }) => (who.at.kind === 'young' && who.at.area === a.area.id ? [who.at.key] : []))))
+        return a.brood!.young.filter(({ grown, young: y }) => grown && !wanted.has(y.key) && !towards(bred().want, y.species, y.genes)?.has && !breedOf(bred(), y.species, y.genes)).map((y) => y.young.key)
+      },
+    },
+    shows(species, genes) {
+      const rows = rowsOf(species, genes, met()), family = breedOf(bred(), species, genes)?.name, n = nearHtml(towards(bred().want, species, genes))
+      return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${family ? `<b>The ${esc(family)}.</b> ` : ''}${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
     },
     hint() {
       const i = isle(), a = areaOf(i, on.active())
@@ -433,6 +456,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       // Two that like each other, and a hunter looks on: nothing would come of a nursery, and she says so before one is paid for as well as after.
       const w = none || a.brood?.clutches.length === 0 ? watched[0] : undefined
       if (w?.by) return ask(`watched:${w.by.p.id}:${w.by.hunter}`, SAY_BREED.watched(w.pq[0].name, w.pq[1].name, penById(a.site, w.by.hunter!)?.name ?? 'The pack on the range', w.by.p.name, none), 13, () => { const now = areaOf(isle(), a.id), p = now && penById(now.site, w.by!.p.id); return !now || !p || watcherOf(now, p) === null })
+      const apart = a.brood?.clutches.length === 0 && !seers.length ? pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species).map((q) => [p, q] as const))[0] : undefined
+      if (apart) return ask(`apart:${apart[0].id}:${apart[1].id}`, SAY_BREED.apart(apart[0].name, apart[1].name), 11, () => { const now = areaOf(isle(), a.id), [p, q] = apart.map((o) => now && penById(now.site, o.id)); return !now || !p || !q || mayPair(now, p, q) })
       return none && !i.crates.length && pens.length > 3 && !seers.length && on.once('nursery', NURSE, SAY_BREED.noPair, 11)
     },
     wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),

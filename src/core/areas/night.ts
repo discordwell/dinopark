@@ -16,7 +16,6 @@ import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
-import { withoutLines } from '../frontback/line.ts'
 import { parkStateOf } from '../frontback/night.ts'
 import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type FbGround, type FbPark } from '../frontback/park.ts'
 import { uncoveredPath } from '../frontback/rules.ts'
@@ -99,8 +98,7 @@ export function nightPark(area: Area): FbPark {
     const lives = r?.pack ?? r?.prey
     return lives ? [{ ...g, use: r!.hunted ? 'hunt' as const : 'safari' as const, species: lives.kind, head: lives.n, name: 'the open range' }] : []
   })
-  // As in the zoo, the night is cut as if no gondola hung here (11 section 6).
-  let park: FbPark = withoutLines({ ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds })
+  let park: FbPark = { ...area.site, cashM: LENT_M, round: ROUNDS.length - 1, grounds }
   const door = doorOf(buildingsOf(park, 'visitorCenter')[0]!)
   // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)

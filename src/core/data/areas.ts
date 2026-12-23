@@ -304,9 +304,11 @@ export const RANGE = {
 } as const
 
 /** What a lot of each kind holds; its price is PREY/HUNTER eggM a head (island.ts). [07] */
-export const LOTS: readonly { readonly kind: PreyKind | HunterKind; readonly heads: number }[] = [
+export const LOTS: readonly { readonly kind: PreyKind | HunterKind; readonly heads: number; /** Sold only where one of the player's own leads a herd of them (R310): no dealer has a herd of these. */ readonly led?: true }[] = [
   { kind: 'gallimimus', heads: 12 },
   { kind: 'triceratops', heads: 4 },
+  { kind: 'stegosaurus', heads: 4, led: true },
+  { kind: 'diplodocus', heads: 2, led: true },
   { kind: 'velociraptor', heads: 4 },
   { kind: 'dilophosaurus', heads: 4 },
   // For the big game hunter (R281): one, among large plant-eaters, and only where the jeeps go.

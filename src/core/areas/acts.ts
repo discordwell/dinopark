@@ -399,11 +399,11 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     case 'lot': {
       const r = area.ranges.find((x) => x.id === a.range)
       if (!r) return no({ code: 'unknown', id: a.range })
-      const heads = LOTS.find((l) => l.kind === a.kind)!.heads
-      const lives = isHunterKind(a.kind) ? r.pack : r.prey
+      const lot = LOTS.find((l) => l.kind === a.kind), lives = isHunterKind(a.kind) ? r.pack : r.prey
+      if (!lot || (lot.led && lives?.kind !== a.kind)) return no({ code: 'unknown', id: a.range })
       if (lives && lives.kind !== a.kind) return no({ code: 'other', kind: lives.kind })
       if (a.kind === 'tyrannosaurus' && !atJeepGate(area, groundOf(area, r.id)!)) return no({ code: 'no-jeeps' })
-      const n = (lives?.n ?? 0) + heads
+      const n = (lives?.n ?? 0) + lot.heads
       const next: Range = isHunterKind(a.kind) ? { ...r, pack: { kind: a.kind, n } } : { ...r, prey: { kind: a.kind, n } }
       return done(withRange(area, next), lotPriceM(a.kind))
     }
