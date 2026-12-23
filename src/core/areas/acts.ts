@@ -3,12 +3,12 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { DEARER, HATCHERY, HEART, LAB, LETTERS, LOAN, LOTS, MOVE_IN, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
-import { FB_SPECIES, NAME_MAX } from '../data/frontBack.ts'
-import { bornCoat, genesOf, statsOf, type Genes } from '../data/genes.ts'
+import { DEARER, HATCHERY, HEART, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
+import { FB_SPECIES, MOVE, NAME_MAX } from '../data/frontBack.ts'
+import { bornCoat, genesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
-import { KIND, inParcel, isSolid, squareCells, type FbGround, type Turn } from '../frontback/park.ts'
+import { KIND, inParcel, isSolid, sideOf, squareCells, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
 import type { Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
@@ -20,7 +20,7 @@ import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } fr
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
 import { dropGround, freeName, fromDraft, groundOf, layPath, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
-import { NO_BROOD, areaOf, areaPriceM, withArea, type Area, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
+import { NO_BROOD, areaOf, areaPriceM, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
   | { readonly do: 'buy'; readonly area: AreaId }
@@ -53,6 +53,12 @@ export type AreaAct =
   | { readonly do: 'pair'; readonly area: HeartId; readonly a: number; readonly b: number }
   /** An egg on the lamp kept; with as many kept as may be, the others go to other parks. */
   | { readonly do: 'egg'; readonly area: HeartId; readonly clutch: number; readonly egg: number }
+  /** A grown young one, or one in its crate, into the pen of another of its kind, beside that one's mate; the other goes into a crate. */
+  | { readonly do: 'swap'; readonly area: HeartId; readonly pen: number; readonly from: Exclude<Owned['at'], { readonly kind: 'pen' }> }
+  /** One in its crate sold, for what a pen's animal sells for. */
+  | { readonly do: 'sellCrate'; readonly crate: number }
+  /** The dealer asked for one of a kind that shows a thing it has by nature (MARKET.askM); he looks for one at a time. */
+  | { readonly do: 'ask'; readonly species: SpeciesId; readonly what: Asked }
   /** An animal sent away to whoever asked for one like it (orders.ts): out of its pen, its crate or the yard, for good. */
   | { readonly do: 'send'; readonly order: number; readonly from: Owned['at'] }
   /** The laboratory (R293): a copy from the drawer written into an egg on a lamp; a trait of a pair's next clutch nudged; a twin of an animal in a pen. */
@@ -96,6 +102,8 @@ export type AreaRefusal =
   /** The nursery has eggs or young ones in it; or there is one here already. */
   | { readonly code: 'lived-in' }
   | { readonly code: 'has-nursery' }
+  /** It wants a pen of another size. */
+  | { readonly code: 'other-size' }
   /** The laboratory is in the hatchery, and that is not ours; or its drawer has no sample of it. */
   | { readonly code: 'no-lab' }
   | { readonly code: 'no-jar' }
@@ -172,6 +180,16 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     return next ? pay({ ...isle, planes: isle.planes + 1 }, next.priceM) : no({ code: 'most' })
   }
   if (a.do === 'send') return send(isle, a, pay)
+  if (a.do === 'ask') {
+    if (!ofItsKind(a.species, a.what[0]).includes(a.what[1]) || a.what[0] === 'coat') return no({ code: 'not-for-sale' })
+    const { asked } = isle.bred
+    if (asked && asked.species === a.species && asked.what[1] === a.what[1]) return no({ code: 'same' })
+    return pay({ ...isle, bred: { ...isle.bred, asked: { species: a.species, what: a.what, on: isle.day + MARKET.askDays } } }, MARKET.askM)
+  }
+  if (a.do === 'sellCrate') {
+    const c = isle.crates.find((x) => x.key === a.crate)
+    return c ? pay({ ...isle, crates: isle.crates.filter((x) => x !== c) }, -crateSellsM(c)) : no({ code: 'unknown', id: a.crate })
+  }
   if (a.do === 'breed') {
     const name = goodName(a.name)
     if (!name || !a.shows.length || isle.bred.breeds.some((b) => b.name === name)) return no({ code: 'name' })
@@ -215,7 +233,8 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
         // A new animal's name is one no other on the island wears.
         const id = area.site.nextId, name = freeName(namesWorn(isle), isle.seed + id * 3 + a.area.length), coat = bornCoat(genes)
         const k = enrolled(isle.bred, { name, species: action.species, genes: genes!, of: null, born: isle.day + 1 })
-        const bred = { ...k.bred, bought: { ...isle.bred.bought, [action.species]: (isle.bred.bought[action.species] ?? 0) + 1 } }
+        const { asked } = isle.bred, found = asked?.species === action.species && isle.day >= asked.on
+        const bred = { ...k.bred, asked: found ? null : asked, bought: { ...isle.bred.bought, [action.species]: (isle.bred.bought[action.species] ?? 0) + 1 } }
         const next = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name, who: k.who, ...(coat ? { coat } : {}) } : p)) } }
         return pay({ ...withArea(isle, next), bred }, out.priceM + animalPriceM(isle, action.species) - FB_SPECIES[action.species].priceM, out.laid)
       }
@@ -245,6 +264,21 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!out.ok) return no(out.refusal)
       const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...(pen.who === undefined ? {} : { who: pen.who }), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
+    }
+    case 'swap': {
+      const was = area.site.pens.find((p) => p.id === a.pen), { from } = a
+      const y = from.kind === 'young' ? areaOf(isle, from.area)?.brood?.young.find((q) => q.key === from.key) : isle.crates.find((q) => q.key === from.key)
+      if (!was || !y || y.species !== was.species) return no({ code: 'unknown', id: a.pen })
+      if ('days' in y && !isGrown(y)) return no({ code: 'young' })
+      // A pen is as large as its animal needs: one smaller all over, or no longer so, wants a pen of its own.
+      if (sideOf({ species: y.species, ...(y.genes ? { genes: y.genes } : {}) }) !== sideOf(was)) return no({ code: 'other-size' })
+      const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, ...pen } = was, { [was.id]: care, ...attention } = area.site.attention
+      const now: FbPen = { ...pen, name: y.name, ...(y.coat ? { coat: y.coat } : {}), ...(y.genes ? { genes: y.genes } : {}), ...(y.who === undefined ? {} : { who: y.who }), ...('zoo' in y && y.zoo ? { zoo: true as const } : {}) }
+      const mine = 'care' in y ? y.care : undefined
+      const next = withArea(isle, { ...area, site: { ...area.site, attention: mine ? { ...attention, [was.id]: mine } : attention, pens: area.site.pens.map((p) => (p === was ? now : p)) } })
+      const left = from.kind === 'young' ? withArea(next, { ...areaOf(next, from.area)!, brood: { ...areaOf(next, from.area)!.brood!, young: areaOf(next, from.area)!.brood!.young.filter((q) => q.key !== from.key) } }) : next
+      const crate: Crate = { key: isle.nextCrate, species: was.species, name: was.name, ...(was.coat ? { coat: was.coat } : {}), ...(was.genes ? { genes: was.genes } : {}), ...(was.who === undefined ? {} : { who: was.who }), ...(was.zoo ? { zoo: true as const } : {}), ...(care ? { care } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
+      return pay({ ...left, crates: [...left.crates.filter((q) => from.kind !== 'crate' || q.key !== from.key), crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'young': {
       const y = area.brood?.young.find((q) => q.key === a.key)
@@ -429,6 +463,8 @@ function send(isle: Isle, a: Extract<AreaAct, { do: 'send' }>, pay: Pay): AreaOu
   const jars: readonly Jar[] = o.gives && !hasJar(isle.bred, o.gives) ? [{ trait: o.gives[0], copy: o.gives[1], of: null }] : []
   return pay({ ...next, bred: { ...isle.bred, orders: isle.bred.orders.filter((x) => x !== o), filled: isle.bred.filled + 1, jars: [...isle.bred.jars, ...jars] } }, -sentM(o, who, share))
 }
+/** What one in its crate sells for: as one in a pen does. */
+export const crateSellsM = (c: Pick<Crate, 'species' | 'genes'>): number => FB_SPECIES[c.species].priceM * MOVE.sellShare * statsOf(c.species, c.genes, isHunter(c.species)).sells
 /** What sending an animal brings, $M: what a buyer gives for one of its kind, and what the order pays for its being the one. */
 export const sentM = (o: Order, who: Pick<Owned, 'species' | 'genes'>, share: number): number => youngPriceM(NO_BROOD, who.species, who.genes) + orderPaysM(o, share)
 

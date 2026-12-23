@@ -5,14 +5,18 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { BREED, MARKET, type HeartId } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
-import { bornWith, copiesOf, shown, type Genes, type Trait } from '../data/genes.ts'
+import { bornWith, copiesOf, shown, withCopies, type Genes, type Trait } from '../data/genes.ts'
 import type { Bred, Breed, Isle, Kin } from './state.ts'
 
-export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], bought: {} }
+export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], asked: null, bought: {} }
 
-/** The animal of a kind that is for sale now: somebody already, with what it was born with. Another stands in its place every other day, or once it is bought. */
-export const forSale = (isle: Pick<Isle, 'seed' | 'day' | 'bred'>, species: SpeciesId): Genes =>
-  bornWith(isle.seed, `sale:${isle.bred.bought[species] ?? 0}:${Math.floor(isle.day / MARKET.days)}`, species, true)
+/** The animal of a kind that is for sale now: somebody already, with what it was born with. Another stands in its place every other day, or once it is bought; one the dealer was asked for waits. */
+export function forSale(isle: Pick<Isle, 'seed' | 'day' | 'bred'>, species: SpeciesId): Genes {
+  const { asked, bought } = isle.bred, there = asked?.species === species && isle.day >= asked.on
+  const g = bornWith(isle.seed, `sale:${bought[species] ?? 0}:${there ? 'asked' : Math.floor(isle.day / MARKET.days)}`, species, true)
+  if (!there || copiesOf(g, asked.what[0]).includes(asked.what[1])) return g
+  return withCopies(g, asked.what[0], asked.what[0] === 'coat' ? [copiesOf(g, 'coat')[0], asked.what[1]] : [asked.what[1], null])
+}
 
 /** One more among the kin, and its number: from 1. */
 export function enrolled(bred: Bred, k: Omit<Kin, 'who'>): { readonly bred: Bred; readonly who: number } {

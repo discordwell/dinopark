@@ -311,3 +311,35 @@ describe('a herd', () => {
     expect(!other.ok && other.refusal.code).toBe('other')
   })
 })
+
+describe('a grown one and the dealer', () => {
+  it('takes the pen and the mate of another of its kind, who goes into a crate that may be sold', () => {
+    const isle = settled(pairOn('triceratops', { marking: ['spots', null] }, { marking: ['spots', null] }))
+    const grown = until(isle, (i) => landing(i).brood!.young.some((y) => y.days >= HATCHERY.growDays)), y = landing(grown).brood!.young.find((x) => x.days >= HATCHERY.growDays)!
+    const [ada, bea] = landing(grown).site.pens, from = { kind: 'young', area: 'landing', key: y.key, grown: true } as const
+    const now = done(grown, { do: 'swap', area: 'landing', pen: bea!.id, from })
+    expect(landing(now).site.pens.map((p) => p.name)).toEqual(['Ada', y.name])
+    expect(landing(now).site.pens[1]).toMatchObject({ id: bea!.id, genes: y.genes, who: y.who })
+    expect(readIsle(now).areas[0]!.brood!.parents.find((p) => p.pen === ada!.id)!.mate).toBe(bea!.id)
+    expect(now.crates.map((c) => c.name)).toEqual(['Bea'])
+    expect(landing(now).brood!.young.some((x) => x.key === y.key)).toBe(false)
+    const sold = areaAct(now, { do: 'sellCrate', crate: now.crates[0]!.key })
+    expect(sold.ok && sold.priceM).toBeLessThan(0)
+    // One small all over wants a smaller pen than hers.
+    const small = areaAct({ ...grown, crates: [{ key: 77, species: 'triceratops', name: 'Cas', genes: { size: ['small', 'small'] } }] }, { do: 'swap', area: 'landing', pen: bea!.id, from: { kind: 'crate', key: 77 } })
+    expect(!small.ok && small.refusal.code).toBe('other-size')
+  })
+
+  it('finds for a fee what a kind has by nature, for sale the day after, until it is bought', () => {
+    let isle = flat({ ...landIsle(3, { cashM: 0, crates: [] }), cashM: 900 })
+    const other = areaAct(isle, { do: 'ask', species: 'gallimimus', what: ['crown', 'frill'] })
+    expect(!other.ok && other.refusal.code).toBe('not-for-sale')
+    isle = done(isle, { do: 'ask', species: 'gallimimus', what: ['marking', 'back'] })
+    expect(nextStep(isle, { species: 'gallimimus', name: 'Dusk', genes: { marking: ['back', 'back'] } })).toMatchObject({ kind: 'missing', what: { from: 'sent' } })
+    isle = { ...isle, day: isle.day + 1 }
+    expect(shown(forSale(isle, 'gallimimus'), 'marking')[0]!.copy).toBe('back')
+    isle = done({ ...isle, day: isle.day + 5 }, { do: 'site', area: 'landing', action: { type: 'pen', species: 'gallimimus', corner: cellOf(12, 8), turn: 'south', fence: 'wire' } })
+    expect(shown(landing(isle).site.pens[0]!.genes, 'marking')[0]!.copy).toBe('back')
+    expect(isle.bred.asked).toBeNull()
+  })
+})

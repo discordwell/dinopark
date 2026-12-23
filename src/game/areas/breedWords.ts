@@ -94,7 +94,8 @@ export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], lab
   const lacks = (m: Missing): string => {
     const what = m.trait === 'coat' ? `any ${COPY_NAME[m.copy]} on it` : copySays(species, m.copy, 1), none = `Nobody here has ${what} yet.`
     return m.from === 'sale' ? `The ${kind} for sale has ${what}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
-      : m.from === 'kind' ? `${none} One for sale may, some day soon.` : `No ${kind} has ${what} by nature. Raise somebody who shows it all over, and the laboratory can write it.`
+      : m.from === 'sent' ? `The dealer has found a ${kind} with ${what}. It is here tomorrow.`
+      : m.from === 'kind' ? `${none} Ask the dealer for one.` : `No ${kind} has ${what} by nature. Raise somebody who shows it all over, and the laboratory can write it.`
   }
   switch (s.kind) {
     case 'here': return `${s.who.name} is the one.`
@@ -130,6 +131,7 @@ export const SAY_BREED = {
     build: 'Heavy, this egg. Stout ones eat, and every other park wants them.',
     glow: 'Put out the lamp a moment. It shines by itself.',
   } as Readonly<Record<Trait, string>>,
+  swap: (name: string): string => `It takes ${name}'s pen and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
   got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },

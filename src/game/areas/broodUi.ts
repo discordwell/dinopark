@@ -44,8 +44,8 @@ export function youngTab(a: AreaReading): string {
     `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}`
 }
 
-/** `born`: its traits and figures (breedUi.ts bornHtml). */
-export function youngCard(a: AreaReading, key: number, close: string, born: string): string {
+/** `born`: its traits and figures (breedUi.ts bornHtml); `places`: whose pens it may take over. */
+export function youngCard(a: AreaReading, key: number, close: string, born: string, places: string): string {
   const y = a.brood!.young.find((q) => q.young.key === key)
   if (!y) return ''
   const v = y.young, s = youngSays(a, y)
@@ -54,7 +54,8 @@ export function youngCard(a: AreaReading, key: number, close: string, born: stri
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +
     `<div class="r">${FB_PLAYERS.coats.filter((c): c is Coat => c in coatInk).map((c) => `<button class="coat${v.coat?.split('+')[0] === c ? ' on' : ''}" data-a="paintYoung" data-id="${key}" data-v="${c}" style="background:${coatInk[c]}" aria-label="${c}"></button>`).join('')}</div>` +
-    `<div class="r"><button data-a="crateYoung" data-id="${key}" ${y.grown ? '' : 'disabled'} title="To stand here, or in another area by road">Stand it in a pen</button><button data-a="sellYoung" data-id="${key}" ${y.grown ? '' : 'disabled'}>Sell +${money(y.sellsM)}</button></div>`
+    (y.grown && places ? `<div class="r">${places}</div>` : '') +
+    `<div class="r"><button data-a="crateYoung" data-id="${key}" ${y.grown ? '' : 'disabled'} title="To stand here, or in another area by road">In a new pen</button><button data-a="sellYoung" data-id="${key}" ${y.grown ? '' : 'disabled'}>Sell +${money(y.sellsM)}</button></div>`
 }
 
 /** Over the yard: who is in it and how many come; in red while they hide. */

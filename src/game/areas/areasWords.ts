@@ -163,6 +163,7 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
     case 'room': return `The net has room for ${r.room}`
     case 'young': return 'Still too small'
     case 'lived-in': return 'Somebody lives in it'
+    case 'other-size': return 'It wants a pen of another size'
     case 'has-nursery': return 'One nursery to an area'
     case 'unseen': return 'They cannot see each other'
     case 'no-lab': return 'The laboratory is in the hatchery'

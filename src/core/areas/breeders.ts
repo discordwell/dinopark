@@ -7,7 +7,7 @@ import { HATCHERY, LAB, NURSERY } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { DRAWN, copiesOf, lacksOf, ofItsKind, type Genes, type Pair, type Trait } from '../data/genes.ts'
-import { TURNS, cellOf } from '../frontback/park.ts'
+import { TURNS, cellOf, type FbPen } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import { sentM, tryAct, type AreaAct } from './acts.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
@@ -58,7 +58,9 @@ function beside(isle: Isle, rng: Rng, tries: number, areas: readonly Area[], mak
     const after = t.isle.areas.find((x) => x.id === a.id)!, mine = after.site.pens.at(-1)!, read = t.after.areas.find((x) => x.area.id === a.id)!
     const mates = after.site.pens.filter((p) => p.id !== mine.id && p.species === mine.species && mayPair(after, p, mine)).length
     if (!read.site.pens.find((p) => p.pen.id === mine.id)!.kept || (!alone && !mates)) continue
-    const worth = mates * 3 + t.wanted * 0.3 - t.priceM * 0.4
+    // Where it would lay, and where nobody who lays now would stop.
+    const lays = read.brood?.pairs.filter((p) => p.lays).length ?? 0, mine_ = read.brood?.pairs.some((p) => p.lays && p.pens.includes(mine.id)) ?? false
+    const worth = mates * 3 + lays * 4 + (mine_ ? 4 : 0) + t.wanted * 0.3 - t.priceM * 0.4
     if (!top || worth > top.worth) top = { act, worth }
   }
   return top?.act ?? null
@@ -78,22 +80,31 @@ function starts(isle: Isle, rng: Rng, tries: number): AreaAct | null {
   return lone && isle.cashM > FB_SPECIES[lone].priceM * 1.4 + NURSERY.priceM + 8 ? beside(isle, rng, tries, isle.areas.filter((a) => a.site.pens.some((p) => p.species === lone)), (a, corner, turn) => ({ do: 'site', area: a.id, action: { type: 'pen', species: lone, corner, turn, fence: 'wire' } }), false) : null
 }
 
+/** How far one is from it: the copies it lacks, and more for each thing it has none of. */
+const nears = (want: Genes, g: Genes): number => lacksOf(want, g) + 1.5 * (Object.keys(want) as Trait[]).filter((t) => copiesOf(want, t).some((c) => c !== null && !copiesOf(g, t).includes(c))).length
 /** A grown one: into a pen in sight of a mate where it brings the wanted one nearer, to whoever asks for one like it, or sold. */
 function grown(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null {
   const { want } = isle.bred
   for (const a of nurseryAreas(isle)) for (const y of a.brood!.young) {
     if (y.days < HATCHERY.growDays) continue
     if (how === 'goal' && want?.species === y.species) {
-      // Better than one that stands here: it takes a place beside them, and later the worst is let go.
-      const pens = a.site.pens.filter((p) => p.species === y.species), worst = Math.max(0, ...pens.map((p) => lacksOf(want.genes, p.genes ?? {})))
-      if (pens.length < 4 && (lacksOf(want.genes, y.genes) < worst || pens.length < 2)) return { do: 'young', area: a.id, key: y.key, to: 'crate' }
+      // Nearer than one that lays here: it takes that one's place beside its mate.
+      const pens = a.site.pens.filter((p) => p.species === y.species).sort((p, q) => lacksOf(want.genes, q.genes ?? {}) - lacksOf(want.genes, p.genes ?? {})), worst = pens[0]
+      if (worst && nears(want.genes, y.genes) < nears(want.genes, worst.genes ?? {})) {
+        const act: AreaAct = { do: 'swap', area: a.id, pen: worst.id, from: { kind: 'young', area: a.id, key: y.key, grown: true } }
+        if (tryAct(isle, act).ok) return act
+      }
+      if (pens.length < 2) return { do: 'young', area: a.id, key: y.key, to: 'crate' }
     }
     const order = isle.bred.orders.map((o) => ({ o, go: mayGo(isle, o).find((g) => g.who.who === y.who) })).filter((x) => x.go).sort((x, z) => sentM(z.o, z.go!.who, z.go!.share) - sentM(x.o, x.go!.who, x.go!.share))[0]
     if (order) return { do: 'send', order: order.o.key, from: order.go!.who.at }
     return { do: 'young', area: a.id, key: y.key, to: how === 'random' && rng.int(3) === 0 && a.site.pens.filter((p) => p.species === y.species).length < 3 ? 'crate' : 'sell' }
   }
+  // One whose place was taken goes to whoever asks for one like it, or is sold.
+  const old = how === 'goal' && want ? isle.crates.find((c) => c.species === want.species && c.who !== undefined && isle.bred.kin.some((k) => k.of?.includes(c.who!))) : undefined
+  if (old) { const o = isle.bred.orders.find((x) => mayGo(isle, x).some((g) => g.who.who === old.who)); return o ? { do: 'send', order: o.key, from: { kind: 'crate', key: old.key } } : { do: 'sellCrate', crate: old.key } }
   // One bred here in its crate stands beside its kind.
-  const crate = isle.crates.find((c) => c.raised)
+  const crate = isle.crates.find((c) => c.raised || (how === 'goal' && c.species === want?.species))
   if (!crate) return null
   const make = (a: Area, corner: number, turn: (typeof TURNS)[number]): AreaAct => ({ do: 'uncrate', area: a.id, crate: crate.key, corner, turn })
   return beside(isle, rng, tries, nurseryAreas(isle), make, false) ?? beside(isle, rng, tries, isle.areas, make, true)
@@ -105,9 +116,18 @@ function pairs(isle: Isle): AreaAct | null {
   if (!want) return null
   const step = nextStep(isle, want)
   if (step.kind === 'missing' && step.what.from === 'sale') return null
+  // Of two in different areas the one that has no nursery by it, or else the second, goes by road to the other.
+  if (step.kind === 'pair' && step.a.at.kind === 'pen' && step.b.at.kind === 'pen' && step.a.at.area !== step.b.at.area && !isle.crates.length) {
+    const goes = nurseryAreas(isle).some((a) => a.id === (step.a.at as { area: string }).area) ? step.b.at : step.a.at
+    return { do: 'crate', area: goes.area, pen: goes.pen }
+  }
   for (const a of nurseryAreas(isle)) {
     const pens = a.site.pens.filter((p) => p.species === want.species)
     if (step.kind === 'pair' && step.a.at.kind === 'pen' && step.b.at.kind === 'pen' && step.a.at.area === a.id && step.b.at.area === a.id) {
+      // Two who cannot see each other, or whom a hunter sees: one of them is stood elsewhere.
+      const both = [step.a.at.pen, step.b.at.pen], brood = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!
+      const [x, y] = both.map((id) => pens.find((q) => q.id === id)) as [FbPen | undefined, FbPen | undefined]
+      if (x && y && !isle.crates.length && (!mayPair(a, x, y) || brood.parents.some((q) => both.includes(q.pen) && q.hunter !== null))) return { do: 'crate', area: a.id, pen: brood.parents.find((q) => both.includes(q.pen) && q.hunter !== null)?.pen ?? y.id }
       const p = pens.find((q) => q.who === step.a.who), q = pens.find((x) => x.who === step.b.who), read = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!
       if (p && q && mayPair(a, p, q) && !read.pairs.some((x) => x.pens.includes(p.id) && x.pens.includes(q.id))) return { do: 'pair', area: a.id, a: p.id, b: q.id }
     }
@@ -127,14 +147,12 @@ function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
   for (const a of nurseryAreas(isle)) {
     const pens = a.site.pens.filter((p) => p.species === want.species)
     const step = nextStep(isle, want)
-    if ((step.kind === 'two' || (step.kind === 'missing' && step.what.from === 'sale')) && pens.length < 4 && isle.cashM > FB_SPECIES[want.species].priceM * 2 + 6 && lacksOf(want.genes, forSale(isle, want.species)) > 0) {
-      for (let i = 0; i < tries; i++) {
-        const act: AreaAct = { do: 'site', area: a.id, action: { type: 'pen', species: want.species, corner: cellOf(rng.int(28), rng.int(18)), turn: TURNS[rng.int(4)]!, fence: 'wire' } }, t = tryAct(isle, act)
-        if (!t.ok) continue
-        const after = t.isle.areas.find((x) => x.id === a.id)!, mine = after.site.pens.at(-1)!
-        if (pens.length === 0 || pens.some((p) => mayPair(after, p, mine))) return act
-      }
+    if ((step.kind === 'two' || (step.kind === 'missing' && step.what.from === 'sale')) && pens.length < 5 && isle.cashM > FB_SPECIES[want.species].priceM * 2 + 6 && lacksOf(want.genes, forSale(isle, want.species)) > 0) {
+      const act = beside(isle, rng, tries, [a], (x, corner, turn) => ({ do: 'site', area: x.id, action: { type: 'pen', species: want.species, corner, turn, fence: 'wire' } }), pens.length === 0)
+      if (act) return act
     }
+    const gap = step.kind === 'missing' ? step.what : step.kind === 'pair' ? step.besides : null
+    if (gap?.from === 'kind' && !isle.bred.asked && isle.cashM > 12) return { do: 'ask', species: want.species, what: [gap.trait, gap.copy] }
     if (!hasLab(isle)) continue
     for (const c of a.brood!.clutches) {
       if (c.species !== want.species || c.settled || isle.cashM < LAB.borrowM + 8) continue
