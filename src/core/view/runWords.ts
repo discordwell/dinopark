@@ -65,7 +65,7 @@ export const PACK_WORDS = {
   title: 'What goes with us',
   plain: 'a pen as it came',
   noStatue: 'no statue',
-  rest: (gondola: string | null, drawings: readonly string[]): string => `${besides(gondola, drawings).length ? `Besides: ${listed(besides(gondola, drawings))}. ` : ''}How a pen looks goes up again with its animal’s first pen on the island. A statue waits in the Garden there.`,
+  rest: (gondola: string | null, drawings: readonly string[]): string => `${besides(gondola, drawings).length ? `Besides: ${listed(besides(gondola, drawings))}. ` : ''}How a pen looks goes up again with its animal’s first pen on the island. From then on its statue waits in the Garden there.`,
 } as const
 
 /** What a guest thinks. */
