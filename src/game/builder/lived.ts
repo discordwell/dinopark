@@ -15,11 +15,12 @@ export interface Body { readonly x: number; readonly z: number; readonly long: n
 
 /** It where its day has it, at the size the plan draws at `half` metres of half height. */
 export function livedAt(e: EntityView, pen: PenPlan, lived: AnimalPose, half: number, time: number): { readonly entity: EntityView; readonly body: Body } {
-  const d = penDisplay(pen.species, pen, lived, half, lived.held), size = assetSpec(e.asset).size, scale = e.scale * d.scale
+  const d = penDisplay(pen.species, pen, lived, half, lived.held, e.scale), size = assetSpec(e.asset).size, scale = e.scale * d.scale
   const goes = lived.clip === 'walk' || lived.clip === 'run'
   return {
     entity: { ...e, scale, variant: d.variant, at: { x: lived.x, y: e.at.y, z: lived.z }, facing: d.facing, clip: lived.clip, clipTime: goes ? time * d.walkRate : time },
-    body: { x: lived.x, z: lived.z, long: size[2] * scale, tall: size[1] * scale },
+    // As long and tall as its kind is there: in its card's window a big one fills more of it than a small one.
+    body: { x: lived.x, z: lived.z, long: size[2] * d.scale, tall: size[1] * d.scale },
   }
 }
 
@@ -30,11 +31,17 @@ export const viewOfBody = (a: Body, room: number): IsoView => ({
   step: stepFor((a.long * 0.27 + a.tall * 0.32) * room),
 })
 
-/** Draws the stage's scene once more into `box` of the page, close to an animal. */
-export function drawWindow(stage: Stage, lens: OrthographicCamera, a: Body, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void {
+/** A place in the air, `y` metres up, and how much round it is shown (half the height, in metres): a cabin on its cable. */
+export interface InAir { readonly x: number; readonly y: number; readonly z: number; readonly half: number }
+/** From the ground up the view's own slope: what one metre of height is along SCREEN_UP. */
+const RISE = Math.sqrt(3)
+const viewInAir = (a: InAir): IsoView => ({ target: { x: a.x + SCREEN_UP.x * a.y * RISE, z: a.z + SCREEN_UP.z * a.y * RISE }, step: stepFor(a.half) })
+
+/** Draws the stage's scene once more into `box` of the page, close to an animal or to a place in the air. */
+export function drawWindow(stage: Stage, lens: OrthographicCamera, a: Body | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void {
   const { renderer } = stage
   const full = renderer.domElement.getBoundingClientRect(), aspect = box.width / box.height
-  applyIso(lens, viewOfBody(a, Math.max(1, 1.6 / aspect)), aspect)
+  applyIso(lens, 'half' in a ? viewInAir(a) : viewOfBody(a, Math.max(1, 1.6 / aspect)), aspect)
   const x = box.left - full.left, y = full.bottom - box.top - box.height
   renderer.setViewport(x, y, box.width, box.height)
   renderer.setScissor(x, y, box.width, box.height)

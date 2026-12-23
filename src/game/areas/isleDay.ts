@@ -38,6 +38,8 @@ export interface IsleDayStart {
   /** `encodeSave`'s text of the night it was left in the middle of; `log` is then the island at its cut. */
   readonly night?: string | undefined
   readonly keep?: IsleKeeper | undefined
+  /** The tower was spoken of in the zoo. */
+  readonly towerTold?: boolean
 }
 
 /** An island as it was kept, or null where this build's rules are others. */
@@ -52,7 +54,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   const textOf = (log: IsleLog): string => encodeIsle(log, Date.now())
   let game: AreasHooks | null = null
   const play = (from: Pick<IsleDayStart, 'zoo' | 'isle' | 'log'>): void => {
-    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onLog: (log) => keep.island(textOf(log)) } : {}), onCut: toNight })
+    game = openAreas(stage, { seed: start.seed, headless: start.headless, ...from, ...(keep ? { onLog: (log) => keep.island(textOf(log)) } : {}), towerTold: start.towerTold, onCut: toNight })
     window.__areas = game
   }
   const toNight = (r: IsleRun, log: IsleLog): void => {

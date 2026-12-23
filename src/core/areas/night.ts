@@ -12,7 +12,7 @@ import type { GameState } from '../../contract/game.ts'
 import type { LevelPack } from '../../contract/level.ts'
 import type { PackSpecies, ParkStand, ParkState, SpeciesId } from '../../contract/park.ts'
 import { startBreach } from '../breach/start.ts'
-import { HEART, type HeartId } from '../data/areas.ts'
+import { HEART, NURSERY, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
 import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
@@ -32,7 +32,11 @@ export function standsOf(area: Area): ParkStand[] {
     key: `resort${r.id}`, what: 'resort', cells: squareCells(r.corner, r.side)!, x: r.corner % W, y: Math.floor(r.corner / W), w: r.side, d: r.side, turn: r.turn,
     walls: 'rooms', storeys: 3, highM: 36, inside: 'a lobby, a kitchen, corridors of rooms, shutters',
   }))
-  return [...pieces, ...resorts, ...cliffStands(area)]
+  const nursery = area.nursery ? [{
+    key: 'ownNursery', what: 'lampHouse', cells: squareCells(area.nursery.corner, NURSERY.side)!, x: area.nursery.corner % W, y: Math.floor(area.nursery.corner / W), w: NURSERY.side, d: NURSERY.side, turn: area.nursery.turn,
+    walls: 'rooms', storeys: 1, highM: 16, inside: 'a warm room of eggs under lamps with one door, a yard before it with a low rail and a hut one crawls into',
+  } satisfies ParkStand] : []
+  return [...pieces, ...resorts, ...nursery, ...cliffStands(area)]
 }
 
 /** The rock a mast stands on, metres, and the mast's head over the ground: as the day draws them (looks/brochure/areas/cliffs/seam.ts). */

@@ -84,7 +84,7 @@ try {
   } else if (params.has('state') || params.has('fixture')) {
     const { openDevState } = await import('./app/devStates.ts')
     await openDevState(stage, params, headless)
-  } else if (params.has('day') && ['park', 'at', 'escape'].some((k) => params.has(k))) {
+  } else if (params.has('day') && ['park', 'at', 'escape', 'played'].some((k) => params.has(k))) {
     const { openTestDay } = await import('./running/testDays.ts')
     await openTestDay(stage, params, seed, headless)
   } else if (['park', 'attack', 'islandcut'].some((k) => params.has(k))) {

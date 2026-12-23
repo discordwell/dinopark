@@ -9,7 +9,7 @@ import { groundFields, serviceApproaches } from '../../assets/looks/brochure/ind
 import type { EntityView, ExhibitRecord, MeadowView } from '../../contract/view.ts'
 import { penExhibits } from './exhibits.ts'
 import { dayGround, islandForms } from './island.ts'
-import { besideLife, isScatter } from './walkLife.ts'
+import { besideLife, clearOf, isScatter } from './walkLife.ts'
 import { hallOf, wayIn, type Site } from './wayIn.ts'
 
 export type GroundField = ReturnType<typeof groundFields>
@@ -30,19 +30,34 @@ export interface DayPlan {
 /** The terrain that colours the ground: forest, water and ridge, by centre. */
 const SHAPES_GROUND: ReadonlySet<string> = new Set(['ground.forest', 'ground.water', 'ground.ridge'])
 
+type Ground = ReturnType<ReturnType<typeof dayGround>>
+/** The day's own dressing of a site, less what stands where the player has laid something of his (R299). */
+export function ownGround(site: Parameters<typeof dayGround>[0]): (meadow: MeadowView | undefined) => Ground {
+  const groundOf = dayGround(site)
+  let stepped: { of: Ground; over: MeadowView["over"]; day: Ground } | null = null
+  return (meadow) => {
+    const own = groundOf(meadow), over = meadow?.over ?? []
+    if (!over.length) return own
+    if (stepped?.of !== own || stepped.over !== meadow!.over) stepped = { of: own, over, day: { flowers: clearOf(own.flowers, over), life: clearOf(own.life, over), flags: clearOf(own.flags, over) } }
+    return stepped.day
+  }
+}
+/** All that a site's still scenery is laid from: one key, one layout. */
+export const layoutKey = (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView | undefined, day: Ground): string =>
+  `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}:${p.look?.ground},${p.look?.plants}`).join('|')}#${day.life.length}:${day.flowers.length}:${meadow?.over?.length ? day.life.map((e) => e.key).join('|') : ''}`
+
 /**
  * Lays the day plan for a site, again only when what stands changes: `still` is the plan's still scenery
  * (splitStill's), `pens` each pen's exhibit record, `all` every entity (an exhibit keeps clear of the glass
  * and the keepers' hatches among them).
  */
 export function dayPlanner(site: Site): (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView | undefined, all: readonly EntityView[]) => DayPlan {
-  const groundOf = dayGround(site)
+  const groundOf = ownGround(site)
   const exhibitsOf = penExhibits()
   let field: { key: string; field: GroundField } | null = null
   let last: DayPlan | null = null
   return (still, pens, meadow, all) => {
-    const day = groundOf(meadow)
-    const key = `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.species}:${p.x},${p.z},${p.span}:${p.feeding?.x},${p.feeding?.z}`).join('|')}#${day.life.length}:${day.flowers.length}`
+    const day = groundOf(meadow), key = layoutKey(still, pens, meadow, day)
     if (last?.key === key) return last
     const terrain = still.filter((e) => SHAPES_GROUND.has(e.asset))
     const fieldKey = terrain.map((e) => `${e.asset}@${e.at.x},${e.at.z}`).join('|')

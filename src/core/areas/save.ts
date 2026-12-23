@@ -10,7 +10,7 @@ import { RUN_RULES_STAMP } from '../running/step.ts'
 import type { IsleLog } from './run.ts'
 import type { Isle } from './state.ts'
 
-/** This build's rules of the areas: every number they are played by, the zoo's and its clock's among them. */
+/** This build's rules of the areas: every number they are played by, the zoo's, its clock's and the scenery's among them. */
 export const AREAS_STAMP = `${stampOf(areas)}.${RUN_RULES_STAMP}`
 
 /** Values as "value*count" runs. */

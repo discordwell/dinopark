@@ -6,9 +6,13 @@
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
+import { along } from '../../core/data/genes.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { WILD } from '../../core/data/control.ts'
-import { penEnds, sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
+import type { SceneryKind } from '../../core/data/scenery.ts'
+import { penEnds, sideOf, xOf, yOf, type FbPark, type FbPen } from '../../core/frontback/park.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
+import { furnitureOf, railOf } from '../../core/frontback/scenery.ts'
 import { hourAt } from '../../core/running/clock.ts'
 import { sightsIn } from '../../core/running/sights.ts'
 import type { Run } from '../../core/running/state.ts'
@@ -58,6 +62,12 @@ interface Animal {
 const M = CELL_WORLD_METRES
 /** Nearer than this share of its pen to a fence, the plan would draw it small (day-pen.ts). */
 const EDGE = 0.29
+/** The same where the player set something by the fence himself: he wants it there. */
+const BY_THE_FENCE = 0.2
+/** What it does at each thing the player put in its pen: which, how far from its middle it stands, and whether it looks at it. */
+const OWN: Readonly<Partial<Record<Doing, { readonly kind: SceneryKind; readonly metres: number; readonly facing: boolean }>>> = {
+  eats: { kind: 'rack', metres: 6, facing: true }, drinks: { kind: 'pool', metres: 9, facing: true }, rests: { kind: 'shade', metres: 5, facing: false }, sleeps: { kind: 'shade', metres: 5, facing: false }, scratches: { kind: 'post', metres: 4, facing: false },
+}
 const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD[p.species].nature === 'tyrant'
 
 export function createLife(): Life {
@@ -68,22 +78,42 @@ export function createLife(): Life {
 
   /** A place in the pen, as shares of its side, turned to what it is about. */
   const place = (p: FbPen, x: number, z: number, to: { x: number; z: number } | null): NonNullable<Animal['goal']> => {
-    const span = sideOf(p.species) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+    const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
     const at = { x: x0 + inside(x) * span, z: z0 + inside(z) * span }
     return { ...at, facing: to ? Math.atan2(x0 + to.x * span - at.x, z0 + to.z * span - at.z) : null }
   }
   /** The middle of its fence on one side of it, from the cell outside. */
   const gateOf = (p: FbPen, cell: number): { x: number; z: number } => {
-    const span = sideOf(p.species) * M, c = cellCentre(cell)
+    const span = sideOf(p) * M, c = cellCentre(cell)
     return { x: Math.min(1, Math.max(0, (c.x - xOf(p.corner) * M) / span)), z: Math.min(1, Math.max(0, (c.z - yOf(p.corner) * M) / span)) }
   }
 
-  const begin = (a: Animal, p: FbPen, doing: Doing): void => {
+  /** What the player put in its pen for this, or null: the nearest to the rail where there are several (R300). */
+  const set = (park: FbPark, p: FbPen, kind: SceneryKind): { x: number; z: number } | null => {
+    const rail = railOf(p), all = furnitureOf(park, p.id).filter((f) => f.kind === kind).map(middleOf)
+    return all.sort((a, b) => Math.hypot(a.x - rail.x, a.z - rail.z) - Math.hypot(b.x - rail.x, b.z - rail.z))[0] ?? null
+  }
+  /** Beside a thing in its pen, on the side of the pen's middle, looking at it. */
+  const at = (p: FbPen, thing: { x: number; z: number }, metres: number, facing: boolean): NonNullable<Animal['goal']> => {
+    const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+    const dx = x0 + span / 2 - thing.x, dz = z0 + span / 2 - thing.z, d = Math.hypot(dx, dz) || 1
+    const keep = (v: number, from: number): number => Math.min(from + span * (1 - BY_THE_FENCE), Math.max(from + span * BY_THE_FENCE, v))
+    const x = keep(thing.x + (dx / d) * metres, x0), z = keep(thing.z + (dz / d) * metres, z0)
+    return { x, z, facing: facing ? Math.atan2(thing.x - x, thing.z - z) : null }
+  }
+
+  const begin = (a: Animal, park: FbPark, p: FbPen, doing: Doing): void => {
     const r = a.rng, places = habitatPlaces(p.species, p.id)
     a.last = a.doing
     a.doing = doing
     a.calls = 0
     const ends = penEnds(p)
+    const own = OWN[doing], thing = own ? set(park, p, own.kind) : null
+    if (own && thing) {
+      a.goal = at(p, thing, own.metres, own.facing)
+      a.left = doing === 'eats' ? MEAL : doing === 'sleeps' ? 12 : 7 + r.next() * 6
+      return
+    }
     switch (doing) {
       case 'drinks': a.goal = place(p, places.water!.x, places.water!.z + 0.24, places.water); a.left = 5 + r.next() * 4; break
       case 'eats': a.goal = place(p, places.food.x, places.food.z + 0.22, places.food); a.left = MEAL; break
@@ -93,9 +123,11 @@ export function createLife(): Life {
         a.left = 7 + r.next() * 5
         break
       }
+      case 'tramps':
       case 'paces': {
-        const g = gateOf(p, ends.back), across = g.z < 0.05 || g.z > 0.95
-        const s = (a.goal && a.last === 'paces' ? -1 : 1) * 0.2
+        // A hungry one goes where its keepers come from; one that is only fierce, where the people are.
+        const g = gateOf(p, doing === 'paces' ? ends.back : ends.front), across = g.z < 0.05 || g.z > 0.95
+        const s = (a.goal && a.last === doing ? -1 : 1) * 0.2
         a.goal = place(p, across ? 0.5 + s * (r.next() < 0.5 ? 1 : -1) : 0.5 + (g.x - 0.5) * 0.5, across ? 0.5 + (g.z - 0.5) * 0.5 : 0.5 + s * (r.next() < 0.5 ? 1 : -1), g)
         a.left = 0.6 + r.next()
         break
@@ -115,9 +147,15 @@ export function createLife(): Life {
     if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
-    const dice = a.rng.next(), water = habitatPlaces(p.species, p.id).water !== null
-    if (dice < 0.22 && water && a.doing !== 'drinks') return 'drinks'
-    if (dice < 0.4 && a.doing !== 'rests') return 'rests'
+    // As it was born: a fierce one is up and about, along its fence and back; a gentle one goes to whoever is there.
+    const temper = along(p.genes, 'temper')
+    if (temper > 0 && a.rng.next() < 0.28 * temper) return 'tramps'
+    if (temper < 0 && looking > 0 && a.doing !== 'shows' && a.rng.next() < -0.3 * temper) return 'shows'
+    // What the player set in its pen it uses more than what the ground came with.
+    const dice = a.rng.next(), pool = set(run.park, p, 'pool') !== null, water = pool || habitatPlaces(p.species, p.id).water !== null
+    if (dice < (pool ? 0.3 : 0.22) && water && a.doing !== 'drinks') return 'drinks'
+    if (dice < (set(run.park, p, 'shade') ? 0.55 : 0.4) && a.doing !== 'rests') return 'rests'
+    if (dice < 0.75 && a.doing !== 'scratches' && set(run.park, p, 'post')) return 'scratches'
     return hunts(p) ? 'prowls' : 'grazes'
   }
 
@@ -146,7 +184,7 @@ export function createLife(): Life {
       const sights = new Map(sightsIn(run).map((s) => [s.pen, s]))
       for (const p of park.pens) {
         let a = all.get(p.id)
-        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p.species) * M
+        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p) * M
         if (!a || a.x < x0 || a.x > x0 + span || a.z < z0 || a.z > z0 + span) {
           // New here, or its pen was moved from round it.
           a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: hunts(p) ? 'prowls' : 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, there: true, fedTo: -1, last: null }
@@ -157,10 +195,10 @@ export function createLife(): Life {
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
         // Its feed, the night and the morning call it away from anything.
         const want: Doing | null = night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : null
-        if (want && want !== a.doing) begin(a, p, want)
+        if (want && want !== a.doing) begin(a, park, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
-        const step = (a.doing === 'eats' || a.doing === 'paces' ? TROTS : WALKS) * seconds
+        const step = (a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
         const turnTo = (to: number): void => {
           const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
           a!.facing += Math.max(-most, Math.min(most, by))
@@ -181,7 +219,9 @@ export function createLife(): Life {
             called.push({ pen: p.id, x: a.x, z: a.z })
           } else if (a.calls > 0 && a.left < 2.2) a.calls = -1
           clip = clipOf(a, p)
-          if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, p, next(run, a, p, crowd, hungry))
+          // It rubs itself, to and fro.
+          if (a.doing === 'scratches') { a.x += Math.sin(time * 5) * 0.9 * seconds; a.facing += Math.cos(time * 5) * 0.25 * seconds }
+          if (a.left <= 0 && !(a.doing === 'sleeps' && night)) begin(a, park, p, next(run, a, p, crowd, hungry))
         }
         poses.set(`pen:${p.id}:animal`, { x: a.x, z: a.z, facing: a.facing, clip, held: a.there && a.goal !== null && a.goal.facing !== null })
       }

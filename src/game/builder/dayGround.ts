@@ -26,7 +26,8 @@ export interface DayGrounds {
 }
 
 /** What of a park shapes its ground: where things stand, not the money or the day. */
-export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind'>): string => `${p.pens.map((x) => `${x.id}:${x.corner}:${x.species}:${x.turn}:${x.fence}`).join(',')}|${p.kind.join('')}`
+export const shapeOf = (p: Pick<FbPark, 'pens' | 'kind' | 'decor'>): string =>
+  `${p.pens.map((x) => `${x.id}:${x.corner}:${x.species}:${x.turn}:${x.fence}`).join(',')}|${p.kind.join('')}|${(p.decor ?? []).map((d) => `${d.kind}${d.spot}${d.turn}`).join()}`
 
 export function createDayGrounds(): DayGrounds {
   const worker = new Worker(new URL('./dayGround.worker.ts', import.meta.url), { type: 'module' })

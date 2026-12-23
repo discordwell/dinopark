@@ -4,6 +4,7 @@
  * area of ours, or for sale, is a picture of itself taken by the same camera's angle and laid where it stands, taken
  * again when it changes; the island's shore, woods, roads and town are one mesh drawn once.
  */
+import { boardsOnPage, type DrawnBoard } from '../builder/boards.ts'
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
   type Light, type Object3D, type OrthographicCamera,
@@ -91,6 +92,8 @@ export interface AreasScene {
   groundAt(px: number, py: number): { x: number; z: number } | null
   /** The active area's stage: where its animals stand. */
   stageOf(id: HeartId): AreaStage | undefined
+  /** An area's signs, in the island's metres and where each is drawn on the page. */
+  boards(id: HeartId): readonly DrawnBoard[]
   /** An object drawn in the active area's own metres (the hand's lines and tickets, washes on the ground). */
   readonly over3d: Group
   /** An animal goes by road from one area to another, in a crate with its name on it. */
@@ -325,6 +328,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     closeUp(pen, box) {
       const st = stages.get(shownNow ?? 'landing'), a = st?.animalAt(pen)
       if (!st || !a || box.width < 8 || box.height < 8) return
+      st.watch(pen)
       const hidden = [...st.boards(), over3d].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
@@ -359,7 +363,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
       fly(flight)
       drive(areas, open)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open, level })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open, level, wall: seconds })
       place()
       stage.render()
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
@@ -387,6 +391,7 @@ export function createAreasScene(stage: Stage, seed: number): AreasScene {
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
     stageOf: (id) => stages.get(id),
+    boards: (id) => boardsOnPage(stages.get(id)?.boards() ?? [], stage, camera).map((b) => ({ ...b, x: b.x + base.x, z: b.z + base.z })),
     parts() {
       const drawn = (): { calls: number; triangles: number } => { stage.render(); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }
       const st = stages.get(shownNow ?? 'landing')!, of = new Map<string, Object3D[]>()

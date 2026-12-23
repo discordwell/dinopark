@@ -5,9 +5,12 @@
  * its heart's pieces (data/areas.ts HEART, never stored), the resorts, the ranges with what lives on them, and the
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
+import type { LineCrate } from '../frontback/lineAct.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
+import type { Asked, Whom } from '../data/breeding.ts'
+import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Attention, FbPark, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
@@ -32,25 +35,82 @@ export interface Range {
   readonly pack: Head<HunterKind> | null
   /** Hunters above this many are shot (a hunted range), driven next door, or sold; null: off. */
   readonly keep: number | null
+  /** Those of the island's own let loose among its plant-eaters, the last two: the whole herd takes after them (R290). */
+  readonly founders?: readonly Genes[]
   /** Guests shoot in it (a range at the jeep yard's gate). */
   readonly hunted: boolean
 }
 
-/** Two pens of a kind that see each other, by id, and the days gone toward their next egg (hatchery.ts). */
-export interface Courting { readonly a: number; readonly b: number; readonly days: number }
-/** An egg under its lamp: whose it is (one parent gave its body's coat, the other its back's); the days it has lain. */
-export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
+/** Two pens of a kind that see each other, by id, and the days gone toward their next clutch (hatchery.ts). */
+export interface Courting { readonly a: number; readonly b: number; readonly days: number; /** Paid for: in their next clutch this trait takes this copy wherever a parent has it (R293). */ readonly nudge?: Asked }
+/** What the lamp shows through one shell. */
+export interface Egg { readonly genes: Genes; /** The laboratory wrote in it: what, and what came besides. */ readonly wrote?: Trait; readonly extra?: Trait }
+/**
+ * A pair's eggs on the lamp (R291): three, of which the player keeps one, or the nurse does when they are due. `of` is who the
+ * parents are, by their numbers among the island's kin; `kept` the ones chosen so far, by their place, until `keep` are and the
+ * others are gone.
+ */
+export interface Clutch {
+  readonly key: number
+  readonly species: SpeciesId
+  readonly parents: readonly [string, string]
+  readonly of: readonly [number, number]
+  readonly eggs: readonly Egg[]
+  readonly keep: number
+  readonly kept: readonly number[]
+  /** The others are gone: what lies here hatches. */
+  readonly settled: boolean
+  /** Days it has lain, and days until it hatches. */
+  readonly days: number
+  readonly needs: number
+}
 /** A young one in the nursery yard, and the days since it hatched. */
-export interface Young { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
-/** The hatchery's own state: what is laid, what grows, and what was sold within the year, by the days since. */
+export interface Young { readonly key: number; readonly who: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes: Genes; readonly parents: readonly [string, string]; readonly days: number }
+/** What lies and grows in a hatchery or a nursery, and what was sold within the year, by the days since. */
 export interface Brood {
   readonly courting: readonly Courting[]
-  readonly eggs: readonly Egg[]
+  readonly clutches: readonly Clutch[]
   readonly young: readonly Young[]
   readonly sold: readonly { readonly species: SpeciesId; readonly days: number }[]
   /** How many raised here stand in another area. */
   readonly away: number
   readonly next: number
+}
+/** Nothing laid yet. */
+export const NO_BROOD: Brood = { courting: [], clutches: [], young: [], sold: [], away: 0, next: 1 }
+/** A nursery the player built (R291). Its ground is in the site (`site.grounds`, same id); its yard is the side its door is on. */
+export interface Nursery { readonly id: number; readonly corner: number; readonly turn: Turn }
+
+/** An animal he wants (R292): of the traits he named the copies it is to have; any other may be anything. */
+export interface Want { readonly species: SpeciesId; readonly name: string; readonly genes: Genes }
+/** Somebody of the island's, for its family: who its parents were, by their numbers; null for one bought or brought. */
+export interface Kin { readonly who: number; readonly name: string; readonly species: SpeciesId; readonly genes: Genes; readonly of: readonly [number, number] | null; readonly born: number }
+/** An order on the board (orders.ts): who asks is `id`, in the screen's words. */
+export interface Order { readonly key: number; readonly id: string; readonly whom: Whom; readonly wants: readonly Asked[]; readonly gives?: Asked }
+/** A sample in the drawer, and whose it was; nobody's for one that was sent. */
+export interface Jar { readonly trait: Trait; readonly copy: Copy; readonly of: string | null }
+/** A breed he named: what every one of it shows. */
+export interface Breed { readonly name: string; readonly species: SpeciesId; readonly shows: readonly Asked[] }
+/** What the player has of breeding over the whole island. */
+export interface Bred {
+  /** Traits he has met, in the order he met them: only these are named on a card. */
+  readonly met: readonly Trait[]
+  /** Clutches laid so far. */
+  readonly clutches: number
+  readonly want: Want | null
+  /** Those he wanted and got: which it was, and the day. */
+  readonly got: readonly { readonly want: Want; readonly who: number; readonly day: number }[]
+  readonly kin: readonly Kin[]
+  /** What the dealer was asked to find, and the day it is there. */
+  readonly asked: { readonly species: SpeciesId; readonly what: Asked; readonly on: number } | null
+  readonly orders: readonly Order[]
+  /** Orders filled, and the last one's key. */
+  readonly filled: number
+  readonly lastOrder: number
+  readonly jars: readonly Jar[]
+  readonly breeds: readonly Breed[]
+  /** Animals of each kind bought here so far: who is for sale next turns on it. */
+  readonly bought: Readonly<Partial<Record<SpeciesId, number>>>
 }
 /** A pteranodon under the cliffs' net (R275): somebody, with a name and a coat, as a pen's animal is (R258). */
 export interface Flyer { readonly id: number; readonly name: string; readonly coat?: string }
@@ -72,8 +132,9 @@ export interface Area {
   readonly shot?: Readonly<Partial<Record<HunterKind, number>>>
   /** The day it was bought on (0: from the landing). */
   readonly since: number
-  /** Nests, lamps and the nursery yard: the hatchery's only. */
+  /** Nests, lamps and a yard for the young: the hatchery's, or a nursery's (`nursery`). */
   readonly brood?: Brood
+  readonly nursery?: Nursery
 }
 
 /** An animal of the zoo's in its crate by the plane, or one crated up on the island to be moved. */
@@ -82,6 +143,10 @@ export interface Crate {
   readonly species: SpeciesId
   readonly name: string
   readonly coat?: string
+  /** What it was born with (R290); absent only in a zoo's hand-made for a test: the landing fills it (acts.ts landIsle). */
+  readonly genes?: Genes
+  /** Its number among the island's kin (Bred.kin). */
+  readonly who?: number
   /** It came over from the zoo, and what the player had done with it there. */
   readonly zoo?: true
   readonly care?: Attention
@@ -101,6 +166,8 @@ export interface ZooLeft {
   readonly cashM: number
   readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
   readonly met?: readonly CaseKind[]
+  /** The zoo's gondola, packed: the first line on the island opens with it. */
+  readonly gondola?: LineCrate
 }
 
 export interface Isle {
@@ -118,6 +185,8 @@ export interface Isle {
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number
+  /** The gondola's crate from the zoo, until a line is laid; absent: none came. */
+  readonly gondola?: LineCrate
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */
@@ -137,6 +206,10 @@ export interface Isle {
   readonly lastOver: number
   /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
   readonly big: { readonly on: number; readonly came: number | null } | null
+  /** What has been bred, and what is wanted (R290 to R293). */
+  readonly bred: Bred
+  /** The names of animals sold, lost or dead, the latest last: no newcomer is given one for a long while (names.ts). */
+  readonly gone?: readonly string[]
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */
@@ -158,8 +231,17 @@ export type Happened =
   | { readonly kind: 'back'; readonly area: HeartId; readonly result: EscapeResult }
   | { readonly kind: 'big' }
   | { readonly kind: 'letter'; readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
-  | { readonly kind: 'laid'; readonly area: HeartId; readonly species: SpeciesId; readonly parents: readonly [string, string] }
-  | { readonly kind: 'hatched'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string] }
+  /** A clutch lies on the lamp; `met`: a trait nobody had named till now shows in one of its shells. */
+  | { readonly kind: 'laid'; readonly area: HeartId; readonly key: number; readonly species: SpeciesId; readonly parents: readonly [string, string]; readonly met?: Trait }
+  /** Nobody chose, and the nurse did: so many went to other parks. */
+  | { readonly kind: 'nurse'; readonly area: HeartId; readonly key: number; readonly n: number; readonly paidM: number }
+  | { readonly kind: 'hatched'; readonly area: HeartId; readonly key: number; readonly who: number; readonly name: string; readonly species: SpeciesId; readonly genes: Genes; readonly parents: readonly [string, string] }
+  /** A new order on the board. */
+  | { readonly kind: 'order'; readonly key: number }
+  /** A sample put in the drawer. */
+  | { readonly kind: 'jar'; readonly jar: Jar }
+  /** The one he wanted is here. */
+  | { readonly kind: 'got'; readonly area: HeartId; readonly who: number; readonly name: string }
   | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 

@@ -2,6 +2,7 @@
  * A day of the builder's new core: breakouts and their bills (04 3.10), the gate's takings, upkeep,
  * and the round's demand checked at the day's end, with the bridge on a missed deadline (04 5).
  */
+import { statsOf } from '../data/genes.ts'
 import { ARMOURY, BRIDGE, BUILDING_SIDE, DAY, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, NEAR_MISS, ROUNDS, STARS } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { createRng } from '../rng.ts'
@@ -83,11 +84,13 @@ export interface NearMiss {
 /** The chance a pen breaks out today (04 3.4, 3.10, 6 s.4). */
 export function breakoutChance(park: FbPark, penId: number, kept: boolean): number {
   const pen = park.pens.find((p) => p.id === penId)!
-  const side = sideOf(pen.species)
+  const side = sideOf(pen)
   const watched = buildingsOf(park, 'control').some((b) => squareGap(b.corner, BUILDING_SIDE, pen.corner, side) <= DAY.controlWatchCells)
   return FB_SPECIES[pen.species].menace * FB_FENCE[pen.fence].risk
     * (park.round >= STAR_ROUND.kept && !kept ? STARS.unkeptRisk : 1)
     * (watched ? DAY.controlWatchRisk : 1)
+    // On the island: a fierce one tries the fence more, a gentle one less (R290).
+    * (pen.genes ? statsOf(pen.species, pen.genes, true).out : 1)
 }
 
 /** The buildings a team answers a pen's breakout from: stations, or before there are any the lab; armouries for a large predator (s.11). */

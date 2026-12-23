@@ -9,13 +9,13 @@
  * and a path crosses only at a bridge's price.
  */
 import type { Terrain } from '../../contract/park.ts'
-import { HEART, MORE_NAMES, RESORT, type HeartId } from '../data/areas.ts'
+import { HEART, MORE_NAMES, NURSERY, RESORT, type HeartId } from '../data/areas.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
-import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
+import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
 import { fieldOf, layRoute, prune, routeTo } from '../frontback/ways.ts'
 import { areaLand } from './land.ts'
-import type { Area, Resort } from './state.ts'
+import { NO_BROOD, type Area, type Nursery, type Resort } from './state.ts'
 
 /** The ids heart pieces stand under in a site's `owner`: far above any the player's things take. */
 export const PIECE_ID = 9000
@@ -52,7 +52,7 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
     mapSeed: seed, terrain, pens: [], buildings, kind, owner, pathParent, laneParent, cashM: LENT_M, day: 0,
     round: ROUNDS.length - 1, deadline: Number.MAX_SAFE_INTEGER, bridged: false, late: false, grantShare: 1, nextId: 3,
     record: [], breakouts: [], over: false, project: false, letter: null, herd: null, nearSpot: null, bought: 0, landNamed: null,
-    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [],
+    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [], sightlines: true,
   }
   for (const p of h.pens) {
     const out = act(lent({ id, site, ride: null }), { type: 'pen', species: p.species, corner: cellOf(p.x, p.y), turn: p.turn, fence: 'wire' })
@@ -63,7 +63,8 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
   // The net's first pteranodons take the first ids of the site, and the first of the zoo's names; the island gives them others (acts.ts).
   const flyers = Array.from({ length: h.net?.flyers ?? 0 }, (_, i) => ({ id: site.nextId + i, name: freeName(new Set(site.pens.map((p) => p.name)), seed + 5 + i) }))
   const sky = h.net ? { masts: h.net.masts.map(([x, y]) => cellOf(x, y)), flyers, lookouts: [] } : null
-  return { id, site: { ...site, nextId: site.nextId + flyers.length, cashM: 0 }, resorts, ranges: [], ride: null, sky, since, ...(h.pieces.some((p) => p.what === 'nursery') ? { brood: { courting: [], eggs: [], young: [], sold: [], away: 0, next: 1 } } : {}) }
+  // What came with the heart was not placed by the player: his first pen beside another is still to come (park.ts nearSpot).
+  return { id, site: { ...site, nextId: site.nextId + flyers.length, cashM: 0, nearSpot: null }, resorts, ranges: [], ride: null, sky, since, ...(h.pieces.some((p) => p.what === 'nursery') ? { brood: NO_BROOD } : {}) }
 }
 
 /** The cells of an area's own grounds (its resorts and ranges) and of its loop, which no other thing may stand on. */
@@ -77,18 +78,18 @@ export function gateCells(area: Pick<Area, 'id' | 'ride' | 'site'>): readonly nu
 }
 
 /** The site as the zoo's rules act on it: rich, a gate's cells as rock no way crosses, the loop's as water one crosses at a bridge's price. */
-function lent(area: Pick<Area, 'id' | 'ride' | 'site'>): FbPark {
+export function lent(area: Pick<Area, 'id' | 'ride' | 'site'>, day = area.site.day, cashM = LENT_M): FbPark {
   const ride = new Set(area.ride ?? []), gates = new Set(gateCells(area))
-  return { ...area.site, cashM: LENT_M, terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
+  return { ...area.site, day, cashM, terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
 }
 
 export type SiteOutcome =
   | { readonly ok: true; readonly area: Area; readonly priceM: number; readonly laid: Laid }
   | { readonly ok: false; readonly refusal: Refusal | { readonly code: 'ride' | 'gate'; readonly cell: number } }
 
-/** One of the zoo's acts on an area's site: what it costs, and the area after it. The island's cash is the caller's to check. */
-export function onSite(area: Area, action: Action): SiteOutcome {
-  const out = act(lent(area), action)
+/** One of the zoo's acts on an area's site, on the island's `day`: what it costs, and the area after it. The island's cash is the caller's to check. */
+export function onSite(area: Area, action: Action, day: number): SiteOutcome {
+  const out = act(lent(area, day), action)
   if (!out.ok) {
     const r = out.refusal
     if ('cell' in r && area.ride?.includes(r.cell)) return { ok: false, refusal: { code: 'ride', cell: r.cell } }
@@ -138,4 +139,11 @@ export function freeName(worn: ReadonlySet<string>, from: number): string {
       if (!worn.has(name)) return name
     }
   }
+}
+
+/** A nursery's own squares: the yard is the two rows its door is on, the lamp room the row behind them. */
+export function nurseryCells(n: Pick<Nursery, 'corner' | 'turn'>): { readonly yard: readonly number[]; readonly room: readonly number[] } {
+  const all = squareCells(n.corner, NURSERY.side) ?? [], far = NURSERY.side - 1
+  const inRoom = (c: number): boolean => { const x = xOf(c) - xOf(n.corner), y = yOf(c) - yOf(n.corner); return n.turn === 'south' ? y === 0 : n.turn === 'north' ? y === far : n.turn === 'east' ? x === 0 : x === far }
+  return { yard: all.filter((c) => !inRoom(c)), room: all.filter(inRoom) }
 }

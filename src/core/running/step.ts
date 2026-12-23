@@ -1,6 +1,7 @@
 /** The zoo's clock (R245): one tick of everything, and the run's log, from which the same zoo is made again. */
 import { RUN_EDITION, RUN_ESCAPE, RUN_LETTERS, RUN_ROUNDS, RUN_START_M } from '../data/running.ts'
 import * as RUNNING from '../data/running.ts'
+import * as SCENERY_TABLES from '../data/scenery.ts'
 import type { Action } from '../frontback/actions.ts'
 import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
@@ -11,6 +12,7 @@ import { FB_RULES_STAMP, stampOf } from '../frontback/stamp.ts'
 import { DAY_TICKS } from './clock.ts'
 import { arrivals, drawTick, walkTick } from './guests.ts'
 import { keepersTick } from './keepers.ts'
+import { rideTick } from './ride.ts'
 import { breakOut, endEscape } from './escapes.ts'
 import { answerOffer, sayGoodbye } from './offers.ts'
 import { actNow, checkMet, datesTick, moveAway, morningNow, payLobby } from './rounds.ts'
@@ -25,14 +27,14 @@ export interface RunStart {
 }
 
 export function startRun(start: RunStart): Run {
-  const park = start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.days }
+  const park: FbPark = { ...(start.park ?? { ...newFbPark(start.seed), cashM: RUN_START_M, deadline: RUN_ROUNDS[0]!.days }), sightlines: true }
   // A park built elsewhere opens on the morning of its own day, with its round's days before it.
   const tick = park.day * DAY_TICKS
   return {
     seed: start.seed, endsAt: start.endsAt, tick, offers: null,
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
-    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, met: [], lastOut: -1, lastOver: tick,
+    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], lastOut: -1, lastOver: tick,
     firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [], told: 0,
   }
 }
@@ -47,6 +49,7 @@ export function tickRun(run: Run): void {
   for (const [pen, until] of run.shut) if (run.tick >= until) run.shut.delete(pen)
   drawTick(run)
   arrivals(run)
+  rideTick(run)
   walkTick(run)
   keepersTick(run)
   checkMet(run)
@@ -104,5 +107,5 @@ export function replay(log: RunLog, start: RunStart = { seed: log.seed, endsAt: 
   return run
 }
 
-/** The rules a log was made under: the builder's tables and this clock's. */
-export const RUN_RULES_STAMP = `${FB_RULES_STAMP}.${RUN_EDITION}.${stampOf(RUNNING)}`
+/** The rules a log was made under: the builder's tables, this clock's and the scenery's. */
+export const RUN_RULES_STAMP = `${FB_RULES_STAMP}.${RUN_EDITION}.${stampOf(RUNNING)}.${stampOf(SCENERY_TABLES)}`

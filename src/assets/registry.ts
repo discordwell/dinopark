@@ -2,7 +2,9 @@ import type { LitDef, Light } from './looks/brochure/index.ts'
 import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three'
 import type { AssetName } from '../contract/asset-names.ts'
 import type { AssetDef, AssetInstance, Look, Size } from '../contract/assets.ts'
+import type { Look as Traits } from '../core/data/genes.ts'
 import { brochure } from './looks/brochure/index.ts'
+import { gardenAssets } from './looks/brochure/garden/index.ts'
 import { demoCrate } from './demo-crate.ts'
 import { canvasTexture, disposeTree } from './kit/materials.ts'
 
@@ -30,6 +32,7 @@ import { assets as openingStandIns } from './opening/standins.ts'
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
 const registry = new Map<AssetName, LitDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets, ...openingStandIns].map((def) => [def.name, def]))
 for (const def of brochure) registry.set(def.name, def)
+for (const def of gardenAssets(registry)) registry.set(def.name, def)
 /** Adds assets that load with one screen and not with the page (the island's areas). */
 export function registerAssets(defs: readonly LitDef[]): void {
   for (const def of defs) registry.set(def.name, def)
@@ -49,9 +52,9 @@ export function listAssets(): AssetDef[] {
  * An instance of the named asset, or a labelled placeholder box of `size` while no asset of that
  * name is registered yet. Only names on the list in src/contract/asset-names.ts are accepted.
  */
-export function getAsset(name: AssetName, size: Size, variant = 0, look: Look = 'builder'): AssetInstance {
+export function getAsset(name: AssetName, size: Size, variant = 0, look: Look = 'builder', traits?: Traits): AssetInstance {
   const def = registry.get(name)
-  if (def) return def.make(variant, look)
+  if (def) return def.make(variant, look, traits)
   const instance = makePlaceholder(name, size)
   placeholders.add(instance)
   return instance

@@ -22,7 +22,8 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { bestTurn } from '../../core/view/bestTurn.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -32,12 +33,23 @@ import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { landingOf } from '../../core/frontback/move.ts'
 import { saidInOrder } from '../move/said.ts'
+import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { createLineHand } from './lineHand.ts'
+import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
+import { lineById } from '../../core/frontback/line.ts'
+import { lineClock } from '../../core/running/ride.ts'
+import { CHAIRS_COME, LINE_COMES } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
+import { screenFor } from '../../core/frontback/screen.ts'
+import { attentionOrder } from '../../core/frontback/attention.ts'
+import { HEDGE_NEED, STATUE_FIRST } from '../../core/view/gardenWords.ts'
+import { createGardenHand } from './gardenHand.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -54,7 +66,7 @@ export interface RunGameOptions {
   /** The player has left the zoo, or the year ran out: the island is next. */
   readonly onMoved?: (run: Run) => void
   /** Escapes of this kind and no other, a few seconds apart (the test page's `&escape=`). */
-  readonly escape?: CaseKind
+  readonly escape?: CaseKind | 'none'
 }
 
 export interface RunHooks {
@@ -73,6 +85,8 @@ export interface RunHooks {
   control(): ControlView | null
   speed(i: number): void
   screenAt(cell: number): { x: number; y: number } | null
+  /** The view brought to a party, one in a cabin too, `step` near. */
+  watch(party: number, step: number): boolean
 }
 
 export interface RunGame {
@@ -85,6 +99,8 @@ const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${t
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
+/** The zoom step the view goes in to, or nearer, as the garden is opened for the first time (PLAN_LOOK.zoomSteps). */
+const GARDEN_STEP = 4
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
 /** Seconds of rain after an escape in it is over. */
@@ -104,10 +120,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let clock = 0
   let held: Held | null = null
   let turn: Turn = FB_IDLE.turn
+  /** What the player has turned himself: it keeps his way round for as long as it is in the hand (R312). */
+  let turned: Held | null = null
+  const gain = (before: FbPark, after: FbPark): number => drawsOf(after) - drawsOf(before)
+  /** The hand turns what it holds to the way that works best at a spot, until the player turns it. */
+  const turnsItself = (): boolean => held !== null && turned !== held
   let inspecting: number | null = null
   let naming: number | null = null
   let builtUnder: number | null = null
   let asked: Asked | null = null
+  /** The palette's tab the player has open (shelves.ts). */
+  let tab: PaletteTab = 'animals'
   /** The control screen, from the chair's turn to its turn back. */
   let control: ControlView | null = null
   /** An escape a reload came in the middle of, until the chair has turned to it again. */
@@ -202,7 +225,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
    */
   const parkNow = (): FbPark => {
     const cash = cashOf(run)
-    const key = `${prices(run.park).filter((p) => p <= cash).length}:${held ? Math.floor(cash) : ''}`
+    const key = `${prices(run.park).filter((p) => p <= cash).length}:${garden.holding() ? (cash < 5 ? cash.toFixed(1) : Math.floor(cash)) : held || gondola.holding() ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
   }
@@ -226,7 +249,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const guestAt = (): number | null => {
     let best: number | null = null, near = GUEST_PICK
     for (const p of people.at()) {
-      const at = screen.screenOf(p.x, p.z, 2)
+      const at = screen.screenOf(p.x, p.z, p.y + 2)
       const d = at ? Math.hypot(at.x - pointer.x, at.y - pointer.y) : Infinity
       if (d < near) { near = d; best = p.party.id }
     }
@@ -237,6 +260,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (!building()) return
+      if (garden.holding()) return void garden.click(screen.pointer())
+      if (!held && gondola.pick()) return
       if (!held) {
         naming = null
         asked = null
@@ -247,20 +272,30 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           sound?.play('ui.click', 0.6)
           return
         }
+        if (garden.click(screen.pointer())) {
+          inspecting = null
+          return
+        }
         const { park } = run
         const owner = park.owner[cell] ?? -1
+        if (lineById(park, owner)) {
+          tab = 'rides'
+          return gondola.open(owner)
+        }
         const platformOf = park.pens.find((p) => penEnds(p).front === cell)?.id
         const gate = buildingsOf(park, 'visitorCenter')[0]
         inspecting = park.pens.some((p) => p.id === owner) || park.buildings.some((b) => b.id === owner && b.kind !== 'visitorCenter' && b.kind !== 'lab') ? owner : platformOf ?? null
         if (inspecting === null && (owner === gate?.id || cell === gateOf(park))) asked = { kind: 'gate' }
         else if (inspecting === null && isPath(park.kind[cell]!)) asked = { kind: 'path', cell }
         if (asked) sound?.play('ui.click', 0.6)
+        if (inspecting !== null) gondola.close()
         look(inspecting)
         return
       }
       // What is built is what the picture on screen shows (stranger N): the drawn ghost's corner, or, with none drawn of
       // what is in hand, the one the click itself would show.
       const park = parkNow()
+      if (turnsItself() && shown?.hand !== handKey(held, turn)) turn = bestTurn(park, held, cell, turn, gain)
       const drawn = shown !== null && shown.hand === handKey(held, turn) ? shown.corner : heldCorner(park, held, cell, turn)
       const action = heldAction(held, drawn, turn)
       const through = penClickedThrough({ ...run.park, cashM: cashOf(run) }, held, action, cell)
@@ -278,8 +313,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       builtUnder = cell
     },
     hold(tile) {
+      gondola.putDown()
+      gondola.close()
       inspecting = null
       asked = null
+      garden.putDown()
       const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
       if (!same && lift()) return
       held = same ? null : { kind: 'part', part: tile.part }
@@ -298,10 +336,17 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     turn() {
       if (control) return
+      if (garden.holding()) return garden.turn()
+      if (gondola.turn()) return
       turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
+      turned = held
     },
+    back: () => !control && gondola.back(),
     putDown() {
       if (control) return
+      garden.putDown()
+      if (gondola.putDown()) return
+      gondola.close()
       held = null
       inspecting = null
       asked = null
@@ -331,6 +376,36 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (id) => void doAct({ type: 'mend', id }),
     tower: (id) => void doAct({ type: 'tower', id }),
     paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
+    tab(t) {
+      tab = t
+      garden.putDown()
+      sound?.play('ui.click', 0.6)
+      // The first time, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels.
+      if (t !== 'garden' || saidOnce.has('garden')) return
+      saidOnce.add('garden')
+      // The platform nearest the middle of the window.
+      const off = (p: { x: number; z: number }): number => { const s = screen.screenOf(p.x, p.z); return s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : Infinity }
+      const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
+      if (at) screen.look(at.x, at.z, GARDEN_STEP)
+    },
+    shelf(of, action, data) {
+      if (!building()) return
+      if (of === 'rides') {
+        garden.putDown()
+        return gondola.shelfDid(action, data)
+      }
+      gondola.putDown()
+      gondola.close()
+      held = null
+      inspecting = null
+      asked = null
+      garden.pressed(action, data)
+    },
+    draws: () => building() && (garden.holding() !== null || (!held && gondola.draws())),
+    drawn(done) {
+      if (garden.holding() !== null) garden.drawn(building() ? screen.pointer() : null, done)
+      else gondola.drawn(done)
+    },
     // whole-2: a click on the sale sign with a pen in hand dropped the pen there.
     buy() {
       held = null
@@ -338,7 +413,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
   })
 
-  const people = createPeople()
+  const garden = createGardenHand(overlay, {
+    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
+  })
+  /** The hedge is named while guests see the works and nothing of the player's hides any yet. */
+  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
+
+  const people = createPeople((line, cabin, k) => gondola.scene.seat(line, cabin, k))
   const animals = createLife()
   const card = createAnimalCard(overlay, {
     rename: (pen, name) => void doAct({ type: 'rename', id: pen, name: asName(name) }),
@@ -351,6 +432,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
+    dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     closer: () => screen.stayWith(inspecting),
     close() {
       inspecting = null
@@ -379,6 +461,21 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const flashes: { x: number; z: number; in: number }[] = []
   const dusk = createDusk(stage.scene)
   const over_ = createOverheads(overlay, screen.screenOf)
+  const gondola = createLineHand({
+    overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
+    screenOf: screen.screenOf, point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), clear: screen.lookClear,
+    opened() {
+      held = null
+      inspecting = null
+      asked = null
+      tab = 'rides'
+    },
+    covered: (x, y) => screen.covered(x, y),
+    carried(line) {
+      const to = [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
+      return to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? lineById(run.park, to[0])?.name ?? '' } : null
+    },
+  })
   const setSpeed = (i: number): void => {
     paused = false
     speed = i
@@ -399,7 +496,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     why(pen) {
       const p = penById(run.park, pen)
       if (!p) return
-      const side = sideOf(p.species)
+      const side = sideOf(p)
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
       if (building() && !held) inspecting = pen
     },
@@ -408,7 +505,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (!t) return
       screen.react(t.says, FB_VIEW.reactSeconds * 1.5)
       const p = t.pen === null ? undefined : penById(run.park, t.pen)
-      if (p) screen.look((xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M)
+      if (p) screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
     },
     letter: letterAgain,
     lobby() {
@@ -440,6 +537,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
+    if (e.code === 'KeyZ' && building()) garden.undo()
   }
   window.addEventListener('keydown', onKey)
 
@@ -469,6 +567,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
     }
   }
+  const hasStatue = (): boolean => !!run.park.decor?.some((p) => p.kind === 'statue')
   const hear = (e: Timed<RunEvent>): void => {
     switch (e.kind) {
       case 'letter':
@@ -498,6 +597,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'morning':
         options.onLog?.(logOf())
+        // The second month of the closing year: something to leave behind. It waits its turn: a sale is told the same morning.
+        if (run.stage === 'closing' && run.move && run.move.month >= 1 && !hasStatue() && !saidOnce.has('statue')) {
+          const star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
+          if (star) { saidOnce.add('statue'); chat.push({ text: STATUE_FIRST(star.name), holds: () => !hasStatue() }) }
+        }
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
       case 'pay':
@@ -509,7 +613,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'back': {
         const r = e.result, p = penById(run.park, r.pen)
         screen.react(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? ''), FB_VIEW.reactSeconds * 1.6)
-        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M, -r.billM)
+        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, -r.billM)
         break
       }
       case 'out':
@@ -543,7 +647,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The kind the test page asks for, from this park; the last pen out is let be. */
   const askedFor = (kind: CaseKind): Case | null => (quiet < ASKED_GAP ? null : caseOf(run.park, kind, run.seed * 31 + run.tick, (pen) => (pen === run.lastOut && run.park.pens.length > 1 ? 0.01 : 1)))
   const escapes = (): void => {
-    if (run.escape) return
+    if (run.escape || options.escape === 'none') return
     const c = options.escape ? askedFor(options.escape) : dueEscape(run, quiet)
     if (c) take({ tick: run.tick, kind: 'out', case: c })
   }
@@ -582,6 +686,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15 })
       for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
       for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
+      // The player's own lamps, twice each: they are the brightest thing on the walk.
+      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19 }, { ...middleOf(p), r: 8 })
       lightsKept.set(park, (out = lights))
     }
     return out
@@ -605,7 +711,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   /** What the picture under the pointer means: a thought, a tower that earns less, the lab with its light (three nobody could read, 2026-12-22). */
   const pointedAt = (): string | null => {
-    if (!pointer.plan || held || !building()) return null
+    if (!pointer.plan || held || gondola.holding() || !building()) return null
     const thought = over_.thoughtAt(pointer.x, pointer.y)
     if (thought) return POINTED.thoughts[thought]
     const less = reading(run.park).towers.filter((t) => t.shared || t.tag === null)
@@ -615,12 +721,19 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
   }
 
+  /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
+  const shelvesNow = (park: FbPark): readonly Shelf[] => [
+    ...(run.park.round >= LINE.round ? [gondola.shelf()] : []),
+    garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !hasStatue() ? 'statue' : null),
+  ]
+
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     const at = screen.hover()
     if (at !== builtUnder) builtUnder = null
     const hover = builtUnder === null ? at : null
     const park = parkNow()
+    if (free && held && hover !== null && turnsItself()) turn = bestTurn(park, held, hover, turn, gain)
     const base = fbFrame(park, { held: free ? held : null, turn, hover })
     // The pen in hand where few could walk to it: said while it is there, before the click.
     const pr = base.hand?.preview
@@ -634,31 +747,41 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
     const poses = animals.frame(run, life)
     const called = animals.called()
+    // Before the people: whoever rides sits where his cabin is now.
+    if (!free) gondola.putDown()
+    const also = gondola.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     const seen = people.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen)))
     pictures(life, called.map((c) => c.pen))
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
+    const planting = free ? garden.frame(screen.pointer()) : null
+    garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, gain: (before, after) => drawsOf(after) - drawsOf(before) },
+      running: { panels: [...hud.panels, gondola.el], keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? gondola.marks() : [], gain, anyWay: turnsItself() },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
-    const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen.species)) * M, yOf(shownPen.corner) * M) : null
+    const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null)
-    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, hud.right)
+    card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, [...hud.right, ...overlay.querySelectorAll<HTMLElement>('.fb-pal')])
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
-    over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
+    const foot = planting?.foot, line = free ? gondola.hand() : null
+    if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
+    else if (line) over_.hand(line.rows, null, line.at, line.left)
+    else over_.hand(inHand ? handSays(run, park, inHand, turnsItself()) : null, cornerAt(1, 1), cornerAt(1, 0))
+    if (free) gondola.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
+    else gondola.card(null)
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
@@ -673,6 +796,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
+      if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
     const said = saidNow()
     if (!said) asked = null
@@ -694,6 +818,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     stage.render()
     const window_ = control ? null : card.window()
     if (window_ && inspecting !== null) screen.closeUp(inspecting, window_)
+    const cabin = control ? null : gondola.window()
+    if (cabin) screen.closeUp(cabin.at, cabin.box)
     control?.rendered()
     sent = ghost
     if (gl instanceof WebGL2RenderingContext) {
@@ -752,6 +878,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       screen.react(saying.text, CHAT_SECONDS)
     }
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
+    if (run.park.round >= CABIN_ROUND.chair && run.park.lines?.some((l) => l.open && l.cabin === 'closed') && !hud.slows()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2)
+    // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
+    if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && !hud.slows() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2)
     if (run.park.day > 0 && ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 1) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     giveEscape()
@@ -785,6 +914,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
+    watch(id, step) {
+      const p = people.at().find((x) => x.party.id === id)
+      if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
+      return p !== undefined
+    },
   }
   return {
     hooks,
@@ -800,6 +934,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       dusk.dispose()
       over_.dispose()
       card.dispose()
+      gondola.dispose()
+      garden.dispose()
       hud.dispose()
       screen.dispose()
       overlay.remove()

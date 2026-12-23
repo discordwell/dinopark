@@ -4,28 +4,39 @@
  * clicked. The words are runWords.ts's; the screen is src/game/running.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { statueOf } from '../frontback/pieces.ts'
+import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { isPath, penById, type FbPark } from '../frontback/park.ts'
+import { TURNS, cellOf, isPath, penById, xOf, yOf, type FbPark, type PenLook } from '../frontback/park.ts'
+import { bestWay } from '../frontback/facing.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
-import { caseNow, restless, threatNow } from '../running/escapes.ts'
+import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
+import { lineById, readLines, type SightMark } from '../frontback/line.ts'
+import { crateOf } from '../frontback/lineAct.ts'
+import { cabinAt, roundFor } from '../frontback/cabins.ts'
+import type { FbLine } from '../frontback/park.ts'
+import { lineClock } from '../running/ride.ts'
+import { sightName } from './lineView.ts'
+import { RIDER_SAYS } from './lineWords.ts'
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
+import { litFor, waysHere } from './bestTurn.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
-export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
+export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? lineById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
 
 /** The same of whatever a run's guests come for: the island's ranges and rides have no name of their own. */
 const nameIn = (run: Pick<Run, 'park' | 'offers'>, pen: number): string => run.offers?.sights.find((s) => s.pen === pen)?.name ?? nameOf(run.park, pen)
@@ -178,7 +189,7 @@ function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: nu
 // ---------------------------------------------------------------- what is said by what is clicked
 
 /** The picture beside what is said: a sign's own pennants, and the few a guest has besides. */
-export type SaysIcon = 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
+export type SaysIcon = 'ride' | 'tame' | 'wild' | 'dear' | 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'flower' | 'out' | 'walk' | null
 export interface Says {
   readonly icon: SaysIcon
   readonly text: string
@@ -188,6 +199,27 @@ export interface Says {
 export function guestSays(run: Run, p: Party): Says {
   const { park } = run
   const name = (pen: number): string => nameIn(run, pen)
+  const ride = p.ride ? lineById(park, p.ride.line) : undefined
+  if (ride && (p.doing === 'wait' || p.doing === 'ride')) {
+    if (p.doing === 'wait') return { icon: 'ride', text: p.ride!.tour ? RIDER_SAYS.waits(ride.name) : RIDER_SAYS.waitsTo(p.pen < 0 ? '' : name(p.pen)) }
+    // What the cabin hangs over just now, by the animals' own names.
+    const over = overNow(run, ride, p)
+    return { icon: 'ride', text: over ? RIDER_SAYS.over[p.id % RIDER_SAYS.over.length]!(over) : RIDER_SAYS.up[p.id % RIDER_SAYS.up.length]! }
+  }
+  if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && lineById(park, p.about)))) {
+    const r = readLines(park).get(p.about), best = r?.best ? sightName(park, r.best) : ''
+    switch (p.thought) {
+      case 'rode': return { icon: 'ride', text: best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
+      case 'works': return { icon: 'eye', text: RIDER_SAYS.works }
+      default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
+    }
+  }
+  if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
+  if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
+    const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
+    if (of) return { icon: 'flower', text: STATUE_SAYS(of.name) }
+    if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
+  }
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
     const s = sightsIn(run).find((x) => x.pen === p.pen)
@@ -207,6 +239,13 @@ export function guestSays(run: Run, p: Party): Says {
     }
   }
   return p.pen === p.came && !p.answered ? { icon: 'walk', text: GUEST_SAYS.came(name(p.pen)) } : { icon: 'walk', text: GUEST_SAYS.next(name(p.pen)) }
+}
+
+/** The animal a rider's cabin is over or beside at this tick, by name; '' between them. */
+function overNow(run: Run, line: FbLine, p: Party): string {
+  const at = cabinAt(roundFor(run.park, line), line, p.ride!.cabin, lineClock(run.tick)), r = readLines(run.park).get(line.id)
+  const near = r?.marks.filter((m): m is SightMark => m.mark === 'sight' && m.thing.pen !== null && Math.abs(m.at - at.s) < 2.4).sort((a, b) => Math.abs(a.at - at.s) - Math.abs(b.at - at.s))[0]
+  return near ? sightName(run.park, near) : ''
 }
 
 export interface PenSaysView {
@@ -292,6 +331,8 @@ export function offerView(run: Run): OfferView | null {
 export interface ClosingView {
   /** Animals that go with the player as the zoo stands. */
   readonly animals: number
+  /** The gondola's cabins go too. */
+  readonly gondola: boolean
   /** The town can be told goodbye. */
   readonly canSayGoodbye: boolean
   readonly monthsLeft: number
@@ -303,6 +344,7 @@ export function closingView(run: Run): ClosingView | null {
   const stage = stageOf(run.move)
   return {
     animals: run.park.pens.length,
+    gondola: crateOf(run.park) !== null,
     canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,
@@ -324,13 +366,13 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!next) return { pen: null, says: THREAT_SAYS.none([]) }
   const names = next.pens.map((id) => nameOf(run.park, id))
   const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5
-  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : restless(run.park, next.pens[0]!)](names) }
+  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : restlessAll(run.park, next.pens) ?? 'both'](names) }
 }
 
 // ---------------------------------------------------------------- an animal's card
 
 /** What an animal is about in its pen: src/game/running/life.ts draws it. */
-export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'shows' | 'paces' | 'sleeps' | 'hides'
+export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'scratches' | 'shows' | 'paces' | 'tramps' | 'sleeps' | 'hides'
 
 /** The animal of a clicked pen, as its card says it. */
 export interface AnimalView {
@@ -338,6 +380,8 @@ export interface AnimalView {
   readonly name: string
   readonly species: SpeciesId
   readonly coat: string | null
+  /** R301: its pen's own look; null as it came. */
+  readonly look: PenLook | null
   readonly does: string
   readonly stars: 0 | 1 | 2 | 3
   readonly count: string
@@ -396,7 +440,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const { tower, brings, shares } = towerOf(run.park, pen)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
@@ -409,24 +453,30 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 
 // ---------------------------------------------------------------- what is in hand, before the click
 
+/** The cell the pointer would be on for the hand to stand where it does. */
+const middleCell = (h: HandFrame): number => cellOf(xOf(h.corner) + (h.side >> 1), yOf(h.corner) + (h.side >> 1))
+
 /** $M a day the zoo takes for each guest more: the gate, and the stalls after the looks a guest has (measured, tools/play/running.ts). */
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean
 }
 
-/** The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the place is refused. */
-export function handSays(run: Run, park: FbPark, hand: HandFrame): HandLine[] {
+/**
+ * The lines beside what is in hand (R259): the click's price whole and what it brings a day, who feeds it, what is seen; or why the
+ * place is refused. `anyWay`: the hand has tried every way round there (R312), so what it lacks no turn would give it.
+ */
+export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false): HandLine[] {
   const { preview: pr, held } = hand
   const line = (icon: HandLine['icon'], text: string, bad = false): HandLine => ({ icon, text, bad })
   if (!pr.ok) {
     const r = pr.refusal
     if (r.code === 'cash') return [line('money', TOO_DEAR(r.priceM, r.cashM), true)]
-    const why = (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
+    const why = ((anyWay ? REFUSED_ALL : {}) as Partial<Record<string, string>>)[r.code] ?? (REFUSED_WHY as Partial<Record<string, string>>)[r.code]
     return why ? [line(null, why, true)] : []
   }
   if (held.kind === 'stake') return []
@@ -436,8 +486,15 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame): HandLine[] {
   const mine = pr.reading.pens.find((p) => p.pen.id === id)
   const names = (ids: readonly number[]): string => namesOf(ids.map((x) => nameOf(pr.after, x)))
   if (mine) {
-    if (park.round >= STAR_ROUND.kept) out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', HAND_SAYS.hungry, true))
-    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
+    // What another way round would give it, where the player holds it to this one.
+    const best = anyWay ? null : bestWay(waysHere(park, held, middleCell(hand), (a, b) => drawsOf(b) - drawsOf(a)), hand.turn)
+    if (park.round >= STAR_ROUND.kept) {
+      const reach = FB_SPECIES[mine.pen.species].reach
+      out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry, true))
+      if (!mine.kept) out.push(line(null, best?.fed ? HAND_SAYS.turnFed : litFor(park, held, TURNS).near.length ? HAND_SAYS.toLight : HAND_SAYS.yardNearer))
+    }
+    if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
+    if (mine.spoiledBy.length && best?.clear) out.push(line(null, HAND_SAYS.turnClear))
     if (held.kind === 'part' && mine.nth > 1) out.push(line('same', HAND_SAYS.again(animalName(mine.pen.species).toLowerCase(), NOVELTY[Math.min(mine.nth, NOVELTY.length) - 1]!), true))
   } else out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : []

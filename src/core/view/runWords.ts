@@ -45,6 +45,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
 export const LEAVING = 'They hear we are leaving'
 /** Why the closing year is worth playing: on its notice, and the advisor's line in it when he has nothing to ask for. */
 export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
+/** The same with a gondola standing (R288). */
+export const CLOSING_LINE_TOO = 'The animals, the money and the gondola’s cabins go with us. The pens stay.'
 
 /** What a guest thinks. */
 export const GUEST_SAYS = {
@@ -94,8 +96,10 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   drinks: 'Having a drink',
   eats: 'Eating',
   rests: 'Resting in the shade',
+  scratches: 'Having a good scratch',
   shows: 'Looking at the people',
   paces: 'Pacing the back fence, hungry',
+  tramps: 'Up and down its fence, head low',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
 }
@@ -105,6 +109,7 @@ export const GOING_SAYS: Readonly<Partial<Record<Doing, string>>> = {
   drinks: 'Off for a drink',
   eats: 'Coming for its food',
   rests: 'Off to the shade',
+  scratches: 'Off for a scratch',
   shows: 'Coming over to look',
   sleeps: 'Off to bed',
 }
@@ -116,8 +121,10 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   drinks: [() => 'It’s drinking! Quick, a picture.', (p) => `Thirsty, ${p}?`],
   eats: [() => 'So that is what they feed it.', () => 'Look at it go!'],
   rests: [() => 'Is it asleep?', () => 'It does nothing. I love it.'],
+  scratches: [() => 'Oh, that’s the spot.', (p) => `${p} has an itch!`],
   shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
   paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
+  tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
 }
@@ -147,8 +154,17 @@ export const HAND_SAYS = {
   brings: (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M a day`,
   fed: 'Keepers can feed it here.',
   hungry: 'No keeper gets here: it would go hungry.',
+  /** The same with the numbers, and the one thing that would mend it: the light ground is what they reach. */
+  tooFar: (steps: number, reach: number): string => `Hungry: ${steps} squares from the keepers, and they carry its food ${reach}.`,
+  toLight: 'The dark ground is out of their reach, the light is not.',
+  yardNearer: 'No free ground is in their reach. A keeper yard nearer would do.',
   clear: 'A clear view.',
   works: 'Guests would see the works.',
+  /** Where no turn helps: what does. */
+  worksAll: 'Guests would see the works. Three squares off they do not.',
+  /** Turned by the player so, and another way would do. */
+  turnFed: 'Turned another way it is fed (R).',
+  turnClear: 'Turned another way they do not (R).',
   again: (animal: string, share: number): string => `We have a ${animal}: another draws ${Math.round(share * 100)}%.`,
   feeds: (names: string): string => `Feeds ${names}.`,
   feedsNone: 'Feeds nobody new here.',
@@ -162,11 +178,17 @@ export const REFUSED_WHY: Readonly<Record<'off-site' | 'parcel-closed' | 'ground
   ground: 'It wants flat, dry ground.',
   occupied: 'Something stands here.',
   'touches-pen': 'Leave a row of ground between two pens.',
-  'front-blocked': 'No room for guests at its front. Turn it.',
-  'back-blocked': 'No room for keepers at its back. Turn it.',
-  'door-blocked': 'No room before its door. Turn it.',
+  'front-blocked': 'No room for guests at its front. Turn it (R).',
+  'back-blocked': 'No room for keepers at its back. Turn it (R).',
+  'door-blocked': 'No room before its door. Turn it (R).',
   'no-path': 'No way for a path to its front.',
   'no-lane': 'No way for a keepers’ lane to its back.',
+}
+/** The same where no way round will do, and the hand has tried them all (R312). */
+export const REFUSED_ALL: Readonly<Partial<Record<keyof typeof REFUSED_WHY, string>>> = {
+  'front-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
+  'back-blocked': 'It wants a free square before it for guests, and one behind for keepers.',
+  'door-blocked': 'It wants a free square before its door.',
 }
 export const TOO_DEAR = (needM: number, haveM: number): string => `$${needM.toFixed(1)}M with the way to it. We have $${haveM.toFixed(1)}M.`
 
@@ -222,12 +244,14 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest', (pens: readonly string[]) => string>> = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> = {
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   strong: (p) => `Next to try the fence: ${both(p)}, electric or not.`,
   rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
+  /** Two that go for two reasons. */
+  both: (p) => `Next to try the fence: ${both(p)}.`,
   none: () => 'Nothing to get out yet.',
 }
 /** The needle in its own few words: on hover, and the advisor's once, on the second day. */
@@ -261,7 +285,7 @@ export const RUN_STRIP = {
   between: 'More post in the morning.',
   /** The closing year: whose strip it is, and what the year is for (two players of 2026-12-22 asked "Keep earning for what?"). */
   closed: 'Closing within the year',
-  closing: (animals: number): string => (animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
+  closing: (animals: number, gondola = false): string => (gondola ? `${animals ? `${count(animals, 'animal')}, ` : ''}the cabins and the money go with us.` : animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
 } as const
 
 /** A stamp's few words under it, on the note that comes with it. */
@@ -294,7 +318,12 @@ export const POINTED = {
     full: 'No room at the rail. They gave up.',
     shut: 'The pen was shut.',
     scared: 'They are running from the animal that is out.',
+    pretty: 'They stopped for something by the walk.',
     home: '',
+    rode: 'They liked the ride.',
+    tame: 'They want a wilder ride than this one.',
+    wild: 'Too wild a ride for the little ones.',
+    dear: 'The ride cost more than they thought it worth.',
   } satisfies Readonly<Record<Thought, string>>,
 } as const
 

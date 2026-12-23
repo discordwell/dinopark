@@ -22,6 +22,7 @@ import { allPenFacts, commandCenterCorners, defectRoll, serviceRoads } from '../
 import { buildingCells, penCells, penSide } from '../park/footprint.ts'
 import { ratePark } from '../ratings/rate.ts'
 import { createRng } from '../rng.ts'
+import { treesOf } from '../frontback/hides.ts'
 import { PLAN_LOOK } from '../data/planLook.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -193,14 +194,10 @@ export const treeVariant = (roll: number, i: number): number => (roll < PLAN_LOO
 /** The woods beyond the site: canopy only. */
 export const CANOPY = ['plant.sea-almond', 'plant.sea-almond', 'plant.areca'] as const satisfies readonly AssetName[]
 
-/** Trees on a forest cell, placed by a stream named by the cell, so the same seed grows the same forest. */
+/** Trees on a forest cell, where a look over the ground meets them (src/core/frontback/hides.ts `treesOf`). */
 export function forestTrees(seed: number, cell: SiteCell, tint: EntityView['tint'], count: number): EntityView[] {
-  const rng = createRng(seed).fork(`builder-trees:${cell}`)
-  return Array.from({ length: count }, (_, i) => {
-    const x = (cellX(cell) + 0.12 + 0.76 * rng.next()) * M
-    const z = (cellY(cell) + 0.12 + 0.76 * rng.next()) * M
-    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: treeSize(rng.next()), tint, variant: treeVariant(rng.next(), i) })
-  })
+  return treesOf(seed, cell, count).map((t, i) =>
+    entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(t.x, 0, t.z), { facing: t.facing * 2 * Math.PI, scale: treeSize(t.size), tint, variant: treeVariant(t.look, i) }))
 }
 
 /** The look's walk tile masks (brochure.md, "Grid conventions"): an 8 m walk joining north 1, east 2, south 4, west 8. */

@@ -42,6 +42,13 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   'walls-in': () => 'LEAVES NO ROOM',
   // Core (round eleven, R148): a tower with no pack of its own in view, or no five for the second tier; the words are the builder's to change.
   'no-view': (r) => (r.code === 'no-view' && r.want === 5 ? 'NEEDS FIVE' : 'NEEDS THREE'),
+  // R288: a gondola's own; the hand has said each in its words before the click (lineWords.ts).
+  span: () => 'TOO FAR',
+  house: () => 'TOO LOW HERE',
+  'half-line': () => 'NOT A LINE YET',
+  'under-line': () => 'UNDER THE LINE',
+  way: () => 'PEOPLE WALK HERE',
+  wants: (r) => (r.code !== 'wants' ? '' : r.what === 'walk' ? 'OVER A WALK' : r.what === 'works' ? 'OVER A YARD' : 'IN A PEN'),
 }
 
 /**
@@ -458,9 +465,12 @@ export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: read
   t.tag === null ? 'No three of a kind in view now.'
     : `Sees ${namesSaid(t.animals)}: ${t.animals.length === 5 ? 'five' : 'three'} ${SCENE_NAME[t.tag]}.${t.sharedWith ? ` Two are ${t.sharedWith}’s tower’s too, so each draws three quarters.` : ''}`
 
+/** A mark as the kinds that have it. */
+const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
 /** Round twenty: a plain platform's card, how near it is to a tower: what it sees of the mark it sees most of. */
 export const TOWER_SHORT = (have: number, tag: Tag): string =>
-  have >= 2 ? `Sees two ${SCENE_NAME[tag]}. A third kind in sight makes a tower.` : `Three ${SCENE_NAME[tag]} of three kinds in sight make a tower.`
+  have >= 2 ? `Its platform sees two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here makes it a themed tower: more guests for all three.`
+    : `A platform that sees three kinds of ${TOWER_KIND[tag]} can be made a themed tower, with a button here: more guests for all three.`
 
 /** Round twenty: the advisor, while a held pen's spot would let a platform become a tower (null: the held pen's own). */
 export const TOWER_OPENS = (name: string | null): string =>

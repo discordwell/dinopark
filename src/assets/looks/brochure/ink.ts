@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
+import type { Look as Traits } from '../../../core/data/genes.ts'
 
 export const sea = '#136372',
   ink = '#123849',
@@ -111,6 +112,8 @@ export interface Press {
   night: boolean
   stock: T.ShaderMaterial
   shadow?: T.ShaderMaterial
+  /** Whose body is being cut: what its genes show (bodies/). Absent for a kind as it is drawn everywhere, and for all else. */
+  traits?: Traits
 }
 
 // One buffer per rigid moving piece. Colours are display inks, never linear-light albedo.
@@ -122,8 +125,11 @@ export class Cut {
   private matrix = new T.Matrix4()
   private v = new T.Vector3()
   surface = tile.enamel
+  /** Where the hide of an animal with traits of its own lies, three numbers a corner (`layHide`). */
+  private pelt?: number[]
   constructor(press: Press) {
     this.press = press
+    if (press.traits) this.pelt = []
   }
   get vertexCount() {
     return this.p.length / 3
@@ -146,6 +152,41 @@ export class Cut {
       .toArray(this.p, this.p.length)
     this.c.push((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, this.surface)
     this.uv.push(u / 1024, 1 - v / 1024)
+    this.pelt?.push(0, 0, 0)
+  }
+  /**
+   * Notes for the last six corners where each lies on the piece's own hide: across and up from its middle line, and along it.
+   * The first ring-joined shape of a cut is its hide; horns, plates and claws that follow are not.
+   */
+  private skinned?: boolean
+  hideOnce() {
+    const first = this.pelt !== undefined && !this.skinned
+    this.skinned = true
+    return first
+  }
+  layHide(corners: readonly V[]) {
+    const from = this.pelt!.length - 3 * corners.length
+    corners.forEach((c, i) => c.forEach((v, j) => (this.pelt![from + 3 * i + j] = v)))
+  }
+  /** The corners of what was grown on it after its own cut. */
+  crowned: readonly [first: number, last: number] = [0, 0]
+  /** How far behind its own zero it reaches. */
+  behind(): number {
+    let z = 0
+    for (let i = 2; i < this.p.length; i += 3) z = Math.min(z, this.p[i]!)
+    return z
+  }
+  /** Every facet cut so far, its ink and its surface: for whoever sets it on a body of its own (src/game/horror/own.ts). */
+  facets(each: (corners: readonly [V, V, V], ink: number, surface: number) => void) {
+    const at = (i: number): V => [this.p[3 * i]!, this.p[3 * i + 1]!, this.p[3 * i + 2]!]
+    for (let i = 0; i < this.vertexCount; i += 3) {
+      const [r, g, b, w] = [0, 1, 2, 3].map((j) => this.c[4 * i + j]!) as [number, number, number, number]
+      each([at(i), at(i + 1), at(i + 2)], (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255), w)
+    }
+  }
+  /** Moves every corner cut so far: an animal is made lean or stout before its joints are known. */
+  reshape(move: (p: V) => V) {
+    for (let i = 0; i < this.p.length; i += 3) move([this.p[i]!, this.p[i + 1]!, this.p[i + 2]!]).forEach((v, j) => (this.p[i + j] = v))
   }
   tri(color: string, a: V, b: V, c: V) {
     const n = parseInt(color.slice(1), 16)
@@ -225,7 +266,8 @@ export class Cut {
   ) {
     const loops = rings.map(([y, rx, rz, x = 0, z = 0]) =>
       ring(count, (s, c) => [x + rx * s, y, z + rz * c]))
-    joinRings(this, loops, (j, i) => typeof color === 'string' ? color : color(i, j), false, caps)
+    joinRings(this, loops, (j, i) => typeof color === 'string' ? color : color(i, j), false, caps,
+      () => rings.map(([y, rx, rz]) => ring(count, (s, c) => [rx * s, rz * c, y])))
   }
   post(col: string, x: number, y: number, z: number, r: number, h: number, top = r, n = 8) {
     this.lathe(
@@ -256,10 +298,12 @@ export class Cut {
   }
   private shadowVertices?: number
   private silhouette?: number[]
+  /** What casts this cut's shadow in place of its own shape: drawn where the cut is being drawn, and with what was given before. */
   shadowShape(draw: (m: Cut) => void) {
     const proxy = new Cut(this.press)
+    proxy.matrix = this.matrix
     if (!this.night) draw(proxy)
-    this.silhouette = proxy.p
+    this.silhouette = [...(this.silhouette ?? []), ...proxy.p]
   }
   endShadow() {
     this.shadowVertices = this.p.length / 3
@@ -269,6 +313,11 @@ export class Cut {
     geo.setAttribute('position', new T.Float32BufferAttribute(this.p, 3))
     geo.setAttribute('paint', new T.Float32BufferAttribute(this.c, 4))
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    if (this.pelt) {
+      geo.userData.pelt = this.pelt
+      geo.userData.crowned = this.crowned
+      geo.userData.half = this.pelt.reduce((w, x, i) => (i % 3 ? w : Math.max(w, x)), 0)
+    }
     geo.computeVertexNormals()
     const mesh = new T.Mesh(geo, this.press.stock)
     if (cast && !this.night) {
@@ -306,14 +355,18 @@ export function ring(count: number, point: (s: number, c: number, i: number) => 
 }
 
 // Keep the same quad diagonals for both axes. Reverse winding on the Z sections.
-function joinRings(m: Cut, rings: V[][], paint: (row: number, sector: number) => string, alongZ: boolean, caps: boolean) {
+function joinRings(m: Cut, rings: V[][], paint: (row: number, sector: number) => string, alongZ: boolean, caps: boolean, hide?: () => V[][]) {
   const n = rings[0]!.length
+  const on = hide && m.hideOnce() ? hide() : undefined
   for (let j = 1; j < rings.length; j++) {
     const a = rings[j - 1]!, b = rings[j]!
     for (let i = 0; i < n; i++) {
       const k = (i + 1) % n
       if (alongZ) m.quad(paint(j - 1, i), a[i]!, b[i]!, b[k]!, a[k]!)
       else m.quad(paint(j - 1, i), a[i]!, a[k]!, b[k]!, b[i]!)
+      if (!on) continue
+      const p = on[j - 1]!, q = on[j]!, far = alongZ ? [q[i]!, q[k]!, q[k]!, p[k]!] : [p[k]!, q[k]!, q[k]!, q[i]!]
+      m.layHide([p[i]!, far[0]!, far[1]!, p[i]!, far[2]!, far[3]!])
     }
   }
   if (!caps) return
@@ -335,5 +388,6 @@ export function loft(
 ) {
   const rings = sections.map(([z, y, w, h, x = 0]) =>
     ring(count, (s, c) => [x + w * s, y + h * c, z]))
-  joinRings(m, rings, (j, i) => typeof color === 'string' ? color : color(j, i), true, true)
+  joinRings(m, rings, (j, i) => typeof color === 'string' ? color : color(j, i), true, true,
+    () => sections.map(([z, , w, h]) => ring(count, (s, c) => [w * s, h * c, z])))
 }

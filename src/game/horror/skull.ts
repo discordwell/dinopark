@@ -1,4 +1,8 @@
 import { Cut, loft, type Press, type V } from '../../assets/looks/brochure/ink.ts'
+import { BufferAttribute, type Mesh } from 'three'
+import { taller } from '../../assets/looks/brochure/bodies/crowns/index.ts'
+import { WEAR, wearOf } from '../../assets/looks/brochure/bodies/markings.ts'
+import type { Look as Traits } from '../../core/data/genes.ts'
 import { cornea, enamel, gum, hide, hollow, iris } from './wetSkin.ts'
 
 const marrow = '#bea77b',
@@ -132,7 +136,9 @@ function orbit(m: Cut, s: number, bull: boolean) {
   )
 }
 
-export function jaws(press: Press, bull = false, frill = false) {
+/** `look`: whose head it is, where it is somebody's of its own: a frilled one's sails and collar grow with what it was bred for, and its hide is marked. */
+export function jaws(press: Press, bull = false, frill = false, look?: Traits) {
+  const sail = 1 + 0.85 * taller(look, 'crest'), collar = 1 + 0.3 * taller(look, 'frill'), open = taller(look, 'frill')
   const m = new Cut(press),
     j = new Cut(press)
   maxilla(
@@ -311,22 +317,37 @@ export function jaws(press: Press, bull = false, frill = false) {
         m,
         [
           // Close together and laid back: from in front one low ridge, from the side the two blades it is known by.
-          [-0.232, 0.176, 0.01, 0.012, 0.062 * s],
-          [-0.068, 0.201, 0.021, 0.072, 0.058 * s],
-          [0.083, 0.177, 0.021, 0.078, 0.052 * s],
+          [-0.232 - 0.07 * (sail - 1), 0.176 + 0.09 * (sail - 1), 0.01, 0.012 * sail, (0.062 + 0.035 * (sail - 1)) * s],
+          [-0.068, 0.201 + 0.06 * (sail - 1), 0.021, 0.072 * sail, (0.058 + 0.03 * (sail - 1)) * s],
+          [0.083, 0.177 + 0.05 * (sail - 1), 0.021, 0.078 * sail, (0.052 + 0.02 * (sail - 1)) * s],
           [0.301, 0.074, 0.011, 0.018, 0.043 * s],
         ],
         '#884127',
         6,
       )
       for (let i = 0; i < 5; i++) {
-        const tip: V = [(0.27 - 0.022 * i) * s, 0.055 - 0.088 * i, -0.475 - 0.035 * i]
+        // Bred for it, it carries the collar half open.
+        const tip: V = [(0.27 - 0.022 * i) * (collar + 0.5 * open) * s, (0.055 - 0.088 * i) * collar + 0.05 * open, (-0.475 - 0.035 * i) * (1 - 0.18 * open)]
         m.tri(i % 2 ? '#512324' : '#823029', [s * 0.19, 0.066 - 0.053 * i, 0.03], tip, [tip[0] - 0.03 * s, tip[1] - 0.122, tip[2] + 0.05])
         m.tri('#461d20', [s * 0.19, 0.066 - 0.053 * i, 0.03], [tip[0] - 0.03 * s, tip[1] - 0.122, tip[2] + 0.05], [s * 0.145, -0.172, -0.23])
       }
     }
   const head = m.finish(),
     jaw = j.finish()
+  if (look?.markings.length) mark(head, look)
   head.add(jaw)
   return { head, jaw }
+}
+
+/** What it wears lies over its head too, where that is all over it; a mask of one copy is round its eyes. */
+function mark(head: Mesh, look: Traits): void {
+  const paint = head.geometry.getAttribute('paint'), at = head.geometry.getAttribute('position'), out = new Float32Array(paint.count * 4)
+  for (let i = 0; i < paint.count; i += 3) {
+    if (paint.getW(i) !== hide) continue
+    const z = (at.getZ(i) + at.getZ(i + 1) + at.getZ(i + 2)) / 3
+    const worn = look.markings.find((m) => m.n === 2 || (m.what === 'mask' && Math.abs(z - 0.17) < 0.12))
+    if (!worn) continue
+    for (let j = i; j < i + 3; j++) out.set([at.getX(j) / 0.21, at.getY(j) / 0.2, 6 + at.getZ(j) / 0.24, worn.what === 'mask' ? WEAR.dark : wearOf(worn.what)], 4 * j)
+  }
+  head.geometry.setAttribute('pelt', new BufferAttribute(out, 4))
 }

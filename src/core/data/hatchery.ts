@@ -34,10 +34,11 @@ export const HATCHERY = {
   feeM: 0.09,
   upkeepM: 0.7,
   /**
-   * What a buyer pays for a grown one, of its kind's price; less for each of the kind sold within `sellDays`. Every other
-   * park wants teeth, so a hatchery of hunters lives by its buyers and one of plant-eaters by its guests. [tuned]: at 1.25 the three keepers of tools/areas/hatchery.ts end level
+   * What a buyer pays for a grown one, of its kind's price; less for each of the kind sold within `sellDays`. It was 1.25 for
+   * a hunter while only the hatchery had nests; since a nursery stands anywhere from the first morning (R291) a pair of raptors
+   * would pay for the island by itself, and what an animal is worth over its price is in what it shows (orders.ts).
    */
-  sellShare: { hunter: 1.25, grazer: 0.6 },
+  sellShare: { hunter: 0.7, grazer: 0.6 },
   sellLess: 0.75,
   sellDays: 8,
 } as const

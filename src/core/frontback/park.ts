@@ -7,7 +7,10 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
-import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
+import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
+import { penLess, type Genes } from '../data/genes.ts'
+import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
+import type { SceneryKind } from '../data/scenery.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -39,8 +42,38 @@ export interface FbPen {
   readonly tower?: 3 | 5
   /** R150: the coat the player painted it (act 'paint'; the screen's to draw); absent: as it came. */
   readonly coat?: string
+  /** What it was born with (R290); absent in the zoo, where nobody has asked: `genesOf` answers for one with none. */
+  readonly genes?: Genes
+  /** On the island: its number among the kin (areas/state.ts Bred). */
+  readonly who?: number
   /** On the island: it came over from the zoo in a crate. */
   readonly zoo?: true
+  /** R301: the pen's own look (act 'dress'; the screen's to draw, no number changes); absent: as pens come. */
+  readonly look?: PenLook
+}
+
+/** R301: which style of each the player chose for a pen, 0 as it came. */
+export interface PenLook {
+  readonly fence: number
+  readonly ground: number
+  readonly plants: number
+  readonly sign: number
+}
+
+/** R299: one piece of the player's own scenery (src/core/data/scenery.ts, pieces.ts). It stands on spots, never on what guests or keepers walk on. */
+export interface FbPiece {
+  readonly id: number
+  readonly kind: SceneryKind
+  /** Its low corner, in spots of six metres (pieces.ts spotAt). */
+  readonly spot: number
+  /** The side its front faces. */
+  readonly turn: Turn
+  readonly look: number
+  readonly ink: number
+  /** park.day when it was laid: taken up on the same day it brings back all it cost. */
+  readonly day: number
+  /** A statue's animal: its pen, and what it was when it was cast, for when it is gone. */
+  readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string }
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
@@ -166,6 +199,50 @@ export interface PastBreakout {
   readonly billM: number
 }
 
+/**
+ * What holds a gondola's cable up (11 section 2, R288): a station, two squares by two, its door a path cell beside the
+ * side it faces; or a tower on one square, low or high. The cable and its cabins stand on nothing: they are worked out
+ * from these (line.ts).
+ */
+export type LinePost =
+  | { readonly what: 'station'; readonly corner: number; readonly turn: Turn; readonly door: number }
+  | { readonly what: 'mast'; readonly cell: number; readonly high: boolean }
+
+export interface FbLine {
+  readonly id: number
+  /** In the order the cable runs. The first is a station; so is the last, but in a ring, which goes on from the last to the first. */
+  readonly posts: readonly LinePost[]
+  readonly ring: boolean
+  readonly name: string
+  /** The player gave the name. */
+  readonly named?: true
+  readonly cabin: CabinKind
+  readonly cabins: number
+  /** The colours of its cabins, its towers and its lamps, and its tune: they change no number. */
+  readonly ink: { readonly cabins: LineInk; readonly towers: LineInk; readonly lamps: LineInk }
+  readonly tune: LineTune
+  /** $M a ride, as the player set it; absent, what the ride is worth. */
+  readonly fareM?: number
+  /** Three of a sort under it, and named for them. */
+  readonly theme?: Tag
+  /** $M that went into it as it stands: what a sale gives a share of. */
+  readonly costM: number
+  /** Guests may ride. Until it opens nobody does, and changing it costs no more than what is new in it. */
+  readonly open?: true
+  /** The most View it ever had, and the day it last showed something new (its first among them). */
+  readonly best: number
+  readonly news: number
+}
+
+/** The last thing done to a line, while nothing else has been done since: taken back whole (act 'line', `do: 'back'`). */
+export interface LineBack {
+  readonly id: number
+  readonly was: FbLine | null
+  /** What was paid, with what the scenery it was laid over brought back; and that scenery, to be set out again. */
+  readonly priceM: number
+  readonly decor?: readonly FbPiece[]
+}
+
 /** An animal that goes for less than its own price for a while (src/core/running/offers.ts). */
 export interface Sale {
   readonly species: SpeciesId
@@ -247,6 +324,18 @@ export interface FbPark {
   readonly fallen: readonly Fallen[]
   /** One animal at another price than its own, until it is put in a pen. */
   readonly sale?: Sale | undefined
+  /** The gondolas, in the order they were built; absent in a park that never had one. */
+  readonly lines?: readonly FbLine[]
+  readonly lineBack?: LineBack | undefined
+  /**
+   * R289: guests see the works by real lines of sight (hides.ts). The running zoo's and the island areas'; absent in the zoo
+   * by the button, whose rule stays the square of five by five round the platform.
+   */
+  readonly sightlines?: true
+  /** R299: the player's own scenery, oldest first; absent while he has laid none. */
+  readonly decor?: readonly FbPiece[]
+  /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */
+  readonly nextPiece?: number
 }
 
 export const cellOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x)
@@ -262,7 +351,11 @@ export function squareGap(a: number, sideA: number, b: number, sideB: number): n
   return Math.max(dx, dy)
 }
 
-export const sideOf = (species: SpeciesId): number => FB_SPECIES[species].side
+/** The least side of a pen. */
+const LEAST_SIDE = 3
+/** The side of a kind's pen, or of one animal's own: small all over, it takes one square less (genes.ts). */
+export const sideOf = (of: SpeciesId | Pick<FbPen, 'species' | 'genes'>): number =>
+  typeof of === 'string' ? FB_SPECIES[of].side : Math.max(LEAST_SIDE, FB_SPECIES[of.species].side - penLess(of.genes))
 
 /** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
 export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
@@ -293,7 +386,7 @@ export function endsOf(corner: number, side: number, turn: Turn): { front: numbe
   }
 }
 
-export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p.species), p.turn)
+export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p), p.turn)
 export const doorOf = (b: Pick<FbBuilding, 'corner' | 'turn'>): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
 /** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
 export function doorSide(b: Pick<FbBuilding, 'corner' | 'turn'>): SiteCell {

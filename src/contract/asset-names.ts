@@ -230,6 +230,23 @@ export const ASSETS = [
   { name: 'prop.lamp', size: [1.86, 7, 1.86], pivot: 'base', clips: ['dead', 'on'], what: 'Park lamp post along the walk; lights when its relay is on.' },
 
   // Props.
+  // The player's own scenery (R299, src/assets/looks/brochure/garden): its look, colour and joins are its variant.
+  { name: 'garden.hedge', size: [6, 3.4, 6], pivot: 'base', clips: [], what: 'A clipped hedge on one spot of six metres, joining those beside it.' },
+  { name: 'garden.wall', size: [6, 5, 6], pivot: 'base', clips: [], what: 'A painted wall on one spot, joining those beside it.' },
+  { name: 'garden.roof', size: [24, 9, 24], pivot: 'base', clips: [], what: 'A planted deck over one cell of a lane or a yard.' },
+  { name: 'garden.flowers', size: [6, 1.4, 6], pivot: 'base', clips: [], what: 'A bed of flowers.' },
+  { name: 'garden.trees', size: [6, 9.5, 6], pivot: 'base', clips: [], what: 'A stand of trees, green to the ground.' },
+  { name: 'garden.bench', size: [6, 3, 4], pivot: 'base', clips: [], what: 'A bench between two planters.' },
+  { name: 'garden.lamp', size: [4, 7.4, 2], pivot: 'base', clips: [], what: 'A park lamp of three lights.' },
+  { name: 'garden.stall', size: [5.6, 7.4, 5], pivot: 'base', clips: [], what: 'A stall under a striped awning.' },
+  { name: 'garden.fountain', size: [12, 7, 12], pivot: 'base', clips: [], what: 'A fountain in a round basin.' },
+  { name: 'garden.arch', size: [13, 10, 3], pivot: 'base', clips: [], what: 'An arch over a walk.' },
+  { name: 'garden.topiary', size: [6, 7, 9], pivot: 'base', clips: [], what: 'A beast cut from a hedge, in a tub.' },
+  { name: 'garden.statue', size: [8, 12, 13], pivot: 'base', clips: [], what: "One of the player's own animals on a plinth with its name." },
+  { name: 'garden.rack', size: [6, 4, 3], pivot: 'base', clips: [], what: "A feeding rack in an animal's pen." },
+  { name: 'garden.pool', size: [12, 2.4, 12], pivot: 'base', clips: [], what: 'A pool in a pen.' },
+  { name: 'garden.shade', size: [12, 12, 12], pivot: 'base', clips: [], what: 'A shade tree in a pen.' },
+  { name: 'garden.post', size: [5.4, 4.8, 5], pivot: 'base', clips: [], what: 'Something to scratch on in a pen.' },
   { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },
   { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },
   { name: 'prop.parasol', size: [4.4, 3.4, 4.4], pivot: 'base', clips: [], what: 'Picnic table and stools under a striped sunshade.' },

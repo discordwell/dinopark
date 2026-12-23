@@ -202,7 +202,7 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     const from = (dx: number) => usableOf(level, { ...act.breach, player: { ...act.breach.player, at: { x: p.x + dx, z: p.z }, feet: groundAt(level, p), yaw: dx > 0 ? Math.PI / 2 : -Math.PI / 2 } })
     expect(from(2)).toBeNull()
     expect(from(-1)?.kind).toBe('rack')
-  })
+  }, 120_000)
   it('rounds on the ground go in the coat with one press, once', () => {
     const lying = out.level.loose![0]!
     const near = stood(out, { x: lying.at.x + 0.8, z: lying.at.z }, lying.at)

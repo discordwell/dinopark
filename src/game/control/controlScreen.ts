@@ -5,7 +5,6 @@
  * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),
  * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
  */
-import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -53,8 +52,8 @@ export interface ControlView {
   dispose(): void
 }
 
-/** How long the bill counts up and stands before the chair turns, in seconds. */
-const BILL = { counts: 1.1, stands: 2.9 } as const
+/** How long the bill stands before the chair turns, in seconds. */
+const BILL = { stands: 2.9 } as const
 /** Once nothing is loose: seconds before the rest is hurried, and how much. */
 const QUICK = { after: 1.5, rate: 3 } as const
 /** Pixels a unit or an animal is taken from. */
@@ -111,7 +110,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   const before = still()
 
-  const figures: Figures = createFigures(stage.renderer, e.beasts.map((b) => b.species), [...new Set(park.pens.map((p) => p.species))] as SpeciesId[], 3, e.units.some((u) => u.kind === 'helicopter'))
+  const figures: Figures = createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3, e.units.some((u) => u.kind === 'helicopter'))
   const sound = createControlSound()
 
   // ---- the page: a room to turn in, the screen itself, and one thing that takes every click.
@@ -164,11 +163,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.save()
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     for (const p of park.pens) {
-      const s = sideOf(p.species) * CELL_WORLD_METRES
+      const s = sideOf(p) * CELL_WORLD_METRES
       const m = onScreen(lens, { x: xOf(p.corner) * CELL_WORLD_METRES + s / 2, y: yOf(p.corner) * CELL_WORLD_METRES + s / 2 })
       if (!out.has(p.id)) {
         k.imageSmoothingQuality = 'high'
-        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home')
+        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home', figures.of(p.id))
         const w = f.metres * figures.pixels(p.species) * u * 0.85
         k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
       }
@@ -306,7 +305,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
     bar.sync(e, held ?? chosen)
-    bar.uncover([...e.beasts.filter((b) => b.fate === null).map((b) => onScreen(lens, b.seen ? b.at : b.shown)), ...e.units.filter((x) => x.mode !== 'post').map((x) => onScreen(lens, x.at)), ...(held !== null && point ? [point] : [])])
     bar.roll(e, clock - rolled)
     rolled = clock
   }
@@ -392,7 +390,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       } else if (beat === 'bill') {
         acc = 1
         paint()
-        bar.bill(result!, t / BILL.counts)
+        bar.bill(result!)
         if (t >= BILL.stands) {
           beat = 'back'
           t = 0
@@ -411,7 +409,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     fight: () => ({ orders: e.orders, tick: e.tick }),
     hushes: true,
     rendered() {
-      sound.frame(e, 0.016, middle, width / lens.k, beat !== 'fight')
+      sound.frame(e, 0.016, middle, width / lens.k, beat)
       if (!waiting) return
       waiting = false
       t = 0

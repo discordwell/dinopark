@@ -19,12 +19,14 @@ import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbSce
 import { createCrowd, type Walker } from '../builder/crowd.ts'
 import type { DayGround } from '../builder/dayGround.ts'
 import { createFlutter } from '../builder/flutter.ts'
+import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts'
 import { livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
 import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { cutKey } from '../../core/data/genes.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
 import { createCliffs } from './cliffs.ts'
@@ -58,11 +60,15 @@ export interface AreaStage {
   /** The ground it would be drawn on now, for whoever keeps a picture of it. */
   ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
+  /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
+  watch(pen: number): void
+  /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
+  shining(): readonly { readonly x: number; readonly z: number; readonly r: number }[]
   /** Where the cliffs' pteranodons are (R275), in the site's metres; none elsewhere. */
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   /** What the pteranodons were heard doing since it was last asked. */
@@ -90,6 +96,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2, 24)
   const flutter = createFlutter(movingRoot)
+  const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot)
   const yard = createYard(movingRoot)
   // The cliffs stand their own rocks where every other area lays low ones (R275).
@@ -151,6 +158,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
   let seated: readonly Object3D[] = []
   let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
   let bodies = new Map<string, Body>()
+  let watched: string | null = null
+  let lights: { x: number; z: number; r: number }[] = []
 
   /** The banks, standing while nothing is in the hand. */
   let banks: DayGround | null = null
@@ -165,7 +174,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     root,
     ground: groundOf,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true, level = false }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true, level = false, wall = Infinity }) {
       time += seconds
       const { site, ride } = a.area
       const fences = site.grounds
@@ -179,12 +188,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       const byKey = new Map(plans.map((p) => [p.animal, p]))
       const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
       bodies = new Map()
+      lights = []
+      const close = watched
+      watched = null
       const posed = standing_.map((e) => {
         const pen = byKey.get(e.key)
         if (!pen) {
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
-          if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
+          if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true, e.scale); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
           return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
         }
         const lived = about?.poses.get(e.key)
@@ -193,13 +205,15 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
           const at = livedAt(e, pen, called ?? lived, half, time)
           bodies.set(e.key, at.body)
-          return at.entity
+          if (e.traits?.glow === 2) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * 0.85 })
+          return e.key === close ? { ...at.entity, variant: 0 } : at.entity
         }
         const pose = roam(pen, time)
-        const d = penDisplay(pen.species, pen, pose, half)
+        const d = penDisplay(pen.species, pen, pose, half, false, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
-      const { still, moving } = splitStill(posed)
+      const { still: all, moving } = splitStill(posed)
+      const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, fbExhibits(site), fbMeadow(site), posed)
       field = day.field
       stock.setGround(day.field)
@@ -214,9 +228,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       layer.sync(on(ground(day.park)))
       flowers.sync(on(day.flowers))
       pieces(pieceSet)
+      garden.draw(all.filter(isGarden), wall, half)
       movers.sync(moving)
       heldCoat = held?.coat ?? null
-      heldLayer.sync(held?.entities ?? [])
+      heldLayer.sync((held?.entities ?? []).map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       heldPieces(held?.pieces ?? [])
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
@@ -233,7 +248,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
         pass.still = swap(pass.still, stillRoot)
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
@@ -245,6 +260,8 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    watch(pen) { watched = `pen:${pen}:animal` },
+    shining: () => lights,
     flyers: () => cliffs?.all() ?? [],
     heard: () => cliffs?.heard() ?? [],
     boards: () => seated,
@@ -253,7 +270,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

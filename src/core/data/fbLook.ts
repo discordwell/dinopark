@@ -75,6 +75,8 @@ export const FB_VIEW = {
   movePenSaidGapPixels: 10,
   /** How strongly the cells a held part fits on are lit. */
   fitsOpacity: 0.35,
+  /** The same ground where no keeper would feed what is held (R312). */
+  hungryOpacity: 0.2,
   /**
    * How strongly the advisor's one good spot is washed gold over the lit ground. Round twenty-three: at 0.35 stranger Y
    * read "The gold square is a good spot." and found no square that looked gold. [builder's guess]

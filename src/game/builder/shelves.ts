@@ -1,0 +1,79 @@
+/**
+ * The palette's tabs in the zoo (11 section 9): *Animals* as the palette has always been, keepers' yards and the Act's
+ * buildings with them; *Rides*; *Garden*. A tab stands only while it has something in it, and with the animals alone there
+ * is no row of tabs at all. Whoever owns a tab hands its tiles in (RunningPart.shelves) and hears every click on it.
+ */
+import { esc } from './panels.ts'
+
+export type ShelfTab = 'rides' | 'garden'
+export type PaletteTab = 'animals' | ShelfTab
+
+export interface ShelfTile {
+  /** Handed back by a click (`data.id`). */
+  readonly id: string
+  readonly name: string
+  /** The picture: an svg, 36 pixels square. */
+  readonly icon: string
+  /** Under the name, at its right: the price, or a few words. */
+  readonly price: string
+  /** Shut, the purse too light or its time not come. */
+  readonly shut?: boolean
+  /** In hand. */
+  readonly on?: boolean
+  /** Ringed gold: the assistant just named it. */
+  readonly wanted?: boolean
+  /** The tooltip, when it says more than the name. */
+  readonly title?: string
+  /** How much of its price the purse holds, 0 to 1, while it is shut for money: the tile fills as the money comes in. */
+  readonly has?: number
+  /** A few words over the row this tile begins. */
+  readonly under?: string
+}
+
+export interface Shelf {
+  readonly tab: ShelfTab
+  readonly tiles: readonly ShelfTile[]
+  /** Under the tiles: what the thing in hand asks (its turn, its height). Any `data-action` in it is handed back with its `data-*`. */
+  readonly under?: string
+  /** Small tiles, three to a row: many cheap things. */
+  readonly small?: boolean
+}
+
+export const TAB_NAME: Readonly<Record<PaletteTab, string>> = { animals: 'Animals', rides: 'Rides', garden: 'Garden' }
+
+/** The tabs that have something in them, in their order; none at all when only the animals do. */
+export function tabsShown(shelves: readonly Shelf[]): readonly PaletteTab[] {
+  const full = (['rides', 'garden'] as const).filter((t) => shelves.some((s) => s.tab === t && s.tiles.length > 0))
+  return full.length ? ['animals', ...full] : []
+}
+
+/** The tab that is open: the one chosen while it stands, else the animals'. */
+export const tabOpen = (shelves: readonly Shelf[], chosen: PaletteTab): PaletteTab => (tabsShown(shelves).includes(chosen) ? chosen : 'animals')
+
+/** The row of tabs; one that holds something the assistant named is ringed while another is open. */
+export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWanted: boolean): string => {
+  const tabs = tabsShown(shelves)
+  if (!tabs.length) return ''
+  const wanted = (t: PaletteTab): boolean => (t === 'animals' ? animalsWanted : shelves.some((s) => s.tab === t && s.tiles.some((x) => x.wanted && !x.on)))
+  return `<div class="fb-tabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === open}" data-action="tab" data-tab="${t}" class="${t === open ? 'on' : wanted(t) ? 'wanted' : ''}">${esc(TAB_NAME[t])}</button>`).join('')}</div>`
+}
+
+export const shelfTiles = (shelf: Shelf): string =>
+  shelf.tiles.map((t) => {
+    const fills = t.shut && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut ? 'disabled' : ''} title="${esc(t.title ?? t.name)}">${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+  }).join('')
+
+export const SHELF_CSS = `
+.fb-tabs{display:flex;gap:4px}
+.fb-tabs button{flex:1 1 auto;padding:5px 3px;font-size:13px}
+.fb-tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
+.fb-pal .dp-tile svg{width:36px;height:36px;flex:none}
+.fb-pal .dp-tiles.small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.fb-pal .small>i{grid-column:1/-1;font:700 11px system-ui;color:var(--dim);margin-top:2px}
+.fb-pal .small .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.fb-pal .small .dp-tile svg{width:30px;height:28px}
+.fb-pal .small .dp-tile .nm{display:block;width:100%;line-height:1.1}
+.fb-pal .small .dp-tile .nm b{display:block;font-size:11px;white-space:nowrap;overflow:visible}
+.fb-pal .small .dp-tile .sub{display:block;font-size:11px;justify-content:center;text-align:center}
+`

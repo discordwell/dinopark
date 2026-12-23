@@ -8,6 +8,7 @@ import type { LandLevel, LandSide } from '../../contract/land.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { H, KIND, W, type FbPark } from '../frontback/park.ts'
+import { cellOfSpot, spotsOf } from '../frontback/pieces.ts'
 import { groundOf } from '../land/ground.ts'
 
 /** Metres between two heights: the ground's own grid is of one metre, and from as high as the day looks four are as good. */
@@ -31,10 +32,11 @@ export interface Relief {
 }
 
 /** `level`: cells the heart's pieces stand on, and any other the day keeps level. */
-export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain'>, level: readonly number[] = []): Relief {
+export function reliefOf(land: LandLevel, park: Pick<FbPark, 'kind' | 'terrain' | 'decor'>, level: readonly number[] = []): Relief {
   const g = groundOf(land)
   const cols = (W * M) / STEP + 1, rows = (H * M) / STEP + 1
-  const kept = new Set(level)
+  // His own hedges and beds stand on level ground too.
+  const kept = new Set([...level, ...(park.decor ?? []).flatMap((p) => (spotsOf(p) ?? []).map(cellOfSpot))])
   const isWay = (c: number): boolean => park.kind[c] === KIND.path || park.kind[c] === KIND.lane
   const isFlat = (c: number): boolean => park.kind[c] !== KIND.free || kept.has(c) || (park.terrain[c] !== 'open' && park.terrain[c] !== 'forest')
   /** Each cell's own flat ground, as boxes in metres: all of it, or a way's paving out to each neighbour it goes on in. */

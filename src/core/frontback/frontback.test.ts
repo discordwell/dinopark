@@ -535,7 +535,7 @@ describe('the scripted players', () => {
 
 describe('the rules\' stamp (a save from older rules says so)', () => {
   it('is the same on every load and changes with any number or the edition, not with the players\' judgement', async () => {
-    const tables = await import('../data/frontBack.ts')
+    const tables = { ...(await import('../data/frontBack.ts')), ...(await import('../data/gondola.ts')) }
     const { FB_RULES_STAMP, sameRules, stampOf } = await import('./stamp.ts')
     expect(FB_RULES_STAMP).toMatch(/^[0-9a-f]{8}$/)
     expect(stampOf({ ...tables })).toBe(FB_RULES_STAMP)

@@ -35,16 +35,19 @@ The park's one idea is that a pen has a front for guests and a back for keepers.
 to thread a line over a park that is already full, with towers only on free squares, so that riders pass many different
 animals and few keeper yards.
 
-**Laying it.** Tab *Rides*, *Gondola*. Click a path to stand a station (2 by 2, its door on the path); then towers, each on
-one free square (trees go, a ridge is allowed; never a pen, a path or a lane); then another station, or the first again to
-close a ring. The cable crosses anything. A span reaches at most eight squares, enough to clear the largest pen. The hand
-shows the hanging cable, what this span sees, what it spoils and the price before the click; squares in reach are lit; right
-click takes the last tower back; a line half drawn is kept. The hand can propose towers from station to station, as paths lay
-themselves, and the player drags them. Any tower can be moved later for a small fee, a line can be sold for half, and the
-last piece bought comes back whole for a few seconds.
+Built (R296 to R298): [`round-13/gondola.md`](round-13/gondola.md).
 
-**Two heights**, chosen at each tower. *Low* passes close: two squares to each side, more thrill, and it cannot cross a tall
-house. *High* sees five squares to each side, and sees every yard and lane that the ground had hidden.
+**Laying it.** Tab *Rides*, *Gondola*. Click by a path to stand a station (2 by 2, its door on the path, or on one that lays
+itself); then towers, each on one free square (trees go, a ridge or water is allowed; never a pen, a path or a lane); then
+another station, or the first again to close a ring. The cable crosses anything but a tall house from low. A span reaches at
+most eight squares, enough to clear the largest pen. The hand shows the hanging cable, what this span sees, what it spoils and
+the price before the click; squares in reach are lit; right click takes the last tower back. Pointed further than a cable
+reaches, the hand sets the towers between itself, and the player drags them. **It is chalk until the last click**: a line half
+drawn is kept and costs nothing, and the whole of it is paid when it arrives. Until it opens a change is at cost, later any
+tower is moved for a small fee, a line is sold for half, and the last thing done is undone whole for a few seconds.
+
+**Two heights**, chosen at each tower. *Low* passes close: two squares to each side, more thrill, and it cannot cross a
+house. *High* crosses anything, sees five squares to each side, and sees every yard and lane that the ground had hidden.
 
 **Three numbers and no more:**
 
@@ -74,7 +77,7 @@ what they saw, by the animals' names. The best View it ever had stands on its st
 **What starts the next one.** Thoughts such as "Too tame for me"; sights another line already sells count half; a changed line
 is news for some days; and cabins of other kinds, which come one at a time from letters and wishes and change what counts:
 open chairs (thrill, shut in rain), closed cabins (run in rain, families), a glass floor (what is straight below counts as
-close, yards too).
+close, yards too). Chairs come with the third letter and glass on the island; it does not rain yet.
 
 **When.** In the zoo, with the second letter, at about $8M for a first short line (station $3M, tower $0.5M low and $1M high,
 cable $0.1M a square). When the zoo closes, the pens stay; the cabins, colours, name and tune come along in a crate, and the
@@ -92,15 +95,16 @@ speed and raptors run along their fence beside it.
 dinosaur coloring!"
 
 Pieces stand on spots of six metres inside a square (sixteen to a square), turned as the player likes, placed one by one or
-drawn in a row. They cost little, sell for all they cost for a while and half later, and never block a guest or a keeper.
+drawn in a row. They cost little, sell for all they cost on the day they are laid and half later, and never block a guest or a keeper.
+Built (R299 to R301): [`round-13/scenery.md`](round-13/scenery.md).
 
 **Hiding.** Guests lose a star where they can see the works, and nobody could do anything about it but move the pen. Now a hedge,
 a tree row or a painted wall between the platform and the lane hides it, and a planted roof over a yard is the only thing that
 hides it from a high cabin. It is worked out from real lines of sight, not from a radius, so clutter wins nothing.
 
-**Resting.** A bench, a garden or a stall gives legs back, so guests see one more pen before they go home.
+**Resting.** A bench, a garden (four beds by one stretch of walk) or a stall gives legs back, so guests see one more pen before they go home.
 
-**Being seen.** A fountain, an arch, a topiary beast and **a statue of one of his own animals**, by name, in its colours. Each
+**Being seen.** A fountain, an arch, a garden, a topiary beast and **a statue of one of his own animals**, by name, in its colours. Each
 kind counts once for a walk or a ride.
 
 **Inside the pen.** A feed rack, a pool, a shade tree, a scratching post: where it stands is where the animal stands, so the
@@ -124,19 +128,20 @@ body from one parent, the back from the other), made general.
 
 **Every animal is somebody from the first day.** Animals bought in the zoo already differ a little, by the seed: a tail tip, a
 taller crest, a bigger one. Nothing is said about it. On the island the one he named and painted in his first zoo becomes the
-founder of a line.
+founder of a line: its paint is read as what it was born with as it lands. The young take the colours their parents wear, painted
+or born (R303).
 
 | Trait | Seen or heard | Gives | Costs |
 |---|---|---|---|
 | Size | small, usual, big | big: guests; small: a smaller pen | big: food; small: fewer guests |
 | Coat | body and back, one copy each | two colours no other of its kind wears draw like a first | |
-| Marking | stripes, spots, a dark back, a mask: at the tail, then all over | guests | must be seen from nearer |
+| Marking | stripes, spots, a dark back: at the tail, then all over; a mask: round the eyes, then the head | guests | must be seen from nearer |
 | Crown | crest, horns, frill, plates or ruff, taller | guests | temper |
 | Voice | high to deep | deep: its young and its guests hear it from farther | empties resort rooms near it |
 | Temper | stance, pacing | gentle: can be ridden and fed by hand; fierce: a hunter draws more | gentle draws less; fierce tries the fence |
 | Build | lean to stout | stout: sells for more | eats more |
-| Brood | a red throat | two may be kept from a clutch | the mother eats more |
-| Glow | a pale belly that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
+| Brood | a pink throat, then a red one | two may be kept from a clutch | the mother eats more |
+| Glow | a pale belly, then one that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
 
 Each about a tenth to a quarter, half of it for one copy. **His:** "slightly different stats". The card shows five figures with
 an arrow against the usual animal of its kind: guests, food, temper, pen, eggs. No percentages, no letters, no word for a gene
@@ -153,19 +158,21 @@ about five days; an animal with two chosen traits takes about 13 days, where one
 
 **The animal he wants** (R292). One page: click its traits and it is drawn as it would be; name it, pin it. Then every egg, mate
 and animal for sale that brings it nearer carries a small mark, and the page says the next step in a line: "Bramble with Juniper:
-one egg in eight. First a second striped one." Interest in breeding comes from a goal one sets oneself; this is where it is set.
+one egg in eight. First a second striped one." Interest in breeding comes from a goal one sets oneself; this is where it is set. It
+shows what anybody can see of an animal from the first, and the rest as it is met (R302). What nobody here carries has a way to
+be had that is the player's to take: the dealer finds it for the day after, or the laboratory writes it (R304).
 
 **What it is for.** Three things at once, so that no animal is simply best:
 
 - *Orders*, three on a board, no due date, each from somebody with a reason: a children's farm wants something small and gentle;
-  a film company wants a big striped hunter with a deep voice. One trait pays about $6M, two $14M, three $30M. One of the three
-  can always be filled from what he has.
+  a film company wants a big striped hunter with a deep voice. One trait pays about $6M over the animal's price, two $14M, three $30M, half of it
+  for a little (R305). One of the three can always be filled from what he has.
 - *The island's hearts want different animals*: the stables gentle and big, the open range two founders whose coat the whole
   herd wears, the resorts high voices, the hunting lodge fierce with a great crown.
 - *Showing off*: three of a kind that share four traits may be given a breed's name, which goes on signs, crates, the brochure
   and the map. A wall of portraits in the hall draws the family.
 
-Paint stays free. Orders and samples count what an animal was born with, never paint. Nothing dies of age, and nothing is said
+Paint stays free, and shows in the young. Orders and samples count what an animal was born with. Nothing dies of age, and nothing is said
 about relatives.
 
 ## 5. The laboratory (R293)
@@ -177,7 +184,7 @@ Breeding shuffles what the parents have. The laboratory chooses, and adds what n
 - **The drawer.** Raise an animal that shows a trait fully and its sample is in the drawer for good, a labelled jar on the wall
   that guests see too. A few jars come only from orders, letters and the cliffs.
 - **Nudge.** For one clutch, one trait takes the copy he names.
-- **Write.** Put one copy of a trait from the drawer into an egg.
+- **Write.** Put one copy of a trait from the drawer into an egg. The brush's six colours are in it from the first (R304).
 - **Borrow.** Another kind's crown, marking or voice: a raptor with a triceratops's frill, a glowing gallimimus.
 - **Twin.** A copy of an animal he owns, dear and slow.
 
@@ -211,7 +218,8 @@ One new thing at a time, each when it first matters, by the assistant in his own
 
 | When | What | Why then |
 |---|---|---|
-| the first time guests see the works | a hedge | it answers the complaint on the screen |
+| the first animal stands | the Garden tab: flowers, hedges, trees, a bench | the first day has quiet minutes too; nobody is told |
+| the first time guests see the works | a hedge, by the assistant | it answers the complaint on the screen |
 | the second letter | the gondola | a second pen stands, and money comes in |
 | a pen too far to walk to | the line carries people | it answers it |
 | the news and the closing year | statues, lamps, the pens' own look | money without a use; and it is goodbye |
@@ -249,5 +257,5 @@ night in this code) is with this session, not in the repository.
 
 One act in `src/core/frontback/actions.ts` serves the zoo and every area. The rope and the cabins occupy no square. A line is a
 sight like the riding loop (`aboard`), then a carrier of people, then a way to ground no path can reach. Scenery and lines reach
-the night through `ParkState`. The traits are one record beside `coat` wherever `coat` goes, and a mixed coat must reach the
-night and the printed map (it is lost there today).
+the night through `ParkState`. The traits are one record beside `coat` wherever `coat` goes. How they are drawn, by day and at
+night, and how a mixed coat reaches the night and the printed map, is in [round-13/bodies.md](round-13/bodies.md).

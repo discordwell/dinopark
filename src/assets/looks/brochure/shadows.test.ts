@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BufferAttribute, InstancedMesh, Matrix4, Vector3 } from 'three'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { getAsset } from '../../registry.ts'
-import { batchCopies, shadowPass } from './index.ts'
+import { batchCopies, lookStock, shadowPass } from './index.ts'
+import { Cut } from './ink.ts'
 
 describe('the moving shadow pass', () => {
   // Round five wrote the pass's arithmetic out by hand for the crowd's frame cost: it must stay what three.js gives, to the bit.
@@ -45,4 +46,16 @@ describe('the moving shadow pass', () => {
     crowd.dispose()
     copies.forEach(({ asset }) => asset.dispose())
   })
+})
+
+// Two posts drawn into one cut cast one shadow, at the corner of the park (a gondola's stations; a taxi stand's cars).
+it('casts a shape given for a shadow where the piece it stands for is drawn, and every one of them', () => {
+  const m = new Cut(lookStock('builder'))
+  const post = (): void => m.shadowShape((p) => p.box('#123849', 0, 5, 0, 2, 10, 2))
+  m.at([100, 0, 40], 0, post)
+  m.at([20, 0, 60], Math.PI / 2, post)
+  const shape = m.finish().geometry.userData.silhouette as BufferAttribute
+  const xs = Array.from({ length: shape.count }, (_, i) => shape.getX(i))
+  expect(Math.max(...xs)).toBeCloseTo(101)
+  expect(Math.min(...xs)).toBeCloseTo(19)
 })

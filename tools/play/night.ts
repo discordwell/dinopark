@@ -3,7 +3,7 @@
 //
 //   node tools/play/night.ts <park> [seed] [port] [--reaction-ms=250] [--out=dir]
 //     park: compact | sprawling | exposed (the test door's reference parks) | thin | rich | fenced (its islands at the cut)
-//           | landing | stables | safari (an area of the island of areas as a scripted player has it on day 16: ?areas=1&seed=5&days=16&cut=)
+//           | landing | stables | safari (an area of the island of areas as a scripted player has it on day 16: ?areas=1&seed=5&days=16&cut=; landing@22: on day 22)
 //     seed: the night's seed (default: the park's own, as the test door plays it); port: default 47890
 //     --fight=wound, --way=map: the test door's &fight=wound and &way=map (the second fight; the map's night, no arrow);
 //     --night=one with --way=map: &night=one, the land, the keepers' rooms and the hunters' rounds
@@ -76,10 +76,11 @@ export function nightAtTheDoor(park: string, seedArg?: number, switches: DoorSwi
     const { act } = cutAt({ version: 1, act: 'build', seed: seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
     return { act: fought(atTheDoor(act)), seed }
   }
-  if ((HEARTS as readonly string[]).includes(park)) {
+  const [area, days] = park.split('@')
+  if ((HEARTS as readonly string[]).includes(area!)) {
     const seed = seedArg ?? AREA_NIGHT.seed
-    const heart = park as HeartId
-    let isle = playIsle(seed, landingZoo(seed), 'sensible', AREA_NIGHT.days).isle
+    const heart = area as HeartId
+    let isle = playIsle(seed, landingZoo(seed), 'sensible', days === undefined ? AREA_NIGHT.days : Number(days)).isle
     if (!areaOf(isle, heart)) isle = { ...isle, areas: [...isle.areas, newArea(seed, heart, 0)] }
     built = areaNight(isle, heart)!.park
     return { act: fought(atTheDoor(cutArea(isle, heart)!.act)), seed }

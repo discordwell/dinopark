@@ -15,6 +15,8 @@ import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
 // The hatchery's own numbers are the island's rules too: a save carries their stamp with the rest (save.ts).
 export { HATCHERY } from './hatchery.ts'
+export { BOARD, BREED, EGGS, LAB, MARKET, MEETS, NURSERY, ORDERS_MORE, ORDERS_ONE } from './breeding.ts'
+export { CLUTCH, TRAIT_DOES } from './genes.ts'
 
 /** Names for the island's animals once the zoo's thirty are worn (frontBack.ts ANIMAL_NAMES): five areas and a hatchery want more of them than a zoo does. */
 export const MORE_NAMES: readonly string[] = [
@@ -28,7 +30,7 @@ export const MORE_NAMES: readonly string[] = [
 ]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 4
+export const AREAS_EDITION = 6
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
 /** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
@@ -294,6 +296,8 @@ export const RANGE = {
   huntersMost: 8,
   /** What a kill pays, of 07's price for the head (a raptor $4M). */
   killShare: 0.35,
+  /** A herd whose two founders gave it two colours draws this many times as much (R290). */
+  newCoat: 1.25,
   /** The keep's suggestion: one hunter for this many small heads the range feeds. [07: 10] */
   keepDiv: 10,
   keepLeast: 2,
@@ -330,6 +334,9 @@ export const RIDE = {
   /** Which animals carry riders, and how many a day one carries, within `reach` lane steps of the keepers' yard. */
   saddles: { gallimimus: 8, stegosaurus: 10, triceratops: 14, diplodocus: 26 } as Readonly<Partial<Record<SpeciesId, number>>>,
   reach: 12,
+  /** More riders on one gentle all through, and on one big all over; a small one carries as many fewer. */
+  gentle: 0.4,
+  big: 0.3,
 } as const
 
 /**

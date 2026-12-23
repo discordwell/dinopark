@@ -11,6 +11,8 @@ import {
   paper,
   red,
   tile,
+  plain,
+  taller,
   type Cut,
   type V,
 } from '../kit.ts'
@@ -84,9 +86,9 @@ export default define('animal.stegosaurus', (press) => {
         : i === 0 || i === 9
           ? rose
           : i === 3 || i === 6
-            ? plum
+            ? plain(press, 'all', plum, violet)
             : j % 2 && (i === 1 || i === 8)
-              ? gold
+              ? plain(press, 'all', gold, violet)
               : violet,
     10,
   )
@@ -101,7 +103,8 @@ export default define('animal.stegosaurus', (press) => {
     [1.42, 0, 0.69],
     [1.78, -0.19, 0.5],
   ] as const
-  plates.forEach(([z, y, size], i) => plate(trunk, z, y, size, i % 2 ? 1 : -1, i === 3))
+  const great = 1 + 0.24 * taller(press.traits, 'plates')
+  plates.forEach(([z, y, size], i) => plate(trunk, z, y, size * great, i % 2 ? 1 : -1, i === 3))
   trunk.endShadow()
   trunk.surface = press.night ? tile.enamel : tile.hide
   for (const s of sides)
@@ -127,12 +130,12 @@ export default define('animal.stegosaurus', (press) => {
       [-0.54, -0.19, 0.46, 0.49],
       [0.22, 0.02, 0.74, 0.73],
     ],
-    (j, i) => (i === 3 || i === 4 ? cream : j % 2 ? violet : plum),
+    (j, i) => (i === 3 || i === 4 ? cream : j % 2 ? violet : plain(press, 'tail', plum, violet)),
     8,
   )
   tail.surface = tile.hide
   for (let i = 0; i < 4; i++)
-    plate(tail, -0.52 - i * 0.315, 0.03 - i * 0.183, 0.68 - i * 0.12, i % 2 ? -1 : 1)
+    plate(tail, -0.52 - i * 0.315, 0.03 - i * 0.183, (0.68 - i * 0.12) * great, i % 2 ? -1 : 1)
   tail.surface = tile.tooth
   for (const s of sides)
     for (let i = 0; i < 2; i++) {
@@ -163,7 +166,7 @@ export default define('animal.stegosaurus', (press) => {
       [0.97, -0.27, 0.316, 0.32],
       [1.43, -0.26, 0.3, 0.28],
     ],
-    (j, i) => (i === 3 || i === 4 ? cream : i === 0 || i === 7 ? gold : j === 1 ? plum : violet),
+    (j, i) => (i === 3 || i === 4 ? cream : i === 0 || i === 7 ? plain(press, 'all', gold, rose) : j === 1 ? plain(press, 'all', plum, violet) : violet),
     8,
   )
   plate(neck, 0.45, 0.11, 0.37, -1)
@@ -177,7 +180,7 @@ export default define('animal.stegosaurus', (press) => {
       [0.77, -0.084, 0.253, 0.205],
       [0.98, -0.13, 0.19, 0.128],
     ],
-    (j, i) => (i === 3 || i === 4 ? cream : j === 3 ? plum : i === 0 || i === 7 ? gold : violet),
+    (j, i) => (i === 3 || i === 4 ? cream : j === 3 ? plain(press, 'all', plum, violet) : i === 0 || i === 7 ? plain(press, 'all', gold, rose) : violet),
     8,
   )
   for (const s of sides) {
@@ -186,6 +189,7 @@ export default define('animal.stegosaurus', (press) => {
   }
   eyes(head, [0.366, 0.048, 0.27], 0.103)
   return animal(press, {
+    kind: 'stegosaurus',
     stun: 'animal.stegosaurus',
     trunk,
     neck,
@@ -195,6 +199,7 @@ export default define('animal.stegosaurus', (press) => {
     withers: [0, -0.36, 1.65],
     rump: [0, 0, -1.24],
     poll: [0, -0.25, 1.35],
+    eyes: .27,
     rear: { x: 0.681, y: 1.97, z: -0.76, width: 0.429 },
     front: { x: 0.59, y: 1.48, z: 1.18, width: 0.326 },
     skin: violet,

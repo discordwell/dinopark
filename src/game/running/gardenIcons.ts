@@ -1,0 +1,28 @@
+/** The Garden tab's pictures (R299), in the palette's own hand. */
+import { brick, cream, dot, gold, line, mint, navy, orange, path, red, sea, svg, teal } from '../../assets/looks/brochure/ui/print.ts'
+import type { SceneryKind } from '../../core/data/scenery.ts'
+
+const icon = (...layers: string[]): string => svg(32, 32, layers.join(''), 'ic')
+const cut = (color: string, d: string): string => path(color, d, 1.9)
+const leaf = '#2f9e4b', light = '#93cf3f', pink = '#ff6fa3', wood = '#b0683a', stone = '#e6d8b8'
+const bloom = (x: number, y: number, c: string): string => dot(c, x, y, 3, 1.4, navy) + dot(c === gold ? red : gold, x, y, 1)
+
+export const GARDEN_ICON: Readonly<Record<SceneryKind | 'take', string>> = {
+  flowers: icon(cut(leaf, 'M2 20 16 13 30 20 16 28Z'), bloom(9, 18, red), bloom(16, 15, gold), bloom(23, 18, pink), bloom(16, 22, cream)),
+  hedge: icon(cut(leaf, 'M2 14 14 8 30 16V25L18 31 2 23Z'), path(light, 'M4 14 14 9.500 28 16 18 21Z'), line(navy, 1.6, 'M18 21V30M18 21 29 16M18 21 3 14')),
+  trees: icon(cut(wood, 'M9 24H11V30H9ZM21 24H23V30H21Z'), cut(leaf, 'M10 3Q17 16 14 25H6Q3 16 10 3Z'), cut(light, 'M22 5Q29 17 26 26H18Q15 17 22 5Z')),
+  bench: icon(cut(gold, 'M3 11H29V16H3Z'), cut(gold, 'M2 19H30V23H2Z'), line(navy, 2.6, 'M6 9V29M26 9V29')),
+  lamp: icon(line(navy, 3, 'M16 12V29'), cut(sea, 'M11 27H21V31H11Z'), line(navy, 2.4, 'M7 13H25'), dot('#fff0b8', 7, 10, 4.5, 1.9, navy), dot('#fff0b8', 25, 10, 4.5, 1.9, navy), dot('#fff0b8', 16, 6.500, 5, 1.9, navy)),
+  wall: icon(cut(teal, 'M2 8 30 12V29L2 25Z'), cut(gold, 'M1 5 31 9.500V13L1 8.500Z'), path(leaf, 'M3 24 8 14 12 25 17 15 22 27 26 18 29 28Z')),
+  stall: icon(cut(cream, 'M6 14H26V29H6Z'), cut(red, 'M2 14 6 4H26L30 14Z'), path(cream, 'M8 14 10 5H13L12.500 14ZM18 14V5H21L23 14Z'), path(navy, 'M9 18H23V22H9Z')),
+  fountain: icon(cut(stone, 'M2 21Q16 14 30 21V25Q16 32 2 25Z'), path(teal, 'M5 21.500Q16 16 27 21.500 16 27 5 21.500Z'), line(mint, 2.6, 'M16 20V6M16 7Q10 5 9 15M16 7Q22 5 23 15')),
+  arch: icon(cut(cream, 'M3 30V18Q3 3 16 3T29 18V30H23V18Q23 10 16 10T9 18V30Z'), dot(navy, 12.500, 6.700, 1.2), dot(navy, 19.500, 6.700, 1.2)),
+  topiary: icon(cut(orange, 'M7 25H25L23 31H9Z'), cut(leaf, 'M4 14Q6 9 10 11 14 5 21 9 28 11 29 17 25 15 24 17V25H20V21H14V25H10V18Q6 18 4 14Z'), path(light, 'M12 10 14 5 16 8 19 4 20 9Z')),
+  statue: icon(cut(stone, 'M6 22H26V30H6Z'), path(navy, 'M10 25H22V27H10Z'), cut(red, 'M5 11Q7 7 11 8 12 3 15 6 22 4 27 11 24 10 23 13V20H19V16H14V20H10V14Q6 14 5 11Z')),
+  roof: icon(line(navy, 2.6, 'M5 18V29M27 18V29M16 23V31'), cut(leaf, 'M2 13 16 6 30 13 16 20Z'), cut(wood, 'M2 13 16 20 30 13V17L16 24 2 17Z'), bloom(11, 12, pink), bloom(20, 13, gold)),
+  rack: icon(cut(gold, 'M5 11H27L23 24H9Z'), line(wood, 2.6, 'M5 9V29M27 9V29M10 10 12 24M16 10V24M22 10 20 24'), line(navy, 1.4, 'M4 9H28')),
+  pool: icon(cut('#ffe2a0', 'M1 20Q5 10 18 11 31 12 31 20 29 29 15 28 2 27 1 20Z'), path(teal, 'M5 20Q8 14 18 14.500 27 15 27 20 25 25 15 25 6 24 5 20Z'), line(mint, 1.8, 'M10 19H16M17 22H23')),
+  shade: icon(cut(wood, 'M14 18H18V30H14Z'), cut(leaf, 'M2 15Q1 5 12 4 24 0 29 9 32 18 22 19 11 22 2 15Z'), path(light, 'M5 11Q10 5 19 5 25 7 25 11 15 9 5 11Z')),
+  post: icon(cut(wood, 'M11 5 20 4 22 28H9Z'), line(cream, 1.8, 'M13 11 18 14M13 16 18 19M13 21 18 24'), cut('#d9b06a', 'M4 28Q16 23 28 28 16 33 4 28Z')),
+  take: icon(cut(brick, 'M19 3 24 1 29 10 24 12Z'), line(navy, 3.4, 'M22 10 15 18'), cut(cream, 'M16 15 20 20Q15 30 5 29 5 19 16 15Z')),
+}

@@ -54,7 +54,7 @@ export async function toIsland(stage: Stage, run: Run, headless: boolean, keep: 
   leave()
   openMove(document.body, stage, {
     seed: run.seed, zoo: run.park, at: run.move!, headless,
-    onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), keep }),
+    onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), keep, towerTold: run.park.nearSpot !== null }),
   })
 }
 
