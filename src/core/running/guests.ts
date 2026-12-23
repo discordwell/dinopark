@@ -154,6 +154,7 @@ function answer(run: Run, p: Party, saw: boolean): void {
 
 function goHome(run: Run, p: Party, thought: Thought = 'home'): void {
   p.doing = 'walk'
+  p.stroll = undefined
   p.pen = -1
   think(run, p, thought)
 }
