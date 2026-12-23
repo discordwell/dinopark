@@ -33,6 +33,6 @@ export const HANDS_SOUND = {
   /** The lid of a first-aid box: its catch, thin tin swinging, and back on its hinge. */
   lid: { level: 1.1, catch: { hz: 2100, seconds: 0.022, gain: 1, q: 6 }, tin: { hz: 940, seconds: 0.14, gain: 0.45, q: 4 }, back: { at: 0.19, hz: 610, seconds: 0.06, gain: 0.8, q: 2.4 } },
   /** Cloth: a turn of a dressing drawn off its roll and round an arm; and its end pulled tight, short, with your breath through your teeth (the mend's own voice follows). */
-  wind: { level: 0.9, hz: [900, 2300], q: 0.9, seconds: 0.3, gain: 0.5, threadHz: 38, thread: 0.55 },
+  wind: { level: 1.7, hz: [900, 2300], q: 0.9, seconds: 0.3, gain: 0.5, threadHz: 38, thread: 0.55 },
   tight: { level: 1.15, tearHz: [1500, 3400], tearSeconds: 0.13, tear: 0.8, snapHz: 480, snap: 0.9, snapAt: 0.12, teeth: { at: 0.02, hz: 5200, q: 1.6, seconds: 0.34, gain: 0.16 } },
 } as const
