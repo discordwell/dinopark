@@ -103,6 +103,7 @@ await driveBuild(3400, async (page, url) => {
       await look('it opens')
       // Whatever can be pressed, each once, by the words on it.
       const pressed = new Set<string>()
+      let sheets = 0
       for (let i = 0; i < PRESSES; i++) {
         const next = await page.evaluate((done) => {
           for (const b of document.querySelectorAll<HTMLElement>('button,[role=button],[data-act],[data-kind]')) {
@@ -115,7 +116,17 @@ await driveBuild(3400, async (page, url) => {
           }
           return null
         }, [...pressed])
-        if (!next) break
+        if (!next) {
+          // A sheet may lie over the rest: shut, and on with what is under it.
+          const shut = await page.evaluate(() => {
+            const b = [...document.querySelectorAll<HTMLElement>('button')].filter((x) => /^(✕|×|x|close|done|back)$/i.test((x.textContent ?? '').trim()) || /^close$/i.test(x.getAttribute('aria-label') ?? '')).find((x) => { const r = x.getBoundingClientRect(); return r.width > 4 && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('button') === x })
+            b?.click()
+            return b !== undefined
+          })
+          if (!shut || ++sheets > 8) break
+          await page.waitForTimeout(500)
+          continue
+        }
         pressed.add(next.id)
         if (SKIPS.test(next.id)) continue
         await page.mouse.click(next.x, next.y)
