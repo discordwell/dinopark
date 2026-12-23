@@ -3,9 +3,9 @@ import { Cut, ink, instance, paper, type V } from '../ink.ts'
 import type { CoasterHand } from './seam.ts'
 
 const tyre = '#192d3b', cushion = '#274c5b', chrome = '#bde6eb'
-const rows = [0.49, -1.30]
-export const seats: V[] = rows.flatMap(z => [-0.65, 0.65].map((x): V => [x, 0.61, z]))
-export const nose: V = [0, 1.14, 1.00]
+const rows = [0.34, -1.35]
+export const seats: V[] = rows.flatMap(z => [-0.65, 0.65].map((x): V => [x, 0.53, z]))
+export const nose: V = [0, 1.05, 0.54]
 
 function wheel(m: Cut, side: number, z: number, trim: string) {
   const hex = (i: number, x: number, r: number): V => {
@@ -46,8 +46,8 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   const flash = train === paper ? ink : paper
   // Stations along each gunwale: fore and aft, beam, height of the coach line and sheer.
   const edge = [
-    [-2.4, 1.08, 1.08, 1.69], [-2.04, 1.5, 1.08, 1.69],
-    [1.27, 1.5, 0.9, 1.51], [1.92, 1.36, 0.93, front ? 1.55 : 1.4],
+    [-2.4, 1.08, 1.08, 1.79], [-2.04, 1.5, 1.08, 1.79],
+    [1.27, 1.5, 0.9, 1.59], [1.92, 1.36, 0.93, front ? 1.55 : 1.4],
     [2.28, 1.01, 0.96, front ? 1.45 : 1.29], [2.4, 0.56, 0.98, front ? 1.31 : 1.22],
   ] as const
   function outline(at: (x: number, z: number, line: number, top: number) => V, n = edge.length as number) {
@@ -57,7 +57,7 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   const pan = outline((x, z) => [x * 0.91, 0.46, z * 0.96])
   const chine = outline((x, z) => [x, 0.69, z])
   const line = outline((x, z, h) => [x, h, z])
-  const lip = outline((x, z, h) => [x, h + 0.16, z])
+  const lip = outline((x, z, h) => [x, h + 0.2, z])
   const top = outline((x, z, _, h) => [x - 0.06, h, z])
   lid(m, pan, ink)
   join(m, pan, chine, rails)
@@ -66,7 +66,7 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   join(m, lip, top, train)
   const rim = outline((x, z, _, h) => [x - 0.06, h, z], 3)
   const inside = outline((x, z, _, h) => [x - 0.27, h, z * 0.9], 3)
-  const floor = inside.map(([x, , z]): V => [x, 0.61, z])
+  const floor = inside.map(([x, , z]): V => [x, 0.53, z])
   join(m, rim, inside, rails)
   join(m, inside, floor, ink)
   lid(m, floor, tyre)
@@ -75,14 +75,14 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   for (const s of [-1, 1]) {
     for (const z of [-1.49, 1.49]) wheel(m, s, z, chrome)
     // Swept tips on the coach line, like the fins of a '59 convertible.
-    m.tri(rails, [s * 1.512, 1.23, -2.04], [s * 1.49, 1.56, -2.04], [s * 1.512, 1.10, 0.38])
+    m.tri(rails, [s * 1.51, 1.28, -2.04], [s * 1.49, 1.56, -2.04], [s * 1.51, 1.14, 0.38])
   }
   if (front) {
     // A low, flared socket: it wears a star when the train goes out without a figurehead.
-    m.lathe(rails, [[1.42, 1.04, 0.58, 0, 1.76], [1.65, 0.85, 0.51, 0, 1.76]], 8)
+    m.lathe(rails, [[1.42, 1.04, 0.64, 0, 1.76], [1.87, 0.9, 0.57, 0, 1.76]], 8)
     for (const s of [-1, 1]) {
-      m.tri(flash, [-0.23, 1.67, 1.76], [0.23, 1.67, 1.76], [0, 1.67, 1.76 + s * 0.43])
-      m.tri(flash, [0, 1.68, 1.61], [0, 1.68, 1.91], [s * 0.75, 1.68, 1.76])
+      m.tri(flash, [-0.23, 1.89, 1.76], [0.23, 1.89, 1.76], [0, 1.89, 1.76 + s * 0.43])
+      m.tri(flash, [0, 1.90, 1.61], [0, 1.90, 1.91], [s * 0.75, 1.90, 1.76])
       m.at([s * 0.89, 1.25, 2.335], s * 0.26, () => {
         m.panel(ink, 0, 0, 0, 0.43, 0.31)
         m.panel(paper, 0, 0, 0.02, 0.33, 0.21)
