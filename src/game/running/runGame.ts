@@ -595,6 +595,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'party':
         stamped = null
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
+        // The last of them has paid and nobody writes: said once, before he thinks he has missed something.
+        if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' })
         sound?.play('ui.cash')
         break
       case 'lanes':
