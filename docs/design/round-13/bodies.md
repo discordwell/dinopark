@@ -22,8 +22,8 @@ An animal the player bred or designed looks like nobody else's by day, and it is
 | Marking | stripes, spots, a dark back, a mask; one copy on the tail (a mask: round the eyes), two all over | the same bars on the same ribs |
 | Crown | its kind's own larger, or another's: crest, horns, frill, plates, ruff | the same shapes in wet inks: the outline from 9 to 20 m |
 | Build | a barrel 0.74 to 1.32 as wide, its back's line kept | the same |
-| Red throat | a fold under the jaw; two copies a hanging bag | the same, dark red |
-| Glow | a pale belly; from dusk a cold light on the ground under it | the one light that comes nearer, gone at 20 m |
+| Throat | a small pink fold under the jaw; two copies a hanging red bag | the same, dark |
+| Belly | one copy pale; two shine, and lay a cold light on the ground under it from dusk | two: the one light that comes nearer, gone at 20 m |
 | Temper | fierce: head low, tail up, tramps along the rail; gentle: head up, comes to people | the same bearing at rest and at a walk; its warnings are its kind's |
 | Voice | 360 cents up to 420 down: in its pen, as it calls, and once as its card opens | the same bend, on every sound it makes |
 
@@ -54,6 +54,9 @@ One thing was taken from it: fewer and larger plates on what runs.
   `setCoat` reads (tests in `horror.test.ts`, `bodies.test.ts`).
 - **A hunter he bred was never met at night** on an island: its packs name no pen (R307, `born.test.ts`).
 - **The card's window drew the plan's far cut** when the view was far off. The animal a card looks at is now always whole.
+- **A long card's window showed the letter behind it** on a short screen; the letter waits while it would.
+- **The card of an animal seen from close by was a bare box with a name in it**, on the island, once the breeding page was there:
+  that page's `.near` laid the card out in a line (`areaCards.test.ts`).
 - **What stood between two vertebrae of the diplodocus was flattened** when its neck or tail bent.
 
 ## What it costs (measured)

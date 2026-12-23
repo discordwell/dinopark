@@ -338,7 +338,7 @@ function printShop(night: boolean) {
         #endif
         #ifndef NIGHT
           if(peltSkin(worn).a>0.) base=peltSkin(worn).rgb;
-          else if(worn==${WEAR.shines}) base=mix(vec3(.62,1.,.74)/wash,vec3(.94,1.,.88),smoothstep(.55,.95,wash.r));
+          else if(worn==${WEAR.shines}) base=mix(vec3(.62,1.,.74)/wash,vec3(.78,1.,.87),smoothstep(.55,.95,wash.r));
           else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
           if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);
           if(kind==${tile.shade}) {

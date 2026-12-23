@@ -42,7 +42,7 @@ export const SPANS: Readonly<Record<SpeciesId, Span & { readonly tip: number }>>
 /** Where each thing is worn, in half-widths along and shares up a side: by day a facet at a time (`wears`), at night a point (`wornGLSL`). */
 const PLACE = {
   /** The throat and the shining belly: below this share of a side, for one copy and for two; and how far behind the shoulders the throat begins. */
-  throat: [-0.62, -0.3], chest: [-0.1, 0.55], belly: [-0.66, -0.28],
+  throat: [-0.62, -0.3], chest: [-0.1, 0.55], belly: [-0.45, -0.25],
   /** A dark back that is only at the tail runs up on to the hips. */
   hips: 0.9,
   /** The second of two markings is over the shoulders, so far to each side of them. */
@@ -149,7 +149,7 @@ float peltMark(vec3 h, int kind){
 }
 // Skin no marking and no coat is on: a throat, pink for one copy and red for two, and the pale belly of one; a is 0 for any other.
 vec4 peltSkin(int worn){
-  return worn==${WEAR.throat} ? vec4(1.,.13,.1,1.) : worn==${WEAR.pink} ? vec4(1.,.5,.47,1.) : worn==${WEAR.pale} ? vec4(.94,1.,.88,1.) : vec4(0.);
+  return worn==${WEAR.throat} ? vec4(1.,.13,.1,1.) : worn==${WEAR.pink} ? vec4(1.,.5,.47,1.) : worn==${WEAR.pale} ? vec4(1.,.95,.82,1.) : vec4(0.);
 }
 // The dark a marking is printed in: the coat's own, gone deep.
 vec3 peltDark(vec3 coat){ return mix(vec3(.105,.085,.175),coat,.17); }
