@@ -109,7 +109,7 @@ export function answersTo(park: FbPark, points: readonly TrackPoint[]): Answers 
   // The best of a kind counts whole, whichever the train comes to first.
   const nth = new Map([...found].sort((a, b) => b.worth - a.worth || a.pen - b.pen).map((a) => { const n = (count.get(a.species) ?? 0) + 1; count.set(a.species, n); return [a.pen, n] }))
   return {
-    answers: found.map((a): Answer => { const n = nth.get(a.pen)!; return { ...a, nth: n, worth: Math.round(a.worth * A.again ** (n - 1) * 100) / 100 } }).sort((a, b) => a.from - b.from || a.pen - b.pen),
+    answers: found.map((a): Answer => { const n = nth.get(a.pen)!; return { ...a, nth: n, worth: Math.round(Array.from({ length: n - 1 }).reduce<number>((w) => w * A.again, a.worth) * 100) / 100 } }).sort((a, b) => a.from - b.from || a.pen - b.pen),
     quiet,
   }
 }
