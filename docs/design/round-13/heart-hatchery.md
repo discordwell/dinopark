@@ -118,8 +118,8 @@ stand along the rail; a jeep takes a crate with a name on it down the road.
 ## 6. This area at night, for whoever raises it
 
 For the builder who makes hearts into places one sneaks through (R255). The pieces go to the night as `ParkState.stands` with
-their floors, heights and what is inside (section 1; `HEART.hatchery` in `src/core/data/areas.ts`). What follows is a start and
-not an order.
+their floors, heights and what is inside (section 1; `HEART.hatchery` in `src/core/data/areas.ts`). What follows was a start and
+not an order; it is built since 2026-12-23, and [heart-houses.md](heart-houses.md) says as what, and what of this is not made.
 
 **Known by its shape.** The chick. By day it is the jolliest thing on the island and everybody has met it. At night it is a
 head as big as a house over the roofs, with one round eye that catches the torch from anywhere, looking down into the yard.

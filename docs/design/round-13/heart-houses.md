@@ -5,7 +5,7 @@ world feels flat ... my concept was that you're going to be doing a lot of sneak
 intended to inentivize the player to build their own future levels"; "until you can find a pen that will let you get into the keeper
 area". Rulings R279 and R280.
 
-`?areas=1&seed=5&days=16&cut=stables&way=map&night=one` (`cut=landing`, `cut=safari`; `&attack=door` skips the opening). Without
+`?areas=1&seed=5&days=16&cut=stables&way=map&night=one` (`cut=landing`, `safari`, `aviary`, `hatchery`; `&attack=door` skips the opening). Without
 `&night=one` nothing changes; without `?areas=1` no area exists.
 
 ## 1. What it is
@@ -19,6 +19,12 @@ side (R263), and one system of heights carries both (`src/core/ground`).
 | **The stables** (`stables.ts`) | Two long roofs with a running lizard on each vane, and an arch with a horned skull at each end of the yard's rail | One of the player's own animals, brought in for the night, asleep behind the last half door of the second barn. It is heard from the far end of the aisle. The hatch is in the straw beside it | The aisle, quick, seen down its whole length. The stalls, one into the next by holes kicked low in their boards: slow, and no hunter fits. The two lofts and the hay bridge between them, over everything, where one pair goes too. The yard, along the trough and the bales |
 | **The landing** (`landing.ts`) | Three rows of dead windows with a tower over them; a wing and a tail against the sky | The lift. Its doors shut on a suitcase, open, and shut again, all night; each time its light goes across the lobby and comes back | The lobby and the great stair. The baggage hall, in by the flap the cases still come through on their belt. The corridor upstairs, doors open here and there on both sides. The balconies past the bedrooms. Room to room by the walls that are down. The plane, in by its ramp and out over its wing's steps |
 | **The open range** (`safari.ts`) | One steep black roof with horns on it; a jeep's lamps, still on, straight down the yard | The passage of heads: both walls, at the height of your own face, eyes of glass, and one lamp that burns two seconds in nine. A pair walks that passage | The front steps and the hall, lit by what is left of the fire. Under the whole house on hands and knees, between its piers. The gallery and the terrace over it. Past the yard, through the jeep's light or round behind the shed. The gun room, whose shutter stands a crawl high: from inside, what goes by is seen from the claws to the knee |
+| **The cliffs** (`cliffs.ts`) | Four and more white masts over everything, each on its rock | What hangs on the gorge's wall, halfway down the keepers' boards. It looks like folded sacking until you are close; then it turns its head | The gorge is dug 5.4 m down and gone through from end to end. The keepers' boards: slow, and they ring. The slide of earth at each end, by which the hunters come and go. The crack in the south wall, which no hunter fits. The bridge over it all, quick and seen from everywhere. Over the edge, and heard. On its floor: from rock to rock, or on hands and knees under what fell of the net |
+| **The hatchery** (`hatchery.ts`) | The chick on the silo, crest and bill against the sky, looking down into the yard | The sleeping hut in the yard. One crawls in to hide, and it is not empty. What is in it is small, and looks at you | A nest house's aisle, from nest to nest under lamps that still burn. Under its boards, end to end, where no hunter fits. The gutter along the opening in its roof, over everything. The hall between its tables of eggs, lit as a shop window, or behind its wall of drawers. The yard, from log to log. The silo, in by its chute or its ladder |
+
+The rocks, masts and lookouts of the cliffs are the player's own, so each is a small place by itself. A rock is crept through. A mast
+has the net hanging from its rock's shoulders, with a dark lane behind it. A lookout is a deck over a floor of legs, with a stair at its back and a gap in its
+rail to drop from. The net itself stands nowhere; what is left of it lies in folds or hangs in the gorge, by the masts and by the lookouts.
 
 A resort the player built is the hotel (the same rooms, one pair in its corridor, no hatch), so the ground he chose for a view is a
 house he has to get through.
@@ -28,14 +34,16 @@ house he has to get through.
 The heart has the night's first zone. Its mast stands in the yard, the jeep yard or before the hotel, its room under that. Hatches:
 
 - **One in the heart itself**, in a place an animal was kept (`HeartStall`): the big stall; the cage in the baggage hall, two hunters
-  asleep in it; the lodge's cold room, dug down to the ground, two hunters at what hangs there. It is a pen by the pens' own rules (R235):
+  asleep in it; the lodge's cold room, dug down to the ground, two hunters at what hangs there; the first bay of the second nest house, one of the
+  player's own animals asleep by a nest; the barred place at the foot of the gorge, two hunters at a wing, under the only light down there. It is a pen by the pens' own rules (R235):
   a half door worked by E from either side, a sleeper that stirs before it wakes, a wheel turned crouched and quiet.
 - **Up to three in the player's pens nearest the mast** (`HEART_ZONE`), each with its gate toward the heart, a court or a drain, by the
   land's rules.
 
 The stall's animal is the nearest large plant-eater the player raised (a stegosaurus or a triceratops), in its own coat; its pen stands
 empty that night and is no way in. Woken, it kicks its boards: that is heard as far as a shot, and hunters come to look. Where the
-area has none, the stall is shut and empty.
+area has none, the stall is shut and empty. A pair of hunters woken in a stall walks round in it; the gorge's keeps to its own side of the crates, so
+the lane from the half door to the hatch stays yours if you stay low.
 
 ## 3. Who walks it
 
@@ -68,9 +76,12 @@ from the corner of its cells, its front at +z):
    helpers are in `build.ts`: `wx`, `wz` (openings told by their own place), `crawl`, `half`, `high`, `holed`, `hay`, `cloth`;
 2. its **doors**, where the land's walks come to it;
 3. its **rounds** as stops. The night joins them over the walking net and throws if a pair cannot walk one;
-4. a **stall** and the **mast**, once in a heart; feeds, cartridges, moving things if wanted.
+4. a **stall** and the **mast**, once in a heart; feeds, cartridges, moving things if wanted;
+5. **pits**, where its ground goes down (`HeartPit`): a floor's depth, and the slopes of earth one walks in by. The land digs them with its own
+   cuts, and everything a plan stands in one is told by heights below 0. Over 4.6 m no hunter takes the edge in a bound, so they come by the slopes.
 
-Those here are 160 to 195 lines each, plans and nights together. What is general was made once: the skins and props (`src/look/built`),
+Those here are 139 to 195 lines each, plans and nights together. The last two, the cliffs and the hatchery, cost 301 lines between them,
+and 300 more for eleven props, five dressings and the net, most of them the day's own drawings at a person's size (`src/assets/looks/brochure/built/places.ts`). What is general was made once: the skins and props (`src/look/built`),
 the zone, the stall, the beat and the beam, the outlines. So the next heart costs a file of about 180 lines, whatever props it wants
 that are not there yet (a prop is ten to thirty lines in `props.ts` and its solid one line in `houses/props.ts`), and an afternoon of
 walking it. The checks that say it can be walked are there: `hearts.test.ts` (nobody stuck, everything reached, ground only a person
@@ -98,6 +109,20 @@ Seeds 1 to 3 (the rules' own nets) and 1 to 6 (scripted nights), thirty months, 
 | Attacks without a growl first | 0 | 0 | 0 |
 | Drawn in a frame inside it, all told | 41 to 82 calls, 111 to 217 thousand triangles | 27 to 63 calls, 65 to 134 thousand | 41 to 81 calls, 48 to 101 thousand |
 
+The cliffs and the hatchery, measured on 2026-12-23 islands of a scripted player on day 16:
+
+| | cliffs | hatchery |
+|---|---|---|
+| Places in the heart a person is stuck in, or that cannot be reached (nine islands) | none | none |
+| Ground only a crouching person goes over | 1790 to 2040 m² | 11380 to 11820 m², most of it under the nest houses |
+| Hidden from a hunter 30 m off in half the directions, on your feet (crouched), its ground (seed 5) | 85% (96%) | 73% (82%) |
+| The same, its floors | 99% (99%) | 98% (100%) |
+| A scripted sneaker's night, median (seeds 1 to 6) | 10.7 min, 0.8 hurts | 18.0 min, 0.8 hurts |
+| A scripted first-timer's | 9.4 min, 2.5 hurts | 16.1 min, 2.8 hurts |
+| Got out, of 12 nights | 12 | 12 |
+| Attacks without a growl first | 0 | 0 |
+| Drawn in a frame inside it, all told | 42 to 57 calls, 98 to 123 thousand triangles | 34 to 41 calls, 90 to 222 thousand |
+
 The stables' hurts come on the way to it and from it: of ten in three nights followed step by step, none was inside the heart
 (thirteen to eighteen pairs are out over the whole area by then). A
 house of a heart is one draw call and 20 to 92 thousand triangles (the hotel is the heaviest, the barns 63 and 66); its outline past
@@ -116,13 +141,28 @@ By hand, step by step, sneaking, on the page itself in the night's own look (`ho
   and to the bars, 3 m off, while the wheel turned.
 - **The open range**, 3 minutes 10 to its all-clear, hurt once in the cold room. Under the house on hands and knees with a pair walking overhead.
 
-What it changed: E at the cage's wheel opened its gate instead (both were in reach; the hand now goes to the nearer, with a test); the
+And on 2026-12-23, seed 5, day 16, after the two were joined to the one game:
+
+- **The cliffs**, 4 minutes 5 from the guard's post to its all-clear, hurt twice on the way to it and not in it: by a stegosaurus that was out, and by
+  a pair met on the gorge's rim. Down the keepers' boards crouched, past what hangs there; the light at their foot seen from the top. The half door; behind the
+  crates with the pair eating six metres off; the wheel.
+- **The hatchery**, 7 minutes 40, hurt twice: on the way, and before the hall by the pair that walks it. In the yard a pair of dilophosaurs saw me at 7 m. I got into
+  the hut on hands and knees; they stood over it, sniffed round it and went, for a minute, with the small one looking at me. Then the second nest house: the mother's breath from outside its wall,
+  and round behind her to the hatch.
+
+What the first three changed: E at the cage's wheel opened its gate instead (both were in reach; the hand now goes to the nearer, with a test); the
 belt did not go through its own flap with a person on it; the cold room had nothing to hide behind inside its door, and now has
 butcher's blocks from the door to the hatch; the failing lamp's glass shone while it lit nothing (with a test).
 
 ## 8. What is not done
 
-- **The cliffs and the hatchery** have no rooms yet: their pieces stand as blocks at night, as before.
+- **The gorge is 5.4 m deep and not 27**, and its walls are the land's coursed stone, as a sunk pen's are.
+- **The flyers do not fly at night**, and the net is not whole: the circling and crying of [heart-cliffs.md](heart-cliffs.md) section 6 is not made. What hangs asleep only looks.
+- **The small one in the hut is the same on every island**: it has neither the name nor the two colours of one the player raised, it makes no sound, and nothing comes for it.
+- **The silo's chute does not run**, and no egg rocks.
+- **A big hunter's head shows through the hut's wall** when it stands close over it: animals are kept off walls by their feet.
+- **The land by rule can cut a road across the head of another's steps** (hatchery, seed 7, west of the yard): one steps down off them into the road, which the scripted
+  players will not do, so that night they stand there till it ends.
 - **The open range's night is short** (five minutes for the scripted players): a player who raises herds on open ground has few pens, so
   its night has the heart's zone and no other. The land by rule could lay a zone round a range's own gate.
 - **Cover on the open ground of a heart** is under the mark of 10 section 6 (four places in five) and near that of compact's houses. Its floors
@@ -137,8 +177,7 @@ butcher's blocks from the door to the hatch; the failing lamp's glass shone whil
   look; every conflict is resolved there. It also has what only the two together need: the printed map draws the heart's pieces and
   no lanes across their ground (`src/core/paper/survey.ts`), and `HousesLevel.cartridges` are the places in the hearts where the
   revolver's rounds may lie. Its last commit adds an op to `tools/proof/hand.ts` for the builder alone: leave that one out.
-- **home/heart-cliffs, home/heart-hatchery**: add a file to `hearts/`; `PieceKind`'s new names are the keys. A piece with no night of its
-  own stands as a solid block, as before.
+- **The cliffs, the hatchery**: `hearts/cliffs.ts` and `hearts/hatchery.ts`. A piece with no night of its own stands as a solid block, as before.
 - **home/night-rules**: small changes in `zones.ts` (the heart's zone), `roomPlace.ts` (`penGround`), `prowlRounds.ts`, `ways.ts` (a person
   does not drop through a floor something stands on).
 
