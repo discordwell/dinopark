@@ -87,7 +87,8 @@ function runWall(m: Cut, joins: Joins, look: number, colour: string) {
 }
 
 function flower(m: Cut, x: number, z: number, y: number, colour: string, turn: number) {
-  m.box(leaf, x, y * 0.46, z, 0.06, y * 0.92, 0.06)
+  m.tri(leaf, [x - 0.03, 0.48, z], [x + 0.03, 0.48, z], [x, y, z])
+  m.tri(darkLeaf, [x, 0.48, z], [x + 0.02, 0.48, z], [x + 0.04, y, z + 0.02])
   // A shallow graphic head gives a whole bed a readable colour block at map scale.
   m.disc(colour, x, y + 0.04, z, 0.2, 0.16, 5)
   for (let i = 0; i < 3; i++) {
