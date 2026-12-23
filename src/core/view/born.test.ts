@@ -1,8 +1,10 @@
 /** R307: an animal the player bred comes out of the dark as it is by day, and the pack a bred hunter leads is of its blood. */
 import { expect, it } from 'vitest'
 import { lookOf, type Genes } from '../data/genes.ts'
+import { withWay } from '../breach/mapNight.ts'
 import { nightOf } from '../frontback/night.ts'
 import { seedOf } from '../ids.ts'
+import { atTheDoor } from '../testing/cut.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from './firstPersonView.ts'
 
@@ -33,6 +35,13 @@ it('gives every animal of a bred one\'s pen what it was born with, and the rest 
   for (const n of led.values()) expect(n).toBe(1)
   const pen = act.level.animals.find((a) => a.pen !== null)!
   expect(born.some((e) => JSON.stringify(e.traits) === JSON.stringify(lookOf(pen.species, genes)))).toBe(true)
+})
+
+it('shows the big one as it was bred from its first sight, where the opening shows its kill', () => {
+  const { seed, park } = referencePark('sprawling')
+  const act = withWay(nightOf({ ...park, pens: park.pens.map((p) => ({ ...p, genes })) }, seedOf(seed)).act, 'map')
+  const large = breachView(atTheDoor(act), []).entities.find((e) => e.key === 'opening:large')
+  expect(large?.traits?.crowns).toEqual([expect.objectContaining({ what: 'frill', n: 2 })])
 })
 
 it('gives nothing to a park whose animals nobody bred', () => {

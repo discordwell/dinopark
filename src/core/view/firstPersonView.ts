@@ -1689,7 +1689,7 @@ export function tracerFrom(muzzle: Vec3, end: Vec3): { at: Vec3; facing: number;
 export function breachView(act: BreachAct, events: readonly GameEvent[]): FirstPersonView {
   warmLeads(act)
   // lane/no-screen (R237): with your own hands, nothing over the picture; every other night's frame is as it was.
-  return withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events)
+  return asBorn(act, withoutScreen(act, openingFrame(act, landFrame(act.level, act.breach, parkFrame(act, events))), events))
 }
 
 /**
@@ -2125,7 +2125,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     camera: { at: eye, yaw: b.player.yaw, pitch: b.player.pitch, fovDegrees: LOOK.fovDegrees, walked: b.player.walkedMetres, hitSecondsAgo: lastHit(b)?.takenBy === 'player' ? hitSecondsAgo(b) : null, ...(b.boarding === undefined ? {} : boardingEye(level, b)) },
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
-    entities: asBorn(act, hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities),
+    entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
     lamps,
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !underRoof(level, b),
@@ -2267,11 +2267,15 @@ function bornOf(act: BreachAct): ReadonlyMap<string, Look> {
   if (big?.genes) for (const key of ['headline', 'opening:large']) out.set(key, lookOf(big.species, big.genes))
   return out
 }
-/** The frame's entities with what each animal was born with on it. */
-function asBorn(act: BreachAct, entities: readonly EntityView[]): readonly EntityView[] {
-  if (!act.level.animals.some((a) => a.genes)) return entities
+/** The frame with what each animal was born with on it, the opening's too, whose kill is staged to the metre and stays as large as it is staged. */
+function asBorn(act: BreachAct, view: FirstPersonView): FirstPersonView {
+  if (!act.level.animals.some((a) => a.genes)) return view
   const born = bornOf(act)
-  return entities.map((e) => { const traits = born.get(e.key); return traits && e.asset.startsWith('animal.') ? { ...e, traits, scale: e.scale * bornScale(traits) } : e })
+  return { ...view, entities: view.entities.map((e) => {
+    const traits = born.get(e.key)
+    if (!traits || !e.asset.startsWith('animal.')) return e
+    return { ...e, traits, ...(e.key.startsWith('opening:') ? {} : { scale: e.scale * bornScale(traits) }) }
+  }) }
 }
 
 /** Edited by the actors lane, round thirteen: the animals this frame's rounds hit (FirstPersonView.struck). */
