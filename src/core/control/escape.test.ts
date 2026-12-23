@@ -8,7 +8,7 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { parkAtRound } from '../frontback/play.ts'
 import { act } from '../frontback/actions.ts'
 import { newFbPark, type FbPark } from '../frontback/park.ts'
-import { LASTS, WILD } from '../data/control.ts'
+import { KEEPERS, LASTS, WILD } from '../data/control.ts'
 import { ORDER, caseOf, nextCase } from './cases.ts'
 import { commander, type Bent, type CommanderName } from './commanders.ts'
 import { giveOrder, playEscape, startEscape, stepEscape, takes } from './escape.ts'
@@ -59,12 +59,10 @@ describe('a small escape', () => {
 
   // zoo-2, steps 1236 to 1246: the lab's car stood by Karen, asleep, at a dart's reach, till she woke.
   it("has the men who are sent to an animal asleep walk up to it and rope it", () => {
-    let slept = 0, roped = 0
+    let slept = 0, came = 0
     for (const { park, c } of each(['hunter'], PARKS, [1, 2, 3])) {
       const e = startEscape(park, c), men = e.units.find((u) => u.kind === 'team')
       if (!men) continue
-      // The keepers are kept at home, so that nobody else fetches it.
-      for (const u of e.units) if (u !== men) u.grounded = true
       while (!e.over && e.tick < 1800) {
         const b = e.beasts[0]!
         if (e.tick % 20 === 0 && b.fate === null) giveOrder(e, { kind: 'send', unit: men.id, aim: { beast: b.id } })
@@ -72,13 +70,19 @@ describe('a small escape', () => {
         stepEscape(e)
       }
       const b = e.beasts[0]!
-      if (b.mood !== 'asleep' || men.grounded) continue
-      const wakes = b.wakesAt
-      while (!e.over && e.tick < wakes && b.fate === null) stepEscape(e)
-      if (b.fate === 'carried') roped++
+      if (b.mood !== 'asleep') continue
+      let near = far(men.at, b.at)
+      // Nobody else fetches it: whoever would is held where he is, and the men are seen to go to it.
+      const others = e.units.filter((u) => u !== men).map((u) => ({ u, at: u.at }))
+      while (!e.over && b.mood === 'asleep' && b.fate === null) {
+        stepEscape(e)
+        for (const { u, at } of others) u.at = at
+        near = Math.min(near, far(men.at, b.at))
+      }
+      if (near < KEEPERS.loadM) came++
     }
     expect(slept).toBeGreaterThan(3)
-    expect(roped / slept).toBeGreaterThan(0.8)
+    expect(came).toBe(slept)
   }, 60_000)
 
   it('is over by itself when nobody touches anything, and never runs past its time', () => {
