@@ -33,6 +33,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
 import { esc } from '../builder/panels.ts'
+import type { PaletteTab, Shelf } from '../builder/shelves.ts'
 import { landingOf, saidInOrder } from '../move/moveView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
@@ -110,6 +111,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let naming: number | null = null
   let builtUnder: number | null = null
   let asked: Asked | null = null
+  /** The palette's tab the player has open (shelves.ts). */
+  let tab: PaletteTab = 'animals'
   /** The control screen, from the chair's turn to its turn back. */
   let control: ControlView | null = null
   /** Seconds of play since the last escape was over: what spaces them (core/running/escapes.ts). A reload counts the clock's. */
@@ -323,6 +326,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (id) => void doAct({ type: 'mend', id }),
     tower: (id) => void doAct({ type: 'tower', id }),
     paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
+    tab(t) {
+      tab = t
+      sound?.play('ui.click', 0.6)
+    },
     // whole-2: a click on the sale sign with a pen in hand dropped the pen there.
     buy() {
       held = null
@@ -604,6 +611,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
   }
 
+  /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
+  const shelvesNow = (): readonly Shelf[] => []
+
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     const at = screen.hover()
@@ -637,7 +647,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, gain: (before, after) => drawsOf(after) - drawsOf(before) },
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(), tab, gain: (before, after) => drawsOf(after) - drawsOf(before) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined

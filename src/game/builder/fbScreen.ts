@@ -43,6 +43,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { looseAnimal } from './loose.ts'
+import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
@@ -103,6 +104,9 @@ export interface RunningPart {
   readonly cashM: number
   /** Pens whose view is crossed out from their platform to every lane and yard their guests see. */
   readonly crossed: readonly number[]
+  /** The palette's tabs beside the animals' (shelves.ts), and the one chosen; absent, the animals alone. */
+  readonly shelves?: readonly Shelf[]
+  readonly tab?: PaletteTab
 }
 
 export interface FbHandlers {
@@ -133,6 +137,10 @@ export interface FbHandlers {
   /** R150, round twenty: a pen's animal painted a coat, from the swatches on its card. */
   paint(id: number, coat: string): void
   closeCard(): void
+  /** A tab of the palette opened. */
+  tab?(tab: PaletteTab): void
+  /** A click on a tab's own tile (`action` 'shelf', `data.id`), or on anything it put under them. */
+  shelf?(tab: ShelfTab, action: string, data: DOMStringMap): void
 }
 
 export interface FbScreen {
@@ -431,7 +439,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const { overlay } = host
   const unmount = mountOverlay(overlay)
   const style = document.createElement('style')
-  style.textContent = CSS + ADVISOR_CSS
+  style.textContent = CSS + SHELF_CSS + ADVISOR_CSS
   overlay.append(style)
   // What stands on the land (the signs' name buttons, days chips, lost flags) lies under every panel drawn after it:
   // core round ten, a board under the palette took its tile's click and named Rook.
@@ -465,8 +473,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     if (action === 'hold') {
       const tile = shownTiles.find((t) => t.id === data.id)
       if (tile) on.hold(tile)
+      return
     }
+    if (action === 'tab') return on.tab?.(data.tab as PaletteTab)
+    if (openTab !== 'animals') on.shelf?.(openTab, action, data)
   })
+  /** The palette's tab as last drawn: whose click it is. */
+  let openTab: PaletteTab = 'animals'
   let shownTiles: readonly PaletteTile[] = []
   /** When the open park was first drawn: its day and the parts staked then (its first line is the project's until either moves). */
   let openAt: { day: number; staked: number } | null = null
@@ -977,6 +990,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const held = heldId(m.held)
     const building = m.phase.kind === 'build'
     pal.el.hidden = !building
+    const shelves = m.running?.shelves ?? []
+    openTab = tabOpen(shelves, m.running?.tab ?? 'animals')
+    const row = tabRow(shelves, openTab, f.palette.some((t) => t.hinted))
+    const shelf = shelves.find((s) => s.tab === openTab)
+    if (shelf) {
+      pal.el.classList.remove('many')
+      pal.set(`${row}<div class="dp-tiles">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
+      return
+    }
     // On the running clock a part the purse does not reach yet fills as the money comes in: something to watch while saving
     // (39 s at the fastest speed with every button grey, play-run-2).
     const filled = (t: PaletteTile): string => (t.affordable || !m.running ? '' : ` style="--has:${Math.floor((Math.max(0, m.running.cashM) / t.priceM) * 50) * 2}%"`)
@@ -992,7 +1014,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const st = f.stake && (!f.stake.first || iceAgeSaid) ? f.stake : null
     pal.el.classList.toggle('many', f.palette.length + (st ? 1 : 0) > FB_VIEW.paletteFullTiles)
     const stake = st ? `<button class="dp-tile${m.held?.kind === 'stake' ? ' on' : st.first ? ' wanted' : ''}" data-action="stake" ${st.affordable ? '' : 'disabled'} title="${esc(st.noRoom ? STAKE_NO_ROOM : ICE_AGE_PART)}">${PLOT_SVG}<span class="nm"><b>${esc(ICE_AGE_PART)}</b><span class="sub"><span class="pr">${money(st.priceM)}</span></span></span></button>` : ''
-    pal.set(`<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
+    pal.set(`${row}<div class="dp-tiles">${tiles}${stake}</div>${turn}`)
   }
 
   let cashSeen: number | null = null
