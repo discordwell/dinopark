@@ -174,10 +174,16 @@ so I need a system for that"; "genetic engineering to create dinosaurs with cust
 
 The hatchery is the system for breeding, and a young one's coat of two parents is the first step to an animal of one's own; its numbers are
 its kind's, so "slightly different stats" is not there. There is no gondola: the riding loop is the only thing drawn over the ground as a
-line, and `src/core/areas/ride.ts` is where a second one would begin. The bare ground is where both would have room. The gaps this page counts matter
+line, and `src/core/areas/ride.ts` is where a second one would begin. What comes of all this is planned in
+[11-something-to-build.md](../11-something-to-build.md), whose R286 also ends the count of empty stretches that section 2 was tuned by. The bare ground is where both would have room. The gaps this page counts matter
 less by his first sentence than the kinds of thing there are to place.
 
-## 9. Undo
+## 9. Checks
+
+The typecheck and the whole of `src` and `tools` ran at `ad5982031`: 3,243 tests passed; `tools/words.test.ts` and one of `tools/play/night.test.ts`
+ran past their time limits on a loaded machine, and both files passed alone at the merge after it (`0ca56e307`, 19 of 19).
+
+## 10. Undo
 
 R281 and R282 name theirs. Every number is in `src/core/data/areas.ts` and `src/core/data/hatchery.ts`; a change to any of them makes
 older saves of the island refuse to open, which the page says.
