@@ -2,6 +2,8 @@
 import { SLOTS, type Games, type Slot } from '../app/gameSave.ts'
 
 const NEXT = 'dinopark.next'
+/** The games of this browser, for the pages that are opened from anywhere (settingsPage.ts); null on a page that keeps none. */
+export const KEPT: { games: Games | null; settings: (() => void) | null } = { games: null, settings: null }
 export function nextAsked(): 'open' | 'begin' | null {
   try {
     const v = window.sessionStorage.getItem(NEXT)

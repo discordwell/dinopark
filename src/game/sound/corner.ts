@@ -4,6 +4,7 @@
  * shadow). No words ("There's way too much text."). By night it stands only while the night is stopped (app/hooks.ts).
  */
 import type { SoundCue } from '../../contract/view.ts'
+import { KEPT } from '../front/next.ts'
 import { change, onSettings, type Heard } from '../front/settings.ts'
 import type { SoundPlayer } from './sound.ts'
 
@@ -46,6 +47,7 @@ export function mountCorner(player: SoundPlayer, dark = false): Corner {
   }
   let now = { muted: false, ears: 'speakers' as 'speakers' | 'headphones' }
   const open = (): void => void import('../front/settingsPage.ts').then(({ openSettings }) => openSettings({ dark, sample }))
+  KEPT.settings = open
   const gear = button('gear', open)
   const phones = button('ears', () => change({ ears: now.ears === 'headphones' ? 'speakers' : 'headphones' }))
   const mute = button('mute', () => change({ muted: !now.muted }))
@@ -57,5 +59,5 @@ export function mountCorner(player: SoundPlayer, dark = false): Corner {
   })
   corner.append(gear, phones, mute)
   document.body.append(corner)
-  return { el: corner, open, remove: () => { off(); corner.remove() } }
+  return { el: corner, open, remove: () => { off(); corner.remove(); if (KEPT.settings === open) KEPT.settings = null } }
 }

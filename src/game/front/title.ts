@@ -7,7 +7,7 @@
 import { name, plate, plateRoom } from '../../assets/looks/brochure/ui/title.ts'
 import { esc } from '../builder/panels.ts'
 import { ago } from './ago.ts'
-import { MORNING_CSS, morning } from './morning.ts'
+import { morning } from './morning.ts'
 import { TITLE_WORDS as W } from './titleWords.ts'
 import { stop } from './stopped.ts'
 
@@ -66,10 +66,10 @@ const later = (seconds: number, fn: () => void): void => void setTimeout(fn, sec
 const ALONE = 5
 /** The name over the first morning, until the first click or key, which goes to the game as any other does: the panels are there as soon as the mouse is moved, for that click to be aimed at one. */
 export function nameOver(): void {
-  const layer = root(), goOn = stop(true), el = Object.assign(document.createElement('div'), { className: 'name', innerHTML: name }), over = morning(), bare = document.documentElement.classList
+  const layer = root(), goOn = stop(true), el = Object.assign(document.createElement('div'), { className: 'name', innerHTML: name }), light = morning(), bare = document.documentElement.classList
   el.setAttribute('role', 'img')
   el.setAttribute('aria-label', 'Dinopark')
-  layer.append(Object.assign(document.createElement('style'), { textContent: MORNING_CSS }), over, el)
+  layer.append(el)
   bare.add('fronted')
   let moved = 0
   const panels = (): void => { bare.remove('fronted'); window.removeEventListener('pointermove', onMove) }
@@ -78,10 +78,11 @@ export function nameOver(): void {
   later(ALONE, panels)
   const gone = (e: Event): void => {
     // The corner of the page is no play: the settings and the sound are there before anything is.
-    if (e.target instanceof Element && e.target.closest('.corner,.set-back')) return
+    if (e.target instanceof Element && e.target.closest('.corner,.set-back,.gm-back')) return
     if (e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift')) return
     for (const type of ['pointerdown', 'keydown'] as const) window.removeEventListener(type, gone, { capture: true })
-    for (const x of [el, over]) x.classList.add('gone')
+    el.classList.add('gone')
+    light()
     panels()
     goOn()
     later(GOES, () => layer.remove())

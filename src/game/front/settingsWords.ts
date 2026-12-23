@@ -34,6 +34,7 @@ export const SETTINGS_WORDS = {
   press: 'Press a key',
   changedPlaces: (key: string, was: string, now: string): string => `${key} was “${was}”. That is ${now} now.`,
   tookSpare: (key: string, was: string, still: string): string => `${key} was also “${was}”. That is still ${still}.`,
+  games: 'Your games',
   reset: 'As the game came',
   wasReset: 'Everything is as the game came.',
   keys: {

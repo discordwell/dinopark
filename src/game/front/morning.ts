@@ -12,10 +12,10 @@ const flock = (n: number, shadow: boolean): string =>
   FLOCK.slice(0, n).map(([x, y, s], i) => `<g transform="translate(${x + 130} ${y + 60}) rotate(62) scale(${(s * (shadow ? 0.85 : 1)).toFixed(2)})" style="--d:${(i * 0.13).toFixed(2)}s">${BIRD(shadow)}</g>`).join('')
 const birds = (cls: string, n: number): string => `<div class="fly ${cls}"><svg class="under" viewBox="0 0 180 130">${flock(n, true)}</svg><svg viewBox="0 0 180 130">${flock(n, false)}</svg></div>`
 
-export const MORNING_CSS = `
+const MORNING_CSS = `
 .morn{position:absolute;inset:0;overflow:hidden;pointer-events:none!important;transition:opacity .6s}
 .morn.gone{opacity:0}
-.morn .sun{position:absolute;inset:0;background:linear-gradient(118deg,rgb(255 240 178 / .5),rgb(255 232 160 / .16) 34%,rgb(255 232 160 / 0) 60%);animation:morn-sun 9s ease-in-out infinite alternate}
+.morn .sun{position:absolute;inset:0;background:linear-gradient(118deg,rgb(255 238 150 / .36),rgb(255 232 150 / .1) 34%,rgb(255 232 160 / 0) 60%);animation:morn-sun 9s ease-in-out infinite alternate}
 .morn .cloud{position:absolute;width:62cqw;height:26cqw;background:radial-gradient(ellipse closest-side,rgb(6 58 52 / .26),rgb(6 58 52 / .16) 55%,rgb(6 58 52 / 0));animation:morn-cloud 46s linear infinite}
 .morn .cloud:nth-child(2){top:8%;left:0;animation-delay:-14s}.morn .cloud:nth-child(3){top:52%;left:0;width:44cqw;height:19cqw;animation-delay:-37s;animation-duration:58s}
 .morn .fly{position:absolute;left:0;top:0;width:min(230px,26cqw);animation:morn-fly 17s linear infinite}
@@ -30,4 +30,12 @@ export const MORNING_CSS = `
 @keyframes morn-wing{from{transform:scaleX(1)}to{transform:scaleX(.62)}}
 @media (prefers-reduced-motion:reduce){.morn .fly{display:none}.morn .cloud,.morn .sun{animation:none}}
 `
-export const morning = (): HTMLElement => Object.assign(document.createElement('div'), { className: 'morn', innerHTML: `<div class="sun"></div><div class="cloud"></div><div class="cloud"></div>${birds('a', 7)}${birds('b', 4)}` })
+/** Laid on the park and under its panels: straight above the picture. What it gives back takes it off again. */
+export function morning(): () => void {
+  const over = Object.assign(document.createElement('div'), { className: 'morn', innerHTML: `<div class="sun"></div><div class="cloud"></div><div class="cloud"></div>${birds('a', 7)}${birds('b', 4)}` })
+  const layer = Object.assign(document.createElement('div'), { className: 'sized' }), style = Object.assign(document.createElement('style'), { textContent: MORNING_CSS })
+  layer.style.pointerEvents = 'none'
+  layer.append(style, over)
+  document.querySelector('canvas')?.after(layer)
+  return () => { over.classList.add('gone'); setTimeout(() => layer.remove(), 700) }
+}

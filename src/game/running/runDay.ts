@@ -17,7 +17,7 @@ import type { Stage } from '../../gfx/stage.ts'
 import { refusedRun } from '../app/continue.ts'
 import { SLOTS, openGames, type Game, type GameSave, type Games, type Says } from '../app/gameSave.ts'
 import type { IsleKeeper } from '../areas/isleDay.ts'
-import { beginNew, nextAsked } from '../front/next.ts'
+import { KEPT, beginNew, nextAsked } from '../front/next.ts'
 import { hasBeen } from '../front/settings.ts'
 import { nameOver, plateOver, type Before, type Choice, type PlateOver } from '../front/title.ts'
 import { startRunGame, type RunGame, type RunGameOptions, type RunHooks } from './runGame.ts'
@@ -85,6 +85,7 @@ type Zoo = (from: RunStart, left?: ZooAsLeft) => void
 export async function playGame(stage: Stage, start: RunDayStart): Promise<void> {
   const games = start.save ? openGames(start.tellNoSave) : null
   const next = games ? nextAsked() : null
+  KEPT.games = games
   const zooIn = (save: GameSave | null): Zoo => (from, left) => {
     const game = playZoo(stage, {
       start: from, left, headless: start.headless,
@@ -143,7 +144,8 @@ function plateFor(games: Games, last: Game, before: Before): { readonly plate: P
 /** The pages are fetched as they are asked for: what is on them comes with nobody's first load. */
 function does(games: Games, last: Game, choice: Choice, on: () => void): void {
   if (choice === 'on') on()
-  else if (choice === 'settings') void import('../front/settingsPage.ts').then(({ openSettings }) => openSettings())
+  // As the corner's gear opens them, once there is one: with what each loudness sounds like.
+  else if (choice === 'settings') KEPT.settings ? KEPT.settings() : void import('../front/settingsPage.ts').then(({ openSettings }) => openSettings())
   else if (choice === 'games' || !beginNew(games)) void import('../front/gamesPage.ts').then(({ openGamesPage }) => openGamesPage(games, last.n, choice === 'new'))
 }
 /** The game opened behind its plate, which waits for him; or, for who knows the room (`room`), seen on the monitor in it until he goes on. */

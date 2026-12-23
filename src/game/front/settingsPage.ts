@@ -7,6 +7,7 @@ import { esc } from '../builder/panels.ts'
 import { WORD_SIZES, STANDARD, change, hasBeen, settings, type Heard, type Settings } from './settings.ts'
 import { KEY_IDS, bound, keyName, keyOf, keySpec, keysPlain, type KeyId } from './keys.ts'
 import { SETTINGS_WORDS as W } from './settingsWords.ts'
+import { KEPT } from './next.ts'
 import { stop } from './stopped.ts'
 
 const CSS = `
@@ -37,7 +38,8 @@ const CSS = `
 .set .key button{min-width:62px;text-align:center}
 .set .key button.asks{background:var(--gold);border-color:var(--ink);border-style:dashed}
 .set .said{min-height:22px;margin:6px 0 0;font-weight:700;color:#a4370f}
-.set footer{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.set footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:16px}
+.set footer i{flex:1}
 .set.dark{background:#1b2627;color:#e9e2cb;--dim:#a9b3ab;--sea:#22383b;border-color:#05090a}
 .set.dark h3{color:#9fc4bf}.set.dark h2{border-color:rgb(233 226 203 / .2)}
 .set.dark .said{color:#ffb07a}
@@ -103,7 +105,7 @@ export function openSettings(host: SettingsHost = {}): void {
       <p class="said" role="status">${esc(said)}</p>
       ${night ? `<h3>${W.byDay}</h3>` : ''}<div class="keys">${keys('day')}</div>
       ${night ? `<h3>${W.byNight}</h3><div class="keys">${keys('night')}</div>` : ''}
-      <footer><button data-a="reset">${W.reset}</button><button class="go" data-a="close">${W.close}</button></footer>
+      <footer>${KEPT.games ? `<button data-a="games">${W.games}</button><i></i>` : ''}<button data-a="reset">${W.reset}</button><button class="go" data-a="close">${W.close}</button></footer>
     </div>`
     page.querySelector('.in')!.scrollTop = at
   }
@@ -138,6 +140,7 @@ export function openSettings(host: SettingsHost = {}): void {
     const b = (e.target as Element).closest<HTMLButtonElement>('button')
     if (!b) return
     if (b.dataset.a === 'close') return close()
+    if (b.dataset.a === 'games') return void import('./gamesPage.ts').then(({ openGamesPage }) => { openGamesPage(KEPT.games!, KEPT.games!.lastPlace); close() })
     if (b.dataset.a === 'reset') { asks = null; said = W.wasReset; change({ ...STANDARD, muted: settings().muted }) }
     if (b.dataset.p) change({ [b.dataset.p]: Number(b.dataset.v) } as Partial<Settings>)
     if (b.dataset.k) { asks = asks === b.dataset.k ? null : (b.dataset.k as KeyId); said = '' }
