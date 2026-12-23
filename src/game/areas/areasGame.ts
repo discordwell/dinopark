@@ -16,6 +16,7 @@ import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { RUN_CLOCK } from '../../core/data/running.ts'
+import { OWNER_LINES } from '../../core/data/advisor.ts'
 import { landIsle, loanMostM, resortPriceM, tryAct, type AreaAct, type Tried } from '../../core/areas/acts.ts'
 import { bigNow } from '../../core/areas/bigOne.ts'
 import { dueOut, roadTo } from '../../core/areas/escapes.ts'
@@ -78,6 +79,8 @@ export interface AreasStart {
   readonly log?: IsleLog | undefined
   /** Hears what to keep: after each act, at each dawn, and as the page goes. */
   readonly onLog?: (log: IsleLog) => void
+  /** The assistant has said his piece about towers in the zoo this island was landed from. */
+  readonly towerTold?: boolean
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun, log: IsleLog) => void
 }
@@ -117,6 +120,7 @@ const INCUBATOR = cellOf(15, 4), YARD = cellOf(14, 9)
 const READ = 4
 /** Pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
+const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
 /** Half the view's height an animal looked for is shown at, and the one that is out. */
 const FOUND = 62, OUT_VIEW = 150
 /** Metres what is in hand stands up, its animal and its name board. */
@@ -213,7 +217,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** `wish`: the wish it asks for, dropped if it is met while the line waits; `by`: the wish it speaks of, for who says it. */
   const say = (who: HeartId | null, text: string, seconds = 6, wish?: WishId, by = wish): void => {
     // A line stands long enough to be read before another takes its place.
-    if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + READ)) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds, ...(wish ? { wish } : {}), ...(by ? { by } : {}) }); return }
+    if (line$ && line$.text !== text && clock < Math.min(line$.until, line$.since + readFor(line$.text))) { if (!waiting.some((w) => w.text === text)) waiting.push({ who, text, seconds, ...(wish ? { wish } : {}), ...(by ? { by } : {}) }); return }
     line$ = { who, text, since: clock, until: clock + seconds, ...(by ? { by } : {}) }
     sound('advisor.say', 0.8)
   }
@@ -369,7 +373,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
     if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
+    // The first pen placed near another, as in the zoo (R144): who starts on the island has not heard it.
+    const alone = !start.towerTold && r.isle.areas.every((q) => q.site.nearSpot === null)
     news()
+    if (alone && r.isle.areas.some((q) => q.site.nearSpot !== null)) say(null, OWNER_LINES.tower, readFor(OWNER_LINES.tower))
     return true
   }
   /** Every event since the last time, told. */
@@ -1130,7 +1137,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (window_ && shownPen) scene.closeUp(shownPen.id, window_)
 
     // Lines wait for one another.
-    if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
+    if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + readFor(line$.text)))) line$ = null
     // A wish done while its line waited is not said.
     while (waiting.length && waiting[0]!.wish !== undefined && waiting[0]!.wish !== wishNow(isle, waiting[0]!.who!)?.id) waiting.shift()
     if (!line$ && waiting.length) { const w = waiting.shift()!; line$ = { who: w.who, text: w.text, since: clock, until: clock + w.seconds, ...(w.by ? { by: w.by } : {}) }; sound('advisor.say', 0.8) }

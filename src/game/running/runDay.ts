@@ -148,7 +148,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     const keeps = works ? isleKeeper(ISLAND, start.tellNoSave) : undefined
     openMove(document.body, stage, {
       seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless,
-      onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps }),
+      onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps, towerTold: run.park.nearSpot !== null }),
     })
   }
 
