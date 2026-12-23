@@ -32,26 +32,18 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
-<<<<<<< HEAD
-import { esc } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
-=======
->>>>>>> origin/main
 import { landingOf, saidInOrder } from '../move/moveView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
-<<<<<<< HEAD
 import { createLineHand } from './lineHand.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { LINE_COMES } from '../../core/view/lineWords.ts'
-import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
-=======
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
->>>>>>> origin/main
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'

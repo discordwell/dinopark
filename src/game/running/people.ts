@@ -89,16 +89,12 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
     }
-<<<<<<< HEAD
     if (p.doing === 'ride' && p.ride) {
       // Two parties to a cabin: the second behind the first.
       const others = run.parties.filter((q) => q.doing === 'ride' && q.ride?.line === p.ride!.line && q.ride.cabin === p.ride!.cabin && q.id < p.id).length
       return seat(p.ride.line, p.ride.cabin, others * 2 + k) ?? { ...cellCentre(p.at), y: 0, facing: null }
     }
-    const s = p.ride ? undefined : sightsOf(park).find((x) => x.pen === p.pen)
-=======
-    const s = sightsIn(run).find((x) => x.pen === p.pen)
->>>>>>> origin/main
+    const s = p.ride ? undefined : sightsIn(run).find((x) => x.pen === p.pen)
     const front = cellCentre(s ? s.front : p.at)
     const to = s?.look ? { x: s.look[0], z: s.look[1] } : towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.

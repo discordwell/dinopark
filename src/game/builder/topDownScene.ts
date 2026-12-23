@@ -21,7 +21,7 @@ import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { animalKey } from './loose.ts'
-import { drawWindow, livedAt, viewOfBody, type Body } from './lived.ts'
+import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
@@ -136,7 +136,7 @@ export interface TopDownScene {
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
   /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
-  closeUp(pen: string | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
+  closeUp(pen: string | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
   /** The view goes in to a pen's animal and stays with it, until the player moves the view or this is given null. */
   stayWith(pen: string | null): void
   /** The pen whose animal the view stays with. */
@@ -640,29 +640,11 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       return out
     },
     closeUp(pen, box) {
-<<<<<<< HEAD
-      const at = typeof pen === 'string' ? null : pen, a = typeof pen === 'string' ? animals.get(pen) : null
-      if ((!a && !at) || box.width < 8 || box.height < 8) return
-      const { renderer } = stage
-      const full = renderer.domElement.getBoundingClientRect()
-      const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
-      for (const o of hidden) o.visible = false
-      const aspect = box.width / box.height
-      applyIso(lens, a ? viewOf(a, Math.max(1, 1.6 / aspect)) : { target: { x: at!.x + SCREEN_UP.x * at!.y * 1.732, z: at!.z + SCREEN_UP.z * at!.y * 1.732 }, step: stepFor(at!.half) }, aspect)
-      const x = box.left - full.left, y = full.bottom - box.top - box.height
-      renderer.setViewport(x, y, box.width, box.height)
-      renderer.setScissor(x, y, box.width, box.height)
-      renderer.setScissorTest(true)
-      renderer.render(stage.scene, lens)
-      renderer.setScissorTest(false)
-      renderer.setViewport(0, 0, full.width, full.height)
-=======
-      const a = animals.get(pen)
+      const a = typeof pen === 'string' ? animals.get(pen) : pen
       if (!a || box.width < 8 || box.height < 8) return
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)
->>>>>>> origin/main
       for (const o of hidden) o.visible = true
     },
     stayWith(pen) {

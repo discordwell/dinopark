@@ -5,14 +5,9 @@
  * screen, a save and the scripted players can hold any number of parks at once. The typed arrays
  * are part of that value: nothing outside this folder writes to them.
  */
-<<<<<<< HEAD
-import type { SpeciesId, Terrain } from '../../contract/park.ts'
+import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
 import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
 import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
-=======
-import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
-import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
->>>>>>> origin/main
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width

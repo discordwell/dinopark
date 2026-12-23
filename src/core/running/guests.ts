@@ -10,13 +10,9 @@ import { reading } from '../frontback/hand.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
-<<<<<<< HEAD
-import { gateOf, nextCell, reachShare, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
+import { gateOf, nextCell, reachShare, sightsIn, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
 import { lineById, readLines } from '../frontback/line.ts'
 import { joinHop, joinTour, putOff } from './ride.ts'
-=======
-import { gateOf, nextCell, reachShare, sightsIn, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
->>>>>>> origin/main
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -249,12 +245,8 @@ function rode(run: Run, p: Party): void {
 /** Sets a party walking from where it stands: along the way to its pen, or home. Gone once at the gate. */
 function setOut(run: Run, p: Party): boolean {
   const { park } = run
-<<<<<<< HEAD
-  const gate = gateOf(park)
-  if (p.ride?.done) rode(run, p)
-=======
   const gate = homeOf(run, p)
->>>>>>> origin/main
+  if (p.ride?.done) rode(run, p)
   if (!isPath(park.kind[p.at]!)) {
     // The path was taken up under them: over the grass to the nearest there is.
     let to = gate, d = Infinity
@@ -264,13 +256,8 @@ function setOut(run: Run, p: Party): boolean {
     p.of = Math.max(1, d) * RUN_GUESTS.ticksACell
     return true
   }
-<<<<<<< HEAD
   const home = stepsTo(park, gate, p.onFoot)
-  let sight = p.pen < 0 ? null : sightsOf(park).find((s) => s.pen === p.pen) ?? null
-=======
-  const home = stepsTo(park, gate)
   let sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
->>>>>>> origin/main
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
   else if (sight && ofDay(run.tick) >= CLOSES) goHome(run, p)
   else if (sight && p.at !== sight.front && p.legs <= home[p.at]!) giveUp(run, p, 'far')
@@ -278,8 +265,7 @@ function setOut(run: Run, p: Party): boolean {
   if (sight && p.at === sight.front) { reach(run, p, sight); return true }
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
-<<<<<<< HEAD
-    const by = sightsOf(park).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
+    const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
     const off = by?.line ? putOff(run, p, readLines(park).get(by.pen)!.thrill) : null
     if (by && off) { if (p.about !== by.pen) { p.about = by.pen; think(run, p, off) } }
     else if (by?.line) {
@@ -292,10 +278,6 @@ function setOut(run: Run, p: Party): boolean {
         return true
       }
     } else if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
-=======
-    const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
-    if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
->>>>>>> origin/main
       // They came for another: the one here is looked at in passing, and theirs next.
       const theirs = p.pen
       p.pen = by.pen

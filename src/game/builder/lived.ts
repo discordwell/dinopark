@@ -30,11 +30,17 @@ export const viewOfBody = (a: Body, room: number): IsoView => ({
   step: stepFor((a.long * 0.27 + a.tall * 0.32) * room),
 })
 
-/** Draws the stage's scene once more into `box` of the page, close to an animal. */
-export function drawWindow(stage: Stage, lens: OrthographicCamera, a: Body, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void {
+/** A place in the air, `y` metres up, and how much round it is shown (half the height, in metres): a cabin on its cable. */
+export interface InAir { readonly x: number; readonly y: number; readonly z: number; readonly half: number }
+/** From the ground up the view's own slope: what one metre of height is along SCREEN_UP. */
+const RISE = Math.sqrt(3)
+const viewInAir = (a: InAir): IsoView => ({ target: { x: a.x + SCREEN_UP.x * a.y * RISE, z: a.z + SCREEN_UP.z * a.y * RISE }, step: stepFor(a.half) })
+
+/** Draws the stage's scene once more into `box` of the page, close to an animal or to a place in the air. */
+export function drawWindow(stage: Stage, lens: OrthographicCamera, a: Body | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void {
   const { renderer } = stage
   const full = renderer.domElement.getBoundingClientRect(), aspect = box.width / box.height
-  applyIso(lens, viewOfBody(a, Math.max(1, 1.6 / aspect)), aspect)
+  applyIso(lens, 'half' in a ? viewInAir(a) : viewOfBody(a, Math.max(1, 1.6 / aspect)), aspect)
   const x = box.left - full.left, y = full.bottom - box.top - box.height
   renderer.setViewport(x, y, box.width, box.height)
   renderer.setScissor(x, y, box.width, box.height)

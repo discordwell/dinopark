@@ -23,10 +23,8 @@ export interface Sight {
   /** Its platform's tower (R148), and the parties it holds. */
   readonly tower: 3 | 5 | null
   readonly room: number
-<<<<<<< HEAD
   /** It is a gondola, ridden and not looked at: its id is the line's, its front a station's door. */
   readonly line?: true
-=======
   /** On the island: $M a guest pays for what it came for; and that who takes it is away with it (a jeep, a saddle) and not at a rail. */
   readonly feeM?: number
   readonly aboard?: true
@@ -34,7 +32,6 @@ export interface Sight {
   readonly look?: readonly [number, number]
   /** What guests call it, where it is no animal with a name. */
   readonly name?: string
->>>>>>> origin/main
 }
 
 const kept = new WeakMap<FbPark, readonly Sight[]>()

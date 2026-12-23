@@ -16,17 +16,13 @@ import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { caseNow, restless, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
-<<<<<<< HEAD
-import { drawsOf, gateOf, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
+import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { lineById, readLines, type SightMark } from '../frontback/line.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/ride.ts'
 import { sightName } from './lineView.ts'
 import { RIDER_SAYS } from './lineWords.ts'
-=======
-import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
->>>>>>> origin/main
 import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } from '../running/state.ts'
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
@@ -197,8 +193,7 @@ export interface Says {
 /** What a guest thinks, in a few words. */
 export function guestSays(run: Run, p: Party): Says {
   const { park } = run
-<<<<<<< HEAD
-  const name = (pen: number): string => nameOf(park, pen)
+  const name = (pen: number): string => nameIn(run, pen)
   const ride = p.ride ? lineById(park, p.ride.line) : undefined
   if (ride && (p.doing === 'wait' || p.doing === 'ride')) {
     if (p.doing === 'wait') return { icon: 'ride', text: p.ride!.tour ? RIDER_SAYS.waits(ride.name) : RIDER_SAYS.waitsTo(p.pen < 0 ? '' : name(p.pen)) }
@@ -214,9 +209,6 @@ export function guestSays(run: Run, p: Party): Says {
       default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
     }
   }
-=======
-  const name = (pen: number): string => nameIn(run, pen)
->>>>>>> origin/main
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
     const s = sightsIn(run).find((x) => x.pen === p.pen)

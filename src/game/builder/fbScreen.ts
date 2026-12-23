@@ -42,14 +42,9 @@ import type { SiteCell } from '../../contract/ids.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
-<<<<<<< HEAD
-import { looseAnimal } from './loose.ts'
+import { looseAt, withLoose } from './loose.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
-=======
-import { looseAt, withLoose } from './loose.ts'
-import { createTopDownScene, type CellMark } from './topDownScene.ts'
->>>>>>> origin/main
 import type { Walker } from './crowd.ts'
 import type { AnimalPose } from './roam.ts'
 

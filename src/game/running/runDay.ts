@@ -35,16 +35,13 @@ export interface RunDayStart {
   readonly park: string | null
   /** `&escape=<kind>`: escapes of that kind alone, one after another; `none`: none at all (the test page). */
   readonly escape?: string | null
-<<<<<<< HEAD
   /** `&played=<builder>&days=<n>`: the zoo as a scripted builder has it on the morning after so many days, to go on from (the test page). */
   readonly played?: string | null
   readonly days?: number
   /** `&lines=good|careless`: he lays gondolas too. */
   readonly lines?: string | null
-=======
   /** `&at=move`: a scripted builder's zoo at the move's last card, saved nowhere (the test page). */
   readonly at?: string | null
->>>>>>> origin/main
 }
 
 declare global {
