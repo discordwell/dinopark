@@ -8,7 +8,7 @@ import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, record
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { CLOCK_WORDS, GOODBYE, NO_LETTER, PAYS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
 import type { AskView, Between, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
@@ -350,8 +350,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     right: [cash, offer, post],
     frame(v, seconds) {
       const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
-      const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? null
-      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals, v.closing.gondola) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? (between?.kind === 'news' ? 'ministry' : null)
+      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals, v.closing.gondola) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : between?.kind === 'news' ? { from: LETTER.ministry.from, says: NEWS } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
       const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }

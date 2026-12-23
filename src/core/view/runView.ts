@@ -79,8 +79,10 @@ export function askView(run: Run): AskView | null {
 }
 
 /** What lies between two asks (R308): a letter not opened yet and the day it opens itself, or no letter this morning and the zoo's best day so far. Null while a party asks, and on the evening one was met. */
-export type Between = { readonly kind: 'sealed'; readonly party: PartyId; readonly opensOn: number } | { readonly kind: 'none'; readonly best: number }
+export type Between = { readonly kind: 'sealed'; readonly party: PartyId; readonly opensOn: number } | { readonly kind: 'none'; readonly best: number } | { readonly kind: 'news' }
 export function betweenAsks(run: Run): Between | null {
+  // The Ministry's letter, opened, till its notice has been read (runGame.ts closingShown).
+  if (run.stage === 'closing') return { kind: 'news' }
   if (run.stage !== 'rounds' || run.park.over) return null
   if (run.sealed) return { kind: 'sealed', party: ROUNDS[run.sealed.round]!.partyId, opensOn: run.sealed.opensOn }
   // The stamp's own day is the party's still.
@@ -107,8 +109,9 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
   const today = run.park.day + 1
   const ask = askOf(run)
   const days = behind + ahead + 1
-  // The date asked for is always on it, with yesterday: the days behind give way.
-  const from = Math.max(1, ask !== null && run.park.deadline > today + ahead ? Math.min(today - 1, run.park.deadline - days + 1) : today - behind)
+  // The date asked for, or the morning a letter opens itself, is always on it, with yesterday: the days behind give way.
+  const till = ask !== null ? run.park.deadline : run.sealed?.opensOn ?? today
+  const from = Math.max(1, till > today + ahead ? Math.min(today - 1, till - days + 1) : today - behind)
   const out: CalendarDay[] = []
   for (let day = from; day < from + days; day++) {
     const past = run.past.find((d) => d.day === day)

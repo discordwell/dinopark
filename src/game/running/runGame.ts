@@ -739,7 +739,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const quietLine = (need: string): string | null => {
     if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0 || askOf(run) !== null) return null
     const b = betweenAsks(run)
-    return NOBODY_ASKS[b?.kind ?? 'met']
+    return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : 'met']
   }
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
