@@ -24,18 +24,18 @@ async function botScript(): Promise<string> {
   return first!.output.find((o) => o.code !== undefined)!.code!
 }
 
-interface Said { readonly act: string; readonly leg: string; readonly tick: number; readonly hurts: number; readonly again: number; readonly jeep: string; readonly waits: boolean; readonly stood: number; readonly slowest: number; readonly at: readonly [number, number]; readonly ran: number; readonly card: string | null }
+interface Said { readonly act: string; readonly leg: string; readonly tick: number; readonly hurts: number; readonly again: number; readonly jeep: string; readonly waits: boolean; readonly stood: number; readonly slowest: number; readonly slowAt: number; readonly drew: number; readonly at: readonly [number, number]; readonly ran: number; readonly card: string | null }
 
 /** Plays up to `ticks` ticks in the page, a picture drawn every tenth; stops where a leg ends, begins, or the night does. */
 const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => page.evaluate(([ticks, drives]) => {
   const dino = window.__dino!, w = window as unknown as { Bot: { FRESH_DRIVER: unknown; nextDriverStep(act: unknown, skill: number, mind: unknown, drives: boolean): { input: object; mind: unknown } }; __mind?: unknown; __leg?: string; __told?: { hurts: number; again: number } }
   const told = (w.__told ??= { hurts: 0, again: 0 })
-  let stood = 0, slowest = 0, ran = 0
+  let stood = 0, slowest = 0, slowAt = 0, drew = 0, ran = 0
   const say = (waits: boolean): Said => {
     const game = dino.state().game
-    if (game.act !== 'breach') return { act: game.act, leg: w.__leg ?? '', tick: 0, ...told, jeep: '', waits, stood, slowest, at: [0, 0], ran, card: game.act === 'ending' ? (game.card.out ?? game.card.ending) : null }
+    if (game.act !== 'breach') return { act: game.act, leg: w.__leg ?? '', tick: 0, ...told, jeep: '', waits, stood, slowest, slowAt, drew, at: [0, 0], ran, card: game.act === 'ending' ? (game.card.out ?? game.card.ending) : null }
     const { breach: b, journey: j } = game, n = b.jeeps?.[0]
-    return { act: 'breach', leg: w.__leg ?? '', tick: b.tick, hurts: told.hurts, again: told.again, jeep: n === undefined ? 'none' : n.dead !== undefined ? 'dead' : n.runs ? 'runs' : 'waits', waits: waits || j?.through !== undefined, stood, slowest, at: [Math.round(b.player.at.x), Math.round(b.player.at.z)], ran, card: null }
+    return { act: 'breach', leg: w.__leg ?? '', tick: b.tick, hurts: told.hurts, again: told.again, jeep: n === undefined ? 'none' : n.dead !== undefined ? 'dead' : n.runs ? 'runs' : 'waits', waits: waits || j?.through !== undefined, stood, slowest, slowAt, drew, at: [Math.round(b.player.at.x), Math.round(b.player.at.z)], ran, card: null }
   }
   for (; ran < ticks; ran++) {
     const game = dino.state().game
@@ -57,8 +57,10 @@ const played = (page: Page, ticks: number, drives: boolean): Promise<Said> => pa
     w.__mind = step.mind
     dino.act({ hold: { map: false, ...step.input } })
     const t = performance.now()
-    dino.step(1 / 30, ran % 10 === 9)
-    slowest = Math.max(slowest, performance.now() - t)
+    dino.step(1 / 30, false)
+    const took = performance.now() - t
+    if (took > slowest) { slowest = took; slowAt = game.breach.tick }
+    if (ran % 10 === 9) { dino.step(0); drew = Math.max(drew, performance.now() - t - took) }
     const now = dino.state().game
     if (now.act === 'breach') { if (now.breach.hits.length > before.hits.length) told.hurts += now.breach.hits.length - before.hits.length; if (now.breach.reloads > before.reloads) told.again++ }
   }
@@ -77,7 +79,7 @@ await page.waitForFunction(() => window.__dino !== undefined, undefined, { timeo
 await page.addScriptTag({ content: bot })
 let shots = 0
 const shoot = async (name: string): Promise<void> => void (await page.screenshot({ path: `${out}/${String(shots++).padStart(3, '0')}-${name}.jpg`, type: 'jpeg', quality: 70 }))
-let ticks = 0, legTicks = 0, leg = '', jeep = '', hurts = 0, waited = 0, last: Said | null = null, drawn = 0
+let ticks = 0, legTicks = 0, leg = '', jeep = '', hurts = 0, waited = 0, last: Said | null = null
 const from = Date.now()
 for (;;) {
   const s = await played(page, every * 30, policy === 'driver')
@@ -95,8 +97,10 @@ for (;;) {
   }
   if (s.waits) { const t = Date.now(); await page.waitForTimeout(150); await page.evaluate(() => window.__dino!.step(1 / 30)); waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
   if (s.jeep !== jeep) { if (jeep !== '') { console.log(`   ${(legTicks / 30).toFixed(0)} s the jeep ${s.jeep}`); await shoot(`jeep-${s.jeep}`) } jeep = s.jeep }
-  if (++drawn % 1 === 0) { await page.evaluate(() => window.__dino!.step(0)); await shoot(`${(legTicks / 30).toFixed(0)}s`) }
-  if (legTicks % (30 * 120) < every * 30) console.log(`   ${(legTicks / 30).toFixed(0)} s at ${s.at.join(',')}, slowest tick ${s.slowest.toFixed(0)} ms, ${s.hurts} hurts, ${s.again} begun again`)
+  if (s.slowest > 700) console.log(`   ${(legTicks / 30).toFixed(0)} s a tick of ${s.slowest.toFixed(0)} ms at ${(s.slowAt / 30).toFixed(0)} s`)
+  await page.evaluate(() => window.__dino!.step(0))
+  await shoot(`${(legTicks / 30).toFixed(0)}s`)
+  if (legTicks % (30 * 120) < every * 30) console.log(`   ${(legTicks / 30).toFixed(0)} s at ${s.at.join(',')}, slowest tick ${s.slowest.toFixed(0)} ms at ${(s.slowAt / 30).toFixed(0)} s, a picture ${s.drew.toFixed(0)} ms, ${s.hurts} hurts, ${s.again} begun again`)
   if (ticks > most * 1800) { console.log(`NOT OUT in ${most} min, on ${leg} at ${s.at.join(',')}`); break }
 }
 const outOf = last !== null && last.act === 'ending'

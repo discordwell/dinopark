@@ -215,8 +215,8 @@ function hearsYou(level: BreachLevel, b: BreachState, events: readonly BreachEve
 function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachState, h: HeadlineState, hunt: BigHunt, events: BreachEvent[]): HeadlineState {
   const tick = b.tick as number
   const you = b.player.at
-  // On the last road (R339) every siren has sounded.
-  const last = level.road !== undefined || socketsDone(level, b.relaysOn) >= socketsOf(level)
+  // On the last road (R339) every siren has sounded; in an area whose gate leads to a road it is about till he is gone.
+  const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
   // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you.
   if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || (hunt.leg === 'about' && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
