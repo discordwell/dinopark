@@ -153,9 +153,28 @@ By its builder, with the mouse on the page, in seven zoos and islands from the f
   pieces later. The hand says so before the station is set: "No train could come home here. It wants more room."
 - The hand's own lines covered the piece being laid, and a drawing's covered the drawing. They stand under it.
 
+### What its first two players met
+
+One of two fresh players who were handed a zoo laid a coaster unasked ("Best thing so far"); the other had $66M and never saw it. Mended since
+([`coaster-1`](../../play/coaster-1/README.md), [`coaster-2`](../../play/coaster-2/README.md)):
+
+- **A dead end says why.** A piece that nothing could follow is not ringed; pointed at it is red, with what is in the way: "our land ends there", "it is too low there to
+  go over Tansy", "it finds no ground for a post within 6 squares". Where one stands in one all the same, the rings lie a few pieces back, and a click there gives
+  those pieces up. The hand looks two pieces ahead: of 150 tracks laid by clicking rings at random 117 came to a stop before, 12 now, and those have a way back.
+- **Home again asks.** The hand's lines have two buttons there: *Build it, $27.2M* and *Go on laying*. A click past the zoo's edge had done nothing.
+- **The map moves while one lays**: a press takes hold of the track only at its end or on a ring.
+- **What stands by a ride says so in the hand**: "From Fennel's Race: View +0.3", that its riders see it, that four beds are a garden to them, that people walk about there
+  after. A rack by the fence says what it does to the Thrill.
+- **People stay.** Whoever comes off a ride walks about in what the player has laid by its stairs and stands before a thing or two; where there is nothing some watch the
+  next train (`src/core/running/stroll.ts`). Those on their way to a ride are drawn before those who stand behind others at a rail.
+- **The card tells what happened**: "231 guests a day want to ride it. Yesterday 251 did, today 46 so far." Near the gate as many ride as want to; seventeen or more steps
+  off about half, since nobody sets out for it in the afternoon who could not be home by dark; and few on a day an animal gets out.
+- **The assistant tells whoever sits there**, not only on the day it came, and once more a day later to somebody with $45M; the tile says *New* until it was in hand.
+- **The control screen's map** has the track on its posts, the station and the garden.
+
 ## 7. Not here yet
 
 - The night (11 section 2b, R326).
-- Nobody fresh has met it. Whether one lays a second, or changes the first after the ride unasked, is the question for the next players.
+- Nobody yet has changed one after riding it, or laid a second: the question for the next players.
 - Brachiosaurus: no such animal in the game.
 - Loops, and pieces with a brake or a push of their own.
