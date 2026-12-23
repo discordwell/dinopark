@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
+import { NOTHING_HELD } from '../../core/view/lineView.ts'
 import { isFull } from '../builder/panels.ts'
+import { leftDrawn } from '../running/lineHand.ts'
 import { CARD_CSS, isArmed } from '../running/animalCard.ts'
 import { placesKept } from './areasUi.ts'
 import { BREED_CSS } from './breedUi.ts'
@@ -66,6 +68,14 @@ it('lets no sign over the ground take a click while something is in hand', () =>
   const css = at('src/game/areas/areasUi.ts')
   expect(css.match(/\n\.ar \.chips\.busy \.chip\{([^}]*)\}/)?.[1]).toContain('pointer-events:none')
   expect(css).toContain("chips.classList.toggle('busy', m.tool !== null || m.busy)")
+})
+
+// breeds-1: the pink chalk of one gondola station stood at the hatchery's gate for the rest of the game, after a right click and Escape.
+it('keeps no single station of a line that was given up, and keeps a line half drawn', () => {
+  const post = { kind: 'station', cell: 5, turn: 'south', high: false } as unknown as Parameters<typeof leftDrawn>[0]['posts'][number], none = { ...NOTHING_HELD, closed: null }
+  expect(leftDrawn({ ...none, posts: [post] }, none).posts).toEqual([])
+  const half = { ...none, posts: [post, post] }
+  expect(leftDrawn(half, none)).toBe(half)
 })
 
 // breeds-1: the view slid away under the pointer when the wheel turned: the second notch of a frame asked the ground of a view already left.

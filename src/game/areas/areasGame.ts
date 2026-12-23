@@ -290,9 +290,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const picture = l && letterOf(l)
     if (!l || !picture || control || r.escape) return
     letters.shift()
-    hud.post({ html: lostNote(r.isle, l, picture), seconds: 24, slows: true })
-    sound('ui.card')
+    showLost(l, picture)
   }
+  const showLost = (l: Lost, picture: string | null): void => { hud.post({ html: lostNote(r.isle, l, picture), seconds: 24, slows: true }); sound('ui.card') }
   /** Whoever looks after the one that goes next has seen it begin, and says so once for each animal and cure, on no two days running (R332: three in a row got out before anybody named one). */
   let warned = -9
   const warnNow = (): void => {
@@ -308,7 +308,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!d || !l || control) return
     if (d.lost === 'fetch') { if (doAct({ do: 'fetch', lost: l.key })) { sound('island.coin'); say(null, LOST_SAYS.out(l.animal.name), 7) } }
     else if (d.lost === 'map' && l.seen) { putDown(); inspect = asked = null; staying = null; glideTo({ ...spotAt(l.seen.at), half: 520 }, 1.2) }
-    else if (d.lost === 'letter' && !letters.includes(l.key)) { inspect = null; hud.putAway(); letters.push(l.key) }
+    // Asked for, it comes at once, whoever is speaking.
+    else if (d.lost === 'letter' && l.seen) { inspect = null; hud.putAway(); if (letters.includes(l.key)) letters.splice(letters.indexOf(l.key), 1); showLost(l, letterOf(l)) }
   }
   overlay.addEventListener('click', onLost)
   const letterUp = (): void => {

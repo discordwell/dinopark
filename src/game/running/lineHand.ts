@@ -45,6 +45,9 @@ interface Draft extends Hold {
 }
 interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[]; /** Where the pointer was when this was worked out. */ readonly key: string }
 
+/** What stays drawn as the hand lets go: a line half drawn waits for him, one gone on with is as it stands, and one station by itself is no line and is gone (breeds-1: its chalk stood at a gate for the rest of the game). */
+export const leftDrawn = <D extends Draft>(draft: D, aside: D): D => (draft.of ? aside : draft.posts.length < 2 ? { ...draft, ...NOTHING_HELD, closed: null } : draft)
+
 export function createLineHand(host: OneRideHost): OneRideHand {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -55,8 +58,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
   let draft: Draft = { ...NOTHING_HELD, closed: null }
   /** What was drawn before a standing line was gone on with: there again after. */
   let aside: Draft = draft
-  // One station by itself is no line half drawn: put down, it is gone (breeds-1: its chalk stood at a gate for the rest of the game).
-  const leave = (): void => { inHand = false; if (draft.of || draft.posts.length < 2) { draft = draft.of ? aside : { ...NOTHING_HELD, closed: null }; aimKey = '' } }
+  const leave = (): void => { inHand = false; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
   let inHand = false
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */
