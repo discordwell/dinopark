@@ -1,0 +1,90 @@
+/**
+ * What is still open between a hunter and those it keeps from laying, and what would shut it (breeds-1: "Pippin can see
+ * Juniper", and one square was missing from the row; breeds-2: five rows of hedge, and never which gap she looks through).
+ * The looks are sight.ts's own; the row is the fewest spots of a hedge, a wall or trees that stop them all, as the zoo finds
+ * one for its works (frontback/screen.ts).
+ */
+import { HATCHERY } from '../data/hatchery.ts'
+import { LOOKS, SCENERY, SPOT, type SceneryKind } from '../data/scenery.ts'
+import { meets, type Body } from '../frontback/hides.ts'
+import { H, W, cheb, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
+import { act } from '../frontback/actions.ts'
+import { SW, refusedAt, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
+import { huntersOf, yardCells } from './hatchery.ts'
+import type { AreaReading } from './reading.ts'
+import { clearLine, screens } from './sight.ts'
+import { lent } from './site.ts'
+import type { Area } from './state.ts'
+
+/** A hunter that keeps somebody here from laying, or the young in the hut; `of`: the pen it looks at, or null for the yard. */
+export interface Watched { readonly hunter: number; readonly of: number | null; readonly from: readonly number[]; readonly to: readonly number[] }
+export function watchedNow(a: AreaReading): Watched[] {
+  const { brood, area } = a
+  if (!brood) return []
+  const hunters = huntersOf(area), cells = (id: number): readonly number[] => hunters.find((h) => h.id === id)?.cells ?? []
+  const seen = brood.pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens).flatMap((id): Watched[] => {
+    const by = brood.parents.find((q) => q.pen === id)?.hunter ?? null, pen = area.site.pens.find((q) => q.id === id)
+    return by === null || !pen ? [] : [{ hunter: by, of: id, from: cells(by), to: squareCells(pen.corner, sideOf(pen)) ?? [] }]
+  })
+  const yard = brood.watched !== null && brood.young.some((y) => y.hides !== null) ? [{ hunter: brood.watched, of: null, from: cells(brood.watched), to: yardCells(area) }] : []
+  return [...seen, ...yard]
+}
+
+/** One look nothing stops: from a square of the hunter's ground to one of theirs. */
+export interface Look { readonly from: number; readonly to: number }
+export function openLooks(area: Area, w: Watched): Look[] {
+  const by = screens(area)
+  return w.from.flatMap((from) => w.to.flatMap((to) => (cheb(from, to) <= HATCHERY.sight && clearLine(by, from, to) ? [{ from, to }] : [])))
+}
+
+const middle = (c: number) => ({ x: (xOf(c) + 0.5) * SPOT.aCell * SPOT.metres, y: LOOKS.eyeM, z: (yOf(c) + 0.5) * SPOT.aCell * SPOT.metres })
+/** Spots a row may take: a pen's width and round a corner of it. */
+const MOST = 28
+
+/** The area with pieces of one kind on these spots, joined as they would stand; null where they may not. */
+function laid(area: Area, spots: readonly number[], kind: SceneryKind): Area | null {
+  const out = act({ ...lent(area), cashM: 1e6 }, { type: 'decor', put: spots.map((spot) => ({ kind, spot, turn: spots.includes(spot - SW) || spots.includes(spot + SW) ? 'east' as const : 'south' as const, look: 0, ink: 0 })), take: [] })
+  return out.ok ? { ...area, site: { ...area.site, decor: out.park.decor! } } : null
+}
+
+/** The spots where a piece of this kind would shut a hunter out, tried as the row would stand: at its ends and corners a hedge is narrower than its spot. Empty where no row does. */
+export function rowAgainst(area: Area, w: Watched, kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>): readonly number[] {
+  let row: readonly number[] = [], looks = openLooks(area, w)
+  for (let i = 0; i < 6; i++) {
+    if (!looks.length) return row
+    const more = rowFor(area, looks, kind, row), next = more.length ? laid(area, [...row, ...more], kind) : null
+    if (!next) return []
+    row = [...row, ...more]
+    looks = openLooks(next, w)
+  }
+  return []
+}
+function rowFor(area: Area, looks: readonly Look[], kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>, stands: readonly number[]): readonly number[] {
+  const park: FbPark = lent(area), body = SCENERY[kind].body!, half = SPOT.metres / 2, lines = looks.map((l) => [middle(l.from), middle(l.to)] as const)
+  const at = looks.flatMap((l) => [l.from, l.to]), x0 = Math.max(0, Math.min(...at.map(xOf))), x1 = Math.min(W - 1, Math.max(...at.map(xOf))), y0 = Math.max(0, Math.min(...at.map(yOf))), y1 = Math.min(H - 1, Math.max(...at.map(yOf)))
+  const spots: { readonly spot: number; readonly stops: readonly number[] }[] = []
+  for (let y = y0 * SPOT.aCell; y < (y1 + 1) * SPOT.aCell; y++) for (let x = x0 * SPOT.aCell; x < (x1 + 1) * SPOT.aCell; x++) {
+    const spot = spotAt(x, y)
+    if (stands.includes(spot) || refusedAt(park, { kind, spot, turn: 'south' })) continue
+    const mx = x * SPOT.metres + half, mz = y * SPOT.metres + half, d = body.d / 2
+    const boxes: Omit<Body, 'is'>[] = [{ x0: mx - half, x1: mx + half, z0: mz - d, z1: mz + d, from: 0, to: body.to }, { x0: mx - d, x1: mx + d, z0: mz - half, z1: mz + half, from: 0, to: body.to }]
+    const stops = boxes.map((b) => lines.flatMap(([p, q], i) => (meets(b, p, q) >= 0 ? [i] : []))).reduce((a, b) => (b.length > a.length ? b : a))
+    if (stops.length) spots.push({ spot, stops })
+  }
+  const left = new Set(lines.map((_, i) => i)), chosen: number[] = []
+  while (left.size && chosen.length < MOST) {
+    let best: (typeof spots)[number] | null = null, most = 0
+    for (const s of spots) {
+      if (chosen.includes(s.spot)) continue
+      let n = 0
+      for (const i of s.stops) if (left.has(i)) n++
+      // Beside those chosen where it is all one: a row, and no scatter.
+      if (n && [...stands, ...chosen].some((c) => Math.abs(sxOf(c) - sxOf(s.spot)) + Math.abs(syOf(c) - syOf(s.spot)) === 1)) n += 0.5
+      if (n > most) { most = n; best = s }
+    }
+    if (!best) return []
+    chosen.push(best.spot)
+    for (const i of best.stops) left.delete(i)
+  }
+  return left.size ? [] : chosen
+}

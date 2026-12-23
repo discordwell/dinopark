@@ -44,6 +44,7 @@ export const LOST_SAYS = {
 
 export const LOST_CSS = `
 .lost-note{width:352px;box-sizing:border-box;padding:12px 14px 13px;background:#fffdf4;border:2px solid #123849;border-radius:5px;box-shadow:3px 5px 0 #0326334d;color:#123849;font:600 14px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px}
+.run-post .lost-note{pointer-events:auto;margin-left:auto;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}.run-post.going .lost-note{opacity:0;transform:translateX(60px);transition:.3s ease-in}
 .lost-note .pic{height:132px;margin:-4px 0 0;border-radius:4px;border:2px solid #123849;background:radial-gradient(circle at 50% 72%,#fff,#dff3c8 58%,#bfe3a0);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .lost-note .pic img{height:158px}.lost-note .pic svg{height:92px;width:92px}
 .lost-note b.from{font:700 15px Georgia,serif;color:#136372}

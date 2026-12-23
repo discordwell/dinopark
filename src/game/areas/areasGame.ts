@@ -6,6 +6,7 @@
  */
 import { Group, type Object3D } from 'three'
 import { handPreview, penDisplay, viewCrosses, type Placement } from '../../assets/looks/brochure/index.ts'
+import { lampInk } from '../../assets/looks/brochure/garden/index.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
@@ -610,6 +611,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         case 'pullDown': if (doAct({ do: 'pullDown', area, resort: id })) { inspect = null; sound('ui.place') } break
         case 'moveIn': if (doAct({ do: 'swap', area, pen: id, from: JSON.parse(d.at!) as Extract<AreaAct, { do: 'swap' }>['from'] })) { sound('island.crate'); find(area, id) } break
         case 'refill': if (doAct({ do: 'refill', area, pen: id, species: d.kind as SpeciesId })) { sound('island.crate'); find(area, id) } break
+        case 'hide': putDown(); inspect = asked = null; tab = 'garden'; garden.hide(); break
         case 'showRoom': { const b = tool && goldOf(tool); if (b) glideTo({ ...localOf(area, b.corner), half: Math.min(view.half, 260) }, 0.9); break }
         case 'makeRoom': {
           const f = place
@@ -759,7 +761,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       for (const b of a.site.buildings) put((xOf(b.corner) + 1) * M, (yOf(b.corner) + 1) * M, 32)
       for (const p of a.site.pens) { const f = mid(Math.max(0, penEnds(p).front)); put(f.x, f.z, 20) }
       // The player's own lamps, twice each, as in the zoo.
-      for (const l of a.site.decor ?? []) if (l.kind === 'lamp') { const m = middleOfPiece(l); put(m.x, m.z, 19); put(m.x, m.z, 8) }
+      for (const l of a.site.decor ?? []) if (l.kind === 'lamp') { const m = middleOfPiece(l); for (const r of [19, 8]) out.push({ x: m.x + dx, z: m.z + dz, r, ...lampInk(l) }) }
       for (const s2 of a.resorts) put((xOf(s2.corner) + s2.side / 2) * M, (yOf(s2.corner) + s2.side / 2) * M, 62)
     }
     lit = { areas, from: active, lights: out }
@@ -1499,7 +1501,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
-    if (dial && threat) over_.tip(threat.says, dial.left - 24, dial.bottom - 12)
+    if (dial && threat) over_.tip(threat.says, 0, dial.top - 18, hud.right[0]!.getBoundingClientRect().left - 6)
     else over_.tip(said ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null

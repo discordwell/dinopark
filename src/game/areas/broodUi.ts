@@ -53,7 +53,9 @@ export function youngTab(a: AreaReading, use: YoungUse, places: readonly (number
     return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
   })
   const laying = b.pairs.filter((p) => p.lays).length
-  return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}` +
+  // Whom they are to be hidden from, and the click that shows where (breeds-1, breeds-2: rows of hedge and one gap nobody named).
+  const seen = b.pairs.some((p) => p.why === 'hunter') || b.young.some((y) => y.hides !== null)
+  return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}${seen ? '<button class="tile" data-a="hide"><span>Hide them: show me where</span></button>' : ''}` +
     (eggs.length ? `<div class="sub">On the lamp</div>${eggs.join('')}` : '') +
     `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}${sell}`
 }

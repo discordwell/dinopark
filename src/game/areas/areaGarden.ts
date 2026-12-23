@@ -6,6 +6,7 @@
 import { Group, type Object3D } from 'three'
 import type { SoundName } from '../../contract/view.ts'
 import { mayPair, screened } from '../../core/areas/hatchery.ts'
+import { openLooks, rowAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
@@ -24,7 +25,7 @@ import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
 import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
-import { screenedSays } from './broodWords.ts'
+import { gapSays, screenedSays } from './broodWords.ts'
 import type { Held } from './areaStage.ts'
 import type { Wash } from './groundMarks.ts'
 
@@ -53,10 +54,14 @@ export interface AreaGarden {
   wanted(): string | null
   /** `point`: under the pointer, in the site's metres; `mpp`: metres a pixel. Null with nothing in hand. */
   frame(point: { readonly x: number; readonly z: number } | null, mpp: number): AreaPlanting | null
+  /** Takes into the hand what would hide those who would lay here, and the young, from what hunts: its spots are gold. */
+  hide(): void
   dispose(): void
 }
 
+type HidesKind = Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>
 const HIDES: readonly SceneryKind[] = ['hedge', 'wall', 'trees']
+const isHides = (k: SceneryKind): k is HidesKind => HIDES.includes(k)
 
 export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): AreaGarden {
   /** The area's site with the island's money and day: one value while nothing changes, since readings are kept by it. */
@@ -112,6 +117,32 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }
     return (nests = { area, decor: after.decor, lines: screenedSays(area, screened(area, next)).map(tipHtml), washes: nestWashes(readIsle(isle).areas.find((a) => a.area.id === area.id)!, next, null) })
   }
+  /**
+   * With something in hand that hides: who still sees whom through what is laid, a red line for each, and in gold the spots
+   * that would shut the last of them. Both are of the ground as it stands under what is in hand.
+   */
+  let row: { readonly area: Area; readonly kind: HidesKind; readonly who: readonly Watched[]; readonly gold: readonly number[] } | null = null
+  let gaps: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly root: Object3D | null; dispose(): void } | null = null
+  const rowNow = (area: Area, kind: HidesKind): NonNullable<typeof row> => {
+    if (row?.area === area && row.kind === kind) return row
+    const who = watchedNow(readIsle(host.isle()).areas.find((a) => a.area.id === area.id)!)
+    return (row = { area, kind, who, gold: [...new Set(who.flatMap((w) => rowAgainst(area, w, kind)))] })
+  }
+  const gapsBy = (area: Area, who: readonly Watched[], after: FbPark, mpp: number): NonNullable<typeof gaps> => {
+    if (gaps?.area === area && gaps.decor === after.decor) return gaps
+    gaps?.dispose()
+    const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }
+    const seen = who.map((w) => ({ w, looks: openLooks(next, w) }))
+    const made = seen.flatMap(({ looks }) => {
+      // Three of them at most: from one side of its ground to the other.
+      const some = looks.filter((_, i) => i % Math.max(1, Math.ceil(looks.length / 3)) === 0)
+      return some.map((l) => viewCrosses({ ...mid(l.from), y: 4 }, [{ ...mid(l.to), y: 3 }], mpp))
+    })
+    return (gaps = {
+      area, decor: after.decor, root: made.length ? new Group().add(...made.map((x) => x.root)) : null, dispose: () => { for (const x of made) x.dispose() },
+      lines: seen.map(({ w, looks }) => tipHtml(gapSays(area, w.hunter, w.of, looks.length > 0))),
+    })
+  }
 
   return {
     hand,
@@ -120,12 +151,19 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     frame(point, mpp) {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
-      const kin = nestsBy(now.after)
+      const kin = nestsBy(now.after), kind = hand.holding(), area = areaOf(host.isle(), host.active())!
+      const shut = kind && kind !== 'take' && isHides(kind) ? rowNow(area, kind) : null, open = shut?.who.length ? gapsBy(area, shut.who, now.after, mpp) : null
+      const works = crosses(now.after, now.crossed, mpp)
       return {
-        held: { entities: now.ghost, pieces: [] }, washes: [...kin.washes, ...washesOf(now.marks)], bad: now.lines.some((l) => l.bad),
-        lines: [...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...kin.lines], three: crosses(now.after, now.crossed, mpp),
+        held: { entities: now.ghost, pieces: [] }, bad: now.lines.some((l) => l.bad),
+        washes: [...kin.washes, ...(shut?.gold.length ? [{ cells: shut.gold, colour: '#ffb928', opacity: 0.9, metres: SPOT.metres }] : []), ...washesOf(now.marks)],
+        lines: [...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...kin.lines, ...(open?.lines ?? [])], three: open?.root ?? works,
       }
     },
-    dispose() { crossed.dispose(); hand.dispose() },
+    hide() {
+      const area = areaOf(host.isle(), host.active())!, kinds: readonly HidesKind[] = ['hedge', 'wall', 'trees']
+      hand.hold(kinds.find((k) => rowNow(area, k).gold.length) ?? 'hedge')
+    },
+    dispose() { crossed.dispose(); gaps?.dispose(); hand.dispose() },
   }
 }

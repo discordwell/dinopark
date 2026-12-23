@@ -273,6 +273,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
   const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip')
+  // What somebody says lies over an animal's card where the two meet: the end of the nurse's sentence was under it (breeds-3).
+  const saying = Object.assign(document.createElement('div'), { className: 'ar' })
+  saying.style.zIndex = '5'
+  saying.append(say)
+  host.append(saying)
+  saying.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('[data-a="say"]')) on.line() })
+  saying.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('.say')) e.stopPropagation() })
   acct.hidden = true
   let acctOpen = false
   /** The side of what is held its words stand on. */
@@ -296,7 +303,6 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (a === 'enter') return on.enter(d.v as AreaId)
     if (a === 'buy') return on.buy(d.v as AreaId)
     if (a === 'x') return on.close()
-    if (a === 'say') return on.line()
     if (a === 'find') return on.find(d.area as HeartId, Number(d.id))
     on.act(a, d)
   })
@@ -308,7 +314,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   })
   el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter') e.target.blur() } })
   // A press on a panel is no press on the ground.
-  for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => { if ((e.target as Element).closest('.p,.chip,.area,.say')) e.stopPropagation() })
+  for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => { if ((e.target as Element).closest('.p,.chip,.area')) e.stopPropagation() })
 
   el.addEventListener('wheel', (e) => { if ((e.target as Element).closest('.chip,.area')) on.wheel(e) }, { passive: false })
 
@@ -622,7 +628,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },
-    dispose() { el.remove() },
+    dispose() { el.remove(); saying.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

@@ -1,7 +1,7 @@
 /** The garden drawn: sturdy shapes with their light on top, since they are looked at from above and mostly small. */
 import { arc, type Cut, gold, green, ink as dark, lime, paper, PI, random, sea, tau, tile, type V } from '../ink.ts'
 import { broadleaf, cup, shrub, spray } from '../foliage.ts'
-import type { GardenHand, Joins } from './seam.ts'
+import { lampLight, type GardenHand, type Joins } from './seam.ts'
 
 const LEAF = ['#0f5b47', '#1c7f4c', '#4aa643', '#93cf3f'] as const
 const WOOD = '#a4562f', WOOD_LIGHT = '#cf7c3e', STONE = '#e6d8b8', STONE_DARK = '#b7a68a', WATER = '#2ec4c7', FOAM = '#d8fbf4'
@@ -182,8 +182,9 @@ export const garden: GardenHand = {
     m.post(col, 0, 6.85, 0, 0.72, 0.32, 0.12)
     m.shadowShape((c) => { c.box(dark, 0, 3, 0, 0.25, 6, 0.25); c.disc(dark, 0, 6, 0, 1.8, 0.7, 8) })
   },
-  lampGlass(m) {
-    for (const [x, y, r] of [[-1.35, 5.68, 0.46], [1.35, 5.68, 0.46], [0, 6.25, 0.54]] as const) m.lathe('#fff0b8', [[y - 0.44, r * 0.6, r * 0.6, x], [y, r, r, x], [y + 0.44, r * 0.7, r * 0.7, x]], 7)
+  lampGlass(m, col) {
+    const glass = lampLight(col) ?? '#fff0b8'
+    for (const [x, y, r] of [[-1.35, 5.68, 0.46], [1.35, 5.68, 0.46], [0, 6.25, 0.54]] as const) m.lathe(glass, [[y - 0.44, r * 0.6, r * 0.6, x], [y, r, r, x], [y + 0.44, r * 0.7, r * 0.7, x]], 7)
   },
   stall(m, look, col) {
     m.box(sea, 0, 0.12, 0, 5, 0.24, 4)

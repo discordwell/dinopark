@@ -75,7 +75,7 @@ export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolea
 export const THREAT_WARNS = (names: readonly string[], cure: Cure, fenceM: number): string => {
   const many = names.length > 1, who = two(names)
   return cure === 'feed' ? `${who} ${many ? 'have' : 'has'} not been fed, and ${many ? 'they are' : 'it is'} leaning on the fence. No keeper gets there. Give ${many ? 'them' : 'it'} a yard nearer, or ${many ? 'they' : 'it'} will come and ask for one.`
-    : cure === 'fence' ? `${who} ${many ? 'have' : 'has'} been trying the fence all morning, and it is only wire. An electric one would hold better: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
+    : cure === 'fence' ? `${who} ${many ? 'keep' : 'keeps'} trying the fence, and it is only wire. An electric one would hold better: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
       : cure === 'station' ? `${who} ${many ? 'are' : 'is'} at the fence again, and it is electric already. I would want men near while that lasts: we have no guard station here.` : `${who} ${many ? 'are' : 'is'} at the fence again. It is electric, and our men know.`
 }
 /** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
