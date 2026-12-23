@@ -332,12 +332,12 @@ function printShop(night: boolean) {
         // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
         int worn=int(wear.w+.5);
         #ifdef NIGHT
-          if(worn==${WEAR.throat}) base=vec3(.62,.07,.06);
+          if(peltSkin(worn).a>0.) base=.6*peltSkin(worn).rgb;
           else if(worn==${WEAR.shines}) base=vec3(.8,1.,.8);
           else if(worn>0) base*=mix(1.,.24,peltMark(wear.xyz,worn));
         #endif
         #ifndef NIGHT
-          if(worn==${WEAR.throat}) base=vec3(1.,.13,.1);
+          if(peltSkin(worn).a>0.) base=peltSkin(worn).rgb;
           else if(worn==${WEAR.shines}) base=mix(vec3(.62,1.,.74)/wash,vec3(.94,1.,.88),smoothstep(.55,.95,wash.r));
           else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
           if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);

@@ -4,6 +4,7 @@
  */
 import type { SpeciesId } from '../../../../contract/park.ts'
 import type { Look as Traits } from '../../../../core/data/genes.ts'
+import { throatInk } from '../bodies/throat.ts'
 import { cream, gold, navy, path } from '../ui/print.ts'
 
 type P = readonly [number, number]
@@ -69,7 +70,7 @@ function marks(t: Traits, a: Places, hide: string, id: string): string {
 export function ownHead(species: SpeciesId, t: Traits, print: string, hide: string, ink: string): string {
   const a = AT[species], id = `m${species}${t.markings.map((m) => `${m.what}${m.n}`).join('')}`
   const behind = t.crowns.map((c) => crown(c.what, c.n, a, ink)).join(''), feathers = t.crowns.filter((c) => c.what === 'ruff').map((c) => ruff(c.n, a, ink)).join('')
-  const throat = t.throat ? path('#e8352c', `M${p(a.neck[1][0] - 1, a.neck[1][1] - 4)}q${p(3 + 1.5 * t.throat, 1.5 * t.throat)} ${p(-1.5, 5 + t.throat)}q${p(-3, -1)} ${p(-2.5, -4)}Z`, 1.4) : ''
+  const throat = t.throat ? path(throatInk(t.throat), `M${p(a.neck[1][0] - 1, a.neck[1][1] - 4)}q${p(3 + 1.5 * t.throat, 1.5 * t.throat)} ${p(-1.5, 5 + t.throat)}q${p(-3, -1)} ${p(-2.5, -4)}Z`, 1.4) : ''
   const art = behind + throat + print + marks(t, a, hide, id) + feathers
   // A great crown needs room over the head.
   const most = Math.max(0, ...t.crowns.filter((c) => c.what !== 'ruff').map((c) => c.n))

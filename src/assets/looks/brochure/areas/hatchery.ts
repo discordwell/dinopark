@@ -11,6 +11,7 @@ import { natural } from '../island/portraits.ts'
 import { clamp, ease, sides, step } from '../motion.ts'
 import { fillTrunk, girthOf } from '../bodies/build.ts'
 import { little } from '../bodies/crowns/index.ts'
+import { throatInk } from '../bodies/throat.ts'
 import { dress, plain } from '../bodies/markings.ts'
 import { flat } from '../terrain.ts'
 
@@ -689,11 +690,11 @@ export function hatchling(press: Press, species: SpeciesId): AssetInstance {
     little(traits, species, { head: skull, trunk: m, tail: brush }, poll, reach, !plates)
     cuts.forEach((c, i) => { c.crowned = [first[i]!, c.vertexCount] })
     if (traits.throat) {
-      // What will be a mother's red throat is a red bib.
+      // What will be a mother's red throat is a red bib, and a pink one's a pink.
       m.surface = tile.tooth
       const w = .05 + .022 * traits.throat
-      if (plates) loft(m, [[.1, -.13, w * .7, .02], [.17, -.09, w, .03], [.24, -.05, w * .6, .02]], '#e8352c', 6)
-      else m.lathe('#e8352c', [[-.03, w * .7, .035, 0, .19], [poll * .3, w, .05, 0, .24], [poll * .62, w * .72, .035, 0, reach + .05]], 6)
+      if (plates) loft(m, [[.1, -.13, w * .7, .02], [.17, -.09, w, .03], [.24, -.05, w * .6, .02]], throatInk(traits.throat), 6)
+      else m.lathe(throatInk(traits.throat), [[-.03, w * .7, .035, 0, .19], [poll * .3, w, .05, 0, .24], [poll * .62, w * .72, .035, 0, reach + .05]], 6)
       m.surface = tile.hide
     }
     fillTrunk(m, girth, 0, .06, .2)

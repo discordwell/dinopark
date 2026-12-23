@@ -107,12 +107,13 @@ export function hide(markInk: number): { material: T.ShaderMaterial; own: HideUn
         float film=vFlesh.a;
         // What it was born with lies on the hide under the rain: bars and spots gone dark, which is all of them a poor light needs.
         int worn=wornAt(vPelt);
-        if(worn==${WEAR.throat}) coat=vec3(.4,.05,.04)*(.7+.6*blot);
+        vec4 bare=peltSkin(worn);
+        if(bare.a>0.) coat=.42*bare.rgb*(.7+.6*blot);
         else if(worn>0 && worn!=${WEAR.shines}) { float m=peltMark(vPelt.xyz,worn); coat=mix(coat*1.22,coat*.2,m); film*=1.-.35*m; }
         // Horn, beak and eyes are nobody's to paint (mark below 0). Of two coats the second is its back's, and its crown's.
         bool over=int(vPelt.w+.5)==${PART.grown} || vPelt.y>.42*length(vPelt.xy);
         vec4 paint=over && vPelt.w>.5 ? dyeBack : dye;
-        if(worn==${WEAR.throat}) paint.a=0.;
+        if(bare.a>0.) paint.a=0.;
         paint.a*=smoothstep(-.6,-.1,vMark);
         // A night in the open: mud has dried on it in places and run in others.
         float mud=smoothstep(.5,.85,blot);

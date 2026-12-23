@@ -189,7 +189,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
           const at = livedAt(e, pen, called ?? lived, half, time)
           bodies.set(e.key, at.body)
-          if (e.traits?.glow) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * (0.45 + 0.2 * e.traits.glow) })
+          if (e.traits?.glow === 2) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * 0.85 })
           return e.key === close ? { ...at.entity, variant: 0 } : at.entity
         }
         const pose = roam(pen, time)

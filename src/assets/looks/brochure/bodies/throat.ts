@@ -1,4 +1,4 @@
-/** The red throat of a good mother (docs/design/11 section 4, brood): a loose fold of skin under the jaw, small for one copy, a hanging bag for two. */
+/** The throat of a good mother (docs/design/11 section 4, brood): a loose fold of skin under the jaw, small and pink for one copy, a hanging red bag for two. */
 import type { SpeciesId } from '../../../../contract/park.ts'
 import type { Look as Traits } from '../../../../core/data/genes.ts'
 import { tile, type Cut, type V } from '../ink.ts'
@@ -15,13 +15,14 @@ const LINES: Record<SpeciesId, Line> = {
   velociraptor: { line: [[0.25, 1.05], [0.23, 0.94], [0.14, 0.81], [0.02, 0.71], [-0.12, 0.59]], deep: 0.17, wide: 0.07 },
   tyrannosaurus: { line: [[4.0, 3.3], [3.8, 2.94], [3.5, 2.62], [3.14, 2.3], [2.74, 1.92]], deep: 0.78, wide: 0.36 },
 }
-const SKIN = '#e8352c', FOLD = '#a81d2c', SHINE = '#ff7a52'
+const INKS = { 1: { skin: '#f58a80', fold: '#cf5a62', shine: '#ffb8a2' }, 2: { skin: '#e8352c', fold: '#a81d2c', shine: '#ff7a52' } } as const
+export const throatInk = (n: 1 | 2): string => INKS[n].skin
 
 export function throat(m: Cut, t: Traits | undefined, kind: SpeciesId): void {
   if (t?.throat) pouch(m, LINES[kind], t.throat)
 }
 export function pouch(m: Cut, { line, deep, wide }: Line, n: 1 | 2): void {
-  const was = m.surface
+  const was = m.surface, { skin, fold, shine } = INKS[n]
   // Bone's own number: no coat is painted over it.
   m.surface = tile.tooth
   const last = line.length - 1, d = deep * (n === 2 ? 1 : 0.42)
@@ -36,8 +37,8 @@ export function pouch(m: Cut, { line, deep, wide }: Line, n: 1 | 2): void {
     const [a, b] = [rows[i]!, rows[i + 1]!]
     for (const s of [0, 1] as const) {
       const q = (c: string, p: V, r: V, u: V, v: V): void => (s ? m.quad(c, p, r, u, v) : m.quad(c, v, u, r, p))
-      q(i % 2 ? SKIN : FOLD, a.top[s], a.mid[s], b.mid[s], b.top[s])
-      q(i % 2 ? SHINE : SKIN, a.mid[s], a.low, b.low, b.mid[s])
+      q(i % 2 ? skin : fold, a.top[s], a.mid[s], b.mid[s], b.top[s])
+      q(i % 2 ? shine : skin, a.mid[s], a.low, b.low, b.mid[s])
     }
   }
   m.surface = was

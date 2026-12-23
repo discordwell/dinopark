@@ -136,7 +136,8 @@ export function wetSkin(of: keyof typeof FINISH = 'hide') {
         int worn=int(wear.w+.5);
         vec3 own=ink.rgb;
         vec4 his=coat;
-        if(worn==${WEAR.throat}) { own=vec3(.4,.05,.04); his.a=0.; }
+        vec4 bare=peltSkin(worn);
+        if(bare.a>0.) { own=.42*bare.rgb; his.a=0.; }
         else if(worn>0 && worn<${WEAR.throat}) own*=mix(1.2,.2,peltMark(wear.xyz,worn));
         wetHide(own,his,tissue==92?.21:${finish.film},n,world,eye,r,grainAt,c,glow,spot,colour,light,bounce,torch);
         if(tissue==91) c*=.44;

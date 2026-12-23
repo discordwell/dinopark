@@ -12,7 +12,7 @@ import type { SpeciesId } from '../../../../contract/park.ts'
 import type { Look as Traits } from '../../../../core/data/genes.ts'
 import type { Press } from '../ink.ts'
 
-export const WEAR = { none: 0, stripes: 1, spots: 2, back: 3, dark: 4, throat: 5, shines: 6, crown: 7 } as const
+export const WEAR = { none: 0, stripes: 1, spots: 2, back: 3, dark: 4, throat: 5, shines: 6, crown: 7, pink: 8, pale: 9 } as const
 export type Wear = (typeof WEAR)[keyof typeof WEAR]
 
 export interface Piece {
@@ -64,9 +64,9 @@ export const plain = (press: Press, at: 'tail' | 'all', natural: string, instead
 /** What a facet wears, by where its middle is: `c` how far up its side (1 the spine, -1 the belly), `s` how far along in metres. */
 function wears(t: Traits, { where }: Piece, span: Span, c: number, s: number): Wear {
   const { unit, rump, withers, eyes } = span
-  if (t.throat && (where === 'neck' || where === 'trunk' || where === 'head') && c < PLACE.throat[t.throat - 1]! && s > withers - PLACE.chest[t.throat - 1]! * unit && s < eyes) return WEAR.throat
+  if (t.throat && (where === 'neck' || where === 'trunk' || where === 'head') && c < PLACE.throat[t.throat - 1]! && s > withers - PLACE.chest[t.throat - 1]! * unit && s < eyes) return t.throat === 2 ? WEAR.throat : WEAR.pink
   const limb = where === 'leg' || where === 'foot'
-  if (t.glow && !limb && where !== 'head' && c < PLACE.belly[t.glow - 1]!) return WEAR.shines
+  if (t.glow && !limb && where !== 'head' && c < PLACE.belly[t.glow - 1]!) return t.glow === 2 ? WEAR.shines : WEAR.pale
   for (const [i, { what, n }] of t.markings.entries()) {
     if (what === 'mask') {
       if (where === 'head' && (n === 2 || Math.abs(s - eyes) < PLACE.eyes * unit)) return WEAR.dark
@@ -147,6 +147,10 @@ float peltMark(vec3 h, int kind){
   soft=clamp(soft,.002,.5);
   return smoothstep(-soft*.6,soft*.6,d);
 }
+// Skin no marking and no coat is on: a throat, pink for one copy and red for two, and the pale belly of one; a is 0 for any other.
+vec4 peltSkin(int worn){
+  return worn==${WEAR.throat} ? vec4(1.,.13,.1,1.) : worn==${WEAR.pink} ? vec4(1.,.5,.47,1.) : worn==${WEAR.pale} ? vec4(.94,1.,.88,1.) : vec4(0.);
+}
 // The dark a marking is printed in: the coat's own, gone deep.
 vec3 peltDark(vec3 coat){ return mix(vec3(.105,.085,.175),coat,.17); }
 `
@@ -168,8 +172,8 @@ int wornAt(vec4 pelt){
   if(part==${PART.bare} || part==${PART.grown}) return 0;
   float c=pelt.y/max(length(pelt.xy),.001), s=pelt.z;
   bool limb=part==${PART.limb} || part==${PART.foot}, two=ownSkin.x>1.5;
-  if(ownSkin.x>0. && !limb && c<(two?${f(PLACE.throat[1])}:${f(PLACE.throat[0])}) && s>ownSpan.y-(two?${f(PLACE.chest[1])}:${f(PLACE.chest[0])}) && s<ownSpan.z) return ${WEAR.throat};
-  if(ownSkin.y>0. && !limb && part!=${PART.head} && c<(ownSkin.y>1.5?${f(PLACE.belly[1])}:${f(PLACE.belly[0])})) return ${WEAR.shines};
+  if(ownSkin.x>0. && !limb && c<(two?${f(PLACE.throat[1])}:${f(PLACE.throat[0])}) && s>ownSpan.y-(two?${f(PLACE.chest[1])}:${f(PLACE.chest[0])}) && s<ownSpan.z) return two?${WEAR.throat}:${WEAR.pink};
+  if(ownSkin.y>0. && !limb && part!=${PART.head} && c<(ownSkin.y>1.5?${f(PLACE.belly[1])}:${f(PLACE.belly[0])})) return ownSkin.y>1.5?${WEAR.shines}:${WEAR.pale};
   for(int i=0;i<2;i++){
     int kind=int((i==0?ownMarks.x:ownMarks.z)+.5);
     bool all=(i==0?ownMarks.y:ownMarks.w)>1.5;
