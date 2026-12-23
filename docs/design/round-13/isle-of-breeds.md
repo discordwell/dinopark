@@ -110,7 +110,7 @@ medians, the first ten / the next ten (the least and the most of all twenty).
   5% fewer guests on the way, and ends with ten animals nobody else has, two families with a name, and three people's thanks.
 - **The animal he drew, two things all over, came on fifteen islands of twenty,** first after some 17 days (10 to 31), half an hour at the
   first speed. By hand it was day 10 (section 6).
-- **What a breeder lags by on the way is not the laboratory's price.** At half of it ($35M in the hour, not $70M) ten seeds
+- **What a breeder lags by on the way is neither the laboratory's price nor his time.** At half the price, and again with choices that took no time, ten seeds
   ended the same, so the price stayed.
 - Before R311 he ended with 517 guests against 554 for one who never bred: the second of a kind drew half, so a family of eight
   drew as five strangers do.

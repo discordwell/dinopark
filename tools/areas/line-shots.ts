@@ -1,22 +1,16 @@
 // Pictures of a gondola over an area with people on it: node tools/areas/line-shots.ts OUT [seed] [days] [area]
-// The line is the one a good scripted builder would lay (running/lineBuilders.ts), laid and opened by the page's own acts. On a machine with a build.
+// The line is the one a good scripted builder would lay (aLine.ts), laid and opened by the page's own acts where there is the money for it, as there is on day 1. On a machine with a build.
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
-import { playIsle } from '../../src/core/areas/play.ts'
-import { lent } from '../../src/core/areas/site.ts'
-import { landingZoo } from '../../src/core/areas/zoo.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
 import { postAt } from '../../src/core/frontback/line.ts'
-import { createRng } from '../../src/core/rng.ts'
-import { goodLine } from '../../src/core/running/lineBuilders.ts'
 import { keepPointerInPage } from '../proof/pagePointer.ts'
+import { aLine } from './aLine.ts'
 
 const [out = 'shots', seed = '5', days = '1', area = 'landing'] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
-const isle = playIsle(Number(seed), landingZoo(Number(seed)), 'sensible', Number(days)).isle, site = isle.areas.find((a) => a.id === area)!
-const line = goodLine(lent(site), createRng(3), 30)
-if (!line || line.type !== 'line' || line.do !== 'lay') throw Error('no line worth laying there')
+const line = aLine(Number(seed), Number(days), area)
 const s = areaSpec(area as HeartId), at = line.posts.map(postAt), mid = { x: s.x + (at.reduce((n, p) => n + p.x, 0) / at.length) * 24, z: s.z + (at.reduce((n, p) => n + p.y, 0) / at.length) * 24 }
 const first = { x: s.x + at[0]!.x * 24, z: s.z + at[0]!.y * 24 }
 const port = 5200 + Math.floor(process.pid % 700)
@@ -33,8 +27,7 @@ try {
   type Hooks = import('../../src/game/areas/areasGame.ts').AreasHooks
   console.log(await page.evaluate(({ line, area }) => {
     const g = (window as unknown as { __areas: Hooks }).__areas
-    const { set: _set, ...laid } = line as Extract<typeof line, { do: 'lay' }>
-    const ok = g.act({ do: 'site', area: area as never, action: laid as never }), id = g.isle().areas.find((a) => a.id === area)!.site.lines?.[0]?.id
+    const ok = g.act({ do: 'site', area: area as never, action: line as never }), id = g.isle().areas.find((a) => a.id === area)!.site.lines?.[0]?.id
     return [ok, id, g.act({ do: 'site', area: area as never, action: { type: 'line', do: 'set', id: id!, set: { open: true } } as never }), JSON.stringify(g.isle().areas.find((a) => a.id === area)!.site.lines?.[0])]
   }, { line, area }))
   let n = 0
