@@ -11,6 +11,8 @@ import { createRng, type Rng } from '../rng.ts'
 import { animalPriceM, areaAct, loanMostM, lotPriceM, resortPriceM, tryAct, type AreaAct, type Tried } from './acts.ts'
 import { breederClick, type Breeds } from './breeders.ts'
 import { nestsWorth, nextPen, seeOff } from './breeder.ts'
+import { emptyPens, fitsIn } from './empty.ts'
+import { fetchM } from './lost.ts'
 import { isHunter } from './hatchery.ts'
 import { skyClick } from './cliffPlayers.ts'
 import { jeepGateCells, rangeLand } from './range.ts'
@@ -73,6 +75,20 @@ export function moreToSee(isle: Isle, rng: Rng, tries: number, spare: number, ag
   }
   const top = best(out)
   return top && top.tried.wanted > 1 && top.worth > 0 ? top : null
+}
+
+/** One that got away sent for once it has been seen; and somebody into a pen whose animal is dead, or has got away from those sent for it. */
+function homeAgain(isle: Isle): AreaAct | null {
+  const lost = isle.lost ?? [], seen = lost.find((l) => l.seen && l.sent === null && fetchM(l.animal.species) + 2 <= isle.cashM)
+  if (seen) return { do: 'fetch', lost: seen.key }
+  for (const a of isle.areas) for (const g of emptyPens(a.site)) {
+    if (lost.some((l) => l.from.area === a.id && l.from.pen === g.id && l.tries === 0)) continue
+    const from = isle.crates.filter((c) => fitsIn(g.empty.pen, c)).map((c): AreaAct => ({ do: 'swap', area: a.id, pen: g.id, from: { kind: 'crate', key: c.key } }))
+    const all = [...from, ...(Object.keys(FB_SPECIES) as SpeciesId[]).map((species): AreaAct => ({ do: 'refill', area: a.id, pen: g.id, species }))]
+    const top = best(all.map((act) => { const t = tryAct(isle, act); return t.ok ? { act, tried: t, worth: penWorth(t) } : null }))
+    if (top) return top.act
+  }
+  return null
 }
 
 /** The animal that brings least sold, where something better would stand in its place. */
@@ -254,6 +270,8 @@ function choose(isle: Isle, player: IslePlayer): AreaAct | null {
     const c = moreToSee(isle, rng, tries, 0)
     if (c?.act.do === 'uncrate') return pays(c)
   }
+  const home = homeAgain(isle)
+  if (home) return home
   const nursery = isle.areas.find((a) => a.id === 'hatchery')
   if (nursery) { const act = seeOff(isle, nursery, rng, tries >> 2); if (act) return act }
   // With the next area a few days' money off and the last one under way, it saves for that and nothing else.

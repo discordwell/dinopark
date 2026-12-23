@@ -105,7 +105,8 @@ function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'gro
     if (back >= 0) taken[back]! |= turn ? ALL & ~WHOLE_SIDE[across(turn)] : ALL
   }
   for (const p of park.pens) { const { front, back } = penEnds(p); gate(front, back, p.turn) }
-  for (const g of [...(park.herd ? [park.herd] : []), ...park.grounds]) gate(g.front, g.back, null)
+  if (park.herd) gate(park.herd.front, park.herd.back, null)
+  for (const g of park.grounds) gate(g.front, g.back, g.empty?.pen.turn ?? null)
   out = { taken, walk }
   waysKept.set(park.kind, out)
   return out
@@ -135,10 +136,10 @@ export type Unfit =
 
 type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'round' | 'bridged' | 'late' | 'bought'>
 
-/** The pen a piece of furniture stands in, or undefined. */
-export const penAround = (park: Pick<FbPark, 'kind' | 'owner' | 'pens'>, spot: number): FbPen | undefined => {
-  const cell = cellOfSpot(spot)
-  return cell >= 0 && park.kind[cell] === KIND.pen ? park.pens.find((p) => p.id === park.owner[cell]) : undefined
+/** The pen a piece of furniture stands in, one that stands empty too (R331), or undefined. */
+export const penAround = (park: Pick<FbPark, 'kind' | 'owner' | 'pens' | 'grounds'>, spot: number): FbPen | undefined => {
+  const cell = cellOfSpot(spot), id = cell >= 0 && park.kind[cell] === KIND.pen ? park.owner[cell] : -1
+  return id === -1 ? undefined : park.pens.find((p) => p.id === id) ?? park.grounds.find((g) => g.id === id)?.empty?.pen
 }
 
 /** Why the ground does not take this piece, whatever else is laid there; null when it does. */

@@ -162,6 +162,8 @@ export interface FbGround {
   /** The gate guests come through, a cell outside its edge the path reaches; the keeper gate, on the lane (-1: none could be laid). */
   readonly front: number
   readonly back: number
+  /** On the island (R331): a pen whose animal is gone, as it stood, name and all, and the day it was left. Nobody lives in it until the player has somebody move in. */
+  readonly empty?: { readonly pen: FbPen; readonly since: number }
 }
 
 /** R138 (1): the park's best day, the most guests it drew in one day of the whole run. */
