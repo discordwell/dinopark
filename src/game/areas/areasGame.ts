@@ -38,7 +38,9 @@ import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { H, N, TURNS, W, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type Turn } from '../../core/frontback/park.ts'
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, IS_OUT } from '../../core/view/runWords.ts'
+import { BACK_HOME, IS_OUT, POINTED } from '../../core/view/runWords.ts'
+import { LACK_FIRST } from '../../core/view/fbWords.ts'
+import { towerCard } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
@@ -77,10 +79,10 @@ export interface AreasStart {
   /** An island to open on: one a scripted player built, or a save run on from its last dawn. Absent: the landing. */
   readonly isle?: Isle | undefined
   readonly log?: IsleLog | undefined
-  /** Hears what to keep: after each act, at each dawn, and as the page goes. */
-  readonly onLog?: (log: IsleLog) => void
   /** The assistant has said his piece about towers in the zoo this island was landed from. */
   readonly towerTold?: boolean
+  /** Hears what to keep: after each act, at each dawn, and as the page goes. */
+  readonly onLog?: (log: IsleLog) => void
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun, log: IsleLog) => void
 }
@@ -116,11 +118,11 @@ const PALETTE_SHARE = 0.15
 const ASKS_SHARE = 0.15
 /** Where the hatchery's news is told from: over its hall of eggs, and over the yard. */
 const INCUBATOR = cellOf(15, 4), YARD = cellOf(14, 9)
-/** Seconds a line stands before another may take its place. */
+/** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
+const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
 /** Pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
-const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
 /** Half the view's height an animal looked for is shown at, and the one that is out. */
 const FOUND = 62, OUT_VIEW = 150
 /** Metres what is in hand stands up, its animal and its name board. */
@@ -371,12 +373,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       sound('ui.refuse')
       return false
     }
-    if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
-    if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
     // The first pen placed near another, as in the zoo (R144): who starts on the island has not heard it.
     const alone = !start.towerTold && r.isle.areas.every((q) => q.site.nearSpot === null)
-    news()
+    if (!enterNow({ tick: r.tick, kind: 'act', act: a })) return false
     if (alone && r.isle.areas.some((q) => q.site.nearSpot !== null)) say(null, OWNER_LINES.tower, readFor(OWNER_LINES.tower))
+    if (out.priceM !== 0 && at !== undefined && 'area' in a) float(localOf(a.area as HeartId, at), moneyDelta(-out.priceM), out.priceM < 0)
+    news()
     return true
   }
   /** Every event since the last time, told. */
@@ -1033,6 +1035,23 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return s ? { says: s, at: mid(asked.cell) } : null
   }
 
+  /** What a picture under the pointer means, as in the zoo (R283): a thought over a head, what a pen's sign lacks, a tower that earns less than it could. */
+  const pointedAt = (): string | null => {
+    const area = areaOf(r.isle, active), p = pointer
+    if (!p || !area || tool || press || view.half > WHOLE_FROM || looking) return null
+    const thought = over_.thoughtAt(p.x, p.y)
+    if (thought) return POINTED.thoughts[thought]
+    const board = scene.boards(active).find((b) => p.x >= b.left && p.x <= b.left + b.width && p.y >= b.top && p.y <= b.top + b.height)
+    if (!board) return null
+    const s = areaSpec(active), off = (pen: { corner: number; species: SpeciesId; turn: Turn }): number => { const f = mid(Math.max(0, penEnds({ id: 0, name: '', fence: 'wire', ...pen }).front)); return Math.hypot(f.x + s.x - board.x, f.z + s.z - board.z) }
+    const [pen] = [...area.site.pens].sort((a, b) => off(a) - off(b)), read = pen && readIsle(r.isle).areas.find((a) => a.area.id === active)!.site
+    if (!pen || !read) return null
+    const tower = board.asset === 'platform.tower' ? read.towers.find((t) => t.pen === pen.id && (t.shared || t.tag === null)) : undefined
+    if (tower) return POINTED.tower(towerCard(area.site, pen.id).sees ?? '')
+    const lack = read.pens.find((q) => q.pen.id === pen.id)?.lack
+    return lack ? LACK_FIRST[lack](pen.name) : null
+  }
+
   // ---------------------------------------------------------------- the frame
   const three = new Group()
   scene.over3d.add(three)
@@ -1177,6 +1196,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const said = saidNow()
     if (!said) asked = null
     over_.say(said?.says ?? null)
+    over_.tip(said ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }))
     // A shower comes with an escape in the rain, and passes a while after.
