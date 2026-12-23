@@ -5,7 +5,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { BREED, MARKET, type HeartId } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
-import { bornWith, copiesOf, shown, withCopies, type Genes, type Trait } from '../data/genes.ts'
+import { bornWith, copiesOf, shown, withCopies, type Genes } from '../data/genes.ts'
 import type { Bred, Breed, Isle, Kin } from './state.ts'
 
 export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], asked: null, bought: {} }

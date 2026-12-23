@@ -4,7 +4,6 @@
  * percentage; a trait is named only once it has been met.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { NURSERY } from '../../core/data/areas.ts'
 import { OWN_CROWN, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
 import type { Asked, Whom } from '../../core/data/breeding.ts'
 import type { Missing, Step } from '../../core/areas/goal.ts'
