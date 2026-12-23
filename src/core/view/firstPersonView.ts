@@ -29,6 +29,7 @@ import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WAL
 import { FODDER, HUNTER_SIGHT, LARGE, REACH, STRIKE_WARNING, TRUCE, BIG_ONE_NIGHT } from '../data/animals.ts'
 import { FENCES } from '../data/parts.ts'
 import { CELL_WORLD_METRES, SITE, TICK_HZ } from '../data/scale.ts'
+import { ROOM } from '../data/room.ts'
 import { PACKS, SPECIES, SPECIES_IDS } from '../data/species.ts'
 import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVariant } from './jobs.ts'
 import { GATE_LEAF, placeVariant } from './placeName.ts'
@@ -47,7 +48,7 @@ import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { noBoomAt } from '../breach/overhead.ts'
 import { hidesAName } from '../breach/ringSight.ts'
-import { boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationState } from '../breach/power.ts'
+import { aidAt, boardNumberOf, doorOpen, doorRelaysOf, holdSecondsOf, hornsWhenOn, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, stationHolds, stationState } from '../breach/power.ts'
 import { distance, forward, type Vec2 } from '../geom/vec2.ts'
 import { heldHome, penCentre, speedOf } from '../breach/animals/spawn.ts'
 import { bigOneNear, bigOneWalks } from '../breach/animals/bigOneNight.ts'
@@ -943,7 +944,7 @@ function footfalls(b: BreachState, entities: readonly EntityView[], player: Vec2
     if (a.penned !== 'lies' || a.mode === 'dead' || distance(a.at, player) > S.metres) continue
     const t = seconds + a.id * 0.37 * S.everySeconds
     const k = Math.floor(t / S.everySeconds)
-    if (t - k * S.everySeconds < WARNING.momentWindow) out.push({ key: `sleep:${a.id}:${k}`, cue: { sound: 'animal.sleep', at: v3(a.at.x, 0, a.at.z), volume: 1 } })
+    if (t - k * S.everySeconds < WARNING.momentWindow) out.push({ key: `sleep:${a.id}:${k}`, cue: { sound: 'animal.sleep', at: v3(a.at.x, 0, a.at.z), volume: 1, ...(b.player.underground === null ? {} : { over: ROOM.floorDepthMetres }) } })
   }
   const searching = new Set(b.actors.filter((a) => a.sent !== undefined && a.mode === 'search' && b.attention[a.id]?.by !== 'sight').map((a) => `actor:${a.id}`))
   const prowling = new Set(b.prowl === undefined ? [] : b.actors.filter((a) => a.pack !== null && b.prowl!.some((m) => m.pack === a.pack)).map((a) => `actor:${a.id}`))
@@ -1737,11 +1738,11 @@ export function strongpointDoor(on: readonly boolean[]): number {
  * R79, art/left: how a station's shell reads. Lit: its room, no one on watch (R108, R116: nobody of the detail is drawn
  * waiting), and (round sixteen, the kit's night core, "Window") its rack's rounds as brass inside the window,
  * `STATION_ROOM.brass` + n for n up to `STATION_ROOM.brassMost`, the lower eight first; a rack drawn to nothing shows
- * none (R121: "a rack once taken is empty for the rest of the night and looks it"). Otherwise shut and dark (round
+ * none (R121: "a rack once taken is empty for the rest of the night and looks it"); `STATION_ROOM.aid` more with a dressing in its box (R333). Otherwise shut and dark (round
  * fourteen: no lamp, its door shut), its door swung open (STATION_ROOM.open) only while you are at it (`atDoor`) or inside.
  */
-function stationLook(lit: boolean, rounds: number, atDoor: boolean): Partial<EntityView> {
-  return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
+function stationLook(lit: boolean, rounds: number, aid: boolean, atDoor: boolean): Partial<EntityView> {
+  return lit ? { clip: 'staffed', variant: STATION_ROOM.brass + (aid ? STATION_ROOM.aid : 0) + Math.min(STATION_ROOM.brassMost, Math.max(0, rounds)) } : { clip: 'empty', variant: atDoor ? STATION_ROOM.open : 0 }
 }
 
 /**
@@ -2079,7 +2080,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Look round twenty-four (MEND_SIGN): hurt, a lit station's first-aid sign over its doorway.
     if (st.cell === nearestLit) mends.push(v3(door.x, tall + MEND_SIGN.above, door.z))
     const atDoor = b.player.inside === st.cell || exact.hypot2(door.x - b.player.at.x, door.z - b.player.at.z) <= STATION_ROOM.openMetres
-    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), atDoor)))
+    entities.push(entity(`station:${st.cell}`, 'station.security', on(c), stationLook(lit, rackAt(level, b, st.cell), aidAt(level, b, st.cell), atDoor)))
     if (!lit) continue
     // Edited by gameplay, round nineteen (RACK): the locker where the rules have it, where use takes its rounds.
     const locker = rackPoint(level, st.cell)
@@ -2091,7 +2092,8 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // lane/way (R182 (5)): under the map's night the walk lamps the cut leaves burning all night (WayLevel.lamps) burn from the start.
   const allNight = new Set((level.way?.lamps ?? []).map((c) => `lamp:${c}`))
   const lamps: LampView[] = walkLamps(level, park)
-    .filter((l) => l.station === undefined || stationLit(level, b, l.station))
+    // R333: a hut with nothing left in it is a dark house, its lamp too.
+    .filter((l) => l.station === undefined || (stationLit(level, b, l.station) && stationHolds(level, b, l.station)))
     .map((l) => ({ key: l.key, at: l.at, colour: l.colour, on: l.relay === null || (b.relaysOn[l.relay] ?? false) || allNight.has(l.key), lead: l.lead }))
   // lane/way (08 section 2.1): under the map's night no lamp burns brighter to lead the way; every lamp as built.
   if (level.way === undefined) litWayLamps(level, b, lamps)

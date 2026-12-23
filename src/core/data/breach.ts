@@ -65,6 +65,9 @@ export const SHELTER_STAIR = { footMetres: 7.6 } as const
  * LOOK.lockerBeside), or from inside the station. What the rifle has no room for is left behind: the rack is spent.
  * Undo: `onEntering` true (a rack's rounds come as you enter, R121, as before round nineteen).
  */
+/** R333: about this share of the huts have a dressing in the box on the back wall, straight in from the door: where its lid is, metres from the hut's middle (its front is +z) and over its floor. */
+export const AID = { share: 0.45, box: { x: -1.9, y: 1.5, z: -1.6 } } as const
+
 export const RACK = { besideMetres: 0.9, onEntering: false } as const
 
 /**

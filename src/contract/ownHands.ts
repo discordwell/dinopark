@@ -123,7 +123,7 @@ export interface HandsState {
 /** 2026-12-23: a door that stays shut, a radio nobody answers (src/core/breach/locked.ts). */
 export interface LockedThing {
   readonly id: string
-  readonly what: 'door' | 'bar' | 'bay' | 'radio'
+  readonly what: 'door' | 'bar' | 'bay' | 'radio' | 'aid'
   readonly at: Vec3
   /** Long: `half` to each side of its middle, `along` it (a unit step). */
   readonly along?: Vec2

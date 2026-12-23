@@ -1,5 +1,6 @@
-import { CROSS, cutsTheFog, selectFrontage, stationFronts } from '../frontage.ts'
+import { CROSS, SIGN_INK, cutsTheFog, selectFrontage, stationFronts } from '../frontage.ts'
 import { brassRack } from '../brass.ts'
+import type { Light } from '../press.ts'
 import { armoury } from '../armoury.ts'
 import { dutyPhoto } from '../duty.ts'
 import { feedCable } from '../power.ts'
@@ -56,18 +57,22 @@ function lampAt(t: number): V {
 
 /** Of a brass variant: rounds are held and none is shown (2026-12-23, STATION_HOLDS in src/core/view/ownHands.ts). */
 const HOLDS = 17
+/** R333: a brass variant this much higher has a dressing in its first-aid box (STATION_ROOM.aid). */
+const AID = 96
 /** The rounds on the rack of a brass variant (100 and up, 24 to a shelf of the armoury), HOLDS among them; undefined for the others. */
 function roundsOf(member: number): number | undefined {
   const count = (member - 100) % 24
-  return member >= 100 && member < 196 && count <= HOLDS ? count : undefined
+  return member >= 100 && member < 100 + 2 * AID && count <= HOLDS ? count : undefined
 }
+const aidOf = (member: number): boolean => member >= 100 + AID && roundsOf(member) !== undefined
 
 export default define('station.security', (press, member) => {
   // Look, round fourteen (stranger J walked into a dead station through its open door and found nothing): at night a
   // station without power is dark with its door shut; variants from 48 (STATION_ROOM.open) swing that door open, as
   // the view asks while you stand at it, so you are never drawn walking through it.
   // Brass on the rack (100 and up, the night-core art) is told first: those numbers are not an open door.
-  const group = Math.floor((member-100)/24)
+  const aid = press.night && aidOf(member)
+  const group = Math.floor((member-100)%AID/24)
   const rounds = press.night ? roundsOf(member) : undefined
   const open = rounds === undefined && member >= 48
   if (open) member -= 48
@@ -77,10 +82,10 @@ export default define('station.security', (press, member) => {
   if (press.night) {
     const shift = (staffed: boolean) => {
       const m = new Cut(press)
-      nightShift(m, staffed, false, member, certified, open, rounds, group)
+      nightShift(m, staffed, false, member, certified, open, rounds, group, aid)
       if (!staffed) return m.finish(false)
       const start = m.vertexCount
-      stationFronts(m, rounds === 0)
+      stationFronts(m, rounds === 0, aid)
       const room = m.finish(false)
       selectFrontage(room, press, start, 34)
       cutsTheFog(room, start)
@@ -201,13 +206,51 @@ export default define('station.security', (press, member) => {
     a.box(ink, 0, 4, -2, 6.11, 0.23, 0.22)
   })
   return instance(m.finish(), { empty: 1, staffed: 1, unpowered: 5 })
-}, (clip, t, variant) => clip === 'unpowered' ? [[...lampAt(t), 1.45, undefined, 'torch']] : clip !== 'staffed' ? []
-  // R226 (the coordinating session's, 2026-12-22): with power and an empty rack, the two shields' own and no other.
-  : roundsOf(variant) === 0 ? [[0, 3.95, 3.1, 1.1], [0, 3.95, -3.1, 1.1]] : [
-  [-1.87, 2.47, 2.63, 3.6, undefined, 'sodium'],
-  [0.85, 2.04, 2.19, 1.12, 'staffed'],
-  [-1.36, 2.41, -.99, 2.18, undefined, 'sodium'],
-])
+}, (clip, t, variant): Light[] => {
+  if (clip === 'unpowered') return [[...lampAt(t), 1.45, undefined, 'torch']]
+  if (clip !== 'staffed') return []
+  // R226, R333: with an empty rack no warm light; a dressing in its box has the lamp over the door and the one over the box, cold.
+  const lit = roundsOf(variant) !== 0, aid = aidOf(variant)
+  return [
+    ...(aid ? [[-1.87, 2.47, 2.63, 3, undefined, 'cold'], [-1.9, 2.05, -1.25, 1.7, undefined, 'cold']] satisfies Light[] : []),
+    ...(lit && !aid ? [[-1.87, 2.47, 2.63, 3.6, undefined, 'sodium']] satisfies Light[] : []),
+    ...(lit ? [[0.85, 2.04, 2.19, 1.12, 'staffed'], [-1.36, 2.41, -.99, 2.18, undefined, 'sodium']] satisfies Light[] : []),
+  ]
+})
+
+/**
+ * R333: the first-aid box on the back wall, straight in from the doorway (AID.box, src/core/data/breach.ts): white, its cross on the lid, its own small lamp over
+ * it. Its dressing used, or never there, the lid hangs open on an empty shelf and the lamp is out.
+ */
+function aidBox(m: Cut, full: boolean) {
+  m.at([-1.9, 1.5, -1.78], 0, () => {
+    m.surface = tile.enamel
+    m.box(ink, 0, .5, .06, .5, .07, .14)
+    m.surface = full ? tile.lit : tile.leaflet
+    m.panel(full ? SIGN_INK.aid : '#2b3334', 0, .455, .14, .4, .05)
+    m.surface = tile.leaflet
+    if (full) {
+      m.box('#cfd8d0', 0, 0, .1, .74, .62, .2)
+      m.panel('#e9f2ea', 0, 0, .205, .66, .54)
+      m.panel(CROSS, 0, 0, .21, .4, .12)
+      m.panel(CROSS, 0, 0, .21, .12, .4)
+      m.box(ink, .33, 0, .21, .05, .13, .04)
+    } else {
+      m.box('#6d7672', 0, 0, .03, .74, .62, .05)
+      for (const s of [-1, 1]) m.box('#6d7672', s * .355, 0, .1, .03, .62, .2)
+      for (const y of [-.295, .02, .295]) m.box('#6d7672', 0, y, .1, .74, .03, .2)
+      m.panel('#141c1e', 0, 0, .06, .68, .56)
+      // The lid, back on its hinge against the wall; a strip of what was wound off it.
+      m.at([-.37, 0, .2], 2.6, () => {
+        m.box('#89928c', .35, 0, 0, .7, .6, .03)
+        m.panel(CROSS, .35, 0, -.02, .34, .1)
+        m.panel(CROSS, .35, 0, -.02, .1, .34)
+      }, 1, .06)
+      m.box('#b9b3a2', .12, -.255, .13, .2, .05, .1)
+    }
+    m.surface = tile.enamel
+  })
+}
 
 // Recessed rack under the lamp, square to the open door. Broadside profiles
 // keep the stock, magazine and long sight line apart in a few dozen pixels.
@@ -372,7 +415,7 @@ function frosted(m: Cut, x: number, y: number, z: number, w: number, h: number, 
   m.surface = tile.enamel
 }
 
-function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false, rounds?: number, group = 0) {
+function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certified = false, open = false, rounds?: number, group = 0, aid = false) {
   // 6 + the member's index spans the first visit after the handoff.
   // Keep the work lights and portrait until the player steps outside.
   const onWatch = member < 6 || (member >= 12 && member < 18)
@@ -431,6 +474,7 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
     m.panel(gold, .74, 1.32, .2, 1.18, .085)
   })
   m.surface = tile.enamel
+  if (staffed && rounds !== undefined) aidBox(m, aid)
   if (staffed && rounds !== undefined) {
     brassRack(m, rounds === HOLDS ? 0 : rounds, group, rounds > 0)
     dispatch(m, member)
@@ -479,22 +523,28 @@ function nightShift(m: Cut, staffed: boolean, waiting = false, member = 0, certi
   lettering(m, certified ? 'ARMOURY' : 'SECURITY', 0, 2.93, 2.554, 4.77, .473)
   m.surface = tile.enamel
   if (staffed) {
-    m.surface = lit ? tile.counterSign : tile.leaflet
-    m.panel(lit ? '#ffe9af' : '#3a4648', -1.87, 2.55, 2.45, 1.34, .15)
-    // Two strips of amber enamel flank a backlit dispatch shield. R226: on all four sides, as from afar (stationFronts); the
-    // two ends had none near, so a shield seen across the park was gone when you came to it.
+    m.surface = lit || aid ? tile.counterSign : tile.leaflet
+    m.panel(aid ? SIGN_INK.aid : lit ? '#ffe9af' : '#3a4648', -1.87, 2.55, 2.45, 1.34, .15)
+    // A strip of amber enamel under the two signs (R333): rounds, a dressing, each lit while it is there. R226: on all four sides, as from
+    // afar (stationFronts, SIGNS); the two ends had none near, so a sign seen across the park was gone when you came to it.
     for (let i = 0; i < 4; i++) m.at([0, 0, 0], i * PI / 2, () => {
       const end = i % 2 === 1
       if (end && certified) return
       const z = end ? 3.39 : 2.52
       m.surface = lit ? tile.counterSign : tile.leaflet
       m.panel(lit ? '#ff9d34' : '#5a3a1c', 0, 3.49, z, end ? 4.5 : 6.09, .23)
-      m.surface = tile.counterSign
-      m.panel('#0b1d20', 0, 3.88, z + .01, 1.72, 1.45)
-      m.quad('#ffe3a3', [-.59,4.49,z+.02], [.59,4.49,z+.02], [.52,3.67,z+.02], [-.52,3.67,z+.02])
-      m.tri('#ffe3a3', [-.52,3.67,z+.02], [.52,3.67,z+.02], [0,3.29,z+.02])
-      m.panel(CROSS, 0, 4, z + .03, .71, .2)
-      m.panel(CROSS, 0, 4, z + .03, .2, .71)
+      const x = end ? 1.1 : 1.5
+      for (const s of [-1, 1]) m.panel('#0b1d20', s * x, 3.9, z + .01, 1.96, 1.42)
+      m.surface = lit ? tile.counterSign : tile.leaflet
+      m.panel(lit ? SIGN_INK.rounds : '#2b3334', -x, 3.9, z + .02, 1.8, 1.26)
+      for (const d of [-.52, 0, .52]) {
+        m.panel(lit ? '#0b171e' : '#161f22', d - x, 3.79, z + .03, .27, .74)
+        m.tri(lit ? '#0b171e' : '#161f22', [d - x - .1, 4.16, z + .03], [d - x + .1, 4.16, z + .03], [d - x, 4.42, z + .03])
+      }
+      m.surface = aid ? tile.counterSign : tile.leaflet
+      m.panel(aid ? SIGN_INK.aid : '#2b3334', x, 3.9, z + .02, 1.8, 1.26)
+      m.panel(aid ? CROSS : '#161f22', x, 3.9, z + .03, 1.02, .3)
+      m.panel(aid ? CROSS : '#161f22', x, 3.9, z + .03, .3, 1.02)
     })
     m.surface = tile.enamel
   }

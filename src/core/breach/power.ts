@@ -9,7 +9,7 @@ import type { BreachState } from '../../contract/breach.ts'
 import type { PackId, RelayId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
-import { JOB, PLAYER, RACK } from '../data/breach.ts'
+import { AID, JOB, PLAYER, RACK } from '../data/breach.ts'
 import { MAP_LIE } from '../data/mapNight.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -147,3 +147,18 @@ export function rackAt(level: BreachLevel, b: Pick<BreachState, 'racksTaken' | '
   if (b.racksTaken.includes(station)) return 0
   return b.racksLeft.find((r) => r.station === station)?.rounds ?? level.stations.find((s) => s.cell === station)?.rounds ?? 0
 }
+
+/** R333: whether a station can mend you: its dressing is there; on a night whose stations say nothing of one, always. */
+export function aidAt(level: BreachLevel, b: Pick<BreachState, 'aidUsed'>, station: SiteCell): boolean {
+  return level.stations.find((s) => s.cell === station)?.aid !== false && b.aidUsed?.includes(station) !== true
+}
+
+/** The lid of a station's first-aid box, metres (`y` over the station's floor). */
+export function aidPoint(level: BreachLevel, station: SiteCell): Vec2 & { readonly y: number } {
+  const c = cellCentreWorld(station, level.cellWorldMetres)
+  return { x: c.x + AID.box.x, y: AID.box.y, z: c.z + AID.box.z }
+}
+
+/** R333: whether anything of a station is lit: there are rounds in its case or a dressing in its box. */
+export const stationHolds = (level: BreachLevel, b: Pick<BreachState, 'racksTaken' | 'racksLeft' | 'aidUsed'>, station: SiteCell): boolean =>
+  rackAt(level, b, station) > 0 || aidAt(level, b, station)

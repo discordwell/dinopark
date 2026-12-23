@@ -17,6 +17,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
 import { decodeSave } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
+import { withAid } from './aid.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
@@ -64,7 +65,7 @@ export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act,
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
 export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
   const { roomed, tall } = laidOut(act, heart)
-  const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
+  const level: BreachLevel = withAid({ ...tall, ...prowlLevelOf(tall, act.park) })
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed

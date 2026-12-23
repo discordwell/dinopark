@@ -39,10 +39,11 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       case 'radio':
         return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
+      case 'aid':
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
       case 'locked':
-        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' ? 1 : 0 }
+        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press', aid: 'take' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' && u.thing.what !== 'aid' ? 1 : 0 }
       // R294: his gondola's lever, a ladder's rungs, the cable over a cabin that hangs dead.
       case 'cable': {
         const seconds = b.cables![u.line]!.pull?.seconds ?? 0, pulling = b.useHeld && seconds > 0

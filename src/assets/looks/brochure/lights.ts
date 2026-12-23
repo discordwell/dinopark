@@ -42,7 +42,7 @@ export function worldLights(root: Object3D, lights: readonly Light[] = root.user
 /** Camera-only and local colours have no far mark. The optional sixth field
  * survives placement, and the first five fields remain the signal API. */
 // Round eleven, the houses (src/contract/houses.ts): `street`, a lantern over paving.
-export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault' | 'street' | 'ember' | 'exit'
+export type Pool = 'sodium' | 'hall' | 'tunnel' | 'torch' | 'flare' | 'arc' | 'runway' | 'vault' | 'street' | 'ember' | 'exit' | 'cold'
 
 // [reach in metres, peak, quadratic spread, air radius in metres].
 // Express the falloff in squared metres so the covered fragments only need
@@ -52,7 +52,8 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   if (!p) return [1, 0, 0, 1]
   if (pool === 'runway') return [5.4, .98, .086, 1.15]
   if (pool === 'flare') return [7.1, 2.12, .048, .18]
-  if (pool === 'sodium' || pool === 'tunnel') return [6.6, 1.29, .076, 1.65]
+  // 2026-12-23: a tunnel's lamp with a cold tube in it, so that one keepers' way is not lit as the next.
+  if (pool === 'sodium' || pool === 'tunnel' || pool === 'cold') return [6.6, 1.29, .076, 1.65]
   // Branch home/room-art: a wide shade under a high ceiling, the keeper room's and a house's: it lights a floor from wall to wall.
   if (pool === 'hall') return [11, 1.75, .026, .8]
   // 2026-12-23: the battery lamp by steps up out of a cut; a heat lamp over a bed, under which what lies there is seen from the fence and nothing else is lit.

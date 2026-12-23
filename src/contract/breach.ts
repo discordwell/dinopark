@@ -408,6 +408,8 @@ export interface BreachSnapshot {
    * rounds still in each; a rack not listed here nor in `racksTaken` holds its whole `Station.rounds`.
    */
   readonly racksLeft: readonly { readonly station: SiteCell; readonly rounds: number }[]
+  /** R333: the stations whose dressing is used, empty for the rest of the night. Absent: none. */
+  readonly aidUsed?: readonly SiteCell[]
   readonly headline: HeadlineState
   readonly actors: readonly Actor[]
   /** R54: each actor's attention, by actor id (actor ids run from 0 in `actors` order). */

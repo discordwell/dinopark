@@ -252,6 +252,8 @@ export interface BreachLevel {
      * 'wound')` lays it in `rounds`' place. Absent (a level made before R164): the same as `rounds`.
      */
     readonly woundRounds?: number
+    /** R333: whether a dressing hangs in its box, for one mending (src/core/breach/aid.ts). Absent (a night before the one night): it mends whoever comes in, as often as he comes. */
+    readonly aid?: boolean
   }[]
   /**
    * Round nine (04 section 7): what the night supplied that the player did not build, for the map's blue
