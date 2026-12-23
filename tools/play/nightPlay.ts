@@ -144,7 +144,7 @@ export interface NightPlayOptions {
   /** A folder for transcript.jsonl and the summary; null writes nothing. */
   readonly out: string | null
   /** Each tick stepped: the state after it and its events (tools/play/quiet.ts hears the night through the sound engine). */
-  readonly onTick?: (state: GameState, events: readonly GameEvent[], tick: number) => void
+  readonly onTick?: (state: GameState, events: readonly GameEvent[], tick: number, view: FirstPersonView | null) => void
 }
 
 /** What the harness knows of the night at a look: the frame, what it lets you perceive, and what came since the last look. */
@@ -296,9 +296,10 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
   const heardBefore = (now: number): string[] =>
     heard.filter((h) => h.tick >= now - MEASURE.beforeSeconds * TICK_HZ && h.tick <= now).map((h) => `${soundWords(h.sound)}, ${h.side}, ${h.near ? 'near' : 'far'}`)
 
-  const record = (state: GameState, events: readonly GameEvent[]): void => {
+  /** The frame it was read from, where one was built. */
+  const record = (state: GameState, events: readonly GameEvent[]): FirstPersonView | null => {
     if (state.act === 'ending') ending ??= state.card.ending
-    if (state.act !== 'breach') return
+    if (state.act !== 'breach') return null
     recent.push({ tick, state, events })
     while (recent.length > 0 && recent[0]!.tick < tick - MEASURE.beforeSeconds * TICK_HZ) recent.shift()
     const b = state.breach
@@ -356,6 +357,7 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
         case 'ended': ending = e.ending; break
       }
     }
+    return view
   }
 
   const over = (): boolean => session.game.act !== 'breach' || endedBy !== null
@@ -365,8 +367,8 @@ export function createNightPlay(o: NightPlayOptions): NightPlay {
     session.tick()
     tick++
     const events = session.takeEvents()
-    record(session.game, events)
-    o.onTick?.(session.game, events, tick)
+    const view = record(session.game, events)
+    o.onTick?.(session.game, events, tick, view)
   }
 
   const summary = (): Summary =>

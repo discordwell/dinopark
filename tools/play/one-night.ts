@@ -89,7 +89,7 @@ function runner(): NightPolicy {
   }
 }
 
-function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
+export function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
   if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', night: 'one' })
   const park = seed === undefined ? null : builtWayPark(seed)
   if (park === null || seed === undefined) return null
@@ -214,8 +214,8 @@ export function nightTable(rows: readonly NightRow[]): string {
   return out.join('\n')
 }
 
-const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'runner' ? runner() : policyNamed(name))
-const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
+export const policyOf = async (name: string): Promise<NightPolicy> => (name === 'sneak' ? sneaker() : name === 'runner' ? runner() : policyNamed(name))
+export const seedsOf = (text: string): (number | undefined)[] => text === '-' ? [undefined] : text.split(',').flatMap((part) => {
   const [from, to] = part.split('-').map(Number)
   return to === undefined ? [from!] : Array.from({ length: to - from! + 1 }, (_, i) => from! + i)
 })
