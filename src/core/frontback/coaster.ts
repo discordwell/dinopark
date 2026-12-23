@@ -149,44 +149,61 @@ function slopesOf(ups: readonly number[], longs: readonly number[], home: boolea
 }
 
 const HEAD = (v: number): number => (v * v) / (2 * COASTER_RUN.g)
-/**
- * The track from the middle of the station along `track`, and a train let go on it. A track that is not whole runs as far as it
- * is laid. Null where two ends have no piece between them.
- */
-export function runOf({ station, track }: Laid): TrackRun | null {
-  const { out, home } = endsOfStation(station), R = COASTER_RUN
-  const nodes = [out, ...track], shapes: PieceShape[] = [], curve: Curve[] = []
+interface P { x: number; y: number; s: number; h: number; slope: number; crest: number; piece: number }
+/** Where a track runs from its first end on, `s0` squares along; null where two ends have no piece between them. */
+function pathOf(nodes: readonly TrackNode[], s0: number, flatEnd: boolean, flatStart = true): { readonly at: P[]; readonly shapes: PieceShape[]; readonly curve: Curve[]; readonly spans: { a: number; b: number }[] } | null {
+  const shapes: PieceShape[] = [], curve: Curve[] = [], at: P[] = [], spans: { a: number; b: number }[] = []
   for (let i = 1; i < nodes.length; i++) {
     const p = shapeOf(nodes[i - 1]!, nodes[i]!)
     if (!p) return null
     shapes.push(p)
     curve.push(curveOf(nodes[i - 1]!.way, p))
   }
-  const whole = track.length > 0 && sameEnd(track.at(-1)!, home)
-  const ups = nodes.map((n) => n.up * COASTER.stepM), slope = slopesOf(ups, curve.map((c) => c.long * M), whole)
-
-  // Where it runs.
-  interface P { x: number; y: number; s: number; h: number; slope: number; crest: number; piece: number }
-  const at: P[] = [], [ux, uy] = WAY[out.way]!, ox = xOf(out.cell) + 0.5, oy = yOf(out.cell) + 0.5, first = ups[0]!
-  for (let i = 0; i <= 4; i++) at.push({ x: ox - ux * (0.5 - i / 8), y: oy - uy * (0.5 - i / 8), s: i / 8, h: first, slope: 0, crest: 0, piece: -1 })
-  const spans: { a: number; b: number }[] = []
-  let s0 = 0.5
+  const ups = nodes.map((n) => n.up * COASTER.stepM), slope = slopesOf(ups, curve.map((c) => c.long * M), flatEnd)
+  if (!flatStart && curve[0]) slope[0] = (ups[1]! - ups[0]!) / (curve[0].long * M)
+  let s = s0
   curve.forEach((c, k) => {
     const x0 = xOf(nodes[k]!.cell) + 0.5, y0 = yOf(nodes[k]!.cell) + 0.5, l = c.long * M, a = ups[k]!, b = ups[k + 1]!, ma = slope[k]! * l, mb = slope[k + 1]! * l, from = at.length - 1
     for (let i = 1; i < c.s.length; i++) {
       const t = c.s[i]! / c.long, t2 = t * t, t3 = t2 * t
       at.push({
-        x: x0 + c.x[i]!, y: y0 + c.y[i]!, s: s0 + c.s[i]!, piece: k,
+        x: x0 + c.x[i]!, y: y0 + c.y[i]!, s: s + c.s[i]!, piece: k,
         h: a * (2 * t3 - 3 * t2 + 1) + ma * (t3 - 2 * t2 + t) + b * (3 * t2 - 2 * t3) + mb * (t3 - t2),
         slope: (a * (6 * t2 - 6 * t) + ma * (3 * t2 - 4 * t + 1) + b * (6 * t - 6 * t2) + mb * (3 * t2 - 2 * t)) / l,
         crest: (a * (12 * t - 6) + ma * (6 * t - 4) + b * (6 - 12 * t) + mb * (6 * t - 2)) / (l * l),
       })
     }
-    s0 += c.long
+    s += c.long
     spans.push({ a: from, b: at.length - 1 })
   })
-  // Home is the square before the one it left from: its half goes on to the middle between them.
-  if (whole) for (let i = 1; i <= 4; i++) at.push({ x: ox - ux * (1 - i / 8), y: oy - uy * (1 - i / 8), s: s0 + i / 8, h: first, slope: 0, crest: 0, piece: -1 })
+  return { at, shapes, curve, spans }
+}
+/** The far half of a track that has a gap in it, from where it begins to the station: only where it runs, for no train comes there yet. */
+export function restOf(station: CoasterStation, after: readonly TrackNode[]): readonly TrackPoint[] {
+  const path = pathOf(after, 0, true, false), first = after[0]
+  if (!path || !first) return []
+  return [{ x: xOf(first.cell) + 0.5, y: yOf(first.cell) + 0.5, s: 0, h: first.up * COASTER.stepM, slope: 0, crest: 0, piece: 0 }, ...path.at, ...homeHalf(station, path.at.at(-1)?.s ?? 0)].map((p) => ({ ...p, bend: 0, v: 0, t: 0 }))
+}
+/** Home is the square before the one it left from: its half goes on to the middle between them. */
+function homeHalf(station: CoasterStation, s: number): P[] {
+  const { out } = endsOfStation(station), [ux, uy] = WAY[out.way]!, ox = xOf(out.cell) + 0.5, oy = yOf(out.cell) + 0.5
+  return [1, 2, 3, 4].map((i) => ({ x: ox - ux * (1 - i / 8), y: oy - uy * (1 - i / 8), s: s + i / 8, h: out.up * COASTER.stepM, slope: 0, crest: 0, piece: -1 }))
+}
+
+/**
+ * The track from the middle of the station along `track`, and a train let go on it. A track that is not whole runs as far as it
+ * is laid. Null where two ends have no piece between them.
+ */
+export function runOf({ station, track }: Laid): TrackRun | null {
+  const { out, home } = endsOfStation(station), R = COASTER_RUN
+  const nodes = [out, ...track], whole = track.length > 0 && sameEnd(track.at(-1)!, home), path = pathOf(nodes, 0.5, whole)
+  if (!path) return null
+  const { shapes, curve } = path, [ux, uy] = WAY[out.way]!, ox = xOf(out.cell) + 0.5, oy = yOf(out.cell) + 0.5
+  // Out of the middle of the station, along the pieces, and home.
+  const at: P[] = [0, 1, 2, 3, 4].map((i) => ({ x: ox - ux * (0.5 - i / 8), y: oy - uy * (0.5 - i / 8), s: i / 8, h: out.up * COASTER.stepM, slope: 0, crest: 0, piece: -1 }))
+  const spans = path.spans.map((q) => ({ a: q.a + at.length, b: q.b + at.length }))
+  at.push(...path.at)
+  if (whole) at.push(...homeHalf(station, at.at(-1)!.s))
   const long = at.at(-1)!.s
 
   // How fast: what height gives and the rails eat; a piece on which the train would come to a stand has a chain.
