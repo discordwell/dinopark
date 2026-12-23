@@ -1124,6 +1124,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (shownPen?.genes && lived?.doing(shownPen.id)?.what !== 'sleeps') cues.push({ sound: 'animal.call', at: null, volume: 0.28, by: shownPen.species, cents: voiceCents(shownPen.genes) })
     }
     const window_ = card.window()
+    // The window is a hole to the animal: a card so long that it starts beside the letter would show the letter in it, so that waits.
+    const letter = hud.panels[0]!, by = letter.getBoundingClientRect()
+    letter.style.visibility = window_ && window_.top < by.bottom && window_.left < by.right && window_.right > by.left ? 'hidden' : ''
     if (window_ && shownPen) scene.closeUp(shownPen.id, window_)
     control?.rendered()
 
