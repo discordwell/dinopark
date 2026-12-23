@@ -69,7 +69,7 @@ export const shelfTiles = (shelf: Shelf): string =>
 
 export const SHELF_CSS = `
 .fb-tabs{display:flex;gap:3px}
-.fb-tabs button{position:relative;flex:1 1 0;min-width:0;padding:5px 0;font-size:12.5px;letter-spacing:-.01em}
+.fb-tabs button{position:relative;flex:1 1 0;min-width:0;padding:5px 0;font-size:12px;letter-spacing:-.02em}
 .fb-tabs button s{position:absolute;right:-3px;top:-4px;width:11px;height:11px;border-radius:50%;background:#ed4034;border:2px solid var(--ink)}
 .fb-pal .dp-tile{position:relative}
 .fb-pal .dp-tile em{position:absolute;right:-5px;top:-7px;padding:0 4px;border-radius:6px;background:#ed4034;color:#fff8e0;border:1.5px solid var(--ink);font:800 9px/11px system-ui,sans-serif}

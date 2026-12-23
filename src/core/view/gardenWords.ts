@@ -75,14 +75,14 @@ export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', pl
 /** The assistant in the closing year, once, while there is no statue yet: money without a use, and goodbye. */
 export const STATUE_FIRST = (name: string): string => `We will not be here long. A statue of ${name} would be, and they would come to see it.`
 
-/** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. */
-export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string) => string>>> = {
+/** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. `animal`: the one he has cared for most; `line`: a gondola goes over the park. */
+export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, line: boolean) => string>>> = {
   lamp: () => 'Lamps came this morning. People stay later where the walk is lit. They are in the Garden.',
   rack: () => 'A rack came, to stand in a pen. Where it stands is where the animal eats.',
   fountain: () => 'Somebody sent us a fountain. People like a walk better that goes by one.',
   stall: () => 'We can put stalls by the walks now. They sit down, and they pay.',
   wall: () => 'Painted walls came. Those are high enough to hide a yard.',
-  roof: () => 'From the gondola they look right into our yards. A roof with a garden on it came, to go over them.',
+  roof: (_, line) => (line ? 'From the gondola they look down on our lanes and yards. A roof with a garden on it came, to go over them.' : 'A roof with a garden on it came, to go over a lane or a yard.'),
   statue: (animal) => `There is a mason in town. He would do us a statue of ${animal}.`,
   arch: () => 'An arch came, to go over the walk. They will all want a picture under it.',
   topiary: () => 'The gardener has been at the hedges. One of them is a stegosaurus now.',

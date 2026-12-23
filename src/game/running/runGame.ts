@@ -580,7 +580,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'shed': {
         // The closing year's own line speaks of the statue (STATUE_FIRST).
         const { piece } = e, star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
-        const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '')
+        const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '', run.park.lines?.some((l) => l.open) === true)
         if (text) chat.push({ text, holds: () => !run.park.decor?.some((p) => p.kind === piece) })
         break
       }
