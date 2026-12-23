@@ -9,6 +9,7 @@ import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import { COPIES, cutKey, lookOf, type Crown, type Genes, type Marking } from '../../../../core/data/genes.ts'
 import { SPECIES } from '../../../../core/data/species.ts'
+import { rowsOf } from '../../../../game/areas/breedWords.ts'
 import { modelOf } from '../../../../game/paper/pictures.ts'
 import { getAsset } from '../../../registry.ts'
 import { distantResident } from '../distant.ts'
@@ -23,6 +24,8 @@ function pieces(root: Object3D): Mesh[] { const out: Mesh[] = []; root.traverseV
 const hides = (root: Object3D): Mesh[] => pieces(root).filter((m) => m.geometry.hasAttribute('pelt'))
 const triangles = (root: Object3D): number => pieces(root).reduce((n, m) => n + (m.geometry.getAttribute('position').count / 3) * (m instanceof InstancedMesh ? m.count : 1), 0)
 const everything = (crown: Crown, marking: Marking): Genes => ({ size: twice('big'), marking: twice(marking), crown: twice(crown), build: twice('stout'), brood: twice('red'), temper: twice('fierce') })
+
+const partOf = (m: Mesh): string => m.name || (m instanceof InstancedMesh ? 'leg' : m.parent instanceof Mesh ? 'tail' : 'trunk')
 
 describe('an animal of its own', () => {
   it.each(KINDS)('%s with no genes on it is its kind\'s own, with nothing laid on its hide', (kind) => {
@@ -77,13 +80,31 @@ describe('an animal of its own', () => {
   it.each(KINDS)('%s: one copy of a marking is at the tail alone, and two are all over it', (kind) => {
     const worn = (genes: Genes): Set<string> => {
       const a = make(kind, genes), on = new Set<string>()
-      for (const m of hides(a.root)) if (m.geometry.getAttribute('pelt').array.some((v, i) => i % 4 === 3 && v === WEAR.spots)) on.add(m.name || (m instanceof InstancedMesh ? 'leg' : m.parent instanceof Mesh ? 'tail' : 'trunk'))
+      for (const m of hides(a.root)) if (m.geometry.getAttribute('pelt').array.some((v, i) => i % 4 === 3 && v === WEAR.spots)) on.add(partOf(m))
       a.dispose()
       return on
     }
     expect([...worn({ marking: ['spots', null] })]).toEqual(['tail'])
     const all = worn({ marking: twice('spots') })
     for (const part of ['trunk', 'tail', 'leg']) expect(all.has(part), part).toBe(true)
+  })
+
+  // Two eggs of one clutch said 'A striped tail tip' and 'Dark over the tail' of a body whose shoulders were dark.
+  it('has two different markings where its card says they are', () => {
+    const TAIL = /tail/, SHOULDERS = /shoulders/
+    const at = (what: Marking, other: Marking): string => {
+      const a = make('triceratops', { marking: [other, what] }), pieces = hides(a.root).filter((m) => m.geometry.getAttribute('pelt').array.some((v, i) => i % 4 === 3 && v === WEAR[what as 'stripes' | 'spots' | 'back']))
+      const on = pieces.map(partOf)
+      a.dispose()
+      return on.includes('tail') ? 'tail' : 'shoulders'
+    }
+    for (const what of ['stripes', 'spots', 'back'] as const) for (const other of ['stripes', 'spots', 'back', 'mask'] as const) {
+      if (what === other) continue
+      const said = rowsOf('triceratops', { marking: [other, what] }, ['marking']).map((r) => r.text).filter((t) => !/eyes/.test(t))
+      expect(said.filter((t) => TAIL.test(t)).length, said.join()).toBe(1)
+      expect(said.filter((t) => SHOULDERS.test(t)).length, said.join()).toBe(other === 'mask' ? 0 : 1)
+      expect(at(what, other), `${other} and ${what}`).toBe(other === 'mask' ? 'tail' : 'shoulders')
+    }
   })
 
   it.each(KINDS)('%s is as long and as wide by day as the night measures it against (SPANS)', (kind) => {

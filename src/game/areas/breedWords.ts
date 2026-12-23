@@ -5,7 +5,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { NURSERY } from '../../core/data/areas.ts'
-import { OWN_CROWN, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
+import { OWN_CROWN, atShoulders, SCALES, TRAITS, shown, statsOf, type Copy, type Crown, type Genes, type Scale, type Trait } from '../../core/data/genes.ts'
 import type { Asked, Whom } from '../../core/data/breeding.ts'
 import type { Missing, Step } from '../../core/areas/goal.ts'
 import { animalName } from '../../core/view/fbWords.ts'
@@ -26,6 +26,9 @@ const SEEN: Readonly<Partial<Record<Copy, readonly [string, string]>>> = {
   lean: ['a little lean', 'lean'], stout: ['a little stout', 'stout'],
   red: ['a pink throat', 'a red throat'], pale: ['a pale belly', 'a belly that shines at dusk'],
 }
+/** The second of two different markings (genes.ts atShoulders). */
+const SHOULDERS: Readonly<Partial<Record<Copy, string>>> = { stripes: 'stripes over its shoulders', spots: 'spots over its shoulders', back: 'dark shoulders' }
+const markSays = (species: SpeciesId, g: Genes, t: Trait, copy: Copy, n: 1 | 2): string => (t === 'marking' && atShoulders(g) === copy && SHOULDERS[copy]) || copySays(species, copy, n)
 /** One thing an animal shows, as it is seen: 'a striped tail tip', 'a great frill'. */
 export function copySays(species: SpeciesId, copy: Copy, n: 1 | 2): string {
   const crown = CROWN[copy as Crown]
@@ -53,7 +56,7 @@ export function rowsOf(species: SpeciesId, g: Genes, met: readonly Trait[]): Row
     if (trait === 'coat') return [{ trait, text: cap(coatSays(`${g.coat![0] ?? ''}${g.coat![0] === g.coat![1] ? '' : `+${g.coat![1] ?? ''}`}`)), n: s.reduce((n, x) => n + x.n, 0) }]
     // One of each end of a scale: it looks as the usual one does, and has both to give.
     if (trait in SCALES && s.length === 2) return [{ trait, text: MIDDLE[trait as Scale], n: 2 }]
-    return s.map((x) => ({ trait, text: cap(copySays(species, x.copy, x.n)), n: x.n }))
+    return s.map((x) => ({ trait, text: cap(markSays(species, g, trait, x.copy, x.n)), n: x.n }))
   })
 }
 const MIDDLE: Readonly<Record<Scale, string>> = { size: 'Of middling size, from a small and a big one', voice: 'A middling voice, from a high and a deep one', temper: 'Of middling temper, from a gentle and a fierce one', build: 'Of middling build, from a lean and a stout one' }
@@ -66,7 +69,7 @@ function isAndHas(species: SpeciesId, g: Genes, met: readonly Trait[]): readonly
       const [body, back] = g.coat!.map((c) => (c ? COPY_NAME[c] : null))
       if (body && body === back) is.push(body); else has.push(body && back ? `a ${body} body and a ${back} back` : body ? `a ${body} body` : `a ${back} back`)
     } else if (shown(g, t).length === 2 && t in SCALES) is.push(`of middling ${t === 'temper' ? 'temper' : t === 'voice' ? 'voice' : t}`)
-    else for (const s of shown(g, t)) (IS.has(s.copy) ? is : has).push(copySays(species, s.copy, s.n))
+    else for (const s of shown(g, t)) (IS.has(s.copy) ? is : has).push(markSays(species, g, t, s.copy, s.n))
   }
   return [is, has]
 }

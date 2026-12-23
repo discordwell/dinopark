@@ -130,13 +130,13 @@ founder of a line: its paint is read as what it was born with as it lands. From 
 |---|---|---|---|
 | Size | small, usual, big | big: guests; small: a smaller pen | big: food; small: fewer guests |
 | Coat | body and back, one copy each | two colours no other of its kind wears draw like a first | |
-| Marking | stripes, spots, a dark back, a mask: at the tail, then all over | guests | must be seen from nearer |
+| Marking | stripes, spots, a dark back: at the tail, then all over; a mask: round the eyes, then the head | guests | must be seen from nearer |
 | Crown | crest, horns, frill, plates or ruff, taller | guests | temper |
 | Voice | high to deep | deep: its young and its guests hear it from farther | empties resort rooms near it |
 | Temper | stance, pacing | gentle: can be ridden and fed by hand; fierce: a hunter draws more | gentle draws less; fierce tries the fence |
 | Build | lean to stout | stout: sells for more | eats more |
-| Brood | a red throat | two may be kept from a clutch | the mother eats more |
-| Glow | a pale belly that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
+| Brood | a pink throat, then a red one | two may be kept from a clutch | the mother eats more |
+| Glow | a pale belly, then one that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
 
 Each about a tenth to a quarter, half of it for one copy. **His:** "slightly different stats". The card shows five figures with
 an arrow against the usual animal of its kind: guests, food, temper, pen, eggs. No percentages, no letters, no word for a gene

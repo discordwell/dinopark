@@ -58,6 +58,11 @@ export function shown(g: Genes | undefined, t: Trait): readonly { readonly copy:
   if (a !== null && a === b) return [{ copy: a, n: 2 }]
   return [a, b].flatMap((c) => (c === null ? [] : [{ copy: c, n: 1 as const }]))
 }
+/** Of two different markings the one that is over the shoulders, for the tail has the other; a mask has a place of its own and takes neither. */
+export function atShoulders(g: Genes | undefined): Marking | null {
+  const laid = shown(g, 'marking').filter((s) => s.copy !== 'mask')
+  return laid.length === 2 ? (laid[1]!.copy as Marking) : null
+}
 /** Copies of one thing: 0, 1 or 2. */
 export const count = (g: Genes | undefined, t: Trait, copy: Copy): 0 | 1 | 2 => (shown(g, t).find((s) => s.copy === copy)?.n ?? 0)
 /** Where it stands between the two ends of a scale: -2 (small, high, gentle, lean) to 2 (big, deep, fierce, stout). */
@@ -82,7 +87,8 @@ export interface Look {
 }
 export const lookOf = (species: SpeciesId, g: Genes | undefined): Look => ({
   size: along(g, 'size'), build: along(g, 'build'), voice: along(g, 'voice'), temper: along(g, 'temper'),
-  markings: shown(g, 'marking').map((s) => ({ what: s.copy as Marking, n: s.n })),
+  // A mask last: whatever is laid with it then has the tail.
+  markings: shown(g, 'marking').map((s) => ({ what: s.copy as Marking, n: s.n })).sort((a, b) => Number(a.what === 'mask') - Number(b.what === 'mask')),
   crowns: shown(g, 'crown').map((s) => ({ what: s.copy as Crown, n: s.n, own: OWN_CROWN[species] === s.copy })),
   throat: count(g, 'brood', 'red'), glow: count(g, 'glow', 'pale'),
 })

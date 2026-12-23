@@ -19,7 +19,7 @@ An animal the player bred or designed looks like nobody else's by day, and it is
 |---|---|---|
 | Size | 0.82 to 1.18 of its kind; in its card's window a big one fills more of it | the same, but for scenes in which it touches somebody |
 | Coat | body, and back with the crown | the same two colours, near or under a lamp |
-| Marking | stripes, spots, a dark back, a mask; one copy on the tail (a mask: round the eyes), two all over | the same bars on the same ribs |
+| Marking | stripes, spots, a dark back, a mask; one copy on the tail (a mask: round the eyes), two all over; of two different ones the second is over the shoulders, and the card says so | the same bars on the same ribs |
 | Crown | its kind's own larger, or another's: crest, horns, frill, plates, ruff | the same shapes in wet inks: the outline from 9 to 20 m |
 | Build | a barrel 0.74 to 1.32 as wide, its back's line kept | the same |
 | Throat | a small pink fold under the jaw; two copies a hanging red bag | the same, dark |
