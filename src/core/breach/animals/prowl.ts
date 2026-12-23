@@ -700,33 +700,36 @@ function curiousOn(level: BreachLevel, a: Actor, mind: PairMind, tick: Tick, beg
   const C = P.curious
   const at = mind.sensed ?? spotOf(level, a)
   const toward = turned(a.facing, yawOf(a.at, at), P.turn.quick)
-  if (a.id !== mind.senser) return inMode({ ...a, facing: toward }, doing(a, 'looks', tick, { stage: 3 }))
+  if (a.id !== mind.senser) {
+    const aside = [0, 0.7, 0, -0.7][Math.floor(((tick as number) - (mind.since as number)) / ticks(C.asideSeconds)) % 4]!
+    return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, at) + aside, P.turn.easy) }, doing(a, 'looks', tick, { stage: 3 }))
+  }
   const was = a.prowl
-  // Seeing you still, it stands and looks harder; nothing there, it goes on with what it was about.
+  // Seeing you still, it stands and looks harder, then comes nearer and looks again; nothing there, it goes on with what it was about.
   const sees = mind.hadYou === tick
   if (begun || was === undefined || was.stage === undefined) return inMode({ ...a, facing: toward }, { does: 'looks', since: tick, stage: 0, until: after(tick, C.looksSeconds) })
+  // Among houses it stops farther off: a body in a doorway shuts you in (the straight walk of home/world-levels, 2026-12-22).
+  const nearer = (metres: number): readonly Spot[] => shortened(spotOf(level, a), wayTo(level, a, at, false), Math.min(metres, Math.max(0, distance(a.at, at) - (inArea(level, at) ? C.holdsMetres.houses : C.holdsMetres.open))))
   if (was.stage === 0) {
     const until = sees ? after(tick, Math.max(C.looksSeconds / 2, ((was.until as number) - (tick as number)) / TICK_HZ)) : was.until!
-    if (tick < until) return inMode({ ...a, facing: toward }, { ...was, until })
-    const gap = distance(a.at, at)
-    const way = wayTo(level, a, at, false)
-    // Among houses it stops farther off: a body in a doorway shuts you in (the straight walk of home/world-levels, 2026-12-22).
-    const holds = inArea(level, at) ? C.holdsMetres.houses : C.holdsMetres.open
-    return inMode({ ...a, facing: toward }, { does: 'goes', since: tick, stage: 1, way: shortened(spotOf(level, a), way, Math.min(C.comesMetres, Math.max(0, gap - holds))) })
+    if (tick < until && (tick as number) - (was.since as number) < ticks(C.looksSeconds + C.harderSeconds)) return inMode({ ...a, facing: toward }, { ...was, until })
+    return inMode({ ...a, facing: toward }, { does: 'goes', since: tick, stage: sees ? 4 : 1, way: nearer(sees ? C.nearerMetres : C.comesMetres) })
   }
-  if (was.stage === 1) {
-    const on = sees ? { a: { ...a, facing: toward }, way: [] as readonly Spot[] } : down(level, a, was.way ?? [], C.pace, P.turn.quick, tick)
+  if (was.stage === 1 || was.stage === 4) {
+    const on = sees && was.stage === 1 ? { a: { ...a, facing: toward }, way: [] as readonly Spot[] } : down(level, a, was.way ?? [], C.pace, P.turn.quick, tick)
     if (on.way.length > 0) return inMode(on.a, { ...was, way: on.way })
     say(events, mind, a, 'sniff')
-    return inMode(on.a, { does: 'sniffs', since: tick, stage: 2, until: after(tick, C.looksAgainSeconds) })
+    return inMode(on.a, { does: 'sniffs', since: tick, stage: was.stage + 1, until: after(tick, C.looksAgainSeconds) })
   }
-  if (was.stage === 2 && tick < was.until!) {
+  if ((was.stage === 2 || was.stage === 5) && tick < was.until!) {
     // Nose down a moment, then its head up, left and right of where it was.
     const into = ((tick as number) - (was.since as number)) / ticks(C.looksAgainSeconds)
     const sway = into < 0.4 ? 0 : into < 0.7 ? 0.7 : -0.7
     return inMode({ ...a, facing: turned(a.facing, yawOf(a.at, at) + sway, P.turn.easy) }, was)
   }
-  return inMode({ ...a, facing: toward }, { does: 'looks', since: tick, stage: 3 })
+  if (was.stage !== 3) return inMode({ ...a, facing: toward }, { does: 'looks', since: tick, stage: 3, until: after(tick, C.harderSeconds) })
+  if (tick < was.until!) return inMode({ ...a, facing: toward }, was)
+  return inMode({ ...a, facing: toward }, { does: 'goes', since: tick, stage: 4, way: nearer(C.nearerMetres) })
 }
 
 /** The first `metres` of a way. */

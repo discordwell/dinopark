@@ -134,6 +134,30 @@ describe('R232: what it knows', () => {
     expect(bite - growl).toBeGreaterThanOrEqual(TICK_HZ - 1)
     expect((bite - bark) / TICK_HZ).toBeGreaterThanOrEqual(3)
   })
+  // Played by hand, 2026-12-23: fourteen seconds a raptor stood six metres before one who had got down, its head as still as the rest of it, till it barked.
+  it('not sure of what it sees it noses about and comes nearer: neither of the two is ever still for long', () => {
+    let watchedFor = 0
+    for (const metres of [5, 6, 7, 8]) {
+      const { act, pack, spot } = watched('compact', metres + 3)
+      let a = put(act, spot, false)
+      for (let i = 0; i < 5 * TICK_HZ && mindOf(a, pack).knows === 'unaware'; i++) a = step(a).act
+      expect(mindOf(a, pack).knows).toBe('curious')
+      const still = new Map<number, { at: Vec2; facing: number; ticks: number }>()
+      for (let i = 0; i < 25 * TICK_HZ && mindOf(a, pack).knows === 'curious'; i++) {
+        // What it sees of him never makes it sure.
+        a = { ...a, breach: { ...a.breach, prowl: a.breach.prowl!.map((m) => (m.pack === pack ? { ...m, sure: 0.5 } : m)) } }
+        a = step(a, CROUCH).act
+        watchedFor++
+        for (const h of pairOf(a, pack)) {
+          const was = still.get(h.id)
+          const same = was !== undefined && distance(was.at, h.at) < 0.15 && Math.abs(Math.atan2(Math.sin(h.facing - was.facing), Math.cos(h.facing - was.facing))) < 0.2
+          still.set(h.id, same ? { ...was, ticks: was.ticks + 1 } : { at: h.at, facing: h.facing, ticks: 0 })
+          expect(still.get(h.id)!.ticks / TICK_HZ, `${metres} m, after ${(i / TICK_HZ).toFixed(1)} s, ${h.prowl?.does} ${h.prowl?.stage}`).toBeLessThan(3.6)
+        }
+      }
+    }
+    expect(watchedFor).toBeGreaterThan(30 * TICK_HZ)
+  }, 120_000)
   // Playtests one-1, one-2 and one-4, 2026-12-23: in reach of the player a raptor stood like a switched-off thing for one and a half to four seconds while
   // he changed guns or loaded; and once it had bitten, it stood behind him stepping on the spot.
   it('coming for you it is never still near you, and when it has bitten you it is off at a run', () => {

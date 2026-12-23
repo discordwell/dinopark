@@ -124,7 +124,7 @@ export type Does =
 export interface Prowling {
   readonly does: Does
   readonly since: Tick
-  /** Curious: 0 it stands and looks, 1 it goes nearer, 2 it looks again, 3 it is done. */
+  /** Curious: 0 it stands and looks, 1 it goes there, 2 it noses and looks about, 3 it is done, or not sure yet: 4 it goes nearer, 5 noses again, and 3. */
   readonly stage?: number
   /** Standing: the tick it goes on. */
   readonly until?: Tick

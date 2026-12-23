@@ -77,7 +77,13 @@ export const PROWLERS = {
     eats: 0.8,
   },
   /** Curious: it stands and looks, comes as many metres toward it as this, looks again, and lets it go; wary for a while after. */
-  curious: { looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25 },
+  curious: {
+    looksSeconds: 1.8, comesMetres: 8, holdsMetres: { open: 2, houses: 5 }, pace: 1.6, looksAgainSeconds: 2.6, warySeconds: 25,
+    /** Not sure yet of what it sees, it looks this long, comes this much nearer, noses and looks again (2026-12-23: it stood fourteen seconds before one crouched six metres off, still as a post). */
+    harderSeconds: 1.4, nearerMetres: 2.2,
+    /** The other of the two looks to one side and the other meanwhile, this long each. */
+    asideSeconds: 1.9,
+  },
   /**
    * Searching: how it goes, how long it stands at each spot, how far round it looks behind things and then where it widens
    * to, how many spots each of the two takes, and the seconds it searches at most.
