@@ -99,7 +99,12 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     leg.ticks++
     let told = false
     for (const e of next.events) {
-      if (e.kind === 'hurt') { leg.hurts++; told = true }
+      if (e.kind === 'hurt') {
+        leg.hurts++
+        told = true
+        const { breach: b } = act, n = b.jeeps?.[0], big = b.headline
+        say(`   ${Math.round(leg.ticks / TICK_HZ)} s hurt${n?.dead === undefined ? '' : `, ${Math.round((b.tick - n.dead) / TICK_HZ)} s after the jeep stopped, ${distance(n.at, b.player.at).toFixed(0)} m from it`}${act.level.bigOne !== undefined && distance(big.at, b.player.at) < 12 ? ', by the big one' : ''}; near ${b.actors.filter((a) => a.mode !== 'dead' && distance(a.at, b.player.at) < 15).map((a) => `${a.kind.slice(0, 5)} ${a.mode}`).join(', ')}`)
+      }
       if (e.kind === 'reloaded') { leg.again++; say(`   begun again at ${Math.round(leg.ticks / TICK_HZ)} s, he was at ${act.breach.player.at.x.toFixed(0)},${act.breach.player.at.z.toFixed(0)}`) }
       if (e.kind === 'nightStirs' || e.kind === 'prowl' || e.kind === 'jeep' || e.kind === 'jobPulled' || e.kind === 'roomEntered' || e.kind === 'gatePassed') told = true
       if (e.kind === 'jeep' && e.what !== 'struck' && e.what !== 'turns') say(`   ${Math.round(leg.ticks / TICK_HZ)} s jeep ${e.what}`)
