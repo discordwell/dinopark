@@ -74,7 +74,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `step.bump.glass` | Glass: a tunnel you see through | blocked (glass, walking) | at your feet | 4 | 0.91 | -17.7 | -33.9 | -26.4 | -24.4 | -25.3 | 4000 | 2694 | 30 | `step.bump.fence` 5.1 + 8.5 | [png](night/step.bump.glass.png) |
 | `step.bump.rail` | The park's edge: its rail | blocked (siteEdge, walking) | at your feet | 4 | 1.43 | -19.2 | -29.5 | -24.4 | -22.3 | -22.4 | 1000 | 881 | 30 | `cable.creak` 3.7 + 7.6 | [png](night/step.bump.rail.png) |
 | `step.bump.table` | A table's stools in the way | blocked (table, walking) | at your feet | 4 | 0.79 | -11.3 | -31.6 | -26.7 | -24.7 | -25.7 | 2000 | 729 | 65 | `step.bump.fence` 4.1 + 6.6 | [png](night/step.bump.table.png) |
-| `step.bump.locked` | The town's gate is locked | blocked (townGate, locked, walking) | at your feet | 4 | 1.54 | -13.0 | -21.9 | -21.1 | -19.2 | -37.4 | 63 | 61 | 35 | `train.rolls` 5.2 + 7.5 | [png](night/step.bump.locked.png) |
+| `step.bump.locked` | The town's gate is locked | blocked (townGate, locked, walking) | at your feet | 4 | 1.54 | -13.0 | -21.9 | -21.1 | -19.2 | -37.4 | 63 | 61 | 35 | `train.rolls` 5.6 + 7.6 | [png](night/step.bump.locked.png) |
 | `step.crouch` | You are creeping | footstep (crouch) | seen at half the distance (HUNTER_SIGHT.crouchShare 0.5) | 5 | 1.23 | -40.9 | -53.7 | -50.2 | -48.4 | -54.2 | 125 | 178 | 0 | `member.boot` 4.1 + 7.5 | [png](night/step.crouch.png) |
 | `player.die` | You are dead | hit (you) | you | 1 | 1.51 | -6.0 | -23.3 | -18.8 | -15.9 | -19.2 | 63 | 192 | 271 | `animal.flinch:stegosaurus` 4.1 + 6.7 | [png](night/player.die.png) |
 | `player.wake` | You are back | reloaded | you | 3 | 1.65 | -7.7 | -24.7 | -21.5 | -19.1 | -21.5 | 63 | 177 | 611 | `animal.flinch:tyrannosaurus` 2.9 + 8.4 | [png](night/player.wake.png) |
@@ -114,16 +114,16 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `cable.rain` | A roof over your head | every 0.7 s in a cabin and on a deck | you | 5 | 1.86 | -26.2 | -44.9 | -39.5 | -36.9 | -37.2 | 500 | 706 | 346 | `train.rush` 5.5 + 2.2 | [png](night/cable.rain.png) |
 | `fountain.falls` | Water that covers your steps | every 0.8 s within 26 m of one that runs | near it | 5 | 1.89 | -18.7 | -35.6 | -28.7 | -26.2 | -27.4 | 1000 | 1918 | 361 | `train.rush` 3.7 + 1.7 | [png](night/fountain.falls.png) |
 | `train.off` | The brake has let go | coaster off | far | 2 | 1.83 | -6.6 | -23.1 | -18.6 | -14.7 | -16.6 | 4000 | 696 | 5 | `member.rifle` 2.3 + 6.8 | [png](night/train.off.png) |
-| `train.bell` | The train leaves, as by day | coaster goes | far | 2 | 2.90 | -0.9 | -13.8 | -9.0 | -6.6 | -6.8 | 1000 | 1520 | 712 | `pack.cry` 5.0 + 6.9 | [png](night/train.bell.png) |
-| `train.chain` | It is on the climb | every 0.62 s on a chain (trainView.ts coasterMoments) | far | 3 | 1.66 | -11.2 | -30.3 | -26.8 | -24.3 | -30.3 | 125 | 164 | 5 | `alarm.dies` 2.0 + 6.3 | [png](night/train.chain.png) |
-| `train.rolls` | Where it is now | every 0.55 s while it is out, louder the faster | 58 m, to an animal; far, to you | 3 | 1.78 | -15.3 | -32.6 | -29.5 | -27.1 | -35.8 | 125 | 111 | 326 | `cable.idles` 1.0 + 6.4 | [png](night/train.rolls.png) |
-| `train.rush` | It comes fast | every 0.7 s off a chain, louder the faster | far | 3 | 1.88 | -16.0 | -32.4 | -26.2 | -22.9 | -23.3 | 1000 | 1441 | 351 | `fountain.falls` 3.7 + 1.7 | [png](night/train.rush.png) |
+| `train.bell` | The train leaves, as by day | coaster goes | far | 2 | 2.90 | -6.4 | -20.8 | -16.1 | -13.3 | -13.5 | 1000 | 1515 | 717 | `pack.cry` 5.0 + 6.4 | [png](night/train.bell.png) |
+| `train.chain` | It is on the climb | every 0.62 s on a chain (trainView.ts coasterMoments) | far | 3 | 1.66 | -5.2 | -24.3 | -20.8 | -18.3 | -24.3 | 125 | 164 | 5 | `alarm.dies` 2.0 + 6.3 | [png](night/train.chain.png) |
+| `train.rolls` | Where it is now | every 0.55 s while it is out, louder the faster | 58 m, to an animal; far, to you | 3 | 1.78 | -8.4 | -25.4 | -22.3 | -20.0 | -28.0 | 125 | 113 | 316 | `cable.idles` 1.1 + 6.5 | [png](night/train.rolls.png) |
+| `train.rush` | It comes fast | every 0.7 s off a chain, louder the faster | far | 3 | 1.88 | -12.5 | -28.8 | -22.7 | -19.4 | -19.8 | 1000 | 1441 | 351 | `fountain.falls` 3.7 + 1.7 | [png](night/train.rush.png) |
 | `train.falls` | It has gone over a crest | coaster falls | far | 2 | 3.59 | -9.4 | -27.2 | -23.1 | -18.6 | -18.9 | 1000 | 647 | 1584 | `job:3` 3.5 + 6.0 | [png](night/train.falls.png) |
 | `train.brakes` | It is home, and what followed it with it | coaster stands | far | 2 | 3.60 | -8.9 | -27.9 | -24.9 | -18.9 | -24.8 | 125 | 225 | 1689 | `breath.spent+growl` 2.9 + 10.0 | [png](night/train.brakes.png) |
-| `train.fills` | Its brake has no air yet | every 0.5 s within 26 m of the station until it has | the station | 4 | 0.90 | -14.9 | -32.0 | -30.0 | -28.0 | -43.4 | 63 | 89 | 5 | `member.boot` 1.9 + 7.1 | [png](night/train.fills.png) |
+| `train.fills` | Its brake has no air yet | every 0.5 s within 26 m of the station until it has | the station | 4 | 0.90 | -9.7 | -27.0 | -24.8 | -22.8 | -32.5 | 63 | 100 | 5 | `cable.clunk` 4.7 + 6.4 | [png](night/train.fills.png) |
 | `train.ready` | It can be let off again | coaster ready | the station | 3 | 1.14 | -10.3 | -30.9 | -24.9 | -22.3 | -23.7 | 250 | 743 | 120 | `step.bump.fence` 4.5 + 4.5 | [png](night/train.ready.png) |
-| `train.creaks` | Tall timber stands over you | now and then within 22 m of a foot of it | near it | 5 | 1.88 | -21.3 | -39.0 | -34.5 | -31.7 | -31.9 | 500 | 402 | 261 | `job.horn` 4.8 + 3.8 | [png](night/train.creaks.png) |
-| `train.wind` | How high you are | every 1.3 s up on the climb | you | 4 | 2.78 | -25.3 | -41.3 | -38.4 | -35.6 | -38.9 | 250 | 183 | 822 | `animal.roar:tyrannosaurus` 3.0 + 3.7 | [png](night/train.wind.png) |
+| `train.creaks` | Tall timber stands over you | now and then within 22 m of a foot of it | near it | 5 | 1.88 | -16.9 | -34.5 | -30.1 | -27.3 | -27.5 | 500 | 402 | 261 | `job.horn` 4.8 + 3.8 | [png](night/train.creaks.png) |
+| `train.wind` | How high you are | every 1.3 s up on the climb | you | 4 | 2.78 | -16.9 | -32.9 | -30.1 | -27.2 | -30.5 | 250 | 183 | 822 | `animal.roar:tyrannosaurus` 3.0 + 3.7 | [png](night/train.wind.png) |
 | `lever.clunk` | Thrown | leverThrown | at your hand | 3 | 1.49 | -11.8 | -25.7 | -22.2 | -19.8 | -29.2 | 63 | 88 | 200 | `train.chain` 4.2 + 7.1 | [png](night/lever.clunk.png) |
 | `alarm.dies` | The alarm is off | leverThrown (after the clunk) | the room | 3 | 1.87 | -17.2 | -33.4 | -29.4 | -25.6 | -30.0 | 125 | 196 | 0 | `gate.slam` 3.6 + 3.1 | [png](night/alarm.dies.png) |
 | `dart.pop` | A dart away | the dart gun fired (rule 5; not in the room lane yet) | quieter than a shot | 2 | 0.61 | -9.1 | -27.2 | -21.6 | -19.3 | -21.2 | 8000 | 4967 | 5 | `animal.step:scatter` 5.2 + 5.3 | [png](night/dart.pop.png) |
@@ -159,7 +159,7 @@ Rendered by `node tools/sound/table.ts`: each row alone in the night's space, a 
 | `way.out@120m` | The way out is there, and it is coming | the scene: every door relay on (sound eight, R152) | the shelter, 120 m off | 2 | 14.92 | -8.6 | -25.1 | -23.3 | -20.7 | -21.4 | 500 | 342 | 6299 | `job:0` 3.8 + 5.4 | [png](night/way.out@120m.png) |
 | `way.out@30m` | The way out is there, and it is coming | the scene: every door relay on (sound eight, R152) | the shelter, 30 m off | 2 | 14.92 | -9.5 | -26.1 | -24.1 | -21.6 | -22.3 | 500 | 352 | 6124 | `job:0` 3.8 + 5.2 | [png](night/way.out@30m.png) |
 | `animal.hiss:found` | It has seen you. Freeze or back off | attention (warning), and the view repeating it | sees you 18 m off in the dark, 36 m lit (HUNTER_SIGHT) | 2 | 5.52 | -8.0 | -26.0 | -17.3 | -13.1 | -14.9 | 4000 | 4609 | 2746 | `night.siren` 10.3 + 10.8 | [png](night/animal.hiss_found.png) |
-| `animal.hiss:roused` | Something loud woke it, and it is up | attention (warning) after a loud act, and the view repeating it | wakes packs 72 m off (TRUCE.noise.relay; 05: 48 m) | 2 | 5.72 | -4.4 | -26.1 | -18.2 | -14.2 | -15.8 | 1000 | 2386 | 10 | `train.bell` 8.0 + 5.1 | [png](night/animal.hiss_roused.png) |
+| `animal.hiss:roused` | Something loud woke it, and it is up | attention (warning) after a loud act, and the view repeating it | wakes packs 72 m off (TRUCE.noise.relay; 05: 48 m) | 2 | 5.72 | -4.4 | -26.1 | -18.2 | -14.2 | -15.8 | 1000 | 2386 | 10 | `train.bell` 8.1 + 5.1 | [png](night/animal.hiss_roused.png) |
 | `animal.feed:velociraptor` | Something is eating over there | the scene: a pack feeding, heads down | sees you 18 m off in the dark, 36 m lit (HUNTER_SIGHT) | 4 | 7.16 | -9.2 | -34.8 | -30.7 | -23.0 | -25.0 | 63 | 250 | 3102 | `hatch.rumble:velociraptor` 4.7 + 9.1 | [png](night/animal.feed_velociraptor.png) |
 | `animal.tell:velociraptor` | It leaps this very second | the scene: a raptor crouched to leap | at you | 2 | 1.69 | -6.5 | -28.7 | -22.4 | -19.5 | -19.9 | 2000 | 2592 | 95 | `pack.chitter@4m` 4.1 + 7.7 | [png](night/animal.tell_velociraptor.png) |
 | `animal.limp:triceratops` | Something heavy and hurt is walking away behind you | the scene: a damaged large animal walking (Actor.damaged; the view draws its limp) | behind you, from 3 m, going | 4 | 7.85 | -4.6 | -22.7 | -20.9 | -17.4 | -19.6 | 250 | 143 | 596 | `player.hurt:breath` 4.0 + 10.7 | [png](night/animal.limp_triceratops.png) |
@@ -226,7 +226,7 @@ Two rows whose third-octave profiles differ by less than 4 dB on average (colour
 - `alarm.dies` and `animal.stumble:triceratops`: colour 3.7 dB, shape 4.7 dB apart
 - `gate.claws` and `rifle.shot`: colour 3.9 dB, shape 5.0 dB apart
 
-### Louder than they deserve (45)
+### Louder than they deserve (37)
 
 A row whose loudest moment is more than 3 LU over a row that deserves more, with the one it outshouts most and how many it outshouts.
 
@@ -234,44 +234,36 @@ A row whose loudest moment is more than 3 LU over a row that deserves more, with
 - `animal.flinch:triceratops` is 3.4 LU over `animal.prowl:velociraptor@10m` (and 0 more)
 - `animal.flinch:stegosaurus` is 3.0 LU over `animal.prowl:velociraptor@10m` (and 0 more)
 - `animal.die:velociraptor` is 4.6 LU over `animal.prowl:velociraptor@10m` (and 4 more)
-- `animal.step:triceratops` is 7.1 LU over `train.rolls` (and 19 more)
-- `animal.step:triceratops:limp` is 6.2 LU over `train.rolls` (and 13 more)
+- `animal.step:triceratops` is 6.0 LU over `animal.settle:stegosaurus` (and 17 more)
+- `animal.step:triceratops:limp` is 5.1 LU over `animal.settle:stegosaurus` (and 11 more)
 - `gate.roll` is 3.9 LU over `animal.prowl:velociraptor@10m` (and 2 more)
 - `gate.slam` is 5.1 LU over `animal.coming:triceratops@12m` (and 6 more)
 - `door.open` is 5.2 LU over `animal.prowl:velociraptor@10m` (and 4 more)
-- `map.down` is 10.3 LU over `train.wind` (and 2 more)
-- `rifle.reload` is 3.3 LU over `train.rolls` (and 0 more)
-- `step.bump` is 3.0 LU over `train.rolls` (and 0 more)
-- `step.bump.gate` is 3.3 LU over `train.rolls` (and 0 more)
-- `step.bump.fence` is 4.9 LU over `train.rolls` (and 5 more)
-- `step.bump.wall` is 5.5 LU over `train.rolls` (and 8 more)
-- `step.bump.post` is 4.2 LU over `train.rolls` (and 1 more)
-- `step.bump.rail` is 4.8 LU over `train.rolls` (and 4 more)
-- `step.bump.locked` is 8.0 LU over `train.rolls` (and 25 more)
+- `map.down` is 3.3 LU over `rack.full` (and 1 more)
+- `step.bump.fence` is 3.8 LU over `animal.settle:stegosaurus` (and 4 more)
+- `step.bump.wall` is 4.4 LU over `animal.settle:stegosaurus` (and 7 more)
+- `step.bump.post` is 3.1 LU over `animal.settle:stegosaurus` (and 0 more)
+- `step.bump.rail` is 3.7 LU over `animal.settle:stegosaurus` (and 3 more)
+- `step.bump.locked` is 6.9 LU over `animal.settle:stegosaurus` (and 22 more)
 - `player.wake` is 5.3 LU over `animal.prowl:velociraptor@10m` (and 4 more)
 - `sting.ending` is 4.4 LU over `animal.prowl:velociraptor@10m` (and 4 more)
 - `hatch.open` is 9.3 LU over `animal.prowl:velociraptor@10m` (and 20 more)
-- `ladder.climb` is 7.5 LU over `train.wind` (and 0 more)
-- `room.hum` is 13.1 LU over `train.wind` (and 22 more)
+- `room.hum` is 6.1 LU over `rack.full` (and 20 more)
 - `cable.starts` is 5.2 LU over `animal.prowl:velociraptor@10m` (and 4 more)
-- `cable.stops` is 6.0 LU over `train.rolls` (and 13 more)
-- `cable.hum` is 9.8 LU over `train.wind` (and 0 more)
-- `cable.idles` is 8.3 LU over `train.wind` (and 0 more)
-- `cable.motor` is 5.7 LU over `train.rolls` (and 10 more)
-- `fountain.falls` is 9.4 LU over `train.wind` (and 0 more)
-- `train.bell` is 9.7 LU over `animal.coming:triceratops@12m` (and 26 more)
-- `train.creaks` is 3.9 LU over `train.wind` (and 0 more)
+- `cable.stops` is 4.9 LU over `animal.settle:stegosaurus` (and 11 more)
+- `cable.motor` is 4.6 LU over `animal.settle:stegosaurus` (and 9 more)
+- `train.bell` is 3.0 LU over `animal.coming:triceratops@12m` (and 0 more)
+- `train.chain` is 6.1 LU over `animal.prowl:velociraptor@10m` (and 6 more)
+- `train.rolls` is 4.5 LU over `animal.prowl:velociraptor@10m` (and 4 more)
+- `train.rush` is 5.0 LU over `animal.prowl:velociraptor@10m` (and 4 more)
+- `train.fills` is 3.3 LU over `animal.settle:stegosaurus` (and 0 more)
 - `lever.clunk` is 4.6 LU over `animal.prowl:velociraptor@10m` (and 4 more)
-- `dart.reload` is 3.2 LU over `train.rolls` (and 0 more)
 - `animal.stumble:triceratops` is 7.6 LU over `animal.prowl:velociraptor@10m` (and 10 more)
-- `animal.overhead:triceratops` is 11.0 LU over `train.rolls` (and 48 more)
-- `breath.short` is 3.2 LU over `train.rolls` (and 0 more)
+- `animal.overhead:triceratops` is 9.9 LU over `animal.settle:stegosaurus` (and 47 more)
 - `breath.spent` is 5.6 LU over `animal.prowl:velociraptor@10m` (and 5 more)
 - `stun:triceratops@8m` is 4.7 LU over `animal.coming:triceratops@12m` (and 6 more)
 - `animal.hiss:found` is 3.2 LU over `animal.coming:triceratops@12m` (and 0 more)
-- `animal.feed:velociraptor` is 4.1 LU over `train.rolls` (and 1 more)
-- `animal.limp:triceratops` is 9.8 LU over `train.rolls` (and 37 more)
+- `animal.feed:velociraptor` is 3.1 LU over `animal.settle:stegosaurus` (and 0 more)
+- `animal.limp:triceratops` is 8.7 LU over `animal.settle:stegosaurus` (and 34 more)
 - `animal.limp:velociraptor:run` is 6.2 LU over `animal.prowl:velociraptor@10m` (and 6 more)
-- `pack.follow@16m:behind` is 3.2 LU over `train.rolls` (and 0 more)
-- `job:letGo` is 3.9 LU over `train.rolls` (and 0 more)
 - `job:0` is 3.8 LU over `animal.prowl:velociraptor@10m` (and 2 more)

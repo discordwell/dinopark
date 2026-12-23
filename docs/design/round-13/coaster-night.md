@@ -64,11 +64,17 @@ NIGHTS
 
 ## Played by hand
 
-PLAYED
+By its builder, through the page (`hand.ts` step mode on a rented machine), seed 14 from the foot of the station's stair. Up the stair in twelve seconds, along the platform past the numbered gates; the hand goes out to the brake and to nothing else there;
+it sticks twice, the air goes, the bell, and the second car's worth of seats slides by. Up beside the climb behind it, the chain clacking ahead. From the head of the climb the park lies there in the rain, and the train is a string of lights going round it,
+its brakes screaming home after 52 s. Coming down again he hears claws, at first hardly, then louder and louder, to the foot of the stair. Walked down blind he was barked at, breathed on, growled at and bitten, in that order. Then on the page as it is merged (FIT in the lane's notes).
+
+What playing and looking changed: the brake was the siren's own machine and hid the head, and is a bar one looks over; the head was funny, then black, and is a cast with a lamp under its jaws; the lamp hangs between the two; the land from
+the head of the climb was black, and has the sky's light on it; the bell was seven decibels over the gondola's horn, and the train under it.
 
 ## What it costs a frame
 
-FRAMES
+2 to 14 draw calls and 1,500 to 17,000 triangles more, of 47 to 133 calls and 50,000 to 130,000 triangles, at the station, beside the rails and from the head of the climb (`own-coaster.ts` says it of each picture).
+A tick of the rules costs 0.1 to 0.5 ms more while a train is out, and none is slower than the slowest without one.
 
 ## Pictures and tools
 
