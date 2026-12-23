@@ -43,7 +43,8 @@ try {
     return a
   }
   const doIt = (action: unknown): Promise<boolean> => page.evaluate(({ id, action: a }) => (window as unknown as { __areas: Hooks }).__areas.act({ do: 'site', area: id as never, action: a as never }), { id: area, action })
-  for (const kind of kinds.split(',').filter(Boolean)) {
+  // The cliffs' flyers are there already.
+  for (const kind of kinds.split(',').filter((k) => k && k !== 'pteranodon')) {
     const site = lent(await areaNow()), pen = Array.from({ length: W * H * 4 }, (_, i): Action => ({ type: 'pen', species: kind as SpeciesId, corner: Math.floor(i / 4), turn: TURNS[i % 4]!, fence: 'electric' })).find((x) => act({ ...site, cashM: 900 }, x).ok)
     console.log(kind, pen ? await doIt(pen) : 'no room')
     // Fed, or it answers nobody.
