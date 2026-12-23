@@ -490,6 +490,8 @@ export interface AnimalView {
   /** On the island: what else is true of it there, and what crating it up for another area costs. */
   readonly notes?: readonly { readonly text: string; readonly good: boolean | null }[]
   readonly crateM?: number
+  /** And what its electric fence brings back, taken down. */
+  readonly unfenceM?: number
 }
 
 interface Upgrade {

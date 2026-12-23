@@ -45,6 +45,9 @@ interface Draft extends Hold {
 }
 interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[]; /** Where the pointer was when this was worked out. */ readonly key: string }
 
+/** What stays drawn as the hand lets go: a line half drawn waits for him, one gone on with is as it stands, and one station by itself is no line and is gone (breeds-1: its chalk stood at a gate for the rest of the game). */
+export const leftDrawn = <D extends Draft>(draft: D, aside: D): D => (draft.of ? aside : draft.posts.length < 2 ? { ...draft, ...NOTHING_HELD, closed: null } : draft)
+
 export function createLineHand(host: OneRideHost): OneRideHand {
   const style = document.createElement('style')
   style.textContent = CSS
@@ -55,7 +58,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
   let draft: Draft = { ...NOTHING_HELD, closed: null }
   /** What was drawn before a standing line was gone on with: there again after. */
   let aside: Draft = draft
-  const leave = (): void => { inHand = false; if (draft.of) { draft = aside; aimKey = '' } }
+  const leave = (): void => { inHand = false; const next = leftDrawn(draft, aside); if (next !== draft) { draft = next; aimKey = '' } }
   let inHand = false
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */
@@ -310,7 +313,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const theme = r.themes[0]
     return {
       id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
-      before: since(key, r), crowd: crowdOf(r.thrill),
+      before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null),
       gain: line?.open && !host.does ? lineGain(park, line) : null,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9, guests: does(park, s.posts, s.ring).guests },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,

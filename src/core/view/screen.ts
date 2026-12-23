@@ -22,7 +22,7 @@ export function viewOf(state: GameState, ui: ScreenUi, events: readonly GameEven
     case 'demoDay':
     case 'ipo':
     case 'ending':
-      return { screen: 'card', view: cardView(state, state.act === 'ending' && ui.morning) }
+      return { screen: 'card', view: cardView(state) }
   }
 }
 

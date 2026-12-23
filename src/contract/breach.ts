@@ -6,7 +6,7 @@
 import type { Vec3 } from './view.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Aloft, CableEvent, CableNight } from './ownPark.ts'
-import type { Vec2 } from '../core/geom/vec2.ts'
+import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
@@ -103,6 +103,8 @@ export interface PlayerState {
   readonly feet?: number
   /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
   readonly fell?: number
+  /** 2026-12-23: the tick you last came down off an edge a good way over the ground below, and how far: the eye goes down with it (LANDS). */
+  readonly landed?: { readonly at: Tick; readonly metres: number }
   /** R294 (src/contract/ownPark.ts): in a cabin of his gondola, on one of its towers, on a ladder or the cable. Absent: on what the ground's rules know. */
   readonly up?: Aloft
 }
@@ -306,6 +308,9 @@ export interface HeadlineState {
   readonly turnedAt?: Tick
   /** R219, R220: what the big one is about on the map's night (src/core/breach/animals/bigOneNight.ts). Absent: today's night, or not yet about. */
   readonly hunt?: BigHunt
+  /** R335, the one night (bigWay.ts): how high its feet are, and the way it walks: where to, the places of it still before it, and when it was found. */
+  readonly feet?: number
+  readonly way?: { readonly toward: Vec2; readonly left: readonly Spot[]; readonly asked: Tick }
 }
 
 /**
@@ -340,6 +345,8 @@ export interface BigHunt {
   readonly retry?: Tick
   /** Charging: the tick it runs from; until then it stands where it saw you, turned to you, and roars. */
   readonly rears?: Tick
+  /** R335: after the last siren, the tick you came up from below. Absent: not yet. */
+  readonly up?: Tick
 }
 
 /**
@@ -520,6 +527,27 @@ export interface OpeningState {
   readonly keyAt?: number
   /** Round twenty-one (OPENING.lookHoldSeconds): when you first turned the view after the grab this try, seconds since the cut. */
   readonly lookedAt?: number
+  /** R334, the one night: what the raptor in the dome knows of you (src/core/breach/openingHunter.ts). Absent: not in yet, dead, or another night's. */
+  readonly hunter?: OpeningHunter
+  /** R334: the raptor a guard's shot killed as it had you, where it lies; and when (`sinceCut`). From then on `raptor` is its mate, once that has come in. */
+  readonly fallen?: { readonly raptor: SceneAnimal; readonly at: number; readonly member: MemberId }
+  /** R334: its blow has you on your back, thrown from one place to another, since `at` (`sinceCut`); the shot comes as you land. */
+  readonly thrown?: { readonly from: Vec2; readonly to: Vec2; readonly at: number }
+}
+
+/** R334: one hunter in one room, as the night's hunters are (PROWLERS): it sees what moves and passes by what is still. Seconds are `sinceCut`. */
+export interface OpeningHunter {
+  readonly does: 'sniffs' | 'listens' | 'walks' | 'looks' | 'comes'
+  /** When it began to. */
+  readonly since: number
+  /** How sure it is of you, 0 to 1: at OPENING_HUNT.sure.notices it lifts its head to you, at 1 it comes. */
+  readonly sure: number
+  /** Which place of its round (OPENING_HUNT.round) it stands at or walks to. */
+  readonly place: number
+  /** The seconds you have been still since it lifted its head. */
+  readonly still: number
+  /** Where it saw you move. */
+  readonly saw?: Vec2
 }
 
 export interface BreachState extends BreachSnapshot {
@@ -795,6 +823,12 @@ export type BreachEvent =
   | { readonly kind: 'clawTear'; readonly at: Vec2 }
   | { readonly kind: 'grab'; readonly member: MemberId; readonly at: Vec2 }
   | { readonly kind: 'raptorDrop'; readonly at: Vec2 }
+  /** R334: the set on the desk asks for the man just taken (`member`), in the voice of one of the others (`asks`). */
+  | { readonly kind: 'deskAsks'; readonly member: MemberId; readonly asks: MemberId; readonly at: Vec2 }
+  /** R334: its blow, that throws you on your back. */
+  | { readonly kind: 'domeBlow'; readonly at: Vec2 }
+  /** R334: the raptor in the dome, each thing it does in the voice the night's hunters do it in (ProwlEvent.what). */
+  | { readonly kind: 'domeHunter'; readonly at: Vec2; readonly what: ProwlEvent['what'] }
   | { readonly kind: 'doorSlam'; readonly at: Vec2 }
   | { readonly kind: 'chomp'; readonly at: Vec2 }
   /** R54, R59, R61, R62: an actor's attention changed this tick (a pack's animals one event each), and why. */
@@ -913,7 +947,8 @@ export type BreachEvent =
   | {
       readonly kind: 'guardSaves'
       readonly member: MemberId
-      readonly by: ActorId | 'headline'
+      /** 'opening': the raptor in the command center (R334), which is no actor of the night's. */
+      readonly by: ActorId | 'headline' | 'opening'
       readonly at: Vec2
       readonly from: 'left' | 'right' | 'behind'
       readonly shotFrom: Vec2
@@ -967,6 +1002,8 @@ export type BreachEvent =
   | CableEvent
   /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
   | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }
+  /** You came down off an edge, `metres`, hurt by it or not: heard and felt. */
+  | { readonly kind: 'landed'; readonly at: Vec2; readonly metres: number }
   | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals

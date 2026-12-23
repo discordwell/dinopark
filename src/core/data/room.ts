@@ -55,7 +55,9 @@ export const ROOM = {
    */
   leverOffWallMetres: 3,
   /** Branch home/room-art: the all-clear's crank is worked from within this many metres of the way from that place to its wheel (it was reachMetres, 3, of the place alone: from the bench beside it, and not from the wheel's own side). Undo: reachMetres. */
-  machineReachMetres: 1.7,
+  /** 2026-12-23 (two-1, 1028: ten seconds at it with no hand; two-3, 501): and from farther, for the hands bring you up to it as they do to a wheel, to `machineStandMetres` of the crank. */
+  machineReachMetres: 2.4,
+  machineStandMetres: 0.35,
   /**
    * [art] The lever's panel (zone.panel, 3 x 4 x 1.84; its stand-in 1.4 deep), against the wall, across and out from it:
    * nobody walks into it (the step-mode walk, 2026-12-20, frame 271: a hand walked 1.4 m into it and saw only grey).

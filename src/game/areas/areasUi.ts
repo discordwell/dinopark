@@ -11,7 +11,7 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { advisor as faces } from '../../assets/looks/brochure/ui/advisor.ts'
 import { icons } from '../../assets/looks/brochure/ui/icons.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, DEARER, HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { AREAS, DEARER, HEARTS, HOLD, LOAN, LOTS, NET, NURSERY, OURS, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
 import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
@@ -22,7 +22,8 @@ import { areaPriceM, type Isle } from '../../core/areas/state.ts'
 import { forSale, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
-import type { FbPen } from '../../core/frontback/park.ts'
+import { sideOf, type FbPen } from '../../core/frontback/park.ts'
+import { emptyOf, emptyPens } from '../../core/areas/empty.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
@@ -31,6 +32,7 @@ import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { headsOf } from './isleView.ts'
 import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
+import { LOST_CSS, emptyCard, lostRow, spotAt } from './lostUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
 export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young' | 'garden' | 'rides'
@@ -40,13 +42,14 @@ export type Tool =
   | { readonly kind: 'building'; readonly what: 'yard' | 'station' }
   | { readonly kind: 'resort'; readonly moving?: number }
   | { readonly kind: 'nursery'; readonly moving?: number }
-  | { readonly kind: 'move'; readonly id: number }
+  /** Taken up to stand elsewhere; `from`: the area it stands in. A pen may go to another area, by road. */
+  | { readonly kind: 'move'; readonly id: number; readonly from: HeartId }
   | { readonly kind: 'range'; readonly id: number | null; readonly give: boolean }
   | { readonly kind: 'loop' }
   /** The cliffs' (R275): a mast for the net, a lookout to watch it from. */
   | { readonly kind: 'mast' }
   | { readonly kind: 'lookout'; readonly moving?: number }
-export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
+export type Inspect = { readonly kind: 'pen' | 'range' | 'resort' | 'building' | 'flyer' | 'mast' | 'lookout' | 'young' | 'nursery' | 'empty'; readonly id: number } | { readonly kind: 'loop' } | { readonly kind: 'heart'; readonly key: string }
 
 export interface UiModel {
   readonly isle: Isle
@@ -65,12 +68,20 @@ export interface UiModel {
   readonly inspect: Inspect | null
   readonly wishes: readonly Wish[]
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
-  readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId } | null
+  readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId; /** Somebody else of that heart's than who runs it. */ readonly as?: string } | null
+  /** Under what is in hand: its best place here, or the one thing that would make one (areasWords.ts ROOM_SAYS); null while that is being looked for. */
+  readonly room: { readonly text: string; readonly button: string | null; readonly good: boolean } | null
+  /** Over that ground: the best place, or what goes where first and what then, in the island's metres. */
+  readonly signs: readonly { readonly key: string; readonly text: string; readonly gold: boolean; readonly x: number; readonly z: number }[]
+  /** Seconds men need by road to an area without a station of its own. */
+  readonly road: number
   /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
   readonly tip: { readonly held: Rect; readonly clear: readonly Rect[]; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
   readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly age: number }[]
   readonly toScreen: (x: number, z: number, y?: number) => { x: number; y: number }
+  /** The garden's hand or a ride's holds something. */
+  readonly busy: boolean
   /** Pixels from the window's top that the panels at the right end at: the wishes stand under them. */
   readonly under: number
   /** The pteranodon the view follows. */
@@ -127,7 +138,9 @@ const CSS = `
 .ar .tile .ic{width:28px;height:28px;flex:none}
 .ar .tile span{flex:1;min-width:0}
 .ar .crated{display:flex;flex-wrap:wrap;gap:4px}.ar .crated small{width:100%}.ar .crated button{font-size:12.5px;padding:3px 7px}
-.ar .tile.turn{position:sticky;bottom:0;z-index:1;flex:none}
+.ar .foot{position:sticky;bottom:-7px;z-index:1;margin:0 -7px -7px;padding:5px 7px 7px;background:var(--stock);border-top:1.5px solid #12384929;display:flex;flex-direction:column;gap:5px}
+.ar .room{font-weight:600;font-size:13px;line-height:1.25;border-left:5px solid #ed4034;padding-left:7px}.ar .room.good{color:var(--ink);border-left-color:var(--gold)}
+.ar .room button{display:block;margin-top:4px;background:var(--gold);border-color:var(--ink)}
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
 .ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
@@ -185,6 +198,13 @@ const CSS = `
 .ar .tip div:first-child{font-weight:800}
 .ar .chips{position:absolute;inset:0}
 .ar .chip{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;background:var(--stock);border:2px solid var(--ink);border-radius:6px;padding:1px 7px;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:1px 2px 0 #0326334d;pointer-events:auto;cursor:pointer}
+/* While something is in hand a sign over the ground is read and not clicked: a click on one threw a half-drawn loop away (breeds-1). */
+.ar .chips.busy .chip{pointer-events:none;opacity:.62}
+/* And the asks at the side give the ground they lie over back to whoever builds there. */
+.ar .wish{transition:opacity .18s}.ar .wish.aside{opacity:0;pointer-events:none}
+.ar .chips .chip.here{pointer-events:none;opacity:1;background:#1fb6e0;transform:translate(-50%,-50%);font-size:14px}.ar .chips .chip.here.gold{background:var(--gold)}
+.ar .chip.empty{border-style:dashed}
+.ar .chip.lost{border-radius:12px;padding:1px 9px 1px 3px;border-color:#ed4034}.ar .chip.lost .ic{width:30px;height:30px}
 .ar .chip .ic{width:20px;height:20px}
 .ar .chip.eggs{background:var(--gold);font-size:14px;padding:3px 9px}
 .ar .chip.warn{border-color:var(--bad);color:var(--bad)}
@@ -248,15 +268,24 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const el = document.createElement('div')
   el.className = 'ar'
   const style = document.createElement('style')
-  style.textContent = CSS + BROOD_CSS
+  style.textContent = CSS + BROOD_CSS + LOST_CSS
   el.append(style)
   host.append(el)
   const panel = (cls: string): HTMLDivElement => { const p = document.createElement('div'); p.className = cls; el.append(p); return p }
   const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip')
+  // What somebody says lies over an animal's card where the two meet: the end of the nurse's sentence was under it (breeds-3).
+  const saying = Object.assign(document.createElement('div'), { className: 'ar' })
+  saying.style.zIndex = '5'
+  saying.append(say)
+  host.append(saying)
+  saying.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('[data-a="say"]')) on.line() })
+  saying.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('.say')) e.stopPropagation() })
   acct.hidden = true
   let acctOpen = false
   /** The side of what is held its words stand on. */
   let tipSide = 0
+  /** The pointer lies on this panel. */
+  const over = (p: HTMLElement): boolean => p.matches(':hover')
   const htmls = new Map<HTMLElement, string>()
   const set = (p: HTMLElement, html: string): void => { if (htmls.get(p) !== html) { htmls.set(p, html); p.innerHTML = html } }
   const hidden = (p: HTMLElement, h: boolean): void => { if (p.hidden !== h) p.hidden = h }
@@ -274,7 +303,6 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (a === 'enter') return on.enter(d.v as AreaId)
     if (a === 'buy') return on.buy(d.v as AreaId)
     if (a === 'x') return on.close()
-    if (a === 'say') return on.line()
     if (a === 'find') return on.find(d.area as HeartId, Number(d.id))
     on.act(a, d)
   })
@@ -286,23 +314,38 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   })
   el.addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement) { e.stopPropagation(); if (e.key === 'Enter') e.target.blur() } })
   // A press on a panel is no press on the ground.
-  for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => { if ((e.target as Element).closest('.p,.chip,.area,.say')) e.stopPropagation() })
+  for (const kind of ['pointerdown', 'wheel'] as const) el.addEventListener(kind, (e) => { if ((e.target as Element).closest('.p,.chip,.area')) e.stopPropagation() })
 
   el.addEventListener('wheel', (e) => { if ((e.target as Element).closest('.chip,.area')) on.wheel(e) }, { passive: false })
 
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = '', about = ''): string =>
     `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}${about}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
-  let slots: readonly (number | null)[] = []
+  const about = (text: string): string => `<small class="dim" style="display:block;line-height:1.2">${esc(text)}</small>`
+  // They keep their places as long as there are any, whatever tab is opened meanwhile, their rows too: what lies under them stays where the next click looks for it (breeds-2, step 265: Gallimimus for sale in place of Copper). At a dawn they close up.
+  let slots: readonly (number | null)[] = [], slotsOf = -1
   const crateSlots = (isle: Isle): (Isle['crates'][number] | null)[] => {
+    if (slotsOf !== isle.day) { slotsOf = isle.day; if (!over(tools)) slots = [] }
     slots = placesKept(slots, isle.crates.map((c) => c.key))
-    // No row of empty places below the last that is there.
-    const last = slots.findLastIndex((k) => k !== null)
-    return slots.slice(0, last + 1 + ((last + 1) % 2)).map((k) => isle.crates.find((c) => c.key === k) ?? null)
+    return [...slots, ...(slots.length % 2 ? [null] : [])].map((k) => isle.crates.find((c) => c.key === k) ?? null)
+  }
+  /** Those who came over from the zoo, in the places they have had since the day began: each by its area and its pen. */
+  let zooSlots: readonly (number | null)[] = [], zooSlotsOf = -1
+  const zooPlaces = (isle: Isle): (ReturnType<typeof zooPens>[number] | null)[] => {
+    if (zooSlotsOf !== isle.day) { zooSlotsOf = isle.day; if (!over(tools)) zooSlots = [] }
+    const all = new Map(zooPens(isle).map((o) => [OURS.indexOf(o.area) * 1000 + o.pen.id, o]))
+    zooSlots = placesKept(zooSlots, [...all.keys()])
+    return zooSlots.map((k) => (k === null ? null : all.get(k)!))
+  }
+  /** The young in the yard, in the places they have had since its tab was opened. */
+  let yardSlots: { readonly of: HeartId; readonly places: readonly (number | null)[] } | null = null
+  const youngSlots = (a: AreaReading): readonly (number | null)[] => {
+    const was = yardSlots?.of === a.area.id && over(tools) ? yardSlots.places : []
+    yardSlots = { of: a.area.id, places: placesKept(was, a.brood!.young.map((y) => y.young.key)) }
+    return yardSlots.places
   }
   const drawTools = (m: UiModel): void => {
-    // They keep their places while they are being set down one after another, and close up while another tab is open.
-    if (!m.isle.crates.length || m.tab !== 'animals') slots = []
+    if (!m.isle.crates.length) slots = []
     hidden(tools, m.whole || m.looking !== null)
     if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
@@ -317,13 +360,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.shows(s, forSale(m.isle, s)))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
-      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${ours.map((o) => `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
+      if (ours.length) body += `<div class="sub">From the zoo</div><div class="crates">${zooPlaces(m.isle).map((o) => o === null ? '<div class="tile gone"></div>' : `<button class="tile" data-a="find" data-area="${o.area}" data-id="${o.pen.id}" title="${esc(names(o.pen.species))}"><div class="ic">${head(o.pen.species, o.pen.coat, o.pen.genes)}</div><span>${esc(o.pen.name)}</span></button>`).join('')}</div>`
     } else if (m.tab === 'build') {
-      body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m)
+      body = tile({ kind: 'resort' }, buildIcon('resort'), 'Resort', resortPriceM(m.isle), m) + (a.brood ? '' : tile({ kind: 'nursery' }, EGG, 'Nursery', NURSERY.priceM, m)) + tile({ kind: 'building', what: 'yard' }, icons.lab, PART_NAME.yard, FB_BUILDING.yard.priceM, m) + tile({ kind: 'building', what: 'station' }, icons.station ?? icons.lab, PART_NAME.station, FB_BUILDING.station.priceM, m, '', about(SAY.stationDoes(m.road, a.area.site.buildings.some((b) => b.kind === 'station'))))
       const next = PLANES.bigger[m.isle.planes]
-      if (next) body += `<button class="tile" data-a="planes" ${next.priceM > m.isle.cashM ? 'disabled' : ''}><div class="ic">${buildIcon('runway')}</div><span>Larger planes <span class="dim">${next.seats} seats</span></span><span class="pr n">$${next.priceM}M</span></button>`
+      if (next) body += `<button class="tile" data-a="planes" ${next.priceM > m.isle.cashM ? 'disabled' : ''}><div class="ic">${buildIcon('runway')}</div><span>Larger planes ${about(SAY.planesBring(next.seats, Math.round(Math.min(m.reading.wanted, m.reading.rooms, next.seats) - m.reading.guests), m.reading.rooms < Math.min(next.seats, m.reading.wanted)))}</span><span class="pr n">$${next.priceM}M</span></button>`
     } else if (m.tab === 'range') {
-      body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m)
+      body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m, '', about(SAY.rangeCosts(RANGE.fenceM)))
       for (const r of a.ranges) {
         body += `<div class="sub">${r.jeeps ? 'Jeep range' : 'Range'}, ${r.land.cells} squares</div>` + tile({ kind: 'range', id: r.range.id, give: false }, FENCE, 'Fence more', null, m) +
           LOTS.filter((l) => !l.led || r.range.prey?.kind === l.kind).map((l) => lotTile(m, r, l.kind, l.heads)).join('')
@@ -335,13 +378,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     } else if (m.tab === 'garden') {
       if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
     } else if (m.tab === 'young') {
-      if (a.brood) body = youngTab(a, m.young)
+      if (a.brood) body = youngTab(a, m.young, youngSlots(a))
     } else {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<div class="foot">${m.room ? `<div class="room${m.room.good ? ' good' : ''}">${esc(m.room.text)}${m.room.good ? '<button data-a="showRoom">Show me</button>' : m.room.button ? `<button data-a="makeRoom">${esc(m.room.button)}</button>` : ''}</div>` : ''}<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button></div>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
@@ -380,10 +423,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
 
   const drawWishes = (m: UiModel): void => {
-    const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking)
-    hidden(wish, shown.length === 0)
+    const shown = m.whole ? m.wishes : m.wishes.filter((w) => w.heart === m.active && !m.looking), lost = (m.isle.lost ?? []).filter((l) => m.whole || l.seen)
+    hidden(wish, shown.length + lost.length === 0)
+    wish.classList.toggle('aside', m.tool !== null && !m.whole)
     wish.style.top = `${Math.round(m.under + 10)}px`
-    set(wish, shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
+    set(wish, lost.map(lostRow).join('') + shown.map((w) => `<div class="w" data-a="wish" data-v="${w.heart}" style="cursor:pointer"><div class="ic">${HERO[w.heart]}</div><span><small>${askerOf(w.heart, w.id)}</small>${esc(WISH_SHORT[w.id])}${w.need === null ? '' : `: <b class="n">${Math.floor(w.have ?? 0)} of ${w.need}</b>`}</span><em class="n">+$${w.paysM}M</em></div>`).join(''))
   }
 
   const drawHome = (m: UiModel): void => {
@@ -395,7 +439,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const drawSay = (m: UiModel): void => {
     hidden(say, m.line === null)
     if (!m.line) return
-    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
+    set(say, `${m.line.who ? `<div class="badge">${HERO[m.line.who]}</div>` : `<div class="face">${faces.neutral}</div>`}<div class="t${m.line.text.length > 180 ? ' long' : ''}" data-a="say">${m.line.who ? `<b>${m.line.as ?? askerOf(m.line.who, m.line.by ?? null)}</b>` : ''}${esc(m.line.text)}</div>`)
   }
 
   // ---------------------------------------------------------------- what stands over the ground
@@ -415,7 +459,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
   const drawPins = (m: UiModel): void => {
     seen = new Set()
+    chips.classList.toggle('busy', m.tool !== null || m.busy)
+    for (const s of m.signs) pin(`sign:${s.key}`, `chip here${s.gold ? ' gold' : ''}`, esc(s.text), m.toScreen(s.x, s.z, 2))
     if (m.whole) {
+      // Those who got away, where somebody has seen them (R331).
+      for (const l of m.isle.lost ?? []) if (l.seen) { const at = spotAt(l.seen.at); pin(`lost:${l.key}`, 'chip lost', `<div class="ic">${head(l.animal.species, l.animal.coat, l.animal.genes)}</div><span>${esc(l.animal.name)}</span>`, m.toScreen(at.x, at.z), { lost: 'letter', id: String(l.key) }) }
       for (const a of AREAS) {
         const ours = m.reading.areas.find((x) => x.area.id === a.id)
         const priceM = areaPriceM(m.isle, a.id), sale = priceM !== null
@@ -434,6 +482,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       const a = m.reading.areas.find((x) => x.area.id === m.active), s = areaSpec(m.active)
       const on3 = (x: number, z: number, y = 0): { x: number; y: number } => m.toScreen(s.x + x, s.z + z, y)
       if (a) {
+        for (const g of emptyPens(a.area.site)) {
+          const { pen } = g.empty, k = sideOf(pen) / 2
+          pin(`empty:${g.id}`, 'chip empty', `<span>Nobody lives here</span>`, on3(((pen.corner % 30) + k) * 24, (Math.floor(pen.corner / 30) + k) * 24, 4), { a: 'inspect', kind: 'empty', id: String(g.id) })
+        }
         for (const r of a.resorts) {
           const c = r.resort.corner, k = r.resort.side / 2
           const p = on3(((c % 30) + k) * 24, (Math.floor(c / 30) + k) * 24, 44)
@@ -490,6 +542,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
         html = y ? youngCard(a, i.id, x, m.picture(y.species, y.genes, y.coat), m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
+      } else if (i.kind === 'empty') {
+        const g = emptyOf(a.area.site, i.id)
+        if (g) { place((g.empty.pen.corner % 30) + sideOf(g.empty.pen), Math.floor(g.empty.pen.corner / 30)); html = emptyCard(m.isle, a.area.id, g, x) }
       } else if (i.kind === 'nursery' && a.area.nursery) {
         const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
         place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30))
@@ -581,7 +636,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },
-    dispose() { el.remove() },
+    dispose() { el.remove(); saying.remove() },
   }
 }
 export { HEARTS, HUNTER, PREY, readIsle }

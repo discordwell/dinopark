@@ -2,6 +2,7 @@
 import { bestWay, type Way } from '../frontback/facing.ts'
 import { TURNS, type Turn } from '../frontback/park.ts'
 import { tryAct, type AreaAct, type Tried } from './acts.ts'
+import type { AreaReading } from './reading.ts'
 import type { Isle } from './state.ts'
 import type { HeartId } from '../data/areas.ts'
 
@@ -19,9 +20,10 @@ export function wayOf(t: Ok, area: HeartId, own: number, turn: Turn): IsleWay {
   const was = t.before.areas.find((a) => a.area.id === area)!, is = t.after.areas.find((a) => a.area.id === area)!
   const pen = is.site.pens.find((p) => p.pen.id === own), resort = is.resorts.find((r) => r.resort.id === own)
   const fed = is.site.pens.filter((p) => p.kept && !was.site.pens.find((q) => q.pen.id === p.pen.id)?.kept).length
+  const lay = (a: AreaReading): number => a.brood?.pairs.filter((p) => p.lays).length ?? 0
   return {
-    tried: t, turn, priceM: t.priceM, guests: t.wanted,
-    fed: pen ? Number(pen.kept) : resort ? resort.views.length : fed, clear: !pen || pen.spoiledBy.length === 0,
+    tried: t, turn, priceM: t.priceM, guests: t.wanted, nests: lay(is) - lay(was),
+    fed: pen ? Number(pen.kept) : resort ? resort.views.length : fed, clear: pen ? pen.spoiledBy.length === 0 : !resort?.loud,
     spoils: viewsLost(t, area, own).length + Math.max(0, (is.ride?.crossings ?? 0) - (was.ride?.crossings ?? 0)),
   }
 }

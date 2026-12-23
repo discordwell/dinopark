@@ -290,8 +290,9 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
     const inside = [animal(o.claw?.at ?? b.headline.at, level.headline.species)]
     // Sound nine: the opening's raptor catches you only after a second in your frame (R139); that second is heard.
     if (o.raptor) {
-      const coming = o.raptorFramed === undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
-      inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', ...(coming !== undefined ? { coming } : {}) })
+      const about = o.hunter !== undefined && o.hunter.does !== 'comes'
+      const coming = o.raptorFramed === undefined || about || o.fallen !== undefined ? undefined : comingOf(Math.max(0, distance(o.raptor.at, b.player.at) - OPENING.raptorReachMetres) / OPENING.raptorSpeed, o.raptorFramed)
+      inside.push({ ...animal(o.raptor.at, o.raptor.kind), key: o.fallen === undefined ? 'opening:raptor' : 'opening:mate', ...(coming !== undefined ? { coming } : {}), ...(about ? { prowls: 'about' as const } : {}) })
     }
     return { kind: 'room', animals: inside, ...breathOfYou(b), ...(faced(b) ? { speaks: true as const } : {}) }
   }
@@ -324,7 +325,7 @@ function asPlaced(game: GameState, view: ScreenView | null): SoundScene {
   if (o?.pair) animals.push(animal(bite?.mark ?? o.pair.large.at, o.pair.large.kind), animal(bite?.mark ?? o.pair.small.at, o.pair.small.kind))
   // Sound fifteen (R182 (2)): the door shut on it, the opening's raptor is still there, hitting the door behind you; its
   // blow on the door is its own (ears.ts --strays heard it from no animal, the nearest 17 m off). It can reach no one.
-  if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: 'opening:raptor', hunts: false })
+  if (o?.raptor && o.beat !== 'dome' && o.beat !== 'tunnel' && o.beat !== 'door') animals.push({ ...animal(o.raptor.at, o.raptor.kind), key: o.fallen === undefined ? 'opening:raptor' : 'opening:mate', hunts: false })
   const p = b.player.at
   // Sound fifteen (WALLED): each animal near enough to matter with something that blocks sight between it and you.
   const colliders = levelColliders(level)

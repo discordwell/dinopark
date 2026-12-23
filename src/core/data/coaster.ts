@@ -16,6 +16,8 @@ export const COASTER = {
   round: 1,
   /** $M lying about at which it comes, with every kind bought that can be. [11] */
   comesAtM: 30,
+  /** And at which it is spoken of a second time, a day later, to somebody who has laid none. */
+  againM: 45,
   /** Metres a step of height has. */
   stepM: 4,
   /** Steps: the station's own, the least and the most of a track. */

@@ -46,6 +46,10 @@ export const LINES: Readonly<Record<string, SpokenLine>> = {
   'you.room': { by: 'you', text: 'The siren. Wind it up, and keep winding until it holds.' },
   'you.last': { by: 'you', text: "That's the last of them. The gate. Go to the gate." },
   'you.dry': { by: 'you', text: "Empty. It's empty." },
+  // R334, DRAFT: after a guard has died for you in the control room, why.
+  'you.moved': { by: 'you', text: 'It saw me move.' },
+  // R334, DRAFT: the set on the desk, as the claw has taken the man who stood there: `call.<who is gone>.<who asks>`.
+  ...Object.fromEntries(NAMES.flatMap((name, i) => NAMES.flatMap((_n, j) => (i === j ? [] : [[`call.${i}.${j}`, { by: j as Speaker, text: `${name}? What was that? ${name}?` }] as const])))),
   // The roll call, each man in his own voice: the radio's lines as the level words them (src/level/generate.ts rollCallLines).
   ...each('here', (name) => `${name}, with you.`, (i) => i as Speaker),
   // After a man is lost, you say who; and those left say they are.
@@ -72,6 +76,7 @@ export const SPEECH = {
   /** A man lost: his name this long after he is down, and the others after it. */
   lostAfter: 1.4,
   stillAfter: 1.1,
+  movedAfter: 0.9,
   /** A man running in shouts this long after his shot. */
   shoutAfter: 0.35,
   /** The first hurt: your line this long after the blow, when the gasp of it is over. */

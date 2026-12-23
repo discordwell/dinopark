@@ -15,6 +15,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
+import { withEmpty } from '../../core/areas/empty.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd, type Walker } from '../builder/crowd.ts'
@@ -187,10 +188,10 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
     bind() { if (field) stock.setGround(field) },
     draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity }) {
       time += seconds
-      const { site, ride } = a.area
+      const { site, ride } = a.area, stands = withEmpty(site)
       const fences = site.grounds
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
-        entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(site) }
+        entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(stands) }
         coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
       }
       const { plans } = entityFor
@@ -225,7 +226,7 @@ export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: 
       })
       const { still: all, moving } = splitStill(posed)
       const still = all.filter((e) => !isGarden(e))
-      const day = dayOf(still, fbExhibits(site), fbMeadow(site), posed)
+      const day = dayOf(still, fbExhibits(stands), fbMeadow(stands), posed)
       field = day.field
       stock.setGround(day.field)
       const pieceSet = areaPieces(a.area, full, crates)

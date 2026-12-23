@@ -14,6 +14,8 @@ export interface Joins {
 
 /** The six colours a player chooses from, in the palette's order. */
 export const GARDEN_INKS = ['#fff5d5', '#ffb928', '#ed4034', '#ff6fa3', '#8f63d9', '#2ec4c7'] as const
+/** The light a lamp gives and the colour of its glass, by the colour the player chose; null: the warm light every lamp has (cream and gold). */
+export const lampLight = (ink: string): string | null => ({ '#ed4034': '#ff8d7e', '#ff6fa3': '#ffa3c6', '#8f63d9': '#bb96ff', '#2ec4c7': '#74f2ef' } as Readonly<Record<string, string>>)[ink] ?? null
 
 export interface GardenHand {
   /** 2.4 m deep, 2.8 m high, out to 3 m on each side it joins: clipped, dense to the ground, its flowers in `ink`. */
