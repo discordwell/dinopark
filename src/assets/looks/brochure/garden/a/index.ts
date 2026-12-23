@@ -85,7 +85,13 @@ export const garden: GardenHand = {
           for (let i = -2; i <= 2; i++) tri(trim, p(mid + i * 0.55 - 0.3, 2.9 - Math.abs(i) * 0.5, 0.02), p(mid + i * 0.55 + 0.3, 2.9 - Math.abs(i) * 0.5, 0.02), p(mid + i * 0.55, 3.75 - Math.abs(i) * 0.55, 0.02))
           tri(sea, p(from + 0.5, 0.6, 0.01), p(from + 1.1, 0.6, 0.01), p(from + 0.9, 1.5, 0.01))
           tri(sea, p(to - 1.1, 0.6, 0.01), p(to - 0.5, 0.6, 0.01), p(to - 0.9, 1.5, 0.01))
-        } else for (let u = from + 0.5; u < to; u += 1) tri(trim, p(u - 0.28, 3.2, 0.01), p(u + 0.28, 3.2, 0.01), p(u, 3.75, 0.01))
+        } else {
+          // Look zero is a painted board wall, with a readable rhythm on both faces.
+          for (let u = from + 0.5; u < to; u += 1) {
+            tri(trim, p(u - 0.28, 3.2, 0.01), p(u + 0.28, 3.2, 0.01), p(u, 3.75, 0.01))
+            tri(sea, p(u - 0.39, 0.72, 0.015), p(u - 0.32, 4.04, 0.015), p(u - 0.25, 4.04, 0.015))
+          }
+        }
       }
     }
     m.shadowShape((c) => { for (const { alongX, from, to } of arms(joins, 0.4)) c.box(dark, alongX ? (from + to) / 2 : 0, 2.3, alongX ? 0 : (from + to) / 2, alongX ? to - from : 0.8, 4.6, alongX ? 0.8 : to - from) })
@@ -143,15 +149,18 @@ export const garden: GardenHand = {
     m.shadowShape((c) => { for (const [x, z] of [[-1.3, 0.4], [1.3, -0.4]] as const) { c.post(dark, x, 4, z, 1.3, 8, 0.5, 6) } })
   },
   bench(m, col) {
-    m.disc(STONE, 0, 0.03, 0, 2.8, 1.9, 14)
+    // A broad, unmistakable seat with a friendly painted back.
+    m.disc(STONE, 0, 0.04, 0, 2.7, 1.5, 14)
+    m.box(sea, 0, 0.45, 0, 3.5, 0.22, 1.05)
+    m.box(col, 0, 0.63, 0, 3.35, 0.16, 0.9)
+    m.box(dark, 0, 1.18, -0.42, 3.42, 0.16, 0.14)
+    m.box(col, 0, 1.48, -0.42, 3.42, 0.42, 0.14)
     for (const s of [-1, 1]) {
-      m.box(sea, s * 2.35, 0.45, -0.3, 0.95, 0.9, 1.1)
-      shrub(m, s * 2.35, 0.8, -0.3, 0.75, 1.05, col)
+      m.box(sea, s * 1.3, 0.62, 0, 0.22, 1.15, 0.9)
+      m.box(gold, s * 1.3, 1.53, -0.42, 0.25, 0.36, 0.18)
     }
-    for (const s of [-1, 1]) { m.box(dark, s * 1.35, 0.3, 0, 0.16, 0.6, 0.9); m.beam(dark, [s * 1.35, 0.6, -0.4], [s * 1.35, 1.5, -0.62], 0.14) }
-    for (const z of [-0.28, 0.02, 0.32]) m.box(col, 0, 0.66, z, 3.5, 0.12, 0.24)
-    for (const y of [1.02, 1.36]) m.box(col, 0, y, -0.55 - (y - 1) * 0.15, 3.5, 0.24, 0.1)
-    m.shadowShape((c) => { c.box(dark, 0, 0.6, 0, 3.5, 0.2, 1); c.box(dark, -2.35, 0.9, -0.3, 1.2, 1.6, 1.1); c.box(dark, 2.35, 0.9, -0.3, 1.2, 1.6, 1.1) })
+    for (const z of [-0.32, 0.32]) m.box(paper, 0, 0.67, z, 3.05, 0.05, 0.13)
+    m.shadowShape((c) => { c.box(dark, 0, 0.6, 0, 3.7, 0.25, 1.1); c.box(dark, 0, 1.4, -0.42, 3.6, 0.95, 0.22) })
   },
   lamp(m, col) {
     m.post(sea, 0, 0.35, 0, 0.75, 0.7, 0.5)
@@ -178,9 +187,25 @@ export const garden: GardenHand = {
       m.quad(c, [x + 0.34, 3.5, -2.1], [x - 0.34, 3.5, -2.1], [x - 0.34, 4.45, -0.2], [x + 0.34, 4.45, -0.2])
       m.tri(c, [x - 0.34, 3.35, 2.45], [x, 2.98, 2.45], [x + 0.34, 3.35, 2.45])
     }
-    if (look === 0) { m.lathe(gold, [[4.3, 0.1, 0.1], [5.4, 0.6, 0.6]], 7); m.lathe('#ff6fa3', [[5.3, 0.6, 0.6], [5.8, 0.72, 0.72], [6.3, 0.35, 0.35]], 7); m.lathe(paper, [[6.2, 0.4, 0.4], [6.6, 0.44, 0.44], [6.9, 0.12, 0.12]], 7) }
-    else if (look === 1) for (const [x, y, c] of [[-1.6, 5.6, '#ed4034'], [-0.9, 6.2, gold], [-0.2, 5.7, '#2ec4c7'], [0.6, 6.4, '#ff6fa3'], [1.3, 5.7, lime]] as const) { m.beam(dark, [0, 4.2, 0], [x, y, 0], 0.05); m.lathe(c, [[y, 0.12, 0.12, x], [y + 0.5, 0.5, 0.5, x], [y + 1, 0.2, 0.2, x]], 7) }
-    else { m.lathe('#ed4034', [[4.3, 0.55, 0.55], [6, 0.75, 0.75]], 8); m.lathe(paper, [[6, 0.82, 0.82], [6.2, 0.82, 0.82]], 8); m.beam(gold, [0.2, 6.1, 0], [0.7, 7.1, 0], 0.14) }
+    if (look === 0) {
+      // An ice-cream cone on the roof remains legible from above.
+      m.lathe(gold, [[4.25, 0.12, 0.12], [5.35, 0.62, 0.62]], 7)
+      m.lathe('#ff6fa3', [[5.28, 0.62, 0.62], [5.85, 0.75, 0.75], [6.35, 0.34, 0.34]], 7)
+      m.lathe(paper, [[6.28, 0.4, 0.4], [6.65, 0.45, 0.45], [6.95, 0.12, 0.12]], 7)
+    } else if (look === 1) {
+      // Balloons have distinct round heads and strings.
+      for (const [x, y, c] of [[-1.6, 5.55, '#ed4034'], [-0.85, 6.2, gold], [-0.1, 5.7, '#2ec4c7'], [0.65, 6.35, '#ff6fa3'], [1.35, 5.7, lime]] as const) {
+        m.beam(dark, [0, 4.2, 0], [x, y - 0.45, 0], 0.05)
+        m.lathe(c, [[y - 0.15, 0.12, 0.12, x], [y + 0.38, 0.58, 0.58, x], [y + 0.95, 0.2, 0.2, x]], 7)
+      }
+    } else {
+      // A pair of bright drink cups makes the third trade unmistakable.
+      m.lathe('#ed4034', [[4.3, 0.55, 0.55], [5.9, 0.75, 0.75]], 8)
+      m.lathe(paper, [[5.9, 0.82, 0.82], [6.15, 0.82, 0.82]], 8)
+      m.beam(gold, [0.2, 6.1, 0], [0.7, 7.1, 0], 0.14)
+      m.lathe('#2ec4c7', [[4.35, 0.28, 0.28, -1.1], [5.1, 0.38, 0.38, -1.1]], 7)
+      m.lathe(gold, [[4.35, 0.28, 0.28, 1.1], [5.1, 0.38, 0.38, 1.1]], 7)
+    }
     for (let i = 0; i < 4; i++) m.box([gold, '#ed4034', lime, '#ff6fa3'][i]!, -1.5 + i, 1.95, 1.2, 0.5, 0.35, 0.5)
     m.shadowShape((c) => c.box(dark, 0, 2.1, 0, 5, 4.2, 4.2))
   },
@@ -265,7 +290,7 @@ export const garden: GardenHand = {
       if (i % 3 === 0) m.lathe(look ? '#c98d5a' : STONE_DARK, [[0, 0.9, 0.7, s * 5.2, c * 5], [0.9 + roll(), 0.6, 0.45, s * 5.2, c * 5]], 6)
       else spray(m, s * 5.1, 0, c * 4.9, 0.9, 1.7, 6)
     }
-    m.shadowShape(() => {})
+    m.shadowShape((c) => c.disc(dark, 0, 0.1, 0, 5.5, 5.3, 16, 0.12))
   },
   shade(m, look) {
     m.at([0, 0, 0], 0, () => broadleaf(m, look === 3 ? 2 : look % 2), 1.55)
