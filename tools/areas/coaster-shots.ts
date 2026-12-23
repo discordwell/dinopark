@@ -6,11 +6,11 @@ import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
 import type { SpeciesId } from '../../src/contract/park.ts'
 import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
-import { act } from '../../src/core/frontback/actions.ts'
+import { act, type Action } from '../../src/core/frontback/actions.ts'
 import { pointAt } from '../../src/core/frontback/coaster.ts'
 import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
-import type { FbPark } from '../../src/core/frontback/park.ts'
-import { penOptions } from '../../src/core/frontback/players.ts'
+import { H, TURNS, W, type FbPark } from '../../src/core/frontback/park.ts'
+import { feedPen } from '../../src/core/frontback/players.ts'
 import { lent } from '../../src/core/areas/site.ts'
 import type { Area } from '../../src/core/areas/state.ts'
 import { createRng } from '../../src/core/rng.ts'
@@ -43,8 +43,11 @@ try {
   }
   const doIt = (action: unknown): Promise<boolean> => page.evaluate(({ id, action: a }) => (window as unknown as { __areas: Hooks }).__areas.act({ do: 'site', area: id as never, action: a as never }), { id: area, action })
   for (const kind of kinds.split(',').filter(Boolean)) {
-    const site = lent(await areaNow()), pen = penOptions({ ...site, cashM: 900 }, [kind as SpeciesId], () => 'electric', 60, false, false).find((x) => act({ ...site, cashM: 900 }, x).ok)
+    const site = lent(await areaNow()), pen = Array.from({ length: W * H * 4 }, (_, i): Action => ({ type: 'pen', species: kind as SpeciesId, corner: Math.floor(i / 4), turn: TURNS[i % 4]!, fence: 'electric' })).find((x) => act({ ...site, cashM: 900 }, x).ok)
     console.log(kind, pen ? await doIt(pen) : 'no room')
+    // Fed, or it answers nobody.
+    const fed = lent(await areaNow()), hungry = fed.pens.at(-1), yard = pen && hungry && feedPen({ ...fed, cashM: 900 }, hungry.id, 'optimiser')
+    if (yard) console.log('its yard', await doIt(yard))
   }
   const site: FbPark = { ...lent(await areaNow()), cashM: 900 }
   // Of several, the one that most of the kinds asked for answer.
