@@ -817,7 +817,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (tool.kind === 'crate' && pasture) {
       const act: AreaAct = { do: 'found', area: active, range: pasture.id, crate: tool.key }, t = tryAct(r.isle, act), c = r.isle.crates.find((q) => q.key === (tool as { key: number }).key)
       washes.push({ cells: groundOf(area, pasture.id)!.cells, colour: t.ok ? '#ffd23f' : '#ed4034', opacity: 0.34, size: 1 })
-      return done({ act: t.ok ? act : null, tried: t, bad: !t.ok, lines: t.ok ? [`<span class="good">${SAY.founds(c!.name, (pasture.founders?.length ?? 0) > 0)}</span>`, ...worth(t)] : [`<span class="bad">${t.refusal.code === 'unknown' ? SAY.noHerd : REFUSED(t.refusal)}</span>`] })
+      return done({ act: t.ok ? act : null, tried: t, bad: !t.ok, lines: t.ok ? [`<span class="good">${SAY.founds(c!.name, (pasture.founders?.length ?? 0) > 0)}</span>`, ...(pasture.prey ? [] : [`<span class="dim">${SAY.oneHerd}</span>`]), ...worth(t)] : [`<span class="bad">${t.refusal.code === 'unknown' ? SAY.noHerd : REFUSED(t.refusal)}</span>`] })
     }
     const p = partOf(tool)
     if (!p) return done({})

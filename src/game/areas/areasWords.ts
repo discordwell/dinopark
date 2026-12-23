@@ -250,6 +250,8 @@ export const SAY = {
   onlyJeeps: 'Only where the jeeps go',
   eatsLarge: 'It eats triceratops',
   founds: (name: string, second: boolean): string => (second ? `Let ${name} loose here: the herd takes after both` : `Let ${name} loose here: the whole herd takes after it`),
+  /** Said while the range is empty: what comes first keeps it. */
+  oneHerd: 'No other kind can join it there',
   noHerd: 'No herd takes after one of these',
   wrongMeat: 'It wants triceratops. There is nothing else on that range it will touch.',
   noRooms: 'No rooms for them yet',
