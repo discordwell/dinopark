@@ -57,8 +57,6 @@ export function ownedOf(isle: Isle, grow: number): readonly Owned[] {
   return all
 }
 
-export const hasMet = (bred: Bred, t: Trait): boolean => bred.met.includes(t)
-
 /** Whether an animal is one of a breed: of its kind, and it shows all that the breed does. */
 export const breedOf = (bred: Bred, species: SpeciesId, genes: Genes): Breed | undefined => bred.breeds.find((b) => b.species === species && b.shows.every(([t, c]) => copiesOf(genes, t).includes(c)))
 /**
