@@ -1,8 +1,7 @@
 /**
- * Which night the game cuts to (R267, docs/design/round-13/one-night.md). The one night (`&way=map&night=one` on the test page) is built and
- * stands ready here; until the coordinating session changes the default the game's own cut plays the night it has. This file is the whole of the
- * change: `ONE_NIGHT_AT_THE_CUT` true, and the zoo's cut (main.ts), the running zoo's (running/runDay.ts), the island's (areas/isleDay.ts) and a night saved
- * in the browser are all the one night. Undo: false. Off, nothing of it is loaded.
+ * Which night the game cuts to (R267, docs/design/round-13/one-night.md). The one night since 2026-12-23 (the coordinating session):
+ * the zoo's cut (main.ts), the running zoo's (running/runDay.ts), the island's (areas/isleDay.ts) and a night saved in the browser
+ * are all the one night. Undo: `ONE_NIGHT_AT_THE_CUT` false, and nothing of it is loaded.
  *
  * It takes three seconds to lay, so it is laid in a worker, and what the player has before him meanwhile is his builder's picture failing
  * (`whileItIsLaid`): the owner's "your view fuzzing", at the moment the park goes.
@@ -11,7 +10,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import type { LayAgain } from '../../core/save.ts'
 
-export const ONE_NIGHT_AT_THE_CUT = false as boolean
+export const ONE_NIGHT_AT_THE_CUT = true as boolean
 
 export interface CutNight {
   /** The night the cut made, as the game plays it: at once, or as soon as it is laid. `was`: how this cut's night is laid while it is not the one night (none: as it was cut). */

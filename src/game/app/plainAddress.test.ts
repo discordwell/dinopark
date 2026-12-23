@@ -72,10 +72,10 @@ describe('the plain address', () => {
   })
 
   // home/one-night, 2026-12-22 (R267): the one night is the test page's until the session changes the default, which is this one line.
-  it('cuts to the night it had, and loads the one night only by the dynamic import behind that line', () => {
+  it('cuts to the one night (R267), and loads it only by the dynamic import behind that line', () => {
     expect(graph.has('src/core/breach/oneNight.ts')).toBe(false)
     const cut = readFileSync(join(root, 'src/game/app/cutNight.ts'), 'utf8')
-    expect(cut).toMatch(/^export const ONE_NIGHT_AT_THE_CUT = false as boolean$/m)
+    expect(cut).toMatch(/^export const ONE_NIGHT_AT_THE_CUT = true as boolean$/m)
     expect(cut).toMatch(/if \(!on\) return \{[^\n]*\}\n\s*const \{ [^}]* \} = await import\('\.\.\/\.\.\/core\/breach\/oneNight\.ts'\)/)
   })
 
