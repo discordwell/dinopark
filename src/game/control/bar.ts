@@ -91,12 +91,12 @@ const ORDER: readonly Unit['kind'][] = ['keepers', 'team', 'helicopter']
 const FATE_ICON: Readonly<Record<Fate, string>> = { home: ICON.home, carried: ICON.home, shot: ICON.home, dead: ICON.dead, gone: ICON.gone }
 
 /** A figure drawn into a small canvas of its own, its ground a little above the bottom. */
-export function portrait(figures: Figures, name: FigureName, pose: string, tint: Tint, w: number, h: number, wide: number, face = { x: 1, y: -0.2 }): HTMLCanvasElement {
+export function portrait(figures: Figures, name: FigureName, pose: string, tint: Tint, w: number, h: number, wide: number, face = { x: 1, y: -0.2 }, variant = 0): HTMLCanvasElement {
   const c = document.createElement('canvas')
   const d = Math.min(2, window.devicePixelRatio || 1) * 1.5
   c.width = Math.round(w * d)
   c.height = Math.round(h * d)
-  const f = figures.get(name, pose, 0, face, tint)
+  const f = figures.get(name, pose, 0, face, tint, variant)
   const px = wide * d
   const k = c.getContext('2d')!
   k.imageSmoothingQuality = 'high'
@@ -214,7 +214,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         r.animals.forEach((a, i) => {
           const b = e.beasts[i]!
           const box = make('a', '', 'span')
-          box.append(portrait(figures, b.species, a.fate === 'dead' ? 'dead' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : a.hurt ? 'out' : 'asleep', 110, 88, 104, SIDE), make('', '', 'span'))
+          box.append(portrait(figures, b.species, a.fate === 'dead' ? 'dead' : 'stand', a.fate === 'dead' || a.fate === 'gone' ? 'home' : a.hurt ? 'out' : 'asleep', 110, 88, 104, SIDE, figures.of(b.pen)), make('', '', 'span'))
           box.lastElementChild!.innerHTML = `${FATE_ICON[a.fate]}`
           box.lastElementChild!.append(a.name)
           box.style.color = a.fate === 'dead' || a.fate === 'gone' ? LOOK.out : LOOK.asleep
@@ -255,7 +255,7 @@ function film(at: { readonly film: HTMLCanvasElement; gone: number; strode: numb
     const pose = b.fate === 'dead' ? 'dead' : asleep ? 'sleep' : b.mood === 'maul' ? 'eat' : moving ? 'run' : 'stand'
     const n = framesOf(b.species, pose)
     const frame = n <= 1 ? 0 : Math.floor(pose === 'eat' ? at.gone + performance.now() / 160 : (at.strode / (b.wild.run * clipSeconds(b.species, 'run') * (b.wild.large ? 1.1 : 0.85))) * n)
-    const f = figures.get(b.species, pose, frame, { x: right, y: -right }, b.fate === 'dead' ? 'home' : asleep || b.mood === 'follow' || b.mood === 'slowed' || b.fate !== null ? 'asleep' : 'out')
+    const f = figures.get(b.species, pose, frame, { x: right, y: -right }, b.fate === 'dead' ? 'home' : asleep || b.mood === 'follow' || b.mood === 'slowed' || b.fate !== null ? 'asleep' : 'out', figures.of(b.pen))
     const wide = b.species === 'diplodocus' ? h * 1.35 : h * 1.08
     k.imageSmoothingEnabled = false
     k.drawImage(f.sheet, f.x, f.y, f.side, f.side, w / 2 - wide / 2, down - wide * f.foot + 4, wide, wide)

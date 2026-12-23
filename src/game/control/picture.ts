@@ -230,7 +230,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         c.setLineDash([])
         const p = onScreen(v, b.shown)
         c.globalAlpha = Math.max(0.16, 0.5 - since * 0.06)
-        stamp(c, figures.get(b.species, 'stand', 0, b.face, 'out'), p, figures.pixels(b.species) * ui)
+        stamp(c, figures.get(b.species, 'stand', 0, b.face, 'out', figures.of(b.pen)), p, figures.pixels(b.species) * ui)
         c.globalAlpha = 1
       }
 
@@ -272,7 +272,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         }
         const pose = b.fate === 'dead' ? 'dead' : asleep ? 'sleep' : b.mood === 'maul' ? 'eat' : b.pace > 0.4 ? 'run' : 'stand'
         const stride = b.wild.large ? 0.75 : 1
-        put(at, b.species, pose, `b${b.id}`, b.face, tint, { pace: Math.max(0.55, (b.pace / b.wild.run) * 1.25) * stride, ghost: true })
+        put(at, b.species, pose, `b${b.id}`, b.face, tint, { pace: Math.max(0.55, (b.pace / b.wild.run) * 1.25) * stride, ghost: true, variant: figures.of(b.pen) })
         if (b.fate === null && (asleep || b.mood === 'slowed')) {
           // How long it will stay so.
           const left = Math.max(0, (b.wakesAt - e.tick) / ticks(b.wild.large ? DRUG.slowed : DRUG.sleeps))
