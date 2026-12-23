@@ -3,16 +3,15 @@
  * float card. The letter's note is a strip of the sheet's paper laid over its two ruled lines, and it began 4 px right
  * of where they start, so their ends showed. The note's paper starts where the rules do, on every party's sheet.
  */
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parties, stationery } from '../../assets/looks/brochure/ui/letters.ts'
 import { fittedSize } from './fbScreen.ts'
+import { LETTER_CSS } from './letterCss.ts'
 
-const css = readFileSync(new URL('./fbScreen.ts', import.meta.url), 'utf8')
 
 describe("a letter's note", () => {
   it("covers the sheet's ruled lines from where they start", () => {
-    const left = Number(/\.fb-letter \.note\{left:(\d+)px/.exec(css)?.[1])
+    const left = Number(/\.fb-letter \.note\{left:(\d+)px/.exec(LETTER_CSS)?.[1])
     expect(left).toBeGreaterThan(0)
     for (const party of parties) {
       const starts = [...stationery(party).matchAll(/M(\d+) 10\dH/g)].map((m) => Number(m[1]))

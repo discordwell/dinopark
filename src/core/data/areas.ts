@@ -5,19 +5,41 @@
  * by its screen. Behind `?areas=1`; the island of squares (island.ts) is untouched.
  *
  * A number is a [guess] unless it says otherwise: [07] kept from docs/design/07-island.md, [zoo] the zoo's own
- * (frontBack.ts), [tuned] set from tools/areas/table.ts (docs/design/round-12/areas.md prints the runs).
+ * (frontBack.ts), [tuned] set from tools/areas/table.ts (docs/design/round-13/isle-days.md prints the runs).
+ *
+ * Every rate is a day's, on the zoo's clock (R272): what was a month on the island is a day, a minute of the player's has
+ * become the zoo's 108 seconds, and the money moves as guests set out and arrive.
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { Turn } from '../frontback/park.ts'
 import type { HunterKind, PreyKind } from './island.ts'
+// The hatchery's own numbers are the island's rules too: a save carries their stamp with the rest (save.ts).
+export { HATCHERY } from './hatchery.ts'
+
+/** Names for the island's animals once the zoo's thirty are worn (frontBack.ts ANIMAL_NAMES): five areas and a hatchery want more of them than a zoo does. */
+export const MORE_NAMES: readonly string[] = [
+  'Acorn', 'Barley', 'Birch', 'Bracken', 'Brindle', 'Bumble', 'Burdock', 'Catkin', 'Chestnut', 'Cinder',
+  'Cobble', 'Comfrey', 'Conker', 'Cricket', 'Dapple', 'Dewdrop', 'Dimple', 'Dusty', 'Elder', 'Fern',
+  'Flint', 'Ginger', 'Heather', 'Hickory', 'Hopper', 'Jasper', 'Kestrel', 'Lentil', 'Linnet', 'Lupin',
+  'Maple', 'Mustard', 'Nutmeg', 'Parsley', 'Pepper', 'Pickle', 'Poppy', 'Radish', 'Reed', 'Rowan',
+  'Rumble', 'Russet', 'Sedge', 'Skipper', 'Smudge', 'Sparrow', 'Speckle', 'Squash', 'Teasel', 'Treacle',
+  'Truffle', 'Turnip', 'Twig', 'Walnut', 'Willow', 'Yarrow', 'Bilberry', 'Pumpkin', 'Peanut', 'Domino',
+  'Pudding', 'Noodle',
+]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 1
+export const AREAS_EDITION = 4
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
-export type HeartId = 'landing' | 'stables' | 'safari' | 'aviary'
-export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary']
-export type AreaId = HeartId | 'high' | 'woods' | 'hatchery' | 'lake' | 'townroad'
+/** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
+export type WildId = 'high' | 'woods' | 'townroad'
+export const WILDS: readonly WildId[] = ['high', 'woods', 'townroad']
+/** An area that can be the player's. */
+export type HeartId = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId
+export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
+/** Every area that can be bought or is had from the first: the hearts, then the bare ones. */
+export const OURS: readonly HeartId[] = [...HEARTS, ...WILDS]
+export type AreaId = HeartId | 'lake'
 
 export interface AreaSpec {
   readonly id: AreaId
@@ -26,7 +48,7 @@ export interface AreaSpec {
   /** The north-west corner of its site on the island, metres. A site is 720 by 480. */
   readonly x: number
   readonly z: number
-  /** What buying it costs with its heart, $M; null: not for sale (its heart is on paper). */
+  /** What buying it costs, with its heart where it has one, $M; null: not for sale. */
   readonly priceM: number | null
   /** The areas a road runs to. */
   readonly roads: readonly AreaId[]
@@ -40,18 +62,19 @@ export interface AreaSpec {
  */
 export const AREAS: readonly AreaSpec[] = [
   { id: 'aviary', name: 'The cliffs', x: 240, z: -40, priceM: 36, roads: ['landing', 'high'], land: 'cliff' },
-  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: null, roads: ['aviary', 'stables', 'woods'], land: 'high' },
-  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: null, roads: ['high', 'hatchery'], land: 'forest' },
+  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: 2, roads: ['aviary', 'stables', 'woods'], land: 'high' },
+  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: 6, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
   { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
-  { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: null, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
+  { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: 38, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
   { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 44, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
-  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
+  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: 14, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
 export const areaSpec = (id: AreaId): AreaSpec => AREAS.find((a) => a.id === id)!
 /** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
-export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId } as const
+/** "it costs more as the areas become more inhabited and becomes prohibitively expensive if you want to buy out the town's grid itself though there's a cheevo for that" (the owner). [07: $604M] */
+export const TOWN = { x: 2850, z: 880, from: 'hatchery' as AreaId, priceM: 604 } as const
 
 /**
  * A piece of a heart: a thing made by hand that stands in the area when it is bought, on whole cells of its site. It is
@@ -74,6 +97,7 @@ export interface HeartPiece {
   readonly inside: string
 }
 export type PieceKind = 'strip' | 'hotel' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'gorge'
+  | 'nestHouse' | 'incubator' | 'nursery' | 'silo'
 
 export interface HeartSpec {
   /** Where guests come in off the road (or the plane): the site's 'visitorCenter', the root of its path. */
@@ -127,7 +151,7 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     lanes: [],
     ride: { out: [5, 9], in: [8, 9] },
     jeepGate: null,
-    pens: [{ species: 'gallimimus', x: 13, y: 6, turn: 'north' }],
+    pens: [{ species: 'gallimimus', x: 13, y: 6, turn: 'east' }],
   },
   /** The lodge, the jeep yard, the gun room, and a gate onto open range. */
   safari: {
@@ -160,6 +184,32 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     pens: [],
     net: { rocks: [[8, 4], [17, 4], [8, 8], [17, 8]], masts: [[8, 4], [17, 4], [8, 8], [17, 8]], flyers: 2 },
   },
+  /**
+   * The nursery yard in the middle with the guests' walk round its rail, and three long houses that run out from it as
+   * the arms of a wheel: each is a wall no animal sees through (sight.ts), so the ground between them lies in rooms.
+   */
+  hatchery: {
+    halt: { x: 0, y: 9, turn: 'east' },
+    keepers: { x: 23, y: 7, turn: 'east' },
+    control: null,
+    pieces: [
+      { key: 'nestsA', what: 'nestHouse', x: 12, y: 1, w: 2, d: 6, turn: 'east', walls: 'rooms', storeys: 1, highM: 22, inside: 'five nests as wide as a room down a boarded aisle, a lamp on an arm over each, doors on one side, the roof open along its length' },
+      { key: 'nestsB', what: 'nestHouse', x: 18, y: 9, w: 6, d: 2, turn: 'south', walls: 'rooms', storeys: 1, highM: 22, inside: 'five nests as wide as a room down a boarded aisle, a lamp on an arm over each, doors on one side, the roof open along its length' },
+      { key: 'nestsC', what: 'nestHouse', x: 15, y: 13, w: 2, d: 6, turn: 'east', walls: 'rooms', storeys: 1, highM: 22, inside: 'five nests as wide as a room down a boarded aisle, a lamp on an arm over each, doors on one side, the roof open along its length' },
+      { key: 'incubator', what: 'incubator', x: 14, y: 4, w: 3, d: 3, turn: 'south', walls: 'rooms', storeys: 1, highM: 24, inside: 'six tables of eggs under lamps, glass from the knee up, a wall of drawers, a sink, one pair of doors' },
+      { key: 'nursery', what: 'nursery', x: 12, y: 8, w: 5, d: 4, turn: 'south', walls: 'rail', storeys: 0, highM: 3, inside: 'a low rail, a pond a hand deep, a sleeping hut one crawls into, a ball higher than a man, two logs, a row of bowls' },
+      { key: 'silo', what: 'silo', x: 13, y: 13, w: 2, d: 2, turn: 'west', walls: 'solid', storeys: 3, highM: 46, inside: 'feed to the roof, a ladder up the outside, a chute at the foot, the head of a chick on top' },
+    ],
+    paths: [[[2, 10], [3, 10], [4, 10], [5, 10], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [11, 10], [11, 9], [11, 8], [11, 7], [12, 7], [13, 7], [14, 7], [15, 7], [16, 7], [17, 7], [17, 8], [17, 9], [17, 10], [17, 11], [17, 12], [16, 12], [15, 12], [14, 12], [13, 12], [12, 12], [11, 12], [11, 11]]],
+    lanes: [],
+    ride: null,
+    jeepGate: null,
+    pens: [{ species: 'stegosaurus', x: 18, y: 2, turn: 'north' }],
+  },
+  // Bare ground: the road's end, and the first yard of the keepers. What stands there besides is the player's.
+  high: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 19, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
+  woods: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 9, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
+  townroad: { halt: { x: 14, y: 0, turn: 'south' }, keepers: { x: 19, y: 0, turn: 'south' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
 }
 
 /** What each area's land is made of, drawn by the seed round the heart (land.ts). */
@@ -169,6 +219,10 @@ export const LAND: Readonly<Record<HeartId, { readonly crags?: readonly [number,
   safari: { stream: false, pools: [2, 3], woods: [2, 3], ridges: [2, 3] },
   // `crags`: rocks that stand alone or in twos and threes, a mast's reach apart, for the net (R275).
   aviary: { crags: [13, 16], stream: false, pools: [3, 4], woods: [2, 3], ridges: [0, 0] },
+  hatchery: { stream: false, pools: [1, 2], woods: [4, 6], ridges: [1, 2] },
+  high: { crags: [7, 10], stream: false, pools: [1, 2], woods: [1, 2], ridges: [3, 5] },
+  woods: { stream: true, pools: [1, 2], woods: [8, 11], ridges: [0, 1] },
+  townroad: { stream: false, pools: [2, 3], woods: [2, 4], ridges: [0, 1] },
 }
 
 /** Sound that carries: beds and pens near it are worth less (R252). Cells, on the larger axis. */
@@ -181,35 +235,38 @@ export const LOUD = {
   penDraw: 0.6,
 } as const
 
-/** A resort: a square of cells with a door, on the path (07 rule 7: 40 beds, $12M, $0.6M a month). */
+/** A resort: a square of cells with a door, on the path (07 rule 7: 40 beds, $12M). */
 export const RESORT = {
   side: 3,
   beds: 40,
   priceM: 12,
-  upkeepM: 0.6,
+  upkeepM: 0.9,
   /** A resort whose front looks on something within this many cells: water, a range with animals, or a pen seen. */
   viewCells: 3,
-  /** What a room pays a guest a month, and more for each different thing it looks on, up to `viewsMost`. */
-  roomM: 0.15,
-  viewM: 0.018,
+  /** What a guest pays for the night, as he sets out in the morning, and more for each different thing it looks on, up to `viewsMost`. */
+  roomM: 0.27,
+  viewM: 0.032,
   viewsMost: 3,
 } as const
 
 /** The hotel that comes with the landing: smaller rooms beside the strip. */
 export const HOTEL = { beds: 40 } as const
 
-/** Planes: seats a month, and the second plane. [07] */
-export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }] } as const
+/** Planes: seats, for all who are on the island, and the larger ones. [07] */
+export const PLANES = { seats: 90, bigger: [{ seats: 180, priceM: 16 }, { seats: 340, priceM: 28 }, { seats: 520, priceM: 46 }, { seats: 760, priceM: 70 }] } as const
 
-/** Pens: guests a month at the zoo's guests a day over `per`; what a guest pays to look, $M. */
-export const PEN = { per: 20, feeM: 0.035, upkeepM: { small: 0.1, large: 0.2, rex: 0.7 } } as const
+/** Pens: guests a day, the zoo's over `per` (they come by plane now, and pay for it); what a guest pays to look, $M. */
+export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, rex: 1.1 } } as const
 
 /**
  * An animal costs more for each of its kind on the island already, this share of its price each, and a resort `resortM`
  * more for each one built: "dinosaur eggs are expensive and you're not the only dinosaur park around!" (the owner). It
  * keeps the island's animals many kinds, and its money worth something late. [07: ISLAND_EGGS, by the head]
+ *
+ * And an area costs `areaM` more for each bought before it (R281), as the owner said of the ground toward the
+ * town: "it costs more as the areas become more inhabited". So which comes next is a player's taste (R276), and when it comes is spread over the hour.
  */
-export const DEARER = { animal: 0.35, resortM: 3 } as const
+export const DEARER = { animal: 0.35, resortM: 3, areaM: 14 } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {
@@ -224,16 +281,16 @@ export const RANGE = {
   cover: 0.25,
   /** With water in it or along its fence it feeds this many times as much. */
   water: 1.3,
-  upkeepM: 0.3,
+  upkeepM: 0.5,
   /** Guests a head draws over the fence, by jeep and hunting; heads of one kind counted at most `countMost`. [07: draw a head] */
   countMost: 14,
   look: 0.35,
   drive: 0.8,
   /** A jeep drive wants room: under `roomCells` the drive draws its share of them. */
   roomCells: 80,
-  driveFeeM: 0.12,
-  lookFeeM: 0.025,
-  /** Hunters a month in a range set to hunting, for each head above the keep they may shoot, at most `huntersMost`. */
+  driveFeeM: 0.21,
+  lookFeeM: 0.045,
+  /** Hunters a day in a range set to hunting, for each head above the keep they may shoot, at most `huntersMost`. */
   huntersMost: 8,
   /** What a kill pays, of 07's price for the head (a raptor $4M). */
   killShare: 0.35,
@@ -248,6 +305,8 @@ export const LOTS: readonly { readonly kind: PreyKind | HunterKind; readonly hea
   { kind: 'triceratops', heads: 4 },
   { kind: 'velociraptor', heads: 4 },
   { kind: 'dilophosaurus', heads: 4 },
+  // For the big game hunter (R281): one, among large plant-eaters, and only where the jeeps go.
+  { kind: 'tyrannosaurus', heads: 1 },
 ]
 
 /** The riding loop (R252). */
@@ -259,16 +318,16 @@ export const RIDE = {
   full: 40,
   /** What it passes counts once, within this many cells of it. */
   sightCells: 2,
-  /** Riders a month who want it: `base` for a loop, and `sight` more for each different sight, at most `sightsMost`. */
+  /** Riders a day who want it: `base` for a loop, and `sight` more for each different sight, at most `sightsMost`. */
   base: 6,
   sight: 5,
   sightsMost: 8,
   /** A place where a path or a lane crosses it takes this share of its riders. */
   crossing: 0.12,
-  feeM: 0.045,
-  sightFeeM: 0.011,
-  upkeepM: 0.2,
-  /** Which animals carry riders, and how many a month one carries, within `reach` lane steps of the keepers' yard. */
+  feeM: 0.08,
+  sightFeeM: 0.02,
+  upkeepM: 0.35,
+  /** Which animals carry riders, and how many a day one carries, within `reach` lane steps of the keepers' yard. */
   saddles: { gallimimus: 8, stegosaurus: 10, triceratops: 14, diplodocus: 26 } as Readonly<Partial<Record<SpeciesId, number>>>,
   reach: 12,
 } as const
@@ -286,11 +345,11 @@ export const NET = {
   sees: 9,
   /** A straight way this long is a glide, and this many fly as a flock. */
   glide: 16, flock: 10,
-  /** Guests a month for one seen by all, and more for each thing guests see them do; past `full` each counts `moreCount`. */
+  /** Guests a day for one seen by all, and more for each thing guests see them do; past `full` each counts `moreCount`. */
   draw: 1.4, showDraw: 0.8, full: 8, moreCount: 0.6,
-  feeM: 0.03, showFeeM: 0.012,
+  feeM: 0.054, showFeeM: 0.022,
   dark: 0.5,
-  upkeepM: { cell: 0.006, flyer: 0.1, lookout: 0.2 },
+  upkeepM: { cell: 0.01, flyer: 0.17, lookout: 0.35 },
 } as const
 
 /** The road from the beds to an area: the share of guests who go, by roads between (0: they sleep there). */
@@ -315,49 +374,76 @@ export const RATING = {
 
 /** What it costs to hold the island. "And then there's the base lease for the island--you didn't think it was free, did you?" (the owner) */
 export const HOLD = {
-  /** The lease: so much a month, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
-  leaseM: 1, clearM: 12, leaseShare: 0.3,
-  areaM: 0.5, strips: 0.6, station: 0.4, yard: 0.4, armoury: 0.4,
+  /** The lease: so much a day, and a share of what the island takes over `clearM`, so that money still counts when the island is large. */
+  leaseM: 1, clearM: 22, leaseShare: 0.3,
+  /** And a larger share of what it takes over `richM` (R281): the island of an hour's end took in more in a day than anything on it cost. */
+  richM: 80, richShare: 0.55,
+  areaM: 0.5, strips: 0.5, station: 0.6, yard: 0.6, armoury: 0.6,
+  /** The vet, for each animal no keeper feeds. [zoo: RUN_KEEPERS.vetM] */
+  vetM: 0.7,
 } as const
 
 /**
- * The bank: it lends in steps, more once each letter is met, for a share a month of what is owed. So a player who sees a
- * place builds it now and pays for the hurry, in place of watching the money come in.
+ * The bank: it lends in steps, more once each letter is met, for a share a day of what is owed. So a player who sees a
+ * place builds it now and pays for the hurry, in place of watching the money come in. Bills never take the cash more than
+ * `owedMostM` under nothing: what is over that nobody is paid, so a poor day is never the end (the bank, or an animal sold, brings it back).
  */
-export const LOAN = { stepM: 10, mostM: [20, 40, 60, 80, 100] as const, monthShare: 0.02 } as const
+export const LOAN = { stepM: 10, owedMostM: 10, mostM: [40, 50, 60, 80, 100] as const, dayShare: 0.035 } as const
 
-/** What the landing takes from the zoo's money, and the crate's opening. [07: $35M] */
-export const MOVE_IN = { landingM: 35, leastM: 26, crateM: 1 } as const
+/**
+ * What the island council sends with its letter, as every party's letter brought money in the zoo, and the crate's opening.
+ * The runway, the hotel and the command center are the council's own and stand there. The running zoo's builders come over
+ * with $2M to $20M and nine to sixteen animals (tools/areas/zoos.ts); a landing at $35M left most of them nothing.
+ */
+export const MOVE_IN = { councilM: 24, crateM: 1 } as const
 
-/** Breakouts: the zoo's chance a day, this many times over a month. [zoo] */
-export const BREAKOUT = { months: 1.2 } as const
-
-/** The clock (R254): days in a month, seconds of the wall clock a day takes at speed 1, and the speeds. */
-export const CLOCK = {
-  days: 30,
-  daySeconds: 2,
-  speeds: [1, 2, 4] as const,
-  /** Guests on the island move this share of the way each day to the guests who would come now. */
-  fill: 0.09,
+/**
+ * The island's day (R272). The clock is the zoo's (data/running.ts RUN_CLOCK: its hours, its three speeds, its night of ten
+ * seconds); here is what comes along it on the island. Hours of the zoo's clock.
+ */
+export const ISLE_DAY = {
+  /** The planes land at these, and each brings the guests on the island this share of the way to those who would come now. */
+  planes: [8.5, 12.5, 16.5],
+  lands: 0.6,
+  /** Guests leave their beds between these; those a later plane brought, till `last`. */
+  outFrom: 7.4,
+  outTo: 11.5,
+  last: 16.8,
+  /** The hunters go out. */
+  guns: 15,
+  /** Each area pays for its day, half at each of these: once the morning's money is in. */
+  pays: [14, 17],
+  /** A guest would like to see this many things in a day: drawn from these. The zoo's guests stay an hour or two, these the day. */
+  wants: [2, 3, 3, 4, 4, 5],
+  /** Parties a jeep yard or a riding yard takes out at once. */
+  aboard: 40,
+  /** Parties at one place along the nursery's rail: two rows of five. */
+  atRail: 10,
 } as const
 
-/** The letters: guests in beds a month, within `months` of the day it is opened. [07 rule 9, dates from the last letter] */
-export type LetterId = 'council' | 'tourism' | 'investors' | 'airline'
-export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly months: number; readonly paysM: number }[] = [
-  { id: 'council', ask: 40, months: 5, paysM: 14 },
-  { id: 'tourism', ask: 100, months: 12, paysM: 18 },
-  { id: 'investors', ask: 180, months: 16, paysM: 22 },
-  { id: 'airline', ask: 270, months: 20, paysM: 30 },
+/** The letters: guests in beds, within `days` of the day it is opened. [07 rule 9, dates from the last letter] */
+export type LetterId = 'council' | 'tourism' | 'paper' | 'investors' | 'airline' | 'television' | 'cruise' | 'record'
+export const LETTERS: readonly { readonly id: LetterId; readonly ask: number; readonly days: number; readonly paysM: number }[] = [
+  { id: 'council', ask: 40, days: 4, paysM: 14 },
+  { id: 'tourism', ask: 100, days: 9, paysM: 18 },
+  { id: 'paper', ask: 140, days: 9, paysM: 16 },
+  { id: 'investors', ask: 190, days: 10, paysM: 22 },
+  { id: 'airline', ask: 270, days: 12, paysM: 30 },
+  // Those of the hour's second half (R281): the last is more than any one plane, bed or animal gives.
+  { id: 'television', ask: 330, days: 12, paysM: 32 },
+  { id: 'cruise', ask: 400, days: 14, paysM: 38 },
+  { id: 'record', ask: 500, days: 16, paysM: 50 },
 ]
-/** A letter's date missed: more months once, and less money when it is met. [zoo] */
-export const LATE = { months: 3, share: 0.6 } as const
+/** A letter's date missed: more days once, and less money when it is met. [zoo] */
+export const LATE = { days: 2, share: 0.6 } as const
 
 /** What the people who run each heart ask for, one thing at a time, each a thing to place (wishes.ts). $M when it is done. */
 export type WishId =
   | 'quietBeds' | 'roomView' | 'threeStars' | 'tower' | 'threeViews' | 'sixStars'
   | 'saddles' | 'loop' | 'loopWater' | 'loopHunter' | 'loopClear' | 'manySaddles' | 'grandLoop'
-  | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange'
-  | 'lookout' | 'dive' | 'flock' | 'cliffBeds'
+  | 'range' | 'prey' | 'hunters' | 'breeding' | 'lodgeBeds' | 'station' | 'greatRange' | 'raptorHeads' | 'rexHead'
+  | 'pair' | 'calls' | 'teeth' | 'away' | 'fullYard' | 'rexEgg'
+  | 'lookout' | 'dive' | 'flock' | 'cliffBeds' | 'greatNet' | 'allShows'
 export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; readonly paysM: number }[]>> = {
   landing: [
     { id: 'quietBeds', paysM: 6 },
@@ -380,16 +466,66 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'range', paysM: 6 },
     { id: 'prey', paysM: 6 },
     { id: 'hunters', paysM: 6 },
+    { id: 'raptorHeads', paysM: 8 },
     { id: 'breeding', paysM: 7 },
     { id: 'lodgeBeds', paysM: 7 },
     { id: 'station', paysM: 6 },
     { id: 'greatRange', paysM: 10 },
+    { id: 'rexHead', paysM: 50 },
   ],
   aviary: [
     { id: 'lookout', paysM: 6 },
     { id: 'dive', paysM: 7 },
     { id: 'flock', paysM: 9 },
     { id: 'cliffBeds', paysM: 9 },
+    { id: 'greatNet', paysM: 10 },
+    { id: 'allShows', paysM: 14 },
   ],
+  hatchery: [
+    { id: 'pair', paysM: 6 },
+    { id: 'calls', paysM: 7 },
+    { id: 'teeth', paysM: 9 },
+    { id: 'away', paysM: 8 },
+    { id: 'fullYard', paysM: 10 },
+    { id: 'rexEgg', paysM: 24 },
+  ],
+  // Nobody runs these but the player.
+  high: [], woods: [], townroad: [],
 }
-export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150 } as const
+export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150, callers: 2, away: 3, raptorHeads: 10, netCells: 150, shows: 5, young: 6 } as const
+
+/**
+ * Small escapes on the island (R273): when one comes and from where. How it goes is the control screen's
+ * (data/control.ts); how long none can come after one is the zoo's (RUN_ESCAPE.restSeconds).
+ */
+export const ISLE_ESCAPE = {
+  /** Seconds of play on the island before the first. */
+  firstSeconds: 210,
+  /** The pens' chances of a day over the whole island that make the THREAT needle full. The zoo's is 0.25, on one site. */
+  fullThreat: 0.4,
+  /** Seconds the nearest team drives for each road between its station and an area that has none, before it is at the halt. */
+  roadSeconds: 24,
+} as const
+
+/**
+ * The big one (R274, R281). It comes once the island is what it was going to be: so many areas built, so many letters answered,
+ * animals that hunt among them. From the dawn that is so it waits `wait` days, and a day more for each `safety` points of the island's middling
+ * safety (the old cut's form, 07 rule 17: three parts of the Ice Age and one more for each 2.5 of the median rating).
+ */
+export const BIG_ONE = {
+  areas: 4,
+  /** Things of the player's own (pens, resorts, ranges, a loop) that make an area built. */
+  built: 4,
+  letters: 4,
+  hunters: 2,
+  /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
+  late: 28,
+  wait: 3,
+  safety: 2.5,
+  most: 4,
+  /** The hour it comes at, drawn between these: the guests are on their way to bed. */
+  hour: [18.3, 19.4],
+} as const
+
+/** The morning after it: guests who are still there, the letter's days given back, and what people say, for so many days. */
+export const MORNING = { guests: 0.25, days: 3, talk: -0.35, talkDays: 3 } as const

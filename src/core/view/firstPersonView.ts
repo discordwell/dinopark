@@ -528,7 +528,7 @@ function entityReach(e: EntityView): Vec2[] {
 const FENCE_WIRE = { 1: 'wire', 2: 'electric', 3: 'heavy' } as const
 
 /** home/areas: the pieces `building.heart` draws, by its variant (src/assets/looks/brochure/areas/nightHeart.ts). */
-export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout']
+export const HEART_PIECES: readonly string[] = ['strip', 'hotel', 'resort', 'barn', 'treats', 'rideYard', 'lodge', 'jeepYard', 'gunRoom', 'gorge', 'crag', 'mast', 'lookout', 'nestHouse', 'incubator', 'nursery', 'silo']
 /** A floor lies as it was laid; a building's front faces its side. */
 const standFacing = (s: ParkStand): number => (s.walls === 'open' || s.walls === 'rail' ? 0 : { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[s.turn])
 

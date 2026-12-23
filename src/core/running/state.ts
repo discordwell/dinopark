@@ -12,6 +12,7 @@ import type { FbPark } from '../frontback/park.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
+import type { Sight } from './sights.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
 export type Thought =
@@ -40,6 +41,8 @@ export type GaveUp = 'far' | 'full' | 'shut'
 export interface Party {
   readonly id: number
   readonly size: number
+  /** The path cell it came in at and goes home to: the zoo's gate; on the island the road, or the door of the resort it sleeps in. */
+  readonly home: number
   /** The path cell it stands on or is leaving. */
   at: number
   /** The cell it walks to; `at` while it stands. */
@@ -121,6 +124,16 @@ export interface Escape {
   readonly tick: number
 }
 
+/**
+ * What an area of the island offers its guests, in place of the zoo's own pens (src/core/areas/walks.ts): the pens at the
+ * island's numbers, its ranges and its riding loop.
+ */
+export interface Offers {
+  readonly sights: readonly Sight[]
+  /** For each cell of path, the door its guests sleep behind: a resort's, or the road's halt. */
+  readonly homes: Int16Array
+}
+
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
 export interface Talk {
   readonly share: number
@@ -145,8 +158,13 @@ export interface Offer {
 
 /** What happened, for the screen and the sound; kept for a while and never read by a rule. */
 export type RunEvent =
+  /** `grantM`: what the party pays with the next post once its ask is met. */
   | { readonly kind: 'letter'; readonly round: number; readonly grantM: number }
-  | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number }
+  /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
+  | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
+  /** Money that comes or goes with the post, by nobody's click: what a party pays, and the lanes the lab lays to pens that stood before there were any. */
+  | { readonly kind: 'party'; readonly round: number; readonly m: number }
+  | { readonly kind: 'lanes'; readonly pens: readonly number[]; readonly m: number }
   | { readonly kind: 'night'; readonly day: number }
   | { readonly kind: 'morning'; readonly day: number }
   | { readonly kind: 'pay'; readonly cell: number; readonly m: number }
@@ -156,6 +174,8 @@ export type RunEvent =
   | { readonly kind: 'back'; readonly result: EscapeResult }
   | { readonly kind: 'news'; readonly news: 'closure' | 'noDice' | 'nothingGreat' | 'lease' | 'resorts' }
   | { readonly kind: 'offer'; readonly offer: Offer }
+  /** DinoTopia's next animal, after the first; null: they have more, and we have no room. */
+  | { readonly kind: 'sale'; readonly species: SpeciesId | null }
   | { readonly kind: 'cut' }
 
 export type Timed<T> = T & { readonly tick: number }
@@ -166,6 +186,8 @@ export type Stage = 'rounds' | 'closing' | 'moved'
 export interface Run {
   readonly seed: number
   tick: number
+  /** An area of the island: what it offers. Null in the zoo, whose pens say it (sights.ts `sightsIn`). */
+  offers: Offers | null
   /** The park as the last act left it. Its cash is that moment's: `cashOf` adds what has come and gone since. */
   park: FbPark
   /** $M come in and gone out since the last act. */
@@ -197,7 +219,7 @@ export interface Run {
   /** The day the first can come; null before the first round with keepers. */
   firstEscapeOn: number | null
   talk: Talk | null
-  /** The closing year's month: its offer while it stands, and every one there has been. */
+  /** The closing year's month: its offer while it stands, and every one there has been, DinoTopia's sales among them. */
   offer: Offer | null
   readonly offered: Offer[]
   /** Guests come for a star of the films from a tick on: the share more its pen draws. */

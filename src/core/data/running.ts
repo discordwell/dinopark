@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 2
+export const RUN_EDITION = 3
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -102,6 +102,8 @@ export const RUN_ESCAPE = {
   threatAdds: 0.11,
   /** The pens' chances of a day (frontback/day.ts breakoutChance) added up that make the needle full: two hungry hunters and a fed one. */
   fullThreat: 0.25,
+  /** The needle at least, once the first two are due and need only their hour. */
+  dueThreat: 0.6,
   /** The animal that was out last is this much less likely to be the next. */
   again: 0.1,
   /** Ticks the zoo goes on after an animal is out, before the chair turns: guests are seen to run. */
@@ -149,24 +151,28 @@ export const RUN_OFFERS = {
 export interface RunRound {
   /** Days the ask runs, its letter's day counted. */
   readonly days: number
-  /** $M the party sends with its letter. */
+  /** $M the party pays once its ask is met, with the next dawn's post: the number on its letter. */
   readonly grantM: number
 }
 
+/** $M the zoo opens with. */
+export const RUN_START_M = 25
+
 /**
  * The parties' asks on the running clock: their numbers of guests stay frontBack.ts's ROUNDS; the days and the money
- * are the clock's, since a zoo that runs earns between letters. [measured]
+ * are the clock's, since a zoo that runs earns between letters. [measured] The money was sent with each letter, and all
+ * three fresh players of 2026-12-22 read "+$26M" under an ask as its pay: the last party's never came. Now it is (R283).
  */
 export const RUN_ROUNDS: readonly RunRound[] = [
-  { days: 3, grantM: 25 },
-  { days: 4, grantM: 28 },
+  { days: 3, grantM: 28 },
+  { days: 4, grantM: 26 },
   { days: 5, grantM: 26 },
-  { days: 4, grantM: 30 },
   { days: 4, grantM: 35 },
-  { days: 5, grantM: 35 },
+  { days: 4, grantM: 35 },
+  { days: 5, grantM: 0 },
 ]
 
-/** A missed ask: the share of its money the next letter brings (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
+/** A missed ask: the share of its money that comes all the same (frontBack's BRIDGE gives 0.5 on the button's day). [the session's] */
 export const RUN_MISSED = { nextGrantShare: 0.3 } as const
 
 export const RUN_LETTERS = {

@@ -10,7 +10,7 @@ import { reading } from '../frontback/hand.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
-import { gateOf, nextCell, reachShare, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
+import { gateOf, nextCell, reachShare, sightsIn, sightsOf, stepsTo, wordShare, type Sight } from './sights.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -79,6 +79,16 @@ export function arrivals(run: Run): void {
   }
 }
 
+/** A party comes in at its home and sets out for what it came for, counted in the day. */
+export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' | 'wants' | 'legs'>): Party {
+  const party: Party = { ...p, at: p.home, to: p.home, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: p.came, answered: false, seen: [], spentM: 0, thought: null, thoughtAt: 0 }
+  run.parties.push(party)
+  const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
+  run.today.guests += p.size
+  run.today.byHalf[half] = (run.today.byHalf[half] ?? 0) + p.size
+  return party
+}
+
 function comeIn(run: Run, size: number): void {
   const id = run.nextParty++
   run.owed -= size
@@ -105,14 +115,7 @@ function comeIn(run: Run, size: number): void {
     const early = sights.filter((s) => byDark(run, 2 * home[s.front]!))
     if (early.length) came = pick(early)
   }
-  const p: Party = {
-    id, size, at: gate, to: gate, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: came.pen, came: came.pen, answered: false, seen: [],
-    wants, legs, spentM: 0, thought: null, thoughtAt: 0,
-  }
-  run.parties.push(p)
-  const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
-  run.today.guests += size
-  run.today.byHalf[half] = (run.today.byHalf[half] ?? 0) + size
+  const p = enters(run, { id, size, home: gate, came: came.pen, wants, legs })
   if (reading(run.park).breaches.length === 0) run.today.counted += size
   p.spentM += size * RUN_MONEY.gateM
   pay(run, size * RUN_MONEY.gateM, gate)
@@ -165,12 +168,15 @@ function giveUp(run: Run, p: Party, why: GaveUp): void {
 /** Whether so many cells can still be walked, with a look on the way, before night falls. */
 const byDark = (run: Run, cells: number): boolean => ofDay(run.tick) + cells * RUN_GUESTS.ticksACell + RUN_GUESTS.lookTicks[2] <= OPEN_TICKS
 
+/** Where a party goes home to; the way in where its own door is no longer on a path. */
+const homeOf = (run: Run, p: Party): number => (isPath(run.park.kind[p.home]!) ? p.home : gateOf(run.park))
+
 /** What a party would see next: near, well thought of, not seen yet, and within its legs with the way home kept. */
 function nextSight(run: Run, p: Party, not = -1): Sight | null {
   if (p.wants <= 0 || ofDay(run.tick) >= CLOSES) return null
-  const gate = stepsTo(run.park, gateOf(run.park))
+  const gate = stepsTo(run.park, homeOf(run, p))
   let best: Sight | null = null, bestW = 0
-  for (const s of sightsOf(run.park)) {
+  for (const s of sightsIn(run)) {
     if (s.pen === not || p.seen.includes(s.pen) || run.shut.has(s.pen)) continue
     const d = stepsTo(run.park, s.front)[p.at]!
     if (d < 0 || p.legs < d + gate[s.front]! || !byDark(run, d + gate[s.front]!)) continue
@@ -201,11 +207,13 @@ function looked(run: Run, p: Party, s: Sight): void {
   day.looked += p.size
   p.seen.push(s.pen)
   p.wants--
-  if (s.pen === p.came) answer(run, p, true)
-  const m = p.size * RUN_MONEY.treatM[s.stars]!
+  const theirs = s.pen === p.came && !p.answered
+  if (theirs) answer(run, p, true)
+  // The zoo's stalls take a little after each look; on the island a guest pays once, for what it came for.
+  const m = p.size * (s.feeM === undefined ? RUN_MONEY.treatM[s.stars]! : theirs ? s.feeM : 0)
   day.earnedM += m
   p.spentM += m
-  pay(run, m, s.front)
+  if (m > 0) pay(run, m, s.front)
   think(run, p, s.lack === 'bowl' ? 'hungry' : s.lack === 'eye' ? 'works' : s.nth > 1 ? 'same' : 'lovely')
   const next = nextSight(run, p)
   p.doing = 'walk'
@@ -215,7 +223,7 @@ function looked(run: Run, p: Party, s: Sight): void {
 /** Sets a party walking from where it stands: along the way to its pen, or home. Gone once at the gate. */
 function setOut(run: Run, p: Party): boolean {
   const { park } = run
-  const gate = gateOf(park)
+  const gate = homeOf(run, p)
   if (!isPath(park.kind[p.at]!)) {
     // The path was taken up under them: over the grass to the nearest there is.
     let to = gate, d = Infinity
@@ -226,15 +234,15 @@ function setOut(run: Run, p: Party): boolean {
     return true
   }
   const home = stepsTo(park, gate)
-  let sight = p.pen < 0 ? null : sightsOf(park).find((s) => s.pen === p.pen) ?? null
+  let sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
   if (p.pen >= 0 && !sight) giveUp(run, p, 'shut')
   else if (sight && ofDay(run.tick) >= CLOSES) goHome(run, p)
   else if (sight && p.at !== sight.front && p.legs <= home[p.at]!) giveUp(run, p, 'far')
-  sight = p.pen < 0 ? null : sightsOf(park).find((s) => s.pen === p.pen) ?? null
+  sight = p.pen < 0 ? null : sightsIn(run).find((s) => s.pen === p.pen) ?? null
   if (sight && p.at === sight.front) { reach(run, p, sight); return true }
   if (sight) {
     // A platform on the way, not seen yet: half of them stop.
-    const by = sightsOf(park).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
+    const by = sightsIn(run).find((s) => s.front === p.at && s.pen !== p.pen && !p.seen.includes(s.pen) && !run.shut.has(s.pen))
     if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
       // They came for another: the one here is looked at in passing, and theirs next.
       const theirs = p.pen
@@ -261,6 +269,9 @@ function setOut(run: Run, p: Party): boolean {
 /** A party looking at a platform on its way: the pen it goes on to. */
 const detours = new WeakMap<Party, number>()
 
+/** The path cells a party has walked today: it counts once at each, not again on its way back (play-run-3: "157 this way" of 90 in the zoo). */
+const trodden = new WeakMap<Party, Set<number>>()
+
 /** Every party a tick on. */
 export function walkTick(run: Run): void {
   // Whoever is still about at the darkest hour is seen home by the keepers, unseen.
@@ -269,7 +280,7 @@ export function walkTick(run: Run): void {
   for (const p of run.parties) {
     if (p.doing === 'look') {
       if (run.tick < p.until) continue
-      const s = sightsOf(run.park).find((x) => x.pen === p.pen)
+      const s = sightsIn(run).find((x) => x.pen === p.pen)
       const theirs = detours.get(p)
       if (s) looked(run, p, s)
       else giveUp(run, p, 'shut')
@@ -278,7 +289,7 @@ export function walkTick(run: Run): void {
         if (!p.seen.includes(theirs)) p.pen = theirs
       }
     } else if (p.doing === 'wait') {
-      const s = sightsOf(run.park).find((x) => x.pen === p.pen)
+      const s = sightsIn(run).find((x) => x.pen === p.pen)
       if (!s) giveUp(run, p, 'shut')
       else if (standing(run, p.pen, 'look').length < s.room && !standing(run, p.pen, 'wait').some((q) => q.slot < p.slot)) reach(run, p, s)
       else if (run.tick >= p.until) giveUp(run, p, 'full')
@@ -287,7 +298,9 @@ export function walkTick(run: Run): void {
       if (++p.step < p.of) continue
       p.at = p.to
       p.legs--
-      run.passed[p.at]! += p.size
+      const trod = trodden.get(p) ?? new Set<number>()
+      if (!trod.has(p.at)) run.passed[p.at]! += p.size
+      trodden.set(p, trod.add(p.at))
     }
     if (!setOut(run, p)) gone.add(p)
   }

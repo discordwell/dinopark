@@ -1,7 +1,7 @@
 /**
  * The running day on the page (`?day=run`, R245): the zoo from its first morning on one clock (runGame.ts), the year it
- * has to close on the same clock, then the move's last card and the island (src/game/move, src/game/island) with the
- * night over it. `&park=<name>` opens a test park in its round on the clock instead, with the six rounds' own cut, the
+ * has to close on the same clock, then the move's last card and the island of areas on that clock too (src/game/move,
+ * src/game/areas/isleDay.ts), with its night and its morning after. `&park=<name>` opens a test park in its round on the clock instead, with the six rounds' own cut, the
  * night on it and its morning after, back on the clock. main.ts loads this only behind the switch: nothing of it is on
  * the plain address (plainAddress.test.ts).
  *
@@ -9,13 +9,13 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
-import { decodeIsland, encodeIsland } from '../../core/island/save.ts'
-import type { Island } from '../../core/island/state.ts'
+import { zooLeft } from '../../core/areas/zoo.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
 import type { Run } from '../../core/running/state.ts'
 import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
+import { WHERE_ISLE } from '../areas/areasWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
 import { cutNight, whileItIsLaid } from '../app/cutNight.ts'
@@ -36,6 +36,8 @@ export interface RunDayStart {
   readonly park: string | null
   /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
   readonly escape?: string | null
+  /** `&at=move`: a scripted builder's zoo at the move's last card, saved nowhere (the test page). */
+  readonly at?: string | null
 }
 
 declare global {
@@ -70,7 +72,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
-  let works = start.save && named === null
+  let works = start.save && named === null && start.at !== 'move'
   const write = (key: string, text: string | null): void => {
     if (!works) return
     try {
@@ -94,6 +96,8 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
       onMoved: (run) => void toIsland(run),
     })
     window.__run = game.hooks
+    // Fetched long before the zoo is left, so nothing is waited for between the two.
+    void import('../move/moveScreen.ts')
   }
   const leave = (): void => {
     game?.dispose()
@@ -136,22 +140,22 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     app.hooks.ready = true
   }
 
-  /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island. */
-  const keep = (island: Island): void => write(ISLAND, encodeIsland(island, Date.now()))
-  const islandNight = (island: Island): void => void import('../app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, start.headless))
+  /** The zoo left behind: the move's last card, with what it carried and what the landing costs, then the island, on the same clock and in the same save. */
+  const isle = (): Promise<[typeof import('../areas/isleDay.ts'), typeof import('../areas/startAreas.ts')]> => Promise.all([import('../areas/isleDay.ts'), import('../areas/startAreas.ts')])
   const toIsland = async (run: Run): Promise<void> => {
-    const { openMove } = await import('../move/moveScreen.ts')
+    const [{ openMove }, [{ playIsleDay }, { isleKeeper }]] = await Promise.all([import('../move/moveScreen.ts'), isle()])
     leave()
+    const keeps = works ? isleKeeper(ISLAND, start.tellNoSave) : undefined
     openMove(document.body, stage, {
-      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless, onSave: keep,
-      onIsland: (island) => {
-        window.__island = island
-        keep(island.state())
-      },
-      onCut: islandNight,
+      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless,
+      onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps }),
     })
   }
 
+  if (start.at === 'move') {
+    const { playRunning } = await import('../../core/running/play.ts')
+    return toIsland(playRunning(start.seed, 'careful', { leaves: true }).run)
+  }
   const found = works ? savedLog() : null
   if (found === 'other') {
     write(KEY, null)
@@ -159,16 +163,11 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     await firstScreen({ ok: false, reason: 'otherRules' }, Date.now(), () => {})
   } else if (found) {
     const run = replay(found.log)
-    const text = readKey(ISLAND)
-    const held = run.stage === 'moved' && text !== null ? decodeIsland(text) : null
-    const where = held?.ok ? WHERE_RUN.island : WHERE_RUN.zoo(run.park.day + 1, run.park.pens.length)
-    if (await firstBuilderScreen(where, held?.ok ? held.savedAt : found.savedAt, Date.now(), () => { write(KEY, null); write(ISLAND, null) })) {
-      if (held?.ok) {
-        const { openIsland } = await import('../island/islandScreen.ts')
-        const { island } = held
-        window.__island = openIsland(stage, { seed: island.seed, zoo: { cashM: island.cashM, crates: island.crates, ...island.lease }, island, onSave: keep, onCut: islandNight }, start.headless)
-        return
-      }
+    const [{ playIsleDay }, { isleKeeper, isleKept }] = await isle()
+    const held = run.stage === 'moved' ? isleKept(ISLAND) : null
+    const where = held ? WHERE_ISLE(held.log) : WHERE_RUN.zoo(run.park.day + 1, run.park.pens.length)
+    if (await firstBuilderScreen(where, held ? held.savedAt : found.savedAt, Date.now(), () => { write(KEY, null); write(ISLAND, null) })) {
+      if (held) return playIsleDay(stage, { seed: held.log.began.seed, headless: start.headless, zoo: { cashM: 0, crates: [] }, log: held.log, onLog: isleKeeper(ISLAND, start.tellNoSave) })
       return play({ seed: found.log.seed, endsAt: found.log.endsAt }, found.log)
     }
   }

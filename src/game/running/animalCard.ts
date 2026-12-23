@@ -7,6 +7,7 @@
  */
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
+import { coatParts } from '../../core/data/coatMix.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
@@ -17,6 +18,7 @@ import { picture } from './overheads.ts'
 const CSS = `
 .run-animal{width:272px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
 .run-animal[hidden]{display:none!important}
+.run-animal .run-count.good{color:#007b4f}.run-animal .run-count.bad{color:#b3261e}
 .run-animal .top{position:relative;display:flex;align-items:center;gap:6px;padding:7px 8px 6px}
 .run-animal .top svg.ic,.run-animal .top>svg{width:36px;height:30px;flex:none}
 .run-animal input{font:700 16px system-ui,sans-serif;flex:1;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink);text-transform:uppercase}
@@ -52,6 +54,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
+  /** On the island: into a crate, to stand in another area. */
+  crate?(pen: number): void
   /** The window clicked: the view goes in to the animal and stays with it, or back out. */
   closer(): void
   close(): void
@@ -79,6 +83,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let sure: 'sell' | null = null
   let pen: number | null = null
   let named = false
+  /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
+  let lies: { y: number; at: number } | null = null
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null) return
     if (action !== 'sell') sure = null
@@ -89,6 +95,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
+    else if (action === 'crate') on.crate?.(pen)
     else if (action === 'sell') {
       if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
     }
@@ -123,12 +130,13 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     window: () => (el.hidden || el.classList.contains('near') ? null : live.getBoundingClientRect()),
     frame(v, at, near, topRoom, naming, clear) {
       el.hidden = v === null
-      if (!v) { pen = null; sure = null; named = false; return }
+      if (!v) { pen = null; sure = null; named = false; lies = null; return }
       const input = top.querySelector('input')
       if (pen !== v.pen) {
         pen = v.pen
         sure = null
         named = false
+        lies = null
         top.dataset.html = ''
       }
       if (!input || document.activeElement !== input) set(top, `${glyph({ tool: 'pen', species: v.species }) ?? ''}<input maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false"><button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
@@ -143,18 +151,27 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       set(glass, `<i>${esc(v.does)}</i>`)
       const stars = v.broken ? '' : `<span class="stars" aria-label="${v.stars} stars">${[0, 1, 2].map((i) => (i < v.stars ? '<b>&#9733;</b>' : '&#9734;')).join('')}</span>`
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
-      const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${v.coat === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${v.coat === c ? 'disabled' : ''}></button>`).join('')}</div>`
+      const worn = coatParts(v.coat).body
+      const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
       const does = [
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : '',
-        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}${v.towerBrings > 0 ? `<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>` : ''}</button>` : '',
-        v.fence ? `<button class="wide" data-action="fence" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}<small>${esc(CARD_WORDS.fenceDoes)}</small></button>` : '',
+        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : '',
+        v.fence ? `<button class="wide" data-action="fence" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}<small>${esc(CARD_WORDS.fenceDoes)}</small></button>`
+          // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
+          : v.fenced ? `<button class="wide" disabled>${esc(CARD_WORDS.fence)} &#10003;<small>${esc(CARD_WORDS.fenceDoes)}</small></button>` : '',
+        v.crateM === undefined ? '' : `<button class="wide" data-action="crate">${esc(CARD_WORDS.crate)} ${money(v.crateM)}<small>${esc(CARD_WORDS.crateDoes)}</small></button>`,
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
         `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}</button>`,
       ].join('')
-      set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${v.quote ? `<div class="quote">&ldquo;${esc(v.quote)}&rdquo;</div>` : ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${coats}<div class="do">${does}</div>`)
+      set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${v.quote ? `<div class="quote">&ldquo;${esc(v.quote)}&rdquo;</div>` : ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}${coats}<div class="do">${does}</div>`)
       const w = el.offsetWidth, h = el.offsetHeight
       let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
-      const y = near || !at ? innerHeight - h - 8 : Math.min(innerHeight - h - ADVISOR, Math.max(topRoom, at.y - 60))
+      const foot = innerHeight - h - ADVISOR
+      let y = near || !at ? innerHeight - h - 8 : Math.min(foot, Math.max(topRoom, at.y - 60))
+      if (!near && at) {
+        if (lies && Math.abs(lies.at - at.y) < 2) y = Math.min(foot, lies.y)
+        lies = { y, at: at.y }
+      } else lies = null
       for (const panel of near ? [] : clear) {
         const r = panel.getBoundingClientRect()
         if (r.width > 0 && r.height > 0 && x + w > r.left && x < r.right && y < r.bottom && y + h > r.top) x = Math.max(8, r.left - w - 10)

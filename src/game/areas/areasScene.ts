@@ -6,7 +6,7 @@
  */
 import {
   Color, DoubleSide, Group, HemisphereLight, LinearFilter, Mesh, OrthographicCamera as OrthoLens, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderTarget,
-  type Light, type OrthographicCamera,
+  type Light, type Object3D, type OrthographicCamera,
 } from 'three'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
@@ -19,7 +19,9 @@ import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { createAreaStage, type AreaStage, type Held } from './areaStage.ts'
+import { drawWindow } from '../builder/lived.ts'
+import { cratesAt } from './areaEntities.ts'
+import { createAreaStage, type About, type AreaStage, type Held } from './areaStage.ts'
 
 export const SITE_M = { w: W * M, d: H * M }
 /** Metres of picture kept round a site for what stands up off its far edge. */
@@ -43,6 +45,9 @@ export const ROADS: readonly Line[] = ([
 
 export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: AREAS.map((a) => ({ id: a.id, x: a.x, z: a.z, land: a.land, drawn: drawn.has(a.id) })), town: TOWN, roads: ROADS })
 
+/** Seconds a plane is seen before its wheels touch, and after. */
+export const PLANE = { comes: 7, goes: 18 } as const
+
 export interface IslandView { readonly x: number; readonly z: number; readonly half: number }
 
 export interface AreasScene {
@@ -57,12 +62,22 @@ export interface AreasScene {
     readonly full: boolean
     readonly skip: number
     readonly held: Held | null
-    /** Guests on the island now: the planes and the jeeps on the roads follow them. */
-    readonly guests: number
+    /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
+    readonly plane: number | null
+    /** By day the jeeps drive and the riders ride. */
+    readonly open: boolean
+    /** Seconds of the island's life in this frame: nothing while it stands. */
+    readonly life: number
     readonly crates: readonly Crate[]
+    readonly about: About | null
   }): void
+  /** After a frame: draws a pen's animal of the area in view once more, close, into a box of the page. */
+  closeUp(pen: number, box: DOMRect): void
+  /** Where the world's origin is on the island now: the area in view's corner. What is laid in the scene is laid from it. */
+  origin(): { readonly x: number; readonly z: number }
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
-  whole(aspect: number): IslandView
+  /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width. */
+  whole(aspect: number, wide?: number): IslandView
   over(id: AreaId, aspect: number, left?: number): IslandView
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
@@ -71,6 +86,10 @@ export interface AreasScene {
   stageOf(id: HeartId): AreaStage | undefined
   /** An object drawn in the active area's own metres (the hand's lines and tickets, washes on the ground). */
   readonly over3d: Group
+  /** An animal goes by road from one area to another, in a crate with its name on it. */
+  send(from: HeartId, to: HeartId, name: string): void
+  /** Checks only: what each part of the frame is, by drawing it once more without it. */
+  parts(): readonly { readonly part: string; readonly calls: number; readonly triangles: number; /** What it is made of, by name, the most triangles first. */ readonly of: readonly (readonly [string, number])[] }[]
   /** Draw calls and triangles of the last frame, and what the pictures hold, for the account. */
   cost(): { readonly calls: number; readonly triangles: number; readonly pictures: number; readonly pictureMB: number }
   dispose(): void
@@ -138,7 +157,7 @@ export function createAreasScene(stage: Stage): AreasScene {
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
-  const pictures = new Map<HeartId, { of: unknown; crates: unknown; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
+  const pictures = new Map<HeartId, { of: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
   /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
   const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
@@ -146,9 +165,10 @@ export function createAreasScene(stage: Stage): AreasScene {
   const negative = new Mesh(new PlaneGeometry(2, 2), pictureShader())
   print.add(negative)
   printLens.position.z = 1
+  /** An area's stage. Only the one in view hangs in the scene: one merely unseen has every object of it placed again each frame, 3 ms of 17 with eight areas. */
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
-    if (!s) { s = createAreaStage(id); s.root.visible = false; root.add(s.root); stages.set(id, s) }
+    if (!s) { s = createAreaStage(id); stages.set(id, s) }
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */
@@ -166,11 +186,10 @@ export function createAreasScene(stage: Stage): AreasScene {
       // Over the island's ground and its woods; of two pictures, the nearer over the farther.
       mesh.renderOrder = 6 + (spec.x + spec.z) / 10000
       island.add(mesh)
-      p = { of: null, crates: null, full, mesh, target }
+      p = { of: null, crates: '', full, mesh, target }
       pictures.set(id, p)
     }
-    const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
-    s.root.visible = true
+    const was = { home: s.root.parent, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
     studio.add(s.root)
     // Taken on a plate of its own that is thrown away, and kept as a plain picture on a new sheet: a picture is taken
     // seldom, and the play tool (tools/proof/stepClock.ts) leaves unseen what is drawn again and again into one surface.
@@ -189,10 +208,10 @@ export function createAreasScene(stage: Stage): AreasScene {
     plate.dispose()
     renderer.setRenderTarget(was.target)
     renderer.setClearColor(was.colour, was.alpha)
-    root.add(s.root)
-    s.root.visible = was.visible
+    if (was.home) was.home.add(s.root)
+    else s.root.removeFromParent()
     p.of = a.area
-    p.crates = crates
+    p.crates = cratesAt(id, crates).map((c) => c.key).join()
     p.full = full
   }
 
@@ -200,7 +219,8 @@ export function createAreasScene(stage: Stage): AreasScene {
   const plane = areaPiece('plane')
   island.add(plane.root)
   const jeeps = Array.from({ length: 7 }, () => { const j = areaPiece('jeep'); island.add(j.root); return j })
-  let clock = 0
+  let clock = 0, lived = 0
+  const lens = createIsoCamera()
   const shore = shoreOf(planOf(new Set()))
   const strip = { x: areaSpec('landing').x + 24, z0: areaSpec('landing').z + 2 * M, z1: areaSpec('landing').z + 16 * M }
   const along = (line: Line, d: number): { x: number; z: number; turn: number } => {
@@ -219,28 +239,54 @@ export function createAreasScene(stage: Stage): AreasScene {
     const from = trunk.slice(0, trunk.findIndex(([x]) => x >= 790) + 1)
     trips.stables = { line: [...from, ...toStables], length: 0 }
     trips.aviary = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 590) + 1), [600, 505], [600, 444]], length: 0 }
+    trips.hatchery = { line: trunk, length: 0 }
+    trips.high = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1440) + 1), [1450, 555], [1450, 484]], length: 0 }
+    trips.woods = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1660) + 1), ...ROADS[7]!], length: 0 }
+    trips.townroad = { line: [...trunk.filter(([x]) => x < 1690), [1675, 1100], [2240, 1100], [2240, 1166]], length: 0 }
     trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
     for (const t of Object.values(trips)) t.length = lengthOf(t.line)
   }
-  /** The plane's day: in over the sea, down the strip, a wait, and off again. */
-  const fly = (seconds: number, guests: number): void => {
-    clock += seconds
-    const lap = 34, t = clock % lap
+  // An animal on its way from one area to another in its crate, behind a jeep: back along one trip and out along the other.
+  const vans: { readonly asset: Group; readonly dispose: () => void; readonly line: Line; readonly length: number; gone: number }[] = []
+  const send = (from: HeartId, to: HeartId, name: string): void => {
+    const a = trips[from]?.line ?? [ROADS[0]![0]!], b = trips[to]?.line ?? [ROADS[0]![0]!]
+    let same = 0
+    while (same < a.length - 1 && same < b.length - 1 && a[same + 1]![0] === b[same + 1]![0] && a[same + 1]![1] === b[same + 1]![1]) same++
+    const line: Line = [...a.slice(same).reverse(), ...b.slice(same + 1)], van = new Group()
+    const car = areaPiece('jeep'), box = areaPiece('crate', { name })
+    box.root.position.set(0, 0.6, -17)
+    box.root.rotation.y = Math.PI / 2
+    van.add(car.root, box.root)
+    island.add(van)
+    vans.push({ asset: van, dispose: () => { car.dispose(); box.dispose() }, line, length: lengthOf(line), gone: 0 })
+  }
+  const haul = (seconds: number): void => {
+    for (const v of [...vans]) {
+      v.gone += seconds * 58
+      if (v.gone > v.length) { v.asset.removeFromParent(); v.dispose(); vans.splice(vans.indexOf(v), 1); continue }
+      const p = along(v.line, v.gone)
+      v.asset.position.set(p.x - Math.cos(p.turn) * 3.6, 0.1, p.z + Math.sin(p.turn) * 3.6)
+      v.asset.rotation.y = p.turn
+      v.asset.scale.setScalar(Math.max(0.6, Math.min(2.4, view.half / 280)))
+    }
+  }
+  /** A plane's call: in over the sea, down the strip, a wait, and off again; `t` seconds from its wheels touching. */
+  const fly = (t: number | null): void => {
+    plane.root.visible = t !== null
+    if (t === null) return
     const mid = (strip.z0 + strip.z1) / 2
-    let z: number, y: number, turn = 0
-    if (t < 9) { const k = t / 9; z = strip.z0 - 1500 * (1 - k); y = 260 * (1 - k) ** 1.4 }
-    else if (t < 13) { const k = (t - 9) / 4; z = strip.z0 + (mid - strip.z0) * (1 - (1 - k) ** 2); y = 0 }
-    else if (t < 24) { z = mid; y = 0 }
-    else if (t < 28) { const k = (t - 24) / 4; z = mid + (strip.z1 - mid) * k * k; y = 0 }
-    else { const k = (t - 28) / 6; z = strip.z1 + 1300 * k * (0.4 + 0.6 * k); y = 300 * k ** 1.5 }
-    turn = 0
-    plane.root.visible = guests > 0 || clock < lap
+    let z: number, y: number
+    if (t < 0) { const k = -t / PLANE.comes; z = strip.z0 - 1400 * k; y = 260 * k ** 1.4 }
+    else if (t < 3) { const k = t / 3; z = strip.z0 + (mid - strip.z0) * (1 - (1 - k) ** 2); y = 0 }
+    else if (t < 9) { z = mid; y = 0 }
+    else if (t < 13) { const k = (t - 9) / 4; z = mid + (strip.z1 - mid) * k * k; y = 0 }
+    else { const k = (t - 13) / (PLANE.goes - 13); z = strip.z1 + 1300 * k * (0.4 + 0.6 * k); y = 300 * k ** 1.5 }
     plane.root.position.set(strip.x, y + 0.2, z)
-    plane.root.rotation.set(y > 0 ? (t < 9 ? 0.06 : -0.16) : 0, turn, 0, 'YXZ')
+    plane.root.rotation.set(y > 0 ? (t < 0 ? 0.06 : -0.16) : 0, 0, 0, 'YXZ')
     plane.root.scale.setScalar(Math.max(1, Math.min(2.4, view.half / 320)))
   }
-  const drive = (areas: readonly AreaReading[]): void => {
-    const goes = areas.filter((a) => a.area.id !== 'landing' && a.guests > 1).map((a) => ({ id: a.area.id, n: a.guests }))
+  const drive = (areas: readonly AreaReading[], open: boolean): void => {
+    const goes = areas.filter((a) => open && a.area.id !== 'landing' && a.guests > 1).map((a) => ({ id: a.area.id, n: a.guests }))
     const total = goes.reduce((n, g) => n + g.n, 0)
     const want = Math.min(jeeps.length, Math.ceil(total / 9))
     jeeps.forEach((j, i) => {
@@ -249,7 +295,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       let pick = ((i + 0.5) / want) * total, to = goes[0]!
       for (const g of goes) { if (pick <= g.n) { to = g; break } pick -= g.n }
       const trip = trips[to.id]!
-      const lap = (2 * trip.length) / 38 + 16, t = (clock + (i * lap) / want * 1.13) % lap, d = t * 38
+      const lap = (2 * trip.length) / 38 + 16, t = (lived + (i * lap) / want * 1.13) % lap, d = t * 38
       const out = d < trip.length, home = d >= trip.length + 8 * 38
       const p = along(trip.line, out ? d : home ? Math.max(0, 2 * trip.length + 8 * 38 - d) : trip.length)
       const turn = out || !home ? p.turn : p.turn + Math.PI
@@ -260,10 +306,24 @@ export function createAreasScene(stage: Stage): AreasScene {
   }
 
   let last = { calls: 0, triangles: 0 }
+  let shownNow: HeartId | null = null
   return {
     look(v) { view = v; place() },
+    send,
     over3d,
-    frame({ seconds, areas, forSale, active, full, skip, held, guests, crates }) {
+    origin: () => base,
+    closeUp(pen, box) {
+      const st = stages.get(shownNow ?? 'landing'), a = st?.animalAt(pen)
+      if (!st || !a || box.width < 8 || box.height < 8) return
+      const hidden = [...st.boards(), over3d].filter((o) => o.visible)
+      for (const o of hidden) o.visible = false
+      drawWindow(stage, lens, a, box)
+      for (const o of hidden) o.visible = true
+    },
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, open, life, crates, about }) {
+      clock += seconds
+      lived += life
+      shownNow = active
       const shown = [...areas, ...forSale]
       layIsland(new Set<AreaId>(shown.map((a) => a.area.id)))
       stock.setLights({ time: clock })
@@ -273,27 +333,28 @@ export function createAreasScene(stage: Stage): AreasScene {
       for (const a of shown) {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
-        if (p && p.of === a.area && (p.full === full || !a.area.resorts.length) && (a.area.id !== 'landing' || p.crates === crates)) continue
+        if (p && p.of === a.area && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
         photograph(a, full, crates)
         break
       }
       for (const [id, p] of pictures) p.mesh.visible = id !== active && shown.some((a) => a.area.id === id)
-      for (const [id, s] of stages) s.root.visible = id === active
+      for (const [id, s] of stages) if (id !== active) s.root.removeFromParent()
       if (island.position.x !== -base.x || island.position.z !== -base.z) {
         island.position.set(-base.x, 0, -base.z)
         made!.shade.update()
       }
       const now = shown.find((a) => a.area.id === active)!
       const st = stageFor(active)
-      st.root.visible = true
-      fly(seconds, guests)
-      drive(areas)
-      st.draw(now, seconds, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates })
+      if (!st.root.parent) root.add(st.root)
+      fly(flight)
+      drive(areas, open)
+      haul(life)
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open })
       place()
       stage.render()
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
-    whole(aspect) {
+    whole(aspect, wide = 0) {
       const r = shore.reach, n = r.length
       let right = 0, up = 0, left = 0, down = 0
       for (let i = 0; i < n; i++) {
@@ -301,8 +362,8 @@ export function createAreasScene(stage: Stage): AreasScene {
         const sx = (x - z) * Math.SQRT1_2, sy = -(x + z) * Math.SQRT1_2 * 0.5
         right = Math.max(right, sx); left = Math.min(left, sx); up = Math.max(up, sy); down = Math.min(down, sy)
       }
-      const half = Math.max(((right - left) / 2 / aspect) * 1.03, ((up - down) / 2) * 1.22)
-      const mx = (right + left) / 2, my = (up + down) / 2 + half * 0.05
+      const half = Math.max(((right - left) / 2 / (aspect * (1 - wide))) * 1.03, ((up - down) / 2) * 1.22)
+      const mx = (right + left) / 2 + wide * half * aspect, my = (up + down) / 2 + half * 0.05
       // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
       return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
     },
@@ -316,6 +377,29 @@ export function createAreasScene(stage: Stage): AreasScene {
     toScreen: (x, z, y = 0) => isoScreenAt(camera, innerWidth, innerHeight, x - base.x, z - base.z, y),
     groundAt(px, py) { const g = isoGroundAt(camera, innerWidth, innerHeight, px, py); return g && { x: g.x + base.x, z: g.z + base.z } },
     stageOf: (id) => stages.get(id),
+    parts() {
+      const drawn = (): { calls: number; triangles: number } => { stage.render(); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } }
+      const st = stages.get(shownNow ?? 'landing')!, of = new Map<string, Object3D[]>()
+      const take = (name: string, o: Object3D): void => void of.set(name, [...(of.get(name) ?? []), o])
+      for (const o of st.root.children) take(o.name || 'the rest of the area', o)
+      for (const o of island.children) take(o.name || (o === plane.root || jeeps.some((j) => j.root === o) || vans.some((v) => v.asset === o) ? 'plane, jeeps, crates' : [...pictures.values()].some((p) => p.mesh === o) ? 'the other areas, as pictures' : 'the island: its ground, woods and shore'), o)
+      take('the island: its ground, woods and shore', made!.shade.mesh)
+      const all = drawn()
+      const rows = [...of].map(([part, objects]) => {
+        const seen = objects.filter((o) => o.visible)
+        for (const o of seen) o.visible = false
+        const less = drawn()
+        for (const o of seen) o.visible = true
+        const made = new Map<string, number>()
+        for (const o of seen) for (const c of o.children.length ? o.children : [o]) c.traverseVisible((m) => {
+          const { geometry: g, count = 1 } = m as Mesh & { count?: number }
+          if (g) made.set(c.name || c.type, (made.get(c.name || c.type) ?? 0) + (Math.min(g.index?.count ?? g.attributes.position!.count, g.drawRange.count) / 3) * count)
+        })
+        return { part, calls: all.calls - less.calls, triangles: all.triangles - less.triangles, of: [...made].sort((p, q) => q[1] - p[1]).slice(0, 8) }
+      })
+      drawn()
+      return rows
+    },
     cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) }),
     dispose() {
       for (const s of stages.values()) s.dispose()
@@ -325,6 +409,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       made?.dispose()
       plane.dispose()
       for (const j of jeeps) j.dispose()
+      for (const v of vans) v.dispose()
       for (const l of lights) l.visible = true
       scene.fog = fog
       scene.background = background

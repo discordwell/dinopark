@@ -24,6 +24,10 @@ export const ADVISOR_CSS = `
 .dp-advisor .say.act{cursor:pointer;background:#136372;color:#fff5d5}
 .dp-advisor .say.act::after{content:" \\25B8"}
 .dp-advisor .say.act:hover{border-color:#ffb928}
+/* A line a click sends away for good: the owner's long ones (two players of 2026-12-22 could not get rid of the towers'). */
+.dp-advisor .say.closes{cursor:pointer;padding-right:34px}
+.dp-advisor .say.closes::after{content:"\\2715";position:absolute;right:10px;top:6px;font-size:15px}
+.dp-advisor .say.closes:hover{border-color:#ffb928}
 @media (max-width:1100px),(max-height:620px){
   .dp-advisor .face{width:40px;height:40px}
   .dp-advisor .say{font-size:13px;padding:6px 10px}
@@ -34,11 +38,14 @@ export const ADVISOR_CSS = `
 export interface Advisor {
   /**
    * The round's instruction: shown whenever no reaction is; with `act`, a click on it does that. `pic` is
-   * markup drawn before the words (a gate sign's pennant, so the line and the sign are seen to be one).
+   * markup drawn before the words (a gate sign's pennant, so the line and the sign are seen to be one). With `close`, a
+   * click on it calls that, and it carries a cross that says so.
    */
-  instruct(line: AdvisorLine & { readonly pic?: string }, act?: () => void): void
+  instruct(line: AdvisorLine & { readonly pic?: string; readonly close?: () => void }, act?: () => void): void
   /** A reaction shown for `seconds`, after `delay` seconds of silence (a beat), with `face`. A later reaction replaces it. */
   react(text: string, seconds: number, delay?: number, face?: Face): void
+  /** A reaction is up, or its beat before it: the instruction is not seen. */
+  reacting(): boolean
   /** Puts the reaction away, so the instruction (or silence) shows at once. */
   hush(): void
   /** Moves the reactions' clocks on. */
@@ -63,10 +70,12 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
 
   /** What a click on the instruction does, when it is also a button. */
   let action: (() => void) | null = null
+  let close: (() => void) | null = null
   // A click on the line puts a reaction away, so the instruction comes back at once; a click on an instruction with an action does it.
   say.addEventListener('click', () => {
     if (reaction && time >= reaction.from) reaction = null
     else if (action) action()
+    else close?.()
   })
 
   const show = () => {
@@ -90,6 +99,7 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
     say.classList.toggle('react', live !== null)
     say.classList.toggle('long', text.length > 90)
     say.classList.toggle('act', live === null && action !== null)
+    say.classList.toggle('closes', live === null && close !== null)
   }
 
   return {
@@ -98,12 +108,14 @@ export function createAdvisor(overlay: HTMLElement): Advisor {
       pic = line.pic ?? ''
       if ((act ?? null) !== action) shown = null
       action = act ?? null
+      close = line.close ?? null
       show()
     },
     react(text, seconds, delay = 0, withFace = 'neutral') {
       reaction = { text, from: time + delay, until: time + delay + seconds, face: withFace }
       show()
     },
+    reacting: () => reaction !== null && time < reaction.until,
     hush() {
       reaction = null
       show()

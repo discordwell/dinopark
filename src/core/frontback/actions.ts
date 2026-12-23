@@ -8,7 +8,7 @@ import {
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
 import {
-  KIND, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
+  KIND, animalPriceM, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
@@ -260,7 +260,8 @@ function rule(park: FbPark, action: Action): Outcome {
       }
       draft.pens.push(pen)
       draft.nextId++
-      return finish(draft, sp.priceM + FB_FENCE[action.fence].priceM + stood.priceM, stood.laid)
+      if (park.sale?.species === action.species) draft.sale = undefined
+      return finish(draft, animalPriceM(park, action.species) + FB_FENCE[action.fence].priceM + stood.priceM, stood.laid)
     }
     case 'building': {
       const spec = FB_BUILDING[action.kind]

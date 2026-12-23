@@ -1,0 +1,125 @@
+/**
+ * What a day does to the island besides its guests' walks (R254, R272): the herds breed and eat in the night, the hunters
+ * go out in the afternoon, a letter is met as a plane fills the beds or decided at dusk, a wish is paid as what it asked for
+ * stands. Each is a function from an island to the next; run.ts calls them at their hours.
+ */
+import { HEARTS, HOLD, LATE, LETTERS, LOAN, RANGE, type HeartId } from '../data/areas.ts'
+import { HUNTER } from '../data/island.ts'
+import { herdNight, rangeLand, suggestedKeep, touching } from './range.ts'
+import { groundOf } from './site.ts'
+import { areaOf, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
+import { wishNow } from './wishes.ts'
+
+export interface Passed { readonly isle: Isle; readonly happened: readonly Happened[] }
+
+/** One thing done to every area's ranges, and the money of it. */
+function overRanges(isle: Isle, each: (area: Area, happened: Happened[]) => readonly [Area, number]): Passed & { readonly paidM: number } {
+  const happened: Happened[] = []
+  let next = isle, paidM = 0
+  for (const area of isle.areas) {
+    if (!area.ranges.length) continue
+    const [stepped, paid] = each(area, happened)
+    paidM += paid
+    if (stepped !== area) next = withArea(next, stepped)
+  }
+  return { isle: next, happened, paidM }
+}
+
+/** The night: every herd breeds toward what its ground feeds, and what hunts it eats and has young, or starves. */
+export const night = (isle: Isle): Passed => overRanges(isle, (area, happened) => {
+  let changed = false
+  const ranges = area.ranges.map((r): Range => {
+    if (!r.prey && !r.pack) return r
+    changed = true
+    const m = herdNight(r.prey, r.pack, rangeLand(area, groundOf(area, r.id)!.cells))
+    if (m.born + m.young > 0) happened.push({ kind: 'born', area: area.id, range: r.id, n: m.born + m.young })
+    if (m.starved > 0) happened.push({ kind: 'starved', area: area.id, range: r.id, n: m.starved, of: r.pack!.kind })
+    return { ...r, prey: r.prey && m.prey > 0 ? { kind: r.prey.kind, n: m.prey } : null, pack: r.pack && m.hunters > 0 ? { kind: r.pack.kind, n: m.hunters } : null }
+  })
+  return [changed ? { ...area, ranges } : area, 0]
+})
+
+/** The afternoon: what is over a breeding range's keep goes into the hunted one beside it, or is sold; then the guns go out. */
+export const guns = (isle: Isle): Passed & { readonly paidM: number } => overRanges(isle, (area, happened) => {
+  let paidM = 0, heads = area.shot
+  const rows = new Map(area.ranges.map((r) => [r.id, { ...r }]))
+  const set = (id: number, change: Partial<Range>): void => { rows.set(id, { ...rows.get(id)!, ...change }) }
+  const landOf = (id: number) => rangeLand(area, groundOf(area, id)!.cells)
+  const keepOf = (r: Range): number => r.keep ?? Infinity
+  // A breeding range sends what is over its keep into the hunted one beside it, before the guns go out.
+  for (const r of [...rows.values()]) {
+    if (!r.pack || r.hunted || r.pack.n <= keepOf(r)) continue
+    const to = [...rows.values()].find((q) => q.id !== r.id && (!q.pack || q.pack.kind === r.pack!.kind) && q.hunted && touching(groundOf(area, r.id)!, groundOf(area, q.id)!))
+    const n = r.pack.n - keepOf(r)
+    if (to) {
+      set(to.id, { pack: { kind: r.pack.kind, n: (to.pack?.n ?? 0) + n } })
+      happened.push({ kind: 'moved', area: area.id, range: r.id, to: to.id, n })
+    } else {
+      const m = n * HUNTER[r.pack.kind].eggM * 0.5
+      paidM += m
+      happened.push({ kind: 'sold', area: area.id, range: r.id, n, paidM: m })
+    }
+    set(r.id, { pack: keepOf(r) > 0 ? { kind: r.pack.kind, n: keepOf(r) } : null })
+  }
+  for (const r of [...rows.values()]) {
+    if (!r.hunted) continue
+    // Hunters shoot down to the keep; with none set, to the card's suggestion.
+    const keep = r.keep ?? suggestedKeep(landOf(r.id), r.prey?.kind)
+    if (!r.pack || r.pack.n <= keep) continue
+    const shot = Math.min(RANGE.huntersMost, r.pack.n - keep)
+    const m = shot * HUNTER[r.pack.kind].killM * RANGE.killShare
+    paidM += m
+    set(r.id, { pack: r.pack.n > shot ? { kind: r.pack.kind, n: r.pack.n - shot } : null })
+    heads = { ...heads, [r.pack.kind]: (heads?.[r.pack.kind] ?? 0) + shot }
+    happened.push({ kind: 'shot', area: area.id, range: r.id, n: shot, paidM: m })
+  }
+  return [area.ranges.some((r) => rows.get(r.id)!.pack !== r.pack) ? { ...area, ranges: area.ranges.map((r) => rows.get(r.id)!), ...(heads ? { shot: heads } : {}) } : area, paidM]
+})
+
+/** What the island is held for, a day, besides the lease's share of what comes in: the lease, and the bank's of what is owed. */
+export const heldFor = (isle: Isle): number => (isle.town ? 0 : HOLD.leaseM) + isle.loanM * LOAN.dayShare
+/** The lease's share of the next money in, `inM` having come in today. */
+export const leaseTakes = (isle: Isle, inM: number): number => (isle.town || inM < HOLD.clearM ? 0 : inM < HOLD.richM ? HOLD.leaseShare : HOLD.richShare)
+
+function decided(isle: Isle, how: LetterOutcome['how'], happened: Happened[]): Isle {
+  const l = LETTERS[isle.letter.open]!, next = LETTERS[isle.letter.open + 1]
+  const paidM = how === 'met' ? l.paysM : how === 'late' ? l.paysM * LATE.share : 0
+  happened.push({ kind: 'letter', id: l.id, how, paidM })
+  return {
+    ...isle, cashM: isle.cashM + paidM,
+    letter: { open: isle.letter.open + 1, late: false, by: isle.day + 1 + (next?.days ?? 0), decided: [...isle.letter.decided, { id: l.id, day: isle.day + 1, how }] },
+  }
+}
+
+/** The letter is met as the guests on the island reach its ask. The next comes with it. */
+export function lettersMet(isle: Isle): Passed {
+  const happened: Happened[] = []
+  let next = isle
+  for (let l = LETTERS[next.letter.open]; l && next.guests >= l.ask; l = LETTERS[next.letter.open]) next = decided(next, next.letter.late ? 'late' : 'met', happened)
+  return { isle: next, happened }
+}
+/** Nightfall on its date: more days once, for less money; then missed, and the next one comes all the same. */
+export function letterDue(isle: Isle): Passed {
+  const happened: Happened[] = [], l = LETTERS[isle.letter.open]
+  if (!l || isle.day + 1 < isle.letter.by) return { isle, happened }
+  if (isle.letter.late) return { isle: decided(isle, 'missed', happened), happened }
+  happened.push({ kind: 'letter', id: l.id, how: 'more', paidM: 0 })
+  return { isle: { ...isle, letter: { ...isle.letter, late: true, by: isle.letter.by + LATE.days } }, happened }
+}
+
+/**
+ * Each heart's wish, once what it asks for stands: paid, and the next one asked in the morning. One a day from each heart: a
+ * loop drawn well stood for four of the groom's at once, and they were over before one was read (R281).
+ */
+export function wishesMet(isle: Isle): Passed {
+  const happened: Happened[] = []
+  let next = isle
+  for (const heart of HEARTS as readonly HeartId[]) {
+    if (!areaOf(isle, heart)) continue
+    const w = wishNow(next, heart)
+    if (!w?.done) continue
+    happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
+    next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 }, asks: { ...next.asks, [heart]: next.day + 1 } }
+  }
+  return { isle: next, happened }
+}

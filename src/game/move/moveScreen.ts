@@ -3,8 +3,7 @@
  * the follower), seen behind everything with its days running; the news as his cards, the closure notice, the
  * assistant's chat, the calendar in months as the timer,
  * the lobbyists to pay, the move offered once the island is named and taken at the clock's end, and the last card:
- * what the zoo carries, its cash the sum the island lands with, and its click opens the island's first screen on the
- * same page (round twenty-one). main.ts loads this only behind the test door: no link, word or picture of it is on the
+ * what the zoo carries, its cash the sum the island lands with, and its click hands the page on to the island. main.ts loads this only behind the test door: no link, word or picture of it is on the
  * plain address (plainAddress.test.ts).
  */
 import { advisor } from '../../assets/looks/brochure/ui/advisor.ts'
@@ -20,8 +19,6 @@ import { moveStart, stepMove, type MoveInput, type MoveState } from '../../core/
 import { parkAtRound } from '../../core/frontback/play.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import type { IslandHooks, IslandStart } from '../island/islandScreen.ts'
-import type { Island } from '../../core/island/state.ts'
 import { MOVE_AT_ROUND } from '../../core/view/fbFlow.ts'
 import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
@@ -41,12 +38,8 @@ export interface MoveStart {
   /** The running zoo's year (src/game/running, R247), already moved: the last card stands at once, over `zoo`. */
   readonly at?: MoveState
   readonly headless?: boolean
-  /** Hears the island's screen once the move's last click has opened it. */
-  readonly onIsland?: (island: IslandHooks) => void
-  /** The island's screen's own save call (IslandStart.onSave): after each click the rules take and each month's end. */
-  readonly onSave?: (island: Island) => void
-  /** The island's cut (IslandStart.onCut, the island lane's): the night over it (round twenty-three, the island day). */
-  readonly onCut?: (island: Island) => void
+  /** The last card's click: the move is off the page, and the island is the caller's to open with what it carried. */
+  readonly onIsland: (moved: MoveState) => void
 }
 
 const CSS = `
@@ -150,8 +143,6 @@ export interface MoveHooks {
   chat(): readonly string[]
   /** The zoo drawn behind the move. */
   park(): FbPark
-  /** The island's screen, once the last click opened it. */
-  island(): IslandHooks | null
   /** Where a site cell's middle is on the page (the zoo behind), for a check's real click on a pen. */
   screenAt(cell: number): { x: number; y: number } | null
   /** Round twenty-four: each pen's gate board on the zoo behind as last drawn (checks: nothing of the move covers one). */
@@ -190,7 +181,6 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
   // Round twenty-two's m-said-first: the lease's bubble stood over Hazel's sign. The zoo is framed beside the chat's column.
   const behind = startFbGame(stage, seed, { at: { seed, park: zoo }, watch: true, watchRoom: () => ({ left: FB_VIEW.moveChatRoomPixels, top: topKept() }) })
   let state = start.at ?? moveStart(zooLeft(zoo))
-  let island: IslandHooks | null = null
   // Sound nine (asks/builder.md 10:10Z): the move heard, fed every frame so the zoo's bed under it keeps going.
   const sound = createMoveSound(start.headless ?? false)
   /** His lines in his order: the cards to read, the chat said (moveView's MoveFront). */
@@ -228,7 +218,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
       <div class="clock" role="img" aria-label="${esc(T.monthsLeft(p.monthsLeft))}">${calendar(p.month)}<b>${esc(T.monthsLeft(p.monthsLeft))}</b></div>
       ${bar}
       <div class="side"><div class="cashbox"><div class="cash">${money(p.cashM)}</div>${earned ? `<span class="earned${earned.m < 0 ? ' lost' : ''}" style="--for:${FB_VIEW.moveEarnedSeconds}s;animation-delay:-${(FB_VIEW.moveEarnedSeconds - earned.left).toFixed(2)}s">${esc(T.monthEarned(earned.m))}</span>` : ''}</div>${p.lobby ? `<div class="act">${lobby}${does(T.lobbyDoes)}</div>` : lobby}
-        ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(seed, p.cashM).priceM, landingOf(seed, p.cashM).leftM))}</div>` : ''}
+        ${p.move && front.queue.length === 0 ? `<div class="act"><button data-act="move">${esc(T.move)}</button>${does(T.moveDoes(landingOf(p.cashM).councilM, landingOf(p.cashM).startM))}</div>` : ''}
         ${front.queue.length === 0 ? `<div class="act"><button data-act="month" class="ghost">${esc(T.nextMonth)}<span class="monthfill" style="animation-duration:${MOVE_CLOCK.secondsAMonth}s;animation-delay:-${inMonth.toFixed(2)}s"></span></button>${p.monthM === null ? '' : does(T.monthDoes(p.monthM))}</div>` : ''}</div></div>`
     // The beat before a card that follows a chat line: the lease is stamped while it lasts, and a plane's shadow crosses.
     const beat = front.beatS > 0 ? front.beatS : 0
@@ -238,12 +228,12 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const lines = p.over ? '' : `<div class="chat">${chat.map((c, i) => `<div class="line"><div class="face" title="${esc(T.assistant)}">${advisor.neutral}</div><div class="say${i < chat.length - 1 ? ' old' : ''}">${esc(c.text)}${picture(c, i === chat.length - 1)}</div></div>`).join('')}</div>` +
       (beat > 0 && front.chat.at(-1)?.print === 'lease' ? `<div class="shadow" style="--beat:${beat}s" aria-hidden="true">${PLANE_SHADOW}</div>` : '')
     const card = cardUp(front)
-    const landed = p.over ? landingOf(seed, p.over.cashM) : null
+    const landed = p.over ? landingOf(p.over.cashM) : null
     const shown = p.over
       ? `<div class="card" role="dialog"><div class="print">${movePicture('lease', p.over.month)}</div>
           ${p.over.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endMoved(p.over.animals, p.over.month))}</p>
           <div class="who">${state.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>
-          <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.priceM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.leftM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
+          <table class="sum"><tr><td>${esc(T.sum.carried(p.over.cashM))}</td><td>${esc(T.sum.carriedIs)}</td></tr><tr><td>${esc(T.sum.landing(landed!.councilM))}</td><td>${esc(T.sum.landingIs)}</td></tr><tr class="is"><td>${esc(T.sum.left(landed!.startM))}</td><td>${esc(T.sum.leftIs)}</td></tr></table>
           <button class="go" data-act="island">${esc(T.toIsland)}</button></div>`
       : card ? `<div class="card" role="dialog"><div class="print">${movePicture(card.print, p.month)}</div><p>${card.head ? `<b class="head">${esc(card.head)}</b>` : ''}${esc(card.text)}</p><button class="go" data-act="read">${esc(T.goOn)}</button></div>` : ''
     const penCard = penSaid ? `<div class="pensaid" data-pen="${penSaid.pen}">${esc(penSaid.text)}</div>` : ''
@@ -317,7 +307,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
         draw()
       }
     } else if (what === 'move' || what === 'month') input({ type: what })
-    else if (what === 'island') void toIsland()
+    else if (what === 'island') toIsland()
   })
 
   /** The move's screen and the zoo behind it taken off the page. */
@@ -327,16 +317,11 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     el.remove()
     style.remove()
   }
-  /** The last click: the island's first screen on the same page, with the zoo the player carried (zooFromMove). */
-  const toIsland = async (): Promise<void> => {
-    if (!state.moved || island) return
-    const moved = state
-    const [{ openIsland }, { zooFromMove }] = await Promise.all([import('../island/islandScreen.ts'), import('../island/islandStart.ts')])
-    if (island) return
+  /** The last click: on to the island. */
+  const toIsland = (): void => {
+    if (!state.moved) return
     dispose()
-    const opened: IslandStart = { seed, zoo: zooFromMove(moved)!, ownerLineSaid: moved.said.includes('resorts'), onSave: start.onSave, onCut: start.onCut }
-    island = openIsland(stage, opened, start.headless ?? false)
-    start.onIsland?.(island)
+    start.onIsland(state)
   }
 
   const seconds = (s: number) => {
@@ -377,5 +362,5 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     behind.hooks.step(s)
     seconds(s)
   }
-  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => chatShown(front).map((c) => c.id), park: () => behind.park(), island: () => island, screenAt: (cell) => behind.hooks.screenAt(cell), signs: () => behind.hooks.signs() }
+  return { state: () => state, input, seconds: checked, cards: () => front.queue.filter((q) => 'card' in q).length, chat: () => chatShown(front).map((c) => c.id), park: () => behind.park(), screenAt: (cell) => behind.hooks.screenAt(cell), signs: () => behind.hooks.signs() }
 }

@@ -130,7 +130,7 @@ A part is ready when fresh players say so by what they do, not when a test is gr
 | The zoo | three fresh players from the first screen | nobody stops for a minute not knowing what to do; each can say what they would do better next time |
 | The move | the same | nobody is surprised by why; each says what they are looking forward to |
 | Running days | the same | building never waits on the clock and the clock never waits on building; each uses pause and fast at least once by choice; an escape is over in 1 to 3 minutes and wanted again |
-| The island | the same, 60 minutes | a decision of placement at least every 2 minutes to the end; each can say what holds their guests back; two islands do not look alike |
+| The island | the same, 60 minutes | in quiet stretches each lays, changes or plans something nobody asked for (R286); each can say what holds their guests back and what they are trying to make; two islands do not look alike |
 | Both | a person at a normal screen | 60 frames a second, no wait over 1 s without something moving, nothing on screen that is a stand-in |
 | The whole | from the first screen to the ending | played through by fresh players with no address, no switch and no help |
 
@@ -150,4 +150,7 @@ a page that says what it is. They come after the slices above are good, not befo
    it takes the place of the first screen.
 4. **The island.** The areas on the running clock; each heart built from the houses and played at night; the player's own
    zoo in each area, with names and coats (R258); the night over the areas he built. Then fresh players, 60 minutes each.
-5. The whole game from the first screen, in place of the six rounds. Title, settings, saves, speed, the page that sells it.
+5. **Something to build** ([`11-something-to-build.md`](11-something-to-build.md), the owner, 2026-12-23): the gondola, scenery with
+   a use, breeding and the laboratory, and the use of each at night. Four lanes beside whatever else runs; each goes live as
+   soon as it can be played.
+6. The whole game from the first screen, in place of the six rounds. Title, settings, saves, speed, the page that sells it.

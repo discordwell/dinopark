@@ -7,7 +7,7 @@
  */
 import { labelsShown } from './groundLabels.ts'
 import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Light, type Material, type Object3D } from 'three'
-import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
+import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, seatedFace, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
@@ -15,13 +15,14 @@ import type { CommandCenterView, EntityView, GroundBox, GroundOutline, GuestView
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { cellAt, cellCentreWorld } from '../../core/ids.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { SCREEN_UP, applyIso, createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
+import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { animalKey } from './loose.ts'
+import { drawWindow, livedAt, viewOfBody, type Body } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
 import { glideOn, type Glide } from './glide.ts'
@@ -165,7 +166,7 @@ export interface TopDownScene {
 }
 
 export interface DrawnBoard {
-  /** The board's asset: a gate's board or the land for sale's (R148). */
+  /** The board's asset: a gate's board, the land for sale's (R148), or a tower, whose roof badge it is. */
   readonly asset: string
   readonly x: number
   readonly z: number
@@ -423,8 +424,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // Each pen's animal at its display size by day (art/day-pens' penDisplay): larger than life as the view widens,
   // never past its fence; the night keeps true scale (fpScreen never comes here).
   let poses: ReadonlyMap<string, AnimalPose> | undefined
-  /** Each animal as last drawn: where, and how long and tall. */
-  const animals = new Map<string, { x: number; z: number; long: number; tall: number }>()
+  const animals = new Map<string, Body>()
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
     const h = halfHeight(pointer.view().step)
@@ -439,10 +439,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       }
       const lived = poses?.get(e.key)
       if (lived) {
-        const d = penDisplay(pen.species, pen, lived, h, lived.held), size = assetSpec(e.asset).size, scale = e.scale * d.scale
-        animals.set(e.key, { x: lived.x, z: lived.z, long: size[2] * scale, tall: size[1] * scale })
-        const goes = lived.clip === 'walk' || lived.clip === 'run'
-        return { ...e, scale, variant: d.variant, at: { x: lived.x, y: e.at.y, z: lived.z }, facing: d.facing, clip: lived.clip, clipTime: goes ? time * d.walkRate : time }
+        const at = livedAt(e, pen, lived, h, time)
+        animals.set(e.key, at.body)
+        return at.entity
       }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
@@ -489,12 +488,6 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   // The window onto one animal: the same scene through a lens of its own.
   const lens = createIsoCamera()
-  /** The view that shows an animal whole with some of its pen about it, `share` of the view's height for it. */
-  const viewOf = (a: { x: number; z: number; long: number; tall: number }, room: number): IsoView => ({
-    // Its middle and not its feet in the middle.
-    target: { x: a.x + SCREEN_UP.x * a.tall * 0.4, z: a.z + SCREEN_UP.z * a.tall * 0.4 },
-    step: stepFor((a.long * 0.27 + a.tall * 0.32) * room),
-  })
   let staying: { pen: string; since: number } | null = null
 
   let gliding: Glide | null = null
@@ -575,7 +568,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         const now = pointer.view()
         if (placed && (now.target.x !== placed.target.x || now.target.z !== placed.target.z) && now.step === placed.step) staying = null
         else {
-          const to = viewOf(it, 1).target, k = 1 - Math.exp(-3 * seconds)
+          const to = viewOfBody(it, 1).target, k = 1 - Math.exp(-3 * seconds)
           place({ target: { x: now.target.x + (to.x - now.target.x) * k, z: now.target.z + (to.z - now.target.z) * k }, step: now.step })
         }
       }
@@ -625,7 +618,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // art/morning2: the gate boards, scene banners, towers' roof badges and sale boards (art/zoo) seated clear of one another at this zoom.
       const signs = [...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name))
       spaceSigns(signs, half, stage.renderer.domElement.clientHeight || stage.renderer.domElement.height)
-      drawn = signs.filter((o) => o.name === 'prop.sign.gate' || o.name === 'prop.sign.sale')
+      drawn = signs.filter((o) => o.name !== 'prop.sign.scene')
       drawGlow(commandCenters)
       if (coverage) drawReach(`station ${JSON.stringify(coverage)}`, () => stationReach(coverage))
       else if (reach) drawReach(`seat ${JSON.stringify(reach)} ${meadow?.clear.length}`, () => commandReach(reach.center, openGround(meadow), reach.watched))
@@ -646,8 +639,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const rect = stage.renderer.domElement.getBoundingClientRect()
       const out: DrawnBoard[] = []
       for (const o of drawn) {
-        // A board drawn as a group (the sale board) is measured by its first mesh with a draw hook.
-        let mesh = o as Mesh
+        // A board drawn as a group (the sale board, a tower) is measured by the face spaceSigns seats, or its first mesh with a draw hook.
+        let mesh = seatedFace(o) ?? (o as Mesh)
         if (!mesh.isMesh) o.traverse((c) => { if (!mesh.isMesh && (c as Mesh).isMesh && Object.hasOwn(c, 'onBeforeRender')) mesh = c as Mesh })
         if (!mesh.isMesh || !o.parent) continue
         const at = o.getWorldPosition(new Vector3())
@@ -671,19 +664,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     closeUp(pen, box) {
       const a = animals.get(pen)
       if (!a || box.width < 8 || box.height < 8) return
-      const { renderer } = stage
-      const full = renderer.domElement.getBoundingClientRect()
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
-      const aspect = box.width / box.height
-      applyIso(lens, viewOf(a, Math.max(1, 1.6 / aspect)), aspect)
-      const x = box.left - full.left, y = full.bottom - box.top - box.height
-      renderer.setViewport(x, y, box.width, box.height)
-      renderer.setScissor(x, y, box.width, box.height)
-      renderer.setScissorTest(true)
-      renderer.render(stage.scene, lens)
-      renderer.setScissorTest(false)
-      renderer.setViewport(0, 0, full.width, full.height)
+      drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
     stayWith(pen) {
@@ -695,7 +678,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       if (!a) return
       before ??= pointer.view()
       staying = { pen, since: time }
-      glideTo(viewOf(a, 2.6), 0.9)
+      glideTo(viewOfBody(a, 2.6), 0.9)
     },
     staysWith: () => staying?.pen ?? null,
     metresPerPixel() {

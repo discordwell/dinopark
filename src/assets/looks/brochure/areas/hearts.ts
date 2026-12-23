@@ -7,10 +7,11 @@ import { flat } from '../terrain.ts'
 import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
 import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.ts'
+import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 
-export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate'
+export type AreaPiece = 'strip' | 'hotel' | 'resort' | 'barn' | 'treats' | 'rideYard' | 'lodge' | 'jeepYard' | 'gunRoom' | 'halt' | 'plane' | 'jeep' | 'rideGate' | 'jeepGate' | 'crate' | 'nestHouse' | 'incubator' | 'nursery' | 'silo'
   // The cliffs' as the night stands them (R275); by day they are drawn together, by game/areas/cliffs.ts.
   | 'gorge' | 'crag' | 'mast' | 'lookout'
 
@@ -156,6 +157,10 @@ export function drawPiece(press: Press, name: AreaPiece, v: AreaVariant = {}): A
     case 'jeep': taxi(m); break
     case 'rideGate': arch(m, 9, v.home ? blue : red); break
     case 'jeepGate': arch(m, 20, gold); break
+    case 'nestHouse': nestHouse(m); break
+    case 'incubator': incubator(m); break
+    case 'nursery': nursery(m); break
+    case 'silo': silo(m); break
     case 'crate': return crate(m, v.name)
     case 'gorge': nightGorge(m); break
     case 'crag': nightCrag(m); break

@@ -10,7 +10,7 @@ import type { Answer } from '../../core/frontback/day.ts'
 import { TURNS, penEnds, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { placing } from '../../core/frontback/view.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
-import { atTheMove, flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
+import { flowAct, flowAnswer, flowAt, flowRead, flowReplay, flowRunDay, flowStart, flowTick, parkOnScreen, parkOpen, type Beat, type FbRun, type Flow } from '../../core/view/fbFlow.ts'
 import { FB_IDLE, cornerAt, fbFrame, heldAction, keptInHand, penClickedThrough, screenAdvice, shownGain, sideOfHeld, towerTurn, viewsSpoiled, type HandGain, type Held } from '../../core/view/fbView.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { fbGuests } from '../builder/fbScene.ts'
@@ -74,11 +74,6 @@ export interface FbOptions {
   readonly onStep?: (run: FbRun) => void
   /** Called with the park once the last round of this build is read: the cut. */
   readonly onCut?: (park: FbPark, run: FbRun) => void
-  /**
-   * The island day (main.ts's switch, 07 step 10): called, in place of the licence's letter, once Series B's verdict
-   * is put away: the zoo goes to the move. Without it the six rounds play on.
-   */
-  readonly onMove?: (flow: Flow) => void
   readonly headless?: boolean
   /**
    * The park only, its days running over and over with nothing to click and no sound (the move's zoo behind its
@@ -118,7 +113,6 @@ export function startFbGame(stage: Stage, seed: number, options: FbOptions = {})
     else if (next.said) screen.react(next.said.text, next.said.seconds)
     if (next.steps !== before.steps) options.onStep?.(runOf())
     if (next.beat.kind === 'end' && before.beat.kind !== 'end') options.onCut?.(next.park, runOf())
-    if (options.onMove && atTheMove(next) && !atTheMove(before)) options.onMove(next)
   }
   const doAct = (action: Action): boolean => {
     const next = flowAct(flow, action)

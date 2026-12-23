@@ -23,6 +23,8 @@ export interface Case {
   readonly pens: readonly number[]
   readonly rain: boolean
   readonly seed: number
+  /** On the island: seconds the nearest men are off by the road where no station stands here, and 0 where men stand. Absent in the zoo. */
+  readonly road?: number
 }
 
 /** Where a unit is sent: an animal by its number, or a place on the ground. */
@@ -84,7 +86,7 @@ export interface Beast {
   prey: number
   preyUnit: number
   preyAt: number
-  /** Men it knows of, by unit: where, and when it saw them last. */
+  /** Men it knows of, by unit: where, and when it saw them last. Under -1 less the unit: when it last ran one of them over. */
   readonly knows: Map<number, { at: Spot; tick: number }>
   /** Engines it has been to look at, by unit: until when it takes no notice. */
   readonly bored: Map<number, number>
@@ -139,6 +141,8 @@ export interface Unit {
   /** The helicopter: ticks left over the ground. */
   fuel: number
   grounded: boolean
+  /** Men from another area, on the road: the tick they are at the halt. 0 for those who are here. */
+  comesAt: number
   noiseAt: number
   moved: number
   used: boolean

@@ -29,6 +29,8 @@ function seatFeet(mesh: Mesh, mount: Mount) {
   p.needsUpdate = true
 }
 const mounts = new WeakMap<Object3D, Mount>()
+/** The face of a sign that `spaceSigns` seats: the sign itself, or the badge on a tower's roof; null when it has none. */
+export const seatedFace = (root: Object3D): Mesh | null => ([root, ...root.children].find((o) => mounts.has(o)) as Mesh | undefined) ?? null
 function scaleAt({ gauge, max }: Mount, h: number, height: number) {
   return Math.max(1, Math.min(max, (gauge * h * 900) / height))
 }

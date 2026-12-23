@@ -1,6 +1,6 @@
 // Whether the cliffs' question has one right answer (R275): the same land and the same money given to three players, one who
 // hangs all the net he can, one who keeps it small and builds round it, one who weighs each click by its guests for the
-// money. What each brings a month, and how unlike the three look. node tools/areas/cliffs.ts [seeds 1-10] [money 110] [--draw]
+// money. What each brings a day, and how unlike the three look. node tools/areas/cliffs.ts [seeds 1-10] [money 110] [--draw]
 import { landIsle, tryAct, areaAct } from '../../src/core/areas/acts.ts'
 import { skyClick, type CliffStyle } from '../../src/core/areas/cliffPlayers.ts'
 import { moreToSee } from '../../src/core/areas/players.ts'
@@ -8,12 +8,13 @@ import { readIsle } from '../../src/core/areas/reading.ts'
 import { newArea } from '../../src/core/areas/site.ts'
 import type { Isle } from '../../src/core/areas/state.ts'
 import { coveredBy } from '../../src/core/areas/net.ts'
+import { PEN } from '../../src/core/data/areas.ts'
 import { createRng } from '../../src/core/rng.ts'
 import { drawArea } from './show.ts'
 
 const [a, b] = (process.argv[2] ?? '1-10').split('-').map(Number) as [number, number?], money = Number(process.argv[3] ?? 110), draw = process.argv.includes('--draw')
 const STYLES: readonly CliffStyle[] = ['wide', 'close', 'even']
-console.log('| Seed | Player | Net, squares | Pteranodons | Lookouts | Pens (dark) | Guests a month | Money a month $M | Left of the money |\n|---|---|---|---|---|---|---|---|---|')
+console.log('| Seed | Player | Net, squares | Pteranodons | Lookouts | Pens (dark) | Guests a day | Money a day $M | Left of the money |\n|---|---|---|---|---|---|---|---|---|')
 const like: number[] = [], worst: number[] = []
 for (let seed = a; seed <= (b ?? a); seed++) {
   const made = STYLES.map((style) => {
@@ -31,7 +32,7 @@ for (let seed = a; seed <= (b ?? a); seed++) {
     }
     const r = readIsle(isle).areas[0]!, area = isle.areas[0]!
     const guests = r.pens.reduce((n, p) => n + p.guests, 0) * r.comfort + r.sky!.wanted * r.comfort
-    console.log(`| ${seed} | ${style} | ${r.sky!.cells.length} | ${area.sky!.flyers.length} | ${area.sky!.lookouts.length} | ${area.site.pens.length} (${r.sky!.pens.length}) | ${guests.toFixed(0)}, ${(r.sky!.wanted * r.comfort).toFixed(0)} of them for the net | ${(guests * (r.sky!.wanted * r.sky!.feeM + r.pens.reduce((n, p) => n + p.guests, 0) * 0.035) / Math.max(1, r.sky!.wanted + r.pens.reduce((n, p) => n + p.guests, 0)) - r.costsM).toFixed(1)} | ${isle.cashM.toFixed(0)} |`)
+    console.log(`| ${seed} | ${style} | ${r.sky!.cells.length} | ${area.sky!.flyers.length} | ${area.sky!.lookouts.length} | ${area.site.pens.length} (${r.sky!.pens.length}) | ${guests.toFixed(0)}, ${(r.sky!.wanted * r.comfort).toFixed(0)} of them for the net | ${(guests * (r.sky!.wanted * r.sky!.feeM + r.pens.reduce((n, p) => n + p.guests, 0) * PEN.feeM) / Math.max(1, r.sky!.wanted + r.pens.reduce((n, p) => n + p.guests, 0)) - r.costsM).toFixed(1)} | ${isle.cashM.toFixed(0)} |`)
     if (draw) console.log(drawArea(area))
     // What the ground is used for: the net, a pen, or nothing.
     const under = new Set(coveredBy(area.sky!.masts)), used = area.site.kind.map((k, c) => (under.has(c) ? 9 : k))

@@ -72,7 +72,7 @@ export interface Cliffs {
 
 /** Speed over the ground, m/s, and how fast it turns, rad/s, at life size; both grow a little with how large it is drawn. */
 const FLY = { pace: 11, glide: 15, dive: 25, turn: 1.15, climb: 6.5, keepIn: 15 }
-/** Guests drawn on a lookout at most, and for each guest a month who comes for the net. */
+/** Guests drawn on a lookout at most, and for each guest a day who comes for the net. */
 const DECK = { least: 4, most: 16, each: 0.7 }
 
 export function createCliffs(root: Group, moving: Group): Cliffs {
