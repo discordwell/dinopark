@@ -12,7 +12,7 @@ import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../..
 import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
+import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railFoot, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { BALE, bedsOf, coursesOf } from '../../core/land/bodies.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
@@ -713,21 +713,14 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
   /** `t` metres up it from its foot, `o` to its right. */
   const on = (t: number, o: number, y: number): V => [foot[0] + ux * t - uz * o, y, foot[1] + uz * t + ux * o]
   const floor = (t: number): number => foot[2] + (head[2] - foot[2]) * Math.max(0, Math.min(1, t / long))
+  for (const { a, b } of railsOf(g, w)) {
+    for (const p of [a, b]) m.beam(INK.rail, [p.x, p.y - 0.1, p.z], [p.x, p.y + high, p.z], 0.075)
+    for (const h of [high, high * 0.52]) m.beam(INK.rail, [a.x, a.y + h, a.z], [b.x, b.y + h, b.z], 0.065)
+  }
   for (const s of [-1, 1]) {
-    const out = s * (w.half + 0.16)
-    const ground = (t: number): number => surfaceAt(g, on(t, out + s * 0.4, 0)[0], on(t, out + s * 0.4, 0)[2])
-    const posts = Math.max(2, Math.round(long / 1.9))
-    for (let i = 0; i <= posts; i++) {
-      const t = 0.15 + (i * (long - 0.15)) / posts
-      const y = ground(t)
-      m.beam(INK.rail, on(t, out, y - 0.1), on(t, out, y + high), 0.075)
-      if (i === posts) continue
-      const [t2, y2] = [0.15 + ((i + 1) * (long - 0.15)) / posts, ground(0.15 + ((i + 1) * (long - 0.15)) / posts)]
-      for (const h of [high, high * 0.52]) m.beam(INK.rail, on(t, out, y + h), on(t2, out, y2 + h), 0.065)
-    }
     const inner = s * (w.half - 0.1)
-    for (const t of [-0.55, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
-    m.beam(INK.rail, on(-0.55, inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
+    for (const t of [-railFoot(w), long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
+    if (railFoot(w) > 0) m.beam(INK.rail, on(-railFoot(w), inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }
   const at = upLampOf(w)

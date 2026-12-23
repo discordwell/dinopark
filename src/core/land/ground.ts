@@ -504,26 +504,49 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   return out
 }
 
-/** The rails round a way up on the guests' ground (LAND.up), a length to each post, as they are drawn (`railed`, src/game/scene/land.ts). */
-function railsUp(g: Shape, w: LandWay): Collider[] {
+/** How far out from its foot the rails down a way up stand, where they are seen from along the wall: not at a court's own narrow steps, which they would shut. */
+export const railFoot = (w: Pick<LandWay, 'half'>): number => (w.half > 0.9 ? 0.55 : 0)
+
+/** A length of rail round a way up, from one post to the next, each with the ground it stands on. */
+export interface RailLength { readonly a: Spot; readonly b: Spot }
+
+/**
+ * The rails round a way up on the guests' ground (LAND.up): where one would step off that ground into its cut, or off its side. Where the two lie level (a court's steps
+ * by a stream's bank) one goes on to it from beside, and no rail stands.
+ */
+export function railsOf(g: Shape, w: Pick<LandWay, 'at' | 'half'>): readonly RailLength[] {
   const [foot, head] = [w.at[1]!, w.at[2]!]
   const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const n = max(2, Math.round(long / 1.9))
-  // Down its two sides, where they stand out a step from its foot.
-  const inner = (s: number): Collider => {
-    const at = (t: number): Vec2 => ({ x: foot[0] + ux * t - uz * s * (w.half - 0.1), z: foot[1] + uz * t + ux * s * (w.half - 0.1) })
-    return { id: `rails:${w.id}:${s}:foot`, shape: { kind: 'wall', a: at(-0.55), b: at(0), thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: foot[2] - 0.3, to: foot[2] + LAND.up.rail } }
-  }
-  return [-1, 1].flatMap((s) => [inner(s), ...Array.from({ length: n }, (_, i): Collider => {
-    const at = (k: number, more = 0): Vec2 => {
+  return [-1, 1].flatMap((s) => {
+    /** A post `k` along, and how far the ground it stands on is off the way beside it. */
+    const post = (k: number): Spot & { readonly off: number } => {
       const t = 0.15 + (k * (long - 0.15)) / n
-      const o = s * (w.half + 0.16 + more)
-      return { x: foot[0] + ux * t - uz * o, z: foot[1] + uz * t + ux * o }
+      const at = (o: number): Vec2 => ({ x: foot[0] + ux * t - uz * o, z: foot[1] + uz * t + ux * o })
+      const [p, q] = [at(s * (w.half + 0.16)), at(s * (w.half + 0.56))]
+      const y = surfaceAt(g, q.x, q.z)
+      return { ...p, y, off: y - (foot[2] + ((head[2] - foot[2]) * t) / long) }
     }
-    const heights = [0, 1].map((k) => { const p = at(i + k, 0.4); return surfaceAt(g, p.x, p.z) })
-    return { id: `rails:${w.id}:${s}:${i}`, shape: { kind: 'wall', a: at(i), b: at(i + 1), thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: min(...heights) + 0.1, to: max(...heights) + LAND.up.rail } }
-  })])
+    return Array.from({ length: n }, (_, k) => k).filter((k) => {
+      const offs = [0, 0.25, 0.5, 0.75, 1].map((f) => post(k + f).off)
+      return max(...offs.map(Math.abs)) > LAND.stepUp && (offs.every((o) => o > 0) || offs.every((o) => o < 0) || k === n - 1)
+    }).map((k) => ({ a: post(k), b: post(k + 1) }))
+  })
+}
+
+/** Those rails, and the foot of the ones down its two sides, as walls. */
+function railsUp(g: Shape, w: LandWay): Collider[] {
+  const [foot, head] = [w.at[1]!, w.at[2]!]
+  const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
+  const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
+  const rail = (id: string, a: Vec2, b: Vec2, low: number, high: number): Collider => ({ id: `rails:${w.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: low, to: high + LAND.up.rail } })
+  const out = railFoot(w)
+  const inner = (s: number, t: number): Vec2 => ({ x: foot[0] + ux * t - uz * s * (w.half - 0.1), z: foot[1] + uz * t + ux * s * (w.half - 0.1) })
+  return [
+    ...(out > 0 ? [-1, 1].map((s) => rail(`foot:${s}`, inner(s, -out), inner(s, 0), foot[2] - 0.3, foot[2])) : []),
+    ...railsOf(g, w).map(({ a, b }, i) => rail(String(i), a, b, min(a.y, b.y) + 0.1, max(a.y, b.y))),
+  ]
 }
 
 /** The line where `out` is 0, cell by cell, with the ground's height on each side of it; only where the wall is more than a step. */
