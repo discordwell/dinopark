@@ -434,9 +434,16 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
 }
 /** Who would be the next with an electric fence round this one: its name, or null while it is still the likeliest. */
 function nextBehind(run: Run, pen: number): string | null {
-  const out = act({ ...run.park, cashM: 1e6 }, { type: 'fence', id: pen, fence: 'electric' }), next = out.ok ? caseNow({ ...run, park: out.park }) : null
-  return next && next.pens[0] !== pen ? nameOf(run.park, next.pens[0]!) : null
+  const of = `${pen}:${run.met.join()}:${run.lastOut}:${[...run.shut.keys()].join()}`
+  let known = behind.get(run.park)
+  if (known?.of !== of) {
+    const out = act({ ...run.park, cashM: 1e6 }, { type: 'fence', id: pen, fence: 'electric' }), next = out.ok ? caseNow({ ...run, park: out.park }) : null
+    behind.set(run.park, (known = { of, name: next && next.pens[0] !== pen ? nameOf(run.park, next.pens[0]!) : null }))
+  }
+  return known!.name
 }
+/** Worked out once for each park and what it has met: the line is asked for at every frame it stands. */
+const behind = new WeakMap<FbPark, { readonly of: string; readonly name: string | null }>()
 
 // ---------------------------------------------------------------- an animal's card
 
