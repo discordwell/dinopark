@@ -56,8 +56,6 @@ export const ROAD_LIES = {
   ditch: { out: 2.7, half: 0.85, deep: 1.15, long: [34, 62], gap: [10, 26] },
   /** The river it crosses: half its bed. */
   river: { half: 3.4 },
-  /** The culverts under it, one for so many metres, and half their bore. */
-  culvert: { every: 170, half: 0.75 },
   /** Footpaths off into the country and back: one for so many metres, how far out they go. */
   tracks: { every: 120, out: [16, 34] },
   /** Its lamps: one for so many metres, the share that still burns, by how late it is (R341). */

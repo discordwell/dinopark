@@ -288,6 +288,3 @@ export function struckBy(b: BreachState, by: number, events: GameEvent[]): Breac
   if ((J.smash.dark as readonly number[]).includes(struck)) events.push({ kind: 'jeep', id, at: n.at, what: 'dark' })
   return { ...b, jeeps: b.jeeps.map((x, i) => (i === id ? { ...x, struck, struckAt: b.tick } : x)) }
 }
-
-/** How wide the road is to the side of a jeep on it, for the picture and the tools. */
-export const ROAD_HALF = ROAD_LIES.half

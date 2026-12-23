@@ -1,5 +1,5 @@
 /**
- * How a road lies (R340; docs/design/12 section 4): its gates, its fork, its bends, the river it crosses and the culverts under it, from its
+ * How a road lies (R340; docs/design/12 section 4): its gates, its fork, its bends, the river it crosses, from its
  * spec alone. North on it is the island's north, so the arm to the open range goes the way the open range lies. Pure.
  */
 import type { RoadEnd, RoadSpec } from '../../contract/journey.ts'
