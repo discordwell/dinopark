@@ -131,7 +131,7 @@ const TALL = 12
 const SHOWER = 14
 
 /** What the hand says fits beside the pointer: of more lines than this the grey ones go first, then the last. */
-const HAND_LINES = 6
+const HAND_LINES = 7
 const few = (lines: readonly string[]): readonly string[] => {
   const out = [...lines]
   for (let i = out.length - 1; i > 0 && out.length > HAND_LINES; i--) if (out[i]!.includes('class="dim"')) out.splice(i, 1)
