@@ -64,11 +64,12 @@ export const garden: GardenHand = {
         if (k % 3 !== 0) m.surface = tile.enamel
         if (k % 3 === 0) m.lathe(roll() < 0.5 ? '#7cc142' : '#b3dc4e', [[2.76, 0.42, 0.42, x, z], [2.98, 0.2, 0.2, x, z]], 5)
         else if (!plain || k % 3 === 1) flower(m, x, 2.88, z, plain ? 0.26 : 0.33, plain ? '#fff5d5' : col)
-        m.surface = tile.enamel
+        m.surface = leaves
         // On its faces too, where it wears a colour.
         if (!plain && k % 2) { const f = p(0, 0.35, 0.16), g = 0.3; if ((s > 0) === alongX) m.tri(col, [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]); else m.tri(col, [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]) }
       }
     }
+    m.surface = tile.enamel
     m.shadowShape((c) => { for (const { alongX, from, to } of arms(joins, 1.2)) c.box(dark, alongX ? (from + to) / 2 : 0, 1.4, alongX ? 0 : (from + to) / 2, alongX ? to - from : 2.4, 2.8, alongX ? 2.4 : to - from) })
   },
   wall(m, joins, look, col) {
