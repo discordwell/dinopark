@@ -1,4 +1,4 @@
-import { cream, gold, ink, paper, sea, type Cut, type V } from '../ink.ts'
+import { cream, gold, ink, paper, sea, type Cut } from '../ink.ts'
 import { flat } from '../terrain.ts'
 import { COASTER_ART, type CoasterHand, type CoasterInks } from './seam.ts'
 
@@ -117,7 +117,7 @@ function platform(m: Cut, c: CoasterInks) {
     if (z > -12) for (let x = -20; x <= 20; x += 4) flat(m, gold, x, deck + 0.06, z, 2.45, 1.02)
   }
   // Long stringers pick up the track below the cars.
-  for (const z of [-13.5, -10.5]) m.box(ink, 0, 2.63, z, 48, 0.72, 1.05)
+  for (const s of sides) m.box(ink, 0, 2.63, COASTER_ART.trackZ + s * COASTER_ART.gaugeM, COASTER_ART.station.side, 0.72, 1.05)
   for (const x of postsAt) {
     for (const z of [-19.4, -6.72, 10.6]) upright(m, wood, x, z, 0, 3.56, 1.45)
     m.box(c.posts, x, 1.94, -13.1, 1.2, 0.76, 14)

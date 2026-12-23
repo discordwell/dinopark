@@ -5,7 +5,7 @@ import type { CoasterHand } from './seam.ts'
 const tyre = '#192d3b', cushion = '#274c5b', chrome = '#bde6eb'
 const rows = [0.08, -1.42]
 export const seats: V[] = rows.flatMap(z => [-0.68, 0.68].map((x): V => [x, 0.53, z]))
-export const nose: V = [0, 1.04, 0.18]
+export const nose: V = [0, 1.58, 0.18]
 
 function wheel(m: Cut, side: number, z: number, trim: string) {
   const hex = (i: number, x: number, r: number): V => {
@@ -48,12 +48,13 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
   const m = new Cut(press)
   const flash = train === paper ? ink : paper
   const star = rails === paper ? ink : paper
-  // Stations along each gunwale: fore and aft, beam, height of the coach line and sheer.
-  const edge = [
-    [-2.4, 1.16, 1.06, 1.81], [-2.04, 1.49, 1.06, 1.81],
-    [front ? 1.27 : 1.62, 1.49, 0.91, 1.62], [front ? 1.92 : 2.1, front ? 1.36 : 1.45, 0.94, front ? 1.56 : 1.62],
-    [front ? 2.28 : 2.32, front ? 1.01 : 1.32, 0.98, front ? 1.46 : 1.62], [2.4, front ? 0.56 : 1.08, 1.02, front ? 1.39 : 1.62],
+  // Each gunwale follows the half-width, coach line and top edge at six points along the car.
+  const bow = front ? [
+    [1.27, 1.49, 0.91, 1.62], [1.92, 1.36, 0.94, 1.56], [2.28, 1.01, 0.98, 1.46], [2.4, 0.56, 1.02, 1.39],
+  ] as const : [
+    [1.62, 1.49, 0.91, 1.62], [2.1, 1.45, 0.94, 1.62], [2.32, 1.32, 0.98, 1.62], [2.4, 1.08, 1.02, 1.62],
   ] as const
+  const edge = [[-2.4, 1.16, 1.06, 1.81], [-2.04, 1.49, 1.06, 1.81], ...bow] as const
   function outline(at: (x: number, z: number, line: number, top: number) => V, n: number = edge.length) {
     const side = edge.slice(0, n).map(([z, x, line, top]) => at(x, z, line, top))
     return [...side, ...side.slice().reverse().map(([x, y, z]): V => [-x, y, z])]
@@ -82,7 +83,7 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
     m.tri(rails, [s * 1.5, 1.28, -2.04], [s * 1.47, 1.66, -2.04], [s * 1.5, 1.18, 0.38])
   }
   if (front) {
-    // A low, flared socket: it wears a star when the train goes out without a figurehead.
+    // The flared socket wears a star when the train goes out without a figurehead.
     m.lathe(rails, [[1.37, 1.04, 0.64, 0, 1.76], [1.96, 0.93, 0.63, 0, 1.76]], 8)
     for (const s of [-1, 1]) {
       m.tri(star, [-0.23, 1.98, 1.76], [0.23, 1.98, 1.76], [0, 1.98, 1.76 + s * 0.43])
