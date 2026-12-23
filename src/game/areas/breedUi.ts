@@ -168,7 +168,10 @@ export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owne
 /** What is still missing and is of its kind by nature: the dealer looks for one. */
 const askButton = (species: SpeciesId, s: Step | null, cashM: number): string => {
   const m = s?.kind === 'missing' ? s.what : s?.kind === 'pair' ? s.besides : null
-  return m?.from === 'kind' ? `<button data-b="ask" data-s="${species}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : 'disabled'} title="It is for sale tomorrow">Ask the dealer, ${money(MARKET.askM)}</button>` : ''
+  // One of his own kind that has it; or, for what another kind lends, one of those, till there are two.
+  const donor = m?.donor && m.donor.have.length < 2 ? m.donor : null, whose = m?.from === 'kind' ? species : donor?.from === 'kind' ? donor.species : null
+  if (donor && donor.from !== 'kind') return `<div class="dim">${donor.from === 'sale' ? `The ${esc(animalName(donor.species).toLowerCase())} for sale has it.` : `The dealer has found a ${esc(animalName(donor.species).toLowerCase())} that has it. It is here tomorrow.`}</div>`
+  return m && whose ? `<button data-b="ask" data-s="${whose}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : 'disabled'} title="It is for sale tomorrow">Ask the dealer${whose === species ? '' : ` for a ${esc(animalName(whose).toLowerCase())}`}, ${money(MARKET.askM)}</button>` : ''
 }
 /** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
 export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, hall: boolean, hand: number): string {

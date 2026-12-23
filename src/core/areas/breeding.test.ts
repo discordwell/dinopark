@@ -16,7 +16,7 @@ import { herdLook } from './range.ts'
 import { readIsle } from './reading.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { newArea } from './site.ts'
-import { areaOf, type Isle } from './state.ts'
+import { areaOf, type Isle, type Want } from './state.ts'
 
 const flat = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
 const done = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${JSON.stringify(out.refusal)}`); return { ...out.isle, cashM: 900 } }
@@ -157,6 +157,14 @@ describe('the animal he wants', () => {
     // What nobody has is said, and the rest of it is bred meanwhile.
     expect(none).toMatchObject({ kind: 'pair', besides: { trait: 'marking', copy: 'spots' } })
     expect(nextStep(pairOn('triceratops', want.genes, {}), want)).toMatchObject({ kind: 'here' })
+  })
+  // Played by hand (isle-of-breeds, day 6): a raptor with a frill, and the page said 'raise somebody else who shows it', not whom.
+  it("says whose a thing is that his kind has not by nature, and how one comes to lend it", () => {
+    const wants: Want = { species: 'velociraptor', name: 'Bandit', genes: { crown: ['frill', 'frill'] } }
+    const raptors = pairOn('velociraptor', {}, {}), step = nextStep(raptors, wants)
+    expect(step).toMatchObject({ kind: 'missing', what: { from: 'other', donor: { species: 'triceratops', have: [] } } })
+    const with_ = { ...raptors, crates: [{ key: 9, species: 'triceratops' as const, name: 'Quill', genes: { crown: ['frill', null] } as Genes, who: 99 }] }
+    expect(nextStep(with_, { ...wants })).toMatchObject({ what: { donor: { species: 'triceratops', have: ['Quill'] } } })
   })
   // Played by hand, day 9: 'one egg in 32', which is a month of eggs, while two others were one in eight of coming nearer.
   it('never sends him after one egg in thirty while a nearer step is there', () => {

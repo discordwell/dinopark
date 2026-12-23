@@ -115,6 +115,15 @@ export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
 const NUMBER = ['', 'every egg', 'one egg in two', 'one egg in three', 'one egg in four', 'one egg in five', 'one egg in six', 'one egg in seven', 'one egg in eight', 'one egg in nine', 'one egg in ten']
 export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
+/** What is another kind's by nature: whose, and how one of them comes to show it all over, which is what the laboratory's jar is filled from. */
+function lends(kind: string, { copy, donor }: Missing, species: SpeciesId): string {
+  const lead = `No ${kind} ${does(species, copy, 2)} by nature.`
+  if (!donor) return `${lead} Only a jar somebody sends us has that.`
+  const other = animalName(donor.species).toLowerCase(), [a, b] = donor.have, then = 'one egg in four shows it all over, and its sample is ours.'
+  return a && b ? `${lead} ${a} with ${b}: ${then}`
+    : a ? `${lead} ${a} has a little of it. With another ${other} like it, ${then}`
+      : `${lead} A ${other} can have it. With two that show a little, ${then}`
+}
 /** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. `lab`: the hatchery is ours, and the laboratory in it. */
 export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = false): string {
   const kind = animalName(species).toLowerCase()
@@ -122,7 +131,7 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
     const is = m.trait === 'coat' ? `has any ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1), none = `Nobody here ${is} yet.`
     return m.from === 'sale' ? `The ${kind} for sale ${is}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
       : m.from === 'sent' ? `The dealer has found a ${kind} that ${is}. It is here tomorrow.`
-      : m.from === 'kind' ? `${none} Ask the dealer for one.` : `No ${kind} ${is} by nature. Raise somebody else who shows it all over, and the laboratory can write it.`
+      : m.from === 'kind' ? `${none} Ask the dealer for one.` : lends(kind, m, species)
   }
   switch (s.kind) {
     case 'here': return s.who.at.kind === 'egg' ? `It is on the lamp: ${s.who.name}.` : `${s.who.name} is the one.`
