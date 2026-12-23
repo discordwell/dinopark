@@ -40,7 +40,7 @@ function sail(m: Cut, s: number, ribs: Rib[], hide: string) {
   }
 }
 
-function bill(m: Cut, hide: string) {
+export function bill(m: Cut, hide: string) {
   // A flexible-looking throat between the chest and the turning skull.
   loft(m, [[-.46, -.155, .12, .1, -.13], [-.09, .074, .18, .204], [.23, .37, .175, .18]],
     (_, i) => i === 0 || i === 4 ? hide : bib, 5)

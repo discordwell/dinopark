@@ -3,6 +3,7 @@ import type { PropName } from '../../../../contract/houses.ts'
 import { gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
 import { clump } from './boxes.ts'
 import { HEART_PROPS } from './hearts.ts'
+import { PLACE_PROPS } from './places.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 
 const rust = '#a5432c'
@@ -104,6 +105,7 @@ function wheels(m: Cut, w: number, d: number, r = 0.16): void {
 
 const DRAW: Readonly<Record<PropName, (m: Cut, seed: number, lit: boolean) => void>> = {
   ...HEART_PROPS,
+  ...PLACE_PROPS,
   table(m, seed) {
     m.box(ink, 0, 0.36, 0, 0.1, 0.72, 0.1)
     m.lathe(ink, [[0, 0.3, 0.3], [0.05, 0.28, 0.28]], 8)

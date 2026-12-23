@@ -12,6 +12,8 @@ export const HOUSE_MOVES = {
   /** A lift's leaf, the case it shuts on, and how long its doors take to part and to meet. */
   lift: { leaf: 0.95, case: 0.34, moves: 1.1, volume: 0.75 },
   belt: { pace: 0.42, everySeconds: 3.1, volume: 0.45 },
+  /** What turns its head to you begins to this near it, and looks straight at you from here. */
+  watches: { from: 7.5, whole: 3.5 },
   /** A thing hung: how far it turns to and fro, radians. */
   swings: { turns: 0.5, everySeconds: 5.3, volume: 0.5 },
 } as const

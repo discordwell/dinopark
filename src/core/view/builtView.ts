@@ -18,7 +18,7 @@ import { inArea, placed, planOf, turnOf } from '../../level/built.ts'
 import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { houseLampsOf, intoBeat, onTheBeat } from '../breach/wayLamps.ts'
-import { worldOf } from '../ground/world.ts'
+import { groundAt, worldOf } from '../ground/world.ts'
 import { yourEye } from '../ground/sight.ts'
 import { entity, v3 } from './parkPlan.ts'
 
@@ -101,7 +101,7 @@ function alongLine(line: readonly Vec2[], s: number): { readonly at: Vec2; reado
 /** The houses past the fog, each its outline (built.far); one that stands no higher than a man has none. */
 export function houseOutlines(level: BreachLevel, b: Pick<BreachState, 'player'>): EntityView[] {
   return (level.houses?.houses ?? []).flatMap((h): EntityView[] => {
-    const tall = TALL.get(h.plan) ?? planOf(h).parts.some((p) => p.k === 'gable' || (p.k === 'wall' && p.to > 3.6))
+    const tall = TALL.get(h.plan) ?? planOf(h).parts.some((p) => p.k === 'gable' || (p.k === 'wall' && p.to > 3.6) || (p.k === 'prop' && (p.what === 'crag' || p.what === 'cragMast')))
     TALL.set(h.plan, tall)
     return !tall || distance(h.at, b.player.at) > HOUSE_MOVES.outlineMetres ? [] : [entity(`built:far:${h.key}`, 'built.far', v3(h.at.x, -HOUSE_MOVES.outlineFootMetres, h.at.z), { facing: turnOf(h), variant: PLAN_NAMES.indexOf(h.plan) })]
   })
@@ -113,7 +113,8 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
   const M = HOUSE_MOVES
   const seconds = b.tick / TICK_HZ
   const out: EntityView[] = moversOf(level).flatMap((m): EntityView[] => {
-    if (distance(m.at, b.player.at) > M.seenMetres && (m.line === undefined || distance(m.line[0]!, b.player.at) > M.seenMetres)) return []
+    const off = distance(m.at, b.player.at)
+    if (off > M.seenMetres && (m.line === undefined || distance(m.line[0]!, b.player.at) > M.seenMetres)) return []
     const base = m.base ?? 0
     if (m.what === 'lift') {
       const open = apart(intoBeat(m.beat!, b.tick), m.beat!.lit)
@@ -129,6 +130,11 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
         return entity(`mover:${m.key}:${i}`, 'built.mover', on3(at, base), { facing: exact.atan2(on.x, on.z) + 0.3 * ((i * 5) % 3 - 1), variant: 2 + (i % 6) })
       })
     }
+    if (m.what === 'flyer' || m.what === 'young') {
+      const k = Math.min(1, Math.max(0, (M.watches.from - off) / (M.watches.from - M.watches.whole)))
+      const by = exact.atan2(b.player.at.x - m.at.x, b.player.at.z - m.at.z) - m.turn
+      return [entity(`mover:${m.key}`, 'built.mover', on3(m.at, base), { facing: m.turn + k * k * (3 - 2 * k) * exact.atan2(exact.sin(by), exact.cos(by)), variant: m.what === 'flyer' ? 12 : 13 })]
+    }
     return [entity(`mover:${m.key}`, 'built.mover', on3(m.at, base), { facing: m.turn + M.swings.turns * exact.sin(seconds * 0.7), variant: 8 })]
   })
   // The glass of a lamp that comes and goes, while it burns.
@@ -139,7 +145,7 @@ export function houseMovers(level: BreachLevel, b: Pick<BreachState, 'player' | 
     const swung = b.rooms?.zones[z]?.gates[i]
     const since = swung === null || swung === undefined ? Infinity : (b.tick - swung) / TICK_HZ
     const open = since < KEEPER_GATE.openSeconds ? 1 - since / KEEPER_GATE.openSeconds : 0
-    out.push(entity(`mover:stall:${z}:${i}`, 'built.mover', on3(add(h.gate.at, scale({ x: exact.cos(h.gate.facing), z: -exact.sin(h.gate.facing) }, -M.stallDoor / 2)), 0), { facing: h.gate.facing + 1.5 * open, variant: 9 }))
+    out.push(entity(`mover:stall:${z}:${i}`, 'built.mover', on3(add(h.gate.at, scale({ x: exact.cos(h.gate.facing), z: -exact.sin(h.gate.facing) }, -M.stallDoor / 2)), groundAt(level, h.gate.at)), { facing: h.gate.facing + 1.5 * open, variant: 9 }))
   }))
   return out
 }
@@ -156,6 +162,7 @@ export function houseMoments(level: BreachLevel, b: Pick<BreachState, 'player' |
   }
   for (const m of moversOf(level)) {
     if (distance(m.at, b.player.at) > M.heardMetres && (m.line === undefined || distance(m.line[0]!, b.player.at) > M.heardMetres)) continue
+    if (m.what === 'flyer' || m.what === 'young') continue
     const at = on3(m.at, (m.base ?? 0) + 1.2)
     if (m.what === 'lift') {
       const { every: turn, lit, at: from = 0 } = m.beat!

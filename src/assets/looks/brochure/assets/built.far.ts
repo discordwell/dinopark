@@ -9,7 +9,7 @@ import { drawDress } from '../built/dress.ts'
 import { drawProp } from '../built/props.ts'
 
 /** What of a house's dressing stands against the sky. */
-const ON_THE_SKY = new Set(['horns', 'windsock', 'planeTail', 'treat', 'vane'])
+const ON_THE_SKY = new Set(['horns', 'windsock', 'planeTail', 'treat', 'vane', 'chick'])
 const BODY = '#000000'
 /** Its base is this far under the house's floor, and its walls go down to it (HOUSE_MOVES.outlineFootMetres). */
 const FOOT = -HOUSE_MOVES.outlineFootMetres
@@ -45,7 +45,7 @@ export default define('built.far', (press, variant) => {
     } else if (p.k === 'slab' && p.top > 2) m.box(BODY, (p.min.x + p.max.x) / 2, p.top - p.thick / 2, (p.min.z + p.max.z) / 2, p.max.x - p.min.x, p.thick, p.max.z - p.min.z)
     else if (p.k === 'box' && (p.skin === 'hearth' || p.skin === 'wing') && p.to > 3) m.box(BODY, (p.min.x + p.max.x) / 2, (p.from + p.to) / 2, (p.min.z + p.max.z) / 2, p.max.x - p.min.x, p.to - p.from, p.max.z - p.min.z)
     else if (p.k === 'dress' && ON_THE_SKY.has(p.what)) m.at([p.at.x, p.base ?? 0, p.at.z], p.turn, () => drawDress(m, p.what, i, p.size ?? 1))
-    else if (p.k === 'prop' && p.what === 'palm') m.at([p.at.x, 0, p.at.z], p.turn, () => drawProp(m, p.what, i))
+    else if (p.k === 'prop' && (p.what === 'palm' || p.what === 'crag' || p.what === 'cragMast')) m.at([p.at.x, 0, p.at.z], p.turn, () => drawProp(m, p.what, i))
   }))
   const mesh = m.finish(false) as Mesh
   // What it is drawn from sets surfaces of its own; here there is one.

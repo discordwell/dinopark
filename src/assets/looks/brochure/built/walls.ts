@@ -236,12 +236,14 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
   }
   // The slab itself: its edge and what is seen of it from below.
   const roofed = p.skin === 'roof'
+  // A shelf of earth has no boards' edge.
+  const earth = p.skin === 'dirt'
   const low = p.top - p.thick
-  const edge = roofed ? '#22383d' : '#e0d6ad'
+  const edge = roofed ? '#22383d' : earth ? '#4f564f' : '#e0d6ad'
   m.box(roofed ? '#33474a' : '#4a4334', (x0 + x1) / 2, (p.top + low) / 2 - (roofed ? 0 : 0.02), (z0 + z1) / 2, w, p.thick - (roofed ? 0 : 0.04), d)
   for (const [cx, cz, lx, lz] of [[(x0 + x1) / 2, z0, w, 0.1], [(x0 + x1) / 2, z1, w, 0.1], [x0, (z0 + z1) / 2, 0.1, d], [x1, (z0 + z1) / 2, 0.1, d]] as const) {
     m.box(edge, cx, p.top - 0.15, cz, lx + 0.1, 0.34, lz + 0.02)
-    if (!roofed) m.box(gold, cx, p.top - 0.3, cz, lx + 0.12, 0.06, lz + 0.04)
+    if (!roofed && !earth) m.box(gold, cx, p.top - 0.3, cz, lx + 0.12, 0.06, lz + 0.04)
   }
   // Joists under it, the short way, where one can be under it.
   const alongX = w >= d

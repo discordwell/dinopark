@@ -4,6 +4,7 @@ import { lettering } from '../lettering.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { badge, banner } from '../plates.ts'
 import { HEART_DRESS } from './hearts.ts'
+import { PLACE_DRESS } from './places.ts'
 import { cream, deep, frost, teal } from './walls.ts'
 
 const rust = '#a5432c'
@@ -22,6 +23,7 @@ function board(m: Cut, text: string, w: number, h: number, back = deep, size = 0
 
 const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>> = {
   ...HEART_DRESS,
+  ...PLACE_DRESS,
   shards(m, seed) {
     const r = random(seed + 3)
     for (let i = 0; i < 16; i++) {

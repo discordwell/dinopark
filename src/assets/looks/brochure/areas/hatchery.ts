@@ -22,7 +22,7 @@ function oval(m: Cut, c: string, x: number, y: number, z: number, w: number, h: 
   m.at([x, y, z], 0, () => m.disc(c, 0, 0, 0, w, h, n), 1, 0, PI / 2)
 }
 
-function badge(m: Cut) {
+export function badge(m: Cut) {
   oval(m, gold, 0, 0, 0, 5.6, 5.6, 16)
   oval(m, violet, 0, 0, .12, 4.9, 4.9, 16)
   for (let i = 0; i < 12; i++) {
@@ -381,7 +381,7 @@ function grain(m: Cut) {
   oval(m, lemon, 0, 3.59, .36, .96, 1.52, 6)
 }
 
-function shell(m: Cut) {
+export function shell(m: Cut) {
   for (let i = 0; i < 20; i++) {
     const lip = (j: number, r: number, y: number): V => {
       const [x, z] = arc(j, 20)
