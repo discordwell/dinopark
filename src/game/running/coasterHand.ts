@@ -11,7 +11,7 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Answer } from '../../core/frontback/answers.ts'
 import { pointAt, pointAtTick, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingOf, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
-import { coasterById, readCoaster, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
+import { coasterById, readCoasters, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
 import { goalOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
@@ -113,10 +113,12 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     return (aim = aimCoaster(park, hold, p!))
   }
   const setHold = (next: Partial<CoasterHold>): void => { hold = { ...hold, ...next }; aimKey = '' }
+  /** A standing one's reading, kept with the park: it is asked for in every frame, and one takes a millisecond to make. */
+  const readOf = (c: Pick<FbCoaster, 'id'>): CoasterReading | null => readCoasters(host.park()).get(c.id) ?? null
   /** What the card, the strip and the marks are about as it stands this moment. */
   const shape = (): { readonly on: { readonly park: FbPark; readonly id: number }; readonly track: readonly TrackNode[]; readonly coaster: FbCoaster | null; readonly reading: CoasterReading } | null => {
     const c = openOne(), park = host.park()
-    if (c) { const r = readCoaster(park, c); return r && { on: { park, id: c.id }, track: c.track, coaster: c, reading: r } }
+    if (c) { const r = readOf(c); return r && { on: { park, id: c.id }, track: c.track, coaster: c, reading: r } }
     const on = groundOf(park, hold)
     if (!hold.station || !on) return null
     const a = inHand && aim && !aim.fault ? aim.add : [], track = whole ?? (a.length ? wholeOf(halfOf(hold, on), a) ?? withAdd(hold.before, a) : hold.before), r = track.length ? read(on, track) : null
@@ -294,7 +296,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     return out
   }
   const middleOf = (c: FbCoaster): { x: number; z: number } => ({ x: (xOf(c.station.corner) + 1) * M, z: (yOf(c.station.corner) + 1) * M })
-  const boardsNow = (): RideBoard[] => (inHand || test || halfNow > BOARDS_WITHIN ? [] : coasters().filter((c) => c.open !== undefined).map((c) => ({ id: c.id, at: { ...middleOf(c), y: 27 }, name: c.name, best: Math.max(c.best, readCoaster(host.park(), c)?.thrill ?? 0) })))
+  const boardsNow = (): RideBoard[] => (inHand || test || halfNow > BOARDS_WITHIN ? [] : coasters().filter((c) => c.open !== undefined).map((c) => ({ id: c.id, at: { ...middleOf(c), y: 27 }, name: c.name, best: Math.max(c.best, readOf(c)?.thrill ?? 0) })))
 
   // ---------------------------------------------------------------- the card
 
@@ -451,7 +453,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const costs = begun && on ? laidPriceM(park, hold, on, whole ?? hold.before) : 0
       if (whole && begun) tiles.push({ id: 'coaster:build', name: COASTER_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() })
       tiles.push({ id: 'coaster:lay', name: begun || (park.chalk && !hold.of) ? COASTER_TILES.go : coasters().length ? COASTER_TILES.more : COASTER_TILES.start, icon: TILE_ICON, price: begun ? COASTER_HAND.soFar(costs) : 'about $40M', on: inHand && !hold.paper && !hold.of })
-      for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? COASTER_TILES.thrill(readCoaster(park, c)?.thrill ?? 0) : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id) })
+      for (const c of coasters()) tiles.push({ id: `coaster:${c.id}`, name: c.name, icon: iconOf(c), price: c.open !== undefined ? COASTER_TILES.thrill(readOf(c)?.thrill ?? 0) : COASTER_CARD.notOpen, on: card === c.id || (inHand && hold.of?.id === c.id) })
       ;(park.drawings ?? []).forEach((d, i) => tiles.push({ id: `coaster:paper:${d.id}`, name: d.name, icon: PAPER_ICON, price: COASTER_TILES.half, on: inHand && hold.paper?.id === d.id && !hold.station, ...(i ? {} : { under: COASTER_TILES.paper }) }))
       let under = ''
       if (inHand && hold.station) {
@@ -610,7 +612,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const shown = coasters().filter((c) => c.id !== hold.of?.id), resting = new Set(coasters().filter((c) => c.open === undefined).map((c) => c.id)), rides = lineClock(tick)
       const keys = scene.frame({ park, coasters: shown, drawn, resting, clock: rides, picked: typeof card === 'number' && picked !== null ? { coaster: card, piece: picked } : null, test: test ? { coaster: test.id, s: test.s } : null, half, mpp }, seconds)
       running = [
-        ...shown.filter((c) => !resting.has(c.id)).flatMap((c) => { const run = runFor(c)!, { answers } = readCoaster(park, c)!; return Array.from({ length: c.trains }, (_, k) => ({ k, t: trainAt(run, c.trains, k, rides) })).filter(({ t }) => !t.stands).map(({ k, t }): TrainNow => ({ key: `${c.id}:${k}`, of: c.id, run, answers, s: t.s, riders: host.riders?.(c.id, k) ?? 0 })) }),
+        ...shown.filter((c) => !resting.has(c.id)).flatMap((c) => { const run = runFor(c)!, { answers } = readOf(c)!; return Array.from({ length: c.trains }, (_, k) => ({ k, t: trainAt(run, c.trains, k, rides) })).filter(({ t }) => !t.stands).map(({ k, t }): TrainNow => ({ key: `${c.id}:${k}`, of: c.id, run, answers, s: t.s, riders: host.riders?.(c.id, k) ?? 0 })) }),
         ...(test ? ((s) => (s && test!.till === null ? [{ key: TEST_TRAIN, of: s.coaster?.id ?? null, run: s.reading.run, answers: s.reading.answers, s: test!.s, riders: 0 }] : []))(shape()) : []),
       ]
       snapped = null
@@ -618,7 +620,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         const from = heard.get(t.key)?.s ?? t.s, c = t.of === null ? undefined : coasterById(park, t.of)
         hear(t, half)
         if (!c) continue
-        const r = readCoaster(park, c)!, cam = cameraAt(r, c.camera), old = photos.get(c.id)
+        const r = readOf(c)!, cam = cameraAt(r, c.camera), old = photos.get(c.id)
         if (from < cam && t.s >= cam && (!old || old.of !== dressOf(c) || (t.riders >= 4 && (old.riders < 4 || old.day !== park.day)))) shoot(park, c, r, t.riders)
       }
       for (const key of heard.keys()) if (!running.some((t) => t.key === key)) heard.delete(key)
