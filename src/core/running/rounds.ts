@@ -11,6 +11,7 @@ import { act, layLanesForStandingPens, type Action, type Outcome } from '../fron
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
 import { morningAfter, type NightReport } from '../frontback/morning.ts'
+import { readLines } from '../frontback/line.ts'
 import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
@@ -120,7 +121,9 @@ function dawn(run: Run): void {
   const mended = park.broken.length ? mendTurns(park, reading(park)).filter((m) => m.days === 1).map((m) => m.pen) : []
   const landed = landsOn(park) === day
   const best = !park.best || run.today.guests > park.best.guests ? { day, guests: run.today.guests } : park.best
-  const next = settled(run, { day, best, ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
+  // What a new pen under a gondola adds goes on its station's board.
+  const lines = park.lines?.map((l) => { const { view } = readLines(park).get(l.id)!; return l.open && view > l.best ? { ...l, best: view } : l })
+  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
   setPark(run, landed ? land(next, day) : next)
   run.past.push(run.today)
   run.today = emptyDay(day + 1)

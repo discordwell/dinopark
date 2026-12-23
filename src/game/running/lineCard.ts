@@ -93,6 +93,8 @@ export interface LineCardView {
   readonly cashM: number
   /** The post last picked: its number among the towers and its height. */
   readonly tower: { readonly n: number; readonly high: boolean; readonly raiseM: number } | null
+  /** How a line is changed is still to be said. */
+  readonly hint: boolean
   /** The post last picked is a station the line can be gone on from. */
   readonly onward: boolean
   readonly carries: string | null
@@ -194,7 +196,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const does = v.build
         ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
         : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
-      const drag = v.told && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
+      const drag = v.told && v.hint && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
       let settings = ''
       if (line && v.told) {
         const f = r.worthM > 0 ? r.fareM / r.worthM : 0
@@ -208,7 +210,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
           row(LINE_CARD.tune, `<select data-set="tune">${LINE_TUNES.map((t) => `<option value="${t}" ${t === line.tune ? 'selected' : ''}>${esc(TUNE_NAME[t])}</option>`).join('')}</select>`) + '</div>' +
           (v.theme ? `<div class="do"><button data-action="theme" class="${v.theme.on ? 'on' : 'wanted'}">${esc(v.theme.label)}</button></div>` : '') +
           `<div class="do">${v.backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${v.backM < 0 ? '−' : '+'}${money(Math.abs(v.backM))}</button>` : ''}${v.sellM === null ? '' : `<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(v.sellM)}</button>`}</div>` +
-          `<div class="dim">${line.best > 0 ? esc(LINE_CARD.best(line.best)) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
+          `<div class="dim">${line.open ? esc(LINE_CARD.best(Math.max(line.best, r.view))) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
       }
       set(paper, stripSvg(r, v.says, v.riding) + nums + said + does + tower + onward + drag + settings)
       const h = el.offsetHeight
