@@ -428,15 +428,22 @@ async function perform(op: string, q: URLSearchParams): Promise<string> {
       return file
     }
     case 'player': {
-      // For hand.check.ts alone (HAND_CHECK=1): where the player stands and faces, and the night's tick, which a person
-      // never reads as numbers.
+      // For hand.check.ts and tools that steer (HAND_CHECK=1): where the player stands and faces, how high his feet are, and the night's tick,
+      // which a person never reads as numbers.
       if (process.env.HAND_CHECK !== '1') throw new Refusal('unknown op player')
       return page.evaluate(() => {
         const game = window.__dino?.state().game
         if (game?.act !== 'breach') return 'no player'
-        const { at, yaw } = game.breach.player
-        return `${at.x} ${at.z} ${yaw} tick ${game.breach.tick}`
+        const { at, yaw, feet } = game.breach.player
+        return `${at.x} ${at.z} ${yaw} feet ${feet ?? 0} tick ${game.breach.tick}`
       })
+    }
+    case 'night': {
+      // For tools that steer a play by the ground's own ways (HAND_CHECK=1), and never for a player: the act as it stands, its typed arrays named.
+      if (process.env.HAND_CHECK !== '1') throw new Refusal('unknown op night')
+      const file = join(out, 'night.json')
+      writeFileSync(file, await page.evaluate(() => JSON.stringify(window.__dino?.state().game, (_, v: unknown) => (ArrayBuffer.isView(v) ? { typed: v.constructor.name, of: Array.from(v as Uint8Array) } : v))))
+      return file
     }
     case 'pause':
       // The page pauses on pointerlockchange when the canvas does not hold the pointer (src/game/app/hooks.ts).
