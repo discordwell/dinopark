@@ -63,7 +63,8 @@ function acrossYou(level: BreachLevel, b: BreachState, dice: Rng): readonly Vec2
 function somethingNear(b: BreachState, events: readonly GameEvent[]): boolean {
   if (bigOneNear(b)) return true
   if (events.some((e) => e.kind === 'prowl' || e.kind === 'shot' || e.kind === 'jobPulled' || e.kind === 'firstTime' || e.kind === 'bigOneCalls' || e.kind === 'tell')) return true
-  return b.actors.some((a) => a.mode !== 'dead' && huntsBySight(a.kind) && a.prowl?.does !== 'sleeps' && distance(a.at, b.player.at) <= STIRS.nearMetres)
+  // On its feet, or at its food: one that stands and listens is not heard.
+  return b.actors.some((a) => a.mode !== 'dead' && huntsBySight(a.kind) && (a.prowl === undefined || a.prowl.does === 'walks' || a.prowl.does === 'goes' || a.prowl.does === 'eats') && distance(a.at, b.player.at) <= STIRS.nearMetres)
 }
 
 /** One tick of it, after the animals. Any night but the one, below, in a station or past the crossing, the state is as given but for its clock. */

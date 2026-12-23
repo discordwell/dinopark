@@ -488,45 +488,77 @@ function seenPlaces(level: BreachLevel): readonly Vec2[] {
   return all
 }
 
+/** A place you see from `you` a body can stand at, the one `from` comes to soonest: where a thing stands that shows it, or open ground; in the light, or against the sky. */
+function inYourSight(level: BreachLevel, kind: Actor['kind'], you: Spot, heading: Vec2, from: Vec2, lit: (at: Spot) => boolean): Spot | null {
+  const eye = { x: you.x, z: you.z, y: you.y + PLAYER.eyeHeight }
+  const [least, most] = PASSES.metres
+  const open = [-95, -70, -50, -30, -12, 12, 30, 50, 70, 95].flatMap((degrees) => [12, 16, 20].map((metres): Vec2 => {
+    const [c, s] = [exact.cos(degrees * DEGREES), exact.sin(degrees * DEGREES)]
+    return add(you, scale({ x: heading.x * c - heading.z * s, z: heading.x * s + heading.z * c }, metres))
+  }))
+  let best: { readonly spot: Spot; readonly score: number } | null = null
+  for (const [places, by] of [[seenPlaces(level), 0], [open, 14]] as const) for (const p of places) {
+    const d = distance(p, you)
+    if (d < least || d > most) continue
+    const off = exact.atan2(heading.x * (p.z - you.z) - heading.z * (p.x - you.x), heading.x * (p.x - you.x) + heading.z * (p.z - you.z))
+    if (Math.abs(off) > PASSES.aheadDegrees * DEGREES) continue
+    const spot = openNear(level, fitOf(kind), { ...p, y: groundAt(level, p) }, 3)
+    if (spot === null) continue
+    const top = { ...spot, y: spot.y + 1.2 }
+    // The middle of his look first, and not far out of the pair's way.
+    const score = by + Math.abs(off) * 8 + distance(from, spot) * 0.5
+    if ((best !== null && score >= best.score) || !clear(level, eye, top)) continue
+    const past = 1 + 30 / d
+    if (lit(top) || clear(level, eye, { x: eye.x + (top.x - eye.x) * past, y: eye.y + (top.y - eye.y) * past, z: eye.z + (top.z - eye.z) * past })) best = { spot, score }
+  }
+  return best?.spot ?? null
+}
+
+/** `m` on its way by you from where it is now: hurrying to within hearing of where you will be, and from there across a place you see. */
+function aimedBy(level: BreachLevel, b: BreachState, m: PairMind, first: Actor, walk: Vec2, lit: (at: Spot) => boolean): PairMind | null {
+  const d = distance(first.at, b.player.at)
+  const near = d <= PASSES.nearMetres
+  const pace = exact.hypot2(walk.x, walk.z)
+  const seconds = near ? 4 : Math.min(14, (d - PASSES.shortMetres) / PASSES.hurryPace + 3)
+  const ahead = pace < 0.3 ? b.player.at : add(b.player.at, scale(walk, seconds))
+  const you = openNear(level, 'small', { ...ahead, y: groundAt(level, ahead) }, 8) ?? spotOf(level, b.player)
+  const heading = pace < 0.3 ? { x: -exact.sin(b.player.yaw), z: -exact.cos(b.player.yaw) } : scale(walk, 1 / pace)
+  const passes = (sent: PairMind | null): PairMind | null => (sent === null ? null : { ...sent, visits: { ...sent.visits!, passes: true } })
+  if (near) {
+    const spot = inYourSight(level, first.kind, you, heading, first.at, lit)
+    const over = spot === null ? null : passes(sentBy(level, b, m, first, spot, { at: you, metres: PASSES.metres[0] - 3 }))
+    if (over !== null) return over
+  }
+  const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), you, P.looksFor)
+  if (way === null) return null
+  const to = shortened(way.at[0]!, way.at.slice(1), way.metres - (near ? PASSES.metres[1] - 4 : PASSES.shortMetres)).at(-1)
+  if (to === undefined || distance(to, you) > d) return null
+  const { stands: _s, ...rest } = m
+  return passes({ ...rest, visits: { at: to, by: after(b.tick, way.metres / P.visits.pace + 20), stands: PASSES.standSeconds, ...(near ? {} : { hurries: after(b.tick, (way.metres - PASSES.shortMetres) / PASSES.hurryPace) }) } })
+}
+
 /**
- * 2026-12-23 (PASSES; playtest one-3: "in twelve minutes no hunter ever showed itself"): the calm pair that can be there soonest goes by a place you see from where
- * your walk (`walk`, metres a second) will have you by then: in the light, or against the sky. Null: no such place, or no pair with a way to it that does not run over you.
+ * 2026-12-23 (PASSES; playtest one-3: "in twelve minutes no hunter ever showed itself"): a calm pair sent by you: heard coming, then across a place you see, in the
+ * light or against the sky. It knows nothing of you. Null: none has a way.
  */
 export function passesBy(level: BreachLevel, b: BreachState, walk: Vec2, lit: (at: Spot) => boolean, missed = 0): readonly PairMind[] | null {
   const pairs = calmPairs(level, b, b.player.at, PASSES.fromMetres)
   const pair = pairs[missed % Math.max(1, Math.min(3, pairs.length))]
-  if (pair === undefined) return null
-  const pace = exact.hypot2(walk.x, walk.z)
-  const seconds = Math.max(0, pair.d * 1.2 - PASSES.walksMetres) / PASSES.hurryPace + PASSES.walksMetres / P.visits.pace
-  const on = pace < 0.3 ? 0 : Math.min(P.visits.aheadMetres, pace * seconds)
-  const you = pace < 0.3 ? b.player.at : (openNear(level, 'small', { ...add(b.player.at, scale(walk, on / pace)), y: groundAt(level, b.player.at) }, 8) ?? b.player.at)
-  const eye = { x: you.x, z: you.z, y: groundAt(level, you) + PLAYER.eyeHeight }
-  const heading = pace < 0.3 ? { x: -exact.sin(b.player.yaw), z: -exact.cos(b.player.yaw) } : scale(walk, 1 / pace)
-  const [least, most] = PASSES.metres
-  // Where such a thing stands, and failing one any open ground before him, so that he sees a shape cross it.
-  const open = [-50, -30, -12, 12, 30, 50].flatMap((degrees) => [16, 20].map((metres): Vec2 => {
-    const [c, s] = [exact.cos(degrees * DEGREES), exact.sin(degrees * DEGREES)]
-    return add(you, scale({ x: heading.x * c - heading.z * s, z: heading.x * s + heading.z * c }, metres))
-  }))
-  const seen = [...seenPlaces(level).map((p) => ({ p, by: 0 })), ...open.map((p) => ({ p, by: 20 }))].flatMap(({ p, by }) => {
-    const d = distance(p, you)
-    if (d < least || d > most) return []
-    const off = exact.atan2(heading.x * (p.z - you.z) - heading.z * (p.x - you.x), heading.x * (p.x - you.x) + heading.z * (p.z - you.z))
-    if (Math.abs(off) > PASSES.aheadDegrees * DEGREES) return []
-    const spot = openNear(level, fitOf(pair.first.kind), { ...p, y: groundAt(level, p) }, 4)
-    if (spot === null) return []
-    const top = { ...spot, y: spot.y + 1.2 }
-    if (!clear(level, eye, top)) return []
-    const past = 1 + 30 / d
-    const light = lit(top)
-    const sky = !light && clear(level, eye, { x: eye.x + (top.x - eye.x) * past, y: eye.y + (top.y - eye.y) * past, z: eye.z + (top.z - eye.z) * past })
-    return light || sky ? [{ spot, score: by + d + (light ? 0 : 12) }] : []
-  }).sort((x, y) => x.score - y.score || x.spot.x - y.spot.x)
-  for (const { spot } of seen.slice(0, 3)) {
-    const sent = sentBy(level, b, pair.m, pair.first, spot, { at: you, metres: least - 3 })
-    if (sent !== null) return b.prowl!.map((x) => (x.pack === pair.m.pack ? sent : x))
-  }
-  return null
+  const sent = pair === undefined ? null : aimedBy(level, b, pair.m, pair.first, walk, lit)
+  return sent === null ? null : b.prowl!.map((x) => (x.pack === sent.pack ? sent : x))
+}
+
+/** A pair on its way by that you have not in sight yet, sent where you will be now (PASSES.againSeconds). Null: none is, or it goes on where it was going. */
+export function passesByStill(level: BreachLevel, b: BreachState, walk: Vec2, lit: (at: Spot) => boolean): readonly PairMind[] | null {
+  if ((b.tick as number) % ticks(PASSES.againSeconds) !== 0) return null
+  const m = b.prowl?.find((x) => x.knows === 'unaware' && x.visits?.passes === true)
+  const first = m === undefined ? undefined : b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
+  if (m === undefined || first === undefined || (b.tick as number) >= (m.visits!.by as number)) return null
+  const eye = { ...spotOf(level, b.player), y: feetOf(level, b.player) + PLAYER.eyeHeight }
+  if (distance(first.at, b.player.at) <= PASSES.metres[1] + 2 && clear(level, eye, { ...spotOf(level, first), y: feetOf(level, first) + 1.2 })) return null
+  // As long as it was given to come by, and no longer, however often it is sent on.
+  const sent = aimedBy(level, b, m, first, walk, lit)
+  return sent === null ? null : b.prowl!.map((x) => (x.pack === sent.pack ? { ...sent, visits: { ...sent.visits!, by: m.visits!.by } } : x))
 }
 
 // ---------------------------------------------------------------- one animal, while its pair is not coming

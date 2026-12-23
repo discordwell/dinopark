@@ -31,13 +31,17 @@ export const STIRS = {
  */
 export const PASSES = {
   /** Between these from where you will be, and within so many degrees of the way you walk or look. */
-  metres: [13, 23] as readonly [number, number],
-  aheadDegrees: 62,
+  metres: [10, 23] as readonly [number, number],
+  aheadDegrees: 105,
   /** Out of your sight and hearing it hurries so. */
-  hurryPace: 6.5,
-  /** From so far off it walks. */
-  walksMetres: 30,
+  hurryPace: 7.5,
+  /** The last of its way it walks. */
+  walksMetres: 22,
   standSeconds: 6,
+  /** Farther off than this from you it is sent to `shortMetres` short of where you will be; nearer, over a place in your sight. So often again, till you see it. */
+  nearMetres: 46,
+  shortMetres: 30,
+  againSeconds: 2,
   /** How far off a pair may be to be sent. */
   fromMetres: 260,
 }

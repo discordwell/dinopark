@@ -134,7 +134,7 @@ export function watcher(say: (line: string) => void) {
       for (const m of b.prowl ?? []) {
         const v = m.visits
         if (v !== undefined && !sent.has(m.pack as number)) {
-          const how = v.casts === true ? 'lingered' : drew ? 'drawn' : v.stands !== undefined ? 'passes' : 'comes by'
+          const how = v.casts === true ? 'lingered' : drew ? 'drawn' : v.passes === true ? 'passes' : 'comes by'
           sent.set(m.pack as number, `${how} from ${clock(tick)}`)
           const first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
           say(`${clock(tick)} sent: pair ${m.pack} ${how}, to ${distance(v.at, p.at).toFixed(0)} m off you, from ${first === undefined ? '-' : distance(first.at, p.at).toFixed(0)} m`)
