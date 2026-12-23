@@ -520,7 +520,7 @@ export const BIG_ONE = {
   hunters: 2,
   /** From this day on it is enough that the landing is built and something hunts: whoever keeps a small island has his night too. */
   late: 28,
-  wait: 4,
+  wait: 3,
   safety: 2.5,
   most: 4,
   /** The hour it comes at, drawn between these: the guests are on their way to bed. */

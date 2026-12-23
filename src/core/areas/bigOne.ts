@@ -1,6 +1,6 @@
 /**
- * When the big one comes (R274). The rules know it days ahead and say it nowhere: once the player has built three areas and
- * keeps animals that hunt, its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
+ * When the big one comes (R274). The rules know it days ahead and say it nowhere: once the player has built areas enough,
+ * has answered letters enough and keeps animals that hunt (BIG_ONE), its day is settled, and it is the later the safer the island is (07 rule 17's form). It comes at
  * dusk, over the area where the command center stands. Nothing on the island's screens reads this but the clock.
  */
 import { BIG_ONE, HEARTS, LETTERS, MORNING, type HeartId } from '../data/areas.ts'
@@ -35,7 +35,7 @@ export function ripe(isle: Isle): boolean {
   return built.length >= BIG_ONE.areas && isle.letter.open >= BIG_ONE.letters && (hunters(isle) >= BIG_ONE.hunters || isle.letter.open >= LETTERS.length)
 }
 
-/** Days from the dawn it is ripe: three, and more for the island's middling safety. */
+/** Days from the dawn it is ripe, more for the island's middling safety. */
 export function waits(isle: Isle): number {
   const s = isle.areas.map(ratingOf).sort((a, b) => a - b)
   return BIG_ONE.wait + Math.min(BIG_ONE.most, Math.round(s[s.length >> 1]! / BIG_ONE.safety))
