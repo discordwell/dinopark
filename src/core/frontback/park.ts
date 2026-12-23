@@ -346,6 +346,8 @@ export interface FbPark {
   readonly sightlines?: true
   /** R299: the player's own scenery, oldest first; absent while he has laid none. */
   readonly decor?: readonly FbPiece[]
+  /** R309: the kinds of it that have come so far, in the order they came; absent where all of them are there. */
+  readonly shed?: readonly SceneryKind[]
   /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */
   readonly nextPiece?: number
 }

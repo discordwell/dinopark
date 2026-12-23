@@ -166,6 +166,20 @@ export function stationery(party: Party, strip: boolean | 'tall' = false) {
   )
 }
 
+/** A letter not opened yet: whose wax is on it says who wrote. */
+export function envelope(party: Party) {
+  return svg(
+    118,
+    84,
+    path('#e3bc78', 'M7 9H115V82H7Z') +
+      path(cream, 'M3 4H111V77H3Z', 3) +
+      line('#d3af72', 2, 'M4 76 44 42M110 76 70 42') +
+      path('#f6dda7', 'M3 4H111L62 47Q57 51 52 47Z', 3) +
+      path(stock[party], 'M9 68H31V71H9ZM9 62H24V65H9Z') +
+      seal(party).replace('<svg', '<svg x="35" y="21" width="44" height="44"'),
+  )
+}
+
 // An inked rubber dater. Keep the bindings and frame in one print so
 // the number can grow from one to three figures without redrawing it.
 export function dater(party: Party) {

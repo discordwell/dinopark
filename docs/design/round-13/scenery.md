@@ -30,14 +30,14 @@ works from Rook's rail. Its pen has to move." A fresh player had tried a wall th
 
 **What each is for**
 
-| Piece | $M | From | Does |
+| Piece | $M | From (R309: one a morning, in the zoo) | Does |
 |---|---|---|---|
-| Hedge, wall, trees | 0.05, 0.15, 0.1 | the first animal; the wall with the second letter | hide the works, by lines of sight: a hedge a lane, a wall or trees a yard too |
-| Roof, planted | 0.3 a square | third letter | over a lane or a yard, for whoever looks from above |
+| Hedge, wall, trees | 0.05, 0.15, 0.1 | the first animal; the wall from the third letter | hide the works, by lines of sight: a hedge a lane, a wall or trees a yard too |
+| Roof, planted | 0.3 a square | once a gondola shows the works | over a lane or a yard, for whoever looks from above |
 | Flowers | 0.03 | first animal | four beds by one stretch of walk are a garden: worth seeing, and people sit down in it |
-| Bench, stall | 0.05, 0.8 | first animal, second letter | whoever has walked ten squares sits, and has ten more in his legs; a stall sells too |
-| Fountain, arch, topiary, statue | 1.2, 0.8, 0.6, 1.5 | second and third letter | worth seeing from the walk, once a kind |
-| Lamp | 0.08 | second letter | three in four squares of a walk lit: people stay later and a few more come |
+| Bench, stall | 0.05, 0.8 | first animal, about the fifth day | whoever has walked ten squares sits, and has ten more in his legs; a stall sells too |
+| Fountain, arch, topiary, statue | 1.2, 0.8, 0.6, 1.5 | the third to the eleventh day | worth seeing from the walk, once a kind |
+| Lamp | 0.08 | the second day | three in four squares of a walk lit: people stay later and a few more come |
 | Rack, pool, shade tree, post | 0.2, 0.4, 0.15, 0.15 | first animal; the rack with the keepers | in a pen: the animal eats, drinks, rests and scratches there |
 
 **The statue** is one of the player's own animals, by name, in its coat, held in a pose; which is chosen by name, the one he

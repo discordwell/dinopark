@@ -12,7 +12,7 @@ import { reading } from '../frontback/hand.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
-import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { BROUGHT_TO, LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, HERD_CALLED, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 
 /** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
@@ -181,8 +181,10 @@ function nearBy(park: FbPark, line: Shape, s: number): string {
   return best
 }
 
+/** The same with what it is at there: "Rook at its rack". */
+const seenAs = (park: FbPark, m: SightMark): string => (m.brought && BROUGHT_TO[m.brought]?.(sightName(park, m))) || sightName(park, m)
 const goodAt = (park: FbPark, line: Shape, m: SightMark): string =>
-  m.thing.kind === 'water' ? RIDE_SAYS.water(nearBy(park, line, m.at)) : !m.close ? RIDE_SAYS.above(sightName(park, m)) : m.over ? RIDE_SAYS.over(sightName(park, m)) : RIDE_SAYS.past(sightName(park, m))
+  m.thing.kind === 'water' ? RIDE_SAYS.water(nearBy(park, line, m.at)) : !m.close ? RIDE_SAYS.above(sightName(park, m)) : m.over ? RIDE_SAYS.over(seenAs(park, m)) : RIDE_SAYS.past(seenAs(park, m))
 const badAt = (park: FbPark, line: Shape, m: Extract<Mark, { mark: 'works' | 'dull' }>): string => {
   const what = m.mark === 'dull' ? RIDE_SAYS.dull : WORKS_CALLED[m.what], n = towersBefore(park, line, m.mark === 'dull' ? m.from : m.at)
   return n > 0 ? RIDE_SAYS.after(what, n) : RIDE_SAYS.leaving(what)
@@ -197,7 +199,7 @@ export function rideSentence(park: FbPark, line: Shape, r: LineReading): string 
 /** What a mark of the strip says when it is pointed at. */
 export function markSays(park: FbPark, m: Mark): string {
   switch (m.mark) {
-    case 'sight': return `${MARK_SAYS.sight(sightName(park, m), m.worth)}${m.sold ? ` (${MARK_SAYS.sold})` : m.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`
+    case 'sight': return `${MARK_SAYS.sight(seenAs(park, m), m.worth)}${m.sold ? ` (${MARK_SAYS.sold})` : m.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`
     case 'works': return MARK_SAYS.works(WORKS_CALLED[m.what], m.worth)
     case 'dull': return MARK_SAYS.dull(m.to - m.from, m.worth)
     case 'finale': return MARK_SAYS.finale(sightName(park, m), m.worth)

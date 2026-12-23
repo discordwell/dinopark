@@ -1,7 +1,9 @@
 # One day: the zoo that runs, and the screen you turn to
 
 Behind `?day=run` (`home/one-day`, 2026-12-22; rulings R268, R269, R270; `home/zoo-true`, the same day, R283 to R285, after
-two fresh players played it from the first morning to the island). It joins the running zoo
+two fresh players played it from the first morning to the island). Since `home/zoo-to-build`
+a letter waits until it is opened and the garden grows a kind a morning (R308, R309, [zoo-to-build.md](zoo-to-build.md)); the
+tables below are from before it. It joins the running zoo
 ([round-12/running-days.md](../round-12/running-days.md)) and the control screen
 ([round-12/control-screen.md](../round-12/control-screen.md)), mends what four fresh players found in the zoo
 (`docs/play/whole-1` to `whole-4`), and gives the closing year something to decide.

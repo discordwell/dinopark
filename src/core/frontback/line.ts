@@ -9,10 +9,11 @@ import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, RIDE_SEES, RIDE_TASTE, RIDE_
 import { FB_BUILDING, FB_SPECIES, TAGS, type BuildingKind, type Tag } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type Worth } from '../data/scenery.ts'
+import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hides, worksSeen, type Point3 } from './hides.ts'
 import { H, KIND, W, buildingById, isLane, sideOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
-import { middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
+import { cornerSpot, laidOn, middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
+import { furnitureOf } from './scenery.ts'
 
 // ------------------------------------------------------------------ the cable
 
@@ -165,6 +166,8 @@ export interface SightMark {
   readonly close: boolean
   /** Straight over it. */
   readonly over: boolean
+  /** What the player set in its pen that brings it under the cable there, or null. */
+  readonly brought: SceneryKind | null
   /** Which of its sort it is on this ride, from 1; and whether an older line shows it already. */
   readonly nth: number
   readonly sold: boolean
@@ -177,6 +180,8 @@ export interface WorksMark {
   readonly to: number
   readonly worth: number
   readonly cell: number
+  /** Every square of them that is seen: what a roof would have to go over. */
+  readonly cells: readonly number[]
   readonly what: BuildingKind | 'lane'
 }
 /** A stretch with nothing new. */
@@ -223,6 +228,9 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen
   const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], behind: { pen: number; at: number }[] = []
   for (const thing of thingsOf(park)) {
     let top: { sample: Sample; gap: number; close: boolean; rank: number } | null = null
+    // What the player set in its pen that a low cabin passes: the animal is looked at there. Its mark stays where the ride shows it best, so that a rack never costs a line by moving it.
+    let brought: { kind: SceneryKind; d: number } | null = null
+    const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((p) => ({ kind: p.kind, x: middleOf(p).x / CELL_WORLD_METRES, y: middleOf(p).z / CELL_WORLD_METRES })) : []
     let first: Sample | null = null
     for (const sample of samples) {
       const up = upOf(sample.h)
@@ -234,6 +242,7 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen
       // Through a glass floor what lies straight below is close, however high.
       const close = isClose(sample.h) || (glass && gap === 0)
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
+      if (close) for (const p of own) { const d = apart(sample, p); if (d <= RIDE_SEES.brought.squares && (!brought || d < brought.d) && !hidden(park, eyeAt(sample), thing, box)) brought = { kind: p.kind, d } }
       // Close before far, over it before beside it, and over its middle before its edge.
       const rank = (close ? 0 : 100) + gap * 4 + 0.1 * apart(sample, middle)
       if (top && rank >= top.rank) continue
@@ -241,8 +250,8 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen
       top = { sample, gap, close, rank }
     }
     if (!top) { if (first && thing.pen !== null) behind.push({ pen: thing.pen, at: first.s }); continue }
-    const each = RIDE_SEES.worth[thing.kind]
-    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: top.close ? each.close : each.far, close: top.close, over: top.gap === 0 })
+    const each = RIDE_SEES.worth[thing.kind], by = (brought as { kind: SceneryKind } | null)?.kind ?? null
+    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: (top.close ? each.close : each.far) + (by ? RIDE_SEES.brought.worth : 0), close: top.close, over: top.gap === 0, brought: by })
   }
   return { seen: seen.sort((a, b) => a.at - b.at || (a.thing.key < b.thing.key ? -1 : 1)), behind }
 }
@@ -265,30 +274,34 @@ function worksOf(park: FbPark): readonly { readonly cell: number; readonly what:
 
 /** The keepers' works a ride shows: each house once, where it is nearest; each stretch of lane by its length. */
 function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): WorksMark[] {
-  const houses = new Map<number, { at: number; gap: number; cell: number; what: BuildingKind; from: number; to: number }>()
-  const lanes: { from: number; to: number; cell: number }[] = []
-  let open: { from: number; to: number; cell: number } | null = null
+  const houses = new Map<number, { at: number; gap: number; cell: number; cells: Set<number>; what: BuildingKind; from: number; to: number }>()
+  const lanes: { from: number; to: number; cell: number; cells: Set<number> }[] = []
+  let open: (typeof lanes)[number] | null = null
+  // Whoever hangs over a planted roof sees the roof. By lines of sight alone a cabin where the cable sags looked in under its
+  // edge, or from inside it, and a roof over the very squares that were seen gave nothing (played by hand, 2026-12-23).
+  const roofed = laidOn(park.decor, true)
   for (const p of samples) {
     const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
-    let lane = -1
+    const lane: number[] = []
     for (const w of worksOf(park)) {
       const box = [xOf(w.cell), yOf(w.cell), xOf(w.cell) + 1, yOf(w.cell) + 1] as const
       const gap = gapTo(p, box)
-      if (gap > reach || (w.what === 'lane' && lane >= 0)) continue
+      if (gap > reach || roofed.has(cornerSpot(w.cell))) continue
       if (worksSeen(park, [eyeAt(p)], w.cell) <= LOOKS.glimpse) continue
-      if (w.what === 'lane') { lane = w.cell; continue }
+      if (w.what === 'lane') { lane.push(w.cell); continue }
       const h = houses.get(w.id)
-      if (!h) houses.set(w.id, { at: p.s, gap, cell: w.cell, what: w.what, from: p.s, to: p.s })
-      else { h.to = p.s; if (gap < h.gap) { h.gap = gap; h.at = p.s; h.cell = w.cell } }
+      if (!h) houses.set(w.id, { at: p.s, gap, cell: w.cell, cells: new Set([w.cell]), what: w.what, from: p.s, to: p.s })
+      else { h.to = p.s; h.cells.add(w.cell); if (gap < h.gap) { h.gap = gap; h.at = p.s; h.cell = w.cell } }
     }
-    if (lane < 0) { open = null; continue }
+    if (!lane.length) { open = null; continue }
     if (open) open.to = p.s
-    else lanes.push((open = { from: p.s, to: p.s, cell: lane }))
+    else lanes.push((open = { from: p.s, to: p.s, cell: lane[0]!, cells: new Set() }))
+    for (const c of lane) open.cells.add(c)
   }
   const w = RIDE_SEES.works, more = glass ? w.throughGlass : 1
   return [
-    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -round2(w.house * more), cell: h.cell, what: h.what })),
-    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from)) * more), cell: l.cell, what: 'lane' })),
+    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -round2(w.house * more), cell: h.cell, cells: [...h.cells], what: h.what })),
+    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from)) * more), cell: l.cell, cells: [...l.cells], what: 'lane' })),
   ].sort((a, b) => a.at - b.at)
 }
 

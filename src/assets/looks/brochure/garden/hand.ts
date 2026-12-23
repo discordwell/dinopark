@@ -283,7 +283,7 @@ export const garden: GardenHand = {
     m.shadowShape(() => {})
   },
   shade(m, look) {
-    m.at([0, 0, 0], 0, () => broadleaf(m, look === 3 ? 2 : look % 2), 1.55)
+    m.at([0, 0, 0], 0, () => broadleaf(m, look), 1.55)
     m.shadowShape((c) => { c.post(dark, 0, 2.5, 0, 0.6, 5, 0.3, 4); c.disc(dark, 0, 7, 0, 5, 4.6, 12, 0.09) })
   },
   post(m, look) {

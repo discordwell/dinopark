@@ -43,7 +43,7 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
     const day = from + i, met = isle.letter.decided.find((d) => d.day === day)
     return {
       day, guests: day === today ? isle.guests : isle.nights.find((n) => n.day === day)?.beds ?? null, expected: day === today ? comingTo(r) : null,
-      stamp: met ? { party: met.id, met: met.how !== 'missed' } : null, due: day === due ? LETTERS[isle.letter.open]!.id : null,
+      stamp: met ? { party: met.id, met: met.how !== 'missed' } : null, opens: null, due: day === due ? LETTERS[isle.letter.open]!.id : null,
     }
   })
 }

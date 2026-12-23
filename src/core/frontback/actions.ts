@@ -18,7 +18,7 @@ import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, wait
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
 import { SCENERY, type SceneryKind } from '../data/scenery.ts'
-import { carried, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
+import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -72,7 +72,8 @@ export interface Put {
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
-  | { readonly code: 'not-yet'; readonly round: number }
+  /** `round`: the letter it comes with; none for scenery that has not come yet (R309). */
+  | { readonly code: 'not-yet'; readonly round?: number }
   | { readonly code: 'off-site' }
   | { readonly code: 'parcel-closed'; readonly cell: number }
   | { readonly code: 'ground'; readonly cell: number }
@@ -451,7 +452,7 @@ function rule(park: FbPark, action: Action): Outcome {
       let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
       for (const put of action.put) {
         const spec = SCENERY[put.kind]
-        if (spec.round > park.round) return refuse({ code: 'not-yet', round: spec.round })
+        if (!hasCome(park, put.kind)) return refuse({ code: 'not-yet' })
         const why = refusedAt({ ...park, decor }, put)
         if (why) return refuse(why)
         const pen = put.kind === 'statue' ? park.pens.find((p) => p.id === put.of) : undefined

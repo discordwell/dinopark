@@ -63,7 +63,7 @@ hand, the strip and the sentence say). Every number is in `src/core/data/gondola
   allowed). A cable reaches eight squares. A low tower hangs it at 15 m, a high one at 27, a station at 10; it sags between.
   A low cable never clears a house, a high one always does, so what the hand refuses is one thing with one cure.
 - **What riders see** goes through `hides.ts`, from the cabin's own height: a wood, a house, a hedge between hides an animal
-  and hides works too. A planted roof hides a yard from above, and nothing else does. From low, two squares to each side;
+  and hides works too. A planted roof hides a yard or a lane from every cabin, and nothing else does. From low, two squares to each side;
   from high, five; what stands still (water, trees, rocks, a fountain, an arch, a topiary, a statue, a garden) from half as far.
 - **The View is the sum of its marks**, no more and no less, so every tenth of it can be pointed at. The table:
 
