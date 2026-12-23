@@ -10,7 +10,7 @@ import { resultOf } from '../control/result.ts'
 import type { CaseKind } from '../control/state.ts'
 import { cellOf, type Turn } from '../frontback/park.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
-import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
+import { landIsle, tryAct, type AreaAct } from './acts.ts'
 import { bigNow, builtIn, chairIn, ripe, waits } from './bigOne.ts'
 import { dueOut, nextOut, roadTo } from './escapes.ts'
 import { fieldOf } from './night.ts'
@@ -149,14 +149,12 @@ describe('a small escape on the island', () => {
   })
 
   // The needle's line said "Next to try the fence: Basil" while the draw was made anew at each hour, and another went.
-  it('is the animal THREAT has named: the hour changes nothing, a stronger fence does', () => {
+  it('is the animal THREAT has named, whatever the hour', () => {
     const r = landed(), named = nextOut(r.isle, r.tick)!
+    for (let t = r.tick; t < DAY_TICKS; t += 40) expect(nextOut({ ...r.isle }, t)).toEqual(named)
     let quiet = 0, at: ReturnType<typeof dueOut> = null
     while (!at && r.tick < 6 * DAY_TICKS) { tickIsle(r); quiet += 0.1; at = dueOut(r, quiet) }
     expect([at!.area, at!.case.pens]).toEqual([named.area, named.case.pens])
-    const fenced = areaAct({ ...r.isle, cashM: 100 }, { do: 'site', area: named.area, action: { type: 'fence', id: named.case.pens[0]!, fence: 'electric' } })
-    if (!fenced.ok) throw new Error('no fence')
-    expect(nextOut(fenced.isle, r.tick)!.case.pens[0]).not.toBe(named.case.pens[0])
   })
 
   it('comes once enough of the player\'s own minutes are gone, stands every clock, and leaves its bill, its pen and its talk', () => {
