@@ -6,7 +6,8 @@
 import * as T from 'three'
 import type { OwnHandsView, WorldReach } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
-import { createOwnHands, lookStock } from '../../assets/looks/brochure/index.ts'
+import { lookStock } from '../../assets/looks/brochure/index.ts'
+import { createOwnHands } from '../../assets/looks/brochure/ownHands.ts'
 
 /** Seconds the gun takes to come into the frame or leave it, and the free hand to go out and to come back. [guess] */
 const EASE = { drawn: 0.4, out: 0.42, back: 0.26, follow: 0.12 } as const

@@ -20,6 +20,8 @@ import { eyesOn, reachOf } from './animals/prowl.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { roundOf } from './animals/prowlRounds.ts'
 import { onRails } from './coasters.ts'
+import { bigComesTo } from './animals/bigWay.ts'
+import { wayOutWhole } from './animals/bigOneNight.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
@@ -150,7 +152,10 @@ test('a large animal of a pen that answered comes to its fence for the train', (
 
 test('the night\'s big one, if its pen answered, goes to where it stood by day and roars at the train', () => {
   const answer = c.of.answers.find((a) => a.pen === pensOfPacks(level).get(ran))!, his: BreachAct = { ...night, level: { ...level, bigOne: { ...level.bigOne!, pen: answer.pen } } }
-  const mid = onRails(c, (answer.from + answer.to) / 2), start = atBrake(alone).act.breach, from = openNear(level, 'big', on(add(mid, { x: -mid.way.z * 45, z: mid.way.x * 45 })), 20)!
+  const mid = onRails(c, (answer.from + answer.to) / 2), start = atBrake(alone).act.breach
+  // Put down well off it, on ground it can walk from.
+  wayOutWhole(his.level)
+  const from = [45, -45, 60, -60].map((off) => bigComesTo(his.level, add(mid, { x: -mid.way.z * off, z: mid.way.x * off }))).find((q) => q !== null)!
   let p = letOff({ act: { ...his, breach: { ...start, phase: 'crossing', headline: { ...start.headline, phase: 'called', at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'about', since: start.tick, sensors: 0, crossed: 0 } } } }, events: [], ended: null })
   const legs = new Set<string>()
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); legs.add(p.act.breach.headline.hunt?.leg ?? '') }
@@ -158,6 +163,11 @@ test('the night\'s big one, if its pen answered, goes to where it stood by day a
   expect(eventsOf(p, 'bigOneCalls')).toHaveLength(1)
   // The train gone, it is about again.
   expect(p.act.breach.headline.hunt?.leg).not.toBe('train')
+
+  // With one room left and his way to it crossed, it goes to stand before him there (R335), train or no train.
+  const one = { ...start, phase: 'crossing' as const, relaysOn: start.relaysOn.map((_, k) => k > 0), coasters: [{ phase: 'runs' as const, since: start.tick, first: 0, runs: 1 }], player: { ...start.player, at: openingPoint(level, { u: 0, v: -4 }), feet: 0 }, headline: { ...start.headline, phase: 'called' as const, at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'train' as const, since: start.tick, sensors: 2, crossed: 2 } } }
+  const q = goes({ act: { ...his, breach: one }, events: [], ended: null }, 3 * TICK_HZ)
+  expect([train(q).phase, q.act.breach.headline.hunt?.leg]).toEqual(['runs', 'cuts'])
 }, 240_000)
 
 test('up on the climb he is seen from much farther, and sees and hears farther; on its platform not', () => {
@@ -214,4 +224,17 @@ test('what waits for the train is on its round again in the end', () => {
   const p = goes(letOff(atBrake()), Math.round((roundSeconds(c) + 150) * TICK_HZ))
   expect(p.act.breach.prowl!.filter((m) => m.runs !== undefined)).toEqual([])
   expect(p.act.breach.prowl!.every((m) => roundOf(level, m.pack) !== null)).toBe(true)
+}, 240_000)
+
+// Found over 24 zoos: a signpost or a viewing deck's leg stopped him in the air nine and fourteen metres over it, and no raptor came up a stair that crosses a pen's wall.
+test.each([[10, 'optimiser', 14], [17, 'follower', 16]] as const)('zoo %i: he goes up over what stands on the ground below, and what hunts him comes up after him, over a pen too', (seed, who, days) => {
+  const laid = withOneNight(atTheDoor(nightOf(playRunning(seed, who, { days, leaves: true, lines: 'good', coasters: 'good' }).run.park, seed as Seed).act)), { level: l } = laid
+  const his = l.own!.coasters![0]!, foot = { ...his.station.stair.foot, y: groundAt(l, his.station.stair.foot) }, head = his.top.at
+  for (const gait of [PERSON, HUNTER('velociraptor')]) expect(wayBetween(l, gait, foot, head, 60_000)?.there).toBe(true)
+  // In play: a pair on the stair that is sure of him farther up it growls, and has him.
+  const n = his.walk.at.length - 1, [from, to] = [his.walk.at[Math.round(n * 0.3)]!, his.walk.at[Math.round(n * 0.55)]!], pack = l.prowl!.rounds.find((r) => r.pen === undefined)!.pack, { breach } = laid
+  const actors = breach.actors.map((a, k): Actor => { if (a.pack === null) return a; if (a.pack !== pack) return { ...a, mode: 'dead' }; const { prowl: _p, ...rest } = a; return { ...rest, at: { x: from.x + (k % 2) * 0.3, z: from.z }, feet: from.y } })
+  const prowl = breach.prowl!.map((m) => (m.pack === pack ? { ...m, knows: 'coming' as const, sure: 1, hadYou: breach.tick, at: { x: to.x, z: to.z } } : m))
+  const p = goes({ act: { ...laid, breach: { ...breach, phase: 'crossing', opening: null, doorSince: null, actors, prowl, player: { ...breach.player, at: { x: to.x, z: to.z }, feet: to.y, pitch: 0, inside: null } } }, events: [], ended: null }, 14 * TICK_HZ)
+  expect(p.events.filter((e) => e.kind === 'tell' || e.kind === 'hurt').map((e) => e.kind).slice(0, 2)).toEqual(['tell', 'hurt'])
 }, 240_000)

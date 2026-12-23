@@ -32,7 +32,7 @@ import { warmWay, wayDown } from '../../ground/ways.ts'
 import { ALONGSIDE } from '../../data/ownNight.ts'
 import { rumblesOf } from '../train.ts'
 import { bigAnswers } from './alongside.ts'
-import { BIG_BODY, bigByNet, bigComesTo, bigGoesRound, bigUnderWay } from './bigWay.ts'
+import { BIG_BODY, bigByNet, bigComesTo, bigGoesRound, bigPasses, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
@@ -84,7 +84,16 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   const past = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
   // On ground it can walk home from: on sprawling it was put down in a pocket between the post's wall and a bank, and stood in it all night.
   const at = level.heights === undefined ? past : bigByNet(level) ? putDown(level, past, door) : (openNear(level, past, N.leaves.metres, home.at) ?? past)
-  return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? (bigComesTo(level, leavesFor(level)) ?? offTo(level, at, door, N.about.metres) ?? at) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+  return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? goesFrom(level, at, door) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+}
+
+/** Where it goes from the door by the net: where it would by the line, or off the side you are likely making for, or anywhere well off, the first its way to which keeps off the door. */
+function goesFrom(level: BreachLevel & { readonly way: WayLevel }, at: Vec2, door: Vec2): Vec2 {
+  const keeps = (to: Vec2 | null): boolean => to !== null && bigPasses(level, at, to, door) >= distance(at, door) - 8
+  const first = bigComesTo(level, leavesFor(level))
+  if (keeps(first)) return first!
+  const aside = offTo(level, at, door, N.about.metres, nearerRing(level, door))
+  return (keeps(aside) ? aside : offTo(level, at, door, N.about.metres)) ?? aside ?? first ?? at
 }
 
 /** The way out for a body its size, whole: as it is by the end of the opening, so a night opened from its save goes on as it would have (where it asked in the first seconds after, it went another way). */
@@ -227,8 +236,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   // On the last road (R339) every siren has sounded; in an area whose gate leads to a road it is about till he is gone.
   const last = level.road !== undefined || (level.onward !== true && socketsDone(level, b.relaysOn) >= socketsOf(level))
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
-  // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you.
-  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || (hunt.leg === 'about' && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
+  // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you: a train (R326) does not keep it from that.
+  if (bigByNet(level) && level.onward !== true && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || ((hunt.leg === 'about' || hunt.leg === 'train') && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
   const stands = (leg: HuntLeg, seconds: number, facing: number): HeadlineState => ({ ...h, facing, hunt: { ...kept(hunt), leg, since: b.tick, until: tickOf(tick + ticks(seconds)), ...(hunt.you === undefined ? {} : { you: hunt.you }) } })
   // R326: the train it came to its fence for by day is out: it goes there again, and roars at it as it goes by.
   const train = !last && PASSING.includes(hunt.leg) ? bigAnswers(level, rumblesOf(level, b), h.at, errandPace('train')) : null
@@ -429,15 +438,22 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
 function offTo(level: BreachLevel & { readonly way: WayLevel }, from: Vec2, you: Vec2, metres: number, shun: Vec2 | null = null): Vec2 | null {
   const keeps = Math.min(N.about.clearMetres, distance(from, you) - 1)
   for (const far of [metres, metres * 0.7, metres * 0.45]) {
-    let best: Vec2 | null = null
+    const spots: Vec2[] = []
     for (let k = 0; k < 16; k++) {
       const a = (2 * Math.PI * k) / 16
       if (shun !== null && exact.cos(a - exact.atan2(shun.z - you.z, shun.x - you.x)) > exact.cos((N.about.shunDegrees * Math.PI) / 180)) continue
       const at = bigComesTo(level, { x: you.x + exact.cos(a) * far, z: you.z + exact.sin(a) * far })
-      if (at === null || distance(at, level.way.town.gate.at) < N.last.gateMetres || passesWithin(from, at, you) < keeps) continue
-      if (best === null || distance(from, at) < distance(from, best)) best = at
+      if (at === null || distance(at, level.way.town.gate.at) < N.last.gateMetres) continue
+      spots.push(at)
     }
-    if (best !== null) return best
+    // The nearest of them its own way to which keeps off you too: by the line alone it went off past the door he came out of, and bit him in his first minute (sprawling).
+    let best: { readonly at: Vec2; readonly passes: number } | null = null
+    for (const at of spots.sort((a, b) => distance(from, a) - distance(from, b))) {
+      const passes = bigPasses(level, from, at, you)
+      if (passes >= keeps) return at
+      if (passes > 0 && (best === null || passes > best.passes)) best = { at, passes }
+    }
+    if (best !== null) return best.at
   }
   return null
 }

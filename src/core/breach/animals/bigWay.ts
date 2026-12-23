@@ -9,6 +9,7 @@ import type { BreachLevel } from '../../../contract/level.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import * as exact from '../../geom/exactMath.ts'
+import { nearestOnSegment } from '../roomPlace.ts'
 import { add, distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import { netOf, openNear, walksStraight, hasWay, wayBetween, wayDown, type Gait, type Net } from '../../ground/ways.ts'
 import { groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
@@ -23,6 +24,8 @@ const BODY = BIG_BODY
 const LOOKS = 24000
 /** Farther off than this it is not looked for so. */
 const FAR = 110
+/** Metres it crosses over from its own way out to that of where it goes. */
+const OVER = 30
 const ASKS_SECONDS = 0.8
 const PASSED = 0.6
 const ON = 0.12
@@ -48,12 +51,26 @@ function wayTo(level: BreachLevel, here: Spot, to: Spot): readonly Spot[] {
   const out = wayOut(level), gate: Spot = { x: out.x, z: out.z, y: groundAt(level, out) }
   const mine = wayDown(level, here, gate, 0, BODY), its = mine === null ? null : wayDown(level, to, gate, 0, BODY)
   if (mine === null || its === null) return []
-  const net = netOf(level)
-  const round = new Map(its.map((p, k) => [`${Math.round(p.at.x)},${Math.round(p.at.z)}`, k]))
+  // Over from the one to the other where that is shortest: only where the two met, it went off to the meeting and came back by whom it had left (sprawling, his first minute).
+  const net = netOf(level), over: { readonly i: number; readonly k: number; readonly metres: number }[] = []
+  for (let i = 0; i < mine.length; i += 6) for (let k = 0; k < its.length; k += 6) {
+    const gap = distance(mine[i]!.at, its[k]!.at)
+    if (gap <= OVER) over.push({ i, k, metres: mine[i]!.metres + gap + its[k]!.metres })
+  }
+  over.sort((a, b) => a.metres - b.metres)
+  let tried = 0, at: Vec2 | null = null
+  for (const o of over) {
+    const [m, t] = [mine[o.i]!.at, its[o.k]!.at]
+    // Beside one that would not do, no other is asked.
+    if (at !== null && distance(at, m) < 4) continue
+    if (walksStraight(net, BODY, m, t)) return pulled(net, [...mine.slice(0, o.i + 1), ...its.slice(0, o.k + 1).reverse()].map((q) => q.at))
+    at = m
+    if (++tried >= 60) break
+  }
+  const round = new Map(its.map((q, k) => [`${Math.round(q.at.x)},${Math.round(q.at.z)}`, k]))
   for (const [i, m] of mine.entries()) {
     const k = round.get(`${Math.round(m.at.x)},${Math.round(m.at.z)}`)
-    if (k === undefined || !walksStraight(net, BODY, m.at, its[k]!.at)) continue
-    return pulled(net, [...mine.slice(0, i + 1), ...its.slice(0, k + 1).reverse()].map((p) => p.at))
+    if (k !== undefined && walksStraight(net, BODY, m.at, its[k]!.at)) return pulled(net, [...mine.slice(0, i + 1), ...its.slice(0, k + 1).reverse()].map((q) => q.at))
   }
   return []
 }
@@ -68,6 +85,15 @@ function pulled(net: Net, way: readonly Spot[]): readonly Spot[] {
     k = far
   }
   return out
+}
+
+/** How near its walk from one place to another comes to `you`, metres: by the ways it goes, and not by the line between; 0 where it has none. */
+export function bigPasses(level: BreachLevel, from: Vec2, to: Vec2, you: Vec2): number {
+  const at = (p: Vec2): Spot => ({ x: p.x, z: p.z, y: groundAt(level, p) })
+  const goal = bigStands(level, to) ?? at(to)
+  const way = walksStraight(netOf(level), BODY, at(from), goal) ? [goal] : wayTo(level, at(from), goal)
+  if (way.length === 0) return 0
+  return way.reduce((near, p, i) => Math.min(near, distance(you, nearestOnSegment(you, i === 0 ? from : way[i - 1]!, p))), Infinity)
 }
 
 /** The place nearest `p` it can stand at and has a way out to the gate from, so that it can come there from anywhere it goes; null: none, or not worked out yet. */

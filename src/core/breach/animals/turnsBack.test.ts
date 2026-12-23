@@ -12,6 +12,7 @@ import { levelNav } from '../../../level/geometry.ts'
 import { oneNight, stepNight } from '../../testing/oneNight.ts'
 import { groundAt } from '../../ground/world.ts'
 import { packId, tickOf } from '../../ids.ts'
+import { bigPasses } from './bigWay.ts'
 import { stepAnimals, walkPointOn } from './step.ts'
 
 const PARKS = ['compact', 'sprawling', 'exposed'] as const
@@ -32,7 +33,9 @@ describe.each(PARKS)('%s', (park) => {
   it('the big one walks off from the guard post and gets away', () => {
     let act = oneNight(park)
     while (act.breach.opening !== null) act = stepNight(act).act
-    const from = act.breach.headline.at
+    const from = act.breach.headline.at, door = act.level.opening.door
+    // Its way home keeps off the door he came out of: on sprawling it doubled back past it and bit him in his first minute (2026-12-23).
+    expect(bigPasses(act.level, from, act.breach.headline.goal!, door)).toBeGreaterThan(distance(from, door) - 8.5)
     const facings: number[] = []
     let farthest = 0
     for (let i = 0; i < 40 * TICK_HZ; i++) {

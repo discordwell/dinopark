@@ -9,7 +9,8 @@
  * It comes up where the eyes last were on it, never where the player is: finding that is his.
  */
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, PerspectiveCamera, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer, type Texture } from 'three'
-import { createHand, handFrame, lookStock, sleeve } from '../../assets/looks/brochure/index.ts'
+import { lookStock } from '../../assets/looks/brochure/index.ts'
+import { createHand, handFrame, sleeve } from '../../assets/looks/brochure/ownHands.ts'
 import type { IslePaper, ParkPaper } from '../../contract/paper.ts'
 import { drawIsleMarks, isleMarksKey, islandSheet } from './island.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
