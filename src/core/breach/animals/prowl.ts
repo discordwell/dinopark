@@ -10,6 +10,7 @@ import type { ActorId, PackId, Tick } from '../../../contract/ids.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { Does, MadeSound, PairMind, ProwlEvent, Prowling, ProwlRound } from '../../../contract/prowl.ts'
 import type { RoomsNight } from '../../../contract/room.ts'
+import { YOU_HURT } from '../../data/breach.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HATCH_WATCH, KEEPER_EARS } from '../../data/room.ts'
 import { HEIGHTS } from '../../data/ground.ts'
@@ -156,7 +157,10 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     const pen = roundOf(level, was.pack)!.pen
     const m: PairMind = pen !== undefined && was.up !== true && isUp(input.rooms, pen) ? { ...was, up: true } : was
     const pair = members.get(m.pack) ?? []
-    if (pair.length === 0 || pair.some((a) => a.busy !== undefined)) return m
+    if (pair.length === 0) return m
+    // While one of them is on the man who stepped in, the pair thinks no further; but the other, which lets you be, goes (it turned about every
+    // tick, half the one and half the other: scripted nights, 2026-12-23).
+    if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick } : m
     return stepMind(level, input, m, pair, { player, speed, hidden, inLight, eyes, events, sounds, loud, called: called.get(m.pack) })
   })
   // A bark brings the nearest other calm pair within reach to look.
@@ -451,10 +455,19 @@ function down(level: BreachLevel, a: Actor, way: readonly Spot[], speed: number,
   const metres = Math.min(pace * TICK_SECONDS, distance(a.at, to))
   if (metres <= 0) return { a: { ...a, facing }, way: left }
   const moved = moveBody(worldOf(level), a.at, feetOf(level, a), scale(sub(to, a.at), metres / distance(a.at, to)), P.bodyMetres, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true)
-  // Held by something its way did not have, it finds its way again from where it is held, once a second.
-  const held = distance(moved.at, a.at) < metres * 0.1 && ((tick as number) + (a.id as number)) % TICK_HZ === 0
-  const again = held ? wayTo(level, a, left[left.length - 1]!, false) : []
+  // Held by something its way did not have, it steps aside, now to one hand and now to the other, and finds its way again from there, twice a second.
+  const held = distance(moved.at, a.at) < metres * 0.2 && ((tick as number) + (a.id as number)) % (TICK_HZ / 2) === 0
+  const again = held ? stepsAside(level, a, to, left[left.length - 1]!, tick) : []
   return { a: { ...a, at: moved.at, feet: moved.feet, facing }, way: again.length > 0 ? again : left }
+}
+
+/** From where it is held on its way to `next`, a step back and to one side, and on to `end` from there. */
+function stepsAside(level: BreachLevel, a: Actor, next: Vec2, end: Spot, tick: Tick): readonly Spot[] {
+  const way = scale(sub(next, a.at), 1 / Math.max(distance(a.at, next), EPSILON))
+  const side = Math.floor((tick as number) / (TICK_HZ / 2)) % 2 === 0 ? 1 : -1
+  const from = openNear(level, fitOf(a.kind), { ...add(a.at, { x: -way.z * side - way.x * 0.5, z: way.x * side - way.z * 0.5 }), y: feetOf(level, a) }, 1.5)
+  if (from === null) return wayTo(level, a, end, false)
+  return [from, ...(wayBetween(level, HUNTER(a.kind, false), from, end, P.looksFor)?.at.slice(1) ?? [end])]
 }
 
 /** The way it walks to a place, or as near as it gets: by the ways where nothing hurries it. */
@@ -694,18 +707,25 @@ function go(level: BreachLevel, a: Actor, spots: readonly { readonly at: Spot; r
 
 function homeOn(level: BreachLevel, a: Actor, mind: PairMind, round: ProwlRound, i: number, tick: Tick, begun: boolean): Actor {
   const was = a.prowl
-  if (begun && mind.senser !== undefined) {
+  // It has just had its blood (YOU_HURT.packLetsBeSeconds): off, at a run, with no call and no look back.
+  const off = (a.standoff ?? 0) < P.hunt.offSeconds - YOU_HURT.packLetsBeSeconds
+  if (begun && mind.senser !== undefined && !off) {
     // The long call, the other beside it with its head up.
     return inMode(a, { does: a.id === mind.senser ? 'calls' : 'listens', since: tick, until: after(tick, P.givesUp.callSeconds) })
   }
   if (was !== undefined && was.until !== undefined && (was.does === 'calls' || was.does === 'listens') && tick < was.until) return inMode(a, was)
   const to = walksRound(round, mind) ? slotOf(round, nearestAlong(round.ring, spotOf(level, a)), 0) : homeSpot(level, round, a, tick)
-  if (was?.does !== 'walks' || was.way === undefined) {
-    const way = distance(a.at, to) <= 0.6 ? [to] : wayTo(level, a, to)
-    return inMode(a, { does: 'walks', since: tick, way })
+  // Home, or as near as it gets, before its mate is: it stands and looks about, and is not heard walking on the spot (one-4, 405 to 520 s).
+  if (distance(a.at, to) <= 0.6 || (was?.does === 'listens' && was.until !== undefined && tick < was.until)) {
+    const into = ((tick as number) - ((was?.does === 'listens' ? was.since : tick) as number)) / TICK_HZ
+    return inMode({ ...a, facing: turned(a.facing, yawOf(to, a.at) + (into % 6 < 3 ? 0.7 : -0.7), P.turn.easy) }, doing(a, 'listens', tick, was?.until === undefined ? {} : { until: was.until }))
   }
-  const on = down(level, a, was.way, P.round.pace * (i === 0 ? 1.1 : 1.2), P.turn.easy, tick)
-  return inMode(on.a, { ...was, way: on.way })
+  if ((was?.does !== 'walks' && was?.does !== 'goes') || was.way === undefined || (was.does === 'goes') !== off) {
+    const way = wayTo(level, a, to)
+    return inMode(a, way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { does: off ? 'goes' : 'walks', since: tick, way })
+  }
+  const on = down(level, a, was.way, off ? P.hunt.offPace : P.round.pace * (i === 0 ? 1.1 : 1.2), off ? P.turn.quick : P.turn.easy, tick)
+  return inMode(on.a, on.way.length === 0 ? { does: 'listens', since: tick, until: after(tick, 3) } : { ...was, way: on.way })
 }
 
 /** 09 rule 7: at the hatch it saw you go down, or that the siren over its pen brought it to: it goes there and lies with its eyes on it. */

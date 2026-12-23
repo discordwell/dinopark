@@ -134,6 +134,31 @@ describe('R232: what it knows', () => {
     expect(bite - growl).toBeGreaterThanOrEqual(TICK_HZ - 1)
     expect((bite - bark) / TICK_HZ).toBeGreaterThanOrEqual(3)
   })
+  // Playtests one-1, one-2 and one-4, 2026-12-23: in reach of the player a raptor stood like a switched-off thing for one and a half to four seconds while
+  // he changed guns or loaded; and once it had bitten, it stood behind him stepping on the spot.
+  it('coming for you it is never still near you, and when it has bitten you it is off at a run', () => {
+    const { act, pack, spot } = watched('compact', 9)
+    let a = put(act, spot, false)
+    const still = new Map<number, number>()
+    let [longest, bitten] = [0, -1]
+    for (let i = 0; i < 40 * TICK_HZ && (bitten < 0 || i < bitten + 4 * TICK_HZ); i++) {
+      const was = a
+      const s = step(a)
+      a = s.act
+      if (s.events.some((e) => e.kind === 'hurt')) bitten = i
+      if (mindOf(a, pack).knows !== 'coming') continue
+      for (const x of pairOf(a, pack)) {
+        const before = was.breach.actors[x.id as number]!
+        const stands = distance(x.at, spot) < 9 && x.mode !== 'leap' && distance(x.at, before.at) < 0.01
+        still.set(x.id as number, stands ? (still.get(x.id as number) ?? 0) + 1 : 0)
+        longest = Math.max(longest, still.get(x.id as number)!)
+      }
+    }
+    expect(bitten).toBeGreaterThan(0)
+    expect(longest / TICK_HZ).toBeLessThan(1)
+    // Off: each has gone from you by a run's length, whatever stands in its way.
+    for (const x of pairOf(a, pack)) expect(distance(x.at, spot)).toBeGreaterThan(6)
+  })
   it('one who is gone from where it had him is looked for there, then given up with a long call, and it goes back to its round', () => {
     const { act, pack, spot } = watched('compact', 14)
     let a = put(act, spot, false)

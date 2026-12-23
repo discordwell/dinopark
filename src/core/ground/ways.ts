@@ -533,7 +533,9 @@ function isOn(net: Net, n: number, at: Spot): boolean {
 function legFrom(net: Net, g: Gait, here: Spot, nodes: readonly number[], k: number): number {
   let far = k + 1
   // Brushing against something it stands in no cell of its way, and at an edge it is not on its floor yet: there first.
-  if (k === 0 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
+  // Come to the middle of that cell it goes on whatever the floor there says: a pair of raptors stood four seconds five metres from a player on one, each sent
+  // to the place it stood on (exposed, 2026-12-23).
+  if (k === 0 && distance(here, nodeCentre(net, nodes[0]!)) > 0.05 && (cellAt(net, here) !== net.cell[nodes[0]!] || !isOn(net, nodes[0]!, here)) && !walksStraight(net, g, here, nodeCentre(net, nodes[1]!))) return 0
   for (let step = 24; step >= 1; step = Math.floor(step / 2)) {
     while (far + step < nodes.length && (g.ways !== true || far + step - k <= 14) && walksStraight(net, g, here, nodeCentre(net, nodes[far + step]!))) far += step
   }

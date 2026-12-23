@@ -87,7 +87,18 @@ export const PROWLERS = {
    * Coming: how far off it can still see you as it hunts you, by what you do; the seconds out of its senses that lose you; and how far off your running
    * feet hold it (12 until 2026-12-22: one who ran through the night was hurt no more than one who sneaked, 3.4 times to 2.7; at 24, 4.2).
    */
-  hunt: { standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 24 },
+  hunt: {
+    standMetres: 30, crouchMetres: 13, lit: 1.4, losesSeconds: 2.5, barkSeconds: 1.6, runHeardMetres: 24,
+    /**
+     * 2026-12-23 (all three of one-1, one-2 and one-4: a raptor in reach "stood for a second and a half while I changed guns", "stayed in front of
+     * mine and let me finish loading, a little like it was posing"): near you it is never still. While it may not strike (its bark, its mate's turn,
+     * the rest after a bite) or is about to, it steps from side to side before you, `sidleMetres` each way, `sidleSeconds` a side, at `sidlePace`;
+     * coiled, it creeps so at `coilPace`. What it can reach with its teeth it bites, open ground or not (`overMetres`).
+     */
+    sidleMetres: 1.5, sidleSeconds: 1.2, sidlePace: 2, coilPace: 0.75, overMetres: 2.6, neckMetres: 1,
+    /** Its blood had, it is off at this pace for so long, and does not stand beside you or stroll away (one-2, 385 s). */
+    offSeconds: 4, offPace: 5.5,
+  },
   /** Giving up: the long call's seconds. */
   givesUp: { callSeconds: 1.8 },
   /**

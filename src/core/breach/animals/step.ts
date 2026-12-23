@@ -663,7 +663,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // R182 (1), rule 1: it goes by what it last saw or heard of you, not by where you are.
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
       // A leap needs open ground to you: through a window, over a rail or into a culvert it does not go; it finds the way round first.
-      const open = openTo(t, a)
+      const paces = mind !== undefined && t.level.heights !== undefined
+      const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite))
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
       const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= PROWLERS.hunt.barkSeconds * TICK_HZ
       const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
@@ -684,7 +685,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const { spot, inSight } = straight ? { spot: t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
-      const moved = there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      // There, or as near as it gets to you, it goes from side to side.
+      const beside = paces && (there || (!open && distance(a.at, t.player.at) <= 2 * PROWLERS.hunt.overMetres))
+      const moved = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }
@@ -697,7 +700,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         // R182 (1): nothing moves into your view; it crouches where it growled.
         const inside = ((NIGHT_PRINT.fovDegrees / 2 - FODDER.frameMarginDegrees) * Math.PI) / 180
         const slipping = !t.growls && Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, a.at))) > inside && distance(a.at, t.player.at) > REACH.fodderMetres
-        const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : a
+        const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : coiled(t, a, mind !== undefined)
         return { ...crept, timer: a.timer - dt, facing: yawTo(crept.at, t.player.at) }
       }
       // R232, R233: what it cannot see it does not leap at.
@@ -705,7 +708,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (t.growls) {
         // R182 (1), rule 7: in a rest after a bite (or while you cannot break off what you do) it holds its crouch; its growl
         // gone stale (or spent by a bite), it growls again and waits its seconds.
-        if (t.resting) return { ...a, timer: 0, facing: yawTo(a.at, t.player.at) }
+        if (t.resting) return { ...coiled(t, a, mind !== undefined), timer: 0, facing: yawTo(a.at, t.player.at) }
         if (!fresh(t, a)) {
           const again = told(t, a.id, a)
           return { ...again, timer: tellLeft(t, again), facing: yawTo(a.at, t.player.at) }
@@ -722,7 +725,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     case 'leap': {
       const step = FODDER.leapSpeed * dt
       const at = leapt(t, a, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step })
-      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+      // Held by what stands between, it bites over it, as far as its neck goes.
+      const neck = mind !== undefined && t.level.heights !== undefined && distance(at, a.at) < step * 0.3 ? PROWLERS.hunt.neckMetres : 0
+      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + neck + EPSILON) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false, true)
@@ -739,6 +744,25 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       return a
   }
 }
+
+/** One tick of its stepping from side to side round you about `about` (PROWLERS.hunt), each of a pair at its own time; held by something, it goes the other way. */
+function sidling(t: Tick, a: Actor, about: Vec2, pace: number): Actor {
+  const { sidleMetres, sidleSeconds } = PROWLERS.hunt
+  const out = sub(about, t.player.at)
+  const r = exact.hypot2(out.x, out.z)
+  if (r <= EPSILON) return a
+  const turn = Math.floor((t.input.tick as number) / (sidleSeconds * TICK_HZ) + (a.id as number) * 0.5)
+  const to = (side: number): Vec2 => {
+    const [c, s] = [exact.cos((side * sidleMetres) / r), exact.sin((side * sidleMetres) / r)]
+    return clearOf(t, { x: t.player.at.x + out.x * c - out.z * s, z: t.player.at.z + out.x * s + out.z * c })
+  }
+  const side = turn % 2 === 0 ? 1 : -1
+  const moved = walkTo(t, a, to(side), pace)
+  return distance(moved.at, a.at) >= pace * TICK_SECONDS * 0.3 ? moved : walkTo(t, a, to(-side), pace)
+}
+
+/** Coiled, one of a prowling pair creeps from side to side and does not stand like a stone. */
+const coiled = (t: Tick, a: Actor, prowling: boolean): Actor => (prowling && t.level.heights !== undefined && !t.packSafe ? sidling(t, a, a.at, PROWLERS.hunt.coilPace) : a)
 
 /**
  * It crouches to leap, facing you: R139, R154, unseen lately it tells as it crouches; R182 (1), it growls as it crouches,
