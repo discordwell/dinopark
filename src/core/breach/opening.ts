@@ -13,14 +13,10 @@ import { BITE_STAGE, NIGHT_PRINT } from '../data/look.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
+import { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import * as exact from '../geom/exactMath.ts'
-
-/** A point of the plan: `u` metres to the right of a person walking in, `v` metres in from the door. */
-export interface PlanPoint {
-  readonly u: number
-  readonly v: number
-}
+export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 
 const MOUTH_V = OPENING_PLAN.tunnel.lengthMetres
 const DOME_CENTRE_V = MOUTH_V + OPENING_PLAN.domeRadiusMetres
@@ -31,13 +27,6 @@ export const RAPTOR_AT = GRAB_AT + OPENING.raptorAfterGrabSeconds
 /** R71 (as amended 2026-12-19): when the raptor drops in on the try after `deaths` catches: later for each catch. */
 export const raptorAt = (deaths: number): number => RAPTOR_AT + deaths * OPENING.dropLaterPerCatchSeconds
 const EPSILON = 1e-9
-
-/** The world point of a plan point. (Builder lane, 2026-12-20: takes any door and yaw, so the builder stands the guard post by day from a room's tunnel exit, core/frontback/checkpoint.ts.) */
-export function openingPoint(level: { readonly opening: Pick<BreachLevel['opening'], 'door' | 'outward'> }, p: PlanPoint): Vec2 {
-  const inward = scale(forward(level.opening.outward), -1)
-  const side = right(level.opening.outward + Math.PI)
-  return add(level.opening.door, add(scale(inward, p.v), scale(side, p.u)))
-}
 
 /** The plan point of a world point. */
 export function planPoint(level: BreachLevel, at: Vec2): PlanPoint {

@@ -24,7 +24,9 @@ import { startFbGame } from '../app/fbGame.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
 import { esc, money } from '../builder/panels.ts'
 import type { PenSign } from '../builder/fbScreen.ts'
-import { cardUp, chatShown, frontOf, hear, landingOf, movePanel, pass, putAway, zooLeft, type ChatPrint, type MoveFront } from './moveView.ts'
+import { cardUp, chatShown, frontOf, hear, movePanel, pass, putAway, zooLeft, type MoveFront } from './moveView.ts'
+import { landingOf } from '../../core/frontback/move.ts'
+import type { ChatPrint } from './said.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
 
 /** The zoo the move starts on: the park at Series B's end, the last round of the zoo (core's entry). */

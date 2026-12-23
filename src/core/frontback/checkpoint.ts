@@ -10,13 +10,12 @@ import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { CHECKPOINT } from '../data/mapNight.ts'
-import { openingPoint } from '../breach/opening.ts'
-import { doorSide } from './night.ts'
-import { W, buildingsOf, doorOf, type FbBuilding, type FbPark } from './park.ts'
+import { openingPoint } from '../geom/planPoint.ts'
+import { W, buildingsOf, doorOf, doorSide, type FbBuilding, type FbPark } from './park.ts'
 
 /**
  * Where a control room's tunnel comes out: the middle of the edge between the footprint's cell by its door (the night's
- * command center, night.ts doorSide) and the door's cell, and the yaw looking out through it (the level's opening door,
+ * command center, park.ts doorSide) and the door's cell, and the yaw looking out through it (the level's opening door,
  * src/level/generate.ts openingPlace, on that edge).
  */
 export function tunnelExit(b: Pick<FbBuilding, 'corner' | 'turn'>): { readonly door: Vec2; readonly outward: number } {

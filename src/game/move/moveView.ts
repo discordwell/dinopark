@@ -2,14 +2,13 @@
  * The move on the test page (R148 step 4, R150): what its screen shows of core's MoveState, pure. Reached only
  * from main.ts's `?move=` by a dynamic import; nothing of it is on the plain address (plainAddress.test.ts).
  */
-import type { MovePrint } from '../../assets/looks/brochure/ui/move.ts'
-import { MOVE_CLOCK, MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
+import { MOVE_CLOCK, type MoveLineId } from '../../core/data/theMove.ts'
 import { monthsLeft, stageOf, stepMove, type MoveState } from '../../core/frontback/move.ts'
 import type { FbPark } from '../../core/frontback/park.ts'
 import { zooAtTheMove } from '../../core/island/zoo.ts'
-import { landedM } from '../../core/areas/acts.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
-import { MOVE_HEAD, MOVE_NOTE, MOVE_TICKET } from './moveWords.ts'
+import { MOVE_TICKET } from './moveWords.ts'
+import { saidInOrder, type MoveCard, type MoveChat, type Said } from './said.ts'
 
 /**
  * The zoo as the move takes it: the park at Series B's end less round 4's grant, which the island's rounds replace
@@ -17,49 +16,6 @@ import { MOVE_HEAD, MOVE_NOTE, MOVE_TICKET } from './moveWords.ts'
  * cash, its last card and the island say one sum (core, 11:58Z).
  */
 export const zooLeft = (zoo: FbPark): FbPark => ({ ...zoo, cashM: zooAtTheMove(zoo, 0, false).cashM })
-
-/** A card the player reads and puts away: his line, the head that starts his sentence when it has one, and art/zoo's print. */
-export interface MoveCard {
-  readonly id: MoveLineId
-  readonly head: string | null
-  readonly text: string
-  readonly print: MovePrint
-}
-
-/**
- * A picture in the assistant's chat: one of art/zoo's prints, or 'confirmed', the lobbyists' print going to the
- * closure notice and the Ministry's seal pressed on it: what "no dice; they're confirmed" answers, without a word.
- */
-export type ChatPrint = MovePrint | 'confirmed'
-
-/** A line in the assistant's chat, which the player may read or ignore; the lease and the lobbyists' answer show a print. */
-export interface MoveChat {
-  readonly id: MoveLineId
-  readonly text: string
-  readonly print: ChatPrint | null
-}
-
-const CARD_PRINT: Readonly<Partial<Record<MoveLineId, MovePrint>>> = { goodNews: 'first', badNews: 'shut', clock: 'notice', resorts: 'resort' }
-const CHAT_PRINT: Readonly<Partial<Record<MoveLineId, ChatPrint>>> = { lease: 'lease', noDice: 'confirmed' }
-
-/** One thing the screen says: a card to read and put away, or a line in the chat. */
-export type Said = { readonly card: MoveCard } | { readonly chat: MoveChat }
-
-/**
- * The lines heard, in the order core heard them, which is his script's: each as a card or a chat line, as core's
- * MOVE_LINES says it shows. His note about the clock is not shown (R156): in its place the notice's card and then
- * the assistant's line (MOVE_NOTE).
- */
-export function saidInOrder(heard: readonly MoveLineId[]): Said[] {
-  const out: Said[] = []
-  for (const id of heard) {
-    const line = MOVE_LINES[id]
-    if (line.show === 'card') out.push({ card: { id, head: MOVE_HEAD[id] ?? null, text: line.text, print: CARD_PRINT[id] ?? 'notice' } })
-    else if (line.show === 'chat') out.push({ chat: { id, text: line.text, print: CHAT_PRINT[id] ?? null } })
-    else if (id === 'clock') out.push({ card: { id, head: null, text: MOVE_NOTE.notice, print: 'notice' } }, { chat: { id, text: MOVE_NOTE.options, print: null } })
-  }
-  return out
-}
 
 /** The lines heard, split into cards and chat lines (each kept in its order). */
 export function shownLines(heard: readonly MoveLineId[]): { cards: MoveCard[]; chat: MoveChat[] } {
@@ -142,13 +98,4 @@ export function movePanel(s: MoveState): MovePanel {
 function monthEarned(s: MoveState): number | null {
   const next = stepMove(s, { type: 'month' })
   return next.ok ? next.state.park.cashM - s.park.cashM : null
-}
-
-/**
- * What the island council adds to the zoo's money, and the cash the island opens with (round twenty-two: the last card said
- * $101.8M and the island opened at $66.8M with nothing said).
- */
-export function landingOf(cashM: number): { readonly councilM: number; readonly startM: number } {
-  const startM = landedM(cashM)
-  return { councilM: startM - cashM, startM }
 }

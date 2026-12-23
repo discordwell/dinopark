@@ -7,7 +7,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { ARMOURY, DAY, FB_BUILDING } from '../data/frontBack.ts'
-import { MOVE_CLOCK, type MoveLineId } from '../data/theMove.ts'
+import { LANDING, MOVE_CLOCK, type MoveLineId } from '../data/theMove.ts'
 import type { FbPark } from './park.ts'
 import { readPark } from './rules.ts'
 
@@ -110,4 +110,16 @@ export function stepMove(s: MoveState, input: MoveInput): MoveOutcome {
       return { ok: true, state: month >= MOVE_CLOCK.months ? { ...next, moved: carry(next, true) } : next, heard }
     }
   }
+}
+
+/** The money the island starts with: the zoo's, and what the council's letter brings. */
+export const landedM = (cashM: number): number => Math.max(0, cashM) + LANDING.councilM
+
+/**
+ * What the island council adds to the zoo's money, and the cash the island opens with (round twenty-two: the last card said
+ * $101.8M and the island opened at $66.8M with nothing said).
+ */
+export function landingOf(cashM: number): { readonly councilM: number; readonly startM: number } {
+  const startM = landedM(cashM)
+  return { councilM: startM - cashM, startM }
 }

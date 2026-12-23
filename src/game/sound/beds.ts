@@ -6,7 +6,8 @@
  */
 import { DAY_BED, DAY_BED_PARK, DAY_CUES, DAY_VOICES, FB_SOUND, ISLAND_BED, MIX, NIGHT_BED, RAIN } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
-import { herdsHeard, onScreen, pensHeard, type SoundScene } from './scene.ts'
+import { herdsHeard, onScreen, pensHeard } from './heard.ts'
+import type { SoundScene } from './scene.ts'
 import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf, tick } from './voices.ts'
 import type { HeldStart } from './feeding.ts'
