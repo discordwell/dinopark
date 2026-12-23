@@ -4,7 +4,7 @@ Behind `?day=run` (`home/scenery`, 2026-12-23; rulings R299 to R301; what it bui
 [11](../11-something-to-build.md)). The owner: "I would like options to customize and build", and "If they want to paint
 their pen, even if they want to paint their dinosaurs".
 
-The palette has a third tab, *Garden*, from the first animal on. `&seed=N&built=8` opens a zoo a scripted builder has made
+The palette has a third tab, *Garden*, from the first animal on. `&seed=N&played=follower&days=8&gardens=none` opens a zoo a scripted builder has made
 in eight days, with nothing furnished: the quickest way to look at all of it. (`&park=compact` takes no acts: that park
 stands at its cut.)
 
@@ -73,7 +73,17 @@ the works from a pen); the acts `decor` and `dress` in `actions.ts`; every numbe
 `node tools/play/scenery.ts 24` plays each zoo three times over ten days: with none, with hedges and one garden where they do
 something (`src/core/running/gardener.ts`), and with the same things strewn about.
 
-MEASURED
+| 24 seeds, two builders | guests a day, last three days, against none | for |
+|---|---|---|
+| Hedges and one garden | +195 (± 30) and +226 (± 23) of about 1,030 | $6M in ten days |
+| Hedges alone | +67 (± 32) and +128 (± 24) | $1.3M |
+| The garden alone | +132 (± 30) and +153 (± 20) | $5M |
+| The same strewn about | -26 (± 25) and +40 (± 23): nothing | $1.3M |
+
+Part of that is what the money of those guests then buys. On the unfurnished zoo of the tenth day, laid all at once, hedges
+bring 4% more guests for $0.65M, and the garden 10% for $4.5M: half of that is what is worth seeing (five kinds at 1%), half
+the benches, which bring the far pens within people's legs. Of the pens whose guests see the works a hedge or a wall can clear
+two in three; the third has a lane at its platform's own foot, or works seen over another pen, and has to be moved.
 
 ## 4. Who drew it
 
