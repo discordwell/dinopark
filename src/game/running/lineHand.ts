@@ -309,7 +309,7 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const theme = r.themes[0]
     return {
       id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
-      before: since(key, r), crowd: crowdOf(r.thrill),
+      before: since(key, r), crowd: crowdOf(r.thrill), rode: ((n) => (n ? LINE_CARD.rode(n.yesterday, n.today) : ''))(line?.open ? host.rode(line.id) : null),
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],

@@ -21,6 +21,7 @@ import { dueEscape, threatNow } from '../../core/running/escapes.ts'
 import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
+import { rodeIn } from '../../core/running/ride.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
@@ -50,7 +51,8 @@ import { createRideHand } from './rideHand.ts'
 import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
 import { isRide, rideById } from '../../core/frontback/rides.ts'
 import { lineClock } from '../../core/running/clock.ts'
-import { COASTER_COMES } from '../../core/view/coasterWords.ts'
+import { COASTER } from '../../core/data/coaster.ts'
+import { COASTER_AGAIN, COASTER_COMES } from '../../core/view/coasterWords.ts'
 import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
@@ -185,6 +187,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The advisor's lines that wait for the post to be read; one that no longer `holds` by then is not said. */
   const chat: { readonly text: string; readonly holds?: () => boolean }[] = []
   let saying: (typeof chat)[number] | null = null
+  /** The day the coaster was spoken of. */
+  let coasterSaid: number | null = null
   /** Money that came with the post and is still to be said, the first of it up until `sumTo`. */
   const sums: { readonly m: string; readonly for: string }[] = []
   /** What a letter's own money has laid already, said on it each time it is read. */
@@ -483,7 +487,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const flashes: { x: number; z: number; in: number }[] = []
   const dusk = createDusk(stage.scene)
-  const over_ = createOverheads(overlay, screen.screenOf)
+  const over_ = createOverheads(overlay, screen.screenOf, (action) => rides.shelfDid(action, {}))
   const rides = createRideHand({
     overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
     screenOf: screen.screenOf, point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z), clear: screen.lookClear,
@@ -494,6 +498,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       tab = 'rides'
     },
     covered: (x, y) => screen.covered(x, y),
+    rode: (ride) => rodeIn(run, ride),
     coasters: () => run.coaster !== undefined,
     riders: (ride, car) => run.parties.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0),
     flash: (x, z) => flashes.push({ x, z, in: 0 }),
@@ -627,9 +632,6 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (text) chat.push({ text, holds: () => run.park.day === day && !run.park.decor?.some((p) => p.kind === piece) })
         break
       }
-      case 'coaster':
-        chat.push({ text: COASTER_COMES, holds: () => !run.park.coasters })
-        break
       case 'party':
         stamped = null
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
@@ -863,7 +865,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
     const foot = planting?.foot, line = free ? rides.hand() : null
     if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
-    else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left)
+    else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left, null, line.asks)
     else {
       // The gold square stays in sight while its lines speak of it (the whole zoo by hand: they lay over it).
       const goldAt = inHand && gold?.fed && gold.corner !== inHand.corner ? [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => screen.screenOf((xOf(gold.corner) + i! * inHand.side) * M, (yOf(gold.corner) + j! * inHand.side) * M)) : []
@@ -977,6 +979,18 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
     const chairless = (): boolean => run.park.lines?.some((l) => l.open && l.cabin === 'closed') === true
     if (run.park.round >= CABIN_ROUND.chair && chairless() && !hud.slows()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2, chairless)
+    // That there is a coaster is said to whoever sits here, not on the day it came: a zoo gone on with later had been told it before he was there (co-new-2: $66M, and never noticed).
+    const laid = (): boolean => (run.park.coasters?.length ?? 0) > 0 || run.park.chalk !== undefined || rides.holding()
+    if (run.coaster !== undefined && !saidOnce.has('coaster') && chat.length === 0 && !run.sealed && !laid()) {
+      saidOnce.add('coaster')
+      coasterSaid = run.park.day
+      chat.push({ text: COASTER_COMES, holds: () => !laid() })
+    }
+    // And once more, a month or a day on, to somebody with the money for one lying about.
+    if (saidOnce.has('coaster') && !saidOnce.has('coaster again') && coasterSaid !== null && run.park.day > coasterSaid && cashOf(run) >= COASTER.againM && chat.length === 0 && !laid() && ofDay(run.tick) > OPEN_TICKS / 4) {
+      saidOnce.add('coaster again')
+      chat.push({ text: COASTER_AGAIN(cashOf(run), run.stage === 'closing'), holds: () => !laid() })
+    }
     // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
     if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && !hud.slows() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2, () => !run.park.lines && !rides.holding())
     // And where people turn back from a pen for the walk, which it answers: said on the day it happens, if the line itself was not said in the same breath.

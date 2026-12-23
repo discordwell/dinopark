@@ -110,6 +110,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let look: PenLook = PLAIN
   /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
   let lies: { y: number; at: number } | null = null
+  /** Where "Its pen" was on the page when it was pressed, until the card is drawn again; and where that put a card that lies by the window's foot. */
+  let pressedAt: number | null = null, stands: { readonly y: number; readonly near: boolean } | null = null
   /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
   const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
@@ -124,7 +126,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
     else if (action === 'crate') on.crate?.(pen)
-    else if (action === 'pen') opened = !opened
+    else if (action === 'pen') { opened = !opened; pressedAt = paper.querySelector('[data-action="pen"]')?.getBoundingClientRect().top ?? null }
     else if (action === 'dress') on.dress(pen, { ...look, [data.of as keyof PenLook]: Number(data.i) })
     else if (action === 'sell') {
       if (sure === 'sell') { sure = null; on.sell(pen) } else sure = 'sell'
@@ -167,7 +169,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         pen = v.pen
         sure = null
         named = false
-        lies = null
+        lies = stands = null
         offered.clear()
         pressed.clear()
         top.dataset.html = ''
@@ -216,6 +218,16 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         if (lies && Math.abs(lies.at - at.y) < 2) y = Math.min(foot, lies.y)
         lies = { y, at: at.y }
       } else lies = null
+      // "Its pen" stays under the pointer that pressed it, open or shut: the card lay elsewhere then, and the next click fell beside it and closed it (co-new-1).
+      const button = pressedAt === null ? null : paper.querySelector('[data-action="pen"]')
+      if (pressedAt !== null && button) {
+        const low = near || !at ? innerHeight - h - 8 : foot
+        y = Math.max(8, Math.min(low, pressedAt - (button.getBoundingClientRect().top - el.getBoundingClientRect().top)))
+        if (lies) lies = { ...lies, y }
+        else stands = { y, near }
+      } else if (stands && stands.near === near && (near || !at)) y = Math.min(innerHeight - h - 8, stands.y)
+      else stands = null
+      pressedAt = null
       // The window onto the animal is a hole in the card: over a list, the list showed where he should be (isle-2).
       x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
       el.style.left = `${Math.round(x)}px`

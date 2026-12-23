@@ -53,7 +53,7 @@ export const GARDEN_SAYS = {
   litTwice: 'A lamp lights these squares already.',
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
   farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
-  fromLine: (line: string, by: number): string => `From ${line}: View ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
+  fromRide: (ride: string, what: 'View' | 'Thrill', by: number): string => `From ${ride}: ${what} ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
 } as const
 /** What its animal does at each piece in a pen. */
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const

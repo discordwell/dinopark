@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 6
+export const RUN_EDITION = 7
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -50,6 +50,18 @@ export const RUN_GUESTS = {
   wants: [1, 2, 2, 3, 3, 4],
   /** The chance a party stops at a platform it passes on its way to another. */
   stopsOnTheWay: 0.5,
+} as const
+
+/** What people do who have come off a ride (running/stroll.ts). [guess] */
+export const RUN_STROLL = {
+  /** Metres from the foot of the stairs that still count as beside the ride. */
+  within: 84,
+  /** Ticks before each thing, and at the stairs where there is none. */
+  stands: 24,
+  watches: 34,
+  /** The things a party goes to, at most; and one party in so many stays to watch where there is nothing. */
+  most: 3,
+  watchers: 2,
 } as const
 
 export const RUN_DRAW = {

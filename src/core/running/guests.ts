@@ -11,12 +11,13 @@ import { reading } from '../frontback/hand.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { cheb, isPath, N } from '../frontback/park.ts'
 import { ARRIVAL_SHARE, CLOSES, GATE_TO, OPEN_TICKS, ofDay } from './clock.ts'
-import { SCENERY_DOES } from '../data/scenery.ts'
+import { SCENERY_DOES, type Worth } from '../data/scenery.ts'
 import { alongOf } from '../frontback/scenery.ts'
 import { nextCell } from '../frontback/ways.ts'
 import { gateOf, reachShare, restLegs, sightsIn, sightsOf, stepsTo, wordShare, type Furnished, type Sight } from './sights.ts'
 import { readingOf, rideById } from '../frontback/rides.ts'
 import { boardsIn, joinHop, joinTour, putOff } from './ride.ts'
+import { strollFor, type Stroll } from './stroll.ts'
 import { pay, penDay, tell, type GaveUp, type Party, type Run, type Thought } from './state.ts'
 
 const roll = (run: Run, label: string): number => createRng(run.seed).fork(label).next()
@@ -255,13 +256,33 @@ function rode(run: Run, p: Party): void {
   p.about = line
   const next = nextSight(run, p)
   p.pen = next ? next.pen : -1
+  p.stroll = strolls(run, p, next)
+}
+
+/** Ticks a party can stay where it is and still see what is next, `to` or its way home, before dark. */
+function spareFor(run: Run, p: Party, to: Sight | null): number {
+  const home = stepsTo(run.park, homeOf(run, p)), walk = to ? Math.max(0, stepsTo(run.park, to.front)[p.at]!) + home[to.front]! : home[p.at]!
+  return (to ? OPEN_TICKS + later(to) - RUN_GUESTS.lookTicks[2] : CLOSES) - ofDay(run.tick) - walk * RUN_GUESTS.ticksACell
+}
+/** Off a ride a party goes about in what the player has laid by its stairs, or watches the next one go: not at once on to the next pen. */
+function strolls(run: Run, p: Party, to: Sight | null): Stroll | undefined {
+  const s = p.thought === 'scared' ? null : strollFor(run.park, p.at, p.id, spareFor(run, p, to))
+  if (!s) return undefined
+  p.doing = 'rest'
+  p.seat = -1
+  p.until = run.tick + s.ticks
+  // Each thing it goes to has been looked at by that many more, though no walk leads by it.
+  const known = usedBy.get(p) ?? new Set<number>()
+  usedBy.set(p, known)
+  for (const id of s.pieces) if (!known.has(id)) { known.add(id); run.used.set(id, (run.used.get(id) ?? 0) + p.size) }
+  return { from: run.tick, pieces: s.pieces }
 }
 
 /** Sets a party walking from where it stands: along the way to its pen, or home. Gone once at the gate. */
 function setOut(run: Run, p: Party): boolean {
   const { park } = run
   const gate = homeOf(run, p)
-  if (p.ride?.done) rode(run, p)
+  if (p.ride?.done) { rode(run, p); if (p.stroll) return true }
   if (!isPath(park.kind[p.at]!)) {
     // The path was taken up under them: over the grass to the nearest there is.
     let to = gate, d = Infinity
@@ -392,6 +413,7 @@ export function walkTick(run: Run): void {
       detours.delete(p)
       rode(run, p)
       if (!p.seen.includes(theirs)) p.pen = theirs
+      if (p.stroll) continue
     }
     if (p.doing === 'look') {
       if (run.tick < p.until) continue
@@ -421,6 +443,14 @@ export function walkTick(run: Run): void {
     } else if (p.doing === 'rest') {
       if (run.tick < p.until) continue
       p.doing = 'walk'
+      // What they say of it as they go on.
+      const last = p.stroll?.pieces.at(-1), kind = run.park.decor?.find((d) => d.id === last)?.kind, what = kind === 'flowers' ? 'garden' : (SCENERY_DOES.worth as readonly string[]).includes(kind ?? '') ? (kind as Worth) : null
+      if (what && last !== undefined && p.thought === 'rode') {
+        p.pretty.push(what)
+        p.piece = last
+        think(run, p, 'pretty')
+      }
+      p.stroll = undefined
     }
     if (!setOut(run, p)) gone.add(p)
   }
