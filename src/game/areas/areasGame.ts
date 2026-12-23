@@ -563,6 +563,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     mend: (id) => { if (site$({ type: 'mend', id })) sound('ui.place') },
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
+    dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     crate(id) { if (doAct({ do: 'crate', area: active, pen: id })) { inspect = null; staying = null; tab = 'animals'; sound('island.crate') } },
     closer() {
       if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } return }

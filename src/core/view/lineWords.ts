@@ -63,7 +63,8 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   'half-line': 'It has to go from a station to a station.',
 }
 
-export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', statue: 'a statue', garden: 'a garden' }
+export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
+export const STATUE_CALLED = (name: string): string => `the statue of ${name}`
 export const WORKS_CALLED: Readonly<Record<BuildingKind | 'lane', string>> = {
   lane: 'the keepers’ lane', yard: 'the keeper yard', lab: 'the back of the lab', station: 'the guard station', control: 'the control room', shelter: 'the shelter', visitorCenter: 'the gate',
 }

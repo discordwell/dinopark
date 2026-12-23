@@ -10,7 +10,9 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { nextCell, sightsIn, stepsTo } from '../../core/running/sights.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
+import { nextCell } from '../../core/frontback/ways.ts'
+import { sightsIn, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -31,6 +33,10 @@ const DECK_Y = 2.83
 const ROWS = [9.6, 6.4, -5, -8]
 /** And of each row at a rail with no platform. */
 const RAIL_ROWS = [9.4, 6.2]
+
+/** The way a piece's front looks, and how high somebody on a bench is lifted so that his feet hang. */
+const TOWARD = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] } as const
+const SEAT_Y = 0.12
 
 /** The film crew's places: metres along the fence and toward it from the platform's middle, and how each is turned from the pen. */
 const CREW = [[-2, 7, 0], [1.4, 6.4, 0.4], [4.6, 8.6, 2.4]] as const
@@ -91,6 +97,15 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const side = 2 + (p.id % 5) * 1.15 + (k === 1 ? 1.6 : 0)
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
+    }
+    if (p.doing === 'rest') {
+      // On the bench, its people side by side; more than it holds stand about it, and on a garden's edge they sit anywhere.
+      const piece = park.decor?.find((d) => d.id === p.seat)
+      const c = piece ? middleOf(piece) : cellCentre(p.at)
+      const [fx, fz] = piece ? TOWARD[piece.turn] : TOWARD.south
+      const n = (p.id % 3) - 1, across = piece?.kind === 'bench' ? (k - 0.5) * 1.3 + n * 0.5 : (k - 1) * 1.6 + n * 2.4
+      const out = piece?.kind === 'bench' ? (k < 2 ? 0.5 : 2) : 3.6 + (p.id % 2) * 1.2
+      return { x: c.x + fx * out + fz * across, y: piece?.kind === 'bench' && k < 2 ? SEAT_Y : 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
     }
     if (p.doing === 'ride' && p.ride) {
       // Two parties to a cabin: the second behind the first.

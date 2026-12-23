@@ -5,7 +5,7 @@
  * looks, laid run after run with one set of reservations, so the night finds the same benches
  * (src/core/view/walkLife.ts lays it).
  */
-import type { EntityView } from '../../contract/view.ts'
+import type { Disc, EntityView } from '../../contract/view.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { walkRadius } from '../../core/view/walkLife.ts'
 
@@ -20,6 +20,13 @@ export function besideLife(scatter: readonly EntityView[], life: readonly Entity
   const room = PLAN_LOOK.walkLife.scatterClear
   return scatter.filter((s) => !life.some((e) => Math.hypot(s.at.x - e.at.x, s.at.z - e.at.z) < walkRadius(e.asset) + room))
 }
+
+/** What of the day's own dressing stays where the player has laid something of his: all that does not touch it. */
+export function clearOf(pieces: readonly EntityView[], over: readonly Disc[]): EntityView[] {
+  return pieces.filter((s) => !over.some((d) => Math.hypot(s.at.x - d.x, s.at.z - d.z) < d.r + (s.asset === 'plant.meadow' ? MEADOW_REACH : walkRadius(s.asset))))
+}
+/** Metres a drift of meadow flowers reaches from its middle, for that. */
+const MEADOW_REACH = 3
 
 /** A scatter piece: the walk's flowers and trees, or the island's meadow (art/land). */
 export const isScatter = (e: EntityView): boolean => e.asset === 'plant.meadow' || (e.key.startsWith('walk:') && (e.key.includes(':flower:') || e.key.includes(':tree:')))

@@ -42,6 +42,8 @@ export interface RunDayStart {
   readonly lines?: string | null
   /** `&at=move`: a scripted builder's zoo at the move's last card, saved nowhere (the test page). */
   readonly at?: string | null
+  /** `&gardens=none`: a scripted builder who lays no scenery, so that the player's own is all there is. */
+  readonly gardens?: string | null
 }
 
 declare global {

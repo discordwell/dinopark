@@ -3,6 +3,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial } from 'three'
 import type { AssetName } from '../contract/asset-names.ts'
 import type { AssetDef, AssetInstance, Look, Size } from '../contract/assets.ts'
 import { brochure } from './looks/brochure/index.ts'
+import { gardenAssets } from './looks/brochure/garden/index.ts'
 import { demoCrate } from './demo-crate.ts'
 import { canvasTexture, disposeTree } from './kit/materials.ts'
 
@@ -31,6 +32,7 @@ import { assets as roomStandIns } from './room/standins.ts'
 /** Every asset the game can load, by name. Add a definition to the list to register it. */
 const registry = new Map<AssetName, LitDef>([demoCrate, apex, velociraptor, dilophosaurus, compsognathus, triceratops, stegosaurus, gallimimus, heavy, light, gate, deck, station, almond, palm, banana, fern, ...grounds, ...peopleAssets, ...fxAssets, ...buildingsAssets, ...propsAssets, ...firstpersonAssets, ...groundsAssets, ...markersAssets, ...openingStandIns, ...roomStandIns].map((def) => [def.name, def]))
 for (const def of brochure) registry.set(def.name, def)
+for (const def of gardenAssets(registry)) registry.set(def.name, def)
 /** Adds assets that load with one screen and not with the page (the island's areas). */
 export function registerAssets(defs: readonly LitDef[]): void {
   for (const def of defs) registry.set(def.name, def)

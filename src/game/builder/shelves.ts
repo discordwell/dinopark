@@ -26,6 +26,8 @@ export interface ShelfTile {
   readonly title?: string
   /** How much of its price the purse holds, 0 to 1, while it is shut for money: the tile fills as the money comes in. */
   readonly has?: number
+  /** A few words over the row this tile begins. */
+  readonly under?: string
 }
 
 export interface Shelf {
@@ -33,6 +35,8 @@ export interface Shelf {
   readonly tiles: readonly ShelfTile[]
   /** Under the tiles: what the thing in hand asks (its turn, its height). Any `data-action` in it is handed back with its `data-*`. */
   readonly under?: string
+  /** Small tiles, three to a row: many cheap things. */
+  readonly small?: boolean
 }
 
 export const TAB_NAME: Readonly<Record<PaletteTab, string>> = { animals: 'Animals', rides: 'Rides', garden: 'Garden' }
@@ -57,7 +61,7 @@ export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWante
 export const shelfTiles = (shelf: Shelf): string =>
   shelf.tiles.map((t) => {
     const fills = t.shut && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
-    return `<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut ? 'disabled' : ''} title="${esc(t.title ?? t.name)}">${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut ? 'disabled' : ''} title="${esc(t.title ?? t.name)}">${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
   }).join('')
 
 export const SHELF_CSS = `
@@ -65,4 +69,11 @@ export const SHELF_CSS = `
 .fb-tabs button{flex:1 1 auto;padding:5px 3px;font-size:13px}
 .fb-tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
 .fb-pal .dp-tile svg{width:36px;height:36px;flex:none}
+.fb-pal .dp-tiles.small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.fb-pal .small>i{grid-column:1/-1;font:700 11px system-ui;color:var(--dim);margin-top:2px}
+.fb-pal .small .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.fb-pal .small .dp-tile svg{width:30px;height:28px}
+.fb-pal .small .dp-tile .nm{display:block;width:100%;line-height:1.1}
+.fb-pal .small .dp-tile .nm b{display:block;font-size:11px;white-space:nowrap;overflow:visible}
+.fb-pal .small .dp-tile .sub{display:block;font-size:11px;justify-content:center;text-align:center}
 `

@@ -43,6 +43,8 @@ import type { Stage } from '../../gfx/stage.ts'
 import { ADVISOR_CSS, createAdvisor } from './advisor.ts'
 import { createPanel, esc, money, mountOverlay } from './panels.ts'
 import { looseAt, withLoose } from './loose.ts'
+import { screenFor } from '../../core/frontback/screen.ts'
+import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
 import { SHELF_CSS, shelfTiles, tabOpen, tabRow, type PaletteTab, type Shelf, type ShelfTab } from './shelves.ts'
 import { createTopDownScene, type CellMark, type PlanFrame } from './topDownScene.ts'
 import type { Walker } from './crowd.ts'
@@ -104,6 +106,8 @@ export interface RunningPart {
   readonly cashM: number
   /** Pens whose view is crossed out from their platform to every lane and yard their guests see. */
   readonly crossed: readonly number[]
+  /** The scenery in hand (gardenHand.ts): how it would stand, the ground it is laid on, and the park as it would be, for the lines from each platform to the works. */
+  readonly garden?: { readonly ghost: readonly EntityView[]; readonly marks: readonly CellMark[]; readonly after: FbPark; readonly crossed: readonly number[] } | null
   /** The palette's tabs beside the animals' (shelves.ts), and the one chosen; absent, the animals alone. */
   readonly shelves?: readonly Shelf[]
   readonly tab?: PaletteTab
@@ -142,7 +146,7 @@ export interface FbHandlers {
   closeCard(): void
   /** Right click on the land; true when it was dealt with, else everything in hand is put down. */
   back?(): boolean
-  /** A press that draws instead of moving the view: whether this one does, and each move of it. */
+  /** Whether a press on the plan now draws (a hedge in hand, a gondola's post taken up) instead of moving the view, and that it moved or was let go. */
   draws?(): boolean
   drawn?(done: boolean): void
   /** A tab of the palette opened. */
@@ -156,14 +160,15 @@ export interface FbScreen {
   draw(model: FbModel, seconds: number): void
   /** The site cell under the pointer, or null. */
   hover(): number | null
+  /** The point of the ground under the pointer, in metres; null off the site. */
+  pointer(): { readonly x: number; readonly z: number } | null
   /** Where a site cell's middle is on the page, in CSS pixels; null off the view. */
   screenAt(cell: number): { x: number; y: number } | null
   /** Where a point of the ground (world metres), `y` metres up, is on the page; null off the view. */
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
   /** A pen's animal drawn close in a box of the page, after the frame (the running zoo's card); or whatever is at a place in the air. */
   closeUp(pen: number | { readonly x: number; readonly y: number; readonly z: number; readonly half: number }, box: DOMRect): void
-  /** The ground under the pointer, in metres; half the view's height, and the metres a CSS pixel spans. */
-  point(): { x: number; z: number } | null
+  /** Half the view's height in metres, and the metres a CSS pixel spans. */
   half(): number
   metresPerPixel(): number
   /** A place on the page lies under one of the panels. */
@@ -787,12 +792,12 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let crossedShown: { key: string; root: Object3D; dispose(): void } | null = null
   /** The red crosses of standing pens, as the hand shows them while a pen is moved (R259: four players praised those and could not find them). */
   const crosses = (park: FbPark, pens: readonly number[], mpp: number): Object3D | null => {
-    const key = pens.length ? `${pens.join()}:${park.nextId}:${mpp.toFixed(3)}:${park.pens.map((p) => `${p.corner}${p.turn}`).join()}:${park.buildings.map((b) => b.corner).join()}` : ''
+    const read = pens.length ? reading(park).pens.filter((p) => pens.includes(p.pen.id) && p.spoiledBy.length > 0) : []
+    const key = read.length ? `${mpp.toFixed(3)}:${read.map((p) => `${penEnds(p.pen).front}>${p.spoiledBy.join()}`).join()}` : ''
     if (crossedShown?.key === key) return crossedShown.root
     crossedShown?.dispose()
     crossedShown = null
     if (key === '') return null
-    const read = reading(park).pens.filter((p) => pens.includes(p.pen.id) && p.spoiledBy.length > 0)
     const made = read.map((p) => viewCrosses({ ...cellCentre(penEnds(p.pen).front), y: 2.83 }, p.spoiledBy.map((c) => ({ ...cellCentre(c), y: 3 })), mpp))
     const root = new Group().add(...made.map((x) => x.root))
     crossedShown = { key, root, dispose: () => { for (const x of made) x.dispose() } }
@@ -940,7 +945,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const shelf = shelves.find((s) => s.tab === openTab)
     if (shelf) {
       pal.el.classList.remove('many')
-      pal.set(`${row}<div class="dp-tiles">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
+      pal.set(`${row}<div class="dp-tiles${shelf.small ? ' small' : ''}">${shelfTiles(shelf)}</div>${shelf.under ?? ''}`)
       return
     }
     // On the running clock a part the purse does not reach yet fills as the money comes in: something to watch while saving
@@ -1091,11 +1096,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
   // should let them do that"): one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
+  /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
+  const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string =>
+    lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') && screenFor(park, pen) ? HEDGE_FIRST(name) : LACK_FIRST[lack](name)
   /** The gate boards the last frame placed, for signs(). */
   let lastBoards: readonly EntityView[] = []
   const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
-    const on = m.phase.kind === 'build' && m.held === null
+    const on = m.phase.kind === 'build' && m.held === null && !m.running?.garden
     const mpp = scene.metresPerPixel()
     const boards = on ? entities.filter((e) => e.asset === 'prop.sign.gate') : []
     // Each board as the last frame drew it, grown with the view and lifted clear of the others (stranger L
@@ -1126,7 +1134,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const pen = e.key.split(':')[1]!
       // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
       const sign = m.frame.signs.find((x) => String(x.pen) === pen)
-      const title = sign ? (sign.lack ? LACK_FIRST[sign.lack](sign.name) : sign.name) : ''
+      const title = sign ? (sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name) : ''
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title
@@ -1252,7 +1260,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null } | null = null
   const saleSize = assetSpec('prop.sign.sale').size
   const drawSale = (m: FbModel) => {
-    const sign = m.phase.kind === 'build' && m.held === null ? saleSign(m.park) : null
+    const sign = m.phase.kind === 'build' && m.held === null && !m.running?.garden ? saleSign(m.park) : null
     sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null } : null
     const foot = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, 0) : null
     const top = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, saleSize[1]) : null
@@ -1357,7 +1365,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const ownerSaid = new Set<OwnerMoment>()
   const lacksSaid = new Set<Exclude<Lack, null>>()
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
-  let intro: { lack: Exclude<Lack, null>; name: string; park: FbPark; from: number; shown: boolean } | null = null
+  let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean } | null = null
+  const introSays = (i: NonNullable<typeof intro>): string => lackSays(i.park, i.lack, i.pen, i.name)
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let lanesSaidAt = -1
@@ -1469,7 +1478,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // After the cut every lack has been met and named: the morning after does not name them again.
       if (!intro && m.phase.kind === 'build' && m.park.attack === null) {
         const first = f.signs.find((x) => x.lack !== null && !lacksSaid.has(x.lack))
-        if (first?.lack) intro = { lack: first.lack, name: first.name, park: m.park, from: clock, shown: false }
+        if (first?.lack) intro = { lack: first.lack, name: first.name, pen: first.pen, park: m.park, from: clock, shown: false }
       }
       // It leaves at the first part taken in hand once it has been said (the coordinator, 08:58Z (d): the clone
       // line covered the map while the player worked), and waits while a part is in hand.
@@ -1522,7 +1531,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : m.morning && m.park.broken.length > 0 ? { text: MORNING_LINE, pic: '' }
         : ownerNow ? { text: ownerNow, pic: '' }
         : nowhere ? { text: nowhere, pic: '' }
-        : intro ? { text: LACK_FIRST[intro.lack](intro.name), pic: LACK_SVG[intro.lack] }
+        : intro ? { text: introSays(intro), pic: LACK_SVG[intro.lack] }
         // 04 8.1: the project's sentence while nothing is staked, then the advisor's need again.
         : f.stake?.first && m.held === null ? { text: ICE_AGE_LETTER, pic: PLOT_SVG }
         // R138: the open park's first line is the project, until a part is marked or a day runs.
@@ -1531,7 +1540,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         : f.stake?.noRoom && m.held === null ? { text: STAKE_NO_ROOM, pic: PLOT_SVG }
         : mending ? { text: (need.kind === 'path' ? MEND_PATH : MEND_BOWL)(mending.name), pic: needPic }
         : { text: f.line, pic: needPic }
-      if (intro && said.text === LACK_FIRST[intro.lack](intro.name)) intro.shown = true
+      if (intro && said.text === introSays(intro)) intro.shown = true
       if (said.text === ICE_AGE_LETTER) iceAgeSaid = true
       if (said.text + said.pic !== lineShown) {
         lineShown = said.text + said.pic
@@ -1678,9 +1687,9 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       scene.frame(seconds, {
         entities: drawn,
         coats: coatsShown(m.park),
-        ghost,
+        ghost: m.running?.garden ? m.running.garden.ghost : ghost,
         pens: fbPenPlans(m.park),
-        marks,
+        marks: m.running?.garden ? [...marks, ...m.running.garden.marks] : marks,
         opening: host.room ? fbBuilt(m.park) : fbOpening(m.park),
         // art/morning2: the opening frames the park in the room beside the palette; the morning's, the whole park.
         // Round twenty-three: a page over the watched zoo (the move's chat) keeps the window's left for itself.
@@ -1698,13 +1707,13 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         ...(m.running ? { keepers: m.running.keepers, life: m.running.life, poses: m.running.poses, also: m.running.also } : {}),
         commandCenters: [{ x: room.x, z: room.z, span: room.span, corner: room.corner as never, occupied: true, watchMetres: 0 }],
         coverage,
-        extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.park, hand ? [] : m.running?.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
+        extra: m.phase.kind === 'build' ? handObject(m.park, hand, scene.metresPerPixel()) ?? crosses(m.running?.garden?.after ?? m.park, hand ? [] : m.running?.garden?.crossed ?? m.running?.crossed ?? [], scene.metresPerPixel()) : handObject(m.park, null, 0),
       })
     },
     hover: () => scene.hover() as number | null,
+    pointer: () => scene.pointer(),
     screenOf: (x, z, y) => scene.toScreen(x, z, y),
     closeUp: (pen, box) => scene.closeUp(typeof pen === 'number' ? `pen:${pen}:animal` : pen, box),
-    point: () => scene.point(),
     half: () => scene.half(),
     metresPerPixel: () => scene.metresPerPixel(),
     covered: (x, y) => covered(x, y, 4),

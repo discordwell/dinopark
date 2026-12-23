@@ -52,7 +52,7 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
     mapSeed: seed, terrain, pens: [], buildings, kind, owner, pathParent, laneParent, cashM: LENT_M, day: 0,
     round: ROUNDS.length - 1, deadline: Number.MAX_SAFE_INTEGER, bridged: false, late: false, grantShare: 1, nextId: 3,
     record: [], breakouts: [], over: false, project: false, letter: null, herd: null, nearSpot: null, bought: 0, landNamed: null,
-    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [],
+    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [], sightlines: true,
   }
   for (const p of h.pens) {
     const out = act(lent({ id, site, ride: null }), { type: 'pen', species: p.species, corner: cellOf(p.x, p.y), turn: p.turn, fence: 'wire' })

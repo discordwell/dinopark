@@ -4,11 +4,13 @@
  * clicked. The words are runWords.ts's; the screen is src/game/running.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { statueOf } from '../frontback/pieces.ts'
+import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
-import { isPath, penById, type FbPark } from '../frontback/park.ts'
+import { isPath, penById, type FbPark, type PenLook } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { monthsLeft, stageOf } from '../frontback/move.ts'
 import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../running/clock.ts'
@@ -185,7 +187,7 @@ function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: nu
 // ---------------------------------------------------------------- what is said by what is clicked
 
 /** The picture beside what is said: a sign's own pennants, and the few a guest has besides. */
-export type SaysIcon = 'ride' | 'tame' | 'wild' | 'dear' | 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'out' | 'walk' | null
+export type SaysIcon = 'ride' | 'tame' | 'wild' | 'dear' | 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'flower' | 'out' | 'walk' | null
 export interface Says {
   readonly icon: SaysIcon
   readonly text: string
@@ -209,6 +211,12 @@ export function guestSays(run: Run, p: Party): Says {
       case 'works': return { icon: 'eye', text: RIDER_SAYS.works }
       default: return { icon: p.thought, text: RIDER_SAYS[p.thought] }
     }
+  }
+  if (p.doing === 'rest') return { icon: 'heart', text: RESTING }
+  if (p.thought === 'pretty' && run.tick - p.thoughtAt < 60) {
+    const piece = park.decor?.find((d) => d.id === p.piece), of = piece ? statueOf(park, piece) : null, what = p.pretty.at(-1)
+    if (of) return { icon: 'flower', text: STATUE_SAYS(of.name) }
+    if (what && what !== 'statue') return { icon: 'flower', text: PRETTY_SAYS[what] }
   }
   if (p.doing === 'wait') return { icon: 'full', text: GUEST_SAYS.waiting(name(p.pen)) }
   if (p.doing === 'look') {
@@ -362,7 +370,7 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
 // ---------------------------------------------------------------- an animal's card
 
 /** What an animal is about in its pen: src/game/running/life.ts draws it. */
-export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'shows' | 'paces' | 'sleeps' | 'hides'
+export type Doing = 'grazes' | 'prowls' | 'drinks' | 'eats' | 'rests' | 'scratches' | 'shows' | 'paces' | 'sleeps' | 'hides'
 
 /** The animal of a clicked pen, as its card says it. */
 export interface AnimalView {
@@ -370,6 +378,8 @@ export interface AnimalView {
   readonly name: string
   readonly species: SpeciesId
   readonly coat: string | null
+  /** R301: its pen's own look; null as it came. */
+  readonly look: PenLook | null
   readonly does: string
   readonly stars: 0 | 1 | 2 | 3
   readonly count: string
@@ -428,7 +438,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
   const { tower, brings, shares } = towerOf(run.park, pen)
   const fenceM = FB_FENCE.electric.priceM - FB_FENCE[p.fence].priceM
   return {
-    pen, name: p.name, species: p.species, coat: p.coat ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
+    pen, name: p.name, species: p.species, coat: p.coat ?? null, look: p.look ?? null, does: doing ? (doing.there ? null : GOING_SAYS[doing.what]) ?? DOING_SAYS[doing.what] : '', stars: sign?.stars ?? 0,
     count: CARD_WORDS.rail(looking.reduce((n, q) => n + q.size, 0), says.count), held: says.held, quote,
     broken: sign?.broken === true, mendsIn: row?.days ?? null, mend: row && row.need === null ? { priceM: row.priceM, affordable: row.priceM <= cash } : null,
     fence: p.fence === 'wire' && run.park.round >= STAR_ROUND.kept ? { priceM: fenceM, affordable: fenceM <= cash } : null,
@@ -445,7 +455,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean

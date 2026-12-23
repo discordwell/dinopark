@@ -1,0 +1,300 @@
+/**
+ * The player's own scenery as things that stand (R299): the spots of six metres, sixteen to a cell, each piece's ground,
+ * where one may stand, and what of it is solid. What it does for guests is scenery.ts's.
+ *
+ * A piece never stands on what guests or keepers walk on, nor between a platform and its pen, so nothing it does can shut
+ * a way: a path or a pen laid over it takes it up and pays for it (`settled`).
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { SCENERY, SCENERY_SELLS, SPOT, type SceneryKind } from '../data/scenery.ts'
+import {
+  H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Turn,
+} from './park.ts'
+
+/** Spots across the site and down it. */
+export const SW = W * SPOT.aCell
+export const SH = H * SPOT.aCell
+
+export const spotAt = (x: number, y: number): number => (x < 0 || y < 0 || x >= SW || y >= SH ? -1 : y * SW + x)
+export const sxOf = (spot: number): number => spot % SW
+export const syOf = (spot: number): number => (spot / SW) | 0
+/** The cell a spot lies in. */
+export const cellOfSpot = (spot: number): number => cellOf((sxOf(spot) / SPOT.aCell) | 0, (syOf(spot) / SPOT.aCell) | 0)
+/** The spot under a point of the ground, in metres; -1 off the site. */
+export const spotUnder = (x: number, z: number): number => spotAt(Math.floor(x / SPOT.metres), Math.floor(z / SPOT.metres))
+export const cornerSpot = (cell: number): number => spotAt(xOf(cell) * SPOT.aCell, yOf(cell) * SPOT.aCell)
+
+/** A piece by what it is and where, laid or still in hand. */
+export type Placed = Pick<FbPiece, 'kind' | 'spot' | 'turn'>
+
+const lengthwise = (turn: Turn): boolean => turn === 'east' || turn === 'west'
+/** Spots a piece covers from west to east and from north to south, as it is turned. */
+export const spanOf = (kind: SceneryKind, turn: Turn): readonly [number, number] => {
+  const [w, d] = SCENERY[kind].spots
+  return lengthwise(turn) ? [d, w] : [w, d]
+}
+/** The spots a piece covers, or null when some are off the site. */
+export function spotsOf(p: Placed): number[] | null {
+  const [w, d] = spanOf(p.kind, p.turn), x0 = sxOf(p.spot), y0 = syOf(p.spot)
+  if (p.spot < 0 || x0 + w > SW || y0 + d > SH) return null
+  const out: number[] = []
+  for (let j = 0; j < d; j++) for (let i = 0; i < w; i++) out.push(spotAt(x0 + i, y0 + j))
+  return out
+}
+/** The middle of a piece on the ground, in metres of the walked world. */
+export function middleOf(p: Placed): { readonly x: number; readonly z: number } {
+  const [w, d] = spanOf(p.kind, p.turn)
+  return { x: (sxOf(p.spot) + w / 2) * SPOT.metres, z: (syOf(p.spot) + d / 2) * SPOT.metres }
+}
+
+// ---------------------------------------------------------------- the ground beside a way
+
+const SIDES: Readonly<Record<Turn, readonly [number, number]>> = { north: [0, -1], east: [1, 0], south: [0, 1], west: [-1, 0] }
+const beside = (cell: number, side: Turn): number => cellOf(xOf(cell) + SIDES[side][0], yOf(cell) + SIDES[side][1])
+const bit = (i: number, j: number): number => 1 << (j * 4 + i)
+const MIDDLE = bit(1, 1) | bit(2, 1) | bit(1, 2) | bit(2, 2)
+/** The two spots at the middle of a cell's edge, where a way goes over it. */
+const ARM: Readonly<Record<Turn, number>> = { north: bit(1, 0) | bit(2, 0), east: bit(3, 1) | bit(3, 2), south: bit(1, 3) | bit(2, 3), west: bit(0, 1) | bit(0, 2) }
+const WHOLE_SIDE: Readonly<Record<Turn, number>> = {
+  north: bit(0, 0) | bit(1, 0) | bit(2, 0) | bit(3, 0), south: bit(0, 3) | bit(1, 3) | bit(2, 3) | bit(3, 3),
+  west: bit(0, 0) | bit(0, 1) | bit(0, 2) | bit(0, 3), east: bit(3, 0) | bit(3, 1) | bit(3, 2) | bit(3, 3),
+}
+const ALL = 0xffff
+export const across = (turn: Turn): Turn => TURNS[(TURNS.indexOf(turn) + 2) % 4]!
+
+interface Ways {
+  /** Spots of each cell taken by its paving, its lane, a platform or a gate, a bit each. */
+  readonly taken: Uint16Array
+  /** Spots of each cell that are a walk's own paving, clear of platforms and lanes: what an arch goes over. */
+  readonly walk: Uint16Array
+}
+const waysKept = new WeakMap<Uint8Array, Ways>()
+/** The spots of the cells ways run over that are theirs, worked out once for as long as the ground stays as it is. */
+function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds'>): Ways {
+  let out = waysKept.get(park.kind)
+  if (out) return out
+  const taken = new Uint16Array(W * H), walk = new Uint16Array(W * H)
+  const hall = park.buildings.find((b) => b.kind === 'visitorCenter')?.id
+  const doors = new Map(park.buildings.map((b) => [doorOf(b), b]))
+  for (let c = 0; c < W * H; c++) {
+    const k = park.kind[c]!
+    if (!isPath(k) && !isLane(k)) continue
+    let path = 0, lane = 0
+    if (isPath(k)) path = MIDDLE
+    if (isLane(k)) lane = MIDDLE
+    for (const side of TURNS) {
+      const n = beside(c, side)
+      if (n < 0) continue
+      if (isPath(k) && isPath(park.kind[n]!)) path |= ARM[side]
+      if (isLane(k) && isLane(park.kind[n]!)) lane |= ARM[side]
+    }
+    const door = doors.get(c)
+    if (door) { if (door.id === hall) path |= ARM[across(door.turn)]; else lane |= ARM[across(door.turn)] }
+    taken[c] = path | lane
+    walk[c] = isLane(k) ? 0 : path
+  }
+  // A platform lies right across its cell; behind it is what people look at, and the gates have their own ground.
+  const gate = (front: number, back: number, turn: Turn | null): void => {
+    if (front >= 0) { taken[front]! |= turn ? ALL & ~WHOLE_SIDE[turn] : ALL; walk[front] = 0 }
+    if (back >= 0) taken[back]! |= turn ? ALL & ~WHOLE_SIDE[across(turn)] : ALL
+  }
+  for (const p of park.pens) { const { front, back } = penEnds(p); gate(front, back, p.turn) }
+  for (const g of [...(park.herd ? [park.herd] : []), ...park.grounds]) gate(g.front, g.back, null)
+  out = { taken, walk }
+  waysKept.set(park.kind, out)
+  return out
+}
+const spotBit = (spot: number): number => bit(sxOf(spot) % SPOT.aCell, syOf(spot) % SPOT.aCell)
+
+/** Which way a walk runs under a spot of its paving, for an arch over it: the side one leaves by, or null at a bend or a crossing. */
+export function walkRuns(park: Parameters<typeof waysOf>[0], cell: number): 'north' | 'east' | null {
+  const w = waysOf(park).walk[cell]!
+  if (!w) return null
+  const ns = (w & (ARM.north | ARM.south)) !== 0, ew = (w & (ARM.east | ARM.west)) !== 0
+  return ns === ew ? null : ns ? 'north' : 'east'
+}
+
+// ---------------------------------------------------------------- where one may stand
+
+/** Why a piece cannot stand somewhere. */
+export type Unfit =
+  | { readonly code: 'off-site' }
+  | { readonly code: 'parcel-closed'; readonly cell: number }
+  | { readonly code: 'ground'; readonly cell: number }
+  | { readonly code: 'occupied'; readonly cell: number }
+  /** People or keepers walk here, or look over it. */
+  | { readonly code: 'way'; readonly cell: number }
+  /** It stands only over a walk, over the works, or inside a pen. */
+  | { readonly code: 'wants'; readonly what: 'walk' | 'works' | 'pen' }
+
+type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'round' | 'bridged' | 'late' | 'bought'>
+
+/** The pen a piece of furniture stands in, or undefined. */
+export const penAround = (park: Pick<FbPark, 'kind' | 'owner' | 'pens'>, spot: number): FbPen | undefined => {
+  const cell = cellOfSpot(spot)
+  return cell >= 0 && park.kind[cell] === KIND.pen ? park.pens.find((p) => p.id === park.owner[cell]) : undefined
+}
+
+/** Why the ground does not take this piece, whatever else is laid there; null when it does. */
+export function unfit(park: Ground, p: Placed): Unfit | null {
+  const spots = spotsOf(p)
+  if (!spots) return { code: 'off-site' }
+  const { place } = SCENERY[p.kind]
+  const ways = waysOf(park)
+  if (place === 'pen') {
+    const pen = penAround(park, p.spot)
+    if (!pen || spots.some((s) => park.owner[cellOfSpot(s)] !== pen.id || park.kind[cellOfSpot(s)] !== KIND.pen)) return { code: 'wants', what: 'pen' }
+    // Inside each gate the ground is kept: people look in over it, and the keepers come in with the feed.
+    const { front, back } = penEnds(pen), side = sideOf(pen.species)
+    const inX = (s: number): number => sxOf(s) - xOf(pen.corner) * 4, inY = (s: number): number => syOf(s) - yOf(pen.corner) * 4
+    for (const [end, out] of [[front, pen.turn], [back, across(pen.turn)]] as const) {
+      if (end < 0) continue
+      const gx = (xOf(end) - xOf(pen.corner)) * 4 + 1, gy = (yOf(end) - yOf(pen.corner)) * 4 + 1, last = side * 4 - 1
+      const at = (s: number): boolean => out === 'north' || out === 'south'
+        ? inY(s) === (out === 'north' ? 0 : last) && (inX(s) === gx || inX(s) === gx + 1)
+        : inX(s) === (out === 'west' ? 0 : last) && (inY(s) === gy || inY(s) === gy + 1)
+      const hit = spots.find(at)
+      if (hit !== undefined) return { code: 'way', cell: cellOfSpot(hit) }
+    }
+    return null
+  }
+  for (const s of spots) {
+    const cell = cellOfSpot(s), k = park.kind[cell]!, t = park.terrain[cell]
+    if (!inParcel(park, cell)) return { code: 'parcel-closed', cell }
+    if (place === 'works') {
+      const b = k === KIND.building ? park.buildings.find((x) => x.id === park.owner[cell]) : undefined
+      // The lab is not roofed over, nor what is taller than a yard.
+      if (k !== KIND.lane && b?.kind !== 'yard') return { code: 'wants', what: 'works' }
+      continue
+    }
+    if (place === 'walk') {
+      if (!(ways.walk[cell]! & spotBit(s)) || (walkRuns(park, cell) === 'north') !== !lengthwise(p.turn) || walkRuns(park, cell) === null) return { code: 'wants', what: 'walk' }
+      continue
+    }
+    if (t === 'water' || t === 'ridge') return { code: 'ground', cell }
+    if (k === KIND.pen || k === KIND.building || k === KIND.plot) return { code: 'occupied', cell }
+    if (ways.taken[cell]! & spotBit(s)) return { code: 'way', cell }
+  }
+  return null
+}
+
+const roofs = (kind: SceneryKind): boolean => SCENERY[kind].place === 'works'
+/** What is laid on each spot, by id; the roofs over the works apart, for a hedge may stand under one's edge. */
+export function laidOn(decor: readonly FbPiece[] | undefined, over = false): ReadonlyMap<number, FbPiece> {
+  if (!decor?.length) return EMPTY
+  let kept = laidKept.get(decor)
+  if (!kept) laidKept.set(decor, (kept = {}))
+  const which = over ? 'over' : 'under'
+  let out = kept[which]
+  if (!out) {
+    out = new Map()
+    for (const p of decor) if (roofs(p.kind) === over) for (const s of spotsOf(p) ?? []) out.set(s, p)
+    kept[which] = out
+  }
+  return out
+}
+const EMPTY: ReadonlyMap<number, FbPiece> = new Map()
+const laidKept = new WeakMap<readonly FbPiece[], { over?: Map<number, FbPiece>; under?: Map<number, FbPiece> }>()
+
+/** Why this piece cannot stand here now: the ground, or another piece already on it (`but` ids aside). */
+export function refusedAt(park: Ground & Pick<FbPark, 'decor'>, p: Placed, but: ReadonlySet<number> = NOBODY): Unfit | null {
+  const why = unfit(park, p)
+  if (why) return why
+  const laid = laidOn(park.decor, roofs(p.kind))
+  const hit = spotsOf(p)!.find((s) => laid.has(s) && !but.has(laid.get(s)!.id))
+  return hit === undefined ? null : { code: 'occupied', cell: cellOfSpot(hit) }
+}
+const NOBODY: ReadonlySet<number> = new Set()
+
+/** What taking a piece up brings back, $M. */
+export const worthM = (park: Pick<FbPark, 'day'>, p: FbPiece): number => SCENERY[p.kind].priceM * (p.day === park.day ? 1 : SCENERY_SELLS)
+
+/** The scenery that still has its ground, and what the pieces something was built over bring back. */
+export function settled(park: Ground & Pick<FbPark, 'decor' | 'day'>): { readonly decor: readonly FbPiece[] | undefined; readonly backM: number } {
+  if (!park.decor?.length) return { decor: park.decor, backM: 0 }
+  const stay = park.decor.filter((p) => unfit(park, p) === null)
+  if (stay.length === park.decor.length) return { decor: park.decor, backM: 0 }
+  let backM = 0
+  for (const p of park.decor) if (!stay.includes(p)) backM += worthM(park, p)
+  return { decor: stay, backM }
+}
+
+/** A pen's furniture carried along when the pen is moved from `was` to `now`, turned with it. */
+export function carried(decor: readonly FbPiece[] | undefined, was: FbPen, now: Pick<FbPen, 'corner' | 'turn'>): readonly FbPiece[] | undefined {
+  if (!decor?.length) return decor
+  const span = sideOf(was.species) * SPOT.aCell, x0 = xOf(was.corner) * SPOT.aCell, y0 = yOf(was.corner) * SPOT.aCell
+  const quarters = (TURNS.indexOf(now.turn) - TURNS.indexOf(was.turn) + 4) % 4
+  return decor.map((p) => {
+    if (SCENERY[p.kind].place !== 'pen') return p
+    let x = sxOf(p.spot) - x0, y = syOf(p.spot) - y0, turn = p.turn
+    if (x < 0 || y < 0 || x >= span || y >= span) return p
+    for (let q = 0; q < quarters; q++) {
+      const [, d] = spanOf(p.kind, turn)
+      ;[x, y] = [span - y - d, x]
+      turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
+    }
+    return { ...p, spot: spotAt(xOf(now.corner) * SPOT.aCell + x, yOf(now.corner) * SPOT.aCell + y), turn }
+  })
+}
+
+// ---------------------------------------------------------------- hedges and walls that join
+
+export const JOIN = { north: 1, east: 2, south: 4, west: 8 } as const
+/** Which sides a piece goes on at: those where another of its kind stands. A hedge or a wall alone, or at an end, goes straight through. */
+export function joinsOf(p: Placed, at: (spot: number) => SceneryKind | undefined): number {
+  const [w, d] = SCENERY[p.kind].spots
+  let mask = 0
+  for (const side of TURNS) {
+    const x = sxOf(p.spot) + (side === 'west' ? -1 : side === 'east' ? w : 0), y = syOf(p.spot) + (side === 'north' ? -1 : side === 'south' ? d : 0)
+    const n = spotAt(x, y)
+    if (n >= 0 && at(n) === p.kind) mask |= JOIN[side]
+  }
+  if (SCENERY[p.kind].place === 'works' || !SCENERY[p.kind].body) return mask
+  if (mask === 0) return lengthwise(p.turn) ? JOIN.north | JOIN.south : JOIN.east | JOIN.west
+  if (mask === JOIN.north || mask === JOIN.south) return JOIN.north | JOIN.south
+  if (mask === JOIN.east || mask === JOIN.west) return JOIN.east | JOIN.west
+  return mask
+}
+
+/** A solid part of a piece, in metres. */
+export interface PieceBox {
+  readonly x0: number
+  readonly z0: number
+  readonly x1: number
+  readonly z1: number
+  readonly from: number
+  readonly to: number
+}
+/** What of a piece is solid: a hedge or a wall by the sides it joins on, everything else its one box as it is turned. */
+export function boxesOf(p: Placed, joins: number): PieceBox[] {
+  const { body, run, place } = SCENERY[p.kind]
+  if (!body) return []
+  const { x, z } = middleOf(p), { from, to } = body
+  if (!run || place === 'works') {
+    const [w, d] = lengthwise(p.turn) ? [body.d, body.w] : [body.w, body.d]
+    return [{ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, from, to }]
+  }
+  const h = body.d / 2, far = SPOT.metres / 2, out: PieceBox[] = []
+  const ew = joins & (JOIN.east | JOIN.west), ns = joins & (JOIN.north | JOIN.south)
+  if (ew) out.push({ x0: x - (joins & JOIN.west ? far : h), x1: x + (joins & JOIN.east ? far : h), z0: z - h, z1: z + h, from, to })
+  if (ns) out.push({ x0: x - h, x1: x + h, z0: z - (joins & JOIN.north ? far : h), z1: z + (joins & JOIN.south ? far : h), from, to })
+  return out
+}
+
+/** The kind of piece on each spot of a layer, for the joins. */
+export const kindOn = (decor: readonly FbPiece[] | undefined, over = false): ((spot: number) => SceneryKind | undefined) => {
+  const laid = laidOn(decor, over)
+  return (spot) => laid.get(spot)?.kind
+}
+
+export type StatueOf = { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string }
+/** The scenery once the animal of pen `id` is gone: its statues stay as it was, whoever has the pen after it. */
+export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): readonly FbPiece[] | undefined {
+  return park.decor?.some((p) => p.of?.pen === id) ? park.decor.map((p) => (p.of?.pen === id ? { ...p, of: { ...statueOf(park, p)!, pen: -1 } } : p)) : park.decor
+}
+/** The animal a statue shows: as it is now while it lives here, else as it was when it was cast. */
+export function statueOf(park: Pick<FbPark, 'pens'>, p: FbPiece): StatueOf | null {
+  if (!p.of) return null
+  const pen = park.pens.find((x) => x.id === p.of!.pen)
+  return pen ? { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) } : p.of
+}

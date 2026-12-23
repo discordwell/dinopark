@@ -10,7 +10,8 @@ import { asDrawn, lineById, postAt, readLine, ropeAt, ropeOf, thingsOf, type Lin
 import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { towersToward } from '../frontback/lineWay.ts'
 import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
-import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, SIGHT_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { statueOf } from '../frontback/pieces.ts'
+import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 
 /** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
@@ -111,7 +112,12 @@ export function lineGain(park: FbPark, posts: readonly LinePost[], ring: boolean
   return out.ok ? Math.round(drawsOf(out.park) - drawsOf(park)) : 0
 }
 
-export const sightName = (park: FbPark, m: Pick<SightMark, 'thing'>): string => (m.thing.kind === 'animal' ? penById(park, m.thing.pen!)?.name ?? '' : SIGHT_CALLED[m.thing.kind])
+export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): string {
+  if (thing.kind === 'animal') return penById(park, thing.pen!)?.name ?? ''
+  if (thing.kind !== 'statue') return SIGHT_CALLED[thing.kind]
+  const piece = park.decor?.find((p) => p.id === thing.piece)
+  return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
+}
 
 export interface HandRow { readonly icon: 'view' | 'eye' | 'money' | null; readonly text: string; readonly bad: boolean }
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. */
@@ -182,7 +188,7 @@ export function markSays(park: FbPark, m: Mark): string {
     case 'sight': return `${MARK_SAYS.sight(sightName(park, m), m.worth)}${m.sold ? ` (${MARK_SAYS.sold})` : m.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`
     case 'works': return MARK_SAYS.works(WORKS_CALLED[m.what], m.worth)
     case 'dull': return MARK_SAYS.dull(m.to - m.from, m.worth)
-    case 'finale': return MARK_SAYS.finale(m.thing.kind === 'animal' ? penById(park, m.thing.pen!)?.name ?? '' : SIGHT_CALLED[m.thing.kind], m.worth)
+    case 'finale': return MARK_SAYS.finale(sightName(park, m), m.worth)
   }
 }
 

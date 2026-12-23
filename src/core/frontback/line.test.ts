@@ -94,7 +94,7 @@ describe('what riders see', () => {
 
   it('counts each kind once and the second of a kind half', () => {
     const galli = r.marks.filter((m) => m.mark === 'sight' && m.thing.species === 'gallimimus')
-    expect(galli.map((m) => m.worth)).toEqual([RIDE_SEES.animal.close, RIDE_SEES.animal.close / 2])
+    expect(galli.map((m) => m.worth)).toEqual([RIDE_SEES.worth.animal.close, RIDE_SEES.worth.animal.close / 2])
   })
 
   it('shows keepers’ works to a high cabin that a low one passes by', () => {

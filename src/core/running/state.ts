@@ -13,6 +13,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
+import type { Worth } from '../data/scenery.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
 export type Thought =
@@ -37,6 +38,8 @@ export type Thought =
   | 'tame'
   | 'wild'
   | 'dear'
+  /** Something of the player's own by the walk, seen for the first time (R300). */
+  | 'pretty'
   /** Done, and going home. */
   | 'home'
 
@@ -55,7 +58,8 @@ export interface Party {
   /** Ticks walked of the `of` this step takes. */
   step: number
   of: number
-  doing: 'walk' | 'look' | 'wait' | 'ride'
+  /** 'rest': sitting down by the walk for a moment (R300). 'ride': in a gondola's cabin (R288). */
+  doing: 'walk' | 'look' | 'wait' | 'rest' | 'ride'
   /** The tick the look or the wait ends. */
   until: number
   /** Its place at the platform or in the line for it. */
@@ -68,8 +72,15 @@ export interface Party {
   answered: boolean
   readonly seen: number[]
   wants: number
-  /** Cells it can still walk. */
+  /** Cells it can still walk, and those walked since the gate or since it last sat down. */
   legs: number
+  since: number
+  /** The kinds of things worth seeing it has passed, the last piece of them, and whether it has bought at a stall by the walk. */
+  readonly pretty: Worth[]
+  piece: number
+  /** The piece it sits on or by, while it rests. */
+  seat: number
+  bought: boolean
   spentM: number
   thought: Thought | null
   thoughtAt: number
@@ -239,6 +250,8 @@ export interface Run {
   readonly past: DayTally[]
   /** Parties that crossed each path cell today. */
   readonly passed: Uint16Array
+  /** Guests who sat on, bought at or first saw each piece of the player's scenery today, by its id. */
+  readonly used: Map<number, number>
   escape: Escape | null
   /** The kinds of escape met so far, oldest first; the pen of the last, and the tick it was over. */
   readonly met: CaseKind[]

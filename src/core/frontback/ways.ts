@@ -159,3 +159,17 @@ export function stepsFrom(park: Pick<FbPark, 'kind'>, sources: readonly number[]
   }
   return steps
 }
+
+/** The cell a walker on `at` goes to next along `field` (steps to where it goes), or -1 at its end or off it. `lean` picks between equal ways. */
+export function nextCell(field: Int16Array, at: number, lean: number): number {
+  const d = field[at]!
+  if (d <= 0) return -1
+  const x = xOf(at), y = yOf(at)
+  for (let k = 0; k < 4; k++) {
+    const s = (k + lean) & 3
+    const nx = x + (s === 0 ? 1 : s === 2 ? -1 : 0), ny = y + (s === 1 ? 1 : s === 3 ? -1 : 0)
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue
+    if (field[ny * W + nx] === d - 1) return ny * W + nx
+  }
+  return -1
+}

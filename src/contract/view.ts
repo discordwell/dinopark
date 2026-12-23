@@ -757,6 +757,8 @@ export interface PenPlan {
   readonly x: number
   readonly z: number
   readonly span: number
+  /** R301: the ground and planting the player chose for it; absent, its animal's own. */
+  readonly look?: { readonly ground: number; readonly plants: number }
   readonly tier: FenceTier
   readonly hungry: boolean
   /** R39: within sight of the command center the player occupies. */
@@ -787,7 +789,7 @@ export interface PenPlan {
  * world metres and the deck where guests feed it by hand. The builder, the console, the paper map and the
  * breach lay the same exhibit from it, even after a loss.
  */
-export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding'>
+export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding' | 'look'>
 
 export interface WalkMarker {
   readonly view: ViewId
@@ -928,6 +930,8 @@ export interface GroundBox {
 
 /** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
 export interface MeadowView {
+  /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
+  readonly over?: readonly Disc[]
   readonly seed: number
   readonly clear: readonly SiteCell[]
   /**

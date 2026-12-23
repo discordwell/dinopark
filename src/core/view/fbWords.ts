@@ -47,6 +47,8 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   house: () => 'TOO LOW HERE',
   'half-line': () => 'NOT A LINE YET',
   'under-line': () => 'UNDER THE LINE',
+  way: () => 'PEOPLE WALK HERE',
+  wants: (r) => (r.code !== 'wants' ? '' : r.what === 'walk' ? 'OVER A WALK' : r.what === 'works' ? 'OVER A YARD' : 'IN A PEN'),
 }
 
 /**

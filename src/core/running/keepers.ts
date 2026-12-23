@@ -11,9 +11,8 @@ import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
 import { doorOf, isLane, penEnds, type FbBuilding, type FbPark } from '../frontback/park.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
-import { stepsFrom } from '../frontback/ways.ts'
+import { nextCell, stepsFrom } from '../frontback/ways.ts'
 import { ofDay, tickAt } from './clock.ts'
-import { nextCell } from './sights.ts'
 import { spend, type Keeper, type Run } from './state.ts'
 
 const yardsOf = (park: FbPark): FbBuilding[] => park.buildings.filter((b) => b.kind === 'lab' || b.kind === 'yard')

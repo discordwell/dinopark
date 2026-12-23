@@ -8,6 +8,7 @@
 import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
 import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
 import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
+import type { SceneryKind } from '../data/scenery.ts'
 import { generateTerrain } from '../park/site.ts'
 
 export const W = FB_SITE.width
@@ -41,6 +42,32 @@ export interface FbPen {
   readonly coat?: string
   /** On the island: it came over from the zoo in a crate. */
   readonly zoo?: true
+  /** R301: the pen's own look (act 'dress'; the screen's to draw, no number changes); absent: as pens come. */
+  readonly look?: PenLook
+}
+
+/** R301: which style of each the player chose for a pen, 0 as it came. */
+export interface PenLook {
+  readonly fence: number
+  readonly ground: number
+  readonly plants: number
+  readonly sign: number
+}
+
+/** R299: one piece of the player's own scenery (src/core/data/scenery.ts, pieces.ts). It stands on spots, never on what guests or keepers walk on. */
+export interface FbPiece {
+  readonly id: number
+  readonly kind: SceneryKind
+  /** Its low corner, in spots of six metres (pieces.ts spotAt). */
+  readonly spot: number
+  /** The side its front faces. */
+  readonly turn: Turn
+  readonly look: number
+  readonly ink: number
+  /** park.day when it was laid: taken up on the same day it brings back all it cost. */
+  readonly day: number
+  /** A statue's animal: its pen, and what it was when it was cast, for when it is gone. */
+  readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string }
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
@@ -205,7 +232,9 @@ export interface FbLine {
 export interface LineBack {
   readonly id: number
   readonly was: FbLine | null
+  /** What was paid, with what the scenery it was laid over brought back; and that scenery, to be set out again. */
   readonly priceM: number
+  readonly decor?: readonly FbPiece[]
 }
 
 /** An animal that goes for less than its own price for a while (src/core/running/offers.ts). */
@@ -292,6 +321,15 @@ export interface FbPark {
   /** The gondolas, in the order they were built; absent in a park that never had one. */
   readonly lines?: readonly FbLine[]
   readonly lineBack?: LineBack | undefined
+  /**
+   * R289: guests see the works by real lines of sight (hides.ts). The running zoo's and the island areas'; absent in the zoo
+   * by the button, whose rule stays the square of five by five round the platform.
+   */
+  readonly sightlines?: true
+  /** R299: the player's own scenery, oldest first; absent while he has laid none. */
+  readonly decor?: readonly FbPiece[]
+  /** The id its next piece takes: their own count, so that a hedge never moves the names and numbers of the animals after it. */
+  readonly nextPiece?: number
 }
 
 export const cellOf = (x: number, y: number): number => (x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x)

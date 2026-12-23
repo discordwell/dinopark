@@ -45,6 +45,11 @@ import { lineById } from '../../core/frontback/line.ts'
 import { lineClock } from '../../core/running/ride.ts'
 import { CHAIRS_COME, LINE_COMES } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
+import { screenFor } from '../../core/frontback/screen.ts'
+import { attentionOrder } from '../../core/frontback/attention.ts'
+import { HEDGE_NEED, STATUE_FIRST } from '../../core/view/gardenWords.ts'
+import { createGardenHand } from './gardenHand.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -94,6 +99,8 @@ const handKey = (held: Held, turn: Turn): string => `${JSON.stringify(held)}:${t
 /** CSS pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 const M = CELL_WORLD_METRES
+/** The zoom step the view goes in to, or nearer, as the garden is opened for the first time (PLAN_LOOK.zoomSteps). */
+const GARDEN_STEP = 4
 /** Seconds between two escapes the test page asks for. */
 const ASKED_GAP = 6
 /** Seconds of rain after an escape in it is over. */
@@ -203,7 +210,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
    */
   const parkNow = (): FbPark => {
     const cash = cashOf(run)
-    const key = `${prices(run.park).filter((p) => p <= cash).length}:${held || (gondola?.holding() ?? false) ? Math.floor(cash) : ''}`
+    const key = `${prices(run.park).filter((p) => p <= cash).length}:${garden.holding() ? (cash < 5 ? cash.toFixed(1) : Math.floor(cash)) : held || gondola.holding() ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
   }
@@ -238,6 +245,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (!building()) return
+      if (garden.holding()) return void garden.click(screen.pointer())
       if (!held && gondola.pick()) return
       if (!held) {
         naming = null
@@ -247,6 +255,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           asked = { kind: 'guest', id: guest }
           inspecting = null
           sound?.play('ui.click', 0.6)
+          return
+        }
+        if (garden.click(screen.pointer())) {
+          inspecting = null
           return
         }
         const { park } = run
@@ -289,6 +301,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       gondola.close()
       inspecting = null
       asked = null
+      garden.putDown()
       const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
       if (!same && lift()) return
       held = same ? null : { kind: 'part', part: tile.part }
@@ -306,17 +319,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       else if (!lift()) held = { kind: 'stake' }
     },
     turn() {
-      if (control || gondola.turn()) return
+      if (control) return
+      if (garden.holding()) return garden.turn()
+      if (gondola.turn()) return
       turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
     },
     back: () => !control && gondola.back(),
-    draws: () => building() && !held && gondola.draws(),
-    drawn: (done) => gondola.drawn(done),
-    shelf(of, action, data) {
-      if (of === 'rides' && building()) gondola.shelfDid(action, data)
-    },
     putDown() {
-      if (control || gondola.putDown()) return
+      if (control) return
+      garden.putDown()
+      if (gondola.putDown()) return
       gondola.close()
       held = null
       inspecting = null
@@ -349,7 +361,33 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
     tab(t) {
       tab = t
+      garden.putDown()
       sound?.play('ui.click', 0.6)
+      // The first time, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels.
+      if (t !== 'garden' || saidOnce.has('garden')) return
+      saidOnce.add('garden')
+      // The platform nearest the middle of the window.
+      const off = (p: { x: number; z: number }): number => { const s = screen.screenOf(p.x, p.z); return s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : Infinity }
+      const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
+      if (at) screen.look(at.x, at.z, GARDEN_STEP)
+    },
+    shelf(of, action, data) {
+      if (!building()) return
+      if (of === 'rides') {
+        garden.putDown()
+        return gondola.shelfDid(action, data)
+      }
+      gondola.putDown()
+      gondola.close()
+      held = null
+      inspecting = null
+      asked = null
+      garden.pressed(action, data)
+    },
+    draws: () => building() && (garden.holding() !== null || (!held && gondola.draws())),
+    drawn(done) {
+      if (garden.holding() !== null) garden.drawn(building() ? screen.pointer() : null, done)
+      else gondola.drawn(done)
     },
     // whole-2: a click on the sale sign with a pen in hand dropped the pen there.
     buy() {
@@ -357,6 +395,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       doAct({ type: 'land' })
     },
   })
+
+  const garden = createGardenHand(overlay, {
+    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
+  })
+  /** The hedge is named while guests see the works and nothing of the player's hides any yet. */
+  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
 
   const people = createPeople((line, cabin, k) => gondola.scene.seat(line, cabin, k))
   const animals = createLife()
@@ -371,6 +415,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     mend: (pen) => void doAct({ type: 'mend', id: pen }),
     tower: (pen) => void doAct({ type: 'tower', id: pen }),
     fence: (pen) => void doAct({ type: 'fence', id: pen, fence: 'electric' }),
+    dress: (pen, look) => void doAct({ type: 'dress', id: pen, look }),
     closer: () => screen.stayWith(inspecting),
     close() {
       inspecting = null
@@ -401,7 +446,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const over_ = createOverheads(overlay, screen.screenOf)
   const gondola = createLineHand({
     overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
-    screenOf: screen.screenOf, point: screen.point, pointer: () => pointer, look: (x, z) => screen.look(x, z),
+    screenOf: screen.screenOf, point: screen.pointer, pointer: () => pointer, look: (x, z) => screen.look(x, z),
     opened() {
       held = null
       inspecting = null
@@ -471,6 +516,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
+    if (e.code === 'KeyZ' && building()) garden.undo()
   }
   window.addEventListener('keydown', onKey)
 
@@ -529,6 +575,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'morning':
         options.onLog?.(logOf())
+        // The second month of the closing year: something to leave behind.
+        if (run.stage === 'closing' && run.move && run.move.month >= 1 && !run.park.decor?.some((p) => p.kind === 'statue')) {
+          const star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
+          if (star) once('statue', STATUE_FIRST(star.name), FB_VIEW.reactSeconds * 2)
+        }
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
       case 'pay':
@@ -610,6 +661,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       for (let c = 0; c < park.kind.length; c++) if (isPath(park.kind[c]!) && (xOf(c) + yOf(c)) % 2 === 0) lights.push({ ...cellCentre(c), r: 15 })
       for (const b of park.buildings) lights.push({ x: (xOf(b.corner) + 1) * M, z: (yOf(b.corner) + 1) * M, r: b.kind === 'visitorCenter' ? 44 : 32 })
       for (const p of park.pens) lights.push({ ...cellCentre(Math.max(0, penEnds(p).front)), r: 20 })
+      // The player's own lamps, twice each: they are the brightest thing on the walk.
+      for (const p of park.decor ?? []) if (p.kind === 'lamp') lights.push({ ...middleOf(p), r: 19 }, { ...middleOf(p), r: 8 })
       lightsKept.set(park, (out = lights))
     }
     return out
@@ -644,7 +697,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
 
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
-  const shelvesNow = (): readonly Shelf[] => (run.park.round >= LINE.round ? [gondola.shelf()] : [])
+  const shelvesNow = (park: FbPark): readonly Shelf[] => [
+    ...(run.park.round >= LINE.round ? [gondola.shelf()] : []),
+    garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !park.decor?.some((p) => p.kind === 'statue') ? 'statue' : null),
+  ]
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
@@ -665,7 +721,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
@@ -678,10 +734,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!free) gondola.putDown()
     const also = gondola.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
+    const planting = free ? garden.frame(screen.pointer()) : null
+    garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(), tab, also, marks: free ? gondola.marks() : [], gain: (before, after) => drawsOf(after) - drawsOf(before) },
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? gondola.marks() : [], gain: (before, after) => drawsOf(after) - drawsOf(before) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -691,8 +749,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
-    const line = free ? gondola.hand() : null
-    if (line) over_.hand(line.rows, null, line.at, line.left)
+    const foot = planting?.foot, line = free ? gondola.hand() : null
+    if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
+    else if (line) over_.hand(line.rows, null, line.at, line.left)
     else over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
     if (free) gondola.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
     else gondola.card(null)
@@ -710,6 +769,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
+      if (p.party.thought === 'pretty' && p.party.id % 2 === 0) flashes.push({ x: p.x, z: p.z, in: 0.3 })
     }
     const said = saidNow()
     if (!said) asked = null
@@ -845,6 +905,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       over_.dispose()
       card.dispose()
       gondola.dispose()
+      garden.dispose()
       hud.dispose()
       screen.dispose()
       overlay.remove()

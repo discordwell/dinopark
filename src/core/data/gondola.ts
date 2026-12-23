@@ -47,19 +47,16 @@ export const LINE = {
 export const ROOF_M = { visitorCenter: 14, lab: 13, yard: 13, station: 14, control: 14, shelter: 16 } as const
 
 export const RIDE_SEES = {
-  /** Squares to each side a cabin sees at a low tower's height and at a high one's; between them, between. [11] */
-  near: 2,
-  far: 5,
+  /** Squares to each side a cabin sees an animal at a low tower's height and at a high one's; between them, between. [11] And what stays where it is: water, trees, rocks, what the player set out for show. */
+  live: { near: 2, far: 5 },
+  still: { near: 1, far: 2.5 },
   /** Below this height of cable (metres) a cabin passes close. */
   closeM: 20,
-  /** What each thing adds to the View: an animal passed close and seen from above, a herd, water, trees, rocks, a statue or a garden. */
-  animal: { close: 1.2, far: 0.8 },
-  herd: { close: 1.6, far: 1.2 },
-  water: { close: 0.5, far: 0.3 },
-  woods: { close: 0.3, far: 0.2 },
-  rocks: { close: 0.3, far: 0.2 },
-  /** Squares off water, trees and rocks can be and still be seen, close and from above. */
-  land: { near: 1, far: 2.5 },
+  /** What each thing adds to the View, passed close and seen from above. */
+  worth: {
+    animal: { close: 1.2, far: 0.8 }, herd: { close: 1.6, far: 1.2 }, water: { close: 0.5, far: 0.3 }, woods: { close: 0.3, far: 0.2 }, rocks: { close: 0.3, far: 0.2 },
+    fountain: { close: 0.3, far: 0.2 }, arch: { close: 0.3, far: 0.2 }, topiary: { close: 0.3, far: 0.2 }, statue: { close: 0.4, far: 0.3 }, garden: { close: 0.3, far: 0.2 },
+  },
   /** The second of a kind, and the rest. [11: "a second of a kind counts half"] */
   again: [1, 0.5, 0.25],
   /** A sight an older line already shows. [11] */

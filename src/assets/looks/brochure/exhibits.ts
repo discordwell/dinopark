@@ -60,6 +60,8 @@ export function exhibitPieces(
   cells: readonly SiteCell[] | Square,
   id: number,
   structures: readonly EntityView[] = [],
+  /** R301: the ground and the planting the player chose (pen-look.ts). */
+  look: { readonly ground: number; readonly plants: number } = AS_IT_COMES,
 ): EntityView[] {
   const n = 'span' in cells ? cells.span / cell : Math.sqrt(cells.length)
   if (!n) return []
@@ -67,7 +69,8 @@ export function exhibitPieces(
   const x = 'span' in cells ? cells.x : Math.min(...cells.map(cellX)) * cell
   const z = 'span' in cells ? cells.z : Math.min(...cells.map(cellY)) * cell
   const reserved = reservedCells('span' in cells ? cells : { x, z, span: n * cell }, structures)
-  const variant = residentOrder.indexOf(species) + n * 8 + (Math.abs(id) % 252) * 256 + reserved * 65536
+  // The mask of a pen five cells across ends below LOOK: the player's choice stands over it.
+  const variant = residentOrder.indexOf(species) + n * 8 + (Math.abs(id) % 252) * 256 + reserved * 65536 + (n <= 5 ? (look.ground * 8 + look.plants) * LOOK : 0)
   return [
     {
       key: 'pen:' + id + ':exhibit:' + variant,
@@ -84,11 +87,15 @@ export function exhibitPieces(
   ]
 }
 
+const AS_IT_COMES = { ground: 0, plants: 0 }
+const LOOK = 2 ** 41
+
 export function exhibition(variant: number) {
-  const v = variant < 0 ? 0 : variant
-  const id = (v >> 8) & 255
-  const side = Math.min(20, (v >> 3) & 31) || 3
+  const v = variant < 0 ? 0 : variant, low = v % 65536
+  const id = (low >> 8) & 255
+  const side = Math.min(20, (low >> 3) & 31) || 3
+  const own = side <= 5 ? Math.floor(v / LOOK) : 0
   const mask = Math.floor(v / 65536)
   const reserved = (i: number, j: number) => Math.floor(mask / 2 ** (i + j * side)) % 2 === 1
-  return { species: residentOrder[v & 7]!, side, id, layout: id % 3, reserved }
+  return { species: residentOrder[low & 7]!, side, id, layout: id % 3, reserved, ground: own >> 3, plants: own & 7 }
 }
