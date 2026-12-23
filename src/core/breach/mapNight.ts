@@ -520,8 +520,12 @@ function standsLost(b: BreachState, night: MapNight): boolean {
   const about = b.quiet?.about
   if (b.prowl === undefined || night.armedAt === undefined || night.lessonAt !== undefined || night.asksAgainAt !== undefined || about === undefined) return false
   const since = (t: number): number => ((b.tick as number) - t) * TICK_SECONDS
-  return since(night.armedAt) >= LESSON.againAfterSeconds && since(about.since) >= LESSON.lostSeconds && b.prowl.every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp')
+  return since(night.armedAt) >= LESSON.againAfterSeconds && since(about.since) >= LESSON.lostSeconds && nothingAfterHim(b)
 }
+
+/** Whether no pair is on to him, and nothing has just had hold of him. */
+export const nothingAfterHim = (b: BreachState): boolean =>
+  (b.prowl ?? []).every((m) => m.knows === 'unaware' || m.knows === 'guarding' || m.knows === 'givingUp') && (b.hurt === undefined || b.hurt === null || ((b.tick as number) - (b.hurt.at as number)) * TICK_SECONDS > 6)
 
 /**
  * One tick of the map's night after the rest of the tick: the bearings, the map up and down, the click that shows the

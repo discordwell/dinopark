@@ -7,7 +7,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } from '../../contract/way.ts'
-import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
+import { drawnBearings, nothingAfterHim, radioWhy } from '../breach/mapNight.ts'
 import { lampsOut, leavesGive, leavesOpen, leavingFade, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
 import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
@@ -82,7 +82,8 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
   // the picture still shows the scene's paper up in the hands (mapRaisedFor), nor while that paper is seen going down
   // (paperGoingDown: on its first frames it is still all but up, look-shots base/435).
   const asks = b.hands === undefined || [night.armedAt, night.asksAgainAt].some((at) => at !== undefined && secondsSince(b.tick, at) <= LESSON.asksSeconds)
-  const pressM = asks && b.opening === null && night.armedAt !== undefined && night.lessonAt === undefined && !up && mapRaisedFor(b) === null && paperGoingDown(b) === null
+  // Not over what is on to him: it stood on the picture as a raptor had him (2026-12-23, played by hand on exposed).
+  const pressM = asks && nothingAfterHim(b) && b.opening === null && night.armedAt !== undefined && night.lessonAt === undefined && !up && mapRaisedFor(b) === null && paperGoingDown(b) === null
   const points = night.pointsShown === true
     ? level.stations.filter((s) => s.cell !== level.strongpoint && s.rounds > 0).map((s) => ({ kind: 'rack' as const, x: cellX(s.cell) + 0.5, y: cellY(s.cell) + 0.5, emptied: rackAt(level, b, s.cell) === 0 }))
     : null
