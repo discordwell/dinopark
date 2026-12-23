@@ -422,6 +422,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
           below: buried,
           inRoom: view.room?.inRoom === true,
           ...(feet === null ? {} : { feet }),
+          roofed: view.roofed === true,
           // A look tool may draw the shot without its light, to show what it adds (tools/look/far.ts); play never sets it.
           flash: shotLight,
           ...(horror ? { look: { lamps: horror.lamps, light: horror.light, at } } : {}),

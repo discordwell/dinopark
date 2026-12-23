@@ -4,6 +4,7 @@
  * (src/assets/looks/brochure/assets/built.house.ts), so a plan is the one place a house is written down.
  */
 import type { Part, Plan } from '../../../contract/houses.ts'
+import { HEART_PLANS } from './hearts/index.ts'
 import { H, bed, box, bulb, deck, door, dress, gable, glow, ground, hoard, lantern, legs, pane, panes, post, prop, rail, redLamp, roof, stair, tube, wall } from './build.ts'
 
 const PI = Math.PI
@@ -372,6 +373,7 @@ const zoneWall = (parts: Part[], lamps: Plan['lamps'] = []): Plan => ({ lamps, d
 const Z = { to: H.zone, thick: 0.45 }
 
 export const PLANS: Readonly<Record<string, Plan>> = {
+  ...HEART_PLANS,
   riverHouse, foodCourt, carousel, feedingWalk, overwalk, corridor, greatHouse, viewingDeck, giftShop, shed, kiosk, washroom, riverWalk, courtYard, backLane, heart,
   wallYard: zoneWall([
     wall(191, 93, 240, 93, 'zone', Z), wall(191, 93, 191, 104, 'zone', Z), wall(191, 112, 191, 120, 'zone', Z), wall(240, 93, 240, 120.4, 'zone', { ...Z, open: [door(15, 3, 'open', 2.9)] }),

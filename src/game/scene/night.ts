@@ -54,6 +54,8 @@ export interface NightFrame {
   readonly below?: boolean
   /** And in the room itself: the lamps down its tunnels, shut behind their doors, give up their slots to the room's own. */
   readonly inRoom?: boolean
+  /** The eye is under a house's roof (FirstPersonView.roofed). */
+  readonly roofed?: boolean
   /** Look round eighteen: the muzzle's flash this frame, 0 to 1 (brief.ts createMuzzleFlash, MUZZLE_FLASH). */
   readonly flash?: number
   /** The land world (LAND_LOOK): the height of the feet, which the low mist lies at. Absent: the flat night. */
@@ -174,6 +176,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
   }
 
   const lights: Light[] = []
+  let under: { readonly at: number; readonly share: number } | null = null
   return {
     carried,
     apply(root, asset) {
@@ -183,7 +186,10 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
         node.material = Array.isArray(node.material) ? node.material.map((m) => patch(m, asset)) : patch(node.material, asset)
       })
     },
-    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, flash = 0, feet, look } = {}) {
+    frame(lamps, brief, eye, time, moving = [], { interior = false, below = false, inRoom = false, roofed = false, flash = 0, feet, look } = {}) {
+      // Coming in from the rain the eye takes half a second to lose the light of the sky.
+      const goes = roofed ? UNDER_ROOF.share : 0
+      under = { at: time, share: under === null ? goes : under.share + (goes - under.share) * Math.min(1, Math.max(0, time - under.at) / UNDER_ROOF.seconds) }
       const flat = ([x, , z]: Light) => (x - eye.x) ** 2 + (z - eye.z) ** 2
       const near = lamps
         .filter((l) => l.on)
@@ -199,7 +205,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
       lights.length = Math.min(lights.length, lampSlots)
       // Nearest the eye first, so the held pieces' few (HELD_LIGHT) are the nearest; the world sums them all in any order.
       lights.sort((a, b) => (a[0] - eye.x) ** 2 + (a[1] - eye.y) ** 2 + (a[2] - eye.z) ** 2 - ((b[0] - eye.x) ** 2 + (b[1] - eye.y) ** 2 + (b[2] - eye.z) ** 2))
-      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), interior }
+      const base = { ...P.lighting, ...(feet === undefined ? {} : landLight(feet)), ...(below ? underLight(flash) : openAir(interior ? 0 : flash)), interior, roofed: under.share }
       shop.setLights({ ...(look ? look.light(base, look.at) : base), lamps: look ? look.lamps(lights, look.at) : lights, time, viewport: [viewport.x, viewport.y] })
     },
     dispose() {
@@ -209,6 +215,9 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
     },
   }
 }
+
+/** R279: under a house's roof, the share of the lit air that is not between you and what the fog takes, and how long the eye takes to lose it. */
+const UNDER_ROOF = { share: 0.92, seconds: 0.5 } as const
 
 const posed = new T.Object3D()
 

@@ -78,7 +78,7 @@ function solidsOf(part: Part): Solid[] {
         const b = add(part.a, scale(u, p.b))
         // Along an axis a piece is a box, square at its ends, so a doorway is as wide as it is drawn.
         const shape: Shape = along ? box({ x: Math.min(a.x, b.x) - (u.x === 0 ? h : 0), z: Math.min(a.z, b.z) - (u.z === 0 ? h : 0) }, { x: Math.max(a.x, b.x) + (u.x === 0 ? h : 0), z: Math.max(a.z, b.z) + (u.z === 0 ? h : 0) }) : { kind: 'wall', a, b, thickness: part.thick }
-        return [{ shape, from: p.from, to: p.to, move: true, sight: p.fill === 'wall' || p.fill === 'shut' }]
+        return [{ shape, from: p.from, to: p.to, move: true, sight: p.fill === 'wall' || p.fill === 'shut' || p.fill === 'leaf' }]
       })
     }
     case 'slab':

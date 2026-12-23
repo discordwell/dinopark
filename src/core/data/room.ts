@@ -131,6 +131,12 @@ export const ZONES = {
 } as const
 
 /**
+ * R279: the zone of an area's heart (contract/houses.ts): its own stall, and the pens nearest its mast, so that its room is come to
+ * from inside it and from round it. Pens farther than `reachMetres` (to their middles) are other zones', and it takes no more than `most`. [mine]
+ */
+export const HEART_ZONE = { reachMetres: 190, most: 3, /** A pair kept in a stall is brought from no farther than this. */ pairMetres: 420, /** What is kept in a stall walks this far inside its walls. */ insetMetres: 1.6 } as const
+
+/**
  * R235: what spends the night in each pen (zones.ts `holdsOf`). Every zone has at least two ways in that differ in kind, and at
  * most one pen that is open to anyone (`out` or `kept`); `openShare` of a night's zones may have one, so no zone is known to be
  * free before it is looked at. [mine]

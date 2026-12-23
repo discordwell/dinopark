@@ -10,8 +10,8 @@ import type { BreachLevel, LevelAnimal, LevelPack, LevelRelay } from '../../cont
 import type { PackSpecies, PenState } from '../../contract/park.ts'
 import type { PenHold, PenKept, ZoneHatch, ZoneRoom } from '../../contract/room.ts'
 import type { WayLevel } from '../../contract/way.ts'
-import type { HeartGate } from '../../contract/houses.ts'
-import { KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
+import type { HeartGate, HeartStall } from '../../contract/houses.ts'
+import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
@@ -325,6 +325,20 @@ function keptIn(sq: Bounds, hatch: Vec2, gate: Vec2, pack: PackId | null, hold: 
   return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at }
 }
 
+/** The same in a stall of an area's heart: round inside its walls, lying where its straw is. */
+function keptInStall(s: HeartStall, pack: PackId | null): PenKept {
+  const W = pack === null ? PEN_WAYS.large : PEN_WAYS.pair
+  const { min, max } = shrink(s.box, HEART_ZONE.insetMetres)
+  const ring = [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }]
+  return { pack, ring, roundSeconds: ringLength(ring) / W.pace + ring.length * W.stopSeconds, at: s.bed }
+}
+
+/** Whether an animal carries riders and fits a stall: a large plant-eater that neither broke in on you nor is the night's big one. */
+const isMount = (level: BreachLevel, a: LevelAnimal): boolean => {
+  const { role } = SPECIES[a.species].breach
+  return role.kind === 'large' && role.attack !== 'hunt' && a.state !== 'headline' && a.night === undefined && level.bigOne?.pen !== a.pen
+}
+
 // ---------------------------------------------------------------- the level
 
 export interface LaidZones {
@@ -340,16 +354,35 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0) return null
-  const pens = [...given.animals].sort((a, b) => a.pen - b.pen)
+  // R279: an area's heart has a zone of its own, its room under its mast: its stalls, each with a hatch, and the pens nearest it.
+  // An animal brought into a stall for the night has left its pen, which is none of a zone's.
+  const mastAt = given.houses?.mast
+  const stalls = given.houses?.stalls ?? []
+  const brought = new Map<HeartStall, LevelAnimal>()
+  for (const s of stalls) {
+    if (s.who !== 'mount') continue
+    const from = given.animals.filter((a) => isMount(given, a) && ![...brought.values()].includes(a) && given.houses?.gates[a.pen] === undefined)
+      .sort((a, b) => distance(middleOf(penSquare(a.cells, m)), s.bed) - distance(middleOf(penSquare(b.cells, m)), s.bed) || a.pen - b.pen)[0]
+    if (from !== undefined) brought.set(s, from)
+  }
+  const pens = given.animals.filter((a) => ![...brought.values()].includes(a)).sort((a, b) => a.pen - b.pen)
   const squares = pens.map((p) => penSquare(p.cells, m))
   const mids = squares.map(middleOf)
   const doorAt = cellCentreWorld(given.door, m)
+  // The nearest pen is the heart's however far it stands: a zone has two ways in (R235), and a lodge on open range has few pens about it.
+  const byHeart = mastAt === undefined ? [] : pens.map((_, i) => i).sort((a, b) => distance(mids[a]!, mastAt) - distance(mids[b]!, mastAt)).filter((i, k) => k === 0 || distance(mids[i]!, mastAt) <= HEART_ZONE.reachMetres).slice(0, HEART_ZONE.most)
+  // A last pen by itself makes no zone: it is the heart's too.
+  const rest = pens.map((_, i) => i).filter((i) => !byHeart.includes(i))
+  if (mastAt !== undefined && rest.length < ZONES.leastPens) byHeart.push(...rest.splice(0))
   // As many as the pens make, fewer (never under ZONES.least) while the straight way from the airstrip's radio through them to the town's gate is long.
-  let count = zonesFor(pens.length)
-  const middles = (k: number): Vec2[] => groupsOf(mids, k).map((g) => meanOf(g.map((i) => mids[i]!)))
-  while (count > ZONES.least && tourOf(given.way.airfield.radio, middles(count), given.way.town.at) > ZONES.tourMetres) count--
-  const zonesPens = groupsOf(mids, count)
+  const own = mastAt === undefined ? 0 : 1
+  let count = own === 0 ? zonesFor(pens.length) : rest.length === 0 ? 0 : Math.max(1, Math.min(zonesFor(rest.length), zonesFor(pens.length) - own))
+  const grouped = (k: number): number[][] => (k === 0 ? [] : groupsOf(rest.map((i) => mids[i]!), k).map((g) => g.map((j) => rest[j]!)))
+  const middles = (k: number): Vec2[] => [...(mastAt === undefined ? [] : [mastAt]), ...grouped(k).map((g) => meanOf(g.map((i) => mids[i]!)))]
+  while (count + own > ZONES.least && tourOf(given.way.airfield.radio, middles(count), given.way.town.at) > ZONES.tourMetres) count--
+  const zonesPens = grouped(count)
     .sort((a, b) => distance(meanOf(a.map((i) => mids[i]!)), doorAt) - distance(meanOf(b.map((i) => mids[i]!)), doorAt) || a[0]! - b[0]!)
+  if (mastAt !== undefined) zonesPens.unshift(byHeart.sort((a, b) => a - b))
 
   // The sensors' boxes go, and every pen's fence stands while the places are chosen (a gate's outside, a mast's foot).
   const noBoxes = given.geometry.colliders.filter((c) => !c.id.startsWith('relay:'))
@@ -380,13 +413,40 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
   const penCellsAll = new Set(given.animals.flatMap((a) => a.cells))
   const masts = new Set<SiteCell>()
   let nextPack = Math.max(-1, ...given.packs.map((p) => p.id as number)) + 1
+  let nextPen = Math.max(99, ...park.pens.map((p) => p.id as number)) + 1
   const rooms: ZoneRoom[] = []
   const moved = new Set<PackId>()
 
+  /** The hatch of a stall of the heart: what sleeps or eats beside it, or nothing where the park has none to put there. */
+  const stallHatch = (s: HeartStall): ZoneHatch => {
+    const mount = brought.get(s)
+    const pack = s.who === 'mount' ? undefined : given.packs.filter((p) => isHunter(p.species) && p.truce !== true && p.den === undefined && !taken.has(p.id) && !moved.has(p.id) && distance(packAt(p), s.bed) <= HEART_ZONE.pairMetres)
+      .sort((a, b) => (a.species === 'velociraptor' ? 0 : 1) - (b.species === 'velociraptor' ? 0 : 1) || distance(packAt(a), s.bed) - distance(packAt(b), s.bed) || a.id - b.id)[0]
+    // With nothing to put in it, it stands shut and empty: whoever tries its door finds straw.
+    const hold: PenHold = mount === undefined && pack === undefined ? 'kept' : s.who === 'eaters' ? 'feeding' : 'asleep'
+    const keeps = hold === 'kept' ? undefined : keptInStall(s, pack?.id ?? null)
+    if (pack !== undefined && keeps !== undefined) {
+      packs.set(pack.id, { ...pack, behaviour: 'feeding', cell: cellOfWorld(s.bed, m) ?? pack.cell, at: s.bed })
+      taken.add(pack.id)
+      moved.add(pack.id)
+    }
+    if (mount !== undefined) {
+      const { patrol: _p, night: _n, ...own } = mount
+      animals.set(mount.pen, { ...own, state: 'held' })
+    }
+    return {
+      pen: mount?.pen ?? (nextPen++ as PenId), hold, stall: s.box, at: s.hatch, facing: yawTo(s.hatch, s.gate), mouth: s.hatch, fence: 'whole', bed: s.bed,
+      gate: { at: s.gate, facing: yawTo(s.gate, add(s.gate, s.out)), inside: add(s.gate, scale(s.out, -KEEPER_GATE.stepMetres)), outside: add(s.gate, scale(s.out, KEEPER_GATE.stepMetres)) },
+      ...(keeps === undefined ? {} : { keeps }),
+      ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
+    }
+  }
+
   for (const group of zonesPens) {
     const z = rooms.length
-    const middle = meanOf(group.map((i) => mids[i]!))
-    const mast = mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
+    const heart = z === 0 && mastAt !== undefined
+    const middle = heart ? mastAt : meanOf(group.map((i) => mids[i]!))
+    const mast = heart ? { at: mastAt, cell: cellOfWorld(mastAt, m)! } : mastOf(bare as BreachLevel & { readonly way: WayLevel }, nav, door, middle, penCellsAll, masts)
     if (mast === null) return null
     masts.add(mast.cell)
     const roomBox: Bounds = { min: sub(mast.at, ROOM.half), max: add(mast.at, ROOM.half) }
@@ -427,15 +487,16 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
         ...(keeps === undefined || keeps.pack === null ? {} : { holder: { pack: keeps.pack, ring: keeps.ring, roundSeconds: keeps.roundSeconds } }),
       }
     })
+    if (heart) hatches.push(...stalls.map(stallHatch))
     const tunnels = tunnelsOf(roomBox, hatches.map((h) => h.at))
     const joined = hatches.map((h, k): ZoneHatch => ({ ...h, ...tunnels[k]! }))
-    const zoneSquares = group.map((i) => squares[i]!)
+    const zoneSquares = [...group.map((i) => squares[i]!), ...(heart ? [...stalls.map((s) => s.box), shrink({ min: mast.at, max: mast.at }, -6)] : [])]
     const zone: Bounds = { min: { x: Math.min(...zoneSquares.map((s) => s.min.x)), z: Math.min(...zoneSquares.map((s) => s.min.z)) }, max: { x: Math.max(...zoneSquares.map((s) => s.max.x)), z: Math.max(...zoneSquares.map((s) => s.max.z)) } }
     rooms.push({ zone, room: { at: mast.at, half: ROOM.half }, mast, lever: leverOf(mast.at, joined.map((h) => h.mouth)), hatches: joined, job: z as RelayId, loop: loopRound(zoneSquares) })
   }
 
   // ---- the fences: whole pens as built with their keeper's gates; a broken one as today's night left it
-  const whole = rooms.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole'))
+  const whole = rooms.flatMap((r) => r.hatches.filter((h) => h.fence === 'whole' && h.stall === undefined))
   const wholePens = new Set(whole.map((h) => h.pen as number))
   const kept = noBoxes.filter((c) => {
     const [kind, pen] = c.id.split(':')

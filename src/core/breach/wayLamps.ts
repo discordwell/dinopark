@@ -15,7 +15,8 @@ import { MAP_LIE } from '../data/mapNight.ts'
 import { doorRelaysOf } from './power.ts'
 import { hidesAName } from './ringSight.ts'
 import { beforeTheGatesName } from './wayBodies.ts'
-import type { PlanLamp } from '../../contract/houses.ts'
+import type { Beat, PlanLamp } from '../../contract/houses.ts'
+import { TICK_SECONDS } from '../data/scale.ts'
 import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { BIG_ONE_NIGHT } from '../data/animals.ts'
 import { LAND } from '../data/land.ts'
@@ -148,6 +149,8 @@ interface NightLamp {
   readonly at: Spot
   readonly reach: number
   readonly cell?: SiteCell
+  /** It comes and goes by the clock (contract/houses.ts Beat). */
+  readonly beat?: Beat
 }
 const nightLamps = new WeakMap<BreachLevel, readonly NightLamp[]>()
 
@@ -162,7 +165,7 @@ function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
       ...(level.land === undefined
         ? all.lamps.filter((l) => !inArea(level, l.at)).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: BIG_ONE_NIGHT.lampMetres, cell: l.cell }))
         : level.land.lamps.filter((l) => l.on).map((l) => ({ at: on(l.at, LAND.lamp.head), reach: LAND.lamp.metres }))),
-      ...houseLampsOf(level).filter((l) => l.on).map((l) => ({ at: { x: l.at.x, z: l.at.z, y: l.y - 0.2 }, reach: l.reach })),
+      ...houseLampsOf(level).filter((l) => l.on).map((l) => ({ at: { x: l.at.x, z: l.at.z, y: l.y - 0.2 }, reach: l.reach, ...(l.beat === undefined ? {} : { beat: l.beat }) })),
       ...(level.rooms ?? []).flatMap((r) => r.hatches.flatMap((h) => (h.bed === undefined ? [] : [{ at: on(h.bed, ROOM_LOOK.bedLampMetres), reach: PEN_WAYS.bedLitMetres }]))),
     ]
     nightLamps.set(level, lamps)
@@ -171,8 +174,18 @@ function lampsOf(level: BreachLevel, park: ParkState): readonly NightLamp[] {
 }
 
 /** R220 on a night with heights: whether you stand in the light of a lamp that burns, with nothing between it and the top of you. */
-export function inTheLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], top: Spot): boolean {
-  return lampsOf(level, park).some((l) => exact.hypot2(l.at.x - top.x, l.at.z - top.z) <= l.reach && l.at.y > top.y - 1 && (l.cell === undefined || burns(level, relaysOn, l.cell)) && clear(level, l.at, top))
+export function inTheLight(level: BreachLevel, park: ParkState, relaysOn: readonly boolean[], top: Spot, tick: number): boolean {
+  return lampsOf(level, park).some((l) => onTheBeat(l.beat, tick) && exact.hypot2(l.at.x - top.x, l.at.z - top.z) <= l.reach && l.at.y > top.y - 1 && (l.cell === undefined || burns(level, relaysOn, l.cell)) && clear(level, l.at, top))
+}
+
+/** Whether what comes and goes by the clock is on at `tick`. What has no beat always is. */
+export function onTheBeat(beat: Beat | undefined, tick: number): boolean {
+  return beat === undefined || intoBeat(beat, tick) < beat.lit
+}
+/** Seconds into the turn of a beat that `tick` falls in. */
+export function intoBeat(beat: Beat, tick: number): number {
+  const t = (tick * TICK_SECONDS - (beat.at ?? 0)) % beat.every
+  return t < 0 ? t + beat.every : t
 }
 
 export interface HouseLamp extends PlanLamp {

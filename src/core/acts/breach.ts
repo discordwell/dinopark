@@ -237,7 +237,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     lit,
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }) }),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inTheLight(level, act.park, b.relaysOn, topOfYou(level, player))) } : {}),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inTheLight(level, act.park, b.relaysOn, topOfYou(level, player), b.tick)) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),

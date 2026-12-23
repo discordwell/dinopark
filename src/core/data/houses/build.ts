@@ -75,3 +75,39 @@ export const lantern = (x: number, z: number, y = 4.2, on = true): PlanLamp => (
 /** The light of a machine's front. */
 export const glow = (x: number, z: number, y = 1.4): PlanLamp => ({ at: p2(x, z), y, kind: 'glow', reach: 2.5, on: true })
 export const redLamp = (x: number, z: number, y = 2.7): PlanLamp => ({ at: p2(x, z), y, kind: 'red', reach: 0, on: true })
+
+// ---------------------------------------------------------------- the hearts' (src/core/data/houses/hearts): walls told by where they stand, not by how far along themselves
+
+type Holes = readonly Opening[]
+const from = (start: number, open: Holes | undefined): { open?: readonly Opening[] } => (open === undefined ? {} : { open: open.map((o) => ({ ...o, at: o.at - start })) })
+type WallMore = { readonly from?: number; readonly to?: number; readonly thick?: number; readonly open?: Holes }
+/** A wall along x at `z`, its openings told by their own x. */
+export const wx = (z: number, x1: number, x2: number, skin: WallSkin, more: WallMore = {}): Part => wall(x1, z, x2, z, skin, { ...more, ...from(x1, more.open) })
+/** A wall along z at `x`, its openings told by their own z. */
+export const wz = (x: number, z1: number, z2: number, skin: WallSkin, more: WallMore = {}): Part => wall(x, z1, x, z2, skin, { ...more, ...from(z1, more.open) })
+/** A hole low in a wall that a crouching person goes through and no hunter (HEIGHTS.fits). */
+export const crawl = (at: number, width = 1.4): Opening => ({ at, width, from: 0, to: 1.3, fill: 'open' })
+/** A half door, shut: seen over by whoever stands. */
+export const half = (at: number, width = 1.8, to = 2.9): Opening => ({ at, width, from: 1.3, to, fill: 'open' })
+/** A doorway or a window of an upper floor: its sill and head over the wall's foot, open. */
+export const high = (at: number, width: number, sill: number, head: number, fill: Fill = 'open'): Opening => ({ at, width, from: sill, to: head, fill })
+
+/** A floor with holes in it, each a rectangle [x0, z0, x1, z1] inside it: laid in the strips between them. */
+export function holed(x0: number, z0: number, x1: number, z1: number, top: number, holes: readonly (readonly [number, number, number, number])[], skin: FloorSkin = 'boards', thick = 0.24): Part[] {
+  const cuts = [...new Set([x0, x1, ...holes.flatMap((h) => [h[0], h[2]])])].filter((x) => x >= x0 && x <= x1).sort((a, b) => a - b)
+  const out: Part[] = []
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [a, b] = [cuts[i]!, cuts[i + 1]!]
+    let at = z0
+    for (const h of holes.filter((q) => q[0] < b - 1e-9 && q[2] > a + 1e-9).sort((p, q) => p[1] - q[1])) {
+      if (h[1] > at + 1e-9) out.push(deck(a, at, b, h[1], top, skin, thick))
+      at = Math.max(at, h[3])
+    }
+    if (at < z1 - 1e-9) out.push(deck(a, at, b, z1, top, skin, thick))
+  }
+  return out
+}
+/** Bales stacked: a crouching person's cover at one course, a standing one's at two. */
+export const hay = (x0: number, z0: number, x1: number, z1: number, courses: 1 | 2 | 3 = 1, base = 0): Part => box(x0, z0, x1, z1, base + courses * 1.2, 'hay', base === 0 ? {} : { from: base })
+/** A cloth or a hide that hangs: nothing is seen through it, and one goes through. */
+export const cloth = (x0: number, z0: number, x1: number, z1: number, to: number, base = 0): Part => box(x0, z0, x1, z1, to, 'cloth', { from: base, move: false })

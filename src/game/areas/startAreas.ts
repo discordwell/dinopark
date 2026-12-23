@@ -12,7 +12,7 @@ import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { landIsle } from '../../core/areas/acts.ts'
-import { cutArea } from '../../core/areas/night.ts'
+import { areaNight, cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
 import { decodeIsle, encodeIsle } from '../../core/areas/save.ts'
 import { newArea } from '../../core/areas/site.ts'
@@ -20,6 +20,7 @@ import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { replayIsle, type IsleLog } from '../../core/areas/run.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
+import { withFace } from '../../core/breach/nightFace.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
 import { OURS, type HeartId } from '../../core/data/areas.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
@@ -67,7 +68,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     const night = cutArea(now, cut)
     if (night) {
       const act = params.get('attack') === 'door' ? atTheDoor(night.act) : night.act
-      // R260: `&night=one` with it, the one night a player sneaks through.
+      // R260: `&night=one` with it, the one night a player sneaks through, its heart's houses standing on the pieces of the day (R279).
       return page.playNight(params.get('way') !== 'map' ? act : params.get('night') === 'one' ? withOneNight(act, { built: night.park }) : withWay(act, 'map'))
     }
   }

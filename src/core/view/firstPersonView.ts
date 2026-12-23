@@ -69,7 +69,7 @@ import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
-import { houseLamps, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
+import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
 
@@ -628,7 +628,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && staysByHouses(level, e)), level, park)).map(lowered), ...openingScenery(level)]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
-  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...parkEntities(park, risk).filter((e) => staysByHouses(level, e)), ...houses(level), ...stands], meadow: meadowOf(park) }
+  const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...[...parkEntities(park, risk), ...stands].filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: meadowOf(park) }
   const rigs = relayRigs(level, park)
   const cables = [...rigs.flatMap((r) => (r.cable ? [r.cable] : [])), ...feedCables(level, park, rigs)]
   // art/exhibits: the pens' records, for the night and the map to lay each pen's exhibit (the builder's day records when its scenery carries them).
@@ -2075,7 +2075,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   entities.push(...roomEntities(level, b))
   lamps.push(...roomLamps(level, b))
   // The houses' lamps hang in them, no post of their own; below ground none of them shows.
-  if (level.houses !== undefined && !belowRoom(level, b)) lamps.push(...houseLamps(level))
+  if (level.houses !== undefined && !belowRoom(level, b)) {
+    lamps.push(...houseLamps(level, b.tick))
+    entities.push(...houseOutlines(level, b), ...houseMovers(level, b))
+  }
   // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.
   if (b.leaving !== undefined && level.way !== undefined) {
     const { along, every } = GATE_LEAVE.lamps
@@ -2127,9 +2130,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     lamps,
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !underRoof(level, b),
+    ...(!belowRoom(level, b) && underRoof(level, b) ? { roofed: true as const } : {}),
     hud,
     sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds)],
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b))],
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),

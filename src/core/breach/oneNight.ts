@@ -26,7 +26,7 @@ import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
-export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
+export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
   const begun: BreachAct = { ...act, level: { ...act.level, heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
   const roomed = withWay(begun, 'map', { rooms: true })
   // The heart's houses, and the walk's bodies laid again round them.

@@ -167,7 +167,7 @@ function footings(level: BreachLevel, w: World, cols: number, rows: number, at: 
   const footing = new Uint8Array(cols * rows)
   const pen = new Uint16Array(cols * rows)
   const shut = new Uint8Array(1 + Math.max(0, ...level.animals.map((a) => (a.pen as number) + 1)))
-  for (const r of level.rooms ?? []) for (const h of r.hatches) if (h.fence === 'whole' && h.hold !== 'out') shut[(h.pen as number) + 1] = 1
+  for (const r of level.rooms ?? []) for (const h of r.hatches) if (h.stall === undefined && h.fence === 'whole' && h.hold !== 'out') shut[(h.pen as number) + 1] = 1
   const kind = (f: Footing): number => FOOTING.indexOf(f)
   const m = level.cellWorldMetres
   const paved: ReadonlySet<string> = new Set(['path', 'gate', 'station', 'strongpoint', 'bunker', 'glass'])
