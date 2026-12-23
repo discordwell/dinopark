@@ -67,7 +67,7 @@ import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
 import { createVoice } from './voice.ts'
 import { drawnWhole } from '../tech/drawnWhole.ts'
-import { isStopped } from '../front/stopped.ts'
+import { isAlive, isStopped } from '../front/stopped.ts'
 
 export interface RunGameOptions {
   readonly start: RunStart
@@ -973,7 +973,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const advance = (seconds: number): void => {
     // Under the title or a page nothing happens and nobody speaks; the ground, the water and what flies over it go on.
-    if (isStopped() && !control) return draw(seconds, 0, [])
+    if (isStopped() && !control) return draw(seconds, isAlive() ? seconds : 0, [])
     clock += seconds
     if (control && control.frame(seconds) === 'closed') {
       control.dispose()

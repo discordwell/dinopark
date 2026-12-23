@@ -7,11 +7,12 @@
 import { name, plate, plateRoom } from '../../assets/looks/brochure/ui/title.ts'
 import { esc } from '../builder/panels.ts'
 import { ago } from './ago.ts'
+import { MORNING_CSS, morning } from './morning.ts'
 import { TITLE_WORDS as W } from './titleWords.ts'
 import { stop } from './stopped.ts'
 
 export const plateStyle = `
-.name{position:absolute;left:50%;top:54%;width:min(760px,86cqw,96cqh);transform:translate(-50%,-50%);pointer-events:none!important;filter:drop-shadow(0 10px 0 rgb(3 38 51 / .18));animation:name-comes .7s cubic-bezier(.2,1.3,.5,1) both;transition:opacity .45s,transform .45s}
+.name{position:absolute;left:50%;top:52%;width:min(700px,86cqw,90cqh);transform:translate(-50%,-50%);pointer-events:none!important;filter:drop-shadow(0 10px 0 rgb(3 38 51 / .18));animation:name-comes .7s cubic-bezier(.2,1.3,.5,1) both;transition:opacity .45s,transform .45s}
 .name svg{display:block;width:100%;height:auto}
 .name.gone{opacity:0;transform:translate(-50%,-64%) scale(1.03)}
 @keyframes name-comes{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}}
@@ -61,18 +62,27 @@ const root = (): HTMLElement => {
 const GOES = 0.5
 const later = (seconds: number, fn: () => void): void => void setTimeout(fn, seconds * 1000)
 
-/** The name over the first morning, until the first click or key, which goes to the game as any other does. */
+/** Seconds the morning is seen with nothing on it but the name, unless the mouse is moved. */
+const ALONE = 5
+/** The name over the first morning, until the first click or key, which goes to the game as any other does: the panels are there as soon as the mouse is moved, for that click to be aimed at one. */
 export function nameOver(): void {
-  const layer = root(), goOn = stop(), el = Object.assign(document.createElement('div'), { className: 'name', innerHTML: name })
+  const layer = root(), goOn = stop(true), el = Object.assign(document.createElement('div'), { className: 'name', innerHTML: name }), over = morning(), bare = document.documentElement.classList
   el.setAttribute('role', 'img')
   el.setAttribute('aria-label', 'Dinopark')
-  layer.append(el)
+  layer.append(Object.assign(document.createElement('style'), { textContent: MORNING_CSS }), over, el)
+  bare.add('fronted')
+  let moved = 0
+  const panels = (): void => { bare.remove('fronted'); window.removeEventListener('pointermove', onMove) }
+  const onMove = (e: PointerEvent): void => { if ((moved += Math.abs(e.movementX) + Math.abs(e.movementY)) > 12) panels() }
+  window.addEventListener('pointermove', onMove)
+  later(ALONE, panels)
   const gone = (e: Event): void => {
     // The corner of the page is no play: the settings and the sound are there before anything is.
     if (e.target instanceof Element && e.target.closest('.corner,.set-back')) return
     if (e instanceof KeyboardEvent && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift')) return
     for (const type of ['pointerdown', 'keydown'] as const) window.removeEventListener(type, gone, { capture: true })
-    el.classList.add('gone')
+    for (const x of [el, over]) x.classList.add('gone')
+    panels()
     goOn()
     later(GOES, () => layer.remove())
   }
@@ -98,7 +108,7 @@ export interface PlateOver {
 }
 /** The plate over his own game: over its picture first, for it comes with the page, and over the game itself when that is there. */
 export function plateOver(before: Before, seen: string | null, chosen: (choice: Choice) => void): PlateOver {
-  const layer = root(), goOn = stop(), back = Object.assign(document.createElement('div'), { className: 'plate-back' }), pic = Object.assign(document.createElement('div'), { className: 'pic' }), edge = Object.assign(document.createElement('div'), { className: 'edge' })
+  const layer = root(), goOn = stop(true), back = Object.assign(document.createElement('div'), { className: 'plate-back' }), pic = Object.assign(document.createElement('div'), { className: 'pic' }), edge = Object.assign(document.createElement('div'), { className: 'edge' })
   if (seen) pic.style.backgroundImage = `url(${seen})`
   document.documentElement.classList.add('fronted')
   back.append(pic, edge, plateOf(before, chosen))

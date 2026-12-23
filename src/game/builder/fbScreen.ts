@@ -221,7 +221,7 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 .fb-tower-move{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
 .fb-lost svg{height:1.6em;width:1.6em;flex:none}
-@container page (max-width:1100px){.fb-pal{width:170px}}
+@container page (max-width:1100px){.fb-pal{width:170px}.fb-pal .dp-tile{gap:5px;padding-right:5px}.fb-pal .dp-tile .ic{width:30px;height:30px}}
 `
 
 /** The hand's turn picture: the pen from above, its front (pale, the deck) on the side it faces, its back (brown, the keeper gate) opposite. */
