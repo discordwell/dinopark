@@ -23,6 +23,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { SPECIES } from '../../core/data/species.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { HERD_NAME } from '../../core/view/fbWords.ts'
+import { forestTrees } from '../../core/view/parkPlan.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { H, W, KIND, TURNS, cellOf, plotOnOffer, occupiedRoom, doorOf, endsOf, isLane, isPath, maxXOf, penEnds, sideOf, squareCells, xOf, yOf, type FbBuilding, type FbGround, type FbPark, type FbPen, type FbPlot, type Turn } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
@@ -359,19 +360,6 @@ function joinMask(c: number, joins: (n: number) => boolean): number {
   return mask
 }
 
-const FOREST_TREES = ['plant.sea-almond', 'plant.areca', 'plant.sea-almond', 'plant.heliconia'] as const satisfies readonly AssetName[]
-const treeSize = (roll: number): number => PLAN_LOOK.treeScale[0] + (PLAN_LOOK.treeScale[1] - PLAN_LOOK.treeScale[0]) * roll
-const treeVariant = (roll: number, i: number): number => (roll < PLAN_LOOK.orangeTreeShare ? 2 : i % 2)
-
-function forestTrees(seed: number, cell: number, count: number): EntityView[] {
-  const rng = createRng(seed).fork(`builder-trees:${cell}`)
-  return Array.from({ length: count }, (_, i) => {
-    const x = (xOf(cell) + 0.12 + 0.76 * rng.next()) * M
-    const z = (yOf(cell) + 0.12 + 0.76 * rng.next()) * M
-    return entity(`terrain:${cell}:tree:${i}`, FOREST_TREES[i % FOREST_TREES.length]!, v3(x, 0, z), { facing: rng.next() * 2 * Math.PI, scale: treeSize(rng.next()), variant: treeVariant(rng.next(), i) })
-  })
-}
-
 /** The pen standing on each cell. */
 function penOfCells(park: FbPark): Map<number, FbPen> {
   const out = new Map<number, FbPen>()
@@ -463,7 +451,7 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     }
     const pen = pens.get(c)
     if (!pen) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z)))
-    const trees = forestTrees(park.mapSeed, c, pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
+    const trees = forestTrees(park.mapSeed, c as SiteCell, 'none', pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
     out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : trees))
   })
 
