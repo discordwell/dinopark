@@ -185,7 +185,7 @@ export interface LineReading {
   readonly long: number
   readonly view: number
   readonly thrill: number
-  /** People it carries an hour, both ways together. */
+  /** People it can take up an hour. */
   readonly riders: number
   readonly marks: readonly Mark[]
   readonly thrills: readonly ThrillMark[]
@@ -312,9 +312,12 @@ export function roundTicks(line: Shape, long: number): number {
 export const cabinsFirst = (long: number): number => Math.max(LINE_CABINS.first, Math.ceil(long / LINE_CABINS.firstFor - 1e-6))
 /** Cabins a line of so much cable can have. */
 export const cabinsMost = (line: Shape, long: number): number => Math.max(cabinsFirst(long), Math.floor((long * (line.ring ? 1 : 2)) / LINE_CABINS.aCabin))
-/** People carried an hour, both ways together: `hourTicks` the running clock's. */
+/**
+ * People who can ride for the ride, an hour (`hourTicks` the running clock's): a cabinful for each time a cabin sets out. On a
+ * line that goes there and back nearly all of them get on at the end nearer the gate, and cabins come home half empty.
+ */
 export const ridersAnHour = (line: Pick<FbLine, 'posts' | 'ring' | 'cabin' | 'cabins'>, long: number, hourTicks: number): number =>
-  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks * (line.ring ? 1 : 2)) / roundTicks(line, long))
+  Math.round((line.cabins * LINE_CABINS.seats[line.cabin] * hourTicks) / roundTicks(line, long))
 
 /** Ticks an hour of the open day (RUN_CLOCK.hourTicks), and the hours a line carries. */
 const HOUR_TICKS = 70
