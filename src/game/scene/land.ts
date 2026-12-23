@@ -35,7 +35,8 @@ const INK = {
   coping: '#d8cbb0',
   painted: '#f6f1dd',
   tarred: '#4a473f',
-  rail: '#efcb45',
+  stone: '#9a937d',
+  rail: '#ffe58a',
   timber: ['#8a6440', '#76532f', '#9a7450'],
   bale: ['#d3ae5c', '#c39d4c', '#dfbd70'],
   tin: '#7f9a94',
@@ -316,7 +317,7 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const [i, o] = [brink ? -0.5 : -0.34, 0.16]
   const top = e.high + 0.06
   // Painted by turns, as a quay's edge is, where nothing else stands between a foot and the drop.
-  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.tarred
+  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.stone
   m.quad(ink, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return
@@ -327,8 +328,8 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const [x, , z] = at(0.5, 0, -0.27)
   const h = LAND.brink.high
   m.at([x, top, z], Math.atan2(ux, uz), () => {
-    m.box(INK.tarred, 0, h * 0.3, 0, 0.15, h * 0.6, 0.15)
-    m.box(INK.painted, 0, h * 0.8, 0, 0.17, h * 0.4, 0.17)
+    m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
+    m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
   })
 }
 

@@ -56,7 +56,7 @@ export function poolShape([, y,, power, mark, pool]: Light): [number, number, nu
   // Branch home/room-art: a wide shade under a high ceiling, the keeper room's and a house's: it lights a floor from wall to wall.
   if (pool === 'hall') return [11, 1.75, .026, .8]
   // 2026-12-23: the battery lamp by steps up out of a cut; a heat lamp over a bed, under which what lies there is seen from the fence and nothing else is lit.
-  if (pool === 'exit') return [6.4, .92, .07, .7]
+  if (pool === 'exit') return [8.6, 1.6, .034, 1.2]
   if (pool === 'ember') return [5, .8, .1, .8]
   if (pool === 'street') return [11.5, 1.9, .016, 1.9]
   // Round nine (look, 2026-12-18): a torch lights the same ground at any height, about 6.5 m round its

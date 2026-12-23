@@ -218,12 +218,13 @@ function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {
 /**
  * 2026-12-23: steps up out of a keepers' road, so often that nobody in it is far from a way back to the guests' ground (three fresh players of
  * four looked for one and never found it; one road of 139 m had none): the first a little way from its gate, the next each `every` metres, at the
- * first place after that with room for them. Near the yard the yard's own will do.
+ * first place after that with room for them. Near the yard, and on a short road, the yard's own will do.
  */
 function stepsAlong(site: Site, tiles: Tiles, cuts: Cuts, z: number, w: LandWay): void {
-  const { first, every, yard, step } = LAND.flight.along
+  const { from, first, every, yard, step } = LAND.flight.along
   const legs = w.at.slice(1).map((b, i) => ({ a: w.at[i]!, b, long: distance({ x: w.at[i]![0], z: w.at[i]![1] }, { x: b[0], z: b[1] }) }))
   const metres = legs.reduce((s, l) => s + l.long, 0)
+  if (metres < from) return
   let due: number = first
   for (let went: number = first; went < metres - yard; went += step) {
     if (went < due) continue
