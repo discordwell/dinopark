@@ -33,7 +33,7 @@ export const BREED_CSS = `
 .breed h3{margin:0;font:700 19px Georgia,serif}
 .breed .hd{display:flex;align-items:center;gap:10px;padding:10px 14px 4px}
 .dots{display:inline-flex;gap:2px;flex:none}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #123849;background:#fffaea}.dots i.f{background:#123849}
-.near{display:inline-flex;gap:2px;align-items:center;flex:none}.near i{width:8px;height:8px;transform:rotate(45deg);border:1.5px solid #123849;background:#fffaea}.near i.f{background:#ffb928}.near.it i{background:#1fae5d}
+.toward{display:inline-flex;gap:2px;align-items:center;flex:none}.toward i{width:8px;height:8px;transform:rotate(45deg);border:1.5px solid #123849;background:#fffaea}.toward i.f{background:#ffb928}.toward.it i{background:#1fae5d}
 /* the lamp */
 .lampcard{left:50%;bottom:112px;transform:translateX(-50%);width:640px}
 .lampcard .eggs{display:flex;gap:10px;padding:4px 14px 6px;justify-content:center}
@@ -109,7 +109,7 @@ export const BREED_CSS = `
 
 export const dots = (n: number): string => `<span class="dots" title="${n > 1 ? 'From both its parents' : 'From one of its parents'}"><i class="f"></i><i${n > 1 ? ' class="f"' : ''}></i></span>`
 /** How much of the animal he wants somebody carries; nothing for one that carries none of it. */
-export const nearHtml = (t: ReturnType<typeof towards>): string => (!t || (!t.it && t.has === 0) ? '' : `<span class="near${t.it ? ' it' : ''}" title="${t.it ? 'This is the one you drew' : 'What it has of the one you drew'}">${Array.from({ length: Math.max(1, t.of) }, (_, i) => `<i${t.it || i < t.has ? ' class="f"' : ''}></i>`).join('')}</span>`)
+export const nearHtml = (t: ReturnType<typeof towards>): string => (!t || (!t.it && t.has === 0) ? '' : `<span class="toward${t.it ? ' it' : ''}" title="${t.it ? 'This is the one you drew' : 'What it has of the one you drew'}">${Array.from({ length: Math.max(1, t.of) }, (_, i) => `<i${t.it || i < t.has ? ' class="f"' : ''}></i>`).join('')}</span>`)
 
 const img = (src: string | null, style = ''): string => (src ? `<img src="${src}" alt=""${style ? ` style="${style}"` : ''}>` : '')
 
