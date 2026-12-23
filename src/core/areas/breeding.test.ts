@@ -28,11 +28,12 @@ function pairOn(species: SpeciesId, a: Genes, b: Genes, seed = 1): Isle {
   return done(isle, { do: 'nursery', area: 'landing', corner: cellOf(13, 13), turn: 'south' })
 }
 /** A crate's animal out on the landing at the first place from which every pen of its kind there is seen. */
-function outBeside(isle: Isle, crate: number): Isle {
+function outBeside(isle: Isle, crate: number, fed = false): Isle {
   for (let corner = 0; corner < 600; corner++) {
     const t = tryAct(isle, { do: 'uncrate', area: 'landing', crate, corner, turn: 'south' })
     if (!t.ok) continue
     const [mine, ...rest] = [...landing(t.isle).site.pens].reverse()
+    if (fed && !readIsle(t.isle).areas[0]!.site.pens.at(-1)!.kept) continue
     if (rest.every((p) => p.species !== mine!.species || mayPair(landing(t.isle), mine!, p))) return { ...t.isle, cashM: 900 }
   }
   throw new Error('no place')
@@ -156,6 +157,27 @@ describe('the animal he wants', () => {
     // What nobody has is said, and the rest of it is bred meanwhile.
     expect(none).toMatchObject({ kind: 'pair', besides: { trait: 'marking', copy: 'spots' } })
     expect(nextStep(pairOn('triceratops', want.genes, {}), want)).toMatchObject({ kind: 'here' })
+  })
+
+  // Played by hand: two gallimimus nobody had asked for filled lamps and yard, and the pair the plan named waited for days.
+  it('has a lamp and places in the yard kept for its kind, whoever else lays', () => {
+    let isle = pairOn('triceratops', { size: ['small', null] }, { marking: ['spots', null] })
+    isle = { ...isle, crates: [1, 2].map((n) => ({ key: isle.nextCrate + n, species: 'gallimimus' as const, name: `Fast${n}` })) }
+    for (const c of isle.crates) isle = outBeside(isle, c.key, true)
+    expect(readIsle(isle).areas[0]!.brood!.pairs.map((p) => p.lays)).toEqual([true, true])
+    /** The most of the other kind on the lamps, and in the yard, at any step of a fortnight in which the player sells whoever is grown. */
+    const others = (i: Isle): readonly [number, number] => {
+      let lamps = 0, yard = 0
+      for (let n = 0; n < 14 * DAY; n++) {
+        i = steps(i, 1)
+        for (const y of landing(i).brood!.young) if (y.species === 'triceratops' && y.days >= HATCHERY.growDays) i = done(i, { do: 'young', area: 'landing', key: y.key, to: 'sell' })
+        lamps = Math.max(lamps, clutches(i).filter((c) => c.species === 'gallimimus').length)
+        yard = Math.max(yard, landing(i).brood!.young.filter((y) => y.species === 'gallimimus').length)
+      }
+      return [lamps, yard]
+    }
+    expect(Math.max(...others(settled(isle)))).toBeGreaterThan(1)
+    expect(others(done(settled(isle), { do: 'want', want: { species: 'triceratops', name: 'Pip', genes: { size: ['small', 'small'], marking: ['spots', 'spots'] } } }))).toEqual([1, 1])
   })
 
   it('is marked on whatever has some of it, and is let go when it hatches', () => {

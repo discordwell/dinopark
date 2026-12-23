@@ -30,7 +30,7 @@ export function youngTab(a: AreaReading): string {
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
     const n = c.eggs.length, todo = !c.settled
-    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : warm >= 1 ? 'Waiting for room in the yard' : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
+    return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : warm >= 1 ? (b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
   const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
   // Two of a kind that have nobody because they cannot see each other: said once for the two.
