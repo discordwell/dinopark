@@ -35,9 +35,9 @@ interface Sizes {
   readonly plate: number
 }
 const SIZES: Record<Exclude<SpeciesId, 'tyrannosaurus'>, Sizes> = {
-  velociraptor: { skull: { w: 0.11, top: 0.13, brow: 0.2, nape: 0.02, back: 0.075, great: 1.45, horns: 'back' }, rump: 4, withers: 9, neck: [13.2, 12, 10.8], back: [9.6, 1.8], feather: 0.36, plate: 0.2 },
-  dilophosaurus: { skull: { w: 0.16, top: 0.19, brow: 0.32, nape: 0.02, back: 0.11, great: 1.4, horns: 'back' }, rump: 4, withers: 9, neck: [13.2, 12, 10.8], back: [9.6, 1.8], feather: 0.62, plate: 0.36 },
-  gallimimus: { skull: { w: 0.08, top: 0.11, brow: 0.1, nape: -0.1, back: 0.075, great: 1.9, horns: 'back' }, rump: 4, withers: 8, neck: [13, 11.7, 10.4], back: [8.4, 1.8], feather: 0.4, plate: 0.3 },
+  velociraptor: { skull: { w: 0.11, top: 0.13, brow: 0.2, nape: 0.02, back: 0.075, great: 1.45, horns: 'back' }, rump: 4, withers: 9, neck: [13.2, 12, 10.8], back: [9.4, 2], feather: 0.36, plate: 0.29 },
+  dilophosaurus: { skull: { w: 0.16, top: 0.19, brow: 0.32, nape: 0.02, back: 0.11, great: 1.4, horns: 'back' }, rump: 4, withers: 9, neck: [13.2, 12, 10.8], back: [9.4, 2], feather: 0.62, plate: 0.5 },
+  gallimimus: { skull: { w: 0.08, top: 0.11, brow: 0.1, nape: -0.1, back: 0.075, great: 1.4, horns: 'back' }, rump: 4, withers: 8, neck: [13, 11.7, 10.4], back: [7.4, 2], feather: 0.4, plate: 0.38 },
   stegosaurus: { skull: { w: 0.22, top: 0.21, brow: 0.3, nape: -0.16, back: 0.22, great: 1.6, horns: 'forward' }, rump: 5, withers: 11, neck: [14.2, 13, 11.9], back: [0, 0], feather: 0.85, plate: 0 },
   triceratops: { skull: { w: 0.5, top: 0.46, brow: 0.56, nape: -0.05, back: 0.58, great: 1, horns: 'forward' }, rump: 4, withers: 9, neck: [10.6, 9.6, 8.6], back: [9, 1.8], feather: 1.15, plate: 0.72 },
   diplodocus: { skull: { w: 0.38, top: 0.4, brow: 0.46, nape: -0.18, back: 0.34, great: 1.7, horns: 'back' }, rump: 10, withers: 17, neck: [26.4, 25.7, 24.9], back: [16.6, 5.4], feather: 1.3, plate: 0.8 },
@@ -129,9 +129,10 @@ export function grow(c: Cutter, { kind, look }: Own, of: Measured, spineBones: r
     else if (what === 'horns') onSkull((m) => horns(m, k, n))
     else if (what === 'frill') onSkull((m) => frill(m, k, n))
     else if (what === 'plates') {
-      const m = fresh(), [from, to] = S.back, count = kind === 'diplodocus' ? 13 : 9
-      plates(m, m, { trunk: Array.from({ length: count }, (_, i) => { const [y, z] = skin(spine, from + ((to - from) * i) / (count - 1), 1); return [z, y] as const }), tail: [], size: S.plate, wide: 0.8 }, k, n)
-      graft(c, m, nearest)
+      // Each stands on the back where its foot is, and does not bend with what is beside it.
+      const standing: { readonly m: Cut; readonly y: number; readonly z: number }[] = [], [from, to] = S.back, count = kind === 'diplodocus' ? 13 : kind === 'triceratops' ? 9 : 6
+      plates(fresh(), fresh(), { trunk: Array.from({ length: count }, (_, i) => { const [y, z] = skin(spine, from + ((to - from) * i) / (count - 1), 1); return [z, y - 0.08 * S.plate] as const }), tail: [], size: S.plate, wide: 0.8 }, k, n, (y, z) => { const m = fresh(); standing.push({ m, y, z }); return m })
+      for (const { m, y, z } of standing) { const bones = nearest(y, z); graft(c, m, () => bones) }
     } else {
       const m = fresh(), rings = S.neck.map((i) => { const [z, y, w, h] = ringAt(spine, i); return { at: [0, y, z] as V, w, h } })
       const [a, b] = [rings[0]!.at, rings[2]!.at], l = Math.hypot(b[1] - a[1], b[2] - a[2]), back: V = [0, (b[1] - a[1]) / l, (b[2] - a[2]) / l]

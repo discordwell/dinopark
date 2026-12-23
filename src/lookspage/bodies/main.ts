@@ -96,7 +96,7 @@ function bodies(): void {
 
   const camera = createIsoCamera()
   const info = { draws: 0, triangles: 0 }
-  const made: { species: SpeciesId; of: string; draws: number; triangles: number }[] = []
+  const made: { species: SpeciesId; of: string; draws: number; triangles: number; ms: number }[] = []
 
   rows.forEach((species, row) => columns.forEach((of, column) => {
     const genes = genesFrom(of), plain = of === 'plain' && q.get('native') !== '0'
@@ -105,7 +105,9 @@ function bodies(): void {
     const pen = { x: -span / 2, z: -span / 2, span }
     const d = penDisplay(species, pen, { x: 0, z: 0, facing: turn }, half)
     const young = q.get('young')
+    const began = performance.now()
     const asset: AssetInstance = young ? hatchling(pressOf('builder', plain ? undefined : lookOf(species, genes)), species) : getAsset(name, size, d.variant, 'builder', plain ? undefined : lookOf(species, genes))
+    const ms = performance.now() - began
     setCoat(asset, coatText(genes))
     const scale = (young ? 15 : d.scale) * drawnScale(genes)
     asset.root.scale.setScalar(scale)
@@ -128,7 +130,7 @@ function bodies(): void {
     renderer.clear()
     renderer.render(scene, camera)
     const { calls, triangles } = renderer.info.render
-    made.push({ species, of, draws: calls - 1, triangles })
+    made.push({ species, of, draws: calls - 1, triangles, ms: Math.round(ms * 10) / 10 })
     info.draws += calls; info.triangles += triangles
     if (q.get('words') !== '0') {
       const says = Object.assign(document.createElement('b'), { textContent: of })

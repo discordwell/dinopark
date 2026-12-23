@@ -139,13 +139,17 @@ function leaf(m: Cut, [x, y, z]: V, h: number, lean: number, k: Skull, wide: num
 /** The line of a back: where along each piece, and how high its top is there. */
 export interface Back { readonly trunk: readonly (readonly [number, number])[]; readonly tail: readonly (readonly [number, number])[]; readonly size: number; readonly wide: number }
 
-export function plates(trunk: Cut, tail: Cut, { trunk: on, tail: behind, size, wide }: Back, k: Skull, n: Copies): void {
-  const h = size * (n === 2 ? 1.42 : 0.72)
-  const all = on.length + behind.length
+/** Plates down a back and on along the tail, highest over the hips. `each` gives the piece one plate is cut into, where they are not all in the same. */
+export function plates(trunk: Cut, tail: Cut, { trunk: on, tail: behind, size, wide }: Back, k: Skull, n: Copies, each?: (y: number, z: number) => Cut): void {
+  const h = size * (n === 2 ? 1.42 : 0.72), all = on.length + behind.length
   const grown = (i: number): number => h * (0.42 + 0.58 * Math.sin((Math.PI * (i + 1.1)) / (all + 1.2)))
-  trunk.surface = tail.surface = tile.hide
-  on.forEach(([z, y], i) => leaf(trunk, [0, y - 0.05 * h, z], grown(i), (i % 2 ? 1 : -1) * 0.16, k, wide))
-  behind.forEach(([z, y], i) => leaf(tail, [0, y - 0.05 * h, z], grown(on.length + i), (i % 2 ? 1 : -1) * 0.12, k, wide))
+  const stand = (m: Cut, [z, y]: readonly [number, number], i: number, lean: number): void => {
+    const to = each?.(y, z) ?? m
+    to.surface = tile.hide
+    leaf(to, [0, y - 0.05 * h, z], grown(i), (i % 2 ? 1 : -1) * lean, k, wide)
+  }
+  on.forEach((at, i) => stand(trunk, at, i, 0.16))
+  behind.forEach((at, i) => stand(tail, at, on.length + i, 0.12))
 }
 
 /** A neck's own rings: the way it runs, its middle there and its half width and height. */
