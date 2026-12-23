@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, LAB, NURSERY, type HeartId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { COPIES, DRAWN, TRAITS, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { COPIES, DRAWN, TRAITS, givesOf, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '../../core/areas/bred.ts'
@@ -221,7 +221,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const labOf = (area: HeartId, a: Owned, b: Owned): Parameters<typeof matchHtml>[7] => {
     if (!hasLab(isle()) || a.at.kind !== 'pen' || b.at.kind !== 'pen') return null
     const ids = [a.at.pen, b.at.pen], c = areaOf(isle(), area)?.brood?.courting.find((x) => ids.includes(x.a) && ids.includes(x.b))
-    return { nudge: c?.nudge ?? null, may: mayNudge(a.genes, b.genes, met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
+    return { nudge: c?.nudge ?? null, may: mayNudge(givesOf(a), givesOf(b), met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
   }
   const board = () => bred().orders.map((o) => ({ o, who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sure)

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, WISHES } from '../data/areas.ts'
 import { coatOf, coatParts, repainted } from '../data/coatMix.ts'
-import { bornCoat, type Genes } from '../data/genes.ts'
+import { bornCoat, givesOf, type Genes } from '../data/genes.ts'
 import { N, TURNS, cellOf, cheb, squareCells, type Turn } from '../frontback/park.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
@@ -191,15 +191,26 @@ describe('the young', () => {
 
 describe('a coat of two', () => {
   it('is the body of one parent and the back of the other', () => {
-    // What they were born with, not what a brush puts on them.
     let isle = born(paired(), [{ coat: ['moss', 'moss'] }, { coat: ['rust', 'rust'] }])
-    isle = done(isle, { do: 'site', area: 'hatchery', action: { type: 'paint', id: area(isle).site.pens[0]!.id, coat: 'ash' } })
     const seen = new Set<string>()
     isle = days(isle, 2)
     for (let i = 0; i < 8; i++) { isle = days(isle, HATCHERY.seasonDays); for (const y of area(isle).brood!.young) seen.add(y.coat ?? ''); isle = withYoung(isle, []) }
     expect([...seen].sort()).toEqual(['moss+rust', 'rust+moss'])
     expect(coatOf(coatParts('+rust'))).toBe('+rust')
     expect(repainted('moss+rust', 'ash')).toBe('ash+rust')
+  })
+
+  // Three fresh players on the island (2026-12-23) painted two parents to see what would hatch: "Gravel has hatched! Green like Basil".
+  it('has the colours its parents wear: a brush on a parent shows in the young', () => {
+    let isle = born(paired(), [{ coat: ['moss', 'moss'] }, { coat: ['rust', 'rust'] }])
+    isle = done(isle, { do: 'site', area: 'hatchery', action: { type: 'paint', id: area(isle).site.pens[0]!.id, coat: 'ash' } })
+    const seen = new Set<string>()
+    isle = days(isle, 2)
+    for (let i = 0; i < 8; i++) { isle = days(isle, HATCHERY.seasonDays); for (const y of area(isle).brood!.young) seen.add(y.coat ?? ''); isle = withYoung(isle, []) }
+    expect([...seen].sort()).toEqual(['ash+rust', 'rust+ash'])
+    expect(givesOf({ genes: { size: ['big', null], coat: ['moss', null] }, coat: 'ash' })).toEqual({ size: ['big', null], coat: ['ash', 'ash'] })
+    expect(givesOf({ genes: { coat: ['moss', null] }, coat: 'moss+' })).toEqual({ coat: ['moss', null] })
+    expect(givesOf({})).toEqual({})
   })
 
   it('makes a second of a kind draw as a first, once', () => {

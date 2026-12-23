@@ -149,7 +149,7 @@ export const SAY_BREED = {
   want: (name: string): string => `${name} is out of its shell. What would you make next, if you could choose? Draw me the animal, and I will tell you who to put with whom.`,
   /** A trait nobody had named till now, as it shows in one of the shells: said once of each. */
   met: (species: SpeciesId, t: Trait, c: Copy): string => t === 'crown' ? `One of these has more to show for itself than either parent: ${copySays(species, c, 1)}. That runs in families too.`
-    : t === 'coat' ? `There is ${COPY_NAME[c]} in one of those shells, and no tin gave it that. What a brush puts on stays on the one you painted. This will be handed down.`
+    : t === 'coat' ? `There is ${COPY_NAME[c]} in one of those shells. They take the colours their parents wear, one on the body and the other down the back.`
       : c === 'fierce' ? 'Listen to that one kick. Fierce parents, fierce young, and a fence is only a fence.' : c === 'gentle' ? 'One of these has not moved since it was laid. It is asleep. Gentle ones let themselves be ridden, and leave a fence alone.'
         : c === 'deep' ? 'Something in there is humming, and the table hums with it. A deep voice is heard a long way off, by its young and by whoever wants to sleep.' : c === 'high' ? 'Somebody is singing in there already. People will want a window over that one.'
           : t === 'brood' ? 'One of these has a red throat coming. They lay four, and one that is red all through lets you keep two.'

@@ -65,7 +65,8 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
 
 - **The page invites from the first young one** (R302). The first build showed only the traits met: one row, "Size". There was nothing to
   invent. Four rows and "Another idea" give an animal in three clicks, and it is named by what one sees of it first: Domino, Tiger, Bandit.
-- **Paint is only paint** (R303).
+- **Paint shows in the young** (R303): of the coat a parent gives what it wears, painted or born; the young one is born with it. The
+  plan, the four chances and the nudge reckon with the same (`givesOf`).
 - **The next step is always his to take** (R304): the dealer, the laboratory's six colours, and *In Hazel's place*: a grown one takes
   over a pen and a mate with one click. Before that a better parent wanted a new pen in sight of the old one, and there was none.
 - **The nurse keeps a place for what he wants** (R304). Two gallimimus nobody had asked for filled the lamps and the yard, and the pair

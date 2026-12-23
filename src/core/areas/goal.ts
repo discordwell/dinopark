@@ -7,7 +7,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { CLUTCH, HATCHERY } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
-import { TRAITS, chances, copiesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { TRAITS, chances, copiesOf, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
 import { hasJar, hasLab, mayNudge, nudged } from './laboratory.ts'
 import type { Isle, Want } from './state.ts'
@@ -40,7 +40,7 @@ export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly 
 /** What is nearest to hand first; the laboratory's before the dealer's once the hatchery is ours. */
 const EASE = (lab: boolean): readonly Missing['from'][] => (lab ? ['sale', 'sent', 'jar', 'kind', 'other'] : ['sale', 'sent', 'kind', 'jar', 'other'])
 /** One the plan counts on: an animal of his, or an egg he has kept, which has no name yet but whose it is; and the days until it can lay. */
-export type Planned = Omit<Owned, 'at'> & { readonly at: Owned['at'] | { readonly kind: 'egg'; readonly key: number }; readonly wait: number }
+export type Planned = Omit<Owned, 'at'> & { /** What it gives its young: its colours as it wears them (`givesOf`). */ readonly gives: Genes; readonly at: Owned['at'] | { readonly kind: 'egg'; readonly key: number }; readonly wait: number }
 export type Step =
   | { readonly kind: 'here'; readonly who: Planned }
   /** Fewer than two of the kind. */
@@ -92,9 +92,9 @@ const GENERATION = (HATCHERY.hatchDays + HATCHERY.growDays + HATCHERY.soonDays) 
 function planned(isle: Isle, species: SpeciesId): Planned[] {
   const { growDays } = HATCHERY
   const lie = isle.areas.flatMap((a) => (a.brood?.clutches ?? []).filter((c) => c.species === species).flatMap((c) => (c.settled ? c.eggs : c.kept.map((i) => c.eggs[i]!)).map((e): Planned => (
-    { species, name: `${c.parents[0]} and ${c.parents[1]}\u2019s egg`, who: undefined, genes: e.genes, coat: undefined, at: { kind: 'egg', key: c.key }, wait: c.needs - c.days + growDays }))))
+    { species, name: `${c.parents[0]} and ${c.parents[1]}\u2019s egg`, who: undefined, genes: e.genes, gives: e.genes, coat: undefined, at: { kind: 'egg', key: c.key }, wait: c.needs - c.days + growDays }))))
   const grown = (o: Owned): number => (o.at.kind !== 'young' || o.at.grown ? 0 : growDays - (isle.areas.flatMap((a) => a.brood?.young ?? []).find((y) => y.who === o.who)?.days ?? growDays))
-  return [...ownedOf(isle, growDays).filter((o) => o.species === species).map((o): Planned => ({ ...o, wait: grown(o) })), ...lie]
+  return [...ownedOf(isle, growDays).filter((o) => o.species === species).map((o): Planned => ({ ...o, gives: givesOf(o), wait: grown(o) })), ...lie]
 }
 const steps = new WeakMap<readonly Owned[], Map<Want, Step>>()
 /** The next step toward what is wanted, from the animals he has. */
@@ -109,7 +109,7 @@ export function nextStep(isle: Isle, want: Want): Step {
 function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Planned[]): Step {
   const it = own.find((o) => lacksOf(whole, o.genes) === 0)
   if (it) return { kind: 'here', who: it }
-  const ease = EASE(hasLab(isle)), missing = named(whole).flatMap((trait) => copiesOf(whole, trait).flatMap((copy): Missing[] => (copy === null || own.some((o) => copiesOf(o.genes, trait).includes(copy)) ? []
+  const ease = EASE(hasLab(isle)), missing = named(whole).flatMap((trait) => copiesOf(whole, trait).flatMap((copy): Missing[] => (copy === null || own.some((o) => copiesOf(o.gives, trait).includes(copy)) ? []
     : [{ trait, copy, from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : isle.bred.asked?.species === species && isle.bred.asked.what[1] === copy ? 'sent' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other' }])))
     .sort((x, y) => ease.indexOf(x.from) - ease.indexOf(y.from))
   // What one click brings comes first; else the rest of it is bred meanwhile.
@@ -119,17 +119,17 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
   let best: { step: Step; eggs: number } | null = null
   // How far one is from it: the copies it lacks, and more for each thing it has no copy of at all, which no mate like it could give.
   const far = (g: Genes): number => lacksOf(want, g) + 1.5 * named(want).filter((t) => copiesOf(want, t).some((c) => c !== null && !copiesOf(g, t).includes(c))).length
-  const least = Math.min(...own.map((o) => far(o.genes)))
-  const mates = (g: Genes, not: readonly Planned[]): { with: Planned; share: number } | null => own.filter((o) => !not.includes(o)).map((o) => ({ with: o, share: shareMet(want, g, o.genes) })).reduce<{ with: Planned; share: number } | null>((x, y) => (y.share > (x?.share ?? 0) ? y : x), null)
+  const least = Math.min(...own.map((o) => far(o.gives)))
+  const mates = (g: Genes, not: readonly Planned[]): { with: Planned; share: number } | null => own.filter((o) => !not.includes(o)).map((o) => ({ with: o, share: shareMet(want, g, o.gives) })).reduce<{ with: Planned; share: number } | null>((x, y) => (y.share > (x?.share ?? 0) ? y : x), null)
   const offer = (step: Step, eggs: number): void => { if (!best || eggs < best.eggs - 1e-9) best = { step, eggs } }
   own.forEach((a, i) => own.slice(i + 1).forEach((b) => {
     const late = Math.max(a.wait, b.wait) * EGGS_A_DAY
-    const p = shareMet(want, a.genes, b.genes)
+    const p = shareMet(want, a.gives, b.gives)
     if (p > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / p), first: null, then: null, besides: gap, help: null }, 1 / p + late)
-    for (const o of outcomes(want, a.genes, b.genes)) {
+    for (const o of outcomes(want, a.gives, b.gives)) {
       const left = lacksOf(want, o.genes)
       if (left === 0) continue
-      const m = mates(o.genes, []), like = shareMet(want, o.genes, o.genes), share = shareMet(o.genes, a.genes, b.genes)
+      const m = mates(o.genes, []), like = shareMet(want, o.genes, o.genes), share = shareMet(o.genes, a.gives, b.gives)
       if (like > 0) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / share), first: o.genes, then: { with: null, oneIn: Math.round(1 / like) }, besides: gap, help: null }, (GENERATION + 2 / share + 1 / like) / WORTH + late)
       if (m) offer({ kind: 'pair', a, b, oneIn: Math.round(1 / share), first: o.genes, then: { with: m.with, oneIn: Math.round(1 / m.share) }, besides: gap, help: null }, (GENERATION + 1 / share + 1 / m.share) / WORTH + late)
       // Further off than two steps: whoever comes nearer to it the soonest, the rest of the way reckoned half as fast.
@@ -137,9 +137,9 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Plann
     }
   }))
   // Nothing brings any two of its copies together: the two that carry the most of it.
-  const [a, b] = [...own].sort((x, y) => lacksOf(want, x.genes) - lacksOf(want, y.genes))
+  const [a, b] = [...own].sort((x, y) => lacksOf(want, x.gives) - lacksOf(want, y.gives))
   const step = (best as { step: Step } | null)?.step
-  if (step?.kind === 'pair') return { ...step, help: helped(isle, step.first ?? want, step.a.genes, step.b.genes) }
+  if (step?.kind === 'pair') return { ...step, help: helped(isle, step.first ?? want, step.a.gives, step.b.gives) }
   return step ?? { kind: 'pair', a: a!, b: b!, oneIn: 1, first: null, then: null, besides: gap, help: null }
 }
 
