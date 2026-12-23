@@ -372,7 +372,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       set(cal, calendarSvg(v))
       const n = v.why.ahead
       const sign = n === null || n === 0 ? '' : n > 0 ? `<b class="up">&#9650; ${n} on yesterday</b>` : `<b class="down">&#9660; ${-n} on yesterday</b>`
-      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
+      set(why, sign || v.why.text ? `<button data-pen="${v.why.pen ?? ''}" data-kind="${v.why.kind ?? ''}">${sign}${sign && v.why.text ? ' · ' : ''}${esc(v.why.text)}</button>` : '')
       const threat = v.threat === null ? '' : `<button class="threat" data-do="threat" aria-label="${esc(THREAT_NAME)}"${v.threatIs ? '' : ` title="${esc(THREAT_IS)}"`}>${threatMeter(Math.round(v.threat * 50) / 50)}</button>`
       const keys = `<div class="keys"><button data-do="pause" class="${v.speed < 0 ? 'on' : ''}" title="${esc(CLOCK_WORDS.pause)}" aria-label="${esc(CLOCK_WORDS.pause)}">${PAUSE}</button>${[0, 1, 2].map((i) => `<button data-do="speed" data-i="${i}" class="${v.speed === i ? 'on' : ''}" title="${esc(CLOCK_WORDS.speeds[i]!)}" aria-label="${esc(CLOCK_WORDS.speeds[i]!)}">${PLAY(i + 1)}</button>`).join('')}</div>`
       const c = v.closing

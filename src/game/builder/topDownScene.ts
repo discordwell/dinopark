@@ -28,7 +28,7 @@ import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
 import { createGardenLayer, fromAfar, isGarden } from './gardenLayer.ts'
-import { glideOn, type Glide } from './glide.ts'
+import { framing, glideOn, type Framed, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
 import { keepPicture } from './snapshot.ts'
@@ -463,7 +463,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   let before: IsoView | null = null
 
   // The view frames what stands; while the player leaves the view as it was framed, it follows the park as it grows.
-  let framed: { key: string; again: string } | null = null
+  let framed: Framed | null = null
   /** The view as the scene itself last placed it (a framing or a glide); the player has moved it when it differs. */
   let placed: IsoView | null = null
   const place = (view: IsoView) => {
@@ -475,13 +475,9 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     return placed === null || now.step !== placed.step || now.target.x !== placed.target.x || now.target.z !== placed.target.z
   }
   const frameOn = (ground: GroundBox | GroundOutline, hall: EntityView | null, again: string, room: number, top: number) => {
-    const key = hall ? `way in ${hall.at.x}` : `${JSON.stringify(ground)} beside ${room} under ${top}`
-    if (framed?.key === key && framed.again === again) return
-    const untouched = framed === null || framed.again !== again || !moved()
-    if (!untouched) {
-      framed = { key, again }
-      return
-    }
+    const next = framing(framed, { hall: hall?.at.x ?? null, ground, again, room, top }, moved()), first = framed === null
+    framed = next.framed
+    if (!next.go) return
     const rect = stage.renderer.domElement.getBoundingClientRect()
     // art/morning2: the park fitted and centred in the room the panels leave, not under them.
     const { right, step, halfWide } = PLAN_LOOK.firstFrame
@@ -489,9 +485,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       ? { target: { x: hall.at.x + right, z: D }, step: Math.max(step, stepFor((halfWide * rect.height) / Math.max(1, rect.width))) }
       : roomIso(ground, rect.width, rect.height, { left: room, top }, { x: W / 2, z: D / 2 })
     // From one framing to the next, a glide: the player sees where the view went.
-    if (framed === null) place(to)
+    if (first) place(to)
     else glideTo(to, PLAN_LOOK.reframeSeconds)
-    framed = { key, again }
   }
   const glideTo = (to: IsoView, seconds: number) => {
     // The glide starts from the view as it stands, the player's last move included.

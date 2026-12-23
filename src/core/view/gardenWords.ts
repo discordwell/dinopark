@@ -26,6 +26,8 @@ export const FIELD_HINT = 'Drag to fill a field.'
 
 /** What the thing in hand would do here. */
 export const GARDEN_SAYS = {
+  /** What came along from the zoo, or is only moved. */
+  free: 'No charge',
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   /** The gold spots, seen from the piece in hand: what they take, and for whom. */

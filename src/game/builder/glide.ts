@@ -12,6 +12,21 @@ export interface Glide {
   readonly seconds: number
 }
 
+/** What the view last framed: the way in or the ground that stands, and the word that asks for it anew. */
+export interface Framed { readonly key: string; readonly again: string }
+/** What there is to frame. */
+export interface ToFrame { /** The way in, where the zoo opens on it: its place. */ readonly hall: number | null; readonly ground: unknown; readonly again: string; /** Pixels the panels keep at the left and the top. */ readonly room: number; readonly top: number }
+/**
+ * Whether the view goes to frame what stands (`go`), now that `framed` was the last and the player has `moved` the view or not. A panel
+ * that comes, goes or grows is no reason: under a line that came below the calendar the whole zoo slid, with the open card on it, while
+ * its colours were being clicked (co-new-2, steps 104 to 117).
+ */
+export function framing(framed: Framed | null, to: ToFrame, moved: boolean): { readonly framed: Framed; readonly go: boolean } {
+  const key = to.hall === null ? JSON.stringify(to.ground) : `way in ${to.hall}`
+  if (framed?.key === key && framed.again === to.again) return { framed, go: false }
+  return { framed: { key, again: to.again }, go: framed === null || framed.again !== to.again || !moved }
+}
+
 const same = (a: IsoView, b: IsoView) => a.step === b.step && a.target.x === b.target.x && a.target.z === b.target.z
 
 /**
