@@ -83,10 +83,13 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? goesFrom(level, at, door) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
 }
 
-/** Where it goes from the door by the net: where it would by the line, if its way there keeps off the door; else well off by one that does. */
+/** Where it goes from the door by the net: where it would by the line, or off the side you are likely making for, or anywhere well off, the first its way to which keeps off the door. */
 function goesFrom(level: BreachLevel & { readonly way: WayLevel }, at: Vec2, door: Vec2): Vec2 {
-  const to = bigComesTo(level, leavesFor(level))
-  return to !== null && bigPasses(level, at, to, door) >= distance(at, door) - 8 ? to : (offTo(level, at, door, N.about.metres, nearerRing(level, door)) ?? offTo(level, at, door, N.about.metres) ?? to ?? at)
+  const keeps = (to: Vec2 | null): boolean => to !== null && bigPasses(level, at, to, door) >= distance(at, door) - 8
+  const first = bigComesTo(level, leavesFor(level))
+  if (keeps(first)) return first!
+  const aside = offTo(level, at, door, N.about.metres, nearerRing(level, door))
+  return (keeps(aside) ? aside : offTo(level, at, door, N.about.metres)) ?? aside ?? first ?? at
 }
 
 /** The way out for a body its size, whole: as it is by the end of the opening, so a night opened from its save goes on as it would have (where it asked in the first seconds after, it went another way). */
@@ -418,7 +421,7 @@ function offTo(level: BreachLevel & { readonly way: WayLevel }, from: Vec2, you:
       const a = (2 * Math.PI * k) / 16
       if (shun !== null && exact.cos(a - exact.atan2(shun.z - you.z, shun.x - you.x)) > exact.cos((N.about.shunDegrees * Math.PI) / 180)) continue
       const at = bigComesTo(level, { x: you.x + exact.cos(a) * far, z: you.z + exact.sin(a) * far })
-      if (at === null || distance(at, level.way.town.gate.at) < N.last.gateMetres || passesWithin(from, at, you) < keeps) continue
+      if (at === null || distance(at, level.way.town.gate.at) < N.last.gateMetres) continue
       spots.push(at)
     }
     // The nearest of them its own way to which keeps off you too: by the line alone it went off past the door he came out of, and bit him in his first minute (sprawling).
