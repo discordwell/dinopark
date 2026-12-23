@@ -4,6 +4,7 @@
  * animals are where and what you are standing on. Pure: the same state hears the same scene.
  */
 import type { Surface } from './voices.ts'
+import type { BreachLevel } from '../../contract/level.ts'
 import type { Below } from './below.ts'
 import type { Actor, ActorAttention, BreachState, Framed } from '../../contract/breach.ts'
 import type { BreachAct, GameState } from '../../contract/game.ts'
@@ -248,6 +249,16 @@ const breathOfYou = (b: BreachState): { readonly breathing?: Breathing } => {
   return breathing === undefined ? {} : { breathing }
 }
 
+/** What your steps sound on: over ground with heights its own footing, else the flat night's cell. */
+function underfoot(level: BreachLevel, you: BreachState['player']): Surface {
+  if (level.heights === undefined) {
+    const cell = cellOfWorld(you.at, level.cellWorldMetres)
+    return cell !== null && PAVED.has(level.grid[cell] ?? 'open') ? 'paving' : 'grass'
+  }
+  const on = footingOf(level, you.at, feetOf(level, you))
+  return on === 'water' ? 'water' : rings(on) ? 'paving' : 'grass'
+}
+
 export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   if (game.act === 'ending') return { kind: 'quiet', card: true }
   if (game.act !== 'breach') {
@@ -309,7 +320,6 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
   for (const [i, a] of animals.entries()) {
     if (Math.hypot(a.at.x - p.x, a.at.z - p.z) <= WALLED.metres && !(level.heights === undefined ? lineOfSight(colliders, p, a.at) : youSee(level, b.player, a))) animals[i] = { ...a, walled: true }
   }
-  const cell = cellOfWorld(p, level.cellWorldMetres)
   const hunterMetres = animals.reduce((near, a) => (a.hunts ? Math.min(near, Math.hypot(a.at.x - p.x, a.at.z - p.z)) : near), Infinity)
   const eating = new Map<string, Eating & { readonly metres: number }>()
   b.actors.forEach((a, id) => {
@@ -328,7 +338,7 @@ export function sceneOf(game: GameState, view: ScreenView | null): SoundScene {
     ...(RAIN.on ? { rain: true } : {}),
     player: p,
     // Branch home/room-art: under the ground, the steel walk of a tunnel and the room's concrete.
-    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : (level.heights === undefined ? cell !== null && PAVED.has(level.grid[cell] ?? 'open') : rings(footingOf(level, p, feetOf(level, b.player)))) ? 'paving' : 'grass',
+    surface: under !== undefined ? (under.inRoom ? 'paving' : 'grille') : underfoot(level, b.player),
     animals,
     hunterMetres,
     visitorCenter: cellCentreWorld(game.park.visitorCenter, level.cellWorldMetres),
