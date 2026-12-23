@@ -155,10 +155,23 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   return out
 }
 
-/** The line's own reading while it is only drawn; null until it has two posts. */
+const drawnKept = new WeakMap<FbPark, Map<string, LineReading>>()
+/**
+ * The line's own reading while it is only drawn, or while a post of a standing one (`of`) is somewhere else; null until it has
+ * two posts. A whole one is read in the park as the click would leave it, its stations' trees felled and its paths laid: read
+ * over the ground as it still was, a drawing promised View 4.3 and rode at 3.6 (zoo-1, step 274).
+ */
 export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineReading | null {
   if (posts.length < 2) return null
-  return readLine(park, of ? { ...of, posts, ring } : asDrawn(park, posts, ring))
+  let known = drawnKept.get(park)
+  if (!known) drawnKept.set(park, (known = new Map()))
+  const key = `${of?.id}:${of?.cabin}:${of?.cabins}:${of?.fareM}:${of?.theme}:${ring}:${JSON.stringify(posts)}`
+  let out = known.get(key)
+  if (!out) {
+    const laid = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring }), line = laid.ok ? (of ? lineById(laid.park, of.id) : laid.park.lines!.at(-1)) : undefined
+    known.set(key, (out = laid.ok && line ? { ...readLine(laid.park, line), ...(of ? {} : { id: -1 }) } : readLine(park, of ? { ...of, posts, ring } : asDrawn(park, posts, ring))))
+  }
+  return out
 }
 
 // ------------------------------------------------------------------ the test ride

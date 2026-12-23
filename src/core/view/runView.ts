@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
-import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
+import { BRIDGE, FB_FENCE, FB_SPECIES, MOVE, NEAR_MISS, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
 import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
@@ -18,6 +18,7 @@ import { ARRIVAL_SHARE, CLOSES, DAY_TICKS, GATE_FROM, GATE_TO, ofDay } from '../
 import { drawNow, fameOf, pull, staysOn, talkNow } from '../running/guests.ts'
 import type { More } from '../running/advice.ts'
 import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
+import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { lineById, readLines, type SightMark } from '../frontback/line.ts'
@@ -33,7 +34,7 @@ import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, waysHere } from './bestTurn.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
-import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
+import { BILL_NEXT, CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
 export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? lineById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
@@ -78,6 +79,17 @@ export function askView(run: Run): AskView | null {
   if (ask === null) return null
   const shut = reading(run.park).breaches.length > 0
   return { party: ROUNDS[run.park.round]!.partyId, counted: run.today.counted, ask, expected: shut ? run.today.counted : expected(run), byDay: run.park.deadline, late: run.park.late, bridged: run.park.bridged }
+}
+
+/** One sum the clock will take by itself, before it does (R327): what for, and $M. */
+export interface BillRow { readonly what: string; readonly why: string | null; readonly m: number }
+/** Every sum the clock may still take without a click, the next to come first: the day's bills, what was lent for an ask, the fee of a day late. */
+export function billRows(run: Run): BillRow[] {
+  const next = nextBill(run), out: BillRow[] = next ? [{ what: BILL_NEXT.is(next.hour), why: BILL_NEXT.why, m: next.m }] : []
+  if (askOf(run) === null) return out
+  if (run.park.bridged) out.push({ what: BILL_NEXT.loan(run.park.deadline), why: null, m: BRIDGE.loanM })
+  if (run.park.late) out.push({ what: BILL_NEXT.late, why: null, m: NEAR_MISS.feeM })
+  return out
 }
 
 /** What lies between two asks (R308): a letter not opened yet and the day it opens itself, or no letter this morning and the zoo's best day so far. Null while a party asks, and on the evening one was met. */

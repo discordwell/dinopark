@@ -165,7 +165,7 @@ export function createLineHand(host: LineHost): LineHand {
     if (!of) readKept.set(park, (of = new Map()))
     const key = `${line?.id ?? draft.of?.id}:${line?.cabin}:${line?.cabins}:${line?.fareM}:${line?.theme}:${ring}:${JSON.stringify(posts)}`
     let r = of.get(key)
-    if (r === undefined) of.set(key, (r = line ? readLine(park, { ...line, posts, ring }) : readDrawn(park, posts, ring, draft.of)))
+    if (r === undefined) of.set(key, (r = readDrawn(park, posts, ring, line ?? draft.of)))
     return r
   }
 

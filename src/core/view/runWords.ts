@@ -311,21 +311,32 @@ export const RUN_STRIP = {
   closing: (animals: number, gondola = false): string => (gondola ? `${animals ? `${count(animals, 'animal')}, ` : ''}the cabins and the money go with us.` : animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
 } as const
 
+/** The next of the day's bills, under the clock before it goes (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
+export const BILL_NEXT = {
+  is: (hour: number): string => `Food and wages, ${String(hour).padStart(2, '0')}:00`,
+  m: (m: number): string => `−${sum(m)}`,
+  why: 'The keepers’ yards, the food, the vet for any animal no keeper feeds, and the gondolas’ men.',
+  /** While an ask runs on money lent, or on a day late: what goes, and when. */
+  loan: (day: number): string => `Loan, if missed on day ${day}`,
+  late: 'For the day late, if met',
+} as const
+/** On the letter that brings the keepers: what their first lanes cost comes out of its money, not the purse (R327). */
+export const LANES_PAID = (pens: string, m: number, ofM: number): string => `Of our ${sum(ofM)}, ${sum(m)} has gone into keepers’ lanes to ${pens}. They are laid.`
+
 /** A stamp's few words under it, on the note that comes with it. */
 export const STAMP_UNDER: Readonly<Record<'met' | 'late' | 'bridge' | 'missed', (day: number, needs: number, paysM: number) => string>> = {
   met: (_day, _needs, paysM) => (paysM > 0 ? `${sum(paysM)} comes with the next post.` : 'More post in the morning.'),
   late: (_day, needs) => `Tomorrow ${needs} will do, for $${NEAR_MISS.feeM}M.`,
-  bridge: (day, _needs, paysM) => `$${BRIDGE.loanM}M lent. By day ${day} it pays ${sum(paysM)}.`,
+  bridge: (day, _needs, paysM) => `$${BRIDGE.loanM}M lent till day ${day}. Met by then, it pays ${sum(paysM)}. If not, they want the loan back.`,
   missed: (_day, _needs, paysM) => `They take $${BRIDGE.loanM}M back and pay ${sum(paysM)}.`,
 }
 
 /** On a letter: what its party pays, and when. */
 export const PAYS = (m: number): string => `+${sum(m)} when met`
 
-/** Money that came or went with the post, beside the purse for a while: the sum, and whose or what for. */
+/** Money that came with the post, beside the purse for a while: the sum, and whose. */
 export const WITH_THE_POST = {
-  party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}`, good: true }),
-  lanes: (pens: string, m: number) => ({ m: `−${sum(m)}`, for: `for the lab’s lanes to ${pens}`, good: false }),
+  party: (from: string, m: number) => ({ m: `+${sum(m)}`, for: `from ${from.charAt(0).toLowerCase()}${from.slice(1)}` }),
 } as const
 
 /** What a thing on the plan means, said while it is pointed at (three pictures nobody could read, 2026-12-22). */

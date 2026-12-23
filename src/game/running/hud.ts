@@ -8,9 +8,9 @@ import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, record
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { BILL_NEXT, CLOCK_WORDS, GOODBYE, NEWS, NO_LETTER, PAYS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
-import type { AskView, Between, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
+import type { AskView, Between, BillRow, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -55,6 +55,8 @@ const CSS = `
 .run-money .threat svg{display:block;width:100%;height:100%}
 .run-money .now{display:flex;align-items:baseline;justify-content:space-between;font-weight:800;font-size:15px;border-top:1.5px solid var(--rule);padding-top:5px}
 .run-money .now span{font-variant-numeric:tabular-nums;font-weight:600;color:#45616a}
+.run-money .bill{display:flex;justify-content:space-between;gap:6px;font-size:12px;line-height:1.2;color:#45616a;font-variant-numeric:tabular-nums}
+.run-money .bill b{color:#123849;white-space:nowrap}.run-money .bill.bad b{color:#c0341f}
 .run-money .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .run-money .keys button{height:32px;padding:0;display:flex;align-items:center;justify-content:center}
 .run-money .keys button svg{height:15px;width:auto;display:block}
@@ -63,11 +65,10 @@ const CSS = `
 .run-money .act button svg{width:24px;height:24px}
 .run-money .act small{font-size:12px;color:#45616a;text-align:center;line-height:1.2}
 .run-money.paused .now::after{content:''}
-/* Money the post brought or took, held out beside the purse. */
+/* Money the post brought, held out beside the purse. */
 .run-came{position:absolute;top:10px;right:222px;width:122px;box-sizing:border-box;padding:6px 9px 7px;background:#fff8e0;color:#0b6b3a;border:2px solid #123849;border-radius:9px;box-shadow:2px 3px 0 #03263355;font:600 12px/1.25 system-ui,sans-serif;text-align:right;pointer-events:none;z-index:3;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-came[hidden]{display:none}
 .run-came b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
-.run-came.out{color:#c0341f}
 @media (max-width:1100px){.run-came{right:198px;top:124px}}
 .run-offer{right:8px;width:352px;box-sizing:border-box;padding:12px 14px 13px;display:grid;grid-template-columns:52px 1fr;gap:9px 12px;align-items:center;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
 .run-offer[hidden]{display:none}
@@ -162,8 +163,10 @@ export interface HudView {
   readonly offer: OfferView | null
   /** What the landing leaves of the cash, said under the move's button. */
   readonly landing: string | null
-  /** Money that came or went with the post, for as long as it is said. */
-  readonly came: { readonly m: string; readonly for: string; readonly good: boolean } | null
+  /** Money that came with the post, for as long as it is said. */
+  readonly came: { readonly m: string; readonly for: string } | null
+  /** What the clock will take by itself, said before it goes (R327). */
+  readonly bills?: readonly BillRow[]
   readonly stampedNow: { readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly party: Seal } | null
 }
 
@@ -370,9 +373,8 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
       const lobby = c?.lobby ? `<div class="act"><button data-do="lobby" ${c.lobby.affordable ? '' : 'disabled'}>${lobbyIcon}<span>${esc(MOVE_WORDS.lobby)} ${money(c.lobby.priceM)}</span></button><small>${esc(MOVE_WORDS.lobbyDoes)}</small></div>` : ''
       const move = c?.canMove ? `<div class="act"><button data-do="move">${esc(MOVE_WORDS.move)}</button>${v.landing ? `<small>${esc(v.landing)}</small>` : ''}</div>` : ''
       const bye = c?.canSayGoodbye ? `<div class="act"><button data-do="goodbye">${esc(GOODBYE.button)}</button><small>${esc(GOODBYE.does)}</small></div>` : ''
-      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${keys}${lobby}${bye}${move}${v.foot ?? ''}`)
+      set(cash, `<div class="m${v.cashM < 0 ? ' low' : ''}">${v.cashM < 0 ? '-' : ''}$${Math.abs(v.cashM).toFixed(2)}M</div><div class="t">${esc(TODAY_MONEY(v.inM, v.outM))}</div>${threat}<div class="now"><b>${esc(v.month === null ? CLOCK_WORDS.day(v.day) : CLOCK_WORDS.monthOf(v.month))}</b><span>${v.speed < 0 ? CLOCK_WORDS.paused : clockText(v.hour)}</span></div>${(v.bills ?? []).map((b) => `<div class="bill${b.m > v.cashM ? ' bad' : ''}"${b.why ? ` title="${esc(b.why)}"` : ''}><span>${esc(b.what)}</span><b>${esc(BILL_NEXT.m(b.m))}</b></div>`).join('')}${keys}${lobby}${bye}${move}${v.foot ?? ''}`)
       came.hidden = v.came === null
-      came.classList.toggle('out', v.came?.good === false)
       if (v.came) set(came, `<b>${esc(v.came.m)}</b>${esc(v.came.for)}`)
       // The post is read first: the island's own news lay under a card about buses.
       const o = up || queue.length ? null : v.offer

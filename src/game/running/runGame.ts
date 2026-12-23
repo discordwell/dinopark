@@ -23,8 +23,8 @@ import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
+import { BACK_HOME, CLOSING_LINE, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn } from '../../core/view/bestTurn.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -159,8 +159,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** The advisor's lines that wait for the post to be read; one that no longer `holds` by then is not said. */
   const chat: { readonly text: string; readonly holds?: () => boolean }[] = []
   let saying: (typeof chat)[number] | null = null
-  /** Money that came or went with the post and is still to be said, the first of it up until `sumTo`. */
-  const sums: { readonly m: string; readonly for: string; readonly good: boolean }[] = []
+  /** Money that came with the post and is still to be said, the first of it up until `sumTo`. */
+  const sums: { readonly m: string; readonly for: string }[] = []
+  /** What a letter's own money has laid already, said on it each time it is read. */
+  let lanesPaid: { readonly round: number; readonly text: string } | null = null
   let sumTo = 0
   let noRoomSaid = false
   /** Until when the line he said last stands: two that came together were one, the first unread. */
@@ -551,7 +553,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   function postLetter(round: number): void {
     const spec = ROUNDS[round]!
-    hud.post({ html: letterNote(partySends(spec.partyId), spec.guests, run.park.deadline, RUN_ROUNDS[round]!.grantM * run.park.grantShare, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
+    hud.post({ html: letterNote(partySends(spec.partyId), spec.guests, run.park.deadline, RUN_ROUNDS[round]!.grantM * run.park.grantShare, lanesPaid?.round === round ? lanesPaid.text : noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
   }
   const once = (key: string, text: string, seconds: number): void => {
     if (saidOnce.has(key)) return
@@ -600,7 +602,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         sound?.play('ui.cash')
         break
       case 'lanes':
-        sums.push(WITH_THE_POST.lanes(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m))
+        // The letter says it (postLetter).
+        lanesPaid = { round: run.park.round, text: LANES_PAID(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m, RUN_ROUNDS[run.park.round]!.grantM) }
         break
       case 'sale':
         // That there is no room is said once, and again only after something was for sale.
@@ -814,7 +817,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hud.frame({
       ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
-      cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
+      cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
       closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : null, stampedNow: stamped,
     }, seconds)
