@@ -15,7 +15,7 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
-import { fnv1a } from '../save.ts'
+import { printOf } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
@@ -81,5 +81,5 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const breach: BreachState = { ...b, ...fresh, prowl: startMinds(level, b.tick)!, save: { ...b.save, snapshot: { ...b.save.snapshot, ...fresh } } }
   const cables = startCables(level, b.tick)
   const night = withFace({ ...roomed, level, breach: cables === undefined ? breach : { ...breach, cables } }, built)
-  return { ...night, ground: fnv1a(JSON.stringify(night.level)) }
+  return { ...night, ground: printOf(night.level) }
 }

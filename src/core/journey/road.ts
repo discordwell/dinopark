@@ -31,7 +31,7 @@ import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
 import { createRng } from '../rng.ts'
-import { fnv1a } from '../save.ts'
+import { printOf } from '../save.ts'
 import { withNoScreen } from '../breach/ownHands.ts'
 import { withStrays } from '../breach/strays.ts'
 import { NOWHERE } from './byRoad.ts'
@@ -194,7 +194,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
   const act = withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach })
   const found = act.level.loose ?? []
   const whole = { ...act.level, loose: [...found, ...jeeps.rounds.map((r, i) => ({ id: found.length + i, at: r.at, facing: i * 2.1, what: 'rounds' as const, rounds: r.n }))] }
-  return { ...act, level: whole, ground: fnv1a(JSON.stringify(whole)) }
+  return { ...act, level: whole, ground: printOf(whole) }
 }
 
 /** It is about from the first: it has heard the last siren, and is between him and the town. */

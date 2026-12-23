@@ -5,9 +5,11 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Goal } from '../../contract/journey.ts'
 import { playIsle } from '../areas/play.ts'
 import type { Isle } from '../areas/state.ts'
+import { startIsle } from '../areas/run.ts'
 import { landingZoo } from '../areas/zoo.ts'
 import { advanceBreach } from '../acts/breach.ts'
 import { withOneNight } from '../breach/oneNight.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { encodeNight, journeyIn, openNight } from '../keep/nightKeep.ts'
 import { nightLost } from '../breach/hits.ts'
 import { TICK_HZ } from '../data/scale.ts'
@@ -89,6 +91,16 @@ describe('the night across the island', () => {
     for (let i = 0; i < 90; i++) [a, c] = [step(a, { ...IDLE_INPUT, moveZ: 1 }), step(c, { ...IDLE_INPUT, moveZ: 1 })]
     expect(c.breach).toEqual(a.breach)
   }, 120_000)
+
+  // 2026-12-23: an animal's genes come back from a save in another order, and the night was taken for one on another ground, its animals sent home.
+  it('lays an area again on the same ground from an island that was saved and opened', () => {
+    const there = openIsle(encodeIsle({ run: startIsle(isle) }, 0))!.run.isle, j = startJourney(isle)
+    expect(isle.areas.some((a) => a.site.pens.some((p) => Object.keys(p.genes ?? {}).length > 1)), 'an animal here has two traits').toBe(true)
+    for (const area of j.areas.slice(1)) {
+      const at = { ...j, seen: [j.areas[0]!, area], done: [j.areas[0]!], leg: { kind: 'area' as const, area } }
+      expect(layLeg(there, at).ground, area).toBe(layLeg(isle, at).ground)
+    }
+  }, 240_000)
 
   it('begins a road lost on it again at its gate, with what he had there', () => {
     let act = road
