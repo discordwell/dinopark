@@ -18,6 +18,7 @@ export const BROOD_CSS = `
 .ar .brood .ic{width:28px;height:28px;flex:none}.ar .brood .two{display:flex;flex:none}.ar .brood .two .ic:last-child{margin-left:-11px}
 .ar .brood.todo{border-color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .ar .brood span{flex:1;min-width:0;line-height:1.2}.ar .brood small{display:block;font-weight:600;font-size:12px}
+.ar .small{height:112px;margin:0 -10px;overflow:hidden;border:solid var(--ink);border-width:2px 0;background:radial-gradient(circle at 50% 74%,#fff8d8 0,#d6edb0 58%,#b7dd92);display:flex;align-items:center;justify-content:center}.ar .small img{height:150px;margin-top:-6px}
 .ar .grow{height:5px;border-radius:3px;background:#12384926;overflow:hidden;margin-top:2px}.ar .grow i{display:block;height:100%;background:var(--gold)}
 `
 const bar = (share: number): string => `<div class="grow"><i style="width:${Math.round(share * 25) * 4}%"></i></div>`
@@ -44,12 +45,12 @@ export function youngTab(a: AreaReading): string {
     `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}`
 }
 
-/** `born`: its traits and figures (breedUi.ts bornHtml); `places`: whose pens it may take over. */
-export function youngCard(a: AreaReading, key: number, close: string, born: string, places: string): string {
+/** `picture`: it as it stands in the yard; `born`: its traits and figures (breedUi.ts bornHtml); `places`: whose pens it may take over. */
+export function youngCard(a: AreaReading, key: number, close: string, picture: string | null, born: string, places: string): string {
   const y = a.brood!.young.find((q) => q.young.key === key)
   if (!y) return ''
   const v = y.young, s = youngSays(a, y)
-  return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div>` +
+  return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div><div class="small">${picture ? `<img src="${picture}" alt="">` : ''}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +

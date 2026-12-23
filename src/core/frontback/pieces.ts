@@ -6,6 +6,7 @@
  * a way: a path or a pen laid over it takes it up and pays for it (`settled`).
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import type { Genes } from '../data/genes.ts'
 import { SCENERY, SCENERY_SELLS, SPOT, type SceneryKind } from '../data/scenery.ts'
 import {
   H, KIND, TURNS, W, cellOf, doorOf, inParcel, isLane, isPath, penEnds, sideOf, xOf, yOf, type FbPark, type FbPen, type FbPiece, type Turn,
@@ -291,7 +292,7 @@ export const kindOn = (decor: readonly FbPiece[] | undefined, over = false): ((s
   return (spot) => laid.get(spot)?.kind
 }
 
-export type StatueOf = { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string }
+export type StatueOf = { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
 /** The scenery once the animal of pen `id` is gone: its statues stay as it was, whoever has the pen after it. */
 export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): readonly FbPiece[] | undefined {
   return park.decor?.some((p) => p.of?.pen === id) ? park.decor.map((p) => (p.of?.pen === id ? { ...p, of: { ...statueOf(park, p)!, pen: -1 } } : p)) : park.decor
@@ -300,5 +301,5 @@ export function remembered(park: Pick<FbPark, 'pens' | 'decor'>, id: number): re
 export function statueOf(park: Pick<FbPark, 'pens'>, p: FbPiece): StatueOf | null {
   if (!p.of) return null
   const pen = park.pens.find((x) => x.id === p.of!.pen)
-  return pen ? { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) } : p.of
+  return pen ? { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } : p.of
 }

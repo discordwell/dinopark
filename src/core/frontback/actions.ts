@@ -456,7 +456,7 @@ function rule(park: FbPark, action: Action): Outcome {
         if (put.kind === 'statue' && !pen) return refuse({ code: 'unknown', id: put.of ?? -1 })
         decor = [...decor, {
           id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: put.look, ink: put.ink, day: park.day,
-          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) } } : {}),
+          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}) } } : {}),
         }]
         draft.nextPiece = (draft.nextPiece ?? 1) + 1
         priceM += spec.priceM

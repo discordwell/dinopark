@@ -130,17 +130,30 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
     case 'missing': return lacks(s.what)
     case 'pair': {
       const small = [s.a, s.b].filter((o) => o.wait > 0), one = small[0]
-      const pair = `${s.a.name} with ${s.b.name}${one ? `, once ${small.length > 1 ? 'both are' : one.at.kind === 'egg' ? 'that is hatched and' : `${one.name} is`} grown` : ''}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
+      const pair = `${s.a.name} with ${s.b.name}${one ? `, once ${small.length > 1 ? 'both are' : one.at.kind === 'egg' ? 'that is hatched and' : `${one.name} is`} grown` : ''}`
+      // What nobody here has is said first, for one click brings it; the pair is what goes on meanwhile. On the strip there is room for one of the two.
+      if (s.besides && short && (s.besides.from === 'sale' || s.besides.from === 'kind')) return lacks(s.besides)
+      const first = s.besides && !short ? `${lacks(s.besides)} Meanwhile, ` : ''
       const help = s.help && !short ? ` The laboratory can make that ${oneIn(s.help.oneIn)}.` : ''
-      if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${help}${besides}`
+      if (!s.first) return `${first}${pair}: ${oneIn(s.oneIn)}.${help}`
       const that = thatSays(species, s.first), to = s.then?.with
-      return `First ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
+      return `${first}${first ? 'first' : 'First'} ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}`
     }
   }
 }
 
 /** What a guest at the rail says of one of a breed. */
 export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is a ${b}.`, (b) => `Nobody else has a ${b}. I asked.`, (b) => `My cousin said the ${b} first, and lunch after.`]
+
+/** Under the next step, what it wants of him now: where the two stand to each other. `tonight`: they lay already. */
+export const WAY_SAYS = {
+  laying: (when: string): string => `They are at it. Eggs ${when}.`,
+  together: 'Put them together',
+  apart: (a: string, b: string): string => `${a} cannot see ${b} from there. Move one of them.`,
+  watched: (hunter: string, who: string): string => `${hunter} can see ${who}. Trees or a hedge between them.`,
+  house: 'There is no nursery where they are.',
+  stand: (name: string): string => `${name} wants a pen in sight of the other.`,
+} as const
 
 export const SAY_BREED = {
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */

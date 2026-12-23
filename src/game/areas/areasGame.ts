@@ -128,6 +128,8 @@ const yardOf = (a: Pick<Area, 'nursery'> | undefined): number => (a?.nursery ? a
 /** Seconds a line stands before another may take its place: a long one as long as it takes to read. */
 const READ = 4
 const readFor = (text: string): number => Math.max(READ, text.length / FB_VIEW.readCharsPerSecond)
+/** How much higher a young one calls, in cents. */
+const YOUNG_CENTS = 900
 /** Pixels round a guest's feet inside which a click is on them. */
 const GUEST_PICK = 13
 /** Half the view's height an animal looked for is shown at, and the one that is out. */
@@ -592,7 +594,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
   })
   const breed = createBreedGame(overlay, {
-    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, text, seconds) => say(who, text, seconds), once, heard: (key) => said.has(key), sound,
+    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, text, seconds) => say(who, text, seconds), once, heard: (key) => said.has(key), hush, sound,
+    hear: (species, genes, small) => void cues.push({ sound: 'animal.call', at: null, volume: small ? 0.2 : 0.28, by: species, cents: voiceCents(genes) + (small ? YOUNG_CENTS : 0) }),
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
     find(at) {
       if (at.kind === 'pen') find(at.area, at.pen)
@@ -1247,7 +1250,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         : now.lines.length && now.ground && pointer && (!press?.moved || tool?.kind === 'range') ? { held: onPage(...now.ground), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      toScreen: scene.toScreen, forSale: (species) => breed.forSale(species, forSaleNow(isle, species)), born: breed.born, places: breed.places,
+      toScreen: scene.toScreen, forSale: (species) => breed.forSale(species, forSaleNow(isle, species)), born: breed.born, picture: breed.young, places: breed.places,
     }
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()

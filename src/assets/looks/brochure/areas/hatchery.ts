@@ -687,7 +687,7 @@ export function hatchling(press: Press, species: SpeciesId): AssetInstance {
   const { traits } = press, girth = girthOf(traits)
   if (traits) {
     const cuts = [skull, m, brush], first = cuts.map(c => c.vertexCount)
-    little(traits, species, { head: skull, trunk: m, tail: brush }, poll, reach, !plates)
+    little(traits, species, { head: skull, trunk: m, tail: brush }, poll, reach, long || bird)
     cuts.forEach((c, i) => { c.crowned = [first[i]!, c.vertexCount] })
     if (traits.throat) {
       // What will be a mother's red throat is a red bib, and a pink one's a pink.

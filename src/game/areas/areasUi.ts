@@ -78,6 +78,8 @@ export interface UiModel {
   /** What an animal for sale shows, and what one was born with (breedGame.ts). */
   readonly forSale: (species: SpeciesId) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
+  /** A young one's picture, or null until it is drawn. */
+  readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
   readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }) => string
 }
 
@@ -117,7 +119,7 @@ const CSS = `
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
 .ar .tools>*{flex-shrink:0}
-.ar .tabs{display:flex;flex-wrap:wrap;gap:4px 3px}
+.ar .tabs{display:flex;gap:4px 3px}.ar .tabs.many{display:grid;grid-template-columns:repeat(3,1fr)}
 .ar .tabs button{flex:1 1 auto;padding:4px 1px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
@@ -331,7 +333,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs${has.length > 4 ? ' many' : ''}">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
@@ -479,7 +481,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
-        html = y ? youngCard(a, i.id, x, m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
+        html = y ? youngCard(a, i.id, x, m.picture(y.species, y.genes, y.coat), m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
       } else if (i.kind === 'nursery' && a.area.nursery) {
         const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
         place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30))

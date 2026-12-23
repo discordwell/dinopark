@@ -72,7 +72,7 @@ export interface FbPiece {
   /** park.day when it was laid: taken up on the same day it brings back all it cost. */
   readonly day: number
   /** A statue's animal: its pen, and what it was when it was cast, for when it is gone. */
-  readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string }
+  readonly of?: { readonly pen: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */

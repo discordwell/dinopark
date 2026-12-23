@@ -71,14 +71,15 @@ export function grown(press: Cut['press'], kind: SpeciesId, on: Pieces): void {
  * A young one's (areas/hatchery.ts): the same crowns, small, on the one small body all kinds have in the nursery. What its
  * kind has by nature it has already; bred for more of it, the young one shows that too.
  */
-export function little(t: Traits | undefined, kind: SpeciesId, on: { readonly head: Cut; readonly trunk: Cut; readonly tail: Cut }, poll: number, reach: number, bare: boolean): void {
+export function little(t: Traits | undefined, kind: SpeciesId, on: { readonly head: Cut; readonly trunk: Cut; readonly tail: Cut }, poll: number, reach: number, necked: boolean): void {
   const k: Skull = { ...SKULLS[kind], w: 0.15, top: 0.18, brow: 0.08, nape: -0.09, back: 0.1, great: 1 }
   for (const { what, n } of t?.crowns ?? []) {
     if (what === 'crest') crest(on.head, { ...k, great: 0.6 }, n)
     else if (what === 'horns') horns(on.head, { ...k, great: 0.5 }, n)
     else if (what === 'frill') frill(on.head, { ...k, great: 0.68 }, n)
     else if (what === 'plates') plates(on.trunk, on.tail, { trunk: [[0.1, 0.18], [-0.02, 0.21], [-0.14, 0.22], [-0.25, 0.19]], tail: [[-0.1, 0.1], [-0.2, 0.09]], size: kind === 'stegosaurus' ? 0.24 : 0.17, wide: 0.8 }, k, n)
-    else if (bare) ruff(on.trunk, { rings: [{ at: [0, poll * 0.78, reach - 0.055], w: 0.1, h: 0.1 }, { at: [0, poll * 0.5, reach - 0.09], w: 0.12, h: 0.12 }, { at: [0, poll * 0.2, reach - 0.12], w: 0.14, h: 0.14 }], back: [0, -1, -0.35], up: [0, 0, -1], long: 0.17 }, k, n)
+    // On a neck of its own it lies down the neck; on the rest, whose head sits on the shoulders, it stands round those.
+    else if (necked) ruff(on.trunk, { rings: [{ at: [0, poll * 0.76, reach - 0.058], w: 0.112, h: 0.11 }, { at: [0, poll * 0.54, reach - 0.068], w: 0.102, h: 0.118 }, { at: [0, poll * 0.3, reach - 0.085], w: 0.128, h: 0.134 }], back: [0, -1, -0.35], up: [0, 0, -1], long: 0.2 }, k, n)
     else ruff(on.trunk, { rings: [{ at: [0, 0.04, 0.17], w: 0.17, h: 0.17 }, { at: [0, 0.03, 0.12], w: 0.2, h: 0.2 }, { at: [0, 0.02, 0.06], w: 0.225, h: 0.225 }], back: [0, 0, -1], up: [0, 1, 0], long: 0.2 }, k, n)
   }
 }
