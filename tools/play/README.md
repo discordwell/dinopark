@@ -33,7 +33,9 @@ same things strewn about, and prints what that brings in guests and money.
 closing notice comes, when he leaves, what the garden has by which day and what is in the purse each noon.
 `node tools/play/lines.ts` sets a good player's gondola, a careless one's, a garden and hedges against the best animal the same
 money buys, in every scripted zoo at every noon; `--whole` plays the zoos to the boat with neither, each and both, `--alone`
-spends everything on one of them. `node tools/play/runningEye.ts <dir> '<query>' step:8 near:0 shot:riders` looks at that zoo without a
+spends everything on one of them. `node tools/play/coasters.ts` sets a good player's coaster and a careless one's against as much
+money in animals on the first day one can be laid, and `--whole` plays the zoos to the boat with none, each. `node
+tools/play/frameCost.ts '<query>'` prints what a frame of that zoo costs, with its coasters and with them sold. `node tools/play/runningEye.ts <dir> '<query>' step:8 near:0 shot:riders` looks at that zoo without a
 window: it steps, clicks, drags and shoots in the order given (`near:` brings the view to a cabin with people in it).
 
 ## The night
