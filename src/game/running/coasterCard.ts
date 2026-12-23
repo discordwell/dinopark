@@ -89,7 +89,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   const { coaster: c, reading: r, riding } = v, was = v.told ? v.before : null
   const sum = (thrill: boolean): number => v.notes.reduce((n, m) => n + (m.thrill === thrill && m.at <= v.at! ? m.worth : 0), 0), show = (n: number): number => Math.max(0, Math.min(10, n))
   const nums = `<div class="nums">${num(LINE_CARD.thrill, riding ? show(sum(true)) : r.thrill, was?.thrill ?? null, 1)}${num(LINE_CARD.view, riding ? show(sum(false)) : r.view, was?.view ?? null, 1)}${num(LINE_CARD.riders, r.riders, was?.riders ?? null, 0)}</div>`
-  const p = v.piece, step = (by: number, m: number | null, name: string): string => `<button data-action="lift" data-by="${by}" ${m === null || m > v.cashM ? 'disabled' : ''}>${esc(name)}${m === null ? '' : ` ${money(Math.max(0, m))}`}</button>`
+  const p = v.piece, step = (by: number, m: number | null, name: string): string => `<button data-action="lift" data-by="${by}" ${m === null || m > v.cashM ? 'disabled' : ''}>${esc(name)}${m === null || m <= 0.005 ? '' : ` ${money(m)}`}</button>`
   const piece = p ? `<div class="do">${step(-1, p.downM, COASTER_CARD.lower)}<b style="align-self:center">${Math.round(p.m)} m</b>${step(1, p.upM, COASTER_CARD.higher)}</div><div class="do"><button data-action="out">${esc(COASTER_CARD.take)}</button><button data-action="camera">${esc(COASTER_CARD.camera)}</button></div>` : ''
   const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${c?.open !== undefined ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}${v.stirred ? ` ${esc(v.stirred)}.` : ''}</div>` : ''
   const photo = v.told && v.photo ? `<figure class="run-photo"><img src="${v.photo.url}" alt=""><figcaption>${esc(v.photo.says)}</figcaption></figure>` : ''
@@ -111,7 +111,7 @@ function write(v: CoasterCardView, sure: boolean): string {
   return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + photo + said + does + piece + hint + settings
 }
 const CSS = `
-.run-ride .run-photo{margin:2px auto 0;padding:5px 5px 2px;background:#fffdf4;border:1px solid #c9c2a6;box-shadow:2px 3px 0 #03263333;transform:rotate(-1.4deg);width:226px}
+.run-ride .run-photo{margin:2px auto 0;padding:5px 5px 1px;background:#fffdf4;border:1px solid #c9c2a6;box-shadow:2px 3px 0 #03263333;transform:rotate(-1.4deg);width:198px}
 .run-ride .run-photo img{display:block;width:100%;height:auto}
 .run-ride .run-photo figcaption{font:italic 600 12px/1.5 Georgia,serif;text-align:center;color:#123849}
 .run-ride .inks button:not(.ink){padding:2px 10px;font-size:13px}

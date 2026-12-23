@@ -189,7 +189,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
     if (what) out.push(row(null, COASTER_HAND.lifted(what)))
   }
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
-  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.short(priceM, park.cashM), priceM > park.cashM)) } else if (aim.closes) out.push(row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, park.cashM)))
+  if (hold.of) { if (aim.closes) out.push(row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, park.cashM), priceM > park.cashM + 1e-9)) } else if (aim.closes) out.push(row('money', priceM <= park.cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, park.cashM)))
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   return out
