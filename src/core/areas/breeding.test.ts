@@ -9,7 +9,7 @@ import { areaAct, landIsle, sentM, tryAct, type AreaAct } from './acts.ts'
 import { breedToName, forSale, ownedOf } from './bred.ts'
 import { broods } from './broods.ts'
 import { nextOut } from './escapes.ts'
-import { nextStep, towards } from './goal.ts'
+import { daysLeft, nextStep, towards } from './goal.ts'
 import { eggPriceM, mayPair } from './hatchery.ts'
 import { orderPaysM, ordersCome, mayGo } from './orders.ts'
 import { herdLook } from './range.ts'
@@ -175,6 +175,22 @@ describe('the animal he wants', () => {
     expect(s.kind === 'pair' && s.oneIn).toBeLessThanOrEqual(8)
   })
 
+  // breeds-1 and breeds-3: the chance said was one in 16, and one in 60 after the parents had been made better.
+  it('is never said to be further off for coming nearer, and where all of it at once is a long wait the egg that comes nearer is said', () => {
+    const goal: Want = { species: 'gallimimus', name: 'Lavender', genes: { coat: ['slate', 'ash'], marking: ['stripes', 'stripes'], crown: ['crest', 'crest'] } }
+    const herd = (...all: Genes[]): Isle => landIsle(1, { cashM: 0, crates: all.map((genes, i) => ({ species: 'gallimimus', name: `N${i}`, genes })) })
+    const a: Genes = { coat: [null, 'ash'], marking: ['stripes', null] }, b: Genes = { coat: ['slate', null], crown: ['crest', null] }, better: Genes = { coat: ['slate', 'ash'], marking: ['stripes', null], crown: ['crest', null] }, best: Genes = { ...better, marking: ['stripes', 'stripes'] }
+    const days = [herd(a, b), herd(a, b, better), herd(a, better, better), herd(better, best), herd(best, best)].map((i) => daysLeft(i, goal)!)
+    expect(days).toEqual([...days].sort((x, y) => y - x))
+    expect(days[0]! - days.at(-1)!).toBeGreaterThan(4)
+    const s = nextStep(herd(better, better), goal)
+    if (s.kind !== 'pair' || s.first || !s.nearer) throw new Error(JSON.stringify(s))
+    expect(s.nearer.has).toBe(towards(goal, 'gallimimus', better)!.has + 1)
+    expect(s.nearer.oneIn).toBeLessThan(s.oneIn / 3)
+    // What nobody here has and nobody can say how to get: no days are promised.
+    expect(daysLeft(herd(a, b), { ...goal, genes: { crown: ['frill', 'frill'] } })).toBeNull()
+  })
+
   // Played by hand: two gallimimus nobody had asked for filled lamps and yard, and the pair the plan named waited for days.
   it('has a lamp and places in the yard kept for its kind, whoever else lays', () => {
     let isle = pairOn('triceratops', { size: ['small', null] }, { marking: ['spots', null] })
@@ -219,6 +235,22 @@ describe('the board', () => {
     }
     // Nobody writes before there is anything to see.
     expect(ordersCome(pairOn('triceratops', {}, {})).bred.orders).toEqual([])
+  })
+
+  // breeds-2, steps 357 and 678: the harbour police's letter came twice, word for word, in two days.
+  it('has nobody write the same again soon after', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let isle = settled(pairOn('triceratops', { marking: ['spots', null], temper: ['gentle', null], size: ['small', null], voice: ['deep', null] }, { size: ['big', null], build: ['stout', null], brood: ['red', null], crown: ['frill', null], coat: [null, 'moss'] }, seed))
+      const wrote: string[] = []
+      for (let i = 0; i < 12; i++) {
+        isle = ordersCome(isle)
+        const o = isle.bred.orders.at(-1)!
+        wrote.push(o.id)
+        // Filled at once, so that there is room for another.
+        isle = { ...isle, bred: { ...isle.bred, orders: isle.bred.orders.slice(0, -1) } }
+      }
+      wrote.forEach((id, i) => expect(wrote.slice(Math.max(0, i - 4), i), `seed ${seed}, letter ${i}`).not.toContain(id))
+    }
   })
 
   it('pays by how fully the animal is what was asked, never for paint, and the animal is gone', () => {

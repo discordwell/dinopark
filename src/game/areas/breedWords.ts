@@ -144,11 +144,19 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
       if (s.besides && short && (s.besides.from === 'sale' || s.besides.from === 'kind')) return lacks(s.besides)
       const first = s.besides && !short ? `${lacks(s.besides)} Meanwhile, ` : ''
       const help = s.help && !short ? ` The laboratory can make that ${oneIn(s.help.oneIn)}.` : ''
+      // The chance of all of it at once gets smaller the more is asked for: beside it stands the egg that comes nearer (breeds-1, breeds-3: "one in 16", then "one in 60", after things had got better).
+      if (!s.first && s.nearer) return `${first}${pair}: ${oneIn(s.nearer.oneIn)} has ${s.nearer.has} of its ${s.nearer.of} marks, nearer than anybody here. All of it at once is ${oneIn(s.oneIn)}.${help}`
       if (!s.first) return `${first}${pair}: ${oneIn(s.oneIn)}.${help}`
       const that = thatSays(species, s.first), to = s.then?.with
       return `${first}${first ? 'first' : 'First'} ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}`
     }
   }
+}
+
+/** How long the whole of it will take as he is going (goal.ts daysLeft), and why it is longer than it was: who has gone since. */
+export const DAYS_LEFT = (days: number, was: { readonly days: number; readonly gone: string } | null): string => {
+  const n = days >= 60 ? 'two months or more' : days >= 28 ? 'a month or so' : `${days} days`
+  return `All of it: about ${n}, as we are going.${was ? ` It was ${was.days} with ${was.gone} here.` : ''}`
 }
 
 /** What a guest at the rail says of one of a breed. */

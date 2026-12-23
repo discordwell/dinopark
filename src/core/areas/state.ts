@@ -108,6 +108,8 @@ export interface Bred {
   /** Orders filled, and the last one's key. */
   readonly filled: number
   readonly lastOrder: number
+  /** Who wrote last, the latest last, so that nobody writes the same twice in a week. */
+  readonly wrote?: readonly string[]
   readonly jars: readonly Jar[]
   readonly breeds: readonly Breed[]
   /** Animals of each kind bought here so far: who is for sale next turns on it. */
