@@ -109,6 +109,8 @@ function isFree(level: BreachLevel, park: Coasters, pens: ReadonlySet<number>, p
   const c = cellOfWorld(p, level.cellWorldMetres)
   return c !== null && (level.grid[c] === 'open' || level.grid[c] === 'forest') && park.terrain[c] !== 'water' && !pens.has(c)
 }
+/** The same, or a ridge of the site's own: where the land may be laid low under the rails. */
+const mayLieLow = (level: BreachLevel, park: Coasters, pens: ReadonlySet<number>, p: Vec2): boolean => { const c = cellOfWorld(p, level.cellWorldMetres); return isFree(level, park, pens, p) || (c !== null && park.terrain[c] === 'ridge' && !pens.has(c)) }
 
 const plans = new WeakMap<OwnCoaster, { readonly grid: BreachLevel['grid']; readonly plan: Plan }>()
 function planOf(of: OwnCoaster, level: BreachLevel, park: Coasters): Plan {
@@ -189,7 +191,7 @@ export const coasterSpots = (level: BreachLevel, park: ParkState): { readonly at
   return [
     ...s.main.flatMap((q) => q.feet.map((at) => ({ at, radius: L.foot, keep: L.keep }))),
     ...(s.down === null ? [] : [{ at: s.down.foot, radius: 3.2, keep: 1.8 }]),
-    ...s.path.flatMap((p) => { if (p.y > L.low || p.m - last < L.under || !isFree(level, park, pens, p)) return []; last = p.m; return [{ at: { x: p.x, z: p.z }, radius: L.under, keep: -60 }] }),
+    ...s.path.flatMap((p) => { if (p.y > L.low || p.m - last < L.under || !mayLieLow(level, park, pens, p)) return []; last = p.m; return [{ at: { x: p.x, z: p.z }, radius: L.under, keep: -60 }] }),
   ]
 })
 /** The lengths of rail no tree of the land's may grow into. */
