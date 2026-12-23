@@ -6,15 +6,16 @@
 import type { Goal, Journey, RoadSpec } from '../../contract/journey.ts'
 import type { Tick } from '../../contract/ids.ts'
 import type { PackSpecies, ParkStray, SpeciesId } from '../../contract/park.ts'
-import { AREAS, HEART, TOWN, areaSpec, type HeartId } from '../data/areas.ts'
-import { JOURNEY } from '../data/journey.ts'
+import { AREAS, HEART, areaSpec, type HeartId } from '../data/areas.ts'
+import { JOURNEY, WORSE } from '../data/journey.ts'
 import { attentionOf } from '../frontback/attention.ts'
 import { chairIn } from '../areas/bigOne.ts'
 import { kinOf } from '../areas/bred.ts'
-import type { Area, Isle } from '../areas/state.ts'
+import { areaOf, type Area, type Isle } from '../areas/state.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { penId } from '../ids.ts'
-import { gone } from './worse.ts'
+import { ratingOf } from '../areas/reading.ts'
+import { placeOnIsle } from './place.ts'
 
 /** How much of the player is in an area (JOURNEY.cares). */
 export function caredFor(isle: Pick<Isle, 'bred'>, a: Area): number {
@@ -56,11 +57,11 @@ export const allDone = (j: Journey): boolean => j.areas.every((a) => j.done.incl
 /** How far the night has gone by the time he comes into the next area: 0 on the landing, then one more for each (R341). */
 export const lateness = (j: Journey): number => Math.min(3, j.seen.length - 1)
 
-/** A place on the island, metres: an area's middle, or the town. */
-export const placeOnIsle = (g: Goal): Vec2 => {
-  if (g === 'town') return { x: TOWN.x, z: TOWN.z }
-  const s = areaSpec(g)
-  return { x: s.x + 360, z: s.z + 240 }
+/** How far an area has gone by the time he comes to it, as his `nth` (0 the landing): 0 as it was, 1 hurt, 2 lost, 3 theirs. */
+export function gone(isle: Pick<Isle, 'areas'>, area: HeartId, nth: number): 0 | 1 | 2 | 3 {
+  if (nth <= 0) return 0
+  const a = areaOf(isle, area), safe = a === undefined ? 5 : ratingOf(a)
+  return Math.max(1, Math.min(3, nth + (safe < WORSE.unsafe ? 1 : safe >= WORSE.safe ? -1 : 0))) as 1 | 2 | 3
 }
 
 const hunterOf = (s: SpeciesId | undefined): PackSpecies[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])

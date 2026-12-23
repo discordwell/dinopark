@@ -8,7 +8,7 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { createRng, type Rng } from '../rng.ts'
-import { placeOnIsle } from './areas.ts'
+import { placeOnIsle } from './place.ts'
 
 const L = ROAD_LIES
 
