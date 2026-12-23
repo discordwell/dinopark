@@ -542,7 +542,9 @@ export function createLineHand(host: LineHost): LineHand {
       if (!inHand) return []
       // Where none fits at the pointer, the ground a station fits on.
       const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
-      return litFor(host.park(), hold).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
+      const lit = litFor(host.park(), hold)
+      // A few squares left in a full park are lit brighter: they are what is looked for.
+      return lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
     },
     frame(tick, seconds, half, mpp, runs) {
       clock += seconds
