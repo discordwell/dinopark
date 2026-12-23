@@ -1,4 +1,6 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
+import type { Says } from '../app/gameSave.ts'
+import { KEY } from '../../core/view/keyNames.ts'
 import type { AreaRefusal } from '../../core/areas/acts.ts'
 import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
@@ -26,6 +28,9 @@ export const WHERE_ISLE = ({ isle, tick }: Pick<IsleRun, 'isle' | 'tick'>): stri
 }
 /** Where a game left in the night stands. */
 export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The island, the night of day ${isle.day + 1}`
+/** What the title and the list of games say of either. */
+export const SAYS_ISLE = (r: Pick<IsleRun, 'isle' | 'tick'>): Says => ({ where: WHERE_ISLE(r), ...(r.isle.guests > 0 ? { guests: `${r.isle.guests} guests` } : {}) })
+export const SAYS_NIGHT = (r: Pick<IsleRun, 'isle'>): Says => ({ where: WHERE_NIGHT(r) })
 
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
@@ -209,9 +214,9 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'cash': return `Needs ${money(r.priceM)}`
     case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Taken' : 'Leave one free square between two pens'
     case 'ground': return 'Not on this ground'
-    case 'front-blocked': return 'No free square before it for guests. Turn it (R)'
-    case 'back-blocked': return 'No free square behind it for keepers. Turn it (R)'
-    case 'door-blocked': return 'No free square before its door. Turn it (R)'
+    case 'front-blocked': return `No free square before it for guests. Turn it (${KEY.turn})`
+    case 'back-blocked': return `No free square behind it for keepers. Turn it (${KEY.turn})`
+    case 'door-blocked': return `No free square before its door. Turn it (${KEY.turn})`
     case 'no-path': return 'No path can reach it'
     case 'no-lane': return 'No keeper can reach it'
     case 'off-site': case 'parcel-closed': return 'Not our land'
@@ -220,6 +225,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'small': return `${r.have} of ${r.least} squares`
     case 'most': return 'No more here'
     case 'bank': return 'The bank says no'
+    case 'out': return 'It is out: first it comes home'
     case 'other': return `${animalName(r.kind)} live here`
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'
@@ -332,7 +338,7 @@ export const SAY = {
   rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M for each square along the fence, and its gate’s path`,
   /** At the edge of an area, and from too high. */
   offGround: (area: string): string => `Outside ${area.replace(/^The /, 'the ')}`,
-  front: (turn: string): string => `Its front looks ${turn}. R turns it`,
+  front: (turn: string): string => `Its front looks ${turn}. ${KEY.turn} turns it`,
   noKeepers: 'No keeper yard feeds it here',
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry its food ${reach}`,
   fedFrom: (steps: number, reach: number): string => `Fed from ${steps} squares off. They carry its food ${reach}`,
@@ -348,8 +354,8 @@ export const SAY = {
   intoPen: (name: string): string => `Moves into ${esc(name)}’s pen, as it stands`,
   works: 'Guests see the works from its front',
   worksAll: 'Guests see the works from its front. Three squares off they do not',
-  turnFed: 'Turned another way it is fed (R)',
-  turnClear: 'Turned another way they do not (R)',
+  get turnFed() { return `Turned another way it is fed (${KEY.turn})` },
+  get turnClear() { return `Turned another way they do not (${KEY.turn})` },
   farGrooms: (steps: number, reach: number): string => `No saddle: ${steps} squares from the grooms, and they walk ${reach}`,
   missesGate: 'The jeeps cannot get in: take in their gate',
   onlyJeeps: 'Only where the jeeps go',

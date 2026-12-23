@@ -9,7 +9,7 @@ import type { FbPark } from '../../core/frontback/park.ts'
 import type { RunEvent, Timed } from '../../core/running/state.ts'
 import { builtSounds, fbHandSounds, starSounds, type FbHand } from '../../core/view/daySounds.ts'
 import { fbSceneOf, framedBy, latticeCells, type Framed } from '../sound/dayScene.ts'
-import { mountMute, rememberedMute } from '../sound/mute.ts'
+import { mountCorner } from '../sound/corner.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 
 export interface RunHeard {
@@ -47,8 +47,8 @@ const STAMP = { met: 'verdict.met', late: 'verdict.late', bridge: 'verdict.bridg
 
 export function createRunSound(headless: boolean): RunSound | null {
   if (headless) return null
-  const player = createSoundPlayer(rememberedMute())
-  const mute = mountMute(player)
+  const player = createSoundPlayer()
+  const corner = mountCorner(player)
   let last: { park: FbPark; hand: FbHand } | null = null
   let framed: Framed | null = null
   let lookedAt = -Infinity, handAt = -Infinity, advisorAt = -Infinity, tillAt = -Infinity, calledAt = -Infinity
@@ -104,7 +104,7 @@ export function createRunSound(headless: boolean): RunSound | null {
     },
     cry: (by, how, x, z) => void asked.push({ sound: how === 'roar' ? 'animal.roar' : 'animal.call', at: { x, y: 2, z }, volume: how === 'roar' ? 0.7 : 0.6, by }),
     dispose() {
-      mute.remove()
+      corner.remove()
       player.dispose()
     },
   }

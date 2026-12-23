@@ -2,6 +2,7 @@
  * The control screen's own furniture: along the bottom a card for each unit, the switch between darts and rounds, the one
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
+import { COMFORT } from '../../core/view/comfort.ts'
 import { ARMS_DOES, ARMS_WORD, CREW_DOES, CREW_WORD, EVACUATE, EVACUATE_DOES, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
 import { CONTROL_TICKS, HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
@@ -274,7 +275,7 @@ function film(at: { readonly film: HTMLCanvasElement; gone: number; strode: numb
     // Snow.
     k.fillStyle = `rgba(6,8,9,${0.75 * at.gone})`
     k.fillRect(0, 0, w, h)
-    for (let i = 0; i < 520 * at.gone; i++) { k.fillStyle = `rgba(200,215,215,${0.08 + Math.random() * 0.3})`; k.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 2) }
+    for (let i = 0; i < 520 * at.gone * (COMFORT.flash < 1 ? 0 : 1); i++) { k.fillStyle = `rgba(200,215,215,${0.08 + Math.random() * 0.3})`; k.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 7, 2) }
   }
   k.fillStyle = 'rgba(0,0,0,.28)'
   for (let y = 0; y < h; y += 4) k.fillRect(0, y, w, 1.5)

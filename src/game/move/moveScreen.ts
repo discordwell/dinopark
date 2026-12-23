@@ -30,12 +30,12 @@ const CSS = `
 .mv button:hover{background:#ffe08a}
 .mv .card{position:fixed;left:min(max(50%,622px),calc(100% - 246px));top:50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));background:#fff8e0;border:3px solid #123849;border-radius:12px;padding:14px 16px;box-shadow:4px 6px 0 #03263366;display:flex;flex-direction:column;gap:10px}
 /* Round twenty-three: at 960x540 the last card's sum and button ran past the card's foot; the picture gives way. */
-.mv .card .print svg{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100vh - 300px);margin:0 auto;border-radius:8px}
+.mv .card .print svg{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100cqh - 300px);margin:0 auto;border-radius:8px}
 .mv .card p{margin:0;font-size:16px}
 .mv .card p.things{font-size:14px;line-height:1.3;color:#45616a}
 .mv .card .go{align-self:flex-end}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
-.mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100vh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
+.mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100cqh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
 @keyframes mv-photo{from{transform:translateY(-26px) rotate(-7deg);opacity:0}to{transform:rotate(-1.6deg);opacity:1}}
 /* Round twenty-three: the last card's sum, a row at a time, the rule and its answer last. */
 .mv .who{display:flex;flex-wrap:wrap;gap:5px 6px;margin:2px 0 6px}
@@ -59,7 +59,7 @@ export function openMove(root: HTMLElement, { at, headless, photo, days, onIslan
   style.textContent = CSS
   document.head.append(style)
   const el = document.createElement('div')
-  el.className = 'mv'
+  el.className = 'sized mv'
   if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
   const { councilM, startM } = landingOf(moved.cashM)
   const row = (sum: string, is: string, of = ''): string => `<tr${of}><td>${esc(sum)}</td><td>${esc(is)}</td></tr>`

@@ -1,0 +1,84 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { keepZoo, zooOf } from '../../core/keep/zooKeep.ts'
+import { openGames, type Stands } from './gameSave.ts'
+
+/** A browser's storage, with room for so many characters. */
+class Shelf {
+  readonly all = new Map<string, string>()
+  room = Infinity
+  getItem(k: string): string | null { return this.all.get(k) ?? null }
+  setItem(k: string, v: string): void {
+    if ([...this.all].reduce((n, [key, x]) => n + (key === k ? 0 : x.length), v.length) > this.room) throw new Error('full')
+    this.all.set(k, v)
+  }
+  removeItem(k: string): void { this.all.delete(k) }
+}
+let shelf: Shelf
+beforeEach(() => { shelf = new Shelf(); vi.stubGlobal('window', { localStorage: shelf }) })
+
+const zoo = (seed: number): Stands => ({ at: 'zoo', zoo: keepZoo(zooOf({ seed, endsAt: 3, entries: [], tick: 40 })) })
+const seedOf = (g: { stands: unknown } | null): number => (g!.stands as { zoo: { run: { seed: number } } }).zoo.run.seed
+const jpeg = 'data:image/jpeg;base64,AAAA'
+
+describe('three games in one browser', () => {
+  it('keeps each in its own place, and opens the one played last', () => {
+    const games = openGames(() => {})
+    games.play(1).put(zoo(5), { where: 'The zoo, day 1' })
+    games.play(3).put(zoo(7), { where: 'The zoo, day 9', guests: '80 guests yesterday' })
+    const again = openGames(() => {})
+    expect(again.all().map((g) => g && seedOf(g))).toEqual([5, null, 7])
+    expect(again.last()).toMatchObject({ n: 3, says: { where: 'The zoo, day 9', guests: '80 guests yesterday' } })
+    again.play(1)
+    expect(openGames(() => {}).last()!.n).toBe(1)
+  })
+  it('throws one away for good, though its page writes it down once more as it goes', () => {
+    const games = openGames(() => {}), save = games.play(2)
+    save.put(zoo(5))
+    save.picture({ seen: jpeg, whole: jpeg })
+    games.clear(2)
+    save.put(zoo(5))
+    save.picture({ seen: jpeg, whole: jpeg })
+    expect(games.all()).toEqual([null, null, null])
+    expect(shelf.getItem('dinopark.picture.2')).toBeNull()
+  })
+  it('gives one out as a file with its picture, and takes it in anywhere', () => {
+    const games = openGames(() => {}), save = games.play(1)
+    save.put(zoo(5), { where: 'The zoo, day 1' })
+    save.picture({ seen: jpeg, whole: jpeg })
+    const file = games.file(1)!
+    shelf = new Shelf()
+    vi.stubGlobal('window', { localStorage: shelf })
+    const other = openGames(() => {})
+    expect(other.putIn(2, file)).toBe(true)
+    expect(other.all()[1]).toMatchObject({ n: 2, says: { where: 'The zoo, day 1' }, photo: { seen: jpeg, whole: jpeg } })
+  })
+  it('refuses what is no game, and leaves what is there', () => {
+    const games = openGames(() => {})
+    games.play(1).put(zoo(5))
+    for (const text of ['', '{}', 'null', '{"dinopark":1,"game":"{}"}', JSON.stringify({ dinopark: 1, game: 7 })]) expect(games.putIn(1, text), text).toBe(false)
+    expect(seedOf(games.all()[0]!)).toBe(5)
+  })
+  it('a picture that finds no room costs only the picture', () => {
+    const failed = vi.fn(), games = openGames(failed), save = games.play(1)
+    save.put(zoo(5))
+    shelf.room = shelf.getItem('dinopark.game')!.length + 20
+    save.picture({ seen: jpeg, whole: jpeg })
+    expect(save.works).toBe(true)
+    expect(failed).not.toHaveBeenCalled()
+    expect(games.all()[0]!.photo).toBeNull()
+  })
+  it('says once that nothing can be kept', () => {
+    const failed = vi.fn(), save = openGames(failed).play(1)
+    shelf.room = 10
+    save.put(zoo(5))
+    save.put(zoo(5))
+    expect(failed).toHaveBeenCalledTimes(1)
+  })
+  it('a save that is no save makes room, and is kept aside', () => {
+    shelf.setItem('dinopark.game', 'not a game')
+    const games = openGames(() => {})
+    expect(games.spoilt).toBe(true)
+    expect(games.all()[0]).toBeNull()
+    expect(shelf.getItem('dinopark.game.aside')).toBe('not a game')
+  })
+})

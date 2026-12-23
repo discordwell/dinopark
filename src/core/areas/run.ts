@@ -18,7 +18,7 @@ import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { walkTick } from '../running/guests.ts'
 import { ridesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
-import { doorOf } from '../frontback/park.ts'
+import { doorOf, penById } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
 import { areaAct, type AreaAct, type AreaOutcome } from './acts.ts'
 import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
@@ -29,7 +29,7 @@ import { lostHour } from './lost.ts'
 import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { parted } from './names.ts'
-import { withArea, type Area, type Happened, type Isle } from './state.ts'
+import { areaOf, withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
 import type { HeartId } from '../data/areas.ts'
 
@@ -218,6 +218,8 @@ export type IsleEntry = { readonly tick: number } & (
 export function actOn(r: IsleRun, act: AreaAct): AreaOutcome {
   const out = areaAct(r.isle, act)
   if (!out.ok) return out
+  // As in the zoo (running/rounds.ts): what is out is nobody's to sell or crate until it is home.
+  if (r.escape) { const { area, case: c } = r.escape, there = areaOf(out.isle, area)!.site; if (c.pens.some((id) => !penById(there, id))) return { ok: false, refusal: { code: 'out' } } }
   r.isle = parted(r.isle, out.isle)
   take(r, wishesMet(r.isle))
   walked(r)

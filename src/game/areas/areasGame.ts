@@ -61,7 +61,10 @@ import { createLife } from '../running/life.ts'
 import { createOverheads } from '../running/overheads.ts'
 import { createPeople } from '../running/people.ts'
 import { createVoice } from '../running/voice.ts'
-import { mountMute, rememberedMute } from '../sound/mute.ts'
+import { words } from '../front/words.ts'
+import { mountCorner } from '../sound/corner.ts'
+import { isStopped } from '../front/stopped.ts'
+import { hasNowBeen } from '../front/settings.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
@@ -71,7 +74,8 @@ import { createBreedGame } from './breedGame.ts'
 import { createPortraits } from './portrait.ts'
 import { mid, nurseryPiece, rangeFence, resortPiece } from './areaEntities.ts'
 import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
-import { photograph } from '../running/picture.ts'
+import { photograph, pictureIn } from '../running/picture.ts'
+import type { Photo } from '../app/gameSave.ts'
 import { createAreaLines, type AreaLines } from './areaLine.ts'
 import type { Shelf } from '../builder/shelves.ts'
 import type { Held } from './areaStage.ts'
@@ -101,6 +105,8 @@ export interface AreasStart {
   readonly towerTold?: boolean
   /** Hears what to keep: after each act, at each dawn, and as the page goes. */
   readonly onKeep?: (isle: IsleAsLeft) => void
+  /** Hears what it looks like each morning, and as he comes to it. */
+  readonly onPicture?: ((photo: Photo) => void) | undefined
   /** The big one has come: the night is ahead on this island. */
   readonly onCut?: (r: IsleRun) => void
 }
@@ -167,6 +173,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const canvas = stage.renderer.domElement
   const r: IsleRun = start.left?.run ?? startIsle(start.isle ?? landIsle(start.seed, start.zoo))
   const fresh_ = !start.left && !start.isle
+  // One who played before a browser kept count of it: the big one has come to this island.
+  if (!start.headless) hasNowBeen(r.isle.big?.came != null ? 'through' : 'island')
   /** The night just played, when this is the morning after it. */
   const night = start.left?.night ?? null
   /** Until that morning's first tick. */
@@ -179,8 +187,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
   const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
-  const player = start.headless ? null : createSoundPlayer(rememberedMute())
-  const mute = player ? mountMute(player) : null
+  const player = start.headless ? null : createSoundPlayer()
+  const corner = player ? mountCorner(player) : null
   let cues: SoundCue[] = []
   const sound = (name: SoundCue['sound'], volume = 1): void => void cues.push({ sound: name, at: null, volume })
 
@@ -226,6 +234,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
   let over = false
+  /** The game's picture is to be taken with the next frame. */
+  let pictured = true
   /** The view as it was before an animal looked at, or one that got out, took it. */
   let before: IslandView | null = null
   /** The area and the shelf that were open when an escape took the view to another. */
@@ -234,7 +244,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let staying: number | null = null
 
   const aspect = (): number => innerWidth / Math.max(1, innerHeight)
-  const wholeIsle = (): IslandView => scene.whole(aspect(), ASKS_SHARE)
+  const wholeIsle = (): IslandView => scene.whole(aspect(), ASKS_SHARE * words())
   let view = wholeIsle()
   let glide: { from: IslandView; to: IslandView; t: number; seconds: number } | null = null
   const glideTo = (to: IslandView, seconds = GLIDE): void => { glide = { from: view, to, t: 0, seconds } }
@@ -323,6 +333,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       case 'dawn':
         sound('park.chime', 0.7)
         morning = undefined
+        pictured = true
         keep()
         break
       case 'dusk': if (h.day === 1) once('night', null, SAY.night); break
@@ -393,7 +404,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** Ticks a second now: the speed, slowed while a letter is read, none while paused. */
   const rate = (): number => {
-    if (paused || control) return 0
+    if (paused || control || isStopped()) return 0
     // People are seen to run, whatever the speed, before the chair turns.
     if (r.escape) return RUN_CLOCK.ticksASecond
     const chosen = RUN_CLOCK.speeds[speed]!
@@ -409,7 +420,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const runClock = (seconds: number): number => {
     const ticks = rate()
     if (!isleRuns(r)) { owed = 0; return 0 }
-    if (!paused) quiet += seconds
+    if (!paused && !isStopped()) quiet += seconds
     owed += seconds * ticks
     while (owed >= 1 && isleRuns(r)) { tickIsle(r); owed--; comes() }
     if (!isleRuns(r)) owed = 0
@@ -468,7 +479,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const owned = areaOf(r.isle, id)
     staying = null
     looking = !owned && OURS.includes(id as HeartId) ? id as HeartId : null
-    if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE)) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
+    if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE * words())) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
     inspect = asked = null
     sound('ui.pick', 0.6)
   }
@@ -559,7 +570,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       const h = id as HeartId
       setActive(h)
       wishSaid.set(h, r.isle.wishes[h] ?? 0)
-      glideTo(scene.over(id, aspect(), PALETTE_SHARE), 1.6)
+      glideTo(scene.over(id, aspect(), PALETTE_SHARE * words()), 1.6)
       sayWish(h)
       if (HEARTS.every((x) => areaOf(r.isle, x))) once('wild', null, SAY.wild, 11)
     },
@@ -669,7 +680,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     clear(cells, edge) {
       // The middle of these cells brought to the middle of what the panels leave of the window.
       const s = areaSpec(active), at = cells.map(mid), x = s.x + at.reduce((n, p) => n + p.x, 0) / at.length, z = s.z + at.reduce((n, p) => n + p.z, 0) / at.length
-      const to = scene.groundAt((edge + innerWidth * (1 - ASKS_SHARE)) / 2, innerHeight * 0.54)
+      const to = scene.groundAt((edge + innerWidth * (1 - ASKS_SHARE * words())) / 2, innerHeight * 0.54)
       if (to) glideTo({ x: view.x + x - to.x, z: view.z + z - to.z, half: view.half }, 0.7)
     },
     opened() { tool = null; inspect = asked = null; garden.hand.putDown(); tab = 'rides' },
@@ -1357,7 +1368,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
 
-  const step = (seconds: number): void => {
+  const step = (passed: number): void => {
+    // Under the title or a page nothing goes on: the picture stands.
+    const seconds = isStopped() ? 0 : passed
     clock += seconds
     if (control && control.frame(seconds) === 'closed') {
       control.dispose()
@@ -1371,7 +1384,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (!opened) {
       opened = true
       scene.look(view)
-      if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE), t: -0.9, seconds: 2.4 }
+      if (fresh_ || night) glide = { from: view, to: scene.over('landing', aspect(), PALETTE_SHARE * words()), t: -0.9, seconds: 2.4 }
     }
     // The first letter comes when it has been said where we are, and not over the ground while a crate is being set down.
     if (fresh_ && !greeted && clock > readFor(SAY.landed) + 1 && (!tool || clock > GREETS)) { greeted = true; letterUp() }
@@ -1449,6 +1462,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (shownPen?.genes && lived?.doing(shownPen.id)?.what !== 'sleeps') cues.push({ sound: 'animal.call', at: null, volume: 0.28, by: shownPen.species, cents: voiceCents(shownPen.genes) })
     }
     for (const c of lived?.cries() ?? []) cues.push({ sound: c.how === 'roar' ? 'animal.roar' : 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.6, by: penById(areaOf(isle, active)!.site, c.pen)!.species })
+    if (pictured && start.onPicture && !glide && !control) {
+      pictured = false
+      const seen = pictureIn(stage, { x: 0, y: 0, width: innerWidth, height: innerHeight }, 640)
+      start.onPicture({ seen, whole: seen })
+    }
     // The camera by the track goes off.
     const snap = roped?.snap()
     if (snap) roped!.took(snap.id, photograph(stage, (box) => scene.closeUp(snap.at, box)))
@@ -1613,7 +1631,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       ui.dispose()
       dusk.dispose()
       scene.dispose()
-      mute?.remove()
+      corner?.remove()
       player?.dispose()
       unmount()
       overlay.remove()

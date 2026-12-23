@@ -22,6 +22,8 @@ export interface Stage {
   useCamera(view: Camera | null): void
   /** Hands the drawing of every frame to `print` until it is given back with null. */
   setPrint(print: Print | null): void
+  /** Less to draw, for a slow machine: no more pixels than the page has, or fewer, and shadows of a quarter the grain. */
+  setLean(lean: boolean): void
   render(): void
 }
 
@@ -43,13 +45,14 @@ export function createStage(): Stage {
 
   const camera = new PerspectiveCamera(35, 1, 0.05, 2000)
   let print: Print | null = null
+  let lean = false
   const fit = () => {
     camera.aspect = window.innerWidth / window.innerHeight
     camera.updateProjectionMatrix()
     if (print) return print.fit(window.innerWidth, window.innerHeight)
     // Read again on every resize, which browser zoom also fires. Capped at 2, so a retina screen
     // does not draw four times the pixels.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(lean ? Math.min(window.devicePixelRatio, 1) * 0.75 : Math.min(window.devicePixelRatio, 2))
     renderer.setSize(window.innerWidth, window.innerHeight)
   }
   fit()
@@ -77,6 +80,15 @@ export function createStage(): Stage {
     },
     setPrint(next) {
       print = next
+      fit()
+    },
+    setLean(next) {
+      if (lean === next) return
+      lean = next
+      const side = lean ? 1024 : 2048
+      sun.shadow.mapSize.set(side, side)
+      sun.shadow.map?.dispose()
+      sun.shadow.map = null
       fit()
     },
     // The breach's print draws through the walking camera; the builder's lens draws plainly.

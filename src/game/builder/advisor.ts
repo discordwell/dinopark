@@ -28,7 +28,7 @@ export const ADVISOR_CSS = `
 .dp-advisor .say.closes{cursor:pointer;padding-right:34px}
 .dp-advisor .say.closes::after{content:"\\2715";position:absolute;right:10px;top:6px;font-size:15px}
 .dp-advisor .say.closes:hover{border-color:#ffb928}
-@media (max-width:1100px),(max-height:620px){
+@container page (max-width:1100px) or (max-height:620px){
   .dp-advisor .face{width:40px;height:40px}
   .dp-advisor .say{font-size:13px;padding:6px 10px}
   .dp-advisor .say.long{font-size:12.5px}

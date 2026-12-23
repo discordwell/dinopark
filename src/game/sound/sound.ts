@@ -7,7 +7,8 @@ import type { SoundCue } from '../../contract/view.ts'
 import type { Heard, Listener } from './engine.ts'
 import { createEngine, type Engine } from './engine.ts'
 import { createFlightClock } from './wayOut.ts'
-import { rememberedEars, type EarsMode } from './out.ts'
+import { onSettings, type Settings } from '../front/settings.ts'
+import { askedEars } from './out.ts'
 import type { SoundScene } from './scene.ts'
 
 export { placeCue, type Listener } from './engine.ts'
@@ -15,11 +16,6 @@ export { placeCue, type Listener } from './engine.ts'
 export interface SoundPlayer {
   /** `scene` null: the cues alone, in whatever scene another of the page's players has set. */
   play(cues: readonly SoundCue[], listener: Listener | null, scene: SoundScene | null): void
-  readonly muted: boolean
-  setMuted(muted: boolean): void
-  /** Sound fifteen (EARS_OUT): speakers or headphones, for the whole page. */
-  readonly ears: EarsMode
-  setEars(mode: EarsMode): void
   dispose(): void
 }
 
@@ -58,19 +54,16 @@ function wake(): void {
   if (!page) {
     const context = new AudioContext({ latencyHint: 'playback' })
     page = { context, engine: createEngine(context, context.destination, Math.floor(Math.random() * 2 ** 31)) }
-    page.engine.setMuted(muting, context.currentTime)
-    page.engine.setEars(earsNow)
+    onSettings(heed)
   }
   if (page.context.state === 'suspended') void page.context.resume().catch(() => {})
 }
-/** Whether the newest player on the page is muted (the page's sound starts so). */
-let muting = false
-/**
- * Sound fifteen: speakers or headphones, the page's (remembered, or the address's `?ears=`), read with the first player as
- * the mute is, never on loading: a headless run touches no storage while it plays (tools/save-check.ts).
- */
-let earsNow: EarsMode = 'speakers'
-let earsRead = false
+/** The page's sound as the player's settings have it: how loud, and what it is heard on (EARS_OUT; the address's `?ears=` wins). */
+function heed(s: Settings): void {
+  if (!page) return
+  page.engine.setLoud(s.muted ? 0 : s.all, s.loud, page.context.currentTime)
+  page.engine.setEars(askedEars() ?? s.ears)
+}
 if (typeof window !== 'undefined') for (const type of GESTURES) window.addEventListener(type, wake, { capture: true })
 
 /**
@@ -78,17 +71,9 @@ if (typeof window !== 'undefined') for (const type of GESTURES) window.addEventL
  * loud burst. A player created after it runs (the night after the builder, the move after a Continue) hears from its
  * first frame.
  */
-export function createSoundPlayer(muted = false): SoundPlayer {
-  let quiet = muted
+export function createSoundPlayer(): SoundPlayer {
   let gone = false
   live++
-  muting = quiet
-  if (page) page.engine.setMuted(quiet, page.context.currentTime)
-  if (!earsRead) {
-    earsRead = true
-    earsNow = rememberedEars()
-    if (page) page.engine.setEars(earsNow)
-  }
   // Edited by gameplay, round twenty-four (Addendum 33 item 4: "every member.* sound of a save arrived at one timestamp"): a
   // cue started for later (`after`, a man's scene on its clock) is logged when it is heard, at the time it is heard, not
   // when it was started; the audio was already scheduled so.
@@ -135,21 +120,6 @@ export function createSoundPlayer(muted = false): SoundPlayer {
         const heard = engine.cue(cue, scene, listener, now)
         if (heard) log(cue, heard, cue.at !== null && listener !== null)
       }
-    },
-    get muted() {
-      return quiet
-    },
-    get ears() {
-      return earsNow
-    },
-    setEars(next) {
-      earsNow = next
-      page?.engine.setEars(next)
-    },
-    setMuted(next) {
-      quiet = next
-      if (!gone) muting = next
-      if (page && !gone) page.engine.setMuted(next, page.context.currentTime)
     },
     dispose() {
       if (gone) return

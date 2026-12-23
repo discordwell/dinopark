@@ -4,6 +4,7 @@
  * Entities whose asset pivot is `eye` (the hands, the rifle) hang on the camera; everything else is
  * in the world. The app renders the stage after each draw.
  */
+import { COMFORT } from '../../core/view/comfort.ts'
 import * as T from 'three'
 import { assetSpec, type AssetName } from '../../contract/asset-names.ts'
 import type { EntityView, LightingPreset, RailCap, SoundCue } from '../../contract/view.ts'
@@ -415,7 +416,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const shot = own?.flash() ?? null
         const firing: EntityView[] = shot === null || shot > 0.3 ? [] : [{ key: 'held:rifle', asset: 'fp.rifle', at: { x: 0, y: 0, z: 0 }, facing: 0, clip: 'fire', clipTime: shot, scale: 1, length: null, tint: 'none' }]
         const shown = firing.length === 0 ? view.entities : [...view.entities, ...firing]
-        const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(shown)
+        const shotLight = (window as unknown as { __fpNoFlash?: boolean }).__fpNoFlash === true ? 0 : flash(shown) * COMFORT.flash
         const at = { view, seconds: time, interior: opening || buried, below: buried, feet: feet ?? 0, flash: shotLight }
         horrorSize.copy(printer!.viewport)
         night.frame(lamps, brief.frame({ ...view, entities: shown }, camera.position, time), camera.position, time, carriedNow, {
