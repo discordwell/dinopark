@@ -49,8 +49,8 @@ export const GARDEN_SAYS = {
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const
 
 /** Why a piece cannot stand there. */
-export const NOT_HERE: Readonly<Record<'off-site' | 'parcel-closed' | 'ground' | 'occupied' | 'way' | 'walk' | 'works' | 'pen' | 'taken', string>> = {
-  'off-site': 'Off our land.', 'parcel-closed': 'This land is not ours yet.', ground: 'Not on water or rock.', occupied: 'Something stands here.', way: 'People walk here.',
+export const NOT_HERE: Readonly<Record<'off-site' | 'parcel-closed' | 'ground' | 'occupied' | 'way' | 'lane' | 'walk' | 'works' | 'pen' | 'taken', string>> = {
+  'off-site': 'Off our land.', 'parcel-closed': 'This land is not ours yet.', ground: 'Not on water or rock.', occupied: 'Something stands here.', way: 'People walk here.', lane: 'The keepers drive here.',
   walk: 'It goes over a straight walk.', works: 'It goes over a lane or a yard.', pen: 'It goes inside a pen.', taken: 'Nothing of ours to take up here.',
 }
 export const NO_CASH = (needM: string, haveM: string): string => `${needM}, and we have ${haveM}.`

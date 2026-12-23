@@ -10,6 +10,7 @@ import { SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/
 import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
+import { readLines } from '../../core/frontback/line.ts'
 import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
 import { SH, SW, cellOfSpot, cornerSpot, hasCome, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
@@ -195,6 +196,9 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   const mindedIn = (park: FbPark, kind: SceneryKind): number[] =>
     (kind === 'hedge' || kind === 'wall' || kind === 'trees') && park.round >= STAR_ROUND.unspoilt ? reading(park).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
 
+  /** The squares of works that riders of the open lines see. */
+  const seenFromAbove = (park: FbPark): number[] => [...new Set((park.lines ?? []).filter((l) => l.open).flatMap((l) => readLines(park).get(l.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))))]
+
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
@@ -245,6 +249,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
     const near = rowed ? undefined : minds.map((id) => ({ row: screenFor(park, id), at: railOf(park.pens.find((p) => p.id === id)!) })).filter((x) => x.row).sort((a, b) => Math.hypot(a.at.x - point.x, a.at.z - point.z) - Math.hypot(b.at.x - point.x, b.at.z - point.z))[0]
     for (const s of near?.row?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9 })
+    // With a roof in hand, the works people look down on from a gondola: where one would help is seen before it is laid.
+    if (over) for (const cell of seenFromAbove(after)) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.75 })
     const spots = [...at.keys()]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot } }

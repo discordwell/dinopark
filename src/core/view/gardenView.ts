@@ -6,7 +6,7 @@ import { SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/sce
 import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
-import { penById, penEnds, type FbPark, type FbPiece } from '../frontback/park.ts'
+import { isLane, penById, penEnds, type FbPark, type FbPiece } from '../frontback/park.ts'
 import { hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
 import { readLines } from '../frontback/line.ts'
@@ -37,7 +37,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   if (!out.ok) {
     const r = out.refusal
     if (r.code === 'cash') return [line('money', NO_CASH(small(r.priceM), small(r.cashM)), true)]
-    const why = r.code === 'wants' ? NOT_HERE[r.what] : (NOT_HERE as Partial<Record<string, string>>)[r.code]
+    const why = r.code === 'wants' ? NOT_HERE[r.what] : r.code === 'way' && isLane(park.kind[r.cell]!) ? NOT_HERE.lane : (NOT_HERE as Partial<Record<string, string>>)[r.code]
     return why ? [line(null, why, true)] : []
   }
   const { park: after } = out

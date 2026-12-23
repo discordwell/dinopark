@@ -179,6 +179,8 @@ export interface WorksMark {
   readonly to: number
   readonly worth: number
   readonly cell: number
+  /** Every square of them that is seen: what a roof would have to go over. */
+  readonly cells: readonly number[]
   readonly what: BuildingKind | 'lane'
 }
 /** A stretch with nothing new. */
@@ -271,9 +273,9 @@ function worksOf(park: FbPark): readonly { readonly cell: number; readonly what:
 
 /** The keepers' works a ride shows: each house once, where it is nearest; each stretch of lane by its length. */
 function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): WorksMark[] {
-  const houses = new Map<number, { at: number; gap: number; cell: number; what: BuildingKind; from: number; to: number }>()
-  const lanes: { from: number; to: number; cell: number }[] = []
-  let open: { from: number; to: number; cell: number } | null = null
+  const houses = new Map<number, { at: number; gap: number; cell: number; cells: Set<number>; what: BuildingKind; from: number; to: number }>()
+  const lanes: { from: number; to: number; cell: number; cells: Set<number> }[] = []
+  let open: (typeof lanes)[number] | null = null
   for (const p of samples) {
     const reach = RIDE_SEES.works.near + (RIDE_SEES.works.far - RIDE_SEES.works.near) * upOf(p.h)
     let lane = -1
@@ -284,17 +286,17 @@ function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): Works
       if (worksSeen(park, [eyeAt(p)], w.cell) <= LOOKS.glimpse) continue
       if (w.what === 'lane') { lane = w.cell; continue }
       const h = houses.get(w.id)
-      if (!h) houses.set(w.id, { at: p.s, gap, cell: w.cell, what: w.what, from: p.s, to: p.s })
-      else { h.to = p.s; if (gap < h.gap) { h.gap = gap; h.at = p.s; h.cell = w.cell } }
+      if (!h) houses.set(w.id, { at: p.s, gap, cell: w.cell, cells: new Set([w.cell]), what: w.what, from: p.s, to: p.s })
+      else { h.to = p.s; h.cells.add(w.cell); if (gap < h.gap) { h.gap = gap; h.at = p.s; h.cell = w.cell } }
     }
     if (lane < 0) { open = null; continue }
-    if (open) open.to = p.s
-    else lanes.push((open = { from: p.s, to: p.s, cell: lane }))
+    if (open) { open.to = p.s; open.cells.add(lane) }
+    else lanes.push((open = { from: p.s, to: p.s, cell: lane, cells: new Set([lane]) }))
   }
   const w = RIDE_SEES.works, more = glass ? w.throughGlass : 1
   return [
-    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -round2(w.house * more), cell: h.cell, what: h.what })),
-    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from)) * more), cell: l.cell, what: 'lane' })),
+    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -round2(w.house * more), cell: h.cell, cells: [...h.cells], what: h.what })),
+    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from)) * more), cell: l.cell, cells: [...l.cells], what: 'lane' })),
   ].sort((a, b) => a.at - b.at)
 }
 
