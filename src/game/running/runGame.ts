@@ -820,7 +820,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
     const foot = planting?.foot, line = free ? rides.hand() : null
     if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
-    else if (line) over_.hand(line.rows, null, line.at, line.left)
+    else if (line) over_.hand(line.rows, line.foot ?? null, line.at, line.left)
     else over_.hand(inHand ? handSays(run, park, inHand, turnsItself()) : null, cornerAt(1, 1), cornerAt(1, 0))
     if (free) rides.card((overlay.querySelector('.fb-pal')?.getBoundingClientRect().bottom ?? 60) + 8)
     else rides.card(null)

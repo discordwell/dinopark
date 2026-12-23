@@ -528,11 +528,12 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(hold, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(hold.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && hold.before.length ? read(on, hold.before) : null
       const rows: HandRow[] = coasterSays(park, hold, a, on, now, was, a.closes && !a.fault && all ? does(park, all) : NOTHING_DONE)
-      // Beside the end of the piece, on the side it does not come from.
+      // Out of the way he is going: under the ring where the track runs across the window, beside it where it runs up or down.
       const run = now?.run, i = run ? run.pieces[hold.before.length + a.add.length - 1]?.b : undefined, end = run && i !== undefined ? run.points[i]! : null
       if (end) {
-        const from = run!.points[Math.max(0, i! - 8)]!, left = from.x - from.y > end.x - end.y + 0.3
-        return { rows, at: host.screenOf((end.x + (left ? -0.6 : 0.6)) * M, (end.y + (left ? 0.6 : -0.6)) * M, end.h / 2), left }
+        const from = run!.points[Math.max(0, i! - 5)]!, dx = end.x - from.x, dy = end.y - from.y, across = Math.abs(dx - dy) > Math.abs(dx + dy) / 2
+        const at_ = host.screenOf(end.x * M, end.y * M, 0), left = at_ !== null && (across ? dx - dy < 0 : at_.x > innerWidth * 0.62)
+        return { rows, at: at_ && { x: at_.x + (left ? -34 : 34), y: at_.y }, left, foot: across && at_ ? { x: at_.x, y: at_.y + 16 } : null }
       }
       const st = a.station
       return { rows, at: st ? host.screenOf((xOf(st.corner) + 2) * M, yOf(st.corner) * M, 6) : host.pointer().plan ? { x: host.pointer().x + 14, y: host.pointer().y } : null, left: false }
