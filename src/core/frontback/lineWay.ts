@@ -9,7 +9,7 @@ import { postAt, thingsOf } from './line.ts'
 import { KIND, W, H, cellOf, isLane, type FbPark, type LinePost } from './park.ts'
 
 /** What a tower, a square of cable, a square of works crossed weigh in the choosing, and what a new animal under a span takes off. */
-const WEIGHS = { tower: 1.4, square: 0.14, works: 0.3, sight: 0.7, least: 0.2 }
+const WEIGHS = { tower: 1.4, square: 0.14, works: 0.1, sight: 0.3, least: 0.2 }
 
 export function towersBetween(park: FbPark, from: LinePost, to: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): LinePost[] | null {
   const a = postAt(from), b = postAt(to)

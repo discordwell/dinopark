@@ -535,7 +535,9 @@ export function createLineHand(host: LineHost): LineHand {
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))
       if (!inHand) return []
-      return litFor(host.park(), draft).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
+      // Where none fits at the pointer, the ground a station fits on.
+      const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
+      return litFor(host.park(), hold).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
     },
     frame(tick, seconds, half, mpp, runs) {
       clock += seconds
