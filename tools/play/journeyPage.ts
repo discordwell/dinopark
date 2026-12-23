@@ -4,6 +4,7 @@
 //
 //   pnpm vite build && pnpm vite preview --port 4173 &      (HAND_CHANNEL=chromium where only the full browser is installed)
 //   node tools/play/journeyPage.ts http://127.0.0.1:4173/ OUT [--query='seed=1&days=22'] [--policy=sneak|driver] [--minutes=90] [--every=20]
+//   --profile   what the page does in each leg's first frame, by function (build with --minify=false for names)
 //   --every=N   a picture every N seconds of the night; one more at each gate, at the wheel and on the card
 //
 // A line a leg, its minutes, hurts, how long the page stood still as it came on, and every error the page gave. Exit 1 when it does not come out.
@@ -74,6 +75,16 @@ const errors: string[] = []
 page.on('pageerror', (e) => { errors.push(e.message); console.log(`PAGE ERROR ${e.message}`) })
 page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
 const bot = await botScript()
+const cdp = flags.has('profile') ? await page.context().newCDPSession(page) : null
+if (cdp) await cdp.send('Profiler.enable')
+let profiling = false
+/** The functions a stretch of time went to, their own time, the most first. */
+async function spent(): Promise<string> {
+  const { profile } = await cdp!.send('Profiler.stop')
+  const self = new Map<string, number>(), names = new Map(profile.nodes.map((n) => [n.id, `${n.callFrame.functionName || '(anonymous)'} ${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}`]))
+  profile.samples?.forEach((id, i) => { const k = names.get(id) ?? '?'; self.set(k, (self.get(k) ?? 0) + (profile.timeDeltas?.[i] ?? 0) / 1000) })
+  return [...self].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, ms]) => `      ${ms.toFixed(0)} ms ${k}`).join('\n')
+}
 await page.goto(`${url}?areas=1&${query}&cut=landing&journey=1&headless=1`)
 await page.waitForFunction(() => window.__dino !== undefined, undefined, { timeout: 600_000 })
 await page.addScriptTag({ content: bot })
@@ -91,10 +102,12 @@ for (;;) {
     ;[leg, legTicks, hurts, jeep] = [s.leg, 0, s.hurts, '']
     console.log(`-- ${leg}: its first frame took ${s.stood.toFixed(0)} ms${waited > 0 ? `; he waited ${(waited / 1000).toFixed(1)} s for it` : ''}; ${((Date.now() - from) / 1000).toFixed(0)} s of ours`)
     waited = 0
+    if (profiling) { console.log(await spent()); profiling = false }
     // Come in, and look.
     await shoot(leg.replace(/[^a-z]+/g, '-').slice(0, 30))
     continue
   }
+  if (s.waits && cdp && !profiling) { await cdp.send('Profiler.start'); profiling = true }
   if (s.waits) { const t = Date.now(); await page.waitForTimeout(150); await page.evaluate(() => window.__dino!.step(1 / 30)); waited += Date.now() - t; if (waited > 120_000) { console.log('the next leg never came'); break } continue }
   if (s.jeep !== jeep) { if (jeep !== '') { console.log(`   ${(legTicks / 30).toFixed(0)} s the jeep ${s.jeep}`); await shoot(`jeep-${s.jeep}`) } jeep = s.jeep }
   if (s.slowest > 700) console.log(`   ${(legTicks / 30).toFixed(0)} s a tick of ${s.slowest.toFixed(0)} ms at ${(s.slowAt / 30).toFixed(0)} s`)

@@ -132,6 +132,18 @@ export function groundOf(land: LandLevel): Ground {
   return g
 }
 
+/** The ground as it goes from the worker that made it to the page (src/core/ground/made.ts). */
+export type GroundPart = Omit<Ground, 'land'>
+export function groundPart(land: LandLevel): GroundPart {
+  const { land: _land, ...part } = groundOf(land)
+  return part
+}
+export function groundMade(land: LandLevel, part: GroundPart): void {
+  const g: Ground = { ...part, land }
+  shaped.set(land.ways, g)
+  memo.set(land, g)
+}
+
 /** A stretch of a line laid out for the grids' loops: where it starts, where it goes, how high it is at both ends. */
 interface Stretch {
   readonly ax: number

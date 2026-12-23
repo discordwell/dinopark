@@ -7,17 +7,21 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
 import type { Cuttable } from '../../core/areas/night.ts'
-import type { LayAsk } from './oneNight.worker.ts'
+import type { Laid, LayAsk } from './oneNight.worker.ts'
 
 /** Whether the game's own big night goes across the island (R339), or stays on the landing: `&journey=1` in the address turns it on, `&journey=0` off, until this does. */
 const JOURNEY_AT_THE_CUT = false
 export const journeyOn = (params: URLSearchParams = new URLSearchParams(location.search)): boolean => (params.has('journey') ? params.get('journey') !== '0' : JOURNEY_AT_THE_CUT)
 
-/** Asked of the worker; on the page itself where no worker starts. */
-function offThePage<T>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
+/** Asked of the worker, with what it worked out of the ground; on the page itself where no worker starts. */
+function offThePage<T extends BreachAct | null>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
   return new Promise<T>((done, fail) => {
     const worker = new Worker(new URL('./oneNight.worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = ({ data }: MessageEvent<T>) => (worker.terminate(), done(data))
+    worker.onmessage = ({ data: { night, made } }: MessageEvent<Laid>) => {
+      worker.terminate()
+      if (night === null || made === null) return done(night as T)
+      void import('../../core/ground/made.ts').then(({ haveMade }) => (haveMade(night.level, made), done(night as T)))
+    }
     worker.onerror = () => (worker.terminate(), fail(new Error('the night could not be laid off the page')))
     worker.postMessage(ask)
   }).catch(here)

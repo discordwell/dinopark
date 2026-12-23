@@ -4,14 +4,20 @@ import type { MapSource } from '../../contract/paper.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
 import { layLeg } from '../../core/journey/legs.ts'
 import { openNight } from '../../core/keep/nightKeep.ts'
+import { buffersOf, nightMade, type NightMade } from '../../core/ground/made.ts'
 import type { Journey, Laying } from '../../contract/journey.ts'
 import type { Cuttable } from '../../core/areas/night.ts'
 
 /** A cut to lay the night on, or a leg of the journey over an island (R339); and the night that was left on it (`encodeNight`'s text). */
 export type LayAsk = ({ readonly cut: BreachAct; readonly built?: MapSource; readonly how?: Laying } | { readonly isle: Cuttable; readonly journey: Journey }) & { readonly left?: string }
 
-const thread = self as unknown as { onmessage: ((e: MessageEvent<LayAsk>) => void) | null; postMessage(night: BreachAct | null): void }
+/** The night, and what was worked out of its ground, which the page then has not to work out again. */
+export interface Laid { readonly night: BreachAct | null; readonly made: NightMade | null }
+
+const thread = self as unknown as { onmessage: ((e: MessageEvent<LayAsk>) => void) | null; postMessage(laid: Laid, hand: ArrayBuffer[]): void }
 thread.onmessage = ({ data }) => {
   const laid = 'isle' in data ? layLeg(data.isle, data.journey) : withOneNight(data.cut, { built: data.built, how: data.how })
-  thread.postMessage(data.left === undefined ? laid : openNight(data.left, laid))
+  const night = data.left === undefined ? laid : openNight(data.left, laid)
+  const made = night === null ? null : nightMade(night.level)
+  thread.postMessage({ night, made }, made === null ? [] : buffersOf(made))
 }

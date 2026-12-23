@@ -62,6 +62,18 @@ export function netOf(level: BreachLevel): Net {
   return net
 }
 
+/** The net and the ways found on it as they go from the worker that made them to the page (made.ts). */
+export type NetPart = Omit<Net, 'world' | 'leaps'> & { readonly fields: readonly Field[] }
+export function netPart(level: BreachLevel): NetPart {
+  const net = netOf(level), { world: _world, leaps: _leaps, ...part } = net
+  return { ...part, fields: fields.get(net) ?? [] }
+}
+export function netMade(level: BreachLevel, { fields: found, ...part }: NetPart): void {
+  const world = worldOf(level), net: Net = { ...part, world, leaps: new Map() }
+  memo.set(world, net)
+  fields.set(net, [...found])
+}
+
 const S = HEIGHTS.net
 
 function build(level: BreachLevel, w: World): Net {
