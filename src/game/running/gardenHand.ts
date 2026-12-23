@@ -86,6 +86,10 @@ const MOST = 160
 const PANELS = 220
 /** Metres off a gold spot a hedge in hand still goes on it. */
 const GOLD_PULLS = 9
+/** Or so many pixels: from high up nine metres are too few to come upon (the whole zoo by hand, 2026-12-23: "1 more would hide the works", and the place not to be found). */
+const GOLD_PULLS_PX = 26
+/** The hand's lines stand clear of gold spots no more than so many metres off. */
+const GOLD_CLEAR = 60
 /** Spots round the pointer whose ground is shown free. */
 const NEAR = 4
 
@@ -203,6 +207,12 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** The squares of works that riders of the open lines see. */
   const seenFromAbove = (park: FbPark): number[] => [...new Set((park.lines ?? []).filter((l) => l.open).flatMap((l) => readLines(park).get(l.id)!.marks.flatMap((m) => (m.mark === 'works' ? m.cells : []))))]
 
+  const farFrom = (point: Point, spot: number): number => Math.hypot(middleOfSpot(spot).x - point.x, middleOfSpot(spot).z - point.z)
+  const pixelsFrom = (point: Point, spot: number): number => {
+    const m = middleOfSpot(spot), a = host.screenOf(point.x, point.z), b = host.screenOf(m.x, m.z)
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : Infinity
+  }
+
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
@@ -214,8 +224,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const rowed = line !== null && line.length > 1 && EVERY[kind] !== undefined
     // Where the gold is, the piece goes on it: a spot is a few pixels from high up, and the hand had slid past them (zoo-2, 25 tries).
     const gold = !moving && (kind === 'hedge' || kind === 'wall' || kind === 'trees') ? goldRow(park, point) : null
-    const onGold = !rowed && gold && gold.put[0]?.kind === kind ? gold.put.map((s) => ({ s, d: Math.hypot(middleOfSpot(s.spot).x - point.x, middleOfSpot(s.spot).z - point.z) })).sort((a, b) => a.d - b.d)[0] : undefined
-    const one = rowed ? null : onGold && onGold.d < GOLD_PULLS ? { spot: onGold.s.spot, turn: turned ? turn : onGold.s.turn } : single(park, kind, point)
+    const onGold = !rowed && gold && gold.put[0]?.kind === kind ? gold.put.map((s) => ({ s, d: farFrom(point, s.spot) })).sort((a, b) => a.d - b.d)[0] : undefined
+    const one = rowed ? null : onGold && (onGold.d < GOLD_PULLS || pixelsFrom(point, onGold.s.spot) < GOLD_PULLS_PX) ? { spot: onGold.s.spot, turn: turned ? turn : onGold.s.turn } : single(park, kind, point)
     const want: InRow[] = rowed ? drawnRow(kind, line!) : one ? [{ ...one, down: false }] : []
     if (!want.length) return null
     const of = kind === 'statue' ? shown(park) : null
@@ -262,7 +272,7 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (kind === 'lamp') for (const cell of darkWalk(after, point)?.dark ?? []) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.45 })
     // With a roof in hand, the works people look down on from a gondola: where one would help is seen before it is laid.
     if (over) for (const cell of seenFromAbove(after)) marks.push({ cell: cell as never, colour: '#ffb928', opacity: 0.75 })
-    const spots = [...at.keys()]
+    const spots = [...at.keys(), ...left.map((s) => s.spot).filter((s) => farFrom(point, s) < GOLD_CLEAR)]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot } }
     return plan

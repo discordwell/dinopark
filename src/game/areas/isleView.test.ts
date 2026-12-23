@@ -17,7 +17,7 @@ it('says "they hunt" of hunters alone', () => {
   for (const [crate, x, y] of [[1, 5, 11], [2, 12, 4]] as const) expect(actOn(r, { do: 'uncrate', area: 'landing', crate, corner: cellOf(x, y), turn: 'west' }).ok).toBe(true)
   const { says } = threatOf(r, 1000)!
   expect(says).toContain('Fennel and Tumble')
-  expect(says).toContain('Only wire holds them')
+  expect(says).toContain('Plain wire is all that holds them')
   expect(says).not.toMatch(/hunt/)
 })
 
