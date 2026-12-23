@@ -124,6 +124,7 @@ export const LINE_CARD = {
   sell: 'Sell', sure: 'Sure? Sell', back: 'Take it back',
   partCabins: 'Cabins', partTowers: 'Towers', partLamps: 'Lamps',
   brings: (n: number): string => `${n} guests a day come for it`,
+  would: (n: number): string => `+${n} guests a day`,
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
   families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change. */

@@ -230,7 +230,7 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
         if (Math.abs(t.m) < 0.004) continue
         const e = Object.assign(document.createElement('div'), { className: `run-float ${t.m < 0 ? 'out' : 'in'}` })
         e.textContent = `${t.m < 0 ? '−' : '+'}$${(Math.abs(t.m) * 1000).toFixed(0)}k`
-        if (Math.abs(t.m) >= 1) e.textContent = `${t.m < 0 ? '−' : '+'}$${Math.abs(t.m).toFixed(1)}M`
+        if (Math.abs(t.m) >= 0.9995) e.textContent = `${t.m < 0 ? '−' : '+'}$${Math.abs(t.m).toFixed(1)}M`
         el.append(e)
         floats.push({ el: e, x: t.x, z: t.z, left: FLOAT_SECONDS })
       }
