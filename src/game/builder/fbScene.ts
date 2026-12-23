@@ -104,10 +104,10 @@ export function fbPenEnds(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn'>, 
  * A pen broken in the night hangs art's broken board (`brokenSign`): tipped, every socket empty, and the
  * need that keeps it from mending, or none when it mends at the day's end (04 8.5).
  */
-export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name'>, stars: Stars, lack: Lack, broken = false): EntityView {
+export function gateSignEntity(p: Pick<FbPen, 'id' | 'corner' | 'species' | 'turn' | 'name' | 'genes'>, stars: Stars, lack: Lack, broken = false): EntityView {
   const gate = fbPenEnds(p).pieces.find((e) => e.asset === 'gate.pen')!
   const variant = broken ? brokenSign(p.species, p.name, lack) : gateSign(p.species, p.name, stars, lack !== null)
-  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant })
+  return entity(`pen:${p.id}:sign`, 'prop.sign.gate', v3(gate.at.x, gate.at.y + FB_VIEW.signLift, gate.at.z), { facing: gate.facing, clip: 'idle', variant, ...(p.genes ? { traits: lookOf(p.species, p.genes) } : {}) })
 }
 
 /**
