@@ -8,7 +8,7 @@ import type { BreachAct } from '../../src/contract/game.ts'
 import { cutArea } from '../../src/core/areas/night.ts'
 import { playIsle } from '../../src/core/areas/play.ts'
 import { landingZoo } from '../../src/core/areas/zoo.ts'
-import { withWay } from '../../src/core/breach/mapNight.ts'
+import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import type { HeartId } from '../../src/core/data/areas.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { raycast } from '../../src/core/geom/ray.ts'
@@ -26,7 +26,7 @@ const seed = Number(flag('--seed', '5'))
 const isle = wellBred(playIsle(seed, landingZoo(seed), 'sensible', Number(flag('--days', '16'))).isle)
 const cut = cutArea(isle, flag('--area', 'landing') as HeartId)
 if (!cut) throw new Error('no night there')
-const play = createNightPlay({ start: withWay(atTheDoor(cut.act), 'map'), park: 'bred', seed, out: null })
+const play = createNightPlay({ start: withOneNight(atTheDoor(cut.act), { built: cut.park }), park: 'bred', seed, out: null })
 play.act([], 14 * TICK_HZ)
 const act = play.state as BreachAct, b = act.breach, colliders = levelColliders(act.level)
 const yawToward = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z))

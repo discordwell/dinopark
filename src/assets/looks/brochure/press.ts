@@ -238,8 +238,8 @@ function printShop(night: boolean) {
       #ifndef NIGHT
       uniform float time;
       uniform vec3 wash;
-      ${markGLSL}
       #endif
+      ${markGLSL}
       ${fieldsGLSL}
       #ifdef NIGHT
       uniform sampler2D patina,scales;
@@ -329,9 +329,14 @@ function printShop(night: boolean) {
           #endif
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
+        // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
+        int worn=int(wear.w+.5);
+        #ifdef NIGHT
+          if(worn==${WEAR.throat}) base=vec3(.62,.07,.06);
+          else if(worn==${WEAR.shines}) base=vec3(.8,1.,.8);
+          else if(worn>0) base*=mix(1.,.24,peltMark(wear.xyz,worn));
+        #endif
         #ifndef NIGHT
-          // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
-          int worn=int(wear.w+.5);
           if(worn==${WEAR.throat}) base=vec3(1.,.13,.1);
           else if(worn==${WEAR.shines}) base=mix(vec3(.62,1.,.74)/wash,vec3(.94,1.,.88),smoothstep(.55,.95,wash.r));
           else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
