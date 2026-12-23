@@ -24,10 +24,12 @@ import { startCables } from './ride.ts'
 import { spawnActors, startHeadline } from './animals/spawn.ts'
 import { withBodies } from './bodies.ts'
 import { withHeights } from './heights.ts'
+import { breachView } from '../view/firstPersonView.ts'
 import type { MapSource } from '../../contract/paper.ts'
 import type { Spot } from '../geom/vec2.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
+import { townWall } from './townWall.ts'
 import { withFace } from './nightFace.ts'
 import { withStrays } from './strays.ts'
 import { cableTops, withCableways } from './cableways.ts'
@@ -40,13 +42,16 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
     const roomed = withWay(begun, 'map', { rooms: true })
     // The heart's houses, and the walk's bodies laid again round them.
-    const housed = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
+    const round = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
+    const housed: BreachLevel = { ...round, geometry: { ...round.geometry, colliders: [...round.geometry.colliders, ...townWall(round, act.park)] } }
     const laid = landOf(housed, act.park)
     const land = laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] }
     const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
     // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
     const his = ownStands(grounded)
-    const { level: tall, traps } = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk))
+    // What the night's frame draws standing still beside its scenery, on flat ground yet: the stations and their boxes, the shelter, the airfield's radio, the town's gate.
+    const stood = breachView(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
+    const { level: tall, traps } = ownOpened(withHeights(withCableways(his, act.park, [...topsOf(his), ...cableTops(act.park, his.cellWorldMetres)]), act.park, act.risk, stood))
     return { roomed, tall, traps }
   }
   let { roomed, tall, traps } = lay()

@@ -4,6 +4,7 @@
  * `BreachLevel.land` both functions give back what they were given.
  */
 import { gutters } from '../breach/stirs.ts'
+import { TOWN_WALL, wallFoot } from '../breach/townWall.ts'
 import type { BreachState } from '../../contract/breach.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
@@ -12,7 +13,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
+import { alongWay, goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { nameSpots } from './roomPieces.ts'
@@ -23,13 +24,15 @@ const within = (land: LandLevel, p: { readonly x: number; readonly z: number }):
 
 /** Where a fence's foot stands on a line: on the higher ground of its two sides (the wall's top), or the floor where both sides are cut. */
 function fenceFoot(g: Ground, p: Vec2, across: Vec2): number {
-  return Math.max(surfaceAt(g, p.x + across.x * 0.8, p.z + across.z * 0.8), surfaceAt(g, p.x - across.x * 0.8, p.z - across.z * 0.8))
+  const sides = [0.8, -0.8].map((by) => ({ x: p.x + across.x * by, z: p.z + across.z * by })).filter((q) => within(g.land, q))
+  // The site's own edge has ground on its one side (till 2026-12-23 its rail stood at the walk's height, under banks three metres high: nothing seen stopped you).
+  return Math.max(...(sides.length === 0 ? [p] : sides).map((q) => surfaceAt(g, q.x, q.z)))
 }
 
 /** What of the flat night's scenery the land draws itself, or lays again where its own ways go: the paving and its rails, the river, the verges' and the meadow's planting, the forests, the walk's banners and rails. */
 const LAID_AGAIN = /^(ground:site|pave:|rail:|tile:|meadow:|verge:|palm:|corner:|clump:|bank:|bankRail:|tree:|under:|banner:)/
 /** What stands at its own height whatever the ground does. */
-const AS_IT_WAS = /^(building:|site:|bunker|opening|door:|set:)/
+const AS_IT_WAS = /^(building:|bunker|opening|door:|set:)/
 
 export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView {
   const { land } = level
@@ -49,6 +52,14 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
       continue
     }
     if (e.length !== null) {
+      if (e.key.startsWith('way:wall:')) {
+        const [u, half] = [{ x: exact.cos(e.facing), z: -exact.sin(e.facing) }, e.length / 2]
+        const { low, high } = wallFoot({ x: e.at.x - u.x * half, z: e.at.z - u.z * half }, { x: e.at.x + u.x * half, z: e.at.z + u.z * half }, (p) => surfaceAt(g, p.x, p.z))
+        // On a bank it goes up with it, and a second course stands under it where the ground falls away.
+        const top = Math.max(low, high + 2.6 - TOWN_WALL.high)
+        entities.push(...(top - low > 0.3 ? [low, top] : [low]).map((y, i) => ({ ...e, key: `${e.key}:${i}`, at: { ...e.at, y } })))
+        continue
+      }
       // A run that stands along a line follows the ground a bay at a time.
       entities.push(...baysOf(e).map((b) => ({ ...b, at: { ...b.at, y: fenceFoot(g, b.at, across(b)) } })))
       continue
@@ -76,8 +87,9 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
 }
 
-/** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch. */
+/** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch; or stand in the way one goes across. */
 function crowded(land: LandLevel, p: { readonly x: number; readonly z: number }): boolean {
+  if (land.zones.some((z) => z.ways.some((w) => w.at.length > 1 && alongWay({ at: w.at.map((q) => [q.x, q.z, 0] as const) }, p.x, p.z).d < 1.1))) return true
   return land.ramps.some((r) => Math.abs(r.head[0] - p.x) + Math.abs(r.head[1] - p.z) < 7) || land.level.some((l) => Math.abs(l.x - p.x) + Math.abs(l.z - p.z) < 3.5)
 }
 
@@ -124,7 +136,7 @@ function fenced(land: LandLevel, g: Ground, pen: number, e: EntityView): EntityV
 /** A cap along what stops the walk, cut where its ground steps. */
 function capsOnLand(land: LandLevel, g: Ground, c: RailCap): RailCap[] {
   const middle = { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }
-  if (!within(land, middle) || (c.a.x === c.b.x && (c.a.x <= 0 || c.a.x >= land.bounds.max.x)) || (c.a.z === c.b.z && (c.a.z <= 0 || c.a.z >= land.bounds.max.z))) return [c]
+  if (!within(land, { x: middle.x, z: middle.z }) && !(Math.abs(middle.x) < 1 || Math.abs(middle.z) < 1 || Math.abs(middle.x - land.bounds.max.x) < 1 || Math.abs(middle.z - land.bounds.max.z) < 1)) return [c]
   const [dx, dz] = [c.b.x - c.a.x, c.b.z - c.a.z]
   const l = exact.hypot2(dx, dz)
   const n = Math.max(1, Math.round(l / 2))

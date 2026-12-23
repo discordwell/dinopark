@@ -12,7 +12,8 @@ import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../..
 import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { alongWay, goesUp, groundOf, noise, openBrink, pavedAt, sampleAt, sidesOf, surfaceAt, upLampOf, type Ground } from '../../core/land/ground.ts'
+import { alongWay, bollardOn, goesUp, groundOf, intoTheCut, noise, openBrink, pavedAt, railFoot, railsOf, sampleAt, sidesOf, surfaceAt, trestlesOf, upLampOf, type Ground } from '../../core/land/ground.ts'
+import { BALE, bedsOf, coursesOf } from '../../core/land/bodies.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -284,10 +285,8 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   const [ux, uz] = [e.b.x - e.a.x, e.b.z - e.a.z]
   const l = Math.hypot(ux, uz)
   if (l < 1e-3) return
-  // Toward the cut: whichever side of the line lies in it.
-  let [nx, nz] = [-uz / l, ux / l]
+  const { x: nx, z: nz } = intoTheCut(g, e)
   const mid = { x: (e.a.x + e.b.x) / 2, z: (e.a.z + e.b.z) / 2 }
-  if (sampleAt(g, mid.x + nx * 0.3, mid.z + nz * 0.3).out > sampleAt(g, mid.x - nx * 0.3, mid.z - nz * 0.3).out) [nx, nz] = [-nx, -nz]
   // A culvert's mouth stands open in it.
   const mouth = g.land.crossings.find((c) => c.kind === 'pipe' && across(c, mid) < c.half + 0.25)
   const from = mouth === undefined ? e.low - 0.15 : mouth.lower + LAND.pipeHigh + 0.1
@@ -322,12 +321,11 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
   if (!brink) return
   m.quad(ink, at(1.02, top - 0.1, i), at(-0.02, top - 0.1, i), at(-0.02, top, i), at(1.02, top, i))
-  const run = Math.abs(ux) > Math.abs(uz) ? mid.x : mid.z
-  if (Math.floor(run) % LAND.brink.every !== 0) return
+  const post = bollardOn(g.land, e, { x: nx, z: nz })
+  if (post === null) return
   m.surface = tile.enamel
-  const [x, , z] = at(0.5, 0, -0.27)
   const h = LAND.brink.high
-  m.at([x, top, z], Math.atan2(ux, uz), () => {
+  m.at([post.x, top, post.z], Math.atan2(ux, uz), () => {
     m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
     m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
   })
@@ -347,7 +345,7 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
   if (s.kind === 'thicket') return thicket(m, g, s, r)
   if (s.kind === 'reeds') return reeds(m, g, s, r)
   const seed = Math.floor(r() * 997)
-  if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed))
+  if (s.kind === 'crates') return m.at([s.at.x, y, s.at.z], s.yaw, () => crates(m, s.half ?? 0.5, s.radius, s.top, seed, coursesOf(s)))
   if (s.kind === 'slab') return m.at([s.at.x, y, s.at.z], s.yaw, () => slabs(m, s.half ?? 1, s.radius, s.top, seed))
   if (s.kind === 'mark') return m.at([s.at.x, y, s.at.z], s.yaw, () => mark(m, s.of!, seed))
   if (s.kind === 'skip') return skip(m, s, y, r)
@@ -527,18 +525,12 @@ function log(m: Cut, s: LandStand, y: number, r: () => number): void {
 /** A boulder of the zoo's own rockwork: tilted beds of stone, each set back and turned on the one under it, their lips pale. */
 function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
   m.surface = tile.outcrop
-  const beds = s.top > 1.9 ? 4 : 3
+  const beds = bedsOf(s)
   const dip = 0.1 + 0.16 * r()
-  m.at([s.at.x, y, s.at.z], s.yaw, () => {
-    let from = -0.8
-    let wide = s.radius * 1.04
-    let [ox, oz] = [0, 0]
-    for (let b = 0; b < beds; b++) {
-      const to = b === beds - 1 ? s.top : s.top * ((b + 0.85 + 0.3 * r()) / beds)
-      const sides = 5 + Math.floor(r() * 3)
-      const turn = r() * 6.28
-      const edge = Array.from({ length: sides }, () => 0.8 + 0.3 * r())
-      const ring = (h: number, k: number): V[] => edge.map((e, i): V => {
+  m.at([s.at.x, y, s.at.z], 0, () => {
+    beds.forEach(({ from, to, wide, turn, corners, x: ox, z: oz }, b) => {
+      const sides = corners.length
+      const ring = (h: number, k: number): V[] => corners.map((e, i): V => {
         const a = turn + (i / sides) * 2 * Math.PI
         const x = ox + Math.sin(a) * wide * e * k
         // A bed lies tilted: up at one side of the rock.
@@ -551,21 +543,17 @@ function boulder(m: Cut, s: LandStand, y: number, r: () => number): void {
         m.quad(ink, under[i]!, under[j]!, lip[j]!, lip[i]!)
         m.quad(INK.rock[2], lip[i]!, lip[j]!, top[j]!, top[i]!)
       }
-      for (let i = 1; i < sides - 1; i++) m.tri(b === beds - 1 || r() > 0.5 ? INK.moss : INK.rock[0], top[0]!, top[i]!, top[i + 1]!)
-      ox += (r() - 0.5) * wide * 0.42
-      oz += (r() - 0.5) * wide * 0.42
-      wide *= 0.68 + 0.14 * r()
-      from = to - 0.12
-    }
+      for (let i = 1; i < sides - 1; i++) m.tri(b === beds.length - 1 || r() > 0.5 ? INK.moss : INK.rock[0], top[0]!, top[i]!, top[i + 1]!)
+    })
   })
 }
 
 /** Feed bales as the keepers leave them: two courses, the upper one short, a sheet of tin thrown over a tall stack. */
 function bales(m: Cut, s: LandStand, y: number, r: () => number): void {
   m.surface = tile.enamel
-  const [w, h, d] = [1.15, 0.62, 0.8]
+  const { long: w, high: h, deep: d } = BALE
   m.at([s.at.x, y, s.at.z], s.yaw, () => {
-    const courses = Math.max(1, Math.round(s.top / h))
+    const { courses } = coursesOf(s)
     for (let k = 0; k < courses; k++)
       for (const x of [-0.6, 0.6])
         for (const z of [-0.42, 0.42]) {
@@ -579,7 +567,7 @@ function bales(m: Cut, s: LandStand, y: number, r: () => number): void {
   })
 }
 
-/** The yard's store: a boarded hut under a tin roof, its door ajar on the dark. */
+/** The yard's store: a boarded hut under a tin roof, its door shut and barred (till 2026-12-23 ajar on the dark, and nobody could go in). */
 function shed(m: Cut, s: LandStand, y: number): void {
   const [w, h, d] = [s.radius * 0.86, 2.5, s.radius * 0.72]
   m.at([s.at.x, y, s.at.z], s.yaw, () => {
@@ -596,8 +584,10 @@ function shed(m: Cut, s: LandStand, y: number): void {
       m.box(INK.tin, 0, 0.1, 0, 2 * w + 0.7, 0.09, 2 * d + 0.8)
       for (let i = -4; i <= 4; i++) m.box('#5f766f', (i * (2 * w + 0.5)) / 9, 0.17, 0, 0.07, 0.07, 2 * d + 0.8)
     }, 1, 0, 0.12)
-    m.box('#14120e', -w * 0.35, 1.02, d + 0.05, 0.95, 2.0, 0.06)
-    m.at([-w * 0.35 - 0.46, 1.02, d + 0.1], -0.9, () => m.box(INK.timber[1], 0.46, 0, 0, 0.92, 2, 0.07))
+    m.box('#14120e', -w * 0.35, 1.02, d + 0.05, 1.02, 2.06, 0.06)
+    m.box(INK.timber[1], -w * 0.35, 1.02, d + 0.08, 0.94, 2, 0.07)
+    for (const v of [0.4, 1.66]) m.box('#5f766f', -w * 0.35, v, d + 0.13, 0.94, 0.12, 0.04)
+    m.box('#4a4740', -w * 0.35, 1.06, d + 0.17, 1.3, 0.13, 0.07)
   })
 }
 
@@ -614,7 +604,7 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
       m.box(INK.timber[(i * 7) % 3]!, 0.03 * ((i * 5) % 3 - 1), 0.0, z, c.half * 2 + 0.36, 0.09, l / planks - 0.05)
     }
     for (const s of [-1, 1]) m.box(INK.timber[1], s * (c.half - 0.1), -0.22, 0, 0.22, 0.32, l)
-    for (const { s, from, to, boarded } of sidesOf(g.land, c)) {
+    for (const { s, from, to, boarded } of sidesOf(g, c)) {
       // The rule's right hand, seen along the bridge, is this frame's left.
       const x = -s * (c.half + 0.12)
       const [z0, z1] = [-l / 2 + from * l, -l / 2 + to * l]
@@ -629,13 +619,14 @@ function footbridge(m: Cut, g: Ground, c: LandCrossing): void {
       const boards = Math.max(2, Math.round(long / 0.34))
       for (let i = 0; i < boards; i++) m.box(INK.timber[(i * 5 + 1) % 3]!, x, 0.54, z0 + ((i + 0.5) * long) / boards, 0.05, 0.98 - 0.05 * (i % 3), long / boards - 0.03)
     }
-    const trestles = Math.max(1, Math.floor(l / 7))
-    for (let i = 1; i <= trestles; i++) {
-      const z = -l / 2 + (i * l) / (trestles + 1)
-      if (l < 11) break
+    for (const t of trestlesOf(c)) {
+      const z = -l / 2 + t * l
       const deep = c.upper - c.lower + 0.4
-      for (const s of [-1, 1]) m.beam(INK.timber[1], [s * (c.half - 0.1), -0.3, z], [s * (c.half + 0.35), -deep, z], 0.2)
-      m.beam(INK.timber[0], [-(c.half - 0.05), -0.5, z], [c.half + 0.25, -deep + 0.3, z], 0.1)
+      for (const s of [-1, 1]) {
+        m.beam(INK.timber[1], [s * (c.half - 0.1), -0.3, z], [s * (c.half + 0.35), -deep, z], 0.2)
+        // Its struts over the head of whoever goes under it (till 2026-12-23 a beam from leg to leg, which one walked through).
+        m.beam(INK.timber[0], [s * c.half, -0.75, z], [s * (c.half - 0.6), -0.3, z], 0.1)
+      }
     }
   })
 }
@@ -722,21 +713,14 @@ function railed(m: Cut, g: Ground, w: LandWay): void {
   /** `t` metres up it from its foot, `o` to its right. */
   const on = (t: number, o: number, y: number): V => [foot[0] + ux * t - uz * o, y, foot[1] + uz * t + ux * o]
   const floor = (t: number): number => foot[2] + (head[2] - foot[2]) * Math.max(0, Math.min(1, t / long))
+  for (const { a, b } of railsOf(g, w)) {
+    for (const p of [a, b]) m.beam(INK.rail, [p.x, p.y - 0.1, p.z], [p.x, p.y + high, p.z], 0.075)
+    for (const h of [high, high * 0.52]) m.beam(INK.rail, [a.x, a.y + h, a.z], [b.x, b.y + h, b.z], 0.065)
+  }
   for (const s of [-1, 1]) {
-    const out = s * (w.half + 0.16)
-    const ground = (t: number): number => surfaceAt(g, on(t, out + s * 0.4, 0)[0], on(t, out + s * 0.4, 0)[2])
-    const posts = Math.max(2, Math.round(long / 1.9))
-    for (let i = 0; i <= posts; i++) {
-      const t = 0.15 + (i * (long - 0.15)) / posts
-      const y = ground(t)
-      m.beam(INK.rail, on(t, out, y - 0.1), on(t, out, y + high), 0.075)
-      if (i === posts) continue
-      const [t2, y2] = [0.15 + ((i + 1) * (long - 0.15)) / posts, ground(0.15 + ((i + 1) * (long - 0.15)) / posts)]
-      for (const h of [high, high * 0.52]) m.beam(INK.rail, on(t, out, y + h), on(t2, out, y2 + h), 0.065)
-    }
     const inner = s * (w.half - 0.1)
-    for (const t of [-0.55, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
-    m.beam(INK.rail, on(-0.55, inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
+    for (const t of [-railFoot(w), long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
+    if (railFoot(w) > 0) m.beam(INK.rail, on(-railFoot(w), inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
     m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
   }
   const at = upLampOf(w)

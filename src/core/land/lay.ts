@@ -13,16 +13,17 @@ import { LAND } from '../data/land.ts'
 import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { standBodies, thingPieces } from './bodies.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
-import { groundOf, isThick, outOfBox, sampleAt, sideOf } from './ground.ts'
+import { groundOf, isThick, outOfBox, sampleAt, sideOf, surfaceAt } from './ground.ts'
 import { bridgedOver, dig, yardMiddle, type Cuts } from './place/cuts.ts'
 import { drainsOf } from './place/drains.ts'
 import { furnish, runsOf, scattered, zoneAt } from './place/dress.ts'
 import { layDoors, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
-import { siteOf, type Site, type SitePen } from './place/site.ts'
+import { decksOf, siteOf, type Site, type SitePen } from './place/site.ts'
 import { waysAcross } from './place/across.ts'
 
 /** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
@@ -69,7 +70,10 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
     tiles = ground.copy()
     ;({ cuts, walks, tracks } = laidOver(tiles))
   }
-  const drains = drainsOf(site, tiles, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
+  // No drain comes out under a viewing deck: its stair stood over the ditch, and who had crept through could not get up out of it (2026-12-23).
+  const dry = tiles.copy()
+  for (const b of decksOf(stays)) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
+  const drains = drainsOf(site, dry, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
   const lines = rolled(site, dug, [...streams, ...drains.ways], crossings, [...walks.ways, ...tracks.ways], tiles)
@@ -94,8 +98,17 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
       ...zones.flatMap((z, i) => (cuts.yards[i] === null ? [] : [{ at: z.yard, why: 'yard' as const }])),
     ],
   }
-  const planted = scattered(site, bare, solids)
-  const stood: LandLevel = { ...bare, stands: [...bare.stands, ...planted.stands] }
+  // A table, a kiosk or a pair of flags stands on level ground or not at all (two-1, 1395: "Two parasol tables stand on steep banks"): what the ground is there is known only now.
+  const laid = groundOf(bare)
+  const even = (t: LandLevel['things'][number]): boolean => {
+    const b = LAND.things[t.asset]
+    const r = b === null ? 1 : b.half + b.radius
+    const y = Array.from({ length: 8 }, (_, i) => surfaceAt(laid, t.at.x + cos(i * 0.7854) * r, t.at.z + sin(i * 0.7854) * r))
+    return Math.max(...y) - Math.min(...y) <= LAND.stepUp
+  }
+  const flat: LandLevel = { ...bare, things: bare.things.filter(even) }
+  const planted = scattered(site, flat, solids)
+  const stood: LandLevel = { ...flat, stands: [...flat.stands, ...planted.stands] }
   const ways = zones.map((_, i) => waysAcross(site, level, stood, dug, drains, solids, i))
   planted.cover(ways.flat().map((w) => w.at))
   return { ...stood, stands: [...bare.stands, ...planted.stands], zones: zones.map((z, i) => ({ ...z, ways: ways[i]! })) }
@@ -172,13 +185,6 @@ export function flatKept(_level: BreachLevel, land: LandLevel, c: Collider): boo
   return pit === undefined || open === undefined || !open.includes(sideOf(pit, middle))
 }
 
-/** The body of a stand on the land from outside: how round it is on the ground. */
-const bodyOf = (at: Vec2, yaw: number, half: number, radius: number): Shape => {
-  if (half === 0) return { kind: 'circle', center: at, radius }
-  const u = { x: cos(yaw), z: -sin(yaw) }
-  return { kind: 'wall', a: add(at, scale(u, -half)), b: add(at, scale(u, half)), thickness: radius * 2 }
-}
-
 /** Everything the land stands, as bodies: each hides what is behind it from its foot up to its top (`band`, world metres). */
 export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const g = groundOf(land)
@@ -194,15 +200,16 @@ export function landColliders(level: BreachLevel, land: LandLevel): Collider[] {
   const out: Collider[] = []
   for (const s of land.stands) {
     if (isThick(s)) out.push(body(s.id, { kind: 'circle', center: s.at, radius: s.radius * 0.85 }, s.at, s.top, { blocksMove: false, soft: LAND.thicketMetres }))
-    else out.push(body(s.id, bodyOf(s.at, s.yaw, s.half ?? 0, s.kind === 'rock' ? s.radius * 0.92 : s.radius), s.at, s.top))
+    else standBodies(s).forEach((p, i) => out.push(body(i === 0 ? s.id : `${s.id}#${i}`, p.shape, s.at, p.to ?? s.top, p.from === undefined ? {} : { band: { from: foot(s.at) + p.from, to: foot(s.at) + (p.to ?? s.top) } })))
   }
-  for (const t of land.things) {
-    const b = LAND.things[t.asset]
-    if (b !== null) out.push(body(t.id, bodyOf(t.at, t.facing, b.half, b.radius), t.at, b.top))
-  }
+  for (const t of land.things) thingPieces(t.asset, t.at, t.facing).forEach((p, i) => out.push(body(i === 0 ? t.id : `${t.id}#${i}`, p.shape, t.at, LAND.things[t.asset]?.top ?? 0)))
   for (const r of land.runs) {
     const mid = scale(add(r.a, r.b), 0.5)
-    if (r.kind === 'hedge') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: r.half * 2 }, mid, r.top))
+    // Its body ends where its leaves do: a wall's own round ends would stand half a metre past them.
+    if (r.kind === 'hedge') {
+      const inward = scale({ x: r.b.x - r.a.x, z: r.b.z - r.a.z }, Math.min(0.49, (r.half - 0.1) / distance(r.a, r.b)))
+      out.push(body(r.id, { kind: 'wall', a: add(r.a, inward), b: add(r.b, scale(inward, -1)), thickness: r.half * 2 }, mid, r.top))
+    }
     if (r.kind === 'rail') out.push(post(`${r.id}:a`, r.a, 0.18), post(`${r.id}:b`, r.b, 0.18))
     if (r.kind === 'slip') out.push(body(r.id, { kind: 'wall', a: r.a, b: r.b, thickness: 0.2 }, mid, r.top, { blocksSight: false, lets: 'person' }))
   }

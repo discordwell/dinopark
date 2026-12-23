@@ -14,6 +14,7 @@ import { openingPoint } from '../../geom/planPoint.ts'
 import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
 import { linePads } from '../../breach/cableways.ts'
 import { SITE } from '../../data/scale.ts'
+import { shapeBounds, type Collider } from '../../geom/shapes.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellX, cellY } from '../../ids.ts'
 
@@ -96,6 +97,18 @@ export const boundsOf = (bs: readonly Bounds[]): Bounds => ({
   max: { x: Math.max(...bs.map((b) => b.max.x)), z: Math.max(...bs.map((b) => b.max.z)) },
 })
 const grown = (b: Bounds, by: number): Bounds => ({ min: { x: b.min.x - by, z: b.min.z - by }, max: { x: b.max.x + by, z: b.max.z + by } })
+
+/** The ground each viewing deck stands over, from leg to leg. */
+export function decksOf(solids: readonly Collider[]): Bounds[] {
+  const legs = new Map<string, Bounds>()
+  for (const c of solids) {
+    const deck = /^view:\d+:/.exec(c.id)?.[0]
+    if (deck === undefined) continue
+    const [b, had] = [shapeBounds(c.shape), legs.get(deck)]
+    legs.set(deck, had === undefined ? b : boundsOf([had, b]))
+  }
+  return [...legs.values()]
+}
 
 /** The unit step out of a box through the side `p` is on. */
 export function outOf(box: Bounds, p: Vec2): Vec2 {

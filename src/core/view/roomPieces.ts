@@ -12,7 +12,6 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { RoomHatch, RoomLevel } from '../../contract/room.ts'
 import type { EntityView, NameSpot, Vec3 } from '../../contract/view.ts'
-import { doorOpen } from '../breach/roomDoors.ts'
 import { furnitureOf, rightOf, sidesOf } from '../breach/roomFurniture.ts'
 import { depthUnder, tunnelLegs } from '../breach/roomPlace.ts'
 import { ROOM } from '../data/room.ts'
@@ -110,11 +109,11 @@ export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, s
   })
 }
 
-/** The doors of a room with you at `p` below it. */
-export function roomDoors(level: BreachLevel, room: RoomLevel, p: Vec2, key = 'room'): EntityView[] {
+/** The doors of a room, each as far up as `up` says (RoomsNight.doors). */
+export function roomDoors(level: BreachLevel, room: RoomLevel, up: readonly number[] | undefined, key = 'room'): EntityView[] {
   return room.hatches.map((h, i) => {
     const { dir } = legsOf(h)[0]!
-    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen), clip: 'open', clipTime: doorOpen(h, p) })
+    return entity(`${key}:door:${i}`, ART.door, at3(h.mouth, FLOOR_Y), { facing: facingAlong({ x: -dir.x, z: -dir.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen), clip: 'open', clipTime: up?.[i] ?? 0 })
   })
 }
 
@@ -129,7 +128,7 @@ export function nameSpots(level: BreachLevel): NameSpot[] {
       spots.push({ pen, at: v3(o.x + x * c + z * s, o.y + y - by, o.z - x * s + z * c), facing: f, width, height })
     }
     const pens = new Map(room.hatches.map((h) => [h.pen as number, h]))
-    for (const e of [...roomPieces(level, room), ...roomDoors(level, room, room.room.at), ...roomLife(level, room, 0, false)]) {
+    for (const e of [...roomPieces(level, room), ...roomDoors(level, room, undefined), ...roomLife(level, room, 0, false)]) {
       const pen = Math.floor((e.variant ?? 0) / 100) - (e.asset === ART.board ? 10 : 0)
       if (!pens.has(pen)) continue
       if (e.asset === ART.door) hang(pen, e.at, e.facing, 0.46, 3.78, 0.13, 1.42, 0.42)

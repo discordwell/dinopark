@@ -51,6 +51,8 @@ export const LAND = {
   rail: { top: 3.3, long: 16 },
   /** The zone's own tall thing: its foot's radius, and how high it hides what is behind it (its foot alone). */
   mark: { radius: 1.7, top: 2.2 },
+  /** Two things that stop you stand at least so far apart, or against one another: you are 0.7 m wide. */
+  passes: 0.85,
   /** Things over the banks and in the pens: one tried every so many metres; the share of them tried in a pen, in a yard. */
   over: { every: 5.4, pen: 0.74, yard: 0.5 },
   /** Hills in a pen, one for so many square metres: their radius and rise. */

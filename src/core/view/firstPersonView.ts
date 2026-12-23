@@ -592,7 +592,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // R214: a viewing platform the map's night did not build (WayLevel.cleared) is not drawn.
   const cleared = new Set(level.way?.cleared ?? [])
   out.push(...viewEntities(park, m, () => true, (at) => noBoomAt(level, at)).filter((e) => !cleared.has(Number(e.key.split(':')[1]))))
-  out.push(...siteEdge(level, park))
+  out.push(...siteEdge(level, park), ...townWallPieces(level))
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
@@ -1327,6 +1327,13 @@ function pristineMapOf(act: BreachAct): MapView | null {
     way: night,
   }
 }
+
+/** The town's wall round its gate and the guests' way in (breach/townWall.ts), a bay of the moat pens' for each of its lengths. */
+const townWallPieces = (level: BreachLevel): EntityView[] => level.geometry.colliders.flatMap((c) => {
+  if (!c.id.startsWith('way:wall:') || c.shape.kind !== 'wall') return []
+  const { a, b } = c.shape
+  return [entity(c.id, 'fence.heavy', v3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), { facing: exact.atan2(-(b.z - a.z), b.x - a.x), length: exact.hypot2(b.x - a.x, b.z - a.z) })]
+})
 
 /**
  * Round twelve (R126 (c), "whatever stops a walk is drawn, low and plain, and lit by the torch at arm's length"): the

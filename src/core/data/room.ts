@@ -16,7 +16,7 @@ export const ROOM = {
   /** [guess] The room's floor and the tunnels' lie this far under the ground (the view's eye goes down by it). Undo: any above the room's own height. */
   floorDepthMetres: 6,
   /** [09] 08 section 5.3's tunnel; [guess] its width, the opening's tunnel's 2.4 m (OPENING_PLAN). Undo: any wider than the player. */
-  tunnelWidthMetres: 2.4,
+  tunnelWidthMetres: 2.9,
   /**
    * [guess] The hatch stands this far in from the pen's fence, at the side of the pen nearest the room ("Three pens back
    * onto a low concrete block, each with a keeper's gate and a round steel hatch", 09 section 2). Undo: any under half a pen.

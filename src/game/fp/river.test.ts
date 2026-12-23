@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EntityView } from '../../contract/view.ts'
-import { riverForms } from './fpScreen.ts'
+import { riverForms } from './stills.ts'
 
 const tile = (key: string, asset: string, x: number, variant: number): EntityView =>
   ({ key, asset, at: { x, y: 0, z: 12 }, facing: 0, clip: null, clipTime: 0, scale: 1, length: 24, tint: 'none', variant }) as EntityView

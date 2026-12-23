@@ -6,6 +6,7 @@
  */
 import { Cut, random, tile, type V } from '../../assets/looks/brochure/index.ts'
 import type { LandCharacter } from '../../contract/land.ts'
+import type { coursesOf } from '../../core/land/bodies.ts'
 
 const { PI, sin, cos, round, max } = Math
 const pick = <T>(xs: readonly T[], k: number): T => xs[((k % xs.length) + xs.length) % xs.length]!
@@ -122,7 +123,7 @@ export function feed(m: Cut, long: number, tall: number, seed: number): void {
 }
 
 /** The stores' boxes along X, one on another, stencilled, a sheet over the end one. */
-export function crates(m: Cut, half: number, radius: number, top: number, seed: number): void {
+export function crates(m: Cut, half: number, radius: number, top: number, seed: number, { first, boxes: n, gap }: Pick<ReturnType<typeof coursesOf>, 'first' | 'boxes' | 'gap'>): void {
   const r = random(331 + seed)
   m.surface = tile.enamel
   const box = (x: number, y: number, w: number, h: number, turn: number, ink: number): void => m.at([x, y, (r() - 0.5) * 0.12], turn, () => {
@@ -133,11 +134,9 @@ export function crates(m: Cut, half: number, radius: number, top: number, seed: 
       m.box(TIMBER[(ink + 1) % 4]!, (s * w) / 2, h / 2, 0, 0.07, h, d + 0.04)
     }
   })
-  const n = max(1, round((2 * half) / 1.25) + 1)
   const w = (2 * (half + radius * 0.85)) / n
-  const first = top > 1.5 ? top * 0.52 : top
   for (let i = 0; i < n; i++) box(-half - radius * 0.85 + (i + 0.5) * w, 0, w - 0.06, first, (r() - 0.5) * 0.06, i + seed)
-  if (top > 1.5) for (let i = 0; i < n; i++) if (n < 2 || i !== seed % n) box(-half - radius * 0.85 + (i + 0.5) * w, first, w - 0.14, top - first, (r() - 0.5) * 0.16, i + seed + 1)
+  if (first < top) for (let i = 0; i < n; i++) if (i !== gap) box(-half - radius * 0.85 + (i + 0.5) * w, first, w - 0.14, top - first, (r() - 0.5) * 0.16, i + seed + 1)
 }
 
 /** Cut stone stacked along X: courses of slab on bearers, no two flush, their edges pale. */

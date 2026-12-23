@@ -13,7 +13,7 @@ import { cellCentreWorld } from '../../ids.ts'
 import { isThick, outOfBox } from '../ground.ts'
 import { along, outOfCuts, type Cuts } from './cuts.ts'
 import type { Drains } from './drains.ts'
-import { inside, middleOf, SIDES, type Site } from './site.ts'
+import { decksOf, inside, middleOf, SIDES, type Site } from './site.ts'
 import { fromSegment, onto, route, Tiles } from './route.ts'
 
 export function waysAcross(site: Site, level: BreachLevel, land: LandLevel, cuts: Cuts, drains: Drains, solids: ColliderSet, z: number): LandZone['ways'] {
@@ -136,6 +136,8 @@ function walked(site: Site, land: LandLevel, cuts: Cuts, solids: ColliderSet, bo
     const thin = c.shape.kind === 'wall' && c.shape.thickness < 0.6 ? 0.9 : 0
     if (near(middleOf(b)) && !/^(fence|gate):/.test(c.id)) t.solid(b, (p) => signedDistance(c.shape, p).distance - thin)
   }
+  // Round a viewing deck, whose stair and booth fill half of what its legs stand round.
+  for (const b of decksOf(solids.colliders)) if (near(middleOf(b))) t.solid(b, (p) => outOfBox(b, 0, p.x, p.z))
   for (const s of land.stands) if (!isThick(s) && near(s.at)) {
     const by = s.half ?? 0
     t.solid({ min: { x: s.at.x - by, z: s.at.z - by }, max: { x: s.at.x + by, z: s.at.z + by } }, (p) => distance(p, s.at) - by * 0.8 - s.radius)

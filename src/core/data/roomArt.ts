@@ -14,13 +14,10 @@ export const ROOM_ART = {
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**
-   * The pressure door where a tunnel meets the room: it stands wide open while you are within `open` metres of it and is
-   * shut again by `shut`, so it swings to behind you whichever way you go; metres to its side count `aside` times over, past
-   * `lane`, so it does not stir as you walk along the wall. It is heard to start, and to come home, at `stirs` open.
+   * The pressure door where a tunnel meets the room: its way through is `half` to each side of its middle, in a bulkhead `deep` metres into the tunnel. It goes up as you
+   * come within `opens` metres of its sill, in `seconds`, by when one who runs is not there yet, and comes down once you are `shuts` off.
    */
-  door: { open: 2.4, shut: 4.2, aside: 2.5, lane: 0.8, stirs: 0.02 },
-  /** The leaf of that door as it stands open along the tunnel's wall (keeper.door), wheel and dogs with it: from `from` out of the mouth to `to`, no nearer the tunnel's middle than `off`, on the side of its hinge. */
-  leaf: { from: 0.3, to: 2.75, off: 0.93 },
+  door: { half: 1.16, deep: 0.42, opens: 3.4, shuts: 4.6, seconds: 0.5 },
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**
