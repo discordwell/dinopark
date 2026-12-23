@@ -168,7 +168,8 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     const shape = c.id.startsWith('fence:') && c.shape.kind === 'wall' && heavy.some((h) => onLine(h, middle)) ? thickened(c.shape) : c.shape
     // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
     const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
-    return { ...c, shape, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
+    // The thick one stands on the wall and not down its face, where the wall itself stops you.
+    return { ...c, shape, band: { from: shape === c.shape ? Math.min(...beside) : Math.max(...beside) - 0.6, to: Math.max(...beside) + tall } }
   })
   const drawn = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
     if (e.asset === 'fence.broken') return tornBay(e)

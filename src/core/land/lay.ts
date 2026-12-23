@@ -13,6 +13,7 @@ import { LAND } from '../data/land.ts'
 import { cos, sin } from '../geom/exactMath.ts'
 import { createColliderSet } from '../geom/colliders.ts'
 import { shapeBounds, signedDistance, type Collider, type Shape } from '../geom/shapes.ts'
+import { townGround } from '../breach/townWall.ts'
 import { standBodies, thingPieces } from './bodies.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
@@ -50,6 +51,7 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   // outside it, and all of it is laid again round that.
   const laidOver = (over: Tiles): { readonly cuts: Cuts; readonly walks: Paths; readonly tracks: Paths } => {
     const digging = over.copy()
+    for (const b of townGround(level)) digging.solid(b, (p) => outOfBox(b, 0, p.x, p.z))
     for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
     const cuts = dig(site, digging)
     // A walk goes over a road on a footbridge; over a flight of steps its rail would stand where they come up, so it keeps off a gate's own court too.
@@ -72,7 +74,7 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   }
   // No drain comes out under a viewing deck: its stair stood over the ditch, and who had crept through could not get up out of it (2026-12-23).
   const dry = tiles.copy()
-  for (const b of decksOf(stays)) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
+  for (const b of [...decksOf(stays), ...townGround(level)]) dry.solid(b, (q) => outOfBox(b, 0, q.x, q.z))
   const drains = drainsOf(site, dry, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
