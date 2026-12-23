@@ -167,7 +167,7 @@ export const garden: GardenHand = {
     m.box(gold, -2.66, 0.56, 0, 0.16, 0.12, 5.45)
     m.box(gold, 2.66, 0.56, 0, 0.16, 0.12, 5.45)
     const r = random(inkSeed(colour, 419))
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 20; i++) {
       const x = -2.15 + r() * 4.3, z = -2.15 + r() * 4.3
       flower(m, x, z, 0.7 + r() * 0.18, colour, r() * 2)
       if (i % 4 === 0) spray(m, x + 0.1, 0.48, z - 0.04, 0.2, 0.24, 4)
