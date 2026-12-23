@@ -3,6 +3,7 @@
  * one that stands, what became of it today. Read from the park before and after, never worked out twice.
  */
 import { SCENERY, SCENERY_DOES, type SceneryKind, type Worth } from '../data/scenery.ts'
+import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { penById, penEnds, type FbPark, type FbPiece } from '../frontback/park.ts'
@@ -52,7 +53,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     else if (less.length) said.push(line('eye', GARDEN_SAYS.hidesSome(names(less.map((p) => p.pen.id)))))
     else if (kind !== 'roof' && saw.length && put.length) {
       // By a platform with the works at its own foot nothing would: he is not left trying piece after piece.
-      const at = middleOf(put[0]!), far = (p: (typeof saw)[number]): number => { const r = railOf(p.pen); return Math.hypot(r.x - at.x, r.z - at.z) }
+      const at = middleOf(put[0]!), far = (p: (typeof saw)[number]): number => { const r = railOf(p.pen); return hypot2(r.x - at.x, r.z - at.z) }
       const near = saw.reduce((a, b) => (far(b) < far(a) ? b : a))
       if (far(near) < NEAR_M && !screenFor(park, near.pen.id)) said.push(line('eye', GARDEN_SAYS.nothingWould(near.pen.name), true))
       else if (kind === 'hedge') {

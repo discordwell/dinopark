@@ -162,7 +162,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     const sx = Math.min(SW - w, Math.max(0, Math.round(at.x / SPOT.metres - w / 2))), sy = Math.min(SH - d, Math.max(0, Math.round(at.z / SPOT.metres - d / 2)))
     const but = new Set(moving ? [moving.id] : [])
     let best: { spot: number; far: number } | null = null
-    const reach = Math.max(w, d)
+    // What fills more than a spot finds no room beside a walk that pens line: it looks further (a fresh player found no place for a stall).
+    const reach = Math.max(w, d) + (place === 'open' && w * d > 1 ? 2 : 0)
     for (let y = sy - reach; y <= sy + reach; y++) for (let x = sx - reach; x <= sx + reach; x++) {
       const spot = spotAt(x, y)
       if (spot < 0 || refusedAt(park, { kind, spot, turn: facing }, but)) continue

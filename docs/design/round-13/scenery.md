@@ -4,29 +4,29 @@ Behind `?day=run` and on its island (`home/scenery`, 2026-12-23; rulings R299 to
 [11](../11-something-to-build.md)). The owner: "I would like options to customize and build", and "If they want to paint
 their pen, even if they want to paint their dinosaurs".
 
-The palette has a third tab, *Garden*, from the first animal on. `&seed=N&played=follower&days=8&gardens=none` opens a zoo a scripted builder has made
-in eight days, with nothing furnished: the quickest way to look at all of it. (`&park=compact` takes no acts: that park
-stands at its cut.)
+The palette has a third tab, *Garden*, from the first animal on. `&seed=N&played=follower&days=8&gardens=none` opens a zoo a
+scripted builder has made in eight days, with nothing furnished: the quickest way to look at all of it. (`&park=compact` takes
+no acts: that park stands at its cut.)
 
 ## 1. What a player meets
 
-**Laying.** A piece from the tab goes over spots of six metres, sixteen to a square. It stands there as it will stand, with
-the free ground round the pointer faintly marked. A click sets it, a drag draws a row (a field, of flowers), `R` turns it,
-colours and styles are chosen under the tiles, `Z` takes the last back. What is laid in rows stays in
-hand; of the rest (a statue, a shade tree) one is set, as a pen is. What it is laid beside it joins: hedges and walls turn corners and meet, beds lie as one field. A row drawn
-along the paving runs beside it. The first time the tab is opened the view goes in, since a spot is a few pixels from afar.
+**Laying.** A piece from the tab goes over spots of six metres, sixteen to a square. It stands there as it will stand, with the
+free ground round the pointer faintly marked. A click sets it, a drag draws a row (a field, of flowers), `R` turns it, colours
+and styles are chosen under the tiles, `Z` takes the last back. What is laid in rows stays in hand; of the rest (a statue, a
+shade tree) one is set, as a pen is. What it is laid beside it joins: hedges and walls turn corners and meet, beds lie as one
+field. A row drawn along the paving runs beside it. The first time the tab is opened the view goes in, since a spot is a few
+pixels from afar.
 
 **Taking up.** A click on a piece says what became of it today ("14 guests sat down here today.") and turns, moves,
 recolours or takes it up. *Take up* does the same with a drag. All its money comes back on the day it was laid, half later.
 A path or a pen laid over scenery takes it up and pays for it, before the click, in the price.
 
-**The first hedge.** The first time guests see the works the assistant says so and the hedge is ringed: "From Rook's rail
-they see our lanes and yards. A hedge between would hide them." With the hedge in hand every line from a platform to a lane
-or a yard is drawn in red, and goes as the hedge cuts it. Where a hedge would do it the ground is gold. The hand says for
-whom: "The guests at Rook see less of the works. Go on.", then "Hides the works from the guests at Rook." with what the star
-brings a day. Where nothing
-would (a lane at the platform's own foot, one pen in three) the hand says so by that rail: "Nothing will hide the works from Rook's
-rail. Its pen has to move." A fresh player had tried a wall there twice and been told nothing.
+**The first hedge.** The first time guests see the works the assistant says so and the hedge is ringed: "From Rook's rail they
+see our lanes and yards. A hedge between would hide them." With the hedge in hand every line from a platform to a lane or a yard
+is drawn in red, and goes as the hedge cuts it. Where a hedge would do it the ground is gold. The hand says for whom: "The
+guests at Rook see less of the works. Go on.", then "Hides the works from the guests at Rook." with what the star brings a day.
+Where nothing would (a lane at the platform's own foot, one pen in three) the hand says so by that rail: "Nothing will hide the
+works from Rook's rail. Its pen has to move." A fresh player had tried a wall there twice and been told nothing.
 
 **What each is for**
 
@@ -91,11 +91,17 @@ bring 4% more guests for $0.65M, and the garden 10% for $4.5M: half of that is w
 the benches, which bring the far pens within people's legs. Of the pens whose guests see the works a hedge or a wall can clear
 two in three; the third has a lane at its platform's own foot, or works seen over another pen, and has to be moved.
 
-**What it costs a frame.** `GARDEN=100 node tools/areas/cost.ts 'seed=5&days=12' landing`: the landing at midday, 1280 by 800, is 267
-draw calls and 443,000 triangles; with 100 pieces of fourteen kinds in six colours, 354 and 547,000; with 150, 372 and 602,000. The
-garden is one batch a kind, style and colour, so a hundred more hedges add triangles and no calls. The page's own work
-is the same with and without it, within what the machine's other jobs do to the number. No graphics card was measured. The rules read a zoo with
-800 pieces in half a millisecond, once for each act.
+**A fresh player** (an agent told nothing of the garden; ten days) opened the tab on the first day, "a pleasant surprise and made
+the park feel more personal", and in quiet minutes laid flowers, palms, two shade trees, a bench, lamps and a short wall that
+nobody had asked for. "I would have kept the landscaping because it made the pens pleasant"; he stopped "when the prices rose and
+when the park already had enough decoration". Mended after him: a second tree laid by clicking an animal, a wall held where nothing
+would hide the works and nothing said so, a stall that found no room.
+
+**What it costs a frame.** `GARDEN=100 node tools/areas/cost.ts 'seed=5&days=12' landing`: the landing at midday, 1280 by 800,
+is 267 draw calls and 443,000 triangles; with 100 pieces of fourteen kinds in six colours, 354 and 547,000; with 150, 372 and
+602,000. The garden is one batch a kind, style and colour, so a hundred more hedges add triangles and no calls. The page's own
+work is the same with and without it, within what the machine's other jobs do to the number. No graphics card was measured. The
+rules read a zoo with 800 pieces in half a millisecond, once for each act.
 
 ## 4. Who drew it
 
