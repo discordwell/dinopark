@@ -26,6 +26,10 @@ import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.
 import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../ground/ways.ts'
 import { inArea } from '../../../level/built.ts'
 import { isUp, layAt, penSquare, within } from '../roomPlace.ts'
+import { coveredByWater } from '../ownScenery.ts'
+import { aloft } from '../aloft.ts'
+import { overTheSide } from '../cabin.ts'
+import { followCables, followOn } from './follows.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
 
@@ -70,7 +74,9 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   }
   for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: a.what === 'lid' ? 'lid' : 'wheel', at: a.at, metres: KEEPER_EARS[a.what].metres })
   if (horn !== null) out.push({ kind: 'horn', ...horn })
-  return out
+  // Beside his fountain, still running, the water covers it.
+  const left = level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at)
+  return left === 1 ? out : out.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left }))
 }
 
 /** The metres of a drop you landed from this tick; 0 for none. */
@@ -106,11 +112,13 @@ const headShare = (a: Actor): number => (a.prowl?.does === 'sleeps' ? 0 : a.prow
 export function eyesOn(level: BreachLevel, a: Actor, player: PlayerState, inReach: number): { readonly share: number; readonly near: number } | null {
   const d = distance(a.at, player.at)
   const over = feetOf(level, player) - feetOf(level, a)
-  // Upright on a crest over it you stand against the sky.
-  const reach = player.stance !== 'crouch' && over >= P.eyes.skyline.over ? inReach * P.eyes.skyline.share : inReach
+  // Upright on a crest over it you stand against the sky; on a tower's board, however you stand.
+  const reach = (player.stance !== 'crouch' || (player.up !== undefined && player.up.on !== 'cabin')) && over >= P.eyes.skyline.over ? inReach * P.eyes.skyline.share : inReach
   const touching = d <= P.eyes.touchMetres && Math.abs(over) <= HEIGHTS.bite
   const far = touching ? P.eyes.touchMetres : reach * shareAt(wrap(yawOf(a.at, player.at) - a.facing)) * headShare(a)
   if (d > far + EPSILON) return null
+  // In a cabin of his gondola its side hides who crouches behind it, and its floor whoever is over the eye.
+  if (player.up?.on === 'cabin' && !overTheSide(player.up, eyeOf(level, a), topOfYou(level, player))) return null
   const share = seenShare(level, eyeOf(level, a), topOfYou(level, player), P.eyes.halfWidth)
   return share === 0 ? null : { share, near: touching ? 1 : 1 - d / far }
 }
@@ -164,6 +172,8 @@ export function thinkProwl(level: BreachLevel, input: AnimalTickInput, minds: re
     if (pair.some((a) => a.busy !== undefined)) return m.knows === 'coming' && pair.some((a) => (a.standoff ?? 0) < 0) ? { ...calmed(m), knows: 'givingUp', since: input.tick, sensed: { ...player.at, y: feetOf(level, player) } } : m
     return stepMind(level, input, m, pair, { player, speed, hidden, inLight, eyes, events, sounds, loud, called: called.get(m.pack) })
   })
+  // R294: a pair that hears his gondola's motor goes by it.
+  if (input.hums !== undefined) next.splice(0, next.length, ...followCables(level, input, next, members, eyes as ReadonlySet<number>, events))
   // A bark brings the nearest other calm pair within reach to look.
   const barked = events.filter((e): e is ProwlEvent => e.kind === 'prowl' && e.what === 'bark')
   for (const bark of barked) {
@@ -229,7 +239,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const round = roundOf(level, m.pack)!
   // What is kept in a pen comes at nobody outside it: it watches him from its side of the wall.
   const pen = penOf(level, round)
-  const beyond = pen !== null && !within(player.at, pen)
+  const beyond = pen !== null && (!within(player.at, pen) || aloft(level, player))
   const asleepIn = round.pen !== undefined && round.habit !== 'rounds' && m.up !== true
   const here = spotOf(level, player)
   const spot = (p: Vec2): Spot => inside(level, pen, { ...p, y: distance(p, player.at) < 3 ? here.y : groundAt(level, p) })
@@ -323,6 +333,9 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
       }
       return until === undefined ? at : { ...at, until }
     }
+    case 'following':
+      // Waiting by the stair, a sound near by is him.
+      return m.follows?.waits !== undefined && strong && !aloft(level, player) ? searching(tick, at, spot(heard!.s.at), pair, events) : at
     case 'guarding': {
       if (best !== null && sure >= P.sure.curious) return noticed(tick, at, you, pair, events, best.a)
       if (heard !== null && heard.s.kind !== 'wheel' && heard.s.kind !== 'lid') return noticed(tick, at, spot(heard.s.at), pair, events)
@@ -637,6 +650,8 @@ export function prowlOn(level: BreachLevel, given: Actor, mind: PairMind, i: num
       return homeOn(level, a, mind, round, i, tick, begun)
     case 'guarding':
       return guardOn(level, a, mind, i, tick)
+    case 'following':
+      return followOn(level, a, mind, i, tick, (x, way, pace) => down(level, x, way, pace, P.turn.quick, tick), (from, to) => turned(from, to, P.turn.quick))
     default:
       return calmOn(level, a, mind, round, i, tick, events)
   }

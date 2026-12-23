@@ -4,6 +4,7 @@
  * the all-clear; what of it is heard; what waits at a hatch because it saw you go down it; and where a lost night begins
  * again. The zones are laid in zones.ts; what the pens' animals do about it is animals/holders.ts.
  */
+import { stoodStill } from './cableways.ts'
 import type { Actor, ActorAttention, BreachState, FirstPersonInput, PlayerState } from '../../contract/breach.ts'
 import type { GameEvent } from '../../contract/game.ts'
 import type { Tick } from '../../contract/ids.ts'
@@ -423,6 +424,7 @@ export function atTheRoomAgain(b: BreachState, level: BreachLevel): BreachState 
     attention: actors.map(() => IGNORING),
     headline: startHeadline(level),
     phase: 'crossing', holding: null, party: [], trail: [], noises: [],
+    ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: null,
     // R238: the gun lowered, with the rounds it and the coat had; what lay loose and was taken since lies there again.

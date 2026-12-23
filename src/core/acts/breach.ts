@@ -20,6 +20,8 @@ import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
 import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
+import { aloft } from '../breach/aloft.ts'
+import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
 import { advanceOpening } from '../breach/opening.ts'
 import { detailAtDoor } from '../breach/start.ts'
 import { pickUpMap, stepMap } from '../breach/map.ts'
@@ -86,11 +88,13 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   input = stepsUp(level, b, roomsInput(b, input))
 
   // ---- walking (r74, r80), and the strongpoint's door shut until every relay is on (r75; R90: every relay the way out needs)
+  // R294: his gondola first: what it carries him by is no step of his.
+  b = stepCables(level, b, input, events)
   const before = b.player
-  const moved = movePlayer(level, before, input, TICK_SECONDS)
+  const moved = upStep(level, b, input, TICK_SECONDS) ?? movePlayer(level, before, input, TICK_SECONDS)
   // Round eleven (BODY): you stop at a living animal's body.
-  const stopped = moved.player.underground === null ? stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet) : moved.player.at
-  let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: insideOf(level, stopped) }
+  const stopped = moved.player.underground === null && moved.player.up === undefined ? stopAtBodies(level, before.at, moved.player.at, b.actors, level.heights === undefined ? undefined : moved.player.feet) : moved.player.at
+  let player = stopped === moved.player.at ? moved.player : { ...moved.player, at: stopped, inside: aloft(level, { ...moved.player, at: stopped }) ? null : insideOf(level, stopped) }
   let walkedCells = moved.walkedCells
   const barred = !doorOpen(level, b.relaysOn)
   if (player.inside === level.strongpoint && before.inside !== level.strongpoint && barred) {
@@ -102,7 +106,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     events.push({ kind: 'footstep', stance: player.stance })
   }
   // Sound's ask of 2026-12-19T03:40Z: a step that went nowhere is heard.
-  const stop = stoppedShort(level, before, player, input, TICK_SECONDS)
+  const stop: ReturnType<typeof stoppedShort> = player.up === undefined ? stoppedShort(level, before, player, input, TICK_SECONDS) : { stoppedMetres: undefined, bump: null }
   // R213: walked into the town's gate before it opens, it is heard locked.
   const locked = stop.blocker === 'townGate' && b.mapNight?.gateOpens === undefined
   // R213 as amended (2026-12-22; the cold check: a moat pen's concrete wall sounded as "a wire fence shaking").
@@ -127,7 +131,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   // in hand, one and not a queue, and fires the tick the rate allows. Waking drops it with the rest of your input.
   // The feel lane (stranger local-3 put four rounds into a relay's box, "my own hands on the relay looked like a
   // raptor's claws"): while use is held at a relay both hands are on its handle and the rifle is lowered: no press counts.
-  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomsHold(level, { ...b, player }, input.use)
+  const atJob = (input.use && !shielded(b) && relayInReach(level, { ...b, player }) !== null) || roomsHold(level, { ...b, player }, input.use) || cableHolds(level, { ...b, player }, input.use)
   // lane/way (08 section 2.2): under the map's night, with the map up the gun is lowered and does not fire; a click shows the points of interest.
   const lowered = b.mapNight !== undefined && mapUpNow(b, input)
   const clicked = lowered && input.fire
@@ -194,6 +198,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   if (droppedMetres(before, player) >= HEIGHTS.fall.loud) {
     noises.push({ kind: 'sprint', at: player.at, cells: TRUCE.noise.sprint.cells })
     events.push({ kind: 'footstep', stance: 'sprint' })
+    b = fallen(before, b, events)
   }
   b = { ...b, noises }
   // home/rooms (R235): what the pens' animals hear of you, before they step.
@@ -239,8 +244,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     doorGrace: doorGrace || waking,
     lit,
     // R232: a prowling pair hears what you did this tick.
-    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }) }),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inTheLight(level, act.park, b.relaysOn, topOfYou(level, player))) } : {}),
+    ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: [...soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), ...hornHeard(events)] }),
+    ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inTheLight(level, act.park, b.relaysOn, topOfYou(level, player))) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),

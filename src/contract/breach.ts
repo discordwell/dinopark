@@ -4,6 +4,8 @@
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
 import type { Vec3 } from './view.ts'
+import type { Hum } from '../core/breach/animals/follows.ts'
+import type { Aloft, CableEvent, CableNight } from './ownPark.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -101,6 +103,8 @@ export interface PlayerState {
   readonly feet?: number
   /** Off an edge: the metres you have fallen so far. Absent: you stand on something. */
   readonly fell?: number
+  /** R294 (src/contract/ownPark.ts): in a cabin of his gondola, on one of its towers, on a ladder or the cable. Absent: on what the ground's rules know. */
+  readonly up?: Aloft
 }
 
 /** What an actor is doing (section 10). Every actor is in exactly one state. */
@@ -609,7 +613,7 @@ export interface BreachState extends BreachSnapshot {
    */
   readonly hurt?: {
     readonly at: Tick
-    readonly by: ActorId | 'headline'
+    readonly by: ActorId | 'headline' | 'fall'
     /**
      * Round nineteen, step 4 (YOU_HURT.mendQuietFromMinded): the last tick an animal minded you (coming at you, or awake to
      * you) since the hurt; the quiet that mends counts from it. Absent: none has since `at`.
@@ -641,6 +645,8 @@ export interface BreachState extends BreachSnapshot {
   readonly mapNight?: MapNight
   /** home/rooms, 2026-12-22 (src/contract/room.ts): the zones' rooms, present exactly when `BreachLevel.rooms` is. */
   readonly rooms?: RoomsNight
+  /** R294: his gondolas as they run tonight, in the order of `BreachLevel.own.lines`. Absent: he built none. */
+  readonly cables?: readonly CableNight[]
   /**
    * R215 (2026-12-21): the quiet's clock (src/core/breach/animals/quiet.ts): the tick since which nothing has been near you
    * or awake to you, how many pairs the quiet has sent this night, and, in the last `QUIET_SENDS.aheadSeconds` before one
@@ -958,6 +964,9 @@ export type BreachEvent =
   | RoomEvent
   /** R232: what a prowling pair does that is seen and heard, sent only under `&night=one`. */
   | ProwlEvent
+  | CableEvent
+  /** R294: you came down off a height that hurts, so many metres: hurt as by a bite, and nobody can take it for you. */
+  | { readonly kind: 'fell'; readonly at: Vec2; readonly metres: number }
   | RoomsEvent
 
 // ---------------------------------------------------------------- the seam between breach-core and breach-animals
@@ -1001,6 +1010,8 @@ export interface AnimalTickInput {
   /** R232: each prowling pair's mind as the last tick left it, and what you did this tick that can be heard. Absent without `&night=one`. */
   readonly prowl?: readonly PairMind[]
   readonly sounds?: readonly MadeSound[]
+  /** R294: the cabins of his gondola whose motor runs, or that hang dead (animals/follows.ts). Absent: he built none. */
+  readonly hums?: readonly Hum[]
   /** R220: the same as the picture shows it, in the light of a lamp that burns, asked by the map's night's big one alone. Absent: `lit`. */
   readonly inLight?: () => boolean
   /**

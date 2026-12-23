@@ -669,6 +669,14 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^(edge|pipe):/, kind: 'building', reads: 'solid' },
   { id: /^deck:/, kind: 'platform', reads: 'line' },
   { id: /^land:/, kind: 'building', reads: 'solid' },
+  // What the player set out by day (src/core/breach/ownScenery.ts).
+  { id: /^own:stall:/, kind: 'stall', reads: 'solid' },
+  { id: /^own:(lamp|roof):/, kind: 'post', reads: 'solid' },
+  { id: /^own:(trees|shade|post):/, kind: 'trunk', reads: 'solid' },
+  { id: /^own:bench:/, kind: 'table', reads: 'solid' },
+  { id: /^own:/, kind: 'building', reads: 'solid' },
+  { id: /^line:\d+:\d+:rail/, kind: 'platform', reads: 'line' },
+  { id: /^line:/, kind: 'platform', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

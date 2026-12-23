@@ -98,8 +98,8 @@ const CUT_MS = 2
 
 export interface LandPicture {
   readonly group: T.Group
-  /** Called each frame with the eye's place: cuts a little at the nearest patch still missing, or, at `once`, makes every one within reach. */
-  follow(x: number, z: number, once?: boolean): void
+  /** Called each frame with the eye's place: cuts a little at the nearest patch still missing, or, at `once`, makes every one within reach. `sees`: what is farther from it is not drawn (NIGHT_PRINT.drawMetres). */
+  follow(x: number, z: number, once?: boolean, sees?: number): void
   /** Every patch of the park, for a picture of all of it (the day's). */
   whole(): T.Group
   dispose(): void
@@ -185,7 +185,7 @@ export function createLand(land: Ground['land'], look: Look = 'breach', wells: S
   }
   return {
     group,
-    follow(x, z, once = false) {
+    follow(x, z, once = false, sees = NIGHT_PRINT.drawMetres) {
       const reach = Math.ceil(NEAR.made / PATCH) + 1
       const [ci, cj] = [Math.floor((x - min.x) / PATCH), Math.floor((z - min.z) / PATCH)]
       const missing: { k: number; d: number }[] = []
@@ -203,7 +203,7 @@ export function createLand(land: Ground['land'], look: Look = 'breach', wells: S
       for (const [k, mesh] of made) {
         const d = away(k, x, z)
         // Past the fog a patch waits, made and not drawn.
-        mesh.visible = d < NIGHT_PRINT.drawMetres
+        mesh.visible = d < sees
         if (d <= NEAR.gone) continue
         mesh.removeFromParent()
         mesh.geometry.dispose()

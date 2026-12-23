@@ -9,6 +9,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
+import type { OwnLevel } from './ownPark.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
 import type { Look as Traits } from '../core/data/genes.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
@@ -81,6 +82,8 @@ export interface LampView {
    * below 0 red) and the shape of its pool; `mark`: how its glass is seen past the fog (marks.ts), where it is. Absent: as its key says.
    */
   readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit'; readonly mark?: 'hatch' | 'stairs' }
+  /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
+  readonly far?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -147,6 +150,9 @@ export type SoundName =
   // home/gondola (R288): a tower set down (count: how many stand), a sight that counts on the test ride (count: which) and one
   // that spoils, a line opened, and the tune its station plays (count: which of LINE_TUNES).
   | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
+  // R294, what he built, at night (src/game/sound/ownVoices.ts): his gondola's horn, its motor starting, stopping, dying between towers; the cabin's hum as it goes and
+  // stands, the motor's own; it comes to rest at a deck, goes over a tower, creaks where it hangs; hands on a ladder's rungs; a fountain that still runs.
+  | 'cable.horn' | 'cable.starts' | 'cable.stops' | 'cable.dies' | 'cable.hum' | 'cable.idles' | 'cable.motor' | 'cable.clunk' | 'cable.mast' | 'cable.creak' | 'cable.rung' | 'cable.rain' | 'fountain.falls'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -482,6 +488,8 @@ export interface FirstPersonView {
   readonly lamps: readonly LampView[]
   readonly lighting: LightingPreset
   readonly rain: boolean
+  /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
+  readonly over?: number
   readonly hud: HudView
   readonly sounds: readonly SoundCue[]
   /**
@@ -708,6 +716,8 @@ export interface SceneryView {
   readonly land?: LandLevel
   /** Where a shaft goes down through the ground (a keepers' hatch): the land leaves it open, as wide as its rim. Absent: nowhere. */
   readonly wells?: readonly Vec2[]
+  /** What the player built for pleasure (R287), drawn by src/game/scene/ownGarden.ts where it stands. Absent: none. */
+  readonly own?: OwnLevel
   /** What keeps the rain off among the houses (`BreachLevel.houses`): each roof and upper floor from above, and its height. Absent: none. */
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */

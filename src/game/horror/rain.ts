@@ -5,8 +5,8 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import type { EntityView } from '../../contract/view.ts'
 import { earthGLSL, type Earth } from './earth.ts'
 
-/** What has a roof and an inside you stand in: a station, and the desk at the tunnel's mouth. Both are drawn from the frame's view, not its scenery. */
-const ROOFED: ReadonlySet<string> = new Set(['station.security', 'station.checkpoint'])
+/** What has a roof and an inside you stand in: a station, the desk at the tunnel's mouth, a cabin of his gondola. They are drawn from the frame's view, not its scenery. */
+const ROOFED: ReadonlySet<string> = new Set(['station.security', 'station.checkpoint', 'line.cabin'])
 
 /** The roof nearest you, whether you stand under it or look in. */
 export function roofBy(entities: readonly EntityView[], eye: { readonly x: number; readonly z: number }): EntityView | null {
@@ -83,7 +83,7 @@ export function squall(over: Earth) {
       if (near === null) return void roof.half.value.set(0, 0, 0)
       const [width, height, depth] = assetSpec(near.asset).size
       roof.at.value.set(near.at.x, near.at.z, Math.sin(near.facing), Math.cos(near.facing))
-      roof.half.value.set((width * near.scale) / 2, height * near.scale, (depth * near.scale) / 2)
+      roof.half.value.set((width * near.scale) / 2, near.at.y + height * near.scale, (depth * near.scale) / 2)
     },
   }
 }

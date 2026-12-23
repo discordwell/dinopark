@@ -14,6 +14,7 @@ import { PLAYER } from '../data/breach.ts'
 import { TICK_SECONDS } from '../data/scale.ts'
 import { furnitureBoxes } from './roomFurniture.ts'
 import { groundAt } from '../ground/world.ts'
+import { aloft } from './aloft.ts'
 import { add, distance, dot, forward, length, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
 
 /** The pen of a zone `pack` holds, if it holds one. */
@@ -223,9 +224,9 @@ export function holderPen(level: BreachLevel, pack: PackId | null): Bounds | nul
 }
 
 /** Whether the player stands in the pen `pack` holds (above ground): only there does its pair turn on you. */
-export function inHeldPen(level: BreachLevel, pack: PackId | null, player: Pick<PlayerState, 'at' | 'underground'>): boolean {
+export function inHeldPen(level: BreachLevel, pack: PackId | null, player: Pick<PlayerState, 'at' | 'feet' | 'underground'>): boolean {
   const sq = holderPen(level, pack)
-  return sq !== null && player.underground === null && within(player.at, sq)
+  return sq !== null && player.underground === null && within(player.at, sq) && !aloft(level, player)
 }
 
 
@@ -249,10 +250,11 @@ export function hatchesOf(level: Pick<BreachLevel, 'rooms'>): readonly HatchAt[]
   return all
 }
 
-type You = Pick<PlayerState, 'at' | 'underground'>
+type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
 
 /** The hatch whose wheel you can work from its pen, or whose ladder you stand at the foot of; null with none. */
 export function hatchAt(level: BreachLevel, player: You): HatchAt | null {
+  if (aloft(level, player)) return null
   const below = player.underground === null ? null : hatchOfPen(level, player.underground)
   const near = hatchesOf(level).filter((x) => (player.underground === null || x.zone === below?.zone) && distance(player.at, x.h.at) <= (player.underground === null ? ROOM.wheelReachMetres : ROOM.reachMetres))
   return near.sort((a, b) => distance(player.at, a.h.at) - distance(player.at, b.h.at))[0] ?? null
@@ -260,7 +262,7 @@ export function hatchAt(level: BreachLevel, player: You): HatchAt | null {
 
 /** The keeper's gate you stand at, either side of its fence; null with none (an empty pen's is bent open, a broken fence has none). */
 export function gateAt(level: BreachLevel, player: You): HatchAt | null {
-  if (player.underground !== null) return null
+  if (player.underground !== null || aloft(level, player)) return null
   return hatchesOf(level).find((x) => x.h.fence === 'whole' && x.h.hold !== 'out' && distance(player.at, x.h.gate.at) <= KEEPER_GATE.reachMetres) ?? null
 }
 

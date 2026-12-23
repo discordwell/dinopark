@@ -8,6 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
+import { aloft, jawsReach } from '../aloft.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
@@ -342,7 +343,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   for (const a of alive) {
     if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
     const was = attention[a.id] ?? IGNORING
-    const near = !hidden && playerCell !== null && (largeMinds(level, input, a) ?? onItsGround(level, a, input.player.at, playerCell))
+    const near = !hidden && playerCell !== null && jawsReach(level, a, input.player) && (largeMinds(level, input, a) ?? onItsGround(level, a, input.player.at, playerCell))
     if (!near) {
       if (was.state === 'warning' && was.by === 'ground') attention[a.id] = { ...IGNORING, noticed: was.noticed }
       continue
@@ -1014,18 +1015,18 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (role.kind === 'large' && role.attack === 'hunt') {
         if (t.safe || !inTerritory) return { ...a, mode: 'home', timer: 0 }
         const moved = walkTo(t, a, t.player.at, paceOf(a))
-        return reaches(t, moved.at) ? attacked(t, moved) : moved
+        return reaches(t, moved) ? attacked(t, moved) : moved
       }
       const step = paceOf(a) * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       const moved = { ...a, at, timer: a.timer - dt }
-      if (reaches(t, at)) return attacked(t, moved, true)
+      if (reaches(t, moved)) return attacked(t, moved, true)
       return moved.timer <= EPSILON ? { ...moved, mode: 'rest', timer: LARGE.restWalkCells } : moved
     }
     case 'swing': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
       const reach = role.kind === 'gentle' ? TRUCE.blunderMetres / t.level.cellWorldMetres : LARGE.tailSwingCells
-      if (!t.safe && cells <= reach + EPSILON) return attacked(t, a, true)
+      if (!t.safe && cells <= reach + EPSILON && jawsReach(t.level, a, t.player)) return attacked(t, a, true)
       t.events.push({ kind: 'backedOff', actor: a.id, at: a.at })
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
@@ -1108,7 +1109,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
     const moved = walkTo(t, a, home, LARGE.wanderSpeed)
     return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
   }
-  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell)
+  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !aloft(t.level, t.player)
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
   // R81: in its pen, it warns first, facing you, and charges once hostile.
   if (attentionOf(t, a).state !== 'hostile') return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
@@ -1117,7 +1118,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
   const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, a) : a
   const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
-  if (!reaches(t, moved.at)) return moved
+  if (!reaches(t, moved)) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   const hit = land(t, moved, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
   if (hit.held) return hit.held
@@ -1164,7 +1165,7 @@ function stepKept(t: Tick, a: Actor): Actor {
     if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
     const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, bare) : bare
     const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
-    if (!reaches(t, moved.at)) return moved
+    if (!reaches(t, moved)) return moved
     const hit = land(t, moved, true)
     return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
   }
@@ -1477,7 +1478,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
   const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
-  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at))
+  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneWalks(h, t.input.tick as number)) return h
   const goal = h.goal!
@@ -1521,7 +1522,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
   const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
-  const seen = !far && sees(t, bigEyes(t, h.at))
+  const seen = !far && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
   if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
@@ -1538,7 +1539,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   // R182 (1): near you with its growl gone stale (a long charge), it growls again before it may bite.
   const growled = t.growls && near && !fresh(t, framedMoved) ? told(t, 'headline', framedMoved) : framedMoved
-  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t) || spelled(t, 'headline', null)) return growled
+  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !bigReaches(t, moved.at) || !open(t) || spelled(t, 'headline', null)) return growled
   if (t.growls && t.resting) return growled
   // R139: unwarned, it stands over you, roaring, until its hit may land.
   if (!warned(t, growled)) return told(t, 'headline', growled)
@@ -1565,7 +1566,7 @@ function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | '
 
 /** 05 rule 4's sight, for the big one: in reach of its eyes (less in the dark, less crouched) and in line; never in a refuge. */
 function seesYou(t: Tick, at: Vec2): boolean {
-  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, bigEyes(t, at))
+  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, bigEyes(t, at)) && bigReaches(t, at)
 }
 
 /**
@@ -1699,7 +1700,7 @@ function stepContain(t: Tick, stunnedOrNot: HeadlineState): HeadlineState {
   const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
   const moved = withFramed({ ...h, ...walkPoint(t, h.at, t.player.at, speed) }, framedNext(t, h.framed, h.at))
-  if (!reaches(t, moved.at) || !open(t) || spelled(t, 'headline', null)) return moved
+  if (!reaches(t, bigEyes(t, moved.at)) || !open(t) || spelled(t, 'headline', null)) return moved
   if (t.growls && t.resting) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   if (!warned(t, moved)) return told(t, 'headline', moved)
@@ -1731,6 +1732,9 @@ function sees(t: Tick, from: Vec2 | Pick<Actor, 'at' | 'feet' | 'kind'>): boolea
 
 /** The big one's own eyes, high over the ground. */
 const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'kind'> => ({ at, kind: t.level.bigOne?.species ?? t.level.headline.species })
+
+/** Whether you are not over the big one's jaws, up where it comes at nobody: it loses you there as it does behind a wall. */
+const bigReaches = (t: Tick, at: Vec2): boolean => jawsReach(t.level, bigEyes(t, at), t.player)
 
 /** Whether its feet are near enough yours, up and down, for a bite. */
 const nearInHeight = (t: Tick, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
@@ -1901,8 +1905,8 @@ function siteNeighbours(c: number): number[] {
   return out
 }
 
-function reaches(t: Tick, at: Vec2): boolean {
-  return !t.safe && distance(at, t.player.at) <= REACH.largeMetres + EPSILON
+function reaches(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind'>): boolean {
+  return !t.safe && distance(a.at, t.player.at) <= REACH.largeMetres + EPSILON && jawsReach(t.level, a, t.player)
 }
 
 /** lane/pack, 2026-12-19: one tick's walk as the animals walk, for the second fight's followers (pack.ts). */

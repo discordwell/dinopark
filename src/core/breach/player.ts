@@ -14,6 +14,7 @@ import { LAND } from '../data/land.ts'
 import { feetOf, fitsAt, floorAt, settled, stopsAt, underFoot, worldOf } from '../ground/world.ts'
 import { footingOf } from '../ground/ways.ts'
 import { walkBelow, zoneBelow } from './roomPlace.ts'
+import { aloft } from './aloft.ts'
 import { collidersIn, type ColliderSet } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { add, distance, dot, forward, length, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
@@ -37,7 +38,7 @@ export function movePlayer(level: BreachLevel, player: PlayerState, input: First
       ? { at: walkBelow(below, player.at, scale(dir, metres)), underground: player.underground }
       : walkTunnel(level, player.underground, player.at, scale(dir, metres))
 
-  const inside = moved.underground === null ? insideOf(level, moved.at) : null
+  const inside = moved.underground === null && !aloft(level, moved) ? insideOf(level, moved.at) : null
   const step = distance(player.at, moved.at)
   const { winded: _was, feet: _feet, fell: _fell, ...body } = player
   const next: PlayerState = {

@@ -15,6 +15,7 @@
  * man is still lost (his side's reading). With no man left, the hit on you hurt ends the night: it begins again at the
  * door, whole (R129 (2)).
  */
+import { stoodStill } from './cableways.ts'
 import type { Actor, AnimalTickInput, AnimalTickResult, BreachEvent, BreachState, HeadlineState, Hit } from '../../contract/breach.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ActorId, MemberId } from '../../contract/ids.ts'
@@ -408,6 +409,7 @@ export function atTheDoorAgain(b: BreachState, level: BreachLevel): BreachState 
     trail: [],
     map: b.map === null ? null : { ...b.map, raisedSeconds: 0, circle: null },
     doorSince: b.tick,
+    ...(b.cables === undefined ? {} : { cables: stoodStill(b.cables, b.tick) }),
     // lane/way: under the map's night, the door's pistol again and tight bearings (absent on today's night).
     ...(b.mapNight === undefined ? {} : { mapNight: mapNightAtTheDoor(b.mapNight, b.tick) }),
     // R231: every pair on its round again.
