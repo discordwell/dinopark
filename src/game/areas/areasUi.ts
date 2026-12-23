@@ -23,10 +23,11 @@ import type { FbPen } from '../../core/frontback/park.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { BROOD_CSS, yardChip, youngCard, youngTab } from './broodUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
-export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young'
+export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young' | 'garden'
 export type Tool =
   | { readonly kind: 'crate'; readonly key: number }
   | { readonly kind: 'pen'; readonly species: SpeciesId }
@@ -50,6 +51,10 @@ export interface UiModel {
   readonly looking: HeartId | null
   readonly tab: Tab
   readonly tool: Tool | null
+  /** The garden's tiles, while its tab is open (areaGarden.ts). */
+  readonly garden: Shelf | null
+  /** The assistant has asked for a hedge here, and the garden's tab is shut: it is ringed. */
+  readonly gardenWanted: boolean
   readonly inspect: Inspect | null
   readonly wishes: readonly Wish[]
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
@@ -75,6 +80,8 @@ export interface UiHandlers {
   find(area: HeartId, pen: number): void
   close(): void
   act(name: string, data: DOMStringMap): void
+  /** A click in the garden's tab. */
+  garden(action: string, data: DOMStringMap): void
   line(): void
   /** The wheel turned over a sign that stands on the ground: the view's, as on the ground beside it. */
   wheel(e: WheelEvent): void
@@ -96,7 +103,7 @@ const CSS = `
 .ar .home .ic{width:24px;height:24px}
 .ar .home b{padding:0 8px 0 4px;font:700 17px Georgia,serif;white-space:nowrap}
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
-.ar .tabs{display:flex;gap:4px}
+.ar .tabs{display:flex;flex-wrap:wrap;gap:4px}
 .ar .tabs button{flex:1 1 auto;padding:4px 3px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
@@ -105,6 +112,15 @@ const CSS = `
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
 .ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
+.ar .tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
+.ar .gd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ar .gd>i{grid-column:1/-1;font:700 12px system-ui;color:#136372;margin-top:2px}
+.ar .gd .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.ar .gd .dp-tile.on{background:var(--gold);border-color:var(--ink)}
+.ar .gd .dp-tile.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
+.ar .gd .dp-tile svg{width:30px;height:28px}
+.ar .gd .dp-tile b{display:block;font-size:11px;white-space:nowrap}
+.ar .gd .dp-tile .pr{display:block;font-size:11px;font-weight:600;color:#123849a6}
 .ar .crates{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .ar .crates .tile{padding-right:3px;font-size:13px;gap:5px;overflow:hidden}
 .ar .crates .tile .ic{width:26px;height:26px}
@@ -209,6 +225,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const hidden = (p: HTMLElement, h: boolean): void => { if (p.hidden !== h) p.hidden = h }
 
   el.addEventListener('click', (e) => {
+    // The garden's tiles are the zoo's own, and name their clicks as its palette does.
+    const g = e.target instanceof Element ? e.target.closest<HTMLElement>('.tools [data-action]') : null
+    if (g) return on.garden(g.dataset.action!, g.dataset)
     const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-a]') : null
     if (!t || (t instanceof HTMLButtonElement && t.disabled)) return
     const d = t.dataset, a = d.a!
@@ -242,7 +261,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
     if (!a) return hidden(tools, true)
-    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : [])]
+    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : []), ...(a.area.site.pens.length ? [['garden', 'Garden'] as [Tab, string]] : [])]
     let body = ''
     if (m.tab === 'animals') {
       if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${m.isle.crates.map((c) => `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat)}</div><span>${esc(c.name)}</span></button>`).join('')}</div>`
@@ -262,6 +281,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       }
     } else if (m.tab === 'net' && a.sky) {
       body = netTools(m, a)
+    } else if (m.tab === 'garden') {
+      if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
     } else if (m.tab === 'young') {
       if (a.brood) body = youngTab(a)
     } else {
@@ -269,7 +290,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (a.ride) body += rideRows(a)
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === 'garden' && m.gardenWanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */

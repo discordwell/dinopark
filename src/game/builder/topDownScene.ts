@@ -17,7 +17,6 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
-import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { SPOT } from '../../core/data/scenery.ts'
 import { sxOf, syOf } from '../../core/frontback/pieces.ts'
 import type { ScreenHost } from '../screens.ts'
@@ -27,6 +26,7 @@ import { animalKey } from './loose.ts'
 import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
+import { createGardenLayer, fromAfar, isGarden } from './gardenLayer.ts'
 import { glideOn, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
@@ -190,20 +190,6 @@ const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'prop.sign.scene'
 /** The island's meadow flowers, instanced by asset and variant; the coast is one mesh. */
 const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
-const GARDEN: ReadonlySet<string> = new Set(GARDEN_INSTANCED)
-const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.')
-/**
- * What stands alone in a garden grows as the view goes out, as the animals and the guests beside it do: at life size a
- * statue among them was a speck. What joins its neighbours keeps to its spot. The size is in the key: instances are laid by it.
- */
-const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post'])
-function fromAfar(e: EntityView, half: number): EntityView {
-  const by = ALONE.has(e.asset) ? Math.min(1.75, Math.max(1, 1 + (half - 60) / 150)) : 1
-  return by === 1 ? e : { ...e, scale: e.scale * by, key: `${e.key}:${by.toFixed(2)}` }
-}
-/** Seconds a piece of scenery takes to spring up where it was laid. */
-const SPROUT = 0.32
-
 /** A press that draws (R85: the walk tool in hand) instead of panning: whether one does now, and the cells it crosses. */
 export interface Drawing {
   readonly draws: () => boolean
@@ -234,31 +220,10 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const ghostRoot = new Group()
   root.add(ghostRoot)
   const ghostLayer = createEntityLayer(ghostRoot, { shareStill: true, instanced: new Set() })
-  // The player's own scenery (R299): a layer and a shadow pass of its own, so that laying one hedge lays no pen again.
-  // What was just laid springs up in a layer of its own before it joins the rest.
-  const gardenRoot = new Group(), sproutRoot = new Group()
-  root.add(gardenRoot, sproutRoot)
-  const garden = createEntityLayer(gardenRoot, { shareStill: true, instanced: GARDEN, patchMetres: PLAN_LOOK.patchMetres })
-  const sprouts = createEntityLayer(sproutRoot, { shareStill: true, instanced: new Set() })
-  const grown = new Map<string, number>()
-  let gardenSeen = false
-  /** The garden as laid, those just laid at the size they have sprung to. */
-  const spring = (pieces: readonly EntityView[], seconds: number): { still: readonly EntityView[]; young: readonly EntityView[] } => {
-    const here = new Set<string>(), still: EntityView[] = [], young: EntityView[] = []
-    for (const e of pieces) {
-      // What it is and where: a hedge that joins a new one beside it is the same hedge.
-      const key = `${e.asset}@${e.at.x},${e.at.z}`
-      here.add(key)
-      const age = grown.has(key) ? grown.get(key)! + seconds : gardenSeen ? 0 : SPROUT
-      grown.set(key, age)
-      if (age >= SPROUT) { still.push(e); continue }
-      const t = age / SPROUT
-      young.push({ ...e, key: `young:${e.key}`, scale: e.scale * (0.35 + 0.65 * (1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)) })
-    }
-    for (const key of grown.keys()) if (!here.has(key)) grown.delete(key)
-    gardenSeen = true
-    return { still, young }
-  }
+  // The player's own scenery (R299), with a shadow pass of its own.
+  const gardenRoot = new Group()
+  root.add(gardenRoot)
+  const garden = createGardenLayer(gardenRoot)
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
   shop.setLights({ sun: [...PLAN_LOOK.kitSun] })
@@ -487,7 +452,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // Projected shadows (brochure.md): one pass for still scenery, rebuilt when it changes, and one for
   // animals and guests, rebuilt when who is there changes and moved every frame.
   type Pass = ReturnType<typeof shadowPass>
-  const passes: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string; garden: Pass | null; gardenKey: string } = { still: null, stillKey: '', moving: null, movingKey: '', garden: null, gardenKey: '' }
+  const passes: { still: Pass | null; stillKey: string; moving: Pass | null; movingKey: string } = { still: null, stillKey: '', moving: null, movingKey: '' }
   const swap = (old: Pass | null, roots: Group[]): Pass => {
     if (old) {
       old.mesh.removeFromParent()
@@ -604,7 +569,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const half = halfHeight(pointer.view().step)
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
       const { still: all, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
-      const own = spring(all.filter(isGarden).map((e) => fromAfar(e, half)), seconds), still = all.filter((e) => !isGarden(e))
+      const still = all.filter((e) => !isGarden(e))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
@@ -621,13 +586,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       movers.sync(moving)
       ghostLayer.sync(ghost.map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
-      garden.sync(own.still)
-      sprouts.sync(own.young)
-      const gardenKey = own.still.map((e) => e.key).join('|')
-      if (gardenKey !== passes.gardenKey) {
-        passes.gardenKey = gardenKey
-        passes.garden = swap(passes.garden, [gardenRoot])
-      }
+      garden.draw(all.filter(isGarden), seconds, half)
       const flagsChanged = flutter.draw(day.flags, time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
       const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
@@ -730,7 +689,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       labelLayer.remove()
       extraShown?.removeFromParent()
       pointer.dispose()
-      for (const pass of [passes.still, passes.moving, passes.garden]) {
+      for (const pass of [passes.still, passes.moving]) {
         pass?.mesh.removeFromParent()
         pass?.dispose()
       }
@@ -740,7 +699,6 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       movers.dispose()
       ghostLayer.dispose()
       garden.dispose()
-      sprouts.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()
       arrivalCrowd.dispose()
