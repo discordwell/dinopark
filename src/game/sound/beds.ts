@@ -7,7 +7,7 @@
 import { DAY_BED, DAY_BED_PARK, DAY_CUES, DAY_VOICES, FB_SOUND, ISLAND_BED, MIX, NIGHT_BED, RAIN } from '../../core/data/sound.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { herdsHeard, onScreen, pensHeard, type SoundScene } from './scene.ts'
-import { between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
+import { bentBy, between, filter, formantVoice, envelope, gain, noise, osc, pick, type Strike, strike, swell, tremolo } from './synth.ts'
 import { callOf, chimeOf, tick } from './voices.ts'
 import type { HeldStart } from './feeding.ts'
 import { SPOKEN, speakerPost, type NightTuning } from './hush.ts'
@@ -824,7 +824,8 @@ export function createIslandBed(ctx: BaseAudioContext, out: AudioNode, hearing: 
           const g = gain(ctx, P.gain * chosen.gain)
           g.connect(air).connect(p).connect(parts.pens)
           air.connect(gain(ctx, P.wet)).connect(hearing.reverb)
-          callOf({ ctx, out: g, t: nextCall, rng }, chosen.a.kind)
+          const { cents } = chosen.a
+          callOf({ ctx, out: g, t: nextCall, rng, ...(cents ? { cents, bend: bentBy(ctx, nextCall, cents) } : {}) }, chosen.a.kind)
           started.push({ key: `bed.pen:${chosen.a.kind}`, gain: chosen.gain, pan: chosen.pan, at: nextCall })
         }
         nextCall += between(rng, P.everySeconds) / Math.min(P.callsMost, Math.max(1, pens.length * P.callsPerPen))

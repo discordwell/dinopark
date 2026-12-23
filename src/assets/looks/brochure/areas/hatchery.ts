@@ -1,6 +1,6 @@
 // The hatchery's pieces (data/areas.ts HEART.hatchery), front to +Z as hearts.ts draws, its eggs, and its young. The
 // design model's drawing, chosen over the session's in the game (docs/design/round-13/heart-hatchery.md).
-import { Group } from 'three'
+import { Group, type Object3D } from 'three'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import {
@@ -9,6 +9,10 @@ import {
 } from '../ink.ts'
 import { natural } from '../island/portraits.ts'
 import { clamp, ease, sides, step } from '../motion.ts'
+import { fillTrunk, girthOf } from '../bodies/build.ts'
+import { little } from '../bodies/crowns/index.ts'
+import { throatInk } from '../bodies/throat.ts'
+import { dress, plain } from '../bodies/markings.ts'
 import { flat } from '../terrain.ts'
 
 /** Where the eggs lie in the incubator hall, in its own metres, the front row first, and how high the straw stands. */
@@ -22,7 +26,7 @@ function oval(m: Cut, c: string, x: number, y: number, z: number, w: number, h: 
   m.at([x, y, z], 0, () => m.disc(c, 0, 0, 0, w, h, n), 1, 0, PI / 2)
 }
 
-function badge(m: Cut) {
+export function badge(m: Cut) {
   oval(m, gold, 0, 0, 0, 5.6, 5.6, 16)
   oval(m, violet, 0, 0, .12, 4.9, 4.9, 16)
   for (let i = 0; i < 12; i++) {
@@ -38,7 +42,7 @@ function badge(m: Cut) {
   m.panel(gold, 0, -1.65, .5, 7.4, .62)
 }
 
-function lamp(m: Cut, x: number, y: number, z: number) {
+export function lamp(m: Cut, x: number, y: number, z: number) {
   m.at([x, y, z], 0, () => {
     m.box(ink, 0, 3.95, 0, .68, 2.3, .68)
     m.lathe((_, j) => [lemon, gold, orange, gold, honey][j]!, [
@@ -48,7 +52,7 @@ function lamp(m: Cut, x: number, y: number, z: number) {
   })
 }
 
-function table(m: Cut, x: number, z: number) {
+export function table(m: Cut, x: number, z: number) {
   m.at([x, 0, z], 0, () => {
     m.disc('#754535', 0, .26, 0, 6.9, 6.9, 12)
     m.lathe((_, j) => [violet, paper, iris, violet, honey][j]!, [
@@ -239,7 +243,7 @@ export function nestHouse(m: Cut): void {
   })
 }
 
-function hut(m: Cut) {
+export function hut(m: Cut) {
   const e = (i: number, z: number, r = 0): V =>
     [(11.4 + r) * Math.cos(i * PI / 10), 2.6 + (10.8 + r) * Math.sin(i * PI / 10), z]
   for (let j = 0; j < 10; j++) {
@@ -648,7 +652,7 @@ export function hatchling(press: Press, species: SpeciesId): AssetInstance {
     [.044, .005, .202, .196], [.139, .024, .155, .158], [.187, .058, .107, .098],
   ], (j, i) => {
     if (i === 3 || i === 4) return cream
-    if (i === 0 || i === 7) return bird ? dark : quills ? mint : j % 2 ? skin : fleck[species]
+    if (i === 0 || i === 7) return bird ? dark : quills ? mint : j % 2 ? skin : plain(press, 'tail', fleck[species], skin)
     return skin
   })
   if (!plates) m.lathe((i, j) => i === 0 || i === 5 ? cream : (long || bird) && j === 2 ? (bird ? dark : mint) : skin, [
@@ -672,7 +676,7 @@ export function hatchling(press: Press, species: SpeciesId): AssetInstance {
   loft(brush, [
     [-.319, .142, .021, .018, .035], [-.274, .098, .049, .048, .025],
     [-.195, .041, .061, .068], [-.105, .005, .093, .094], [.036, 0, .139, .131],
-  ], (j, i) => j === 0 ? (quills ? gold : fleck[species]) : j === 1 ? (long ? mint : paper)
+  ], (j, i) => j === 0 ? (quills ? gold : plain(press, 'tail', fleck[species], skin)) : j === 1 ? plain(press, 'tail', long ? mint : paper, skin)
     : i === 2 || i === 3 ? cream : skin, 6)
   if (plates) {
     brush.surface = tile.tooth
@@ -680,8 +684,27 @@ export function hatchling(press: Press, species: SpeciesId): AssetInstance {
       [.161, .009, .01, s * .134, -.28]], 5)
   }
   face(skull, jaw, species)
+  const { traits } = press, girth = girthOf(traits)
+  if (traits) {
+    const cuts = [skull, m, brush], first = cuts.map(c => c.vertexCount)
+    little(traits, species, { head: skull, trunk: m, tail: brush }, poll, reach, !plates)
+    cuts.forEach((c, i) => { c.crowned = [first[i]!, c.vertexCount] })
+    if (traits.throat) {
+      // What will be a mother's red throat is a red bib, and a pink one's a pink.
+      m.surface = tile.tooth
+      const w = .05 + .022 * traits.throat
+      if (plates) loft(m, [[.1, -.13, w * .7, .02], [.17, -.09, w, .03], [.24, -.05, w * .6, .02]], throatInk(traits.throat), 6)
+      else m.lathe(throatInk(traits.throat), [[-.03, w * .7, .035, 0, .19], [poll * .3, w, .05, 0, .24], [poll * .62, w * .72, .035, 0, reach + .05]], 6)
+      m.surface = tile.hide
+    }
+    fillTrunk(m, girth, 0, .06, .2)
+  }
 
   const root = new Group(), body = m.finish(), head = skull.finish(), chin = jaw.finish(false), tail = brush.finish(false)
+  if (traits) dress({ ...traits, throat: 0 }, { unit: body.geometry.userData.half as number, rump: -.226, withers: .1, eyes: reach + .127 }, [
+    { mesh: body, where: 'trunk', from: 0 }, { mesh: tail, where: 'tail', from: -.226 }, { mesh: head, where: 'head', from: reach },
+  ])
+  body.name = 'body'; head.name = 'head'; tail.name = 'tail'
   root.add(body)
   body.add(head, tail)
   head.add(chin)
@@ -722,5 +745,18 @@ export function hatchling(press: Press, species: SpeciesId): AssetInstance {
     })
   })
   baby.setPose('idle', 0)
+  return baby
+}
+
+/** Curled as it lies in its shell (src/game/areas/portrait.ts): chin on its chest, tail round under it, feet drawn up. */
+export function curl(baby: AssetInstance): AssetInstance {
+  baby.setPose('idle', 0)
+  const [body, head, tail] = ['body', 'head', 'tail'].map(n => baby.root.getObjectByName(n)!) as [Object3D, Object3D, Object3D]
+  body.rotation.x = -.5
+  head.rotation.set(1.05, 0, 0)
+  head.position.z -= .03
+  tail.rotation.x = -1.95
+  tail.scale.set(1.25, 1.25, 1.9)
+  for (const foot of baby.root.children) if (foot !== body) { foot.position.set(0, .13, .1); foot.scale.setScalar(.8) }
   return baby
 }

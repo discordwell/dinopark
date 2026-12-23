@@ -1,0 +1,82 @@
+/**
+ * Who is who on the island (R290): every animal's number among its kin, whose it is, and which one is for sale next. All
+ * functions of the island alone.
+ */
+import type { SpeciesId } from '../../contract/park.ts'
+import { BREED, MARKET, type HeartId } from '../data/areas.ts'
+import type { Asked } from '../data/breeding.ts'
+import { bornWith, copiesOf, shown, withCopies, type Genes, type Trait } from '../data/genes.ts'
+import type { Bred, Breed, Isle, Kin } from './state.ts'
+
+export const NO_BRED: Bred = { met: [], clutches: 0, want: null, got: [], kin: [], orders: [], filled: 0, lastOrder: 0, jars: [], breeds: [], asked: null, bought: {} }
+
+/** The animal of a kind that is for sale now: somebody already, with what it was born with. Another stands in its place every other day, or once it is bought; one the dealer was asked for waits. */
+export function forSale(isle: Pick<Isle, 'seed' | 'day' | 'bred'>, species: SpeciesId): Genes {
+  const { asked, bought } = isle.bred, there = asked?.species === species && isle.day >= asked.on
+  const g = bornWith(isle.seed, `sale:${bought[species] ?? 0}:${there ? 'asked' : Math.floor(isle.day / MARKET.days)}`, species, true)
+  if (!there || copiesOf(g, asked.what[0]).includes(asked.what[1])) return g
+  return withCopies(g, asked.what[0], asked.what[0] === 'coat' ? [copiesOf(g, 'coat')[0], asked.what[1]] : [asked.what[1], null])
+}
+
+/** One more among the kin, and its number: from 1. */
+export function enrolled(bred: Bred, k: Omit<Kin, 'who'>): { readonly bred: Bred; readonly who: number } {
+  const who = (bred.kin.at(-1)?.who ?? 0) + 1
+  return { bred: { ...bred, kin: [...bred.kin, { who, ...k }] }, who }
+}
+export const kinOf = (bred: Bred, who: number | undefined): Kin | undefined => (who === undefined ? undefined : bred.kin.find((k) => k.who === who))
+/** The same with a name the player gave it. */
+export const renamed = (bred: Bred, who: number | undefined, name: string): Bred => (who === undefined ? bred : { ...bred, kin: bred.kin.map((k) => (k.who === who ? { ...k, name } : k)) })
+/** How many generations it stands from animals nobody bred: 1 for one of theirs. */
+export function generationOf(bred: Bred, who: number): number {
+  const k = kinOf(bred, who)
+  return k?.of ? 1 + Math.max(generationOf(bred, k.of[0]), generationOf(bred, k.of[1])) : 0
+}
+
+/** An animal of the player's, wherever it is. */
+export interface Owned {
+  readonly species: SpeciesId
+  readonly name: string
+  readonly who: number | undefined
+  readonly genes: Genes
+  readonly coat: string | undefined
+  readonly at: { readonly kind: 'pen'; readonly area: HeartId; readonly pen: number } | { readonly kind: 'young'; readonly area: HeartId; readonly key: number; readonly grown: boolean } | { readonly kind: 'crate'; readonly key: number }
+}
+const kept = new WeakMap<Isle['areas'], { readonly crates: Isle['crates']; readonly grow: number; readonly all: readonly Owned[] }>()
+/** Every animal of the player's that somebody could breed from, `grow` being the days a young one takes. */
+export function ownedOf(isle: Isle, grow: number): readonly Owned[] {
+  const was = kept.get(isle.areas)
+  if (was && was.crates === isle.crates && was.grow === grow) return was.all
+  const all: Owned[] = [
+    ...isle.areas.flatMap((a) => [
+      ...a.site.pens.map((p): Owned => ({ species: p.species, name: p.name, who: p.who, genes: p.genes ?? {}, coat: p.coat, at: { kind: 'pen', area: a.id, pen: p.id } })),
+      ...(a.brood?.young ?? []).map((y): Owned => ({ species: y.species, name: y.name, who: y.who, genes: y.genes, coat: y.coat, at: { kind: 'young', area: a.id, key: y.key, grown: y.days >= grow } })),
+    ]),
+    ...isle.crates.map((c): Owned => ({ species: c.species, name: c.name, who: c.who, genes: c.genes ?? {}, coat: c.coat, at: { kind: 'crate', key: c.key } })),
+  ]
+  kept.set(isle.areas, { crates: isle.crates, grow, all })
+  return all
+}
+
+export const hasMet = (bred: Bred, t: Trait): boolean => bred.met.includes(t)
+
+/** Whether an animal is one of a breed: of its kind, and it shows all that the breed does. */
+export const breedOf = (bred: Bred, species: SpeciesId, genes: Genes): Breed | undefined => bred.breeds.find((b) => b.species === species && b.shows.every(([t, c]) => copiesOf(genes, t).includes(c)))
+/**
+ * Animals of a kind that share enough to be a breed and have no name for it yet: what they share, and who they are. Of the
+ * traits met only, since a name is given to what one sees.
+ */
+export function breedToName(isle: Isle, grow: number): { readonly species: SpeciesId; readonly shows: readonly Asked[]; readonly who: readonly Owned[] } | null {
+  const own = ownedOf(isle, grow), { met } = isle.bred
+  const shows = (a: Owned): readonly Asked[] => met.flatMap((t) => shown(a.genes, t).map((s): Asked => [t, s.copy]))
+  for (const species of new Set(own.map((a) => a.species))) {
+    const all = own.filter((a) => a.species === species && !breedOf(isle.bred, species, a.genes)).map((a) => ({ a, shows: shows(a) })).filter((x) => x.shows.length >= BREED.traits)
+    for (const x of all) for (const y of all) {
+      if (x === y) continue
+      const both = x.shows.filter((w) => y.shows.some((v) => v[0] === w[0] && v[1] === w[1]))
+      if (both.length < BREED.traits) continue
+      const who = all.filter((z) => both.every((w) => z.shows.some((v) => v[0] === w[0] && v[1] === w[1]))).map((z) => z.a)
+      if (who.length >= BREED.animals) return { species, shows: both, who }
+    }
+  }
+  return null
+}

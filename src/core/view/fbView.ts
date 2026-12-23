@@ -248,7 +248,7 @@ export function sideOfHeld(park: FbPark, held: Held): number {
   if (held.kind === 'part') return held.part.type === 'pen' ? sideOf(held.part.species) : 2
   if (held.kind === 'stake') return nextPart(park) ?? ICE_AGE.parts[0]!
   const pen = penById(park, held.id)
-  return pen ? sideOf(pen.species) : 2
+  return pen ? sideOf(pen) : 2
 }
 
 export function cornerAt(cell: number, side: number): number {
@@ -389,7 +389,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   const same = click && heldPart && (click.type === 'pen' ? heldPart.type === 'pen' && heldPart.species === click.species : click.type === 'building' && heldPart.type === 'building' && heldPart.kind === click.kind)
   const movingNamed = towerMove && ui.held?.kind === 'moving' && ui.held.id === towerMove.id ? penById(park, towerMove.id) : undefined
   const suggested = same && (click.type === 'pen' || click.type === 'building') ? (squareCells(click.corner, click.type === 'pen' ? sideOf(click.species) : BUILDING_SIDE) ?? [])
-    : movingNamed && towerMove ? (squareCells(towerMove.corner, sideOf(movingNamed.species)) ?? []) : []
+    : movingNamed && towerMove ? (squareCells(towerMove.corner, sideOf(movingNamed)) ?? []) : []
   return {
     bar,
     party: round.partyId,
@@ -449,12 +449,12 @@ export function shutOf(park: FbPark): Shut | null {
   const squares = (corner: number, side: number): readonly number[] => squareCells(corner, side) ?? []
   const cells: readonly number[] =
     section === 's7' ? uncoveredPath(park)
-    : section === 's9' ? largePens(park).filter((p) => p.fence === 'wire').flatMap((p) => squares(p.corner, sideOf(p.species)))
+    : section === 's9' ? largePens(park).filter((p) => p.fence === 'wire').flatMap((p) => squares(p.corner, sideOf(p)))
     : section === 's11' ? buildingsOf(park, 'station').flatMap((b) => squares(b.corner, BUILDING_SIDE))
     : section === 's14' ? buildingsOf(park, 'shelter').flatMap((b) => squares(b.corner, BUILDING_SIDE))
     : []
   let pen: number | null = null, best = Infinity
-  for (const p of park.pens) for (const c of squares(p.corner, sideOf(p.species))) for (const d of cells) {
+  for (const p of park.pens) for (const c of squares(p.corner, sideOf(p))) for (const d of cells) {
     const gap = exact.hypot2(xOf(c) - xOf(d), yOf(c) - yOf(d))
     if (gap < best) { best = gap; pen = p.id }
   }
@@ -788,7 +788,7 @@ export function towerMovePicture(park: FbPark, click: Extract<Action, { type: 'm
   const seen = pr.after.pens
     .filter((p) => p.id !== click.id && p.id !== at.id && FB_SPECIES[p.species].tags.includes(tag) && penEnds(p).front >= 0 && cheb(penEnds(p).front, tower) <= TOWER.view[0])
     .map((p) => penEnds(p).front)
-  const side = sideOf(pen.species)
+  const side = sideOf(pen)
   return {
     from: squareCells(pen.corner, side) ?? [],
     to: squareCells(click.corner, side) ?? [],

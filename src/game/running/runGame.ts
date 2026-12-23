@@ -479,7 +479,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     why(pen) {
       const p = penById(run.park, pen)
       if (!p) return
-      const side = sideOf(p.species)
+      const side = sideOf(p)
       screen.look((xOf(p.corner) + side / 2) * M, (yOf(p.corner) + side / 2) * M)
       if (building() && !held) inspecting = pen
     },
@@ -488,7 +488,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       if (!t) return
       screen.react(t.says, FB_VIEW.reactSeconds * 1.5)
       const p = t.pen === null ? undefined : penById(run.park, t.pen)
-      if (p) screen.look((xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M)
+      if (p) screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
     },
     letter: letterAgain,
     lobby() {
@@ -596,7 +596,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'back': {
         const r = e.result, p = penById(run.park, r.pen)
         screen.react(BACK_HOME(r, (id) => penById(run.park, id)?.name ?? ''), FB_VIEW.reactSeconds * 1.6)
-        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p.species) / 2) * M, (yOf(p.corner) + sideOf(p.species) / 2) * M, -r.billM)
+        if (p) over_.money(`bill:${e.tick}`, (xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M, -r.billM)
         break
       }
       case 'out':
@@ -749,7 +749,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
-    const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen.species)) * M, yOf(shownPen.corner) * M) : null
+    const corner = shownPen ? screen.screenOf((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
     if (screen.staysWith() !== null && screen.staysWith() !== shownPen?.id) screen.stayWith(null)
     card.frame(shownPen ? animalView(run, shownPen.id, animals.doing(shownPen.id), frame) : null, corner, screen.staysWith() !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, naming !== null, hud.right)
     // What the click would do, under the ground it would do it to.

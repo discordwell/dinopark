@@ -99,6 +99,7 @@ export const DOING_SAYS: Readonly<Record<Doing, string>> = {
   scratches: 'Having a good scratch',
   shows: 'Looking at the people',
   paces: 'Pacing the back fence, hungry',
+  tramps: 'Up and down its fence, head low',
   sleeps: 'Asleep',
   hides: 'Keeping away from everybody',
 }
@@ -123,6 +124,7 @@ export const RAIL_SAYS: Readonly<Record<Doing, readonly ((pen: string) => string
   scratches: [() => 'Oh, that’s the spot.', (p) => `${p} has an itch!`],
   shows: [() => 'It looked right at me!', (p) => `Hello, ${p}!`, () => 'It waved! With its tail.'],
   paces: [() => 'Up and down, up and down.', (p) => `Poor ${p}. When did it eat?`],
+  tramps: [() => 'I would not go in there.', (p) => `${p} doesn’t like us.`],
   sleeps: [() => 'Shh.', () => 'It snores!'],
   hides: [(p) => `Where is ${p}?`, () => 'It doesn’t want to come out.'],
 }

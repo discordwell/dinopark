@@ -6,6 +6,7 @@
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
+import { along } from '../../core/data/genes.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { WILD } from '../../core/data/control.ts'
 import type { SceneryKind } from '../../core/data/scenery.ts'
@@ -77,13 +78,13 @@ export function createLife(): Life {
 
   /** A place in the pen, as shares of its side, turned to what it is about. */
   const place = (p: FbPen, x: number, z: number, to: { x: number; z: number } | null): NonNullable<Animal['goal']> => {
-    const span = sideOf(p.species) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+    const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
     const at = { x: x0 + inside(x) * span, z: z0 + inside(z) * span }
     return { ...at, facing: to ? Math.atan2(x0 + to.x * span - at.x, z0 + to.z * span - at.z) : null }
   }
   /** The middle of its fence on one side of it, from the cell outside. */
   const gateOf = (p: FbPen, cell: number): { x: number; z: number } => {
-    const span = sideOf(p.species) * M, c = cellCentre(cell)
+    const span = sideOf(p) * M, c = cellCentre(cell)
     return { x: Math.min(1, Math.max(0, (c.x - xOf(p.corner) * M) / span)), z: Math.min(1, Math.max(0, (c.z - yOf(p.corner) * M) / span)) }
   }
 
@@ -94,7 +95,7 @@ export function createLife(): Life {
   }
   /** Beside a thing in its pen, on the side of the pen's middle, looking at it. */
   const at = (p: FbPen, thing: { x: number; z: number }, metres: number, facing: boolean): NonNullable<Animal['goal']> => {
-    const span = sideOf(p.species) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
+    const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
     const dx = x0 + span / 2 - thing.x, dz = z0 + span / 2 - thing.z, d = Math.hypot(dx, dz) || 1
     const keep = (v: number, from: number): number => Math.min(from + span * (1 - BY_THE_FENCE), Math.max(from + span * BY_THE_FENCE, v))
     const x = keep(thing.x + (dx / d) * metres, x0), z = keep(thing.z + (dz / d) * metres, z0)
@@ -122,9 +123,11 @@ export function createLife(): Life {
         a.left = 7 + r.next() * 5
         break
       }
+      case 'tramps':
       case 'paces': {
-        const g = gateOf(p, ends.back), across = g.z < 0.05 || g.z > 0.95
-        const s = (a.goal && a.last === 'paces' ? -1 : 1) * 0.2
+        // A hungry one goes where its keepers come from; one that is only fierce, where the people are.
+        const g = gateOf(p, doing === 'paces' ? ends.back : ends.front), across = g.z < 0.05 || g.z > 0.95
+        const s = (a.goal && a.last === doing ? -1 : 1) * 0.2
         a.goal = place(p, across ? 0.5 + s * (r.next() < 0.5 ? 1 : -1) : 0.5 + (g.x - 0.5) * 0.5, across ? 0.5 + (g.z - 0.5) * 0.5 : 0.5 + s * (r.next() < 0.5 ? 1 : -1), g)
         a.left = 0.6 + r.next()
         break
@@ -144,6 +147,10 @@ export function createLife(): Life {
     if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
+    // As it was born: a fierce one is up and about, along its fence and back; a gentle one goes to whoever is there.
+    const temper = along(p.genes, 'temper')
+    if (temper > 0 && a.rng.next() < 0.28 * temper) return 'tramps'
+    if (temper < 0 && looking > 0 && a.doing !== 'shows' && a.rng.next() < -0.3 * temper) return 'shows'
     // What the player set in its pen it uses more than what the ground came with.
     const dice = a.rng.next(), pool = set(run.park, p, 'pool') !== null, water = pool || habitatPlaces(p.species, p.id).water !== null
     if (dice < (pool ? 0.3 : 0.22) && water && a.doing !== 'drinks') return 'drinks'
@@ -177,7 +184,7 @@ export function createLife(): Life {
       const sights = new Map(sightsIn(run).map((s) => [s.pen, s]))
       for (const p of park.pens) {
         let a = all.get(p.id)
-        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p.species) * M
+        const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p) * M
         if (!a || a.x < x0 || a.x > x0 + span || a.z < z0 || a.z > z0 + span) {
           // New here, or its pen was moved from round it.
           a = { rng: createRng(park.mapSeed).fork(`life:${p.id}`), x: x0 + span * 0.5, z: z0 + span * 0.6, facing: 0.8, doing: hunts(p) ? 'prowls' : 'grazes', goal: null, left: 1 + p.id % 3, calls: 0, there: true, fedTo: -1, last: null }
@@ -191,7 +198,7 @@ export function createLife(): Life {
         if (want && want !== a.doing) begin(a, park, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
-        const step = (a.doing === 'eats' || a.doing === 'paces' ? TROTS : WALKS) * seconds
+        const step = (a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
         const turnTo = (to: number): void => {
           const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
           a!.facing += Math.max(-most, Math.min(most, by))

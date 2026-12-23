@@ -1,4 +1,4 @@
-import { define, animal, loft, eyes, hide, sides, gold, ink, paper, tile } from '../kit.ts'
+import { define, animal, loft, eyes, hide, sides, gold, ink, paper, plain, tile } from '../kit.ts'
 
 export default define('animal.gallimimus', (press) => {
   const saffron = press.night ? '#ffa719' : '#ffb813',
@@ -9,7 +9,7 @@ export default define('animal.gallimimus', (press) => {
     neck = hide(press),
     head = hide(press)
   // Two continuous pale tracks, a black saddle, and a dipped tail flash.
-  const racing = (_: number, i: number) => (i === 0 || i === 7 ? bib : i === 2 || i === 5 ? saffron : !press.night && (i === 1 || i === 6) ? ochre : paper)
+  const racing = (_: number, i: number) => (i === 0 || i === 7 ? plain(press, 'all', bib, saffron) : i === 2 || i === 5 ? saffron : !press.night && (i === 1 || i === 6) ? plain(press, 'all', ochre, saffron) : paper)
   loft(
     trunk,
     [
@@ -32,7 +32,7 @@ export default define('animal.gallimimus', (press) => {
       [-0.87, -0.024, 0.163, 0.149],
       [0.08, 0, 0.246, 0.278],
     ],
-    (j, i) => (j === 0 || j === 2 ? bib : j === 1 ? paper : racing(j, i)),
+    (j, i) => (j === 0 || j === 2 ? plain(press, 'tail', bib, saffron) : j === 1 ? plain(press, 'tail', paper, saffron) : press.traits ? (i > 1 && i < 6 ? paper : saffron) : racing(j, i)),
     8,
   )
   trunk.endShadow()
@@ -57,7 +57,7 @@ export default define('animal.gallimimus', (press) => {
     (i, j) => {
       const front = i === 0 || i === 5
       if (press.night) neck.surface = front && j >= 2 ? tile.display : tile.hide
-      return j === 2 && !press.night ? bib : front ? paper : i === 2 || i === 3 ? bib : saffron
+      return j === 2 && !press.night ? plain(press, 'all', bib, front ? paper : saffron) : front ? paper : i === 2 || i === 3 ? plain(press, 'all', bib, saffron) : saffron
     },
     [
       [-0.09, 0.238, 0.262],
@@ -97,6 +97,7 @@ export default define('animal.gallimimus', (press) => {
   head.surface = press.night ? tile.enamel : tile.hide
   eyes(head, [0.188, 0.03, 0.103], 0.084)
   return animal(press, {
+    kind: 'gallimimus',
     trunk,
     neck,
     head,
@@ -104,6 +105,7 @@ export default define('animal.gallimimus', (press) => {
     height: 1.68,
     withers: [0, 0.143, 0.715],
     poll: [0, 1.061, 0.431],
+    eyes: .103,
     rump: [0, 0, -0.63],
     rear: { x: 0.259, y: 1.68, z: -0.12, width: 0.218 },
     skin: saffron,

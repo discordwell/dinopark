@@ -27,6 +27,8 @@ export function penDisplay(
   pose: Point & { facing: number },
   halfHeight: number,
   held = false,
+  /** How large it was born, of its kind's size (genes.ts drawnScale); the caller scales by it what this gives. */
+  born = 1,
 ) {
   const [near, map, length, width] = sizes[species]
   const desired = near + (map - near) * ease((halfHeight - 22) / 58)
@@ -40,11 +42,12 @@ export function penDisplay(
   const x = Math.abs(Math.sin(facing))
   const z = Math.abs(Math.cos(facing))
   const room = (d: number) => Math.min(d, pen.span - d) - 0.65
-  const scale = Math.min(
-    desired,
-    room(pose.x - pen.x) / (length * x + width * z),
-    room(pose.z - pen.z) / (length * z + width * x),
+  const fit = (margin: number) => Math.min(
+    (room(pose.x - pen.x) + margin) / (length * x + width * z),
+    (room(pose.z - pen.z) + margin) / (length * z + width * x),
   )
+  // A big one is seen to be big in a pen that is full with a usual one: it may have the margin, and not the fence.
+  const scale = Math.min(desired, fit(0), born > 1 ? fit(0.6) / born : Infinity)
   // Use a fixed cadence per species. Changing the zoom must not seek
   // backwards or forwards in a walk. Leave the idle breath at full speed.
   return {

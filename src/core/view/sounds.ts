@@ -521,7 +521,7 @@ export function saveCues(e: GuardSaves, striker: Vec2, you?: { readonly at: Vec2
 
 /** Where a thing on the builder's site stands, in metres: the middle of its square from its top-left cell. */
 const squareMiddle = (corner: number, side: number): Vec3 => ({ x: (xOf(corner) + side / 2) * CELL_WORLD_METRES, y: 0, z: (yOf(corner) + side / 2) * CELL_WORLD_METRES })
-export const penMiddle = (p: FbPen): Vec3 => squareMiddle(p.corner, sideOf(p.species))
+export const penMiddle = (p: FbPen): Vec3 => squareMiddle(p.corner, sideOf(p))
 const buildingMiddle = (b: FbBuilding): Vec3 => squareMiddle(b.corner, BUILDING_SIDE)
 
 const BUILT: Readonly<Record<FbBuilding['kind'], SoundName | null>> = { yard: 'build.yard', station: 'build.station', control: 'build.control', shelter: 'build.shelter', visitorCenter: null, lab: null }

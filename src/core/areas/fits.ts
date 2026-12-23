@@ -1,19 +1,21 @@
 /** Where a thing in hand could stand on an area's ground, before any way is laid to it: what the screen lights. */
-import { NET, RESORT } from '../data/areas.ts'
-import { BUILDING_SIDE, FB_SPECIES } from '../data/frontBack.ts'
+import { NET, NURSERY, RESORT } from '../data/areas.ts'
+import { BUILDING_SIDE } from '../data/frontBack.ts'
+import type { Genes } from '../data/genes.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { KIND, N, endsOf, groundTakes, isSolid, ringOf, squareCells, type Turn } from '../frontback/park.ts'
+import { KIND, N, endsOf, groundTakes, isSolid, ringOf, sideOf, squareCells, type Turn } from '../frontback/park.ts'
 import { shadeOf } from './net.ts'
 import { gateCells } from './site.ts'
 import type { Area } from './state.ts'
 
-export type Part = { readonly pen: SpeciesId } | { readonly resort: true } | { readonly building: true } | { readonly lookout: true }
-export const partSide = (p: Part): number => ('pen' in p ? FB_SPECIES[p.pen].side : 'resort' in p ? RESORT.side : 'lookout' in p ? NET.lookoutSide : BUILDING_SIDE)
+/** `genes`: the animal's own, whose pen may be smaller for it (R290). */
+export type Part = { readonly pen: SpeciesId; readonly genes?: Genes | undefined } | { readonly resort: true } | { readonly nursery: true } | { readonly building: true } | { readonly lookout: true }
+export const partSide = (p: Part): number => ('pen' in p ? sideOf({ species: p.pen, ...(p.genes ? { genes: p.genes } : {}) }) : 'resort' in p ? RESORT.side : 'nursery' in p ? NURSERY.side : 'lookout' in p ? NET.lookoutSide : BUILDING_SIDE)
 
 /** The corners the part fits at, turned this way; `ignore` is the id of a thing being moved. */
 export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): number[] {
   const { site } = area
-  const side = partSide(part), isPen = 'pen' in part, sky = 'resort' in part || 'lookout' in part
+  const side = partSide(part), isPen = 'pen' in part, sky = 'resort' in part || 'nursery' in part || 'lookout' in part
   const shade = sky && area.sky ? shadeOf(area) : null
   const shut = new Set([...(area.ride ?? []), ...gateCells(area)])
   const free = (c: number): boolean => !shut.has(c) && !shade?.[c] && (site.kind[c] === KIND.free || (ignore >= 0 && site.owner[c] === ignore)) && (sky ? site.terrain[c] === 'open' : groundTakes(site.terrain[c]!, isPen))

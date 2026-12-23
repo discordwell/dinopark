@@ -611,7 +611,7 @@ export function penOptions(park: FbPark, species: readonly SpeciesId[], fenceOf:
 
 /** Moves of one pen, best `limit` by estimated stars, then price. */
 function moveOptions(park: FbPark, pen: FbPen, limit: number, want: number, keep = true): Action[] {
-  const spots = spotsFor(park, sideOf(pen.species), true, pen.id, keep)
+  const spots = spotsFor(park, sideOf(pen), true, pen.id, keep)
   return spots
     .map((spot) => ({ spot, stars: starsFor(park, pen.species, spot) }))
     .filter((o) => o.stars >= want)
@@ -656,7 +656,7 @@ function nearPath(park: FbPark, corner: number): number {
 function moveToMeet(park: FbPark, section: SectionId, kind: PlaceableBuilding | 'pen'): Action | null {
   let top: { a: Action; price: number } | null = null
   const things: { id: number; side: number; isPen: boolean }[] = kind === 'pen'
-    ? park.pens.map((p) => ({ id: p.id, side: sideOf(p.species), isPen: true }))
+    ? park.pens.map((p) => ({ id: p.id, side: sideOf(p), isPen: true }))
     : buildingsOf(park, kind).map((b) => ({ id: b.id, side: BUILDING_SIDE, isPen: false }))
   for (const t of things) {
     for (const spot of spotsFor(park, t.side, t.isPen, t.id)) {

@@ -25,6 +25,7 @@ import { bigComes, bigSettled, morningAfterBig } from './bigOne.ts'
 import { broods } from './broods.ts'
 import { guns, heldFor, leaseTakes, letterDue, lettersMet, night, wishesMet, type Passed } from './day.ts'
 import { escapeOver, isOut, talkOf } from './escapes.ts'
+import { ordersCome } from './orders.ts'
 import { readIsle, type AreaReading, type IsleReading } from './reading.ts'
 import { withArea, type Area, type Happened, type Isle } from './state.ts'
 import { areaRun, offersOf, setOut } from './walks.ts'
@@ -109,7 +110,9 @@ export function tickIsle(r: IsleRun): void {
     take(r, wishesMet(r.isle))
   }
   if (BROODS.has(t)) {
-    take(r, broods(r.isle))
+    const b = broods(r.isle)
+    take(r, b)
+    if (b.paidM) moves(r, b.paidM)
     // An egg laid or a call heard can be what the head nurse asked for.
     take(r, wishesMet(r.isle))
   }
@@ -168,6 +171,8 @@ function dawn(r: IsleRun): void {
     for (const pen of up) tell(r, { kind: 'mended', area: a.id, pen })
   }
   r.isle = bigSettled(r.isle)
+  const posted = ordersCome(r.isle)
+  if (posted !== r.isle) { r.isle = posted; tell(r, { kind: 'order', key: posted.bred.lastOrder }) }
   for (const { run } of r.walks.values()) {
     run.past.push(run.today)
     run.today = emptyDay(r.isle.day + 1)

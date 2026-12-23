@@ -1,7 +1,9 @@
 import type { SpeciesId } from '../../../../contract/park.ts'
 import { coatInk, coatTin, type Coat } from '../coats.ts'
 import { coatParts, isMixed } from '../../../../core/data/coatMix.ts'
+import { cutKey, lookOf, type Genes } from '../../../../core/data/genes.ts'
 import { cream, path, svg } from '../ui/print.ts'
+import { ownHead } from './ownHeads.ts'
 
 // Match the main hide on the day rigs. The small sign has its own count
 // colours, including red for hunger, so it deliberately stays separate.
@@ -73,12 +75,16 @@ function halves(species: SpeciesId, value: string) {
 }
 
 const prints = new Map<string, string>()
-export function animalHead(species: SpeciesId, value?: string | null) {
+/** A kind's head in a coat, and, for an animal of its own, with the crown and the marking it was born with. */
+export function animalHead(species: SpeciesId, value?: string | null, genes?: Genes) {
   const coat = islandCoat(value)
-  const key = species + (value ?? '')
+  const look = genes && lookOf(species, genes)
+  const key = species + (value ?? '') + cutKey(look)
   let art = prints.get(key)
   if (!art) {
-    art = svg(32, 32, isMixed(value) ? halves(species, value!) : profile(species, coat))
+    const print = isMixed(value) ? halves(species, value!) : profile(species, coat)
+    const back = coatParts(value).back
+    art = svg(32, 32, look ? ownHead(species, look, print, cuts[species][0].split('Z')[0]! + 'Z', back && Object.hasOwn(coatInk, back) ? coatInk[back as Coat] : '#fa5334') : print)
     prints.set(key, art)
   }
   return art

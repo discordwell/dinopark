@@ -4,7 +4,9 @@
  * stands. Each is a function from an island to the next; run.ts calls them at their hours.
  */
 import { HEARTS, HOLD, LATE, LETTERS, LOAN, RANGE, type HeartId } from '../data/areas.ts'
+import { WISH_GIVES } from '../data/breeding.ts'
 import { HUNTER } from '../data/island.ts'
+import { withJars } from './laboratory.ts'
 import { herdNight, rangeLand, suggestedKeep, touching } from './range.ts'
 import { groundOf } from './site.ts'
 import { areaOf, withArea, type Area, type Happened, type Isle, type LetterOutcome, type Range } from './state.ts'
@@ -119,6 +121,8 @@ export function wishesMet(isle: Isle): Passed {
     const w = wishNow(next, heart)
     if (!w?.done) continue
     happened.push({ kind: 'wish', heart, id: w.id, paidM: w.paysM })
+    const gift = WISH_GIVES[w.id]
+    if (gift && !next.bred.jars.some((j) => j.copy === gift[1])) next = { ...next, bred: withJars(next.bred, [{ trait: gift[0], copy: gift[1], of: null }], happened) }
     next = { ...next, cashM: next.cashM + w.paysM, wishes: { ...next.wishes, [heart]: (next.wishes[heart] ?? 0) + 1 }, asks: { ...next.asks, [heart]: next.day + 1 } }
   }
   return { isle: next, happened }

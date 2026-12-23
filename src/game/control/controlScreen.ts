@@ -5,7 +5,6 @@
  * `openControl` is the one call: a host with the picture it is to turn away from, a park, a case (core/control/cases.ts),
  * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
  */
-import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { giveOrder, startEscape, stepEscape } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
@@ -101,7 +100,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   }
   const before = still()
 
-  const figures: Figures = createFigures(stage.renderer, e.beasts.map((b) => b.species), [...new Set(park.pens.map((p) => p.species))] as SpeciesId[], 3, e.units.some((u) => u.kind === 'helicopter'))
+  const figures: Figures = createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3, e.units.some((u) => u.kind === 'helicopter'))
   const sound = createControlSound(headless)
 
   // ---- the page: a room to turn in, the screen itself, and one thing that takes every click.
@@ -154,11 +153,11 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.save()
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     for (const p of park.pens) {
-      const s = sideOf(p.species) * CELL_WORLD_METRES
+      const s = sideOf(p) * CELL_WORLD_METRES
       const m = onScreen(lens, { x: xOf(p.corner) * CELL_WORLD_METRES + s / 2, y: yOf(p.corner) * CELL_WORLD_METRES + s / 2 })
       if (!out.has(p.id)) {
         k.imageSmoothingQuality = 'high'
-        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home')
+        const f = figures.get(p.species, 'stand', 0, { x: 1, y: -1 }, 'home', figures.of(p.id))
         const w = f.metres * figures.pixels(p.species) * u * 0.85
         k.drawImage(f.sheet, f.x, f.y, f.side, f.side, m.x - w / 2, m.y - w * f.foot, w, w)
       }

@@ -57,7 +57,7 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
     case 'greatNet': return count(a.sky?.cells.length ?? 0, WISH.netCells)
     case 'allShows': return count(a.sky?.shows.length ?? 0, WISH.shows)
     case 'fullYard': return count(a.area.brood?.young.length ?? 0, WISH.young)
-    case 'rexEgg': return yes([...(a.area.brood?.eggs ?? []), ...(a.area.brood?.young ?? [])].some((y) => y.species === 'tyrannosaurus'))
+    case 'rexEgg': return yes([...(a.area.brood?.clutches ?? []), ...(a.area.brood?.young ?? [])].some((y) => y.species === 'tyrannosaurus'))
   }
 }
 

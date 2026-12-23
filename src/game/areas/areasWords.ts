@@ -162,6 +162,14 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark): string => {
     case 'covers': return r.what === 'resort' ? 'It would cover the resort' : 'It would cover the range'
     case 'room': return `The net has room for ${r.room}`
     case 'young': return 'Still too small'
+    case 'lived-in': return 'Somebody lives in it'
+    case 'other-size': return 'It wants a pen of another size'
+    case 'has-nursery': return 'One nursery to an area'
+    case 'unseen': return 'They cannot see each other'
+    case 'no-lab': return 'The laboratory is in the hatchery'
+    case 'no-jar': return 'There is no sample of it'
+    case 'no-lamp': return 'No lamp is free'
+    case 'not-it': return 'Not what they asked for'
     case 'not-for-sale': return 'Not for sale yet'
     case 'no-view': return r.want === 3 ? 'It would see no three that go together' : 'It would see no five that go together'
     case 'fixed': return 'It came with the land'
@@ -176,7 +184,7 @@ export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
 /** What guests see the pteranodons do, as the end of "They ...". */
 export const SHOW_SAYS: Readonly<Record<Show, string>> = { circle: 'circle', hang: 'hang from the rocks', dive: 'dive for fish', glide: 'glide the length of it', flock: 'fly as a flock' }
 export const showsSay = (shows: readonly Show[]): string => { const w = shows.map((s) => SHOW_SAYS[s]); return w.length > 1 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w[0] ?? '' }
-export const VIEW_NAME = (v: string): string => (v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : `a ${v}`)
+export const VIEW_NAME = (v: string): string => (v === 'herd' ? 'a herd' : v === 'flyers' ? 'the pteranodons' : v === 'water' ? 'water' : v === 'voice' ? 'somebody who sings' : `a ${v}`)
 
 /** What stands in each heart, for the card of an area for sale. */
 export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
@@ -219,6 +227,8 @@ export const SAY = {
   missesGate: 'The jeeps cannot get in: take in their gate',
   onlyJeeps: 'Only where the jeeps go',
   eatsLarge: 'It eats triceratops',
+  founds: (name: string, second: boolean): string => (second ? `Let ${name} loose here: the herd takes after both` : `Let ${name} loose here: the whole herd takes after it`),
+  noHerd: 'No herd takes after one of these',
   wrongMeat: 'It wants triceratops. There is nothing else on that range it will touch.',
   noRooms: 'No rooms for them yet',
   noSeats: 'No seats on the planes for them',
