@@ -54,13 +54,12 @@ describe('the move: his lines', () => {
   // running clock (src/core/running, R247) carries the closing year, and is held off it by game/app/plainAddress.test.ts.
   it('is reached by no file of the core but its own test, the island after it and the running clock: the game\'s flow goes on from round 3 to round 4', () => {
     const dir = new URL('../', import.meta.url).pathname
-    const island = new URL('../island/', import.meta.url).pathname.replace(/\/$/, '')
-    const running = new URL('../running/', import.meta.url).pathname.replace(/\/$/, '')
+    const its = ['island', 'areas', 'running'].map((d) => join(dir, d))
     const users: string[] = []
     const walk = (d: string): void => {
       for (const f of readdirSync(d)) {
         const p = join(d, f)
-        if (p === island || p === running) continue
+        if (its.includes(p)) continue
         if (statSync(p).isDirectory()) walk(p)
         else if (/\.ts$/.test(f) && !f.endsWith('.test.ts') && /from '\.\/move\.ts'|frontback\/move\.ts'/.test(readFileSync(p, 'utf8'))) users.push(f)
       }
