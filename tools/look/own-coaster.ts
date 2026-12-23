@@ -43,7 +43,7 @@ await driveBuild(1500, async (page, url) => {
     await page.evaluate((lit) => void ((globalThis as { __fpLit?: boolean }).__fpLit = lit), args.includes('--lit'))
     level = (await page.evaluate(() => (window as unknown as { __dino: DinoHooks }).__dino.state().game as BreachAct)).level
     // The first words over the picture go once the map has been up and down.
-    for (const map of more === '' ? [true, false] : []) now = await go({ map }, 45)
+    for (const map of more === '' ? [true, false, true, false] : []) now = await go({ map }, map ? 1 : 60)
     if (more !== '') now = await go({}, 5)
     return level!.own!.coasters![0]!
   }
@@ -52,7 +52,9 @@ await driveBuild(1500, async (page, url) => {
     await writeFile(join(out, file), await page.locator('canvas').first().screenshot())
     const cost = await page.evaluate(() => {
       const w = window as unknown as { __fpWithout?: readonly string[]; __fpCost?: () => { calls: number; triangles: number }; __dino: DinoHooks }
-      return [[], ['coasters']].map((without) => { w.__fpWithout = without; w.__dino.step(0); return w.__fpCost?.() ?? { calls: 0, triangles: 0 } })
+      const told = [[], ['coasters']].map((without) => { w.__fpWithout = without; w.__dino.step(0); return w.__fpCost?.() ?? { calls: 0, triangles: 0 } })
+      w.__fpWithout = []
+      return told
     })
     console.log(file, `${cost[0]!.calls} calls ${cost[0]!.triangles} triangles, without the coaster ${cost[1]!.calls} and ${cost[1]!.triangles}; at ${now.you.at.x.toFixed(1)},${now.you.at.z.toFixed(1)},${(now.you.feet ?? 0).toFixed(1)}`, now.near.map((a) => `${a.does} ${Math.hypot(a.x - now.you.at.x, a.z - now.you.at.z).toFixed(0)}`).join(' '))
   }
