@@ -92,6 +92,7 @@ function station(m: Cut, style: CoasterStyle, c: CoasterInks): void {
 const seats: readonly V[] = [[-0.72, 0.35, 0.75], [0.72, 0.35, 0.75], [-0.72, 0.35, -1.45], [0.72, 0.35, -1.45]]
 export const coaster: CoasterHand = {
   station, track, chain, bent,
+  band(m, spots, col, half) { for (let i = 1; i < spots.length; i++) ribbon(m, col, spots[i - 1]!, spots[i]!, 0, half, 0.1, 0.5) },
   car(press, front, c) {
     const m = new Cut(press)
     m.box(ink, 0, 0.28, 0, 2.5, 0.5, 4.2)

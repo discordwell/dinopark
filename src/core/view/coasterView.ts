@@ -161,7 +161,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   // Who answers, the most of it first.
   const was = new Map((before?.answers ?? []).map((a) => [a.pen, a])), name = (pen: number): string => penById(park, pen)?.name ?? ''
   const news = now.answers.map((a) => ({ a, by: a.worth - (was.get(a.pen)?.worth ?? 0) })).filter((x) => x.by >= 0.05).sort((x, y) => y.by - x.by)
-  for (const { a, by } of news.slice(0, 2)) out.push(row('eye', WILL_SAY[a.does](name(a.pen), by)))
+  for (const { a, by } of news.slice(0, 2)) out.push(row('paw', WILL_SAY[a.does](name(a.pen), by)))
   const fresh = news.filter(({ a }) => !was.has(a.pen) && stirs(a) >= 0.3)
   if (fresh.length) out.push(row(null, COASTER_HAND.stirs(namesOf(fresh.slice(0, 2).map(({ a }) => name(a.pen)))), true))
   if (!news.length) {

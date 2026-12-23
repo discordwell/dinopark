@@ -217,7 +217,7 @@ function worstOf(gaveUp: Readonly<Record<GaveUp, number>>): { why: GaveUp; n: nu
 // ---------------------------------------------------------------- what is said by what is clicked
 
 /** The picture beside what is said: a sign's own pennants, and the few a guest has besides. */
-export type SaysIcon = 'ride' | 'tame' | 'wild' | 'dear' | 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'flower' | 'out' | 'walk' | null
+export type SaysIcon = 'ride' | 'paw' | 'tame' | 'wild' | 'dear' | 'path' | 'bowl' | 'eye' | 'view' | 'far' | 'full' | 'shut' | 'same' | 'heart' | 'flower' | 'out' | 'walk' | null
 export interface Says {
   readonly icon: SaysIcon
   readonly text: string
@@ -499,7 +499,7 @@ const middleCell = (h: HandFrame): number => cellOf(xOf(h.corner) + (h.side >> 1
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | 'ride' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | 'ride' | 'paw' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean

@@ -487,13 +487,10 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     },
     marks() {
       if (!inHand) return []
-      const lit = litForCoaster(host.park(), hold), first = !hold.station, now = aim?.add.at(-1)?.cell
-      const out = lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: first ? (lit.length < 60 ? 0.6 : 0.3) : cell === now ? 0.85 : 0.5 }))
-      if (now !== undefined && !lit.includes(now)) out.push({ cell: now, colour: '#fff8e0', opacity: 0.85 })
-      const on = groundOf(host.park(), hold)
-      // What it is to come home to.
-      if (on && hold.station && hold.before.length > 1) out.push({ cell: goalOf(halfOf(hold, on)).cell, colour: '#ffb928', opacity: 0.8 })
-      return out
+      // Once its station stands the scene marks where a piece can end, over walks and water too.
+      if (hold.station) return []
+      const lit = litForCoaster(host.park(), hold)
+      return lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds
@@ -505,10 +502,10 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const a = aimNow(), on = groundOf(park, hold)
       let drawn: DrawnTrack | null = null
       if (hold.station && on) {
-        drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? hold.before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null }
+        drawn = { park: on.park, id: on.id, station: hold.station, before: whole ?? hold.before, add: inHand && a && !a.station ? a.add : [], after: whole ? [] : hold.after, look: hold.of?.look ?? hold.paper?.look ?? 'timber', ink: hold.of?.ink ?? hold.paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, bad: a?.fault != null, ends: inHand ? litForCoaster(park, hold) : [], goal: inHand && (hold.before.length > 1 || hold.after.length > 0) ? goalOf(halfOf(hold, on)).cell : null }
       } else if (inHand && a?.station) {
         const s = stood(park, a.station), ok = !('code' in s) && !a.fault
-        drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: NONE, after: [], look: 'timber', ink: { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok }
+        drawn = { park: ok ? (s as { park: FbPark }).park : park, id: ok ? (s as { id: number }).id : -1, station: a.station, before: NONE, add: NONE, after: [], look: 'timber', ink: { train: 'red', rails: 'gold', posts: 'cream' }, bad: !ok, ends: [], goal: null }
       }
       // The empty train goes round, or over the piece just laid; each thing it passes counts as it passes.
       if (test) {

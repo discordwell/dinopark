@@ -12,7 +12,7 @@ import type { AssetInstance } from '../../contract/assets.ts'
 import { COASTER, COASTER_RUN } from '../../core/data/coaster.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import { endsOfStation, pointAt, restOf, runFor, sameEnd, trainAt, type TrackPoint, type TrackRun } from '../../core/frontback/coaster.ts'
+import { WAY, endsOfStation, pointAt, restOf, runFor, sameEnd, trainAt, type TrackPoint, type TrackRun } from '../../core/frontback/coaster.ts'
 import { stationCells } from '../../core/frontback/coasterAct.ts'
 import { KIND, cellOf, xOf, yOf, type CoasterStation, type FbCoaster, type FbPark, type TrackNode, type Turn } from '../../core/frontback/park.ts'
 import type { Placed } from './gondolaScene.ts'
@@ -31,6 +31,9 @@ export interface DrawnTrack {
   readonly ink: FbCoaster['ink']
   /** What is in hand cannot stand there. */
   readonly bad: boolean
+  /** Squares the next piece can end on; what the track is to come home to, once that is near enough to matter. */
+  readonly ends: readonly number[]
+  readonly goal: number | null
 }
 export interface CoasterModel {
   readonly park: FbPark
@@ -120,7 +123,7 @@ export function createCoasterScene(): CoasterScene {
   interface Shown { readonly key: string; readonly asset: AssetInstance }
   const stood = new Map<number, Shown>()
   /** Of the drawn one: what is laid, and what the hand holds. */
-  const parts: Record<'laid' | 'held' | 'rest', Shown | null> = { laid: null, held: null, rest: null }
+  const parts: Record<'laid' | 'held' | 'rest' | 'ends', Shown | null> = { laid: null, held: null, rest: null, ends: null }
   interface Cars { readonly key: string; readonly copies: AssetInstance[]; readonly batch: ReturnType<typeof batchCopies> }
   let cars: Cars | null = null, rider: Cars | null = null
   let model: CoasterModel | null = null, tested: Placed | null = null
@@ -133,12 +136,13 @@ export function createCoasterScene(): CoasterScene {
     for (const i of propsOf(park, id, st, points, look)) coaster.bent(m, look, spots[i]!, groundAt(park, points[i]!), ink)
   }
   /** Track in chalk, each stretch in the ink of its speed. */
-  const chalk = (m: Cut, points: readonly TrackPoint[], spots: readonly TrackSpot[], a: number, b: number, look: CoasterStyle, ink: CoasterInks, plain: boolean): void => {
+  const chalk = (m: Cut, points: readonly TrackPoint[], spots: readonly TrackSpot[], a: number, b: number, look: CoasterStyle, ink: CoasterInks, half: number): void => {
+    coaster.track(m, look, spots.slice(a, b + 1), { ...ink, rails: '#fff8e0' })
     for (let i = a; i < b;) {
       const v = speedInk(points[i + 1]!.v)
       let j = i + 1
       while (j < b && speedInk(points[j + 1]!.v) === v) j++
-      coaster.track(m, look, spots.slice(i, j + 1), { ...ink, rails: plain ? '#fff5d5' : v })
+      coaster.band(m, spots.slice(i, j + 1), v, half)
       i = j
     }
   }
@@ -204,23 +208,33 @@ export function createCoasterScene(): CoasterScene {
       const d = m.drawn
       if (d) {
         const ink = inksOf(d.ink), laid = runFor({ station: d.station, track: d.before }), all = d.add.length ? runFor({ station: d.station, track: withAdd(d.before, d.add) }) : null
-        const id = `${JSON.stringify(d.station)}${d.look}${Object.values(d.ink).join()}`
-        put('laid', laid ? `${id}${JSON.stringify(d.before)}` : null, () => washed(cut((q) => {
+        const wide = Math.round(Math.log2(Math.max(1.2, 3.2 * m.mpp)) * 3), half = 2 ** (wide / 3), id = `${JSON.stringify(d.station)}${d.look}${Object.values(d.ink).join()}${wide}`
+        put('laid', laid ? `${id}${JSON.stringify(d.before)}${d.bad && !d.before.length && !d.add.length}` : null, () => washed(cut((q) => {
           const spots = spotsFor(laid!)
           stationAt(q, d.station, d.look, ink)
-          chalk(q, laid!.points, spots, 0, spots.length - 1, d.look, ink, false)
+          if (!d.before.length && !d.add.length) {
+            // Which way the train leaves.
+            const { out } = endsOfStation(d.station), [ux, uy] = WAY[out.way]!, x = (xOf(out.cell) + 0.5) * M, z = (yOf(out.cell) + 0.5) * M
+            const p = (ahead: number, side: number): V => [x + ux * ahead - uy * side, 5.4, z + uy * ahead + ux * side]
+            q.quad('#123849', p(13, -3.6), p(13, 3.6), p(27, 3.6), p(27, -3.6))
+            q.tri('#123849', p(25, -9.5), p(25, 9.5), p(43, 0))
+            const lift = ([a, b, c]: V): V => [a, b + 0.3, c]
+            q.quad('#ffb928', lift(p(14, -2.5)), lift(p(14, 2.5)), lift(p(27, 2.5)), lift(p(27, -2.5)))
+            q.tri('#ffb928', lift(p(26.4, -7.3)), lift(p(26.4, 7.3)), lift(p(40, 0)))
+          }
+          chalk(q, laid!.points, spots, 0, spots.length - 1, d.look, ink, half)
           chains(q, laid!, spots)
           props(q, d.park, d.id, d.station, laid!.points, spots, d.look, ink)
-        }), 0.22))
+        }), 0.12, d.bad && !d.before.length && !d.add.length))
         put('held', all ? `${id}${JSON.stringify(d.before.length)}${JSON.stringify(d.add)}${d.bad}` : null, () => washed(cut((q) => {
           const spots = spotsFor(all!), from = all!.pieces[d.before.length]!.a, to = all!.pieces.at(-1)!.b
-          chalk(q, all!.points, spots, from, to, d.look, ink, false)
+          chalk(q, all!.points, spots, from, to, d.look, ink, half)
           for (const p of all!.pieces.slice(d.before.length)) if (p.chain) coaster.chain(q, spots.slice(p.a, p.b + 1))
           for (const i of propsOf(d.park, d.id, d.station, all!.points, d.look)) if (i > from) coaster.bent(q, d.look, spots[i]!, groundAt(d.park, all!.points[i]!), ink)
           // A pole from the end to the ground, whatever stands there: it says how high, and over which square.
           const end = all!.points[to]!
-          q.beam('#123849', [end.x * M, 0, end.y * M], [end.x * M, end.h - 1, end.y * M], 0.5)
-        }), d.bad ? 0 : CHALK.held, d.bad))
+          q.beam('#123849', [end.x * M, 0, end.y * M], [end.x * M, end.h - 1, end.y * M], Math.max(0.6, 2.2 * m.mpp))
+        }), 0, d.bad))
         // The rest of it, that the hand has still to come to: the station's own mouth, or the far half.
         const goal = d.after[0] ?? endsOfStation(d.station).home, closed = d.add.length ? sameEnd(d.add.at(-1)!, goal) : false
         put('rest', d.after.length > 1 ? `${id}${JSON.stringify(d.after)}${closed}` : null, () => washed(cut((q) => {
@@ -228,7 +242,18 @@ export function createCoasterScene(): CoasterScene {
           coaster.track(q, d.look, spots, ink)
           props(q, d.park, d.id, d.station, points, spots, d.look, ink)
         }), CHALK.share))
-      } else for (const part of ['laid', 'held', 'rest'] as const) put(part, null, () => { throw new Error('nothing') })
+        const now = d.add.at(-1)?.cell ?? -1
+        put('ends', d.ends.length || d.goal !== null || now >= 0 ? `${d.ends.join()}:${now}:${d.goal}:${d.bad}` : null, () => cut((q) => {
+          const ring = (cell: number, ink: string, r: number, hole: number): void => {
+            const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, y = 1.1 + (d.park.terrain[cell] === 'ridge' ? LINE.ridgeM : 0)
+            const at = (i: number, by: number): V => [x + Math.sin((i * Math.PI) / 8) * by, y, z + Math.cos((i * Math.PI) / 8) * by]
+            for (let i = 0; i < 16; i++) q.quad(ink, at(i, r), at(i + 1, r), at(i + 1, hole), at(i, hole))
+          }
+          for (const c of d.ends) if (c !== now && c !== d.goal) { ring(c, '#123849', 5.2, 2.6); ring(c, '#fff8e0', 4.6, 3.1) }
+          if (d.goal !== null) { ring(d.goal, '#123849', 9.2, 5.6); ring(d.goal, '#ffb928', 8.6, 6.2) }
+          if (now >= 0) { ring(now, '#123849', 8.4, 0); ring(now, d.bad ? '#ed4034' : '#fff8e0', 7.6, 2) }
+        }))
+      } else for (const part of ['laid', 'held', 'rest', 'ends'] as const) put(part, null, () => { throw new Error('nothing') })
 
       // The trains.
       const running = m.coasters.filter((c) => !m.resting.has(c.id)), ck = running.map((c) => `${c.id}:${c.trains}:${Object.values(c.ink).join()}`).join('|')
@@ -250,7 +275,7 @@ export function createCoasterScene(): CoasterScene {
         rider.copies.forEach((c, j) => { const at = placeCar(c.root, of.run!, Math.min(m.test!.s, of.run!.long), j, size); if (j === 1) tested = at })
         rider.batch.update()
       }
-      return { still: key, moving: `${(['laid', 'held', 'rest'] as const).map((p) => parts[p]?.key ?? '').join('#')}#${ck}#${tk}` }
+      return { still: key, moving: `${(['laid', 'held', 'rest', 'ends'] as const).map((p) => parts[p]?.key ?? '').join('#')}#${ck}#${tk}` }
     },
     seat(id, train, k) {
       if (!model || model.resting.has(id)) return null

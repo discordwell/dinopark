@@ -129,7 +129,7 @@ export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): st
   return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
 }
 
-export interface HandRow { readonly icon: 'view' | 'eye' | 'money' | null; readonly text: string; readonly bad: boolean }
+export interface HandRow { readonly icon: 'view' | 'eye' | 'paw' | 'money' | null; readonly text: string; readonly bad: boolean }
 /** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. */
 export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, does: LineDoes): HandRow[] {
   const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
