@@ -10,7 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import type { ParkState, RiskRecord } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { Collider } from '../geom/shapes.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import { distance, type Vec2 } from '../geom/vec2.ts'
 import { NIGHT_PLANTS } from '../data/look.ts'
 import * as exact from '../geom/exactMath.ts'
 import { collidersIn, createColliderSet } from '../geom/colliders.ts'
@@ -132,6 +132,13 @@ const overhead = (level: BreachLevel, drawn: readonly EntityView[]): Collider[] 
 const AS_PLACED = /^(?!(station|building|way|lamp:station):)/
 
 const HEAVY = 1.5
+/** A line of fence as a wall so thick, that ends where the line did: its round ends would have shut the keepers' gate and the chute between two of them. */
+function thickened(s: Extract<Collider['shape'], { kind: 'wall' }>): Collider['shape'] {
+  const long = distance(s.a, s.b)
+  const by = Math.min(0.49, (HEAVY - s.thickness) / 2 / Math.max(1e-6, long))
+  const along = { x: (s.b.x - s.a.x) * by, z: (s.b.z - s.a.z) * by }
+  return { ...s, a: { x: s.a.x + along.x, z: s.a.z + along.z }, b: { x: s.b.x - along.x, z: s.b.z - along.z }, thickness: HEAVY }
+}
 
 /** Which of them are seen through whatever their height. */
 const OPEN = /^(fence|gate|groundFence|mast):/
@@ -151,7 +158,7 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     if (!OPEN.test(c.id)) return { ...c, blocksSight: true, band: { from: groundAt(level, middle), to: groundAt(level, middle) + tall } }
     // A moat pen's fence is a wall as thick as this (fence.heavy), whatever the flat night's lines were.
     const wall = /^fence:(\d+):/.exec(c.id)
-    const shape = wall !== null && c.shape.kind === 'wall' && !c.id.endsWith(':keeper') && park.pens.find((p) => p.id === Number(wall[1]))?.tier === 3 ? { ...c.shape, thickness: HEAVY } : c.shape
+    const shape = wall !== null && c.shape.kind === 'wall' && !c.id.endsWith(':keeper') && park.pens.find((p) => p.id === Number(wall[1]))?.tier === 3 ? thickened(c.shape) : c.shape
     // A fence stands on its pen's wall and a gate at the wall's foot: from the lower ground beside it to over the higher.
     const beside = [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].map(([x, z]) => groundAt(level, { x: middle.x + x!, z: middle.z + z! }))
     return { ...c, shape, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }

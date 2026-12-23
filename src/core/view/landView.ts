@@ -13,7 +13,7 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
-import { goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
+import { alongWay, goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 import { signpostsOf } from './signposts.ts'
@@ -85,8 +85,9 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
   }
 }
 
-/** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch. */
+/** Whether a plant of a pen's own would grow out of something the land put there: a ramp, a rock, a hatch; or stand in the way one goes across. */
 function crowded(land: LandLevel, p: { readonly x: number; readonly z: number }): boolean {
+  if (land.zones.some((z) => z.ways.some((w) => w.at.length > 1 && alongWay({ at: w.at.map((q) => [q.x, q.z, 0] as const) }, p.x, p.z).d < 1.1))) return true
   return land.ramps.some((r) => Math.abs(r.head[0] - p.x) + Math.abs(r.head[1] - p.z) < 7) || land.level.some((l) => Math.abs(l.x - p.x) + Math.abs(l.z - p.z) < 3.5)
 }
 
