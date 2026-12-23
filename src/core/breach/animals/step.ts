@@ -13,7 +13,8 @@ import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
 import { COMPANION, FLARE, HOLDS, JOB, SAVE, SCENE_HOLD } from '../../data/breach.ts'
 import { seesFlare } from '../flare.ts'
-import { NIGHT_PRINT } from '../../data/look.ts'
+import { GUARD_SCENE, NIGHT_PRINT } from '../../data/look.ts'
+import { KEEPER_EARS } from '../../data/room.ts'
 import { BAND_05 } from '../../data/frontBack.ts'
 import { SPECIES } from '../../data/species.ts'
 import { lineOfSight, raycast } from '../../geom/ray.ts'
@@ -26,8 +27,15 @@ import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, sp
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
 import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
+import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
+import { PROWLERS } from '../../data/prowl.ts'
+import { HEIGHTS } from '../../data/ground.ts'
+import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
+import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
+import { fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
-import { holderHome, holderOf, inHeldPen } from '../roomPlace.ts'
+import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
+import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
 
 type Hit = AnimalTickResult['hits'][number]
 
@@ -74,6 +82,8 @@ interface Tick {
   readonly resting: boolean
   /** R182 (1), rule 6: the one that began its strike this tick (stepped in id order), so no other begins beside it. */
   readonly began: { id: ActorId | null }
+  /** R232 (prowl.ts): what each prowling pair knows this tick, and which of them have you in their eyes. Null without `&night=one`. */
+  readonly prowl: Thought | null
 }
 
 /** R43: the truce's resting state. */
@@ -83,6 +93,17 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
   const player = input.player
   const safe = player.underground !== null || player.inside !== null
   const { attention, heard, scatter, search } = attend(level, input)
+  // R232: a prowling pair goes by its own eyes and ears (prowl.ts) in place of the sight clock and the loud acts above.
+  const prowl = input.prowl === undefined ? null : thinkProwl(level, input, input.prowl)
+  if (prowl !== null) {
+    for (const a of input.actors) {
+      const mind = a.pack === null ? undefined : prowl.byPack.get(a.pack)
+      if (mind === undefined || a.mode === 'dead') continue
+      attention[a.id] = prowlAttention(mind, input.attention[a.id])
+      heard.delete(a.id)
+      search.delete(a.id)
+    }
+  }
   const t: Tick = {
     level,
     input,
@@ -90,8 +111,9 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
     safe,
     packSafe: safe || input.doorGrace,
     playerCell: cellOfWorld(player.at, level.cellWorldMetres),
-    events: [],
+    events: prowl === null ? [] : [...prowl.events],
     hits: [],
+    prowl,
     attention,
     heard,
     scatter,
@@ -118,13 +140,18 @@ export function stepAnimals(level: BreachLevel, input: AnimalTickInput): AnimalT
       t.events.push({ kind: 'animalLooks', pack: a.pack, at: a.at, toward: player.at, seconds: TRUCE.lookSeconds })
     }
   }
-  const actors = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
+  const stepped = input.actors.map((a) => unframed(t, stepActor(t, framing(t, held(t, a)), alerted)))
+  // On a night with heights each stands on what is under it: a slope walked, an edge taken in a bound.
+  const actors = level.heights === undefined ? stepped : stepped.map((a, k): Actor => {
+    const feet = landed(worldOf(level), a.at, feetOf(level, input.actors[k]!), TICK_SECONDS)
+    return a.feet === feet ? a : { ...a, feet }
+  })
   const headline = stepHeadline(t, input.headline)
   if (t.growls) {
     actors.forEach((a, k) => strikeOff(t, a.id, input.actors[k]!, a))
     strikeOff(t, 'headline', input.headline, headline)
   }
-  return { actors, attention, headline, hits: t.hits, events: t.events }
+  return { actors, attention, headline, hits: t.hits, events: t.events, ...(prowl === null ? {} : { prowl: prowl.minds }) }
 }
 
 // ---------------------------------------------------------------- the truce (R43, R54, R59)
@@ -140,7 +167,6 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
   const player = input.player
   const hidden = player.inside !== null || player.underground !== null || input.doorGrace
   const reach = sightMetres(player, input.lit)
-  const colliders = levelColliders(level)
   const seen = new Map<string, boolean>()
   const was = new Map<string, number>()
   /** Each group's nearest gap to you now, and to where you stood at the tick's start. */
@@ -154,7 +180,7 @@ function sightClocks(level: BreachLevel, input: AnimalTickInput): Map<string, nu
     const then = input.from === undefined ? now : distance(a.at, input.from)
     if (gap === undefined || now < gap.now) gaps.set(key, { now, then })
     if (seen.get(key)) continue
-    seen.set(key, !hidden && now <= reach + EPSILON && lineOfSight(colliders, a.at, player.at))
+    seen.set(key, !hidden && now <= reach + EPSILON && animalSeesYou(level, a, player))
   }
   const out = new Map<string, number>()
   for (const [key, sees] of seen) {
@@ -316,7 +342,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   for (const a of alive) {
     if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
     const was = attention[a.id] ?? IGNORING
-    const near = !hidden && playerCell !== null && onItsGround(level, a, input.player.at, playerCell)
+    const near = !hidden && playerCell !== null && (largeMinds(level, input, a) ?? onItsGround(level, a, input.player.at, playerCell))
     if (!near) {
       if (was.state === 'warning' && was.by === 'ground') attention[a.id] = { ...IGNORING, noticed: was.noticed }
       continue
@@ -326,7 +352,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
     attention[a.id] = { state: 'warning', seconds: Math.max(TICK_SECONDS, TRUCE.warnBeforeAttackSeconds - shown), by: 'ground', noticed: was.noticed }
   }
   // lane/room (09 rule 3, src/contract/room.ts): a held pen's pair minds you only inside its pen; outside its fence it walks its round.
-  if (level.room !== undefined) {
+  if (level.rooms !== undefined) {
     for (const a of input.actors) {
       if (holderOf(level, a.pack) === undefined || inHeldPen(level, a.pack, input.player)) continue
       attention[a.id] = IGNORING
@@ -446,7 +472,7 @@ function noticesYou(t: Tick, a: Actor): boolean {
   const pack = t.level.packs.find((p) => p.id === a.pack)
   if (pack?.behaviour === 'hunting' && cells <= FODDER.huntCells + EPSILON) return true
   const range = t.input.shotFrom !== null ? FODDER.noticeCellsAfterShot : t.player.stance === 'crouch' ? FODDER.noticeCellsCrouched : FODDER.noticeCells
-  return cells <= range + EPSILON && sees(t, a.at)
+  return cells <= range + EPSILON && sees(t, a)
 }
 
 /** R87: an actor done with a relay's search, without the relay it searched. */
@@ -544,6 +570,24 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
 function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   const dt = TICK_SECONDS
   if (given.busy !== undefined) return busyWith(t, given, given.busy)
+  // R231, R232: one of a prowling pair, until its pair is sure of you; then it turns on you, barking, and hunts as below.
+  const mind = given.pack === null ? undefined : t.prowl?.byPack.get(given.pack)
+  if (mind !== undefined && given.mode !== 'leap') {
+    if (mind.knows !== 'coming') return prowlOn(t.level, given, mind, t.input.actors.filter((x) => x.pack === given.pack && x.mode !== 'dead' && x.id < given.id).length, t.input.tick, t.events)
+    if (given.mode === 'prowl' || given.mode === 'feeding') {
+      const { prowl: _calm, ...roused } = given
+      return { ...roused, mode: 'alert', timer: PROWLERS.hunt.barkSeconds / 2, facing: yawTo(given.at, t.player.at) }
+    }
+  }
+  // home/rooms (R235): an animal of a zone's pen, or one waiting at a hatch, that minds nothing is where its night has it.
+  if (t.input.rooms !== undefined) {
+    const at = keptStep(t, given)
+    if (at !== null) return at
+    if (given.penned !== undefined || given.watches !== undefined) {
+      const { penned: _p, watches: _w, ...free } = given
+      return fodderStep(t, free, alerted)
+    }
+  }
   // Round nine (FODDER.standoffSeconds): hunting you a minute without reaching you, it gives up.
   const was = given.standoff ?? 0
   const hunting = (given.mode === 'stalk' || given.mode === 'crouch' || given.mode === 'leap') && attentionOf(t, given).state === 'hostile'
@@ -601,15 +645,16 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     case 'stalk': {
       if (attentionOf(t, a).state === 'ignoring') return { ...a, mode: 'feeding', timer: 0 }
       if (attentionOf(t, a).state === 'warning') return t.packSafe ? a : { ...shadow(t, a, speedOf(a.kind)), timer: 0 }
-      const hunting = t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
+      const hunting = mind === undefined && t.level.packs.find((p) => p.id === a.pack)?.behaviour === 'hunting'
       const near = distance(a.at, t.player.at) / t.level.cellWorldMetres <= FODDER.huntCells + EPSILON
       // Section 5: a hunting pack comes for you from 6 cells without sight.
-      const seen = !t.packSafe && (sees(t, a.at) || (hunting && near))
+      // R232: a prowling one has you only by its own eyes.
+      const seen = !t.packSafe && (mind !== undefined ? t.prowl!.eyes.has(a.id) : sees(t, a) || (hunting && near))
       const unseen = seen ? 0 : a.timer + dt
       if (unseen >= FODDER.forgetSeconds - EPSILON) return { ...a, mode: 'feeding', timer: 0 }
       // R125, R154: what leaps has stood in your frame first; of a pack only its striker comes in, and the rest close round
       // you. The first of a pack stands there `FODDER.showSeconds`; once one has leapt, the next crouches as it comes into view.
-      const viewed = inView(t, a.at)
+      const viewed = inView(t, a)
       const shown = viewed ? (a.shown ?? 0) + dt : 0
       const flank = a.pack !== null && t.shownPacks.has(a.pack)
       // Once one has leapt the pack comes in company: every one of it is a striker, each coming into your frame. R182 (1),
@@ -617,8 +662,11 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       const striker = a.pack === null || (flank && !t.growls) || t.strikers.get(a.pack) === a.id
       // R182 (1), rule 1: it goes by what it last saw or heard of you, not by where you are.
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
-      const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON
-      const free = !t.growls || (!t.resting && !committedElse(t, a.id))
+      // A leap needs open ground to you: through a window, over a rail or into a culvert it does not go; it finds the way round first.
+      const open = openTo(t, a)
+      const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
+      const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= PROWLERS.hunt.barkSeconds * TICK_HZ
+      const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
       if (striker && seen && inReach && free && (flank ? shown > EPSILON : shown >= FODDER.showSeconds - EPSILON)) return crouched(t, { ...sensed, shown })
       // R182 (1): come up on you out of your view, it does not walk round into it: it turns to you and growls from where it is.
       if (t.growls && striker && seen && inReach && free && !viewed) return crouched(t, { ...sensed, shown })
@@ -632,11 +680,11 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // of your frame; its pack's others close there; the striker, that near, cuts into your frame and comes. R182 (1):
       // a striker out of your view comes straight at you instead, to its leap; the others wait inside your frame's edge.
       const far = distance(a.at, t.player.at) > FODDER.circleMetres + ARRIVED
-      const straight = t.growls && striker && !far && !viewed
+      const straight = (t.growls && striker && !far && !viewed) || !open
       const { spot, inSight } = straight ? { spot: t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
-      const moved = there ? sensed : walkTo(t, sensed, spot, inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      const moved = there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }
@@ -652,6 +700,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : a
         return { ...crept, timer: a.timer - dt, facing: yawTo(crept.at, t.player.at) }
       }
+      // R232, R233: what it cannot see it does not leap at.
+      if (mind !== undefined && !t.prowl!.eyes.has(a.id)) return { ...a, mode: 'stalk', timer: 0 }
       if (t.growls) {
         // R182 (1), rule 7: in a rest after a bite (or while you cannot break off what you do) it holds its crouch; its growl
         // gone stale (or spent by a bite), it growls again and waits its seconds.
@@ -671,8 +721,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     }
     case 'leap': {
       const step = FODDER.leapSpeed * dt
-      const at = moveCircle(levelColliders(t.level), a.at, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step }, t.level.geometry.agentRadius).position
-      if (!t.packSafe && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+      const at = leapt(t, a, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step })
+      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false, true)
@@ -729,10 +779,11 @@ function turnFrom(from: number, to: number): number {
 }
 
 /** R125, R154: it stands in your view: within `FODDER.stalkMetres` and in your frame (R139's, `inFrame`). */
-function inView(t: Tick, at: Vec2): boolean {
+function inView(t: Tick, a: Actor): boolean {
+  const at = a.at
   const gap = distance(at, t.player.at)
   if (t.packSafe || gap > FODDER.stalkMetres + EPSILON) return false
-  return inFrame(t, at)
+  return inFrame(t, at, a)
 }
 
 /**
@@ -853,11 +904,12 @@ const paceOf = (a: Actor): number => speedOf(a.kind) * (a.damaged === true ? SAV
 function stepLarge(t: Tick, a: Actor): Actor {
   // 05 rule 3 (the owner, 2026-12-19: "Larger threats are stunned and damaged but not killed."): down where it met the
   // man until it has risen, then it walks home and rests, as after a hit.
-  if (a.mode === 'stunned') return a.timer - TICK_SECONDS > EPSILON ? { ...a, timer: a.timer - TICK_SECONDS } : { ...a, mode: 'rest', timer: LARGE.restWalkCells }
+  if (a.mode === 'stunned') return a.timer - TICK_SECONDS > EPSILON ? { ...a, timer: a.timer - TICK_SECONDS } : { ...a, mode: 'rest', timer: t.input.rooms !== undefined && keptPenOf(t.level, a) !== null ? KEEPER_EARS.stunnedKeepsAwaySeconds : LARGE.restWalkCells }
   const spec = SPECIES[a.kind as keyof typeof SPECIES]
   const role = spec.breach.role
   const home = a.pen === null ? a.at : penCentre(t.level, a.pen)
   if (role.kind === 'flock') return stepFlock(t, a)
+  if (t.input.rooms !== undefined && keptPenOf(t.level, a) !== null) return stepKept(t, a)
   if (heldAt(t.level, a)) return stepHeld(t, a, a.pen === null ? a.at : heldHome(t.level, a.pen))
 
   if (a.mode !== 'wander' && a.planted !== undefined) return stepLarge(t, withoutPlanted(a))
@@ -883,7 +935,7 @@ function stepLarge(t: Tick, a: Actor): Actor {
       }
       // R55: warned, it shadows you through its ground.
       if (att.state === 'warning' && !t.safe && inTerritory) return shadow(t, a, LARGE.wanderSpeed)
-      if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a.at)) return wander(t, a, territoryOf(t.level, a))
+      if (t.safe || !inTerritory || cells > LARGE.sightCells + EPSILON || !sees(t, a)) return wander(t, a, territoryOf(t.level, a))
       // R54, R81: it attacks only once hostile, which comes only after its warning.
       if (att.state !== 'hostile') return wander(t, a, territoryOf(t.level, a))
       if (role.kind !== 'large') return a
@@ -1005,6 +1057,61 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   return { ...moved, mode: 'rest', timer: LARGE.restWalkCells }
 }
 
+/** home/rooms (R235): one tick of an animal of a zone's pen, or of one waiting at a hatch, that minds nothing; null while it does, or for any other. */
+function keptStep(t: Tick, a: Actor): Actor | null {
+  if (a.mode !== 'feeding' && a.mode !== 'home') return null
+  if ((a.standoff ?? 0) < 0 || t.scatter.has(a.id) || t.search.has(a.id)) return null
+  const att = attentionOf(t, a)
+  if (att.state !== 'ignoring' || att.noticed > EPSILON) return null
+  const place = keptPlace(t.level, t.input.rooms, a, t.input.tick as number)
+  if (place === null) return null
+  const { watches, ...rest } = a
+  const kept: Actor = watches !== undefined && t.input.tick < watches.until ? a : rest
+  const there = distance(a.at, place.at) <= ARRIVED
+  if (there) return { ...kept, timer: 0, penned: place.does, ...(place.toward === undefined ? {} : { facing: yawTo(a.at, place.toward) }) }
+  const moved = walkTo(t, { ...kept, timer: 0 }, place.at, place.pace)
+  // Held up on its way (a pen's own things), it is not drawn walking on the spot.
+  return { ...moved, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+}
+
+/**
+ * home/rooms (R235): a large animal of a zone's pen. It walks its round, or lies asleep, until it senses you on its ground (`largeMinds`)
+ * or a sound brings it to look; it warns, facing you, as R81 has every animal do, then growls and charges while you are
+ * in its pen. After its blow, or down and up again from your round, it keeps to the far corner a while.
+ */
+function stepKept(t: Tick, a: Actor): Actor {
+  const pen = keptPenOf(t.level, a)!.at
+  const dt = TICK_SECONDS
+  const { penned: _p, ...bare } = a
+  if (a.mode === 'rest') {
+    const left = a.timer - dt
+    const far = farCorner(pen)
+    const moved = distance(a.at, far) <= ARRIVED ? bare : walkTo(t, bare, far, paceOf(a) / 2)
+    return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+  }
+  const att = attentionOf(t, a)
+  const minds = !t.safe && standsInPen(t.level, pen, t.player)
+  if (att.state === 'hostile' && minds) {
+    // R182 (1): it growls as it starts its charge (in a rest after a bite it holds, facing you).
+    if (a.mode !== 'charge' && t.growls && t.resting) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
+    if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
+    const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, bare) : bare
+    const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
+    if (!reaches(t, moved.at)) return moved
+    const hit = land(t, moved, true)
+    return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
+  }
+  if (att.state === 'warning' && minds) return { ...bare, mode: 'home', facing: yawTo(a.at, t.player.at) }
+  if (a.searchAt !== undefined) {
+    const { searchAt: to, ...rest } = bare
+    const searchAt = to ?? a.searchAt
+    if (a.timer - dt <= EPSILON) return { ...rest, mode: 'home', timer: 0 }
+    const moved = distance(a.at, searchAt) <= 4 ? bare : walkTo(t, bare, searchAt, paceOf(a) / 2)
+    return { ...moved, mode: 'home', timer: a.timer - dt, penned: distance(moved.at, a.at) < 1e-3 ? 'listens' : 'walks' }
+  }
+  return keptStep(t, a.mode === 'home' ? a : { ...bare, mode: 'home', timer: 0 }) ?? { ...bare, mode: 'home', timer: 0 }
+}
+
 /** A large animal's hit lands; it walks home and rests until you have walked 15 cells. `under`: a swing or line charge under way (`fresh`). */
 function attacked(t: Tick, a: Actor, under = false): Actor {
   // R139: unwarned, it stands over you, telling, until its hit may land.
@@ -1042,6 +1149,11 @@ function stepActor(t: Tick, a: Actor, alerted: readonly PackId[]): Actor {
   if (a.mode === 'dead') return a
   // Round eighteen (stranger S's triceratops "showed nothing"): a round that strikes what the rifle does not stop is seen to.
   if (a.id === t.input.shotHit && a.rounds < 0 && t.input.shotFrom !== null) t.events.push({ kind: 'flinch', actor: a.id, at: a.at, from: t.input.shotFrom })
+  // home/rooms (R235; 09 rule 5: "it stuns a large animal 20 s and wounds it"): your round puts a zone's penned one down as a man's does.
+  if (a.id === t.input.shotHit && a.rounds < 0 && a.mode !== 'stunned' && a.pack === null && keptPenOf(t.level, a) !== null) {
+    const { penned: _p, watches: _w, searchAt: _s, toldAt: _t, ...down } = a
+    return { ...down, mode: 'stunned', timer: GUARD_SCENE.stunSeconds + GUARD_SCENE.riseSeconds, damaged: true }
+  }
   if (a.id === t.input.shotHit && a.rounds > 0) {
     // r81: one round a hit; the last drops it. A round during the crouch cancels the leap.
     const rounds = a.rounds - 1
@@ -1078,15 +1190,15 @@ function land(t: Tick, a: Actor, large: boolean, under = false): { readonly land
 const ATTACKING: readonly Actor['mode'][] = ['stalk', 'crouch', 'leap', 'alert', 'charge', 'swing']
 
 /** R139: you could see it: within half the frame's field of your line of look, nothing between. */
-function inFrame(t: Tick, at: Vec2): boolean {
+function inFrame(t: Tick, at: Vec2, a?: Pick<Actor, 'at' | 'feet'>): boolean {
   if (t.safe || distance(at, t.player.at) <= EPSILON) return false
   // Round twenty (look's 14:57Z): nor one a post hides (cover.ts).
-  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 + EPSILON && sees(t, at) && !(t.input.cover !== undefined && covered(t.player.at, at, t.input.cover()))
+  return Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, at))) <= (NIGHT_PRINT.fovDegrees * Math.PI) / 360 + EPSILON && (t.level.heights === undefined ? sees(t, at) : youSee(t.level, t.player, a ?? { at })) && !(t.input.cover !== undefined && covered(t.player.at, at, t.input.cover()))
 }
 
 /** R139: its stretch in your frame after this tick: grown by a tick while in it, begun again after a gap, kept while out. */
-function framedNext(t: Tick, framed: Framed | undefined, at: Vec2): Framed | undefined {
-  if (!inFrame(t, at)) return framed
+function framedNext(t: Tick, framed: Framed | undefined, at: Vec2, a?: Pick<Actor, 'at' | 'feet'>): Framed | undefined {
+  if (!inFrame(t, at, a)) return framed
   const tick = t.input.tick as number
   const going = framed !== undefined && (framed.at as number) >= tick - 1
   return { seconds: going ? Math.min(STRIKE_WARNING.windowSeconds, framed.seconds + TICK_SECONDS) : TICK_SECONDS, at: t.input.tick }
@@ -1113,7 +1225,7 @@ function withFramed<A extends { readonly framed?: Framed }>(x: A, framed: Framed
 const minding = (t: Tick, a: Actor): boolean => a.mode !== 'dead' && (ATTACKING.includes(a.mode) || attentionOf(t, a).state !== 'ignoring')
 
 function framing(t: Tick, a: Actor): Actor {
-  return minding(t, a) ? withFramed(a, framedNext(t, a.framed, a.at)) : a
+  return minding(t, a) ? withFramed(a, framedNext(t, a.framed, a.at, a)) : a
 }
 
 /**
@@ -1226,7 +1338,7 @@ function told<A extends Telling>(t: Tick, by: ActorId | 'headline', a: A): A {
     return { ...a, toldAt: t.input.tick }
   }
   if (fresh(t, a) || t.resting) return a
-  const seen = inFrame(t, a.at)
+  const seen = inFrame(t, a.at, a)
   t.events.push({ kind: 'tell', by, at: a.at, inSeconds: growlAsks(seen), seen })
   const { toldSeen: _was, ...rest } = a
   return { ...rest, toldAt: t.input.tick, ...(seen ? { toldSeen: true as const } : {}) } as A
@@ -1298,7 +1410,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
   const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
-  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, h.at)
+  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at))
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneWalks(h, t.input.tick as number)) return h
   const goal = h.goal!
@@ -1342,7 +1454,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
   const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
-  const seen = !far && sees(t, h.at)
+  const seen = !far && sees(t, bigEyes(t, h.at))
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
   if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
@@ -1386,7 +1498,7 @@ function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | '
 
 /** 05 rule 4's sight, for the big one: in reach of its eyes (less in the dark, less crouched) and in line; never in a refuge. */
 function seesYou(t: Tick, at: Vec2): boolean {
-  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, at)
+  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, bigEyes(t, at))
 }
 
 /**
@@ -1449,7 +1561,7 @@ export function sirenWakes(level: BreachLevel, actors: readonly Actor[], attenti
  * `JOB.wakeSparesOutMetres`) are spared: they are the night's end (05 rule 11's siren wakes them on today's night). Asleep: every member feeding, ignoring you and not turned (the second
  * fight's pairs are their own).
  */
-export function jobWakes(level: Pick<BreachLevel, 'room'>, actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number): readonly Actor[] {
+export function jobWakes(level: Pick<BreachLevel, 'rooms'>, actors: readonly Actor[], attention: readonly ActorAttention[], jobs: readonly Vec2[], you: Vec2, out: Vec2, most: number): readonly Actor[] {
   // The job left nearest you is the one you are likely making for: none comes to it, so what worsens lies ahead of you,
   // later in the night, and nothing is moved toward where you are about to look (R182).
   const next = [...jobs].sort((x, y) => distance(x, you) - distance(y, you))[0]
@@ -1545,8 +1657,45 @@ function aheadOfYou(t: Tick, metres: number): Vec2 {
   return { x: t.player.at.x + look.x * reach, z: t.player.at.z + look.z * reach }
 }
 
-function sees(t: Tick, from: Vec2): boolean {
-  return lineOfSight(levelColliders(t.level), from, t.player.at)
+/** Whether what stands at `from` has you in view with nothing between: by its own eyes' height where the night has heights (a bare place: a raptor's). */
+function sees(t: Tick, from: Vec2 | Pick<Actor, 'at' | 'feet' | 'kind'>): boolean {
+  return animalSeesYou(t.level, 'at' in from ? from : { at: from, kind: 'velociraptor' }, t.player)
+}
+
+/** The big one's own eyes, high over the ground. */
+const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'kind'> => ({ at, kind: t.level.bigOne?.species ?? t.level.headline.species })
+
+/** Whether its feet are near enough yours, up and down, for a bite. */
+const nearInHeight = (t: Tick, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
+
+/** Whether a hunter runs straight in at you: open ground for its body all the way but the last step. True on every night without heights. */
+function openTo(t: Tick, a: Actor): boolean {
+  if (t.level.heights === undefined) return true
+  const you = spotOf(t.level, t.player)
+  const gap = distance(a.at, t.player.at)
+  if (Math.abs(feetOf(t.level, a) - you.y) > HEIGHTS.bound.most) return false
+  if (gap <= 1) return nearInHeight(t, a, HEIGHTS.bite)
+  const to = { x: you.x + (a.at.x - you.x) / gap, z: you.z + (a.at.z - you.z) / gap, y: you.y }
+  return walksStraight(netOf(t.level), HUNTER(a.kind), spotOf(t.level, a), { ...to, y: floorAt(worldOf(t.level), to, you.y) })
+}
+
+/** A place round you that a hunter makes for, brought in to your side of whatever stands between you and it. */
+function clearOf(t: Tick, spot: Vec2): Vec2 {
+  if (t.level.heights === undefined) return spot
+  const gap = distance(spot, t.player.at)
+  if (gap <= EPSILON) return spot
+  const feet = feetOf(t.level, t.player)
+  const { tall, radius } = HEIGHTS.fits.small
+  const dir = scale(sub(spot, t.player.at), 1 / gap)
+  // On the ground plan: a bank between is walked over, a wall is not.
+  const reach = lineReach(t.level, { x: t.player.at.x, z: t.player.at.z, y: feet + HEIGHTS.step + 0.1 }, dir, 0, gap, (c) => !c.id.startsWith('edge:') && inTheWay(c, feet, tall), false)
+  return reach >= gap - EPSILON ? spot : add(t.player.at, scale(dir, Math.max(0, reach - radius)))
+}
+
+/** Where a leap's tick through the air takes it: over the ground as ever; on a night with heights along what it leapt from, and up or down an edge. */
+function leapt(t: Tick, a: Actor, delta: Vec2): Vec2 {
+  if (t.level.heights === undefined) return moveCircle(levelColliders(t.level), a.at, delta, t.level.geometry.agentRadius).position
+  return moveBody(worldOf(t.level), a.at, feetOf(t.level, a), delta, HEIGHTS.fits.small.radius, HEIGHTS.fits[fitOf(a.kind)].tall, TICK_SECONDS, true).at
 }
 
 /** The world yaw that faces from `a` to `b` (forward(yaw) points along it). */
@@ -1579,6 +1728,14 @@ function withoutPlanted(a: Actor): Actor {
 }
 
 function walkTo(t: Tick, a: Actor, to: Vec2, speed: number): Actor {
+  if (t.level.heights !== undefined && huntsBySight(a.kind)) {
+    // After you, to the floor of it nearest under yours; else to the ground there.
+    const minds = attentionOf(t, a).state !== 'ignoring' || a.mode === 'search'
+    const y = minds ? floorAt(worldOf(t.level), to, feetOf(t.level, t.player)) : groundAt(t.level, to)
+    const from = spotOf(t.level, a)
+    const on = stepToward(t.level, HUNTER(a.kind), from, { x: to.x, z: to.z, y }, speed * TICK_SECONDS, TICK_SECONDS, a.facing)
+    return on === null ? a : { ...a, at: { x: on.at.x, z: on.at.z }, facing: yawTo(from, on.aim) }
+  }
   const w = walkPoint(t, a.at, to, speed)
   return w ? { ...a, ...w } : a
 }

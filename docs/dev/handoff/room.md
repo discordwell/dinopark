@@ -1,4 +1,61 @@
-# Handoff: room (prototype 1, one zone's room behind the map's night)
+# Handoff: rooms (every zone's keeper room behind the map's night)
+
+**Joined, 2026-12-22 (`home/night-rules`, R260 to R262).** `&rooms=1` and `&room=1` are `&way=map&night=one` now; the prototype's room, its lever and `room.ts`'s step are
+deleted. `src/core/breach/rooms.ts` is still where the hands' part is.
+
+Rewritten by the home/rooms lane, 2026-12-22. What it is, what it measured and what it would cost is in
+`docs/design/round-11/rooms.md`; the rulings are R234, R235 and R236. Prototype 1, the one room of one zone (`&room=1`, lane/room,
+2026-12-20), is the second half of this file: its code is untouched, and other branches build on it.
+
+## Where to stand
+
+- **Play it:** `/?park=compact&attack=door&way=map&rooms=1`; any of `compact`, `sprawling`, `exposed`, or
+  `?islandcut=thin|rich|fenced&attack=door&way=map&rooms=1`. Without `&way=map` the switch does nothing; with it `&room=1` does
+  nothing. The plain address and `&way=map` alone are as they were.
+- **The one table:** `src/core/data/room.ts`. `ROOM`, `KEEPER_GATE` and `ROOM_LOOK` are the prototype's places and sizes and hold
+  for every zone. Below them: `ZONES` (how pens make zones), `PEN_WAYS` (what spends the night in each), `KEEPER_EARS` (what they
+  hear and see), `ALL_CLEAR`, `HATCH_WATCH`, `ROOM_MOVES`, `HATCH_PEEK`, `ZONE_NAME`.
+
+## How it fits together
+
+| File | What it does |
+|---|---|
+| `src/core/breach/zones.ts` | Lays it all once, inside `withWay(act, 'map', { rooms: true })`: the groups of pens, each zone's mast, room, hatches, gates and tunnels, what each pen holds, the fences, the packs and animals moved, one `LevelRelay` a zone |
+| `src/core/breach/rooms.ts` | One tick of the hands: gate, wheel, ladder, under the lid, the all-clear; who waits at a hatch; the lost night |
+| `src/core/breach/animals/holders.ts` | The pens' animals: what they hear (`stepPens`), how far they see, whether a large one minds you, where each is when nothing does (`keptPlace`). `step.ts` asks it at five marked places |
+| `src/core/view/roomView.ts` | Draws one zone at a time through the prototype's own functions (`asOne`, `nightOfOne`), so a piece swapped there is swapped for both nights |
+| `src/core/scripted/roomsBot.ts` | How every scripted player does a zone; `BotMind.waysIn` says which way in it goes for |
+| `tools/rooms/` | `zones.ts` prints a park's zones; `nights.ts` plays whole nights by each way in and counts them; `states.ts` saves the places as states to look at; `hand.ts` is an autopilot for the page |
+
+Three things that are not obvious:
+
+- **A zone's all-clear is a job.** `level.relays` holds one a zone, with `zone` set and its `box` at the mast's foot, and
+  `relaysOn[z]` is the all-clear signalled. So the rings, the lockdown, the gate, the big one's errands, a lost night and the
+  scripted players needed nothing new. Anything that draws or reaches for a relay's box must ask `zone === undefined` first.
+- **Walking pens' animals are in mode `feeding` or `home`**, as a feeding pack and a held exhibit are; `Actor.penned` says what they are
+  really doing (it lies, eats, walks, listens, guards), for the view and the ear.
+- **`Actor.watches`** is an animal waiting at a hatch. It ends when it senses you, or at its time.
+
+## For whoever merges
+
+- **home/room-art** is merged with this branch, both ways, at 3a6eed156: take home/rooms and you have both. It draws every zone through `roomPieces.ts`: the corner where a tunnel turns, the
+  bed and its heat lamp, the mast's dark lamp and horns, and a machine whose little gate has a bolt for each room
+  (`boltsOf`). It adds furniture that stands in the walk (`roomFurniture.ts`), doors (`roomDoors.ts`, one line in `stepRooms`)
+  and moves the all-clear's hold place from 2.2 to 3 m off its wall, worked from within 1.7 m (`ROOM.machineReachMetres`).
+- **home/prowl** edits `step.ts` too. A pen's animals are stepped before anything it adds (`keptStep`, `stepKept`) and are never sent,
+  called or given a round of its own: its `prowlRounds.ts` asks `holderOf`, which answers for every pen's keepers here, so its rounds
+  leave them alone. Its sight by the eyes should hold for `pennedSight` and `largeMinds` as well.
+- **home/world-\*** build on `&room=1` and its three pens. The chosen world asks `level.rooms` for the zones instead of `level.room`; what
+  it puts by a keeper's gate, a hatch or a bed must leave them clear (`gateAndHatch` keeps 2 m of whatever has a body before it).
+- home/big-one is merged in here too, for its errands go from job to job.
+
+## What is not done
+
+See the end of `docs/design/round-11/rooms.md`.
+
+---
+
+# Prototype 1, one zone's room (lane/room, 2026-12-20)
 
 Written by the coordinating agent from the lane's final report, 2026-12-20. The lane ran once and ended.
 
@@ -44,12 +101,8 @@ design is `docs/design/09-zones-and-screens.md` sections 3 to 6; what the protot
 
 ## What is half done
 
-- **Astra's art for the rooms is merged and not drawn.** The prototype draws ten grey stand-ins. The one swap
-  point is `STAND_IN` in `src/core/view/roomView.ts`. The art's room differs in layout (ladders at the room's
-  edge, no long tunnels; the view up through the hatch's glass is a picture set of its own; the key picture is
-  drawn on the plate), so the swap is a step, not a rename.
-- **No sound.** The room's eight events are silent in `src/core/view/sounds.ts` (a marked block); the sound lane
-  has their cues named (`ROOM_SOUND`).
+- **The art is drawn since 2026-12-22** (branch home/room-art; docs/dev/handoff/look.md, "The keepers' way down and their room"):
+  `src/core/view/roomPieces.ts` lays it, `ART` there names every piece, and the room and its ways are heard.
 - **Step 4 of its brief, the dart gun and its rack:** not built.
 - **No cold player has played it** (R188 holds).
 - Left out of 09's rules, by name: flares; the sick animal behind glass; the watched exit; hearing a wheel or a
@@ -58,7 +111,7 @@ design is `docs/design/09-zones-and-screens.md` sections 3 to 6; what the protot
 
 ## The next three steps
 
-1. Swap the stand-ins for the accepted art and wire the sound lane's cues. Until then a player cannot tell from
+1. (Done, home/room-art.) Swap the stand-ins for the accepted art and wire the sound lane's cues. Until then a player cannot tell from
    below whether an animal waits at the hatch (`16-glass-from-below.jpg` is white glare) or that the lever is a
    lever (`11-lever-keycap.jpg`).
 2. Make the way in findable: the room's ring is centred on the mast, and the ways in are keeper's gates 12, 56 and

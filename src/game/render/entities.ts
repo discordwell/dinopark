@@ -26,9 +26,10 @@ export interface EntityLayerOptions {
   /**
    * Entities without a clip share one instance per asset and draw clones of it, which share its
    * geometry and materials; a `span` with a `length` lays whole bays end to end instead of
-   * stretching one. For still scenery, where hundreds of tiles, trees and bays repeat a few assets.
+   * stretching one. For still scenery, where hundreds of tiles, trees and bays repeat a few assets. A test of the asset shares
+   * those alone, and draws none of them instanced (a keeper room, which comes and goes among moving things).
    */
-  shareStill?: boolean
+  shareStill?: boolean | ((asset: string) => boolean)
   /** Called once on each new instance (or shared template) before it is shown, with its asset name. */
   prepare?: (root: Object3D, asset: string) => void
   /** Which of the game's two pictures the assets are asked for in (R40); the builder's by default. */
@@ -94,10 +95,12 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
     return template
   }
 
+  const shares = typeof shareStill === 'function' ? shareStill : () => shareStill
+
   const make = (e: EntityView): Entry => {
     const spec = assetSpec(e.asset)
     const variant = e.variant ?? 0
-    if (!shareStill || e.clip !== null) {
+    if (!shares(e.asset) || e.clip !== null) {
       const instance = seeThrough(e, getAsset(e.asset, spec.size, variant, look, e.traits))
       prepare?.(instance.root, e.asset)
       return { asset: e.asset, variant, cut: cutKey(e.traits), length: e.length, instance, laid: false }
@@ -126,7 +129,7 @@ export function createEntityLayer(parent: Object3D, { shareStill = false, prepar
   return {
     sync(all, frameSeconds = 0) {
       // Still repeated scenery goes to instanced patches, rebuilt only when its set changes.
-      const repeated = shareStill ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
+      const repeated = shareStill === true ? all.filter((e) => e.clip === null && drawnInstanced.has(e.asset)) : []
       const entities = repeated.length > 0 ? all.filter((e) => e.clip !== null || !drawnInstanced.has(e.asset)) : all
       const keys = repeated.map((e) => e.key).join('|')
       if (instanced?.keys !== keys) {

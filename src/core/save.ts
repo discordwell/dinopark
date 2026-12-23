@@ -6,7 +6,8 @@
  */
 import { atTheDoorAgain } from './breach/hits.ts'
 import { isLaidBody, withBodies, withoutBodies } from './breach/bodies.ts'
-import type { EndingAct, GameEvent, GameState } from '../contract/game.ts'
+import type { BreachAct, EndingAct, GameEvent, GameState } from '../contract/game.ts'
+import type { MapSource } from '../contract/paper.ts'
 import { RULES_VERSION } from './data/rules.ts'
 import * as RULES from './data/rules.ts'
 import { advanceGame, legalInputs } from './game.ts'
@@ -83,13 +84,26 @@ function bodiesLeftOut(game: LiveGame): { readonly state: LiveGame; readonly bod
   return { state: { ...game, level: withoutBodies(game.level) }, bodies: true }
 }
 
+/**
+ * The one night (R267): its ground, houses, rounds and map are worked out from the level it was laid on and the builder's park
+ * (`BreachAct.laidOn`), so a save has those in their place: written whole a night was 3.2 MB, and a browser keeps about 5.
+ */
+function oneNightLeftOut(game: LiveGame): { readonly state: LiveGame; readonly one?: { readonly built?: MapSource } } {
+  if (game.act !== 'breach' || game.laidOn === undefined) return { state: game }
+  const { laidOn, ...night } = game
+  return { state: { ...night, level: laidOn.level }, one: laidOn.built === undefined ? {} : { built: laidOn.built } }
+}
+/** Lays the one night again on a night that was saved without it (src/core/breach/oneNight.ts oneNightAgain). Handed in, for only a page that opens that night loads it. */
+export type LayAgain = (saved: BreachAct, built?: MapSource) => BreachAct
+
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
   // 05 step 4: a night left in the browser comes back at the door, whole (the opening, which has not yet reached the door, as it is).
   // R222: out through the town's gate the night is won, and goes on closing where it was left.
   const atTheDoor = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' && game.breach.leaving === undefined ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
-  const { state, bodies } = bodiesLeftOut(atTheDoor)
-  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), state }, keepNegativeZero)
+  const { state: night, one } = oneNightLeftOut(atTheDoor)
+  const { state, bodies } = bodiesLeftOut(night)
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), ...(one === undefined ? {} : { one }), state }, keepNegativeZero)
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -98,9 +112,9 @@ const refused = (reason: SaveRefusal): DecodedSave => ({ ok: false, reason })
 /**
  * Parses a save. Text that `encodeSave` wrote under this format and these rules is a GameState by
  * construction, so past the stamp the check is only that the run is live and takes one advance.
- * Never throws.
+ * Never throws. `lay`: for a page that opens the one night; without it a save of one is refused.
  */
-export function decodeSave(text: string): DecodedSave {
+export function decodeSave(text: string, lay?: LayAgain): DecodedSave {
   let file: unknown
   try {
     file = JSON.parse(text, restoreNegativeZero)
@@ -115,6 +129,10 @@ export function decodeSave(text: string): DecodedSave {
   let game = state as unknown as LiveGame
   try {
     if (file.bodies === true && game.act === 'breach') game = { ...game, level: withBodies(game.level, game.park, game.risk) }
+    if (isRecord(file.one)) {
+      if (lay === undefined || game.act !== 'breach') return refused('otherRules')
+      game = lay(game, file.one.built as MapSource | undefined)
+    }
     const legal = legalInputs(game)
     if (legal.ended) return refused('broken')
     advanceGame(game, legal.inputs[0])

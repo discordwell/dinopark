@@ -4,7 +4,7 @@
  * darted animal's stumble and slurred call, its feet overhead) are in voices.ts, beside the calls and feet they bend.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { DESK_SOUND as D, ROOM_SOUND as R, TOWN_GATE_SOUND as G } from '../../core/data/sound.ts'
+import { CLEAR_SOUND as C, DESK_SOUND as D, KEEPER_SOUND as KS, ROOM_SOUND as R, TOWN_GATE_SOUND as G } from '../../core/data/sound.ts'
 import { envelope, filter, gain, noise, osc, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => {
@@ -126,6 +126,49 @@ export function roomHumOf(s: Strike, seconds: number): AudioScheduledSourceNode[
   return [...sources, air]
 }
 
+/** A tunnel's pressure door started open: its dogs, then the hinge under its weight. */
+const bulkheadOpen = (s: Strike): void => {
+  const v = KS.open
+  for (const at of v.dogsAt) burst(later(s, at), v.dogHz * (0.94 + s.rng() * 0.12), 7, 0.03, v.dog, 0.001)
+  groan(later(s, v.groanAt), v.groanHz[0], v.groanHz[1], v.groanBandHz, v.groanSeconds, v.groan)
+}
+
+/** And come home behind you: the hinge, the steel on its seat with the tunnel ringing after it, the dogs falling in. */
+const bulkheadShut = (s: Strike): void => {
+  const v = KS.shut
+  groan(s, v.groanHz[0], v.groanHz[1], v.groanBandHz, v.groanSeconds, v.groan)
+  const c = later(s, v.clangAt)
+  thud(c, v.thudHz, v.thudHz * 0.55, v.thudSeconds, v.thud)
+  burst(c, v.clangHz, 9, v.clangSeconds, v.clang, 0.001)
+  burst(c, v.clangHz * 2.31, 16, v.clangSeconds * 0.7, v.clang * 0.45, 0.001)
+  burst(c, v.clangHz * 3.9, 18, v.clangSeconds * 0.4, v.clang * 0.2, 0.001)
+  for (const at of v.dogsAt) burst(later(s, at), v.dogHz * (0.94 + s.rng() * 0.12), 6, 0.04, v.dog, 0.001)
+}
+
+/** A drop into standing water, and its echoes down the tunnel. */
+const drip = (s: Strike): void => {
+  const v = KS.drip
+  const hz = 0.85 + s.rng() * 0.35
+  for (const [at, share] of [[0, 1], ...v.echoes] as const) {
+    const t = s.t + at
+    const o = osc(s, 'sine', v.hz[0] * hz, t, v.seconds)
+    o.frequency.setValueAtTime(v.hz[0] * hz, t)
+    o.frequency.exponentialRampToValueAtTime(v.hz[1] * hz, t + v.seconds)
+    const e = envelope(s.ctx)
+    strike(e.gain, t, share, 0.004, v.seconds)
+    o.connect(e).connect(s.out)
+  }
+}
+
+/** The bay's monitor, one beat. */
+const monitor = (s: Strike): void => {
+  const v = KS.monitor
+  const o = osc(s, 'sine', v.hz, s.t, v.seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, 0.008, v.seconds, 0.04)
+  o.connect(e).connect(s.out)
+}
+
 /** The lever thrown home. */
 const lever = (s: Strike): void => {
   const v = R.lever
@@ -189,6 +232,67 @@ const dartReload = (s: Strike): void => {
   const ce = envelope(s.ctx)
   swell(ce.gain, s.t + v.chargeAt, v.charge, 0.02, v.chargeSeconds, v.chargeSeconds * 0.6)
   c.connect(filter(s.ctx, 'highpass', v.chargeHz)).connect(ce).connect(s.out)
+}
+
+// ---------------------------------------------------------------- the all-clear, and a pen's sleeper (home/rooms)
+
+/** The siren's note for `seconds`, `share` of the way to its steady one: a rotor's two rows of ports chopping air. Its gain is the caller's. */
+function sirenNote(s: Strike, share: number, seconds: number, into_: AudioNode, toShare = share): void {
+  const v = C.siren
+  const hz = (k: number): number => v.hz[0] + (v.hz[1] - v.hz[0]) * k
+  const soft = filter(s.ctx, 'lowpass', v.lowpassHz * (0.45 + 0.55 * share))
+  soft.connect(into_)
+  ;[1, v.ports].forEach((k, i) => {
+    const o = osc(s, 'sawtooth', hz(share) * k, s.t, seconds)
+    o.frequency.setValueAtTime(hz(share) * k, s.t)
+    o.frequency.linearRampToValueAtTime(hz(toShare) * k, s.t + seconds)
+    o.connect(gain(s.ctx, i === 0 ? 0.6 : 0.45)).connect(soft)
+  })
+  noise(s, s.t, seconds).connect(filter(s.ctx, 'bandpass', hz(share) * 3, 2)).connect(gain(s.ctx, v.rough)).connect(soft)
+}
+
+/** One grain of the siren as it is wound (`near` carries the share, the engine's): each fades into the next. */
+const clearSiren = (s: Strike): void => {
+  const v = C.siren
+  const share = Math.max(0, Math.min(1, s.near ?? 0))
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.from + (1 - v.from) * share, v.grainSeconds * 0.5, v.grainSeconds, v.grainSeconds * 0.5)
+  e.connect(s.out)
+  sirenNote(s, share, v.grainSeconds, e)
+}
+
+/** Signalled: the steady note, then the rotor running down. */
+const clearSteady = (s: Strike): void => {
+  const v = C.steady
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, 1, 0.1, v.holdSeconds, 0.05)
+  e.connect(s.out)
+  sirenNote(s, 1, v.holdSeconds, e)
+  const down = later(s, v.holdSeconds - 0.05)
+  const d = envelope(s.ctx)
+  swell(d.gain, down.t, 0.95, 0.05, v.fallSeconds, v.fallSeconds * 0.9)
+  d.connect(s.out)
+  sirenNote(down, 1, v.fallSeconds, d, 0)
+}
+
+/** A breath through a big throat, let out over `seconds`. */
+function breathOut(s: Strike, v: { readonly breathHz: readonly [number, number]; readonly breath: number; readonly throatHz: number; readonly throat: number }, seconds: number, inShare: number): void {
+  const n = noise(s, s.t, seconds)
+  const band = filter(s.ctx, 'bandpass', v.breathHz[0], 1.1)
+  band.frequency.setValueAtTime(v.breathHz[0], s.t)
+  band.frequency.linearRampToValueAtTime(v.breathHz[1], s.t + seconds)
+  const e = envelope(s.ctx)
+  swell(e.gain, s.t, v.breath, seconds * inShare, seconds, seconds * (1 - inShare) * 0.8)
+  n.connect(band).connect(gain(s.ctx, 3)).connect(e).connect(s.out)
+  const o = osc(s, 'sawtooth', v.throatHz, s.t, seconds)
+  const oe = envelope(s.ctx)
+  swell(oe.gain, s.t, v.throat, seconds * inShare, seconds, seconds * 0.4)
+  o.connect(filter(s.ctx, 'lowpass', v.throatHz * 4)).connect(tremolo(s, 21, 0.8, seconds)).connect(oe).connect(s.out)
+}
+const sleeping = (s: Strike): void => breathOut(s, C.sleep, C.sleep.seconds, 0.45)
+const sigh = (s: Strike): void => {
+  breathOut(s, C.sigh, C.sigh.seconds, 0.15)
+  burst(later(s, C.sigh.shiftAt), C.sigh.shiftHz, 1.5, 0.35, C.sigh.shift, 0.05)
 }
 
 // ---------------------------------------------------------------- the second screen
@@ -326,7 +430,7 @@ const townClaws = (s: Strike): void => {
   noise(s, r.t, v.rake.seconds).connect(band).connect(tremolo(r, v.rake.tinesHz, 0.8, v.rake.seconds, 'sawtooth')).connect(e).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'>
+export type ProtoCue = Extract<SoundName, 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -340,6 +444,14 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'alarm.dies': (s) => alarmDies(into(s, R.alarmDies.level)),
   'dart.pop': (s) => dartPop(into(s, R.dart.level)),
   'dart.reload': (s) => dartReload(into(s, R.dart.reloadLevel)),
+  'bulkhead.open': (s) => bulkheadOpen(into(s, KS.open.level)),
+  'bulkhead.shut': (s) => bulkheadShut(into(s, KS.shut.level)),
+  'room.drip': (s) => drip(into(s, KS.drip.level)),
+  'room.monitor': (s) => monitor(into(s, KS.monitor.level)),
+  'clear.siren': (s) => clearSiren(into(s, C.siren.level)),
+  'clear.steady': (s) => clearSteady(into(s, C.steady.level)),
+  'animal.sleep': (s) => sleeping(into(s, C.sleep.level)),
+  'animal.sigh': (s) => sigh(into(s, C.sigh.level)),
   'chair.roll': (s) => chairRoll(into(s, D.chair.level)),
   'truck.arrive': (s) => truck(into(s, D.truck.level)),
   'rotor.pass': (s) => rotor(into(s, D.rotor.level)),

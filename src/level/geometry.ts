@@ -10,7 +10,11 @@ import type { BlockerKind } from '../contract/breach.ts'
 import type { SiteCell } from '../contract/ids.ts'
 import type { BreachLevel, CellKind, LevelGeometry } from '../contract/level.ts'
 import type { ParkState, PublicPark, ViewState } from '../contract/park.ts'
-import { GROUND } from '../core/data/breach.ts'
+import { GROUND, PLAYER } from '../core/data/breach.ts'
+import { HEIGHTS } from '../core/data/ground.ts'
+import { groundAt } from '../core/ground/world.ts'
+import { inArea } from './built.ts'
+import { shapeBounds } from '../core/geom/shapes.ts'
 import { LEVEL, LEVEL_WORLD, NIGHT_BODIES } from '../core/data/level.ts'
 import { OPENING_PLAN } from '../core/data/opening.ts'
 import { SITE } from '../core/data/scale.ts'
@@ -520,17 +524,40 @@ const navMemo = new WeakMap<BreachLevel, NavGrid>()
 export function levelColliders(level: BreachLevel): ColliderSet {
   let set = colliderMemo.get(level)
   if (!set) {
-    set = createColliderSet(level.geometry.colliders)
+    // On a night with heights, what a walker on the ground meets; what is asked by height is src/core/ground's.
+    set = createColliderSet(level.heights === undefined ? level.geometry.colliders : level.geometry.colliders.flatMap((c) => atGround(level, c)))
     colliderMemo.set(level, set)
   }
   return set
+}
+
+/** A collider as one on the ground there meets it: none that is stepped over, walked through or stands overhead; one lower than your eyes is seen over. */
+function atGround(level: BreachLevel, c: Collider): readonly Collider[] {
+  if (c.band === undefined) return [c]
+  const { min, max } = shapeBounds(c.shape)
+  const foot = groundAt(level, { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2 })
+  if (!c.blocksMove || c.band.to <= foot + HEIGHTS.step || c.band.from >= foot + HEIGHTS.you.stand) return []
+  return [c.blocksSight && c.band.to < foot + PLAYER.eyeHeight ? { ...c, blocksSight: false } : c]
+}
+
+/**
+ * The heart's ground, less its pens, once the night's rounds are laid: what walks this grid then is the big one and the plant-eaters, too
+ * big for its doors (the hunters and you walk the net, src/core/ground/ways.ts).
+ */
+function shutGround(level: BreachLevel): Bounds[] {
+  if (level.houses === undefined || level.prowl === undefined) return []
+  const m = level.cellWorldMetres
+  return level.grid.flatMap((kind, c): Bounds[] => {
+    const at = cellCentreWorld(c as SiteCell, m)
+    return kind !== 'path' || !inArea(level, at) ? [] : [{ min: { x: at.x - m / 2, z: at.z - m / 2 }, max: { x: at.x + m / 2, z: at.z + m / 2 } }]
+  })
 }
 
 export function levelNav(level: BreachLevel): NavGrid {
   let nav = navMemo.get(level)
   if (!nav) {
     const g = level.geometry
-    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius, hutFootprints(level))
+    nav = buildNavGrid(levelColliders(level), g.bounds, g.navCellSize, g.agentRadius, [...hutFootprints(level), ...shutGround(level)])
     navMemo.set(level, nav)
   }
   return nav
@@ -615,6 +642,9 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^view:\d+:(leg|stairs):/, kind: 'platform', reads: 'solid' },
   { id: /^trunk:/, kind: 'trunk', reads: 'solid' },
   { id: /^relay:\d+:case:/, kind: 'relayCase', reads: 'solid' },
+  // home/rooms (src/core/breach/zones.ts): the foot of a keeper room's mast, and the block a hatch stands on.
+  { id: /^mast:/, kind: 'post', reads: 'solid' },
+  { id: /^hatch:/, kind: 'cover', reads: 'solid' },
   { id: /^(visitorCenter|lab|bunker|strongpoint|center:\d+)[:]/, kind: 'building', reads: 'solid' },
   // R199 (F), under the map's night only (src/core/breach/wayBodies.ts): the checkpoint's booth, a wrecked helicopter, the town's gate.
   { id: /^way:booth:/, kind: 'booth', reads: 'solid' },
@@ -631,6 +661,12 @@ export const BLOCKERS: readonly { readonly id: RegExp; readonly kind: BlockerKin
   { id: /^body:trunk:/, kind: 'trunk', reads: 'solid' },
   { id: /^stationBody:/, kind: 'station', reads: 'solid' },
   { id: /^signBoard:/, kind: 'signpost', reads: 'solid' },
+  // The houses and what stands in them (built.ts builtColliders); the land's walls, its bridges' rails, and what stands on it.
+  { id: /^built:[^:]+:rail:/, kind: 'platform', reads: 'line' },
+  { id: /^built:/, kind: 'building', reads: 'solid' },
+  { id: /^(edge|pipe):/, kind: 'building', reads: 'solid' },
+  { id: /^deck:/, kind: 'platform', reads: 'line' },
+  { id: /^land:/, kind: 'building', reads: 'solid' },
 ]
 
 export function blockerKindOf(collider: Pick<Collider, 'id' | 'blocksMove'>): (typeof BLOCKERS)[number] | null {

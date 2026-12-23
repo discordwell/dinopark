@@ -13,10 +13,19 @@ import { checkpointEye, issue, paperGrip, pistolGrip } from '../../assets/looks/
 import type { CheckpointView, WayView } from '../../contract/way.ts'
 import type { CameraView, EntityView, FirstPersonView } from '../../contract/view.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
+import type { OwnHandsView } from '../../contract/ownHands.ts'
+import { REVOLVER, TAKING_UP, takingUpSeconds } from '../../core/data/ownHands.ts'
 import { CHECKPOINT_EYE, MAP_FACE, PISTOL_HELD } from '../../core/data/look.ts'
 
-/** The two clips of the scene and the seconds into the one playing, `c` seconds into the pair (negative: not begun). */
-export function sceneClip(c: number): { readonly clip: 'takePistol' | 'takeMap'; readonly t: number } {
+/**
+ * The two clips of the scene and the seconds into the one playing, `c` seconds into the pair (negative: not begun). `loads` (R271): the seconds
+ * your own hands load the revolver between them (takingUp), over which the eye stays at the counter and then rises as `takePistol` has it.
+ */
+export function sceneClip(c: number, loads = 0): { readonly clip: 'takePistol' | 'takeMap'; readonly t: number } {
+  if (loads > 0 && c >= pistolGrip) {
+    const u = c - pistolGrip
+    return u < loads ? { clip: 'takePistol', t: pistolGrip + (issue.takePistol - pistolGrip) * smooth((u / loads - 0.62) / 0.38) } : { clip: 'takeMap', t: Math.min(issue.takeMap, u - loads) }
+  }
   return c < issue.takePistol ? { clip: 'takePistol', t: Math.max(0, c) } : { clip: 'takeMap', t: Math.min(issue.takeMap, c - issue.takePistol) }
 }
 
@@ -42,8 +51,8 @@ function inBooth(way: WayView, p: { readonly x: number; readonly z: number }): {
 }
 
 /** The eye `c` seconds into the clips: at the booth's counter, looking into it (local yaw and pitch zero). */
-export function counterEye(way: WayView, c: number): Pick<CameraView, 'at' | 'yaw' | 'pitch'> {
-  const { clip, t } = sceneClip(c)
+export function counterEye(way: WayView, c: number, loads = 0): Pick<CameraView, 'at' | 'yaw' | 'pitch'> {
+  const { clip, t } = sceneClip(c, loads)
   return { at: inWorld(way, checkpointEye(clip, t)), yaw: turnOf(way.checkpoint.facing), pitch: 0 }
 }
 
@@ -85,11 +94,11 @@ const item = (key: string, asset: EntityView['asset'], at: EntityView['at'], cli
  * What stands on the booth at `c` seconds into the clips (before the scene: below 0): the pistol on its shelf until its
  * grip, the map on its pinboard until its own, each where the kit's first eye of its clip puts its root.
  */
-export function onTheBooth(way: WayView, c: number): EntityView[] {
+export function onTheBooth(way: WayView, c: number, loads = 0): EntityView[] {
   const turn = turnOf(way.checkpoint.facing)
   const out: EntityView[] = []
-  if (c < pistolGrip) out.push(item('shelf:pistol', 'fp.pistol', inWorld(way, checkpointEye('takePistol', 0)), 'takePistol', 0, turn))
-  if (c < issue.takePistol + paperGrip) out.push(item('shelf:map', 'fp.map', inWorld(way, checkpointEye('takeMap', 0)), 'takeMap', 0, turn, MAP_FACE.way.variant))
+  if (c < pistolGrip) out.push(item('shelf:pistol', 'fp.pistol', inWorld(way, checkpointEye('takePistol', 0)), 'takePistol', 0, turn, loads > 0 ? OPEN_ON_THE_COUNTER : 0))
+  if (c < (loads > 0 ? pistolGrip + loads : issue.takePistol) + paperGrip) out.push(item('shelf:map', 'fp.map', inWorld(way, checkpointEye('takeMap', 0)), 'takeMap', 0, turn, MAP_FACE.way.variant))
   return out
 }
 
@@ -98,14 +107,53 @@ export function onTheBooth(way: WayView, c: number): EntityView[] {
  * Round twenty-one (art/post-scene): before the clips, on the walk to the counter, the empty hands' `approach`, ending as
  * `takePistol` begins (CHECKPOINT_EYE.handsApproach).
  */
-export function inTheHands(c: number): EntityView[] {
+export function inTheHands(c: number, loads = 0): EntityView[] {
   const eye = { x: 0, y: 0, z: 0 }
   if (c < 0) return [item('held:hands', 'fp.hands', eye, 'approach', Math.max(0, CHECKPOINT_EYE.handsApproach + c), 0, PISTOL_HELD.hands)]
-  const { clip, t } = sceneClip(c)
+  const { clip, t } = sceneClip(c, loads)
+  // R271: from the grip until the gun is loaded the hands are your own (takingUp).
+  if (loads > 0 && c >= pistolGrip && clip === 'takePistol') return []
   const out = [item('held:hands', 'fp.hands', eye, clip, t, 0, PISTOL_HELD.hands)]
   if (c >= pistolGrip) out.push(item('held:pistol', 'fp.pistol', eye, clip, t))
   if (clip === 'takeMap' && t >= paperGrip) out.push(item('held:map', 'fp.map', eye, clip, t, 0, MAP_FACE.way.variant))
   return out
+}
+
+/** fp.revolver's variant with its cylinder out and its rounds beside it. */
+const OPEN_ON_THE_COUNTER = 1
+/** Where the gun lies on the counter as the hand closes on it, from the eye there (pistol.ts `wield`, fp.revolver's own offset). */
+const LAY = { at: { x: 0.058, y: -0.154, z: -0.581 }, turn: [0, 1.42, 0] } as const
+
+/** R271: your own hands `u` seconds after they closed on the revolver: it comes up open, takes its six one by one, is shut, raised to the eye and let down. */
+export function takingUp(u: number, loads: number, idle: OwnHandsView): OwnHandsView | null {
+  if (u < 0 || u >= loads) return null
+  const T = TAKING_UP
+  const six = REVOLVER.chambers
+  const r = (u - T.liftSeconds) / T.roundSeconds
+  const inIt = Math.max(0, Math.min(six, Math.floor(r)))
+  const full = T.liftSeconds + six * T.roundSeconds
+  const up = full + T.shutSeconds
+  const share = (from: number, seconds: number): number => Math.max(0, Math.min(1, (u - from) / seconds))
+  return {
+    ...idle,
+    gun: 'revolver',
+    drawn: 1,
+    lies: { ...LAY, share: share(0, T.liftSeconds) },
+    raised: share(up, T.raiseSeconds) - share(up + T.raiseSeconds + T.heldSeconds, T.lowerSeconds),
+    aim: { yaw: 0, pitch: 0 },
+    hammer: 0,
+    trigger: 0,
+    turned: 0,
+    shot: null,
+    chambers: Array.from({ length: six }, (_, i) => (i < inIt ? 'live' : 'empty')),
+    open: 1 - share(full, T.shutSeconds),
+    loading: r >= 0 && r < six ? { of: 'round', share: r - Math.floor(r), chamber: inIt } : null,
+    loose: six - inIt,
+    magazine: null,
+    reach: null,
+    took: null,
+    walk: { ...idle.walk, pace: 'still' },
+  }
 }
 
 /**
@@ -120,13 +168,15 @@ export function sceneEye(way: WayView, scene: CheckpointView, from: CameraView):
   const approach = Math.max(walk, Math.min(CHECKPOINT_EYE.approachSeconds, walk + pistolGrip))
   const c = clipSeconds(scene)
   const k = approach <= 0 ? 1 : smooth(scene.seconds / approach)
-  return around(way, from, counterEye(way, c), k, from, true, true)
+  return around(way, from, counterEye(way, c, scene.loads), k, from, true, true)
 }
 
 /** The frame with the checkpoint's scene staged, and the booth's items to stand in the world (eye assets placed there). */
 export interface Staged {
   readonly view: FirstPersonView
   readonly shelf: readonly EntityView[]
+  /** R271: your own hands while they load what they have taken up, in place of the scene's. */
+  readonly hands?: OwnHandsView
 }
 
 /** The screen's stage for the scene: it keeps where the scene found your eye and where it left it, on the frame clock. */
@@ -144,13 +194,15 @@ export function createCheckpoint(): (view: FirstPersonView, seconds: number) => 
       from ??= view.camera
       const camera = sceneEye(way, scene, from)
       left = { eye: camera, ago: 0 }
-      const entities = [...view.entities.filter((e) => !e.key.startsWith('held:')), ...inTheHands(clipSeconds(scene))]
-      return { view: { ...view, camera, entities }, shelf: onTheBooth(way, clipSeconds(scene)) }
+      const c = clipSeconds(scene)
+      const entities = [...view.entities.filter((e) => !e.key.startsWith('held:')), ...inTheHands(c, scene.loads)]
+      const hands = view.hands != null && scene.loads !== undefined ? takingUp(c - pistolGrip, scene.loads, view.hands) : null
+      return { view: { ...view, camera, entities }, shelf: onTheBooth(way, c, scene.loads), ...(hands === null ? {} : { hands }) }
     }
     from = null
     // Before the scene both lie on the booth; once it has played they are yours.
     const before = view.opening != null && view.opening.beat !== 'inHand'
-    const shelf = before ? onTheBooth(way, -1) : []
+    const shelf = before ? onTheBooth(way, -1, view.hands != null && TAKING_UP.on ? takingUpSeconds : 0) : []
     if (left === null) return { view, shelf }
     left.ago += seconds
     const k = CHECKPOINT_EYE.returnSeconds <= 0 ? 1 : smooth(left.ago / CHECKPOINT_EYE.returnSeconds)

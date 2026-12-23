@@ -32,6 +32,7 @@ import type { FbGame, FbHooks, FbOptions } from './app/fbGame.ts'
 import { openFbSaving } from './app/fbSaving.ts'
 import { createApp, type App, type MorningHook } from './app/hooks.ts'
 import { openSaving, type Saving } from './app/saving.ts'
+import { cutNight, whileItIsLaid } from './app/cutNight.ts'
 
 const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
@@ -186,7 +187,8 @@ try {
     // core's nightOf), and the morning after in the builder again. The builder's run and the night are
     // saved apart: the builder's stands at the cut while the night is played, and takes the night's report
     // when it ends (round fourteen).
-    const ownNight = plain ? openSaving(tellNoSave) : null
+    const theNight = await cutNight()
+    const ownNight = plain ? openSaving(tellNoSave, theNight.again) : null
     const ownBuilder = plain ? openFbSaving(tellNoSave) : null
     const testDoor = testing ? await import('./app/testDoor.ts') : null
     const door = testDoor ? testDoor.openTestDoor(params, { night: ownNight, builder: ownBuilder }) : null
@@ -194,6 +196,8 @@ try {
     const builderSaving = door ? door.builderSaving : ownBuilder
     // Fetched while the first screen is up, not before it: the first screen comes first.
     const fbGameModule = import('./app/fbGame.ts')
+    // R263: the day shows the night's ground, from the test page only: loaded here and nowhere else (plainAddress.test.ts).
+    const dayLand = testing && params.get('night') === 'one' ? (await import('./builder/dayLand.ts')).createDayLand : undefined
     let startFbGame: typeof import('./app/fbGame.ts').startFbGame
 
     let game: FbGame | null = null
@@ -208,6 +212,7 @@ try {
       const started = startFbGame(stage, seedOfRun, {
         ...options,
         headless,
+        ...(dayLand ? { land: dayLand(seedOfRun) } : {}),
         onStep: (r) => builderSaving?.save(r),
         onCut: () => toNight(started.flow(), false, true),
       })
@@ -251,13 +256,17 @@ try {
       game = null
       window.__fb = undefined
       performance.mark('cut:builder-gone')
-      const act = door ? door.cut(cut.park, cut.seed, atDoor) : nightOf(cut.park, cut.seed as Seed).act
-      performance.mark('cut:level')
-      // The builder's save stays as it was at the cut (round fourteen): the night's own save comes first on a
-      // reload, and the morning is written into the builder's run when the night ends. B's night saves nothing.
-      playNight(act, nightSaving, byClick, morningAfterNight(cut, real))
-      performance.mark('cut:mounted')
-      armN(cut)
+      const act = door ? door.cut(cut.park, cut.seed, atDoor) : theNight.lay(nightOf(cut.park, cut.seed as Seed).act, cut.park)
+      const start = (night: BreachAct): void => {
+        performance.mark('cut:level')
+        // The builder's save stays as it was at the cut (round fourteen): the night's own save comes first on a
+        // reload, and the morning is written into the builder's run when the night ends. B's night saves nothing.
+        playNight(night, nightSaving, byClick, morningAfterNight(cut, real))
+        performance.mark('cut:mounted')
+        armN(cut)
+      }
+      if (act instanceof Promise) whileItIsLaid(act, start)
+      else start(act)
     }
     /** Behind the test door, N ends the night on the page (testDoor's endNight): its card, and the morning after `cut`. */
     const armN = (cut: Flow | undefined): void => {

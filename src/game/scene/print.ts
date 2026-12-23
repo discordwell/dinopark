@@ -10,6 +10,7 @@
 import * as T from 'three'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
 import type { Print } from '../../gfx/stage.ts'
+import type { HorrorLook } from '../horror/look.ts'
 
 const f = (n: number) => n.toFixed(4)
 
@@ -25,7 +26,8 @@ export interface NightPrint extends Print {
   dispose(): void
 }
 
-export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
+/** `grade`: a look's own word on the picture before the last step (src/game/horror/look.ts); none today. */
+export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['grade']): NightPrint {
   const P = NIGHT_PRINT
   const viewport = new T.Vector2(1, 1)
   // Half float keeps the soft taps' sums smooth before the last step. Linear filtering only matters to the sight's soft taps: the centre tap lands on a pixel's centre.
@@ -40,13 +42,14 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
   const ink = new T.ShaderMaterial({
     depthTest: false,
     depthWrite: false,
-    uniforms: { frame: { value: frame.texture }, depth: { value: frame.depthTexture }, size: { value: viewport }, near: clip.near, far: clip.far },
+    uniforms: { frame: { value: frame.texture }, depth: { value: frame.depthTexture }, size: { value: viewport }, near: clip.near, far: clip.far, ...grade?.uniforms },
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `
       uniform sampler2D frame, depth;
       uniform vec2 size;
       uniform float near, far;
       const vec2 ring[${S.taps}] = vec2[${S.taps}](${taps.join(', ')});
+      ${grade?.glsl ?? ''}
       void main() {
         vec2 uv = gl_FragCoord.xy / size;
         vec2 spot = (gl_FragCoord.xy - .5 * size) / size.y;
@@ -61,6 +64,7 @@ export function createNightPrint(renderer: T.WebGLRenderer): NightPrint {
           for (int i = 0; i < ${S.taps}; i++) around += texture2D(frame, uv + ring[i] * soft * ${f(S.pixels)} / size).rgb;
           lit = mix(lit, around / ${f(S.taps)}, min(1., soft * 1.5));
         }
+        ${grade ? 'lit = grade(lit, uv, spot, metres);' : ''}
         gl_FragColor = vec4(floor(clamp(lit, 0., 1.) * ${f(P.levels)} + .5) / ${f(P.levels)}, 1.);
       }`,
   })

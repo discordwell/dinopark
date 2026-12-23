@@ -7,6 +7,7 @@
  *
  * Saved apart from every other run (KEY): the log, replayed on a reload, and the island it left for beside it.
  */
+import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { zooLeft } from '../../core/areas/zoo.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
@@ -17,6 +18,7 @@ import { WHERE_RUN } from '../../core/view/runWords.ts'
 import { WHERE_ISLE } from '../areas/areasWords.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
+import { cutNight, whileItIsLaid } from '../app/cutNight.ts'
 import type { CaseKind } from '../../core/control/state.ts'
 import { createApp, type App } from '../app/hooks.ts'
 import { ORDER } from '../../core/control/cases.ts'
@@ -66,6 +68,7 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
 }
 
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
+  const theNight = await cutNight()
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
@@ -108,9 +111,14 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     const log = game!.hooks.log()
     const { park } = run
     leave()
+    const laid = theNight.lay(nightOf(park, run.seed as Seed).act, park)
+    if (laid instanceof Promise) whileItIsLaid(laid, (night) => playTheNight(from, log, park, night))
+    else playTheNight(from, log, park, laid)
+  }
+  const playTheNight = (from: RunStart, log: RunLog, park: Run['park'], night: BreachAct): void => {
     const app: App = createApp(stage, {
       headless: start.headless,
-      start: nightOf(park, run.seed as Seed).act,
+      start: night,
       saving: undefined,
       cutByClick: !start.headless,
       morning: {

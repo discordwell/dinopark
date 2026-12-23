@@ -47,6 +47,8 @@ function spine(cut: Cut, spacing: number, radii: number[]) {
       p.applyMatrix4(bones[i]!)
       pos.setXYZ(j, p.x, p.y, p.z)
     }
+    // The night's own body goes by the same joints (src/game/horror/beast.ts).
+    mesh.userData.joints = bones
     pos.needsUpdate = true
     geo.computeVertexNormals()
     geo.boundingBox = null

@@ -10,7 +10,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { levelColliders } from '../../level/geometry.ts'
 import { FLARE } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { lineOfSight } from '../geom/ray.ts'
+import { openBetween } from '../ground/sight.ts'
 import { moveCircle } from '../geom/move.ts'
 import { distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
@@ -43,5 +43,5 @@ export function throwFlare(level: BreachLevel, b: BreachState, input: FirstPerso
 
 /** An animal at `at` sees the flare burning: within FLARE.seesMetres, its line to it open. */
 export function seesFlare(level: BreachLevel, flare: Flare | undefined, at: Vec2): flare is Flare {
-  return flare !== undefined && distance(at, flare.at) <= FLARE.seesMetres && lineOfSight(levelColliders(level), at, flare.at)
+  return flare !== undefined && distance(at, flare.at) <= FLARE.seesMetres && openBetween(level, at, flare.at, 0.3)
 }

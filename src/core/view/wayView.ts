@@ -10,10 +10,13 @@ import type { GateLeave, MapNight, MapNightView, WayLevel, WaySign, WayView } fr
 import { drawnBearings, radioWhy } from '../breach/mapNight.ts'
 import { lampsOut, leavesGive, leavesOpen, leavingFor } from '../breach/gateLeave.ts'
 import { rackAt } from '../breach/power.ts'
-import { CHECKPOINT, LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
+import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
+import { ZONE_NAME } from '../data/room.ts'
+import type { Vec2 } from '../geom/vec2.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { cellX, cellY } from '../ids.ts'
 import { armedAt } from '../breach/opening.ts'
+import { guardPostTimes } from '../breach/ownHands.ts'
 import { mapRaisedFor, paperGoingDown } from './opening.ts'
 import { OPENING } from '../data/opening.ts'
 import { paperBlocks } from './paperBlocks.ts'
@@ -27,6 +30,19 @@ function signOf(level: BreachLevel, ring: MapNight['rings'][number]): WaySign | 
   return level.way?.signs?.find((s) => s.place === place && s.job === ring.job)
 }
 
+/** home/rooms (R234): the loop a zone's ring is, round its pens (ZoneRoom.loop), world metres; undefined for any other ring. */
+function loopOf(level: BreachLevel, ring: Pick<MapNight['rings'][number], 'job'>): readonly Vec2[] | undefined {
+  const zone = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)?.zone
+  return zone === undefined ? undefined : level.rooms?.[zone]?.loop
+}
+const middleOf = (loop: readonly Vec2[]): Vec2 => {
+  const xs = loop.map((p) => p.x)
+  const zs = loop.map((p) => p.z)
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 }
+}
+const onPaper = (level: BreachLevel, loop: readonly Vec2[] | undefined): { readonly loop?: { readonly x: number; readonly y: number }[] } =>
+  loop === undefined ? {} : { loop: loop.map((p) => ({ x: p.x / level.cellWorldMetres, y: p.z / level.cellWorldMetres })) }
+
 /**
  * Where a ring stands on the paper, site cells: at its sign (R194, R202; R203: the ring is centred on it), a job without
  * one at its lever, the others at their cell's middle.
@@ -34,12 +50,14 @@ function signOf(level: BreachLevel, ring: MapNight['rings'][number]): WaySign | 
 function ringAt(level: BreachLevel, ring: MapNight['rings'][number]): { readonly x: number; readonly y: number } {
   const relay = ring.job === undefined ? undefined : level.relays.find((r) => r.id === ring.job)
   const m = level.cellWorldMetres
-  const at = signOf(level, ring)?.at ?? relay?.box
+  const loop = loopOf(level, ring)
+  const at = loop !== undefined ? middleOf(loop) : (signOf(level, ring)?.at ?? relay?.box)
   return at !== undefined ? { x: at.x / m, y: at.z / m } : { x: cellX(ring.cell) + 0.5, y: cellY(ring.cell) + 0.5 }
 }
 
 /** R194 (A), R202 (I): the name the paper prints by a ring whose place has a sign (PLACE_SIGNS.names), or nothing. */
 const nameOf = (level: BreachLevel, ring: MapNight['rings'][number]): { readonly name?: string } => {
+  if (loopOf(level, ring) !== undefined) return { name: ZONE_NAME }
   const sign = signOf(level, ring)
   const name = sign === undefined ? null : signName(sign.place)
   return name === null ? {} : { name }
@@ -69,12 +87,19 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     : null
   return {
     fan: { x: drawn.centre.x / m, y: drawn.centre.z / m, yaw: drawn.yaw, halfAngle: drawn.halfAngle },
-    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(level, r), ...radiusOf(level) })),
+    rings: night.rings.map((r) => ({ kind: r.kind, ...ringAt(level, r), crossed: r.crossed, since: secondsSince(b.tick, r.since), ...nameOf(level, r), ...radiusOf(level), ...onPaper(level, loopOf(level, r)) })),
     // R211 (ruling R): every place the night will ring by name, so the picture places each name once for the night.
-    places: (level.way.signs ?? []).flatMap((s) => {
-      const name = signName(s.place)
-      return name === null ? [] : [{ x: s.at.x / m, y: s.at.z / m, name, ...radiusOf(level) }]
-    }),
+    places: [
+      ...(level.way.signs ?? []).flatMap((s) => {
+        const name = signName(s.place)
+        return name === null ? [] : [{ x: s.at.x / m, y: s.at.z / m, name, ...radiusOf(level) }]
+      }),
+      // home/rooms (R234): each zone's, round its pens.
+      ...(level.rooms ?? []).map((r) => {
+        const mid = middleOf(r.loop)
+        return { x: mid.x / m, y: mid.z / m, name: ZONE_NAME, ...radiusOf(level), ...onPaper(level, r.loop) }
+      }),
+    ],
     points,
     lesson,
     pressM,
@@ -92,13 +117,14 @@ export function fanYawOf(act: BreachAct): number {
 
 const xz = (p: { readonly x: number; readonly z: number }) => ({ x: p.x, z: p.z })
 
-/** The checkpoint's scene while it plays: seconds into it, of CHECKPOINT.seconds (the opening's map beat, from today's armed moment). */
+/** The checkpoint's scene while it plays: seconds into it, of guardPostTimes' seconds (the opening's map beat, from today's armed moment). */
 export function checkpointSceneOf(act: BreachAct): WayView['scene'] {
   const o = act.breach.opening
   if (act.level.way === undefined || o === null || o.beat !== 'map') return null
   const seconds = OPENING.viewTurnSeconds + o.beatSeconds - armedAt()
   if (seconds < 0) return null
-  return { seconds: Math.min(seconds, CHECKPOINT.seconds), of: CHECKPOINT.seconds, pistolAt: CHECKPOINT.pistolAt, mapAt: CHECKPOINT.mapAt }
+  const { seconds: of, pistolAt, mapAt, loads } = guardPostTimes(act.breach)
+  return { seconds: Math.min(seconds, of), of, pistolAt, mapAt, ...(loads === 0 ? {} : { loads }) }
 }
 
 /** WayView.leaving (R222): the town's gate as it shuts behind you. */
@@ -117,7 +143,7 @@ export function wayViewOf(act: BreachAct, way: WayLevel = act.level.way as WayLe
   const open = opens === undefined ? 0 : MAP_LIE.gateOpenSeconds <= 0 ? 1 : Math.min(1, secondsSince(b.tick, opens) / MAP_LIE.gateOpenSeconds)
   const prompt = b.opening === null && night.armedAt !== undefined && (night.readAt === undefined || night.readAt < night.newAt)
   // R197 (D): the character's line stands with the moment, as long as it takes to read.
-  const line = lockdownLine()
+  const line = lockdownLine(act.level.rooms !== undefined, night.lockdown?.at)
   const lasts = line === null ? MAP_LIE.lockdownSeconds : Math.max(MAP_LIE.lockdownSeconds, LOCKDOWN.lineSeconds)
   const lockdown = night.lockdown !== undefined && secondsSince(b.tick, night.lockdown.tick) <= lasts
     ? { lockdown: { at: night.lockdown.at, seconds: secondsSince(b.tick, night.lockdown.tick), of: lasts, line, by: 'you' as const } }

@@ -15,6 +15,16 @@ export interface Collider {
   readonly shape: Shape
   readonly blocksMove: boolean
   readonly blocksSight: boolean
+  /**
+   * How high it stands, world metres (0: the guests' ground), from its underside (`from`) to its top (`to`): what is lower
+   * is stepped over or seen over, what is higher walked under. Absent: from the ground up without end. Read on a night whose
+   * things have heights (`BreachLevel.heights`, src/core/ground).
+   */
+  readonly band?: { readonly from: number; readonly to: number }
+  /** It blocks sight only from farther off than this, metres: leaves one creeps into, seen through from close by. */
+  readonly soft?: number
+  /** Posts a person goes between and a hunter does not: it stops only what takes an edge in a bound. */
+  readonly lets?: 'person'
 }
 
 export function shapeBounds(shape: Shape): Bounds {
@@ -94,6 +104,56 @@ export function rayHit(shape: Shape, o: Vec2, d: Vec2, maxT: number): number | n
       return hits.length ? Math.min(...hits) : null
     }
   }
+}
+
+/**
+ * The stretch of t in [0, 1] over which `o + t * d` is inside the shape, or null. A wall's round ends are part of it, so a
+ * wall's stretch runs from its first entry to its last exit.
+ */
+export function raySpan(shape: Shape, o: Vec2, d: Vec2): readonly [number, number] | null {
+  const cut = (s: readonly [number, number] | null): readonly [number, number] | null => {
+    if (s === null) return null
+    const a = Math.max(0, s[0])
+    const b = Math.min(1, s[1])
+    return a <= b ? [a, b] : null
+  }
+  switch (shape.kind) {
+    case 'circle':
+      return cut(spanCircle(o, d, shape.center, shape.radius))
+    case 'box':
+      return cut(spanBox(o, d, shape.min, shape.max))
+    case 'wall': {
+      const { a, b } = shape
+      const r = shape.thickness / 2
+      const ab = sub(b, a)
+      const l = length(ab)
+      if (l === 0) return cut(spanCircle(o, d, a, r))
+      const u = scale(ab, 1 / l)
+      const toLocal = (w: Vec2): Vec2 => ({ x: dot(w, u), z: u.x * w.z - u.z * w.x })
+      const spans = [spanBox(toLocal(sub(o, a)), toLocal(d), { x: 0, z: -r }, { x: l, z: r }), spanCircle(o, d, a, r), spanCircle(o, d, b, r)].filter((s) => s !== null)
+      return spans.length === 0 ? null : cut([Math.min(...spans.map((s) => s[0])), Math.max(...spans.map((s) => s[1]))])
+    }
+  }
+}
+
+function spanCircle(o: Vec2, d: Vec2, c: Vec2, r: number): readonly [number, number] | null {
+  const m = sub(o, c)
+  const k = dot(m, m) - r * r
+  const a = dot(d, d)
+  if (a === 0) return k <= 0 ? [-Infinity, Infinity] : null
+  const b = dot(m, d)
+  const disc = b * b - a * k
+  if (disc < 0) return null
+  const root = Math.sqrt(disc)
+  return [(-b - root) / a, (-b + root) / a]
+}
+
+function spanBox(o: Vec2, d: Vec2, min: Vec2, max: Vec2): readonly [number, number] | null {
+  const x = slab(o.x, d.x, min.x, max.x)
+  const z = slab(o.z, d.z, min.z, max.z)
+  if (!x || !z) return null
+  const span = [Math.max(x[0], z[0]), Math.min(x[1], z[1])] as const
+  return span[0] <= span[1] ? span : null
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
