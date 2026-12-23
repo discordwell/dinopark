@@ -575,7 +575,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'sealed':
         stamped = null
         sound?.play('ui.letter')
-        if (!saidOnce.has('sealed')) { saidOnce.add('sealed'); chat.push({ text: SEALED.first, holds: () => run.sealed !== null }) }
+        if (!saidOnce.has('sealed')) { saidOnce.add('sealed'); chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null }) }
         break
       case 'shed': {
         // The closing year's own line speaks of the statue (STATUE_FIRST).
