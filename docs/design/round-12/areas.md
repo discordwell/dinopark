@@ -3,8 +3,8 @@
 Written 2026-12-22 by the areas lane, for `docs/design/10-release-quality.md` section 7. The owner's words it answers to
 are in `docs/owner-notes.md`: "the island is much larger, ofc"; "the precon zone + built zoo per area is intended to
 inentivize the player to build their own future levels"; "The days should happen kinda like roller coaster tycoon".
-Rulings R251 to R254. It is behind `?areas=1`; `?areas=1&seed=2&months=30` opens a later island, and
-`?areas=1&seed=2&months=30&cut=stables&way=map` the night on an area. `?areas=1&cut=landing&attack=door&way=map`, with no
+Rulings R251 to R254. It is behind `?areas=1`; `?areas=1&seed=2&days=14` opens a later island, and
+`?areas=1&seed=2&days=14&cut=stables&way=map` the night on an area. `?areas=1&cut=landing&attack=door&way=map`, with no
 seed, is the night on the island last built in that browser. Labels: **His** marks the owner's words; (measured)
 is from the tools named; (guess) is a guess.
 
@@ -21,11 +21,14 @@ lie between, so an area reads as a clearing. The island is 2.9 by 1.9 km, six ti
 | The stables | two barns, a riding yard, a treat store, one paddock | yes | $30M |
 | The open range | lodge, jeep yard, gun room, a gate onto open range | yes | $44M |
 | The cliffs | the aviary: a net over a gorge | yes, `docs/design/round-13/heart-cliffs.md` | $36M |
-| The high land | the mammoths' ground | on paper | |
-| The old woods | the night walk | on paper | |
-| The hatchery | the hatchery | on paper | |
+| The high land | none: sold bare (R282); the mammoths' ground is on paper | bare | $2M |
+| The old woods | none: sold bare; the night walk is on paper | bare | $6M |
+| The hatchery | long houses of nests, eggs under lamps, a yard for the young (`docs/design/round-13/heart-hatchery.md`) | yes | $38M |
 | The lake | the lake house | on paper | |
-| The town road | the ticket hall | on paper | |
+| The town road | none: sold bare; the ticket hall is on paper | bare | $14M |
+
+Each area costs $14M more for every one bought before it, and the bare ones are sold once all five hearts are the player's
+(R281, R282; `docs/design/round-13/one-isle.md`).
 
 **One view, no break.** One camera goes from the whole island to a guest's hat. The wheel, a click on an area, or the
 Island button moves it; it eases down in under a second and nothing is loaded on the way. Above about 470 m of half
@@ -85,10 +88,7 @@ Each names what it wants beside it, the question that makes, and what it is at n
   and the walk is worth less. Pens stand among trunks, small and hidden; guests come after dark for what they hear.
   Question: a keeper lane through the wood is a scar the walk sees. Night: the only area that was always dark, and the
   walk is still up there.
-- **The hatchery.** Three long houses of nests, an incubator hall, a nursery yard, a feed silo. It wants pairs: two pens of
-  one kind within reach give an egg a season, which is an animal for nothing or money. Question: breeding wants the same
-  kind twice where the crowd pays half for the second. **His:** "You may find yourself wanting to start a breeding
-  operation". Night: something in the nursery is still being fed.
+- **The hatchery.** Built: `docs/design/round-13/heart-hatchery.md`. Its question became who can see whom.
 - **The lake house.** A hotel on piles, a boat dock, a kitchen. It wants shore: rooms are priced by the water they face, and
   boats go round what stands at the water's edge. Question: everything wants the same shore, and there is one lake.
   **His:** "Or serve dinosaur in your restaurants!" is this kitchen, fed from the ranges by road. Night: the boats.
@@ -148,14 +148,12 @@ hour by rule. What would hold it is a fourth heart: by month 25 the three sites 
 Two sittings on the real screen from the landing, 24 and 23 months, and a third of six months between them; the notes are in
 `docs/play/areas-1.md`. Neither was the forty minutes asked for by the clock.
 
-## 6. The clock, and where the running days join
+## 6. The clock
 
-A month is 30 days of two seconds at the first speed; pause and three speeds. Guests fill the beds a little each day,
-money moves each day, herds breed at a month's end. **`passDay` in `src/core/areas/month.ts` is the only function that
-moves the island's time**, and `runClock` in `src/game/areas/areasGame.ts` the only place it is called from the page.
-`home/running-days` runs the zoo on a clock of ticks with an evening, walking guests and escapes that interrupt. It joins
-there: its clock calls `passDay` once a day in place of `runClock`; its walking guests replace `guestWalks` (`herds.ts`);
-and its escape replaces the line and the bill that `breakouts` in `month.ts` gives, with the same pen, area and steps.
+The island runs on the zoo's clock since `home/isle-days` ([round-13/isle-days.md](../round-13/isle-days.md), R272): a day
+is the zoo's day, and there is no month. Where this document says "a month", its rates have since been set again by the day.
+`src/core/areas/run.ts` is the only place the island's time moves. The words below on guests' walks (`herds.ts`
+`guestWalks`) and on `breakouts` describe what stood here before it.
 
 ## 7. The night on it
 

@@ -29,7 +29,7 @@ export function startRun(start: RunStart): Run {
   // A park built elsewhere opens on the morning of its own day, with its round's days before it.
   const tick = park.day * DAY_TICKS
   return {
-    seed: start.seed, endsAt: start.endsAt, tick,
+    seed: start.seed, endsAt: start.endsAt, tick, offers: null,
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
     today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, met: [], lastOut: -1, lastOver: tick,

@@ -1,5 +1,6 @@
 import type { SpeciesId } from '../../../../contract/park.ts'
-import { coatInk, type Coat } from '../coats.ts'
+import { coatInk, coatTin, type Coat } from '../coats.ts'
+import { coatParts, isMixed } from '../../../../core/data/coatMix.ts'
 import { cream, path, svg } from '../ui/print.ts'
 
 // Match the main hide on the day rigs. The small sign has its own count
@@ -55,7 +56,7 @@ function glint(species: SpeciesId) {
 }
 
 export function islandCoat(value?: string | null): Coat | null {
-  return value && Object.hasOwn(coatInk, value) ? (value as Coat) : null
+  return coatTin(value)
 }
 
 export function profile(species: SpeciesId, coat: Coat | null = null) {
@@ -63,13 +64,21 @@ export function profile(species: SpeciesId, coat: Coat | null = null) {
   return path(coat ? coatInk[coat] : natural[species], hide, 2.5) + path(cream, details + (coat ? glint(species) : ''), 1.6)
 }
 
+/** A head in two coats: its body's ink, and its back's over the crown. */
+function halves(species: SpeciesId, value: string) {
+  const [hide, details] = cuts[species], p = coatParts(value)
+  const tin = (c: string | null): string => (c && Object.hasOwn(coatInk, c) ? coatInk[c as Coat] : natural[species])
+  const id = `h${species}${value.replace('+', '-')}`
+  return `<clipPath id="${id}"><path d="M0 0H32V11L0 19Z"/></clipPath>` + path(tin(p.body), hide, 2.5) + `<g clip-path="url(#${id})">${path(tin(p.back), hide, 2.5)}</g>` + path(cream, details, 1.6)
+}
+
 const prints = new Map<string, string>()
 export function animalHead(species: SpeciesId, value?: string | null) {
   const coat = islandCoat(value)
-  const key = species + (coat ?? '')
+  const key = species + (value ?? '')
   let art = prints.get(key)
   if (!art) {
-    art = svg(32, 32, profile(species, coat))
+    art = svg(32, 32, isMixed(value) ? halves(species, value!) : profile(species, coat))
     prints.set(key, art)
   }
   return art

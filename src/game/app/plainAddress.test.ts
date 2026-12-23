@@ -47,15 +47,7 @@ describe('the plain address', () => {
 
   it('opens the move only by its dynamic import, behind ?move=', () => {
     const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
-    expect(main).toMatch(/params\.has\('move'\)\) \{\s*\/\/[^\n]*\n\s*const \{ openMove \} = await import\('\.\/move\/moveScreen\.ts'\)/)
-  })
-
-  it('opens the zoo, the move and the island only by its dynamic import, behind 07 step 10\'s switch, which is off', () => {
-    const main = readFileSync(join(root, 'src/game/main.ts'), 'utf8')
-    expect(graph.has('src/game/app/islandDay.ts')).toBe(false)
-    expect(main).toMatch(/^const ISLAND_REPLACES_ROUNDS_4_TO_6 = false$/m)
-    expect(main.match(/ISLAND_REPLACES_ROUNDS_4_TO_6/g)).toHaveLength(2)
-    expect(main).toMatch(/islandDay && [^\n]*\) \{\s*\/\/[^\n]*\n\s*const \{ playIslandDay \} = await import\('\.\/app\/islandDay\.ts'\)/)
+    expect(main).toMatch(/params\.has\('move'\)\) \{\s*\/\/[^\n]*\n\s*const \[\{ openMove \}[^\n]*= await Promise\.all\(\[import\('\.\/move\/moveScreen\.ts'\)/)
   })
 
   // home/running-days, 2026-12-22 (R245): the zoo on one clock is `?day=run`'s alone until it is chosen, and the closing year with it.
@@ -86,6 +78,6 @@ describe('the plain address', () => {
 
   it('links nothing of the move from the page', () => {
     const page = readFileSync(join(root, 'index.html'), 'utf8')
-    expect(page).not.toMatch(/move=|day=|\bmove\.ts\b|islandDay|lobby|Tuvalu|DinoTopia|regulat/i)
+    expect(page).not.toMatch(/move=|day=|\bmove\.ts\b|lobby|Tuvalu|DinoTopia|regulat/i)
   })
 })

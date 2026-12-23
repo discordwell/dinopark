@@ -99,7 +99,7 @@ export const holds = (land: RangeLand, kind: PreyKind | undefined): number => (k
 /** The keep the range's card suggests. */
 export const suggestedKeep = (land: RangeLand, kind: PreyKind | undefined): number => Math.max(RANGE.keepLeast, Math.floor(holds(land, kind ?? 'gallimimus') / RANGE.keepDiv))
 
-export interface HerdMonth {
+export interface HerdNight {
   readonly prey: number
   readonly hunters: number
   readonly born: number
@@ -110,10 +110,10 @@ export interface HerdMonth {
 }
 
 /**
- * A month of a range's life (07 section 6, its numbers in island.ts PREY and HUNTER): the plant-eaters breed toward
+ * A night of a range's life (07 section 6, its month; its numbers in island.ts PREY and HUNTER; "Timelines are compressed", the owner): the plant-eaters breed toward
  * what the ground feeds; each hunter eats, never the ones that hide; the fed have young; half of the unfed die.
  */
-export function herdMonth(prey: Head<PreyKind> | null, pack: Head<HunterKind> | null, land: RangeLand): HerdMonth {
+export function herdNight(prey: Head<PreyKind> | null, pack: Head<HunterKind> | null, land: RangeLand): HerdNight {
   const P = prey?.n ?? 0, R = pack?.n ?? 0, C = holds(land, prey?.kind)
   let born = 0, hungry = 0
   if (prey && P >= 2 && C > 0) {
@@ -132,15 +132,15 @@ export function herdMonth(prey: Head<PreyKind> | null, pack: Head<HunterKind> | 
 }
 
 /**
- * How long the hunters would be fed if nobody touched the range but for its keep: the months until one first starves,
- * within a year; null when none does (R161's "too soon", which a red head alone cannot say).
+ * How long the hunters would be fed if nobody touched the range but for its keep: the nights until one first starves,
+ * within twelve; null when none does (R161's "too soon", which a red head alone cannot say).
  */
 export function starvesIn(range: Pick<Range, 'prey' | 'pack' | 'keep'>, land: RangeLand): number | null {
   let prey = range.prey, pack = range.pack
   if (!pack) return null
   const keep = range.keep ?? suggestedKeep(land, prey?.kind)
   for (let m = 0; m < 12; m++) {
-    const next = herdMonth(prey, pack, land)
+    const next = herdNight(prey, pack, land)
     if (next.starved > 0) return m
     prey = prey && next.prey > 0 ? { kind: prey.kind, n: next.prey } : null
     pack = { kind: pack.kind, n: Math.min(keep, next.hunters) }

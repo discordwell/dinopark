@@ -8,7 +8,7 @@ import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { gateOf, nextCell, sightsOf, stepsTo } from '../../core/running/sights.ts'
+import { nextCell, sightsIn, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -27,6 +27,8 @@ const DECK = [-3.6, 3.6, -5.2, 2]
 const DECK_Y = 2.83
 /** Metres from the platform's middle toward the pen of each row that stands at its fence, then behind the platform. */
 const ROWS = [9.6, 6.4, -5, -8]
+/** And of each row at a rail with no platform. */
+const RAIL_ROWS = [9.4, 6.2]
 
 /** The film crew's places: metres along the fence and toward it from the platform's middle, and how each is turned from the pen. */
 const CREW = [[-2, 7, 0], [1.4, 6.4, 0.4], [4.6, 8.6, 2.4]] as const
@@ -87,18 +89,27 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
     }
+<<<<<<< HEAD
     if (p.doing === 'ride' && p.ride) {
       // Two parties to a cabin: the second behind the first.
       const others = run.parties.filter((q) => q.doing === 'ride' && q.ride?.line === p.ride!.line && q.ride.cabin === p.ride!.cabin && q.id < p.id).length
       return seat(p.ride.line, p.ride.cabin, others * 2 + k) ?? { ...cellCentre(p.at), y: 0, facing: null }
     }
     const s = p.ride ? undefined : sightsOf(park).find((x) => x.pen === p.pen)
+=======
+    const s = sightsIn(run).find((x) => x.pen === p.pen)
+>>>>>>> origin/main
     const front = cellCentre(s ? s.front : p.at)
-    const to = towards(park, p.pen, front)
+    const to = s?.look ? { x: s.look[0], z: s.look[1] } : towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
     const ax = -to.z, az = to.x
     if (p.doing === 'look') {
       const facing = Math.atan2(to.x, to.z)
+      if (s?.look) {
+        const row = Math.floor(p.slot / 5), col = p.slot % 5
+        const across = (col % 2 ? 1 : -1) * Math.ceil(col / 2) * 4.4 + (k - 0.5) * 1.3, in_ = RAIL_ROWS[Math.min(row, 1)]! - (k === 2 ? 1.4 : 0)
+        return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
+      }
       // The first four on the platform itself; the rest at the fence before it, in rows, and last behind it.
       if (p.slot < DECK.length) {
         const across = DECK[p.slot]! + (k - 0.5) * 1.1
@@ -112,7 +123,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
     }
     // The line: back along the way they came, two by two.
     let cell = s ? s.front : p.at
-    const home = stepsTo(park, gateOf(park))
+    const home = stepsTo(park, p.home)
     let metres = 12 + Math.floor(p.slot / 2) * 3
     while (metres > M * 0.5) {
       const next = nextCell(home, cell, 0)
@@ -163,7 +174,10 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           drawn.set(p.id, (d = { figures }))
           while (people.length < pool) people.push(HIDDEN)
         }
+        // Off in a jeep or in a saddle: they are drawn there (game/areas/herds.ts), and stand here again when they are back.
+        const away = p.doing === 'look' && sightsIn(run).find((s) => s.pen === p.pen)?.aboard === true
         d.figures.forEach((f, k) => {
+          if (away) return
           const to = aim(run, p, k, frac)
           // In a cabin they go with it; else they close on their place.
           const near = p.doing === 'ride' && Math.hypot(to.x - f.x, to.z - f.z) < M * 0.7 ? 1 : close

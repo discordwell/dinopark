@@ -3,7 +3,7 @@ import { Mesh } from 'three'
 import { assetSpec } from '../../../contract/asset-names.ts'
 import { FB_PLAYERS } from '../../../core/data/frontBack.ts'
 import { getAsset } from '../../registry.ts'
-import { coatInk, setCoat } from './coats.ts'
+import { coatInk, coatTin, setCoat } from './coats.ts'
 import { parties, stationery } from './ui/letters.ts'
 
 it('uses the six rule names', () => {
@@ -46,6 +46,27 @@ for (const name of ['animal.apex', 'animal.triceratops', 'animal.stegosaurus', '
     }
   })
 }
+
+it('prints a coat of two apart from every other, by day and at night, and takes it off again', () => {
+  const tins: (string | null)[] = [null, ...FB_PLAYERS.coats]
+  for (const look of ['builder', 'breach'] as const) {
+    const a = getAsset('animal.triceratops', assetSpec('animal.triceratops').size, 0, look)
+    const uv: (() => number)[] = []
+    a.root.traverse(o => { if (o instanceof Mesh) uv.push(() => o.geometry.getAttribute('uv').getX(0)) })
+    const bare = uv[0]!(), codes = new Set<number>()
+    for (const body of tins) for (const back of tins) {
+      setCoat(a, body === back ? body : `${body ?? ''}+${back ?? ''}`)
+      codes.add(uv[0]!())
+    }
+    expect(codes.size).toBe(tins.length ** 2)
+    // A day's coat put on a night's animal is still a night's, and the other way about.
+    setCoat(a, 'moss+rust')
+    setCoat(a, null)
+    expect(uv[0]!()).toBe(bare)
+    a.dispose()
+  }
+  expect([coatTin('moss+rust'), coatTin('+rust'), coatTin('nobody'), coatTin(null)]).toEqual(['moss', 'rust', null, null])
+})
 
 it('keeps the short sheet and strip and fits each tall sheet', () => {
   for (const party of parties) {

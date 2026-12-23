@@ -9,10 +9,6 @@ import type { GameState } from '../../contract/game.ts'
 import { decodeSave, encodeSave, worthKeeping, type DecodedSave } from '../../core/save.ts'
 
 const RUN_KEY = 'dinopark.run'
-/** The island day's island (app/islandDay.ts, core's encodeIsland), beside the zoo's run (fbSaving's ZOO_KEY). */
-export const ISLAND_KEY = 'dinopark.island'
-/** The island day's night (app/islandDay.ts), apart from the six rounds' night. */
-export const ISLAND_NIGHT_KEY = 'dinopark.islandNight'
 const PROBE_KEY = 'dinopark.probe'
 
 function storage(): Storage | null {
@@ -36,8 +32,8 @@ export interface Saving {
   clear(): void
 }
 
-/** `key`: where the night is kept; the island day keeps its island's night apart from the six rounds' (round twenty-three). */
-export function openSaving(onFail: () => void, key = RUN_KEY): Saving {
+export function openSaving(onFail: () => void): Saving {
+  const key = RUN_KEY
   const store = storage()
   let works = store !== null
   const read = (): DecodedSave | null => {

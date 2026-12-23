@@ -1,5 +1,5 @@
 // Prints an area as the rules hold it, a character a cell: node tools/areas/show.ts [seed] [heart]
-import { HEARTS, type HeartId } from '../../src/core/data/areas.ts'
+import { OURS, type HeartId } from '../../src/core/data/areas.ts'
 import { H, KIND, W, cellOf } from '../../src/core/frontback/park.ts'
 import { shadeOf } from '../../src/core/areas/net.ts'
 import { newArea, PIECE_ID } from '../../src/core/areas/site.ts'
@@ -30,5 +30,5 @@ export function drawArea(area: Area): string {
 if (import.meta.main) {
   const seed = Number(process.argv[2] ?? 1)
   const one = process.argv[3] as HeartId | undefined
-  for (const h of one ? [one] : HEARTS) console.log(`${h}, seed ${seed}\n${drawArea(newArea(seed, h, 0))}\n`)
+  for (const h of one ? [one] : OURS) console.log(`${h}, seed ${seed}\n${drawArea(newArea(seed, h, 0))}\n`)
 }

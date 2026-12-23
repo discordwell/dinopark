@@ -7,7 +7,9 @@ import { N, cellOf, xOf, yOf } from '../frontback/park.ts'
 import { createRng } from '../rng.ts'
 import { areaAct, flyerPriceM, landIsle, namesWorn, tryAct, type AreaAct } from './acts.ts'
 import { skyClick } from './cliffPlayers.ts'
-import { afterAct, passDay } from './month.ts'
+import { DAY_TICKS } from '../running/clock.ts'
+import { wishesMet } from './day.ts'
+import { nextOut } from './escapes.ts'
 import { coveredBy, fanOf, flightOf, ropeTo, takesMast } from './net.ts'
 import { radioWhy, wayLevelOf } from '../breach/mapNight.ts'
 import { RADIO } from '../data/mapNight.ts'
@@ -84,9 +86,9 @@ describe('the net', () => {
     const dark = readIsle(hung).areas.find((a) => a.area.id === 'aviary')!
     expect(dark.pens[0]!.guests).toBeCloseTo(open.pens[0]!.guests * NET.dark, 9)
     expect(ratingOf(at(hung))).toBe(ratingOf(at(isle)) + 1)
-    // The zoo's own rules would let it out sooner or later; under the net two thousand days pass without it.
+    // The zoo's own rules would let it out sooner or later; under the net nobody asks for it, day after day.
     expect(breakoutChance(at(hung).site, raptor.id, true)).toBeGreaterThan(0)
-    const out = (from: Isle): number => { let n = 0; for (let d = 0; d < 2000; d++) n += passDay({ ...from, day: d, cashM: M }).happened.filter((h) => h.kind === 'out').length; return n }
+    const out = (from: Isle): number => Array.from({ length: 60 }, (_, d) => nextOut({ ...from, outs: d }, d * DAY_TICKS + 400)).filter((x) => x?.area === 'aviary').length
     expect(out(isle)).toBeGreaterThan(0)
     expect(out(hung)).toBe(0)
   })
@@ -131,8 +133,8 @@ describe('the pteranodons and who sees them', () => {
     expect(at(isle).sky!.flyers[0]).toEqual({ id: a!.id, name: 'Duchess', coat: 'moss' })
     const worn = isle.areas.flatMap((x) => [...x.site.pens.map((p) => p.name), ...(x.sky?.flyers.map((f) => f.name) ?? [])])
     expect(namesWorn(isle).size).toBe(worn.length)
-    const back = decodeIsle(encodeIsle(isle, 0))
-    expect(back.ok && back.isle.areas.find((x) => x.id === 'aviary')!.sky).toEqual(at(isle).sky)
+    const back = decodeIsle(encodeIsle({ began: isle, entries: [], tick: isle.day * DAY_TICKS }, 0))
+    expect(back.ok && back.log.began.areas.find((x) => x.id === 'aviary')!.sky).toEqual(at(isle).sky)
   })
 
   it('go dark with a lookout the net is let down over, and the hand says so before the click', () => {
@@ -161,16 +163,16 @@ describe('the cliffs on every seed', () => {
     }
   })
 
-  it("can give the falconer all four of his wishes, one after another", () => {
+  it("can give the falconer all of his wishes, one after another", () => {
     for (const seed of [1, 2, 3]) {
       let isle: Isle = { ...landIsle(seed, { cashM: M, crates: [] }), cashM: M }
       isle = done(isle, { do: 'buy', area: 'aviary' })
       const asked: string[] = []
-      for (let i = 0; i < 90 && (isle.wishes.aviary ?? 0) < WISHES.aviary.length; i++) {
+      for (let i = 0; i < 160 && (isle.wishes.aviary ?? 0) < WISHES.aviary.length; i++) {
         const rng = createRng(seed).fork(`${i}`), area = at(isle)
         let act = skyClick(isle, area, rng, 'even')
         if ((isle.wishes.aviary ?? 0) === 3) {
-          // The last wants a resort with its front to the net: the first place that has one.
+          // This one wants a resort with its front to the net: the first place that has one.
           for (let k = 0; k < 4000 && act?.do !== 'resort'; k++) {
             const a: AreaAct = { do: 'resort', area: 'aviary', corner: cellOf(rng.int(27), rng.int(17)), turn: (['north', 'east', 'south', 'west'] as const)[rng.int(4)]! }
             const t = tryAct(isle, a)
@@ -178,11 +180,12 @@ describe('the cliffs on every seed', () => {
           }
         }
         if (!act) break
-        const after = afterAct(done(isle, act))
+        const after = wishesMet(done(isle, act))
         asked.push(...after.happened.flatMap((h) => (h.kind === 'wish' && h.heart === 'aviary' ? [h.id] : [])))
-        isle = { ...after.isle, cashM: M }
+        // The next is asked for in the morning.
+        isle = { ...after.isle, cashM: M, day: after.isle.day + 1 }
       }
-      expect(asked, `seed ${seed}`).toEqual(['lookout', 'dive', 'flock', 'cliffBeds'])
+      expect(asked, `seed ${seed}`).toEqual(WISHES.aviary.map((w) => w.id))
     }
   })
 })

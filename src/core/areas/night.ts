@@ -9,9 +9,12 @@
  */
 import type { Seed } from '../../contract/ids.ts'
 import type { GameState } from '../../contract/game.ts'
-import type { ParkStand, ParkState, SpeciesId } from '../../contract/park.ts'
+import type { LevelPack } from '../../contract/level.ts'
+import type { PackSpecies, ParkStand, ParkState, SpeciesId } from '../../contract/park.ts'
+import { startBreach } from '../breach/start.ts'
 import { HEART, type HeartId } from '../data/areas.ts'
 import { ROUNDS } from '../data/frontBack.ts'
+import { PACKS } from '../data/species.ts'
 import { act, type PlaceableBuilding } from '../frontback/actions.ts'
 import { parkStateOf } from '../frontback/night.ts'
 import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type FbGround, type FbPark } from '../frontback/park.ts'
@@ -52,6 +55,14 @@ function cliffStands(area: Area): ParkStand[] {
   const net: ParkStand = { key: 'net', what: 'net', cells: [...under], x, y, w: Math.max(...xs) - x + 1, d: Math.max(...ys) - y + 1, turn: 'south', walls: 'open', storeys: 0, highM: HEAD_M, inside: `the net, hung from every mast's head, its sides down to the ground; ${sky.flyers.length} pteranodons lived in it: ${sky.flyers.map((f) => f.name).join(', ')}` }
   return [...rocks, ...decks, net]
 }
+
+/** An area as the ground of a small escape (core/control): its site, with what else stands in it. The cliffs' rocks are in the site's own ground, and their net hangs over it all. */
+export function fieldOf(area: Area): FbPark {
+  let field = fields.get(area)
+  if (!field) fields.set(area, (field = { ...area.site, stands: standsOf(area).filter((s) => !['net', 'mast', 'crag'].includes(s.what)) }))
+  return field
+}
+const fields = new WeakMap<Area, FbPark>()
 
 /** Stands a building the night needs on the free ground nearest `near`; the park as it was where none fits. */
 function stand(park: FbPark, kind: PlaceableBuilding, near: number, far = 0): FbPark {
@@ -108,7 +119,30 @@ export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Isle, heart: HeartId): Cut | null {
+export function cutArea(isle: Isle, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
   const night = areaNight(isle, heart)
-  return night && cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
+  if (!night) return null
+  const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
+  const level = { ...cut.act.level, packs: ownPacks(isle, areaOf(isle, heart)!, cut.act.level.packs) }
+  return { ...cut, park: night.park, act: { ...cut.act, level, breach: startBreach(cut.act.park, cut.act.risk, level) } }
+}
+
+const hunterOf = (s: SpeciesId | undefined): PackSpecies[] => (s === 'velociraptor' || s === 'dilophosaurus' ? [s] : [])
+/** The hunters of an area that go in packs, by its pens and its ranges, each kind once. */
+const huntersOf = (a: Area): PackSpecies[] => [...new Set([...a.site.pens.flatMap((p) => hunterOf(p.species)), ...a.ranges.flatMap((r) => hunterOf(r.pack?.kind))])]
+/**
+ * R141, the owner's (2026-12-19): "we need the hostile dinosaur pool to draw from the pool of dinosaurs in your park." The
+ * cut makes up the packs an area is short of with raptors (05's, marked temporary there); on the island what hunts is of
+ * the area's own kinds, turn about, or of the island's where nothing in the area hunts in packs; a range's pack is its own kind.
+ */
+function ownPacks(isle: Isle, area: Area, packs: readonly LevelPack[]): readonly LevelPack[] {
+  const here = huntersOf(area), own = here.length ? here : [...new Set(isle.areas.flatMap(huntersOf))]
+  if (!own.length) return packs
+  let n = 0
+  return packs.map((p) => {
+    if (p.species === 'compy') return p
+    const c = p.cause, range = c.kind === 'ground' ? hunterOf(area.ranges.find((r) => r.id === (c.ground as number))?.pack?.kind)[0] : undefined
+    const species = range ?? (c.kind === 'scatter' || !own.includes(p.species) ? own[n++ % own.length]! : p.species)
+    return species === p.species ? p : { ...p, species, strength: PACKS[species].strength }
+  })
 }

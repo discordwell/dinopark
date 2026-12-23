@@ -20,7 +20,7 @@ const alike: Weigh = () => 1
 
 const led = new WeakMap<FbPark, Map<number, boolean>>()
 /** Whether a way leads from a pen's gate to the park's own. Two pens and a ridge can shut one off: what gets out there can come to nobody, and an escape had no people to begin with (a page that stopped, 2026-12-22). */
-function leadsOut(park: FbPark, pen: number): boolean {
+export function leadsOut(park: FbPark, pen: number): boolean {
   let known = led.get(park)
   if (!known) led.set(park, (known = new Map()))
   let out = known.get(pen)

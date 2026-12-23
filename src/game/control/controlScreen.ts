@@ -9,7 +9,7 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { CONTROL_TICKS } from '../../core/data/control.ts'
 import { giveOrder, startEscape, stepEscape } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
-import { SITE_X, SITE_Y, far, type Spot } from '../../core/control/ground.ts'
+import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Case, type Escape, type Order } from '../../core/control/state.ts'
 import { sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
@@ -62,7 +62,11 @@ const GRAB_BEAST = 46
 /** No nearer than this, in pixels a metre at 720 high. */
 const NEAREST = 2.75
 
-export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, headless = false): ControlView {
+/** When it is no small escape (R274): seconds into it that the first of ours is gone, the next ones after, when the picture goes, and when there is none. */
+const GOES = { first: 3, every: 0.45, breaks: 4.9, black: 6.3 } as const
+
+/** `big`: it is the big one. Nothing on this screen answers it; the screen goes, and with the glass black this is called in place of `done`. */
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, headless = false, big: (() => void) | null = null): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
   const style = document.createElement('style')
@@ -300,6 +304,38 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const hooks: ControlHooks = { beat: () => beat, escape: () => e, order: give, pageOf: (s) => onScreen(lens, s) }
   ;(window as unknown as { __control?: ControlHooks }).__control = hooks
 
+  /** The glass breaking up over everything, and then nothing. */
+  let snow: HTMLCanvasElement | null = null, roared = false, dark = false
+  const goes = (gone: () => void): boolean => {
+    if (dark) return true
+    if (!roared && t > 1.1) { roared = true; sound.play('animal.roar', 1); sound.play('park.siren', 0.8) }
+    e.units.forEach((x, i) => { if (t > GOES.first + i * GOES.every && x.down < x.men) { x.down = x.men; if (held === x.id) held = null; if (chosen === x.id) chosen = null; sound.play('radio.chatter', 0.7) } })
+    if (t > GOES.breaks) {
+      if (!snow) {
+        snow = document.createElement('canvas')
+        snow.width = 192
+        snow.height = 108
+        snow.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none'
+        root.append(snow)
+      }
+      const k = snow.getContext('2d')!, how = Math.min(1, (t - GOES.breaks) / (GOES.black - GOES.breaks - 0.15))
+      k.clearRect(0, 0, 192, 108)
+      for (let y = 0; y < 108; y += 2) {
+        if (Math.random() > how * 1.25) continue
+        for (let x = 0; x < 192; x += 3) { k.fillStyle = `rgba(${Math.random() < 0.5 ? '5,7,8' : '180,196,198'},${0.35 + 0.6 * how})`; k.fillRect(x, y, 3, 2) }
+      }
+      root.style.transform = `translate(${((Math.random() - 0.5) * 26 * how).toFixed(1)}px, ${((Math.random() - 0.5) * 10 * how).toFixed(1)}px)`
+    }
+    if (t < GOES.black) return false
+    dark = true
+    root.replaceChildren()
+    root.style.transform = ''
+    root.style.background = '#000'
+    sound.play('relay.breaker', 1)
+    gone()
+    return true
+  }
+
   /** The way back waits for one frame of the host as the result leaves it. */
   let waiting = false
   return {
@@ -330,16 +366,18 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
           acc -= 1 / CONTROL_TICKS
         }
         // Never under a hand that is holding something: the ground would slide away from where it points.
-        const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
-        if (wide) show(wide)
-        paint()
-        if (e.over) {
+        if (big) {
+          if (goes(big)) return 'open'
+        } else if (e.over) {
           beat = 'bill'
           t = 0
           held = chosen = null
           result = resultOf(e)
           sound.play('island.coin')
         }
+        const wide = held === null ? widened(e, lens, box, NEAREST * u) : null
+        if (wide) show(wide)
+        paint()
       } else if (beat === 'bill') {
         acc = 1
         paint()

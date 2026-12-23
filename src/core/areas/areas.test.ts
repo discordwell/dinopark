@@ -1,23 +1,22 @@
 /** The island of areas as rules (docs/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
-import { CLOCK, HEART, HEARTS, LOUD, RANGE, RESORT, RIDE, type HeartId } from '../data/areas.ts'
+import { DEARER, HEART, HEARTS, LOUD, OURS, RANGE, RESORT, RIDE, WILDS, areaSpec, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { N, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
 import { stepsFrom } from '../frontback/ways.ts'
-import type { Crate } from '../island/state.ts'
 import { areaAct, landIsle, namesWorn, tryAct, type AreaAct } from './acts.ts'
-import { passDay } from './month.ts'
+import { guns, night } from './day.ts'
 import { cutArea, standsOf } from './night.ts'
 import { playIsle } from './play.ts'
-import { fenceSides, herdMonth, rangeLand } from './range.ts'
+import { fenceSides, herdNight, rangeLand } from './range.ts'
 import { readIsle } from './reading.ts'
 import { isLoop, readRide, rideGates, rideOn } from './ride.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { groundOf, newArea } from './site.ts'
-import { areaOf, type Isle } from './state.ts'
+import { areaOf, areaPriceM, nextArea, type Isle, type ZooLeft } from './state.ts'
 
-const crate = (species: SpeciesId, name: string): Crate => ({ species, name, heads: 1, attention: 0, stars: 3 })
+const crate = (species: SpeciesId, name: string): ZooLeft['crates'][number] => ({ species, name })
 const ZOO = { cashM: 400, crates: [crate('triceratops', 'Bramble'), crate('velociraptor', 'Rook'), crate('gallimimus', 'Basil')] }
 const seeds = Array.from({ length: 20 }, (_, i) => i + 1)
 
@@ -36,7 +35,7 @@ const code = (isle: Isle, act: AreaAct): string => { const out = areaAct(isle, a
 
 describe('an area as it is bought', () => {
   it('stands whole on every seed: its heart on dry open ground, its yard fed, its gates open', () => {
-    for (const seed of seeds) for (const heart of HEARTS) {
+    for (const seed of seeds) for (const heart of OURS) {
       const area = newArea(seed, heart, 0), h = HEART[heart]
       expect(area.site.pens.length).toBe(h.pens.length)
       const paths = stepsFrom(area.site, [doorOf(area.site.buildings[0]!)], isPath)
@@ -44,6 +43,29 @@ describe('an area as it is bought', () => {
       const gates = rideGates(heart)
       if (gates) expect(rideOn(area, [gates.out], gates.home)).not.toBeNull()
       for (const [x, y] of h.jeepGate ?? []) for (const dy of [0, 1]) expect(area.site.terrain[cellOf(x, y + dy)]).toBe('open')
+    }
+  })
+
+  it('costs more for each area bought before it, and which comes next is still the player\'s', () => {
+    const start: Isle = { ...landIsle(1, ZOO), cashM: 400 }
+    for (const h of HEARTS) expect(areaPriceM(start, h)).toBe(h === 'landing' ? null : areaSpec(h).priceM)
+    const bought = areaAct(start, { do: 'buy', area: 'safari' })
+    expect(bought.ok && bought.priceM).toBe(areaSpec('safari').priceM)
+    const two = done(start, { do: 'buy', area: 'safari' })
+    expect(areaPriceM(two, 'safari')).toBeNull()
+    expect(nextArea(two)).toEqual({ id: 'stables', priceM: areaSpec('stables').priceM! + DEARER.areaM })
+    expect(code({ ...two, cashM: areaSpec('stables').priceM! }, { do: 'buy', area: 'stables' })).toBe('cash')
+  })
+
+  it('is sold bare only to whoever has every heart, and is built on like any other', () => {
+    let isle: Isle = { ...landIsle(1, ZOO), cashM: 400 }
+    for (const h of HEARTS) if (h !== 'landing') { for (const w of WILDS) expect(code(isle, { do: 'buy', area: w })).toBe('not-for-sale'); isle = done(isle, { do: 'buy', area: h }) }
+    for (const w of WILDS) {
+      expect(areaPriceM(isle, w)).toBe(areaSpec(w).priceM! + DEARER.areaM * (HEARTS.length - 1))
+      const bought = done(isle, { do: 'buy', area: w })
+      let stood: Isle | null = null
+      for (let corner = 0; corner < N && !stood; corner++) for (const turn of ['north', 'east', 'south', 'west'] as const) { const t = tryAct(bought, { do: 'site', area: w, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }); if (t.ok && t.wanted >= 3) { stood = t.isle; break } }
+      expect(stood, w).not.toBeNull()
     }
   })
 
@@ -141,7 +163,7 @@ describe('open range', () => {
     const wet = rangeLand({ ...area, site: { ...area.site, terrain: area.site.terrain.map((t, c) => (c === cells[40] ? 'water' : t)) } }, cells)
     expect(wet.feeds).toBeGreaterThan(dry.feeds)
     let n = 12
-    for (let m = 0; m < 40; m++) n = herdMonth({ kind: 'gallimimus', n }, null, dry).prey
+    for (let m = 0; m < 40; m++) n = herdNight({ kind: 'gallimimus', n }, null, dry).prey
     expect(n).toBeGreaterThan(dry.feeds * 0.9)
     expect(n).toBeLessThanOrEqual(dry.feeds)
   })
@@ -153,10 +175,26 @@ describe('open range', () => {
     for (let k = 0; k < 2; k++) i = done(i, { do: 'lot', area: 'safari', range: b.id, kind: 'velociraptor' })
     i = done(done(i, { do: 'keep', area: 'safari', range: b.id, n: 3 }), { do: 'hunt', area: 'safari', range: a.id, on: true })
     i = done(i, { do: 'keep', area: 'safari', range: a.id, n: 0 })
-    const seen = new Set<string>()
-    for (let d = 0; d < CLOCK.days; d++) { const p = passDay(i); i = p.isle; for (const h of p.happened) seen.add(h.kind) }
+    const seen = new Set([...night(i).happened, ...guns(night(i).isle).happened].map((h) => h.kind))
     expect(seen).toContain('moved')
     expect(seen).toContain('shot')
+  })
+
+  it('has room for one tyrannosaur, at the jeep gate and among big game, and keeps count of what was shot', () => {
+    const two = done(jeeps, fence(jeeps, 16, 8, 21, 13)), [gate, far] = areaOf(two, 'safari')!.ranges.map((r) => r.id) as [number, number]
+    const rex = (r: number): AreaAct => ({ do: 'lot', area: 'safari', range: r, kind: 'tyrannosaurus' })
+    expect(code(two, rex(far))).toBe('no-jeeps')
+    // The small herd is sold off for half its price before another kind comes.
+    let i = done(two, { do: 'lot', area: 'safari', range: gate, kind: 'gallimimus' })
+    expect(code(i, { do: 'lot', area: 'safari', range: gate, kind: 'triceratops' })).toBe('other')
+    const cleared = areaAct(i, { do: 'clear', area: 'safari', range: gate, what: 'prey' })
+    expect(cleared.ok && cleared.priceM).toBe(-6)
+    i = done(i, { do: 'clear', area: 'safari', range: gate, what: 'prey' })
+    for (let k = 0; k < 2; k++) i = done(i, { do: 'lot', area: 'safari', range: gate, kind: 'triceratops' })
+    i = done(i, rex(gate))
+    expect(night(i).happened.some((h) => h.kind === 'starved')).toBe(false)
+    i = done(done(i, { do: 'keep', area: 'safari', range: gate, n: 0 }), { do: 'hunt', area: 'safari', range: gate, on: true })
+    expect(areaOf(guns(i).isle, 'safari')!.shot).toEqual({ tyrannosaurus: 1 })
   })
 })
 
@@ -175,7 +213,7 @@ describe('beds and what holds the guests back', () => {
     expect(r.wanted).toBeGreaterThan(0)
   })
   it('sends no guest away for a resort, however far it stands from what they come for', () => {
-    let i: Isle = { ...playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 14).isle, cashM: 400 }
+    let i: Isle = { ...playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 8).isle, cashM: 400 }
     for (const area of HEARTS) if (!areaOf(i, area)) i = done(i, { do: 'buy', area })
     const wanted = readIsle(i).wanted
     for (const area of HEARTS) {
@@ -195,15 +233,16 @@ describe('beds and what holds the guests back', () => {
 })
 
 describe('the clock, the save and the night', () => {
-  const played = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 20)
+  const played = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11), log = { began: played.isle, entries: [], tick: played.run.tick }
 
   it('plays one seed and one player to the same island twice', () => {
-    expect(encodeIsle(playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 20).isle, 0)).toBe(encodeIsle(played.isle, 0))
+    const again = playIsle(2, { cashM: 100, crates: ZOO.crates }, 'sensible', 11)
+    expect(encodeIsle({ ...log, began: again.isle }, 0)).toBe(encodeIsle(log, 0))
   })
   it('opens a saved island as it was, and refuses one built under other rules', () => {
-    const text = encodeIsle(played.isle, 7)
+    const text = encodeIsle(log, 7)
     const back = decodeIsle(text)
-    expect(back.ok && back.isle).toEqual(played.isle)
+    expect(back.ok && back.log).toEqual(log)
     expect(text.length).toBeLessThan(60_000)
     expect(decodeIsle(text.replace(/"stamp":"[^"]*"/, '"stamp":"x"')).ok).toBe(false)
     expect(decodeIsle('{').ok).toBe(false)
@@ -225,6 +264,17 @@ describe('the clock, the save and the night', () => {
       for (const c of shut) expect(level.grid[c]).toBe('blocked')
       for (const s of level.stations) expect(shut.has(s.cell), `${h} station ${s.cell % W},${Math.floor(s.cell / W)}`).toBe(false)
       expect(level.tour.cells.length).toBeGreaterThan(0)
+    }
+  })
+  it('is hunted at night by the kinds the player keeps, and by no raptor where none lives (R141)', () => {
+    // An island whose only pack hunters are dilophosaurs, in every heart's night.
+    const without = (kind: string) => (a: Isle['areas'][number]): Isle['areas'][number] => ({ ...a, ranges: a.ranges.map((r) => (r.pack?.kind === kind ? { ...r, pack: { ...r.pack, kind: 'dilophosaurus' as const } } : r)), site: { ...a.site, pens: a.site.pens.map((p) => (p.species === kind ? { ...p, species: 'dilophosaurus' as const } : p)) } })
+    const isle = { ...played.isle, areas: played.isle.areas.map(without('velociraptor')) }
+    expect(isle.areas.some((a) => a.site.pens.some((p) => p.species === 'dilophosaurus'))).toBe(true)
+    for (const a of isle.areas) {
+      const packs = cutArea(isle, a.id)!.act.level.packs.filter((p) => p.species !== 'compy')
+      expect(packs.length).toBeGreaterThan(0)
+      expect([...new Set(packs.map((p) => p.species))]).toEqual(['dilophosaurus'])
     }
   })
 })

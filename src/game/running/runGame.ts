@@ -32,19 +32,26 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import { mountFbScreen, shutLine, type FbPhase } from '../builder/fbScreen.ts'
+<<<<<<< HEAD
 import { esc } from '../builder/panels.ts'
 import type { PaletteTab, Shelf } from '../builder/shelves.ts'
+=======
+>>>>>>> origin/main
 import { landingOf, saidInOrder } from '../move/moveView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+<<<<<<< HEAD
 import { createLineHand } from './lineHand.ts'
 import { LINE } from '../../core/data/gondola.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { LINE_COMES } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
+=======
+import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
+>>>>>>> origin/main
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
 import { createRunSound } from './runSound.ts'
@@ -476,7 +483,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
 
   function postLetter(round: number): void {
     const spec = ROUNDS[round]!
-    hud.post({ html: letterNote(spec.partyId, spec.guests, run.park.deadline, RUN_ROUNDS[round]!.grantM * run.park.grantShare, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
+    hud.post({ html: letterNote(partySends(spec.partyId), spec.guests, run.park.deadline, RUN_ROUNDS[round]!.grantM * run.park.grantShare, noteOf(run.park, spec.partyId), sectionsOpening(run.park)), seconds: 15, slows: true, clears: true })
   }
   const once = (key: string, text: string, seconds: number): void => {
     if (saidOnce.has(key)) return
@@ -519,7 +526,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'stamp': {
         const party = ROUNDS[e.round]!.partyId
         stamped = { stamp: e.stamp, party, until: e.stamp === 'met' || e.stamp === 'missed' ? Infinity : clock + 9 }
-        hud.post({ html: stampNote(party, e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM)), seconds: 8, slows: false })
+        hud.post({ html: stampNote(partySends(party), e.stamp, e.counted, e.demand, STAMP_UNDER[e.stamp](e.byDay, nearMissNeeds(e.demand), e.paysM)), seconds: 8, slows: false })
         break
       }
       case 'night':
@@ -703,7 +710,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
-      closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(run.seed, cashOf(run)).priceM, landingOf(run.seed, cashOf(run)).leftM) : null, stampedNow: stamped,
+      closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : null, stampedNow: stamped,
     }, seconds)
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
