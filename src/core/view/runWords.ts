@@ -343,4 +343,6 @@ export const RUN_FIRST = {
 /** The first screen's Continue card for a run saved on this clock. */
 export const WHERE_RUN = {
   zoo: (day: number, animals: number): string => `The zoo, day ${day}, with ${count(animals, 'animal')}.`,
+  /** In the closing year the clock counts months, and so does this. */
+  closing: (month: number, animals: number): string => `The zoo, month ${month} of its last year, with ${count(animals, 'animal')}.`,
 } as const

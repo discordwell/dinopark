@@ -159,7 +159,7 @@ await driveBuild(3000, async (page, url) => {
     console.log('move')
     await lay(stands({ at: 'zoo', log: zooLog(zoo.entries.length) }))
     for (const time of ['first', 'after a reload']) {
-      await goOn(/The zoo, day/)
+      await goOn(/The zoo, (day|month)/)
       await page.locator('.mv .card').waitFor()
       check(await page.locator('.mv .card .sum').isVisible(), `the last card and its sum, ${time}`)
     }

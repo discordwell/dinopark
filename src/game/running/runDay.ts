@@ -88,8 +88,9 @@ async function goesOn(stage: Stage, start: RunDayStart, stands: Stands, savedAt:
   const offer = (where: string): Promise<boolean> => offerRun(where, savedAt, Date.now(), () => save.clear())
   if (stands.at === 'zoo') {
     const { log } = stands
-    const { park } = replay(log)
-    if (!(await offer(WHERE_RUN.zoo(park.day + 1, park.pens.length)))) return false
+    const run = replay(log)
+    const animals = run.park.pens.length
+    if (!(await offer(run.move ? WHERE_RUN.closing(run.move.month, animals) : WHERE_RUN.zoo(run.park.day + 1, animals)))) return false
     zoo({ seed: log.seed, endsAt: log.endsAt }, log)
     return true
   }
