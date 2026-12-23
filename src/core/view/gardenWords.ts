@@ -26,8 +26,8 @@ export const FIELD_HINT = 'Drag to fill a field.'
 
 /** What the thing in hand would do here. */
 export const GARDEN_SAYS = {
-  hides: (names: string): string => `Hides the works from ${names}.`,
-  hidesSome: (names: string): string => `${names} would see less of them. Go on.`,
+  hides: (names: string): string => `Hides the works from the guests at ${names}.`,
+  hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
   tooLow: 'Too low for this. A painted wall or trees would do.',
   hidesNothing: 'Hides nothing here.',
   seen: (names: string): string => `People see it on the way to ${names}.`,
@@ -59,7 +59,7 @@ export const PIECE_SAYS = {
   sat: (n: number): string => (n ? `${count(n, 'guest')} sat down here today.` : 'Nobody has sat here today.'),
   bought: (n: number): string => (n ? `${count(n, 'guest')} bought something here today.` : 'Nobody has bought anything today.'),
   looked: (n: number): string => (n ? `${count(n, 'guest')} stopped to look today.` : 'Nobody has stopped here today.'),
-  hides: (names: string): string => `It hides the works from ${names}.`,
+  hides: (names: string): string => `It hides the works from the guests at ${names}.`,
   statue: (name: string): string => `${name}, for good.`,
 } as const
 

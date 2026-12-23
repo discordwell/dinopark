@@ -191,6 +191,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     }).slice(0, MOST)
   }
 
+  /** The pens whose guests see the works, while something that hides them is in hand. */
+  const mindedIn = (park: FbPark, kind: SceneryKind): number[] =>
+    (kind === 'hedge' || kind === 'wall' || kind === 'trees') && park.round >= STAR_ROUND.unspoilt ? reading(park).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
+
   let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
   /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
   const planned = (point: Point): NonNullable<typeof plan> | null => {
@@ -236,11 +240,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     for (const s of at.keys()) if (!over) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.45 })
     if (over) for (const p of put) marks.push({ cell: cellOfSpot(p.spot) as never, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.4 })
     // While something that hides is in hand, every line from a platform to the works stands, and goes as it is cut.
-    const hidesWorks = kind === 'hedge' || kind === 'wall' || kind === 'trees'
-    const minds = hidesWorks && park.round >= STAR_ROUND.unspoilt ? reading(after).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
+    const minds = mindedIn(after, kind)
     // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
     const near = rowed ? undefined : minds.map((id) => ({ row: screenFor(park, id), at: railOf(park.pens.find((p) => p.id === id)!) })).filter((x) => x.row).sort((a, b) => Math.hypot(a.at.x - point.x, a.at.z - point.z) - Math.hypot(b.at.x - point.x, b.at.z - point.z))[0]
-    for (const s of near?.row?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.6 })
+    for (const s of near?.row?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9 })
     const spots = [...at.keys()]
     const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
     plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot } }
@@ -349,8 +352,13 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       return had
     },
     frame(point) {
-      if (held === null || !point) return null
-      return held === 'take' ? takes(point) : planned(point)?.now ?? null
+      if (held === null) return null
+      if (held === 'take') return point ? takes(point) : null
+      const now = point ? planned(point)?.now : undefined
+      if (now) return now
+      // Nowhere to lay it just here: the lines still to be cut stand all the same.
+      const park = host.park()
+      return { ghost: [], marks: [], after: park, crossed: mindedIn(park, held), lines: [], foot: null }
     },
     click(point) {
       if (!point) return held !== null

@@ -1156,11 +1156,14 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   // Each gate sign's name is a button over the board (R111: "if players want to name their dinosaurs, we
   // should let them do that"): one click opens its card with the name ready to type over.
   const names: HTMLButtonElement[] = []
+  /** What mends a lack. Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
+  const lackSays = (park: FbPark, lack: Exclude<Lack, null>, pen: number, name: string): string =>
+    lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') && screenFor(park, pen) ? HEDGE_FIRST(name) : LACK_FIRST[lack](name)
   /** The gate boards the last frame placed, for signs(). */
   let lastBoards: readonly EntityView[] = []
   const daysChips: HTMLElement[] = []
   const drawNames = (m: FbModel, entities: readonly EntityView[]) => {
-    const on = m.phase.kind === 'build' && m.held === null
+    const on = m.phase.kind === 'build' && m.held === null && !m.running?.garden
     const mpp = scene.metresPerPixel()
     const boards = on ? entities.filter((e) => e.asset === 'prop.sign.gate') : []
     // Each board as the last frame drew it, grown with the view and lifted clear of the others (stranger L
@@ -1191,7 +1194,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const pen = e.key.split(':')[1]!
       // A sign explains itself on hover: its name, and its plate's rule (stranger N: "Hovering the eye explained nothing").
       const sign = m.frame.signs.find((x) => String(x.pen) === pen)
-      const title = sign ? (sign.lack ? LACK_FIRST[sign.lack](sign.name) : sign.name) : ''
+      const title = sign ? (sign.lack ? lackSays(m.park, sign.lack, sign.pen, sign.name) : sign.name) : ''
       if (el.dataset.pen !== pen || el.title !== title) {
         el.dataset.pen = pen
         el.title = title
@@ -1317,7 +1320,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let sale: { sign: NonNullable<ReturnType<typeof saleSign>>; until: number; ticket: string | null } | null = null
   const saleSize = assetSpec('prop.sign.sale').size
   const drawSale = (m: FbModel) => {
-    const sign = m.phase.kind === 'build' && m.held === null ? saleSign(m.park) : null
+    const sign = m.phase.kind === 'build' && m.held === null && !m.running?.garden ? saleSign(m.park) : null
     sale = sign ? { sign, until: sale?.until ?? 0, ticket: sale?.ticket ?? null } : null
     const foot = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, 0) : null
     const top = sign ? scene.toScreen((sign.x + sign.columns / 2) * M, (H / 2) * M, saleSize[1]) : null
@@ -1423,8 +1426,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const lacksSaid = new Set<Exclude<Lack, null>>()
   /** A lack's first time on a sign; `shown`: its line has stood (a line kept off it by another, the owner's, is named again at the next part). */
   let intro: { lack: Exclude<Lack, null>; name: string; pen: number; park: FbPark; from: number; shown: boolean } | null = null
-  /** Where hedges can be had (the running zoo, R299) and one would do, the crossed eye is met with it, not with a pen moved. */
-  const introSays = (i: NonNullable<typeof intro>): string => (i.lack === 'eye' && runningPart?.shelves?.some((s) => s.tab === 'garden') && screenFor(i.park, i.pen) ? HEDGE_FIRST(i.name) : LACK_FIRST[i.lack](i.name))
+  const introSays = (i: NonNullable<typeof intro>): string => lackSays(i.park, i.lack, i.pen, i.name)
   let sirenShown: number | null = null
   let lanesLaidFor = -1
   let lanesSaidAt = -1

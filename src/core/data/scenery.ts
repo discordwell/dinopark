@@ -49,7 +49,7 @@ export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
   roof: { priceM: 0.3, round: 2, place: 'works', spots: [4, 4], body: { w: 24, d: 24, from: 5.6, to: 6.6 }, run: true, looks: 1, inks: 1 },
   rack: { priceM: 0.2, round: 1, place: 'pen', spots: [1, 1], body: null, looks: 1, inks: 6 },
   pool: { priceM: 0.4, round: 0, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },
-  shade: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: null, looks: 4, inks: 1 },
+  shade: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: { w: 7, d: 7, from: 2.6, to: 10 }, looks: 4, inks: 1 },
   post: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
 }
 export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
