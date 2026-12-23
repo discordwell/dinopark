@@ -87,7 +87,8 @@ const CSS = `
 .run-post .fb-letter .grant{left:28px;top:147px;font:800 15px Arial,sans-serif;color:#0b6b3a}
 .run-post.going .fb-letter,.run-post.going .run-card{opacity:0;transform:translateX(60px);transition:.3s ease-in}
 .run-post .run-card{pointer-events:auto;background:#fff8e0;border:3px solid #123849;border-radius:12px;padding:12px 14px 14px;box-shadow:3px 5px 0 #03263366;color:#123849;font:15px/1.35 system-ui,sans-serif;display:flex;flex-direction:column;gap:8px;animation:run-post .45s cubic-bezier(.2,1.2,.4,1) both}
-.run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:190px;border-radius:8px}
+/* The print gives way where the year's buttons stand over the card: its own button lay under the sound's at 800 px. */
+.run-post .run-card .print svg{display:block;width:100%;height:auto;max-height:clamp(64px,calc(var(--room,600px) - 250px),190px);border-radius:8px}
 .run-post .run-card p{margin:0}
 .run-post .run-card b{font:700 17px Georgia,serif;margin-right:.3em}
 .run-post .run-card button{align-self:flex-end;font:700 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;padding:4px 14px;cursor:pointer}
@@ -385,7 +386,9 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
         offer.style.top = `${cash.offsetTop + cash.offsetHeight + 12}px`
       }
       postFrame(seconds)
-      post.style.top = `${o ? offer.offsetTop + offer.offsetHeight + 14 : cash.offsetTop + cash.offsetHeight + 14}px`
+      const top = o ? offer.offsetTop + offer.offsetHeight + 14 : cash.offsetTop + cash.offsetHeight + 14
+      post.style.top = `${top}px`
+      post.style.setProperty('--room', `${innerHeight - top - 60}px`)
     },
     post(note) {
       if (note.clears) {
