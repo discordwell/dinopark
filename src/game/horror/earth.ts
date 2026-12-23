@@ -30,8 +30,10 @@ export interface Earth {
 
 export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>): Earth {
   const box = land?.bounds ?? { min: { x: 0, z: 0 }, max: { x: 1, z: 1 } }
-  const cols = Math.max(1, Math.round((box.max.x - box.min.x) / STEP))
-  const rows = Math.max(1, Math.round((box.max.z - box.min.z) / STEP))
+  // A texel stands on each corner of the land's own squares, so between them it is the ground as it is drawn. In their middles
+  // (until 2026-12-23) a bank's crest lay a hand off it, and the look took what lay there for something standing on the ground.
+  const cols = Math.max(1, Math.round((box.max.x - box.min.x) / STEP)) + 1
+  const rows = Math.max(1, Math.round((box.max.z - box.min.z) / STEP)) + 1
   const g = land === undefined ? null : groundOf(land)
   /** Ground a building or the houses of a heart lay themselves. */
   const laid = (x: number, z: number): boolean => land!.pads.some((p) => x > p.box.min.x && x < p.box.max.x && z > p.box.min.z && z < p.box.max.z)
@@ -40,7 +42,7 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
   let kind: LandSurface = 'paving'
   const roofOver = (x: number, z: number): number | null => roofs.reduce<number | null>((top, r) => (x > r.min.x && x < r.max.x && z > r.min.z && z < r.max.z && (top === null || r.top > top) ? r.top : top), null)
   for (let j = 0, k = 0; j < rows; j++) for (let i = 0; i < cols; i++, k += 4) {
-    const [x, z] = [box.min.x + (i + 0.5) * STEP, box.min.z + (j + 0.5) * STEP]
+    const [x, z] = [box.min.x + i * STEP, box.min.z + j * STEP]
     data[k + 1] = none
     const y = g === null ? 0 : surfaceAt(g, x, z)
     // What it is made of, every other metre each way.
@@ -48,7 +50,7 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
     data[k] = T.DataUtils.toHalfFloat(y)
     data[k + 2] = j % 2 === 0 ? T.DataUtils.toHalfFloat(ROUGH[kind]) : data[k + 2 - cols * 4]!
   }
-  for (const r of roofs) for (let j = Math.max(0, Math.floor(r.min.z - box.min.z)); j < Math.min(rows, r.max.z - box.min.z); j++) for (let i = Math.max(0, Math.floor(r.min.x - box.min.x)); i < Math.min(cols, r.max.x - box.min.x); i++) {
+  for (const r of roofs) for (let j = Math.max(0, Math.ceil(r.min.z - box.min.z)); j < Math.min(rows, r.max.z - box.min.z); j++) for (let i = Math.max(0, Math.ceil(r.min.x - box.min.x)); i < Math.min(cols, r.max.x - box.min.x); i++) {
     const k = (j * cols + i) * 4 + 1
     data[k] = T.DataUtils.toHalfFloat(Math.max(r.top, T.DataUtils.fromHalfFloat(data[k]!)))
   }
@@ -56,7 +58,7 @@ export function earth({ land, roofs = [] }: Pick<SceneryView, 'land' | 'roofs'>)
   map.magFilter = map.minFilter = T.LinearFilter
   map.needsUpdate = true
   const soil = grown()
-  return { map: { value: map }, frame: { value: new T.Vector4(box.min.x, box.min.z, 1 / (box.max.x - box.min.x), 1 / (box.max.z - box.min.z)) }, soil: { value: soil }, height: (x, z) => (g === null ? 0 : surfaceAt(g, x, z)), roofOver, dispose: () => (map.dispose(), soil.dispose()) }
+  return { map: { value: map }, frame: { value: new T.Vector4(box.min.x - STEP / 2, box.min.z - STEP / 2, 1 / (cols * STEP), 1 / (rows * STEP)) }, soil: { value: soil }, height: (x, z) => (g === null ? 0 : surfaceAt(g, x, z)), roofOver, dispose: () => (map.dispose(), soil.dispose()) }
 }
 
 /** Grown ground from above, SOIL texels a side and repeating: tussocks and bare hollows, blades that lie as the rain laid them, and where the water stands. */

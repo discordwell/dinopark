@@ -44,12 +44,14 @@ export const NIGHT_PRINT = {
   far: 34,
   /** Still scenery farther than this (metres, to its bounding sphere) is not drawn. */
   drawMetres: 34,
+  /** R294: how much farther one sees from well over the mist (FirstPersonView.over), metres: a deck's roof, a hunter in the open, lamps, and only as shapes. */
+  overMetres: 28,
   /** Optional overrides passed to the brochure's setLights. Omit fields to use the stock defaults. */
   lighting: { print: true },
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
-  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power, bedLamp: 7 },
+  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */

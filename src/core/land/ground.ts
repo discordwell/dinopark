@@ -8,7 +8,7 @@ import type { LandCrossing, LandLevel, LandPit, LandPoint, LandSide, LandStand, 
 import { LAND, LAND_CHARACTERS } from '../data/land.ts'
 import { square } from '../geom/exactMath.ts'
 import type { Collider } from '../geom/shapes.ts'
-import type { Bounds, Vec2 } from '../geom/vec2.ts'
+import type { Bounds, Spot, Vec2 } from '../geom/vec2.ts'
 
 /** What a point's ground is, for the pace on it, the step's sound and the picture. */
 export type LandSurface = keyof typeof LAND.pace | 'rock'
@@ -100,6 +100,17 @@ export function insideRim(rim: readonly Vec2[], p: { readonly x: number; readonl
 const REACH = 26
 /** Farther out of a cut than this, how far no longer matters. */
 const FAR = 99
+
+/** The ways up out of the cuts: their steps, and a yard's ramp. */
+export const goesUp = (w: Pick<LandWay, 'kind' | 'id'>): boolean => w.kind === 'steps' || w.id.startsWith('ramp:')
+/** Where the lamp by a way up stands (LAND.up): on the guests' ground at its right hand as you go up. */
+export function upLampOf(w: Pick<LandWay, 'at' | 'half'>): Vec2 {
+  const [foot, head] = [w.at[1]!, w.at[2]!]
+  const [dx, dz] = [head[0] - foot[0], head[1] - foot[1]]
+  const l = sqrt(dx * dx + dz * dz)
+  const { along, out } = LAND.up.lamp
+  return { x: foot[0] + dx * along - (dz / l) * (w.half + out), z: foot[1] + dz * along + (dx / l) * (w.half + out) }
+}
 
 /** The ways cut down between walls. */
 export const walled = (w: Pick<LandWay, 'kind'>): boolean => w.kind === 'road' || w.kind === 'steps'
@@ -515,6 +526,28 @@ export function onCrossing(c: LandCrossing, x: number, z: number): number | null
   return ex * ex + ez * ez <= c.half * c.half ? t : null
 }
 
+/** Whether nothing stands on a cut's edge at `p` between a foot and the drop (`pen`: whose wall it is): no fence, no bridge's end, no way up with rails of its own. */
+export function openBrink(land: LandLevel, p: Vec2, pen: PenId | undefined): boolean {
+  if (land.crossings.some((c) => onCrossing({ ...c, half: c.half + 0.4 }, p.x, p.z) !== null)) return false
+  if (land.ways.some((w) => goesUp(w) && alongWay(w, p.x, p.z).d < w.half + 0.5)) return false
+  if (pen === undefined) return true
+  const pit = land.pits.find((q) => q.pen === pen)!
+  return land.haha.some((h) => h.pen === pen && h.sides.includes(sideOf(pit, p)))
+}
+
+/** For feet at height `y` over `p` within `loose` metres of a drop (LAND.brink) that nothing stands before: the foot of its wall there. Null: none. */
+export function brinkBy(g: Ground, p: Vec2, y: number): Spot | null {
+  const { from, loose } = LAND.brink
+  const s = sampleAt(g, p.x, p.z)
+  if (s.out < 0 || s.out > loose || Math.abs(s.top - y) > 0.4 || s.top - s.floor < from) return null
+  const [dx, dz] = [sampleAt(g, p.x - 0.5, p.z).out - sampleAt(g, p.x + 0.5, p.z).out, sampleAt(g, p.x, p.z - 0.5).out - sampleAt(g, p.x, p.z + 0.5).out]
+  const l = sqrt(dx * dx + dz * dz)
+  if (l < 1e-3) return null
+  const edge = { x: p.x + (dx / l) * s.out, z: p.z + (dz / l) * s.out }
+  const pen = g.land.pits.find((q) => q.pen !== undefined && q.y < 0 && Math.abs(outOfBox(q.box, q.round, edge.x, edge.z)) < 0.8)?.pen
+  return openBrink(g.land, edge, pen) ? { x: edge.x + (dx / l) * 0.5, z: edge.z + (dz / l) * 0.5, y: s.floor } : null
+}
+
 /** Which way of a crossing feet at height `y` are on: over it, under it, or (null) no crossing here that has them. */
 export function crossingAt(g: Ground, p: Vec2, y: number): { readonly over: boolean; readonly crossing: LandCrossing } | null {
   for (const c of g.land.crossings) {
@@ -593,6 +626,10 @@ export function surfaceKind(g: Ground, p: Vec2, y: number): LandSurface {
   const pit = land.pits.find((q) => q.y !== 0 && outOfBox(q.box, q.round, p.x, p.z) < 0)
   return pit === undefined || pit.pen === undefined ? 'gravel' : 'mud'
 }
+
+/** Whether the guests' paving, or a crossing's planks and brick, lie at (x, z), or within `by` metres of it: nothing grows there. */
+export const pavedAt = (g: Ground, x: number, z: number, by = 0): boolean =>
+  nearOf(g.land, x, z).ways.some((w) => w.kind === 'walk' && alongWay(w, x, z).d < w.half + by) || g.land.crossings.some((c) => onCrossing({ ...c, half: c.half + by }, x, z) !== null)
 
 /** The side of a pit an edge or a fence at `p` stands on. */
 export function sideOf(pit: Pick<LandPit, 'box'>, p: Vec2): LandSide {

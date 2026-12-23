@@ -3,6 +3,8 @@
 export const rhythms = {
   walk: 'steady', fence: 'breath', fault: 'blink', holding: 'blink', live: 'steady',
   staffed: 'steady', shelter: 'steady', command: 'steady', visitor: 'steady', rescue: 'sweep',
+  // 2026-12-23, the one night's small lamps: the one on a hatch's block, and the battery lamp by steps up out of a cut.
+  hatch: 'steady', stairs: 'steady',
 } as const
 export type Signal = keyof typeof rhythms
 type Strike = (right: number, up: number, width: number, height: number, value: number, red: boolean) => void
@@ -24,6 +26,11 @@ export function signalPrint(kind: Signal, metres: number, time: number, strike: 
     strike(x, y, w, h, value * scale, red)
   if (kind === 'shelter') {
     strike(0, 0, 3, 1, .56 * smooth((metres - 7) / 4) * smooth((18 - metres) / 4), false)
+    return
+  }
+  if (kind === 'hatch' || kind === 'stairs') {
+    // A small lamp: lost in the rain well before a walk's is, from the far side of its own pen or yard.
+    strike(0, 0, metres < 30 ? 2 : 1, metres < 30 ? 2 : 1, smooth((metres - 9) / 8) * (1 - smooth((metres - 34) / 26)), false)
     return
   }
   if (!value) return

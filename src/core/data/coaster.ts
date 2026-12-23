@@ -53,12 +53,18 @@ export const COASTER_RUN = {
   /** The clock runs a train so many times faster than its speed says, as it runs a day in two minutes. */
   faster: 4,
   /** Ticks a train stands in the station. */
-  standTicks: 36,
+  standTicks: 30,
   /** Ticks between two trains, at least, over the stand. */
   apart: 24,
-  /** People in a train: cars, and seats in each. */
-  cars: 6,
+  /** Squares from one train to the next where they stand one behind the other. */
+  queue: 1.75,
+  /** A train's cars, the seats in each that are drawn, and the people a train takes. */
+  cars: 7,
   seats: 4,
+  people: 42,
+  /** How long a party waits, in times from one train to the next; and trains' worth of people already waiting at which nobody joins them. */
+  patience: 2.2,
+  lineFor: { tour: 2, hop: 2 },
   trainsMost: 3,
 } as const
 

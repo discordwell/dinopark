@@ -4,7 +4,8 @@ import { assetSpec } from '../../../contract/asset-names.ts'
 import { worldLights } from './lights.ts'
 import { rhythms, signalPrint, type Signal } from './signals.ts'
 
-const signals = Object.keys(rhythms) as Signal[]
+// The two small lamps of the one night (2026-12-23) are a point as a walk's lamp is, told from it by their place and one by its colour.
+const signals = (Object.keys(rhythms) as Signal[]).filter((k) => k !== 'hatch' && k !== 'stairs')
 function print(kind: Signal, metres: number, time = 0) {
   const strokes: number[][] = []
   signalPrint(kind, metres, time, (x, y, width, height, value, red) => {

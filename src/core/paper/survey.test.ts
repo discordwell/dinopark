@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
 import type { PaperPen, ParkPaper } from '../../contract/paper.ts'
 import { withOneNight } from '../breach/oneNight.ts'
+import { withoutRides } from '../frontback/rides.ts'
 import { nightOf } from '../frontback/night.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { groundOf } from '../land/ground.ts'
+import { playRunning } from '../running/play.ts'
 import { atTheDoor } from '../testing/cut.ts'
 import { referencePark, REFERENCE_PARK_NAMES } from '../testing/referenceParks.ts'
-import { withPaper } from './survey.ts'
+import { surveyOf, withPaper } from './survey.ts'
 
 const nights = REFERENCE_PARK_NAMES.map((name) => {
   const { park, seed } = referencePark(name)
@@ -72,5 +74,24 @@ describe.each(nights)('the survey of $name', ({ park, night, paper }) => {
   it('changes nothing of the night but the map', () => {
     const bare = { ...night, level: { ...night.level, paper: undefined } }
     expect({ ...withPaper(bare, park).level, paper: undefined }).toEqual(bare.level)
+  })
+})
+
+describe('a park with a gondola in it', () => {
+  const zoo = playRunning(5, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park
+  const night = withOneNight(atTheDoor(nightOf(zoo, 5 as Seed).act), { built: withoutRides(zoo) }), { rides, ...rest } = night.level.paper!
+
+  it('has it on its map as part of the park: its name, its colours and its posts, where they stand at night', () => {
+    expect(rides!.map((r) => [r.name, r.ink])).toEqual(zoo.lines!.map((l) => [l.name, l.ink]))
+    const stands = night.level.own!.lines!
+    rides!.forEach((r, i) => {
+      expect(r.posts.filter((p) => p.station).map((p) => p.at)).toEqual(stands[i]!.stations.map((s) => s.at))
+      expect(r.posts.filter((p) => !p.station).map((p) => p.at)).toEqual(stands[i]!.masts.map((m) => m.at))
+    })
+  })
+
+  it('and nothing else on the sheet is changed by it', () => {
+    const { own: _own, ...park } = night.park
+    expect(surveyOf({ ...night.level, own: undefined }, park, withoutRides(zoo))).toEqual(rest)
   })
 })

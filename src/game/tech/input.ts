@@ -22,18 +22,23 @@ export interface TickInput extends FirstPersonInput {
   readonly mapPressed?: true
   /** The map held up by an injected input (`act({ map: true })`), not by a key. Absent: not. */
   readonly mapInjected?: true
-  /** R233: C was tapped and not held, and nothing has stood you up since: under `&night=one` you stay down (breachInput). Absent: not. */
+  /**
+   * 2026-12-23 (playtest one-3 held C and stood all the while, then tapped it to stand and crawled for fifty seconds): each press of C
+   * gets you down or up, however long it is held, and a run begun stands you up (breachInput, `&night=one`). Absent: up.
+   */
   readonly staysDown?: true
+  /** Down by an injected input (`act({ crouch: true })`), not by a key. Absent: not. */
+  readonly crouchInjected?: true
   /** lane/no-screen (R237): one of the other keys a hand tries for use is held or was tapped. Absent: none. */
   readonly useToo?: true
 }
 
-/** R233: C let go within this many ticks of its press is a tap, and a tap keeps you down until the next one, or a run. */
-const TAP_TICKS = 6
-
 export interface Input {
-  /** This tick's input. Call once per tick: it hands over the look and the presses gathered since the last call. */
-  take(): TickInput
+  /**
+   * This tick's input. Call once per tick: it hands over the look and the presses gathered since the last call.
+   * `climbing`: on a ladder or under a lid (`climbs`), where C is only its key and changes nothing about how you stand after it.
+   */
+  take(climbing?: boolean): TickInput
   /** Look gathered since the last `take`, so a draw between ticks can turn the view without waiting. */
   pendingLook(): { readonly yaw: number; readonly pitch: number }
   /**
@@ -45,8 +50,10 @@ export interface Input {
   /** A key or button, by `KeyboardEvent.code`, or `Mouse0` for the main button. */
   press(code: string, repeat: boolean): void
   release(code: string): void
-  /** Lets go of every key and drops presses and look not yet taken. An injected hold stays until `act` changes it. */
+  /** Lets go of every key and drops presses and look not yet taken. An injected hold stays until `act` changes it, and so does being down: a pause does not stand you up. */
   releaseAll(): void
+  /** On your feet: another night begins. */
+  standUp(): void
   /** Mouse movement in CSS pixels. */
   look(dx: number, dy: number): void
   /** Scales `look` from now on: the player's look speed, clamped to LOOK_SPEED. */
@@ -107,9 +114,9 @@ export function createInput(): Input {
   let fire = false
   let interact = false
   let mapPressed = false
-  /** Ticks C has been down (-1: up), and whether a tap keeps you down. */
-  let down = -1
-  let stays = false
+  let down = false
+  let crouchPressed = false
+  let runBegun = false
   let swap = false
   let tapped = false
   let choose: FirstPersonInput['choose'] = null
@@ -117,14 +124,14 @@ export function createInput(): Input {
   const anyKey = (codes: readonly string[]) => codes.some((code) => keys.has(code))
   const dropPresses = () => {
     yaw = pitch = 0
-    fire = interact = mapPressed = swap = tapped = false
+    fire = interact = mapPressed = swap = tapped = crouchPressed = runBegun = false
     choose = null
   }
 
   return {
-    take() {
-      if (down >= 0) down++
-      if (stays && anyKey(SPRINT_KEYS)) stays = false
+    take(climbing = false) {
+      if (runBegun) down = false
+      if (crouchPressed && !climbing) down = !down
       let x = held.moveX
       let z = held.moveZ
       for (const code of keys) {
@@ -139,7 +146,7 @@ export function createInput(): Input {
         yawDelta: yaw,
         pitchDelta: pitch,
         sprint: held.sprint || anyKey(SPRINT_KEYS),
-        crouch: held.crouch || anyKey(CROUCH_KEYS),
+        crouch: held.crouch || anyKey(CROUCH_KEYS) || crouchPressed,
         // A tap of E that goes down and up between two ticks (a slow frame) still gives one tick of use.
         use: held.use || anyKey(USE_KEYS) || interact,
         // Absent is down (the contract's IDLE_INPUT has no map).
@@ -153,7 +160,8 @@ export function createInput(): Input {
         ...(tapped || anyKey(USE_TOO) ? { useToo: true } : {}),
         ...(mapPressed ? { mapPressed: true } : {}),
         ...(held.map ? { mapInjected: true } : {}),
-        ...(stays ? { staysDown: true } : {}),
+        ...(down ? { staysDown: true } : {}),
+        ...(held.crouch ? { crouchInjected: true } : {}),
       }
       dropPresses()
       return tick
@@ -181,7 +189,8 @@ export function createInput(): Input {
     press(code, repeat) {
       keys.add(code)
       if (repeat) return
-      if (CROUCH_KEYS.includes(code)) down = 0
+      crouchPressed ||= CROUCH_KEYS.includes(code)
+      runBegun ||= SPRINT_KEYS.includes(code)
       fire ||= FIRE_CODES.includes(code)
       interact ||= USE_KEYS.includes(code)
       mapPressed ||= MAP_KEYS.includes(code)
@@ -191,15 +200,13 @@ export function createInput(): Input {
     },
     release(code) {
       keys.delete(code)
-      if (!CROUCH_KEYS.includes(code)) return
-      stays = down >= 0 && down <= TAP_TICKS && !stays
-      down = -1
     },
     releaseAll() {
       keys.clear()
-      down = -1
-      stays = false
       dropPresses()
+    },
+    standUp() {
+      down = false
     },
     look(dx, dy) {
       yaw -= dx * LOOK_RADIANS_PER_PIXEL * lookSpeed
@@ -235,9 +242,12 @@ function parseAct(raw: unknown): Partial<TickInput> {
 }
 
 /** The contract's part of a tick: what goes to advanceGame. */
-export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, staysDown: _stays, useToo: _too, ...tick }: TickInput): FirstPersonInput {
+export function firstPersonOf({ interact: _interact, mapPressed: _pressed, mapInjected: _injected, staysDown: _stays, crouchInjected: _low, useToo: _too, ...tick }: TickInput): FirstPersonInput {
   return tick
 }
+
+/** On a ladder or under a hatch's lid: there C is only its key, held or pressed, and means down again (rooms.ts). */
+export const climbs = (b: Pick<BreachState, 'rooms'>): boolean => b.rooms?.move !== undefined || b.rooms?.peek !== undefined
 
 /**
  * The tick the breach is given, from the keys and the night as it stands. 08 section 2.2 and R186 (1) (Addendum 31: "M
@@ -251,9 +261,8 @@ export function breachInput(b: BreachState, tick: TickInput): FirstPersonInput {
   // lane/no-screen (R238): aiming, the cylinder and the change of guns belong to your own hands; no other night hears of them.
   const { aim, open, swap, ...plain } = firstPersonOf(tick)
   const given: FirstPersonInput = b.hands === undefined ? plain : { ...plain, use: plain.use || tick.useToo === true, ...(aim ? { aim } : {}), ...(open ? { open } : {}), ...(swap ? { swap } : {}) }
-  // R233: a tap of C keeps you down. On a ladder or under a lid C is only its key: there it means down again (rooms.ts).
-  const climbs = b.rooms?.move !== undefined || b.rooms?.peek !== undefined
-  const fp = b.prowl !== undefined && tick.staysDown === true && !climbs ? { ...given, crouch: true } : given
+  // The older nights go on as they were: down for as long as C is held.
+  const fp = b.prowl === undefined || climbs(b) ? given : { ...given, crouch: tick.staysDown === true || tick.crouchInjected === true }
   if (b.mapNight === undefined) return fp
   const { map: _held, ...rest } = fp
   // R206 (ruling M, 2026-12-21): out of the door the map is down, so the first press raises it.

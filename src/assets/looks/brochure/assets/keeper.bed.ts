@@ -30,8 +30,8 @@ export default define('keeper.bed', (press) => {
   m.box(K.soot, 0, 2.6, -0.5, 0.05, 0.24, 0.05)
   m.lathe((_, j) => (j ? '#7a3d22' : K.iron), [[2.5, 0.09, 0.09, 0, -0.5], [2.46, 0.14, 0.14, 0, -0.5], [2.24, 0.36, 0.36, 0, -0.5]], 9, false)
   m.surface = tile.interlock
-  m.disc('#ff9a4a', 0, 2.27, -0.5, 0.33, 0.33, 9)
-  m.disc('#ffd9a0', 0, 2.255, -0.5, 0.15, 0.15, 8)
+  m.disc('#a8441c', 0, 2.27, -0.5, 0.33, 0.33, 9)
+  m.disc('#ee7f33', 0, 2.255, -0.5, 0.15, 0.15, 8)
   m.surface = tile.enamel
   return instance(m.finish(false))
 })

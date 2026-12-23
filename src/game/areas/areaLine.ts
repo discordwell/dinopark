@@ -11,7 +11,7 @@ import { PEN, type HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
-import { lineClock } from '../../core/running/ride.ts'
+import { lineClock } from '../../core/running/clock.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createLineHand, type LineHand } from '../running/lineHand.ts'
 

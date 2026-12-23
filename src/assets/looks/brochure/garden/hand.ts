@@ -46,23 +46,30 @@ export const garden: GardenHand = {
   leaves: ['#0f5b47', '#1f8a4d', '#63b63e', '#b0de45'],
   hedge(m, joins, col) {
     const roll = random(7), plain = col === '#fff5d5'
+    // By night he creeps along it with his face in it: leaves, as the land's own hedges have (at a metre off it was painted board).
+    const leaves = m.night ? tile.leafage : tile.enamel
     for (const { alongX, from, to } of arms(joins, 1.2)) {
+      m.surface = leaves
       bar(m, alongX, from, to, [[1.05, 0], [1.2, 0.5], [1.2, 2.25], [0.82, 2.8]], [LEAF[0], LEAF[1], LEAF[2], LEAF[3]])
       // Tufts on the faces and the top, so that it is leaves and not a wall.
       for (let k = 0; k < (to - from) * 4; k++) {
         const at = from + 0.2 + roll() * (to - from - 0.4), s = roll() < 0.5 ? -1 : 1, y = 0.5 + roll() * 1.6, d = 0.26 + roll() * 0.18
         const p = (u: number, v: number, out: number): V => (alongX ? [at + u, y + v, s * (1.2 + out)] : [s * (1.2 + out), y + v, at + u])
         const c = roll() < 0.5 ? LEAF[2] : roll() < 0.5 ? LEAF[0] : LEAF[3]
+        m.surface = leaves
         if ((s > 0) === alongX) m.tri(c, p(-d, -d * 0.6, 0.02), p(d, -d * 0.6, 0.02), p(0, d, 0.12))
         else m.tri(c, p(d, -d * 0.6, 0.02), p(-d, -d * 0.6, 0.02), p(0, d, 0.12))
         const tx = from + 0.3 + roll() * (to - from - 0.6), tz = (roll() - 0.5) * 1.3
         const [x, z] = alongX ? [tx, tz] : [tz, tx]
+        if (k % 3 !== 0) m.surface = tile.enamel
         if (k % 3 === 0) m.lathe(roll() < 0.5 ? '#7cc142' : '#b3dc4e', [[2.76, 0.42, 0.42, x, z], [2.98, 0.2, 0.2, x, z]], 5)
         else if (!plain || k % 3 === 1) flower(m, x, 2.88, z, plain ? 0.26 : 0.33, plain ? '#fff5d5' : col)
+        m.surface = leaves
         // On its faces too, where it wears a colour.
         if (!plain && k % 2) { const f = p(0, 0.35, 0.16), g = 0.3; if ((s > 0) === alongX) m.tri(col, [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]); else m.tri(col, [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]) }
       }
     }
+    m.surface = tile.enamel
     m.shadowShape((c) => { for (const { alongX, from, to } of arms(joins, 1.2)) c.box(dark, alongX ? (from + to) / 2 : 0, 1.4, alongX ? 0 : (from + to) / 2, alongX ? to - from : 2.4, 2.8, alongX ? 2.4 : to - from) })
   },
   wall(m, joins, look, col) {
@@ -197,30 +204,32 @@ export const garden: GardenHand = {
     for (let i = 0; i < 4; i++) m.box([gold, '#ed4034', lime, '#ff6fa3'][i]!, -1.5 + i, 1.95, 1.2, 0.5, 0.35, 0.5)
     m.shadowShape((c) => c.box(dark, 0, 2.1, 0, 5, 4.2, 4.2))
   },
-  fountain(m, look, col) {
+  fountain(m, style, col) {
+    // The night's: its two styles with the water off.
+    const look = style % 2, dry = style > 1
     m.disc(STONE, 0, 0.04, 0, 5.8, 5.8, 20)
     m.lathe((_, k) => (k === 0 ? sea : k === 1 ? STONE : STONE_DARK), [[0, 4.9, 4.9], [0.8, 4.9, 4.9], [1.05, 5.15, 5.15], [1.1, 4.5, 4.5]], 16, false)
     for (let i = 0; i < 16; i++) { const [s, c] = arc(i + 0.5, 16); m.at([s * 4.95, 0.45, c * 4.95], (i + 0.5) * tau / 16, () => m.panel(i % 2 ? col : gold, 0, 0, 0.02, 0.9, 0.45)) }
     m.surface = tile.pond
-    m.disc(WATER, 0, 0.85, 0, 4.6, 4.6, 16)
+    m.disc(WATER, 0, dry ? 0.4 : 0.85, 0, 4.6, 4.6, 16)
     m.surface = tile.enamel
     if (look === 0) {
       m.post(STONE, 0, 1.6, 0, 0.75, 2, 0.45)
       m.lathe((_, k) => (k ? WATER : STONE), [[2.4, 0.5, 0.5], [2.9, 2.2, 2.2], [2.92, 1.9, 1.9]], 12, false)
-      m.disc(FOAM, 0, 2.93, 0, 1.95, 1.95, 12)
+      if (!dry) m.disc(FOAM, 0, 2.93, 0, 1.95, 1.95, 12)
       m.post(STONE, 0, 3.6, 0, 0.36, 1.5, 0.24)
       m.lathe((_, k) => (k ? WATER : STONE), [[4.2, 0.25, 0.25], [4.55, 1.15, 1.15], [4.57, 1, 1]], 10, false)
-      m.lathe(FOAM, [[4.5, 0.3, 0.3], [6, 0.12, 0.12], [6.3, 0.02, 0.02]], 6)
-      for (let i = 0; i < 8; i++) { const [s, c] = arc(i, 8); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16]); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16]) }
+      if (!dry) m.lathe(FOAM, [[4.5, 0.3, 0.3], [6, 0.12, 0.12], [6.3, 0.02, 0.02]], 6)
+      for (let i = 0; i < (dry ? 0 : 8); i++) { const [s, c] = arc(i, 8); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16]); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16]) }
     } else {
       m.lathe(STONE_DARK, [[0.6, 1.8, 1.8], [1.8, 1.1, 1.1]], 8)
       m.lathe(col, [[1.6, 1, 1.3], [2.8, 1.15, 1.5], [3.6, 0.6, 0.8]], 8)
       m.beam(col, [0, 3, 0.6], [0, 5.4, 1.7], 0.8)
       m.box(col, 0, 5.6, 2.1, 0.8, 0.7, 1.6)
       m.beam(col, [0, 2.2, -1], [0, 1.6, -3], 0.55)
-      for (const s of [-1, 1]) { m.box(dark, s * 0.42, 5.8, 2, 0.06, 0.2, 0.25); m.tri(FOAM, [0, 5.6, 2.9], [s * 0.25, 1, 4], [0, 1, 4.2]); m.tri(FOAM, [0, 5.6, 2.9], [0, 1, 4.2], [s * 0.25, 1, 4]) }
+      for (const s of [-1, 1]) { m.box(dark, s * 0.42, 5.8, 2, 0.06, 0.2, 0.25); if (dry) continue; m.tri(FOAM, [0, 5.6, 2.9], [s * 0.25, 1, 4], [0, 1, 4.2]); m.tri(FOAM, [0, 5.6, 2.9], [0, 1, 4.2], [s * 0.25, 1, 4]) }
     }
-    for (let i = 0; i < 6; i++) { const [s, c] = arc(i + 0.3, 6); m.lathe(FOAM, [[0.86, 0.35, 0.35, s * 3.2, c * 3.2], [1.9, 0.05, 0.05, s * 3, c * 3]], 5) }
+    for (let i = 0; i < (dry ? 0 : 6); i++) { const [s, c] = arc(i + 0.3, 6); m.lathe(FOAM, [[0.86, 0.35, 0.35, s * 3.2, c * 3.2], [1.9, 0.05, 0.05, s * 3, c * 3]], 5) }
     m.shadowShape((c) => { c.post(dark, 0, 0.5, 0, 5, 1, 5, 14); c.post(dark, 0, 2.8, 0, 1.4, 4.5, 0.5, 7) })
   },
   arch(m, look, col) {

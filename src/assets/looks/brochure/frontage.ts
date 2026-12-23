@@ -1,5 +1,5 @@
 import { Vector3, type Mesh } from 'three'
-import { type Cut, PI, tile } from './ink.ts'
+import { type Cut, PI, type Press, tile } from './ink.ts'
 
 // Five paintings in the free ends of the three socket strips, between the
 // type, digits, portraits and track. Work in real 512-sheet texels.
@@ -180,13 +180,18 @@ export function shelterFronts(m: Cut) {
 /**
  * The near building's vertices first (`start` of them), its far faces after. Restore the near cut for ray picking, including
  * immediately after a distant camera draw. R226 (FAR_FRONT): both are drawn from FACES_FROM metres off until the near
- * building is `metres` off and lost in the fog, the faces coming in over it a pixel at a time; one replaced the other
+ * building is `metres` off and lost in the fog, the faces coming in over it (`fades`, press.ts); one replaced the other
  * at a step before. `faces`: where the far faces end, when more follows them that stands alone (the shelter's far board).
  */
-export function selectFrontage(mesh: Mesh, start: number, metres: number, more: { deck?: { y: number, end: number }, faces?: number } = {}) {
+export function selectFrontage(mesh: Mesh, press: Press, start: number, metres: number, more: { deck?: { y: number, end: number }, faces?: number } = {}) {
   const { deck, faces = Infinity } = more
   const eye = new Vector3()
   mesh.frustumCulled = false
+  if (press.fades) {
+    mesh.geometry.addGroup(0, start, 0)
+    mesh.geometry.addGroup(start, Infinity, 1)
+    mesh.material = [press.stock, press.fades]
+  }
   mesh.geometry.setDrawRange(0, start)
   mesh.onBeforeRender = (_, __, camera) => {
     mesh.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld))

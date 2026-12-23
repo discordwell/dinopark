@@ -44,4 +44,21 @@ describe('the first time', () => {
     expect(firsts(p)).toEqual(['hatch'])
     expect(distance(p.act.breach.player.at, h.at)).toBeLessThan(FIRST_TIMES.hatch.metres)
   })
+
+  // Fresh player one-2, 2026-12-23: "There. The hatch" was said as she looked at the lamp over the bed beside it, and she pressed E at the straw.
+  it('it is said of what you look at: not while the lit bed beside the hatch is nearer the middle of your look', () => {
+    const night = start.act.breach.mapNight!
+    const told = { actors: start.act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), mapNight: { ...night, lockdown: { tick: start.act.breach.tick, at: 'airfield' as const } } }
+    const pens = start.act.level.rooms!.flatMap((r) => r.hatches).filter((h) => h.bed !== undefined && h.fence === 'whole')
+    let looked = 0
+    for (const h of pens) {
+      const bed = h.bed!
+      // From before both of them, the hatch in sight.
+      const from = h.gate.inside
+      if (firsts(hold(put(start.act, from, h.at, told), 0.1))[0] !== 'hatch') continue
+      looked++
+      expect(firsts(hold(put(start.act, from, bed, told), 0.1)), `pen ${h.pen}`).not.toContain('hatch')
+    }
+    expect(looked).toBeGreaterThan(0)
+  })
 })

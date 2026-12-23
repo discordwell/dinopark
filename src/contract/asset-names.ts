@@ -192,7 +192,7 @@ export const ASSETS = [
   { name: 'building.visitor-center', size: [36, 12, 30], pivot: 'base', clips: [], what: 'The visitor center: start and end of the guest walk, where the level spine begins.' },
 
   // Zone control. Keep the feed gate and the old tunnel cage separate.
-  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping wheel hatch. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex.' },
+  { name: 'zone.hatch', size: [4, 3.6, 3.6], pivot: 'base', clips: ['turn', 'open'], what: 'Sloping wheel hatch. Outside 0, ladder side 1 clear, 2 raptor, 3 dilo, 4 apex, 5 outside with its well open.' },
   { name: 'gate.wicket', size: [8, 3.5, 6], pivot: 'span', clips: ['closed', 'open', 'bent'], what: 'Pedestrian pen span, either latch, positive Z outside. Pen portrait 200–206.' },
   { name: 'zone.floor', size: [24, 5, 20], pivot: 'base', clips: [], what: 'Concrete crossing and its lid with nine fluorescent fittings.' },
   { name: 'zone.wall', size: [4, 5, .4], pivot: 'span', clips: [], what: 'Four metres of tiled skirting and concrete facing the crossing.' },
@@ -245,6 +245,12 @@ export const ASSETS = [
   { name: 'garden.pool', size: [12, 2.4, 12], pivot: 'base', clips: [], what: 'A pool in a pen.' },
   { name: 'garden.shade', size: [12, 12, 12], pivot: 'base', clips: [], what: 'A shade tree in a pen.' },
   { name: 'garden.post', size: [5.4, 4.8, 5], pivot: 'base', clips: [], what: 'Something to scratch on in a pen.' },
+  // What a night leaves of one that stood across the only way somewhere (garden/torn.ts): the same variants; a heap's look is how wide it lies, metres.
+  { name: 'garden.hedgeTorn', size: [6, 2.8, 6], pivot: 'base', clips: [], what: 'A hedge trodden down in its middle.' },
+  { name: 'garden.wallTorn', size: [6, 4.6, 6], pivot: 'base', clips: [], what: 'A painted wall broken through.' },
+  { name: 'garden.heap', size: [6, 1, 6], pivot: 'base', clips: [], what: 'What is left of a piece of the garden, in a heap.' },
+  // R294: a cabin of his gondola at night, hung from its cable: `on` lit, `open` lit with its door aside, `dead` dark, `hold` dead between towers, swinging.
+  { name: 'line.cabin', size: [2.5, 3.5, 3.3], pivot: 'base', clips: ['on', 'open', 'dead', 'hold'], what: 'A gondola cabin one stands in, in the player’s colours.' },
   { name: 'prop.flowerbed', size: [5, 1.3, 1.8], pivot: 'base', clips: [], what: 'A raised ribbon of marigolds and scarlet flowers on the walk.' },
   { name: 'prop.flags', size: [5, 5.5, 1.7], pivot: 'base', clips: ['flutter'], what: 'Twin swallowtails and a string of pennants beside the walk.' },
   { name: 'prop.parasol', size: [4.4, 3.4, 4.4], pivot: 'base', clips: [], what: 'Picnic table and stools under a striped sunshade.' },

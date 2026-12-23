@@ -442,7 +442,16 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     return !((kind === 'fence' || kind === 'gate') && wholePens.has(Number(pen)))
   })
   const stands = (id: string, center: Vec2, radius: number): Collider => ({ id, shape: { kind: 'circle', center, radius }, blocksMove: true, blocksSight: false })
-  const things = rooms.flatMap((r, z) => [stands(`mast:${z}`, r.mast.at, ROOM.mastBodyMetres), ...r.hatches.map((h, i) => stands(`hatch:${z}:${i}`, h.at, ROOM.hatchBodyMetres))])
+  // The block a hatch's lid leans back on, away from its gate (zone.hatch: 4 m of it, a metre and a half high): walked through until 2026-12-23.
+  const blockOf = (id: string, h: { readonly at: Vec2; readonly gate: { readonly at: Vec2 } }): Collider => {
+    const B = ROOM.hatchBlock
+    const d = distance(h.at, h.gate.at)
+    const front = { x: (h.gate.at.x - h.at.x) / d, z: (h.gate.at.z - h.at.z) / d }
+    const middle = add(h.at, scale(front, -B.behindMetres))
+    const half = scale({ x: -front.z, z: front.x }, (B.wideMetres - B.deepMetres) / 2)
+    return { id, shape: { kind: 'wall', a: sub(middle, half), b: add(middle, half), thickness: B.deepMetres }, blocksMove: true, blocksSight: false }
+  }
+  const things = rooms.flatMap((r, z) => [stands(`mast:${z}`, r.mast.at, ROOM.mastBodyMetres), ...r.hatches.flatMap((h, i) => [stands(`hatch:${z}:${i}`, h.at, ROOM.hatchBodyMetres), blockOf(`hatch:${z}:${i}:block`, h)])])
   const colliders = [...kept, ...zoneFences({ park, level: given }, { hatches: whole }), ...things]
 
   // ---- any other pack that fed inside a whole pen goes out of it, to the nearest open cell outside every pen

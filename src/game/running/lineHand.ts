@@ -15,7 +15,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, rop
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
-import { lineClock } from '../../core/running/ride.ts'
+import { lineClock } from '../../core/running/clock.ts'
 import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'

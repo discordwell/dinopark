@@ -24,6 +24,8 @@ export const ROOM = {
   hatchInsetMetres: 7,
   /** home/rooms: the block the hatch stands on stops a walk this far round its middle; the mast's foot likewise. [guess] Undo: 0. */
   hatchBodyMetres: 0.9,
+  /** [art] The concrete block behind a hatch, its lid's rest: how far behind the middle, how wide and how deep. */
+  hatchBlock: { behindMetres: 1.45, wideMetres: 4, deepMetres: 0.7 },
   /** A ladder's rungs stand this far behind the middle of its shaft (keeper.shaft). */
   rungsMetres: 0.8,
   mastBodyMetres: 0.6,
@@ -31,6 +33,12 @@ export const ROOM = {
   reachMetres: PLAYER.useRangeMetres,
   /** [09] rule 2, 08 section 5.3: "Turning the wheel takes time, about 3 seconds". It keeps its turn when let go. Undo: 0 (a press opens it). */
   wheelSeconds: 3,
+  /**
+   * 2026-12-23 (one-2, 545 to 550: E pressed at a hatch in the middle of the picture, a step too far off, a raptor behind him): the wheel is taken from
+   * this far, and the hands bring you up to `wheelStandMetres` from the hatch's middle as they turn it.
+   */
+  wheelReachMetres: 3.8,
+  wheelStandMetres: 2,
   /**
    * [guess] With the wheel turned the hatch opens a hand's width first (09 rule 2: "it opens a hand's width to listen"); E
    * still held this long after, or pressed again, takes you down the ladder (from below: up it). Undo: 0 (straight through).
@@ -104,6 +112,16 @@ export const ROOM_LOOK = {
   /** home/rooms: the heat lamp over a pen's bed: its height, and its warm light. */
   bedLampMetres: 2.3,
   bedLampColour: 0xffa25a,
+  bedLampPower: 1.6,
+  /**
+   * 2026-12-23: the lamp on a hatch's block (zone.hatch), so high over the pen's ground and so far behind the lid: the brightest thing in a
+   * pen, and white where the bed's is a dull ember, for a player told "There. The hatch" went to the lit bed. It lights you within
+   * `hatchLitMetres`, for the animals as for the picture (wayLamps.ts).
+   */
+  hatchLampMetres: 2.4,
+  hatchLampBack: 1.05,
+  hatchLampPower: 4.6,
+  hatchLitMetres: 3,
   lampColour: 0xf4f8ff,
 } as const
 
@@ -180,8 +198,8 @@ export const KEEPER_EARS = {
  * `seconds` it holds the steady note by itself for `holdsSeconds`, which is what an all-clear is; let go before that it runs
  * down `fallsShare` as fast as it climbed. It is heard over the room from `heardFromSeconds` of winding on: every
  * `callSeconds` it calls the nearest pair within `earshotMetres` of the mast to the mast (as a horn calls, RELAY_SEARCH), and
- * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. The town's gate
- * answers `answerSeconds` after the steady note begins. [mine] all.
+ * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. `answerSeconds` after the steady
+ * note begins the bolt of the town's gate that this room held drops on the machine's own little gate, seen and heard there. [mine] all.
  */
 export const ALL_CLEAR = {
   seconds: 10,
@@ -191,26 +209,36 @@ export const ALL_CLEAR = {
   earshotMetres: 96,
   holdsSeconds: 6,
   hatchSeconds: 22,
-  answerSeconds: 3,
-  /** ... and is heard from its own side, as far off as this at most: its bolts are heavy, and the night is quiet for them. */
-  answerFromMetres: 34,
+  /** 2026-12-23: soon enough that you still stand before the machine whose little gate drops the bolt (it was 3, and from the town). */
+  answerSeconds: 1.5,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
 /** `sure`: how sure a pair that lay at the hatch is of you as you come up beside it (PairMind.sure): short of coming, so it warns first. */
 export const HATCH_WATCH = { seconds: 180, searchMetres: 24, offMetres: 2.6, sure: 0.6 } as const
 
-/** The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once). */
-export const ROOM_MOVES = { gate: 0.8, down: 1.6, up: 0.7, peek: 1, back: 0.7 } as const
+/**
+ * The moves the hands and feet make by themselves, seconds: through a keeper's gate, down and up a ladder, up it to look and back. [mine] Undo: 0 (at once).
+ * 2026-12-23: down was 1.6, half as long as the rungs are heard; it is over the rim and then down.
+ */
+export const ROOM_MOVES = { gate: 0.8, down: 2.4, up: 0.7, peek: 1, back: 0.7 } as const
+
+/**
+ * On a ladder you are in its shaft and nowhere else (2026-12-23: the way down cut slantwise through the shaft's wall, and a player saw it from
+ * outside, in black): the share of going down that takes you over the hatch's rim to the middle of the shaft, the rest straight down;
+ * of going up to look, to the ladder's foot. `sideMetres`: come at from behind, the lid standing open there is gone round this far out.
+ */
+export const LADDER = { rimShare: 1 / 3, footShare: 0.3, sideMetres: 1.45 } as const
 
 /** Looking out from under the lid: the eye's height over the pen's ground, and how far up or down of level it can look, radians (looking at the ladder as you climb, you would else see only the ground at your chin). [mine] */
 export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
- * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight.
+ * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
+ * within `degrees` of its own of the middle of your look and nearer to it than any lit bed.
  */
-export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1 } } as const
+export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
 
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

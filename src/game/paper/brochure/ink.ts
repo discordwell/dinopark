@@ -17,7 +17,7 @@ export const INK = {
   waterLight: '#c4e9e2',
   bank: '#a9bf74',
   bankEdge: '#6f7f3f',
-  track: '#8a6236',
+  track: '#a5834f',
   roof: '#b9a48c',
   path: '#fffaf0',
   pathEdge: '#12313c',
@@ -37,6 +37,12 @@ export const TYPE = {
   /** Kinds of animal, notes. */
   slant: '"Dinopark Slant"',
 } as const
+
+/**
+ * The smallest type on the sheet, for what is read at arm's length: some nine pixels in a window 800 high (HOLD.far). 2026-12-23: the kinds of animal
+ * and the stations were set at 6.4 and the key at 7.2, five of the window's pixels, and no fresh player could read them there.
+ */
+export const LEAST_TYPE = 10.5
 
 export type Ctx = CanvasRenderingContext2D
 

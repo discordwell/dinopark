@@ -1,0 +1,28 @@
+/**
+ * Unit `breach-core`. Over the ground and what is on it (R294; docs/design/round-13/night-uses.md): on a station's deck, up a tower, in a
+ * cabin. Several of the night's rules ask only where somebody stands on the plan: whether he is in a station, in a pen, at a
+ * hatch, within a large animal's reach. For who is aloft each of them asks here first. Nobody is on a night with nothing to
+ * climb: a footbridge over a cut, a pen's wall and a house's upper floor over plain ground are no higher than this, or stand over none of those.
+ */
+import type { Actor, PlayerState } from '../../contract/breach.ts'
+import type { BreachLevel } from '../../contract/level.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
+import { ALOFT } from '../data/ownNight.ts'
+import { PACKS, SPECIES } from '../data/species.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
+
+type You = Pick<PlayerState, 'at' | 'feet' | 'underground'>
+
+/** Metres his feet are over the ground under him; 0 below it, and on a night without heights. */
+export const overTheGround = (level: BreachLevel, you: You): number =>
+  level.heights === undefined || you.underground !== null || you.feet === undefined ? 0 : Math.max(0, you.feet - groundAt(level, you.at))
+
+/** Whether he is out of what is done on the ground: feet farther over it than ALOFT.metres. */
+export const aloft = (level: BreachLevel, you: You): boolean => overTheGround(level, you) > ALOFT.metres
+
+/** How high over its feet an animal's jaws come: a share of its drawn height, so the tallest still takes who leans from a deck. */
+const jawsOver = (kind: Actor['kind']): number => assetSpec((kind in SPECIES ? SPECIES[kind as keyof typeof SPECIES] : PACKS[kind as keyof typeof PACKS]).asset).size[1] * ALOFT.jaws
+
+/** Whether an animal below gets its jaws to him, however near it stands under him. On the ground, always: how near is its own rule's. */
+export const jawsReach = (level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'kind'>, you: You): boolean =>
+  !aloft(level, you) || feetOf(level, you) - feetOf(level, a) <= jawsOver(a.kind)

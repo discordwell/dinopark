@@ -174,6 +174,10 @@ try {
     // The island of areas (docs/design/10 section 7, R251): loaded here and nowhere else (areas/areasPlainAddress.test.ts).
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: plain, tellNoSave, playNight: (act) => void playNight(act, undefined, false) })
+  } else if (runningDay && params.has('cut')) {
+    // A scripted zoo at its night at once, from the test page only (running/ownNightPage.ts).
+    const { openOwnNight } = await import('./running/ownNightPage.ts')
+    await openOwnNight(stage, params, headless)
   } else if (runningDay) {
     // The zoo on one running clock (R245, docs/design/round-12/running-days.md), from the test page only: loaded here and nowhere else.
     const { playRunDay } = await import('./running/runDay.ts')

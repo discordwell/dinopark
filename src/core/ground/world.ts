@@ -31,7 +31,7 @@ export function worldOf(level: BreachLevel): World {
   const had = memo.get(key)
   if (had !== undefined && had.land === level.land && had.houses === level.houses) return had.world
   const land = level.land === undefined ? null : groundOf(level.land)
-  const surfaces = surfacesOf(level.houses?.houses ?? [])
+  const surfaces = [...surfacesOf(level.houses?.houses ?? []), ...(level.own?.floors ?? [])]
   const over = surfaces.length === 0 ? null : {
     min: { x: Math.min(...surfaces.map((s) => s.box.min.x)), z: Math.min(...surfaces.map((s) => s.box.min.z)) },
     max: { x: Math.max(...surfaces.map((s) => s.box.max.x)), z: Math.max(...surfaces.map((s) => s.box.max.z)) },
@@ -93,6 +93,9 @@ export const isEdge = (c: Collider): boolean => c.id.startsWith('edge:')
 /** A culvert's own walls: they lie in the earth, and are met by who is in it. */
 export const isBore = (c: Collider): boolean => c.id.startsWith('pipe:')
 
+/** Whether a collider lets this one by: a person, or an animal (every one of them takes an edge in a bound). */
+export const goesPast = (c: Collider, animal: boolean): boolean => c.lets === (animal ? 'animal' : 'person')
+
 /** Whether a collider stands in the way of a body `tall` metres high with its feet at `feet`: over its step and under its head. */
 export const inTheWay = (c: Collider, feet: number, tall: number): boolean =>
   c.blocksMove && (c.band === undefined || (c.band.to > feet + HEIGHTS.step && c.band.from < feet + tall))
@@ -108,7 +111,7 @@ export function stopsAt(w: World, p: Vec2, feet: number, tall: number, bounds = 
     if (isBore(c)) return own !== null && c.id.startsWith(own)
     if (on !== null && !on.over) return false
     if (isEdge(c) && (bounds || own !== null)) return false
-    if (c.lets === 'person' && !bounds) return false
+    if (goesPast(c, bounds)) return false
     if (!inTheWay(c, feet, tall)) return false
     // Up a slope the foot in front stands higher than you do: a lip is stepped onto from there.
     return !isEdge(c) || inTheWay(c, floorAt(w, before(c.shape, p), feet), tall)

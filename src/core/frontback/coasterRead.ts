@@ -7,7 +7,7 @@ import { COASTER_DRAW, COASTER_RUN, COASTER_SEES, COASTER_TASTE, COASTER_THRILL 
 import { LINE, LINE_DRAW } from '../data/gondola.ts'
 import { RUN_CLOCK } from '../data/running.ts'
 import { answerOf, answersTo, type Answer, type Quiet } from './answers.ts'
-import { roundOf, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
+import { roundOf, roundsADay, runFor, trainsMost, type TrackPoint, type TrackRun } from './coaster.ts'
 import { fareShare } from './line.ts'
 import type { FbCoaster, FbPark } from './park.ts'
 import { STEP, showsOf, type RideReading, type Sample } from './rideSight.ts'
@@ -91,9 +91,6 @@ export function coasterTaste(thrill: number): number {
 
 /** What reads a coaster that stands or one only drawn. */
 export type DrawnCoaster = Pick<FbCoaster, 'station' | 'track'> & Partial<Pick<FbCoaster, 'id' | 'trains' | 'fareM' | 'news'>>
-/** Hours a day it takes people up. */
-const OPEN_HOURS = 11
-
 /** Null where the track is none. One not yet whole is read as far as it is laid. */
 export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | null {
   const run = runFor(c)
@@ -107,13 +104,13 @@ export function readCoaster(park: FbPark, c: DrawnCoaster): CoasterReading | nul
   const thrill = Math.min(COASTER_THRILL.most, Math.max(0, round2(COASTER_THRILL.base + thrills.reduce((n, t) => n + t.worth, 0))))
   const top = thrills.reduce<ThrillAt | null>((a, b) => (b.worth > 0 && (!a || b.worth > a.worth) ? b : a), null)
   const trains = Math.min(c.trains ?? 1, trainsMost(run))
-  const riders = Math.round((trains * COASTER_RUN.cars * COASTER_RUN.seats * RUN_CLOCK.hourTicks) / roundOf(run))
+  const riders = Math.round((trains * COASTER_RUN.people * RUN_CLOCK.hourTicks) / roundOf(run))
   const worthM = view * COASTER_DRAW.worthM.view + thrill * COASTER_DRAW.worthM.thrill
   const fareM = c.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = coasterTaste(thrill)
   const news = c.news !== undefined && park.day - c.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const wanted = (COASTER_DRAW.thrill * thrill + COASTER_DRAW.view * view) * taste * fareShare(fareM, worthM) * news
-  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, riders * OPEN_HOURS)), thrills, answers, quiet, run, top }
+  return { id: c.id ?? -1, long: run.long, view, thrill, riders, marks, hidden, best, worst, worthM, fareM, taste, guests: Math.round(Math.min(wanted, roundsADay(run, trains) * COASTER_RUN.people)), thrills, answers, quiet, run, top }
 }
 
 const readings = new WeakMap<FbPark, Map<number, CoasterReading>>()

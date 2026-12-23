@@ -35,7 +35,10 @@ function now(level: BreachLevel, b: BreachState): FirstTime | null {
   // What it is all for: not before the night has turned on the rooms (MapNight.lockdown).
   if (fresh('hatch') && b.mapNight?.lockdown !== undefined) {
     const eye = yourEye(level, b.player)
-    if (hatchesOf(level).some(({ h }) => distance(h.at, you) <= F.hatch.metres && ahead(b, h.at, F.degrees) && clear(level, eye, { x: h.at.x, z: h.at.z, y: groundAt(level, h.at) + F.hatch.over }, 'hatch:'))) return 'hatch'
+    const hatches = hatchesOf(level)
+    // "There" is what lies in the middle of your look. A fresh player looked at the lamp of the bed beside it as this was said, and tried the bed (2026-12-23).
+    const beds = hatches.flatMap(({ h }) => (h.bed === undefined || distance(h.bed, you) > F.hatch.metres * 1.5 ? [] : [offLook(you, b.player.yaw, h.bed)]))
+    if (hatches.some(({ h }) => distance(h.at, you) <= F.hatch.metres && ahead(b, h.at, F.hatch.degrees) && beds.every((off) => off > offLook(you, b.player.yaw, h.at)) && clear(level, eye, { x: h.at.x, z: h.at.z, y: groundAt(level, h.at) + F.hatch.over }, 'hatch:'))) return 'hatch'
   }
   return null
 }

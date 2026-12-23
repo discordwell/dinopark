@@ -533,6 +533,11 @@ export const VOICES = {
     paving: { level: 0.2, clickHz: 2400, clickQ: 2.5, clickSeconds: 0.035, heelHz: 190, heel: 0.6, scuffHz: 4200, scuff: 0.25, scuffSeconds: 0.09 },
     grass: { level: 0.2, swishHz: 3600, swishQ: 0.8, swishSeconds: 0.16, heelHz: 85, heel: 0.35 },
     /**
+     * 2026-12-23 (a fresh player waded a stream on the sound of stone): in the water the boot slaps in (`slap`, as BUMP.water's), is drawn
+     * out through it (`draw`: a wet band rising, `at` seconds after) and `drops` fall from it.
+     */
+    water: { level: 0.24, slap: { hz: 950, toHz: 420, q: 1.2, seconds: 0.18, gain: 1 }, draw: { at: 0.16, hz: 500, toHz: 1300, q: 1.6, seconds: 0.24, gain: 0.55 }, drops: { count: 3, at: 0.3, spread: 0.25, hz: [800, 1700], rise: 1.7, seconds: 0.035, gain: 0.3 } },
+    /**
      * Sound nine (round eight: walk, sprint and crouch "differ only in loudness", 1.7 and 3.9 dB colour apart): a sprint's
      * heel lands `heel` times harder and the kit on you rattles after it (`kit`: `ticks` ticks `gap` apart from `at`).
      */
@@ -558,6 +563,15 @@ export const VOICES = {
     rasp: { hz: 235, bend: 1.25, formants: [700, 1300], q: 6, gain: 0.5 },
     groan: { hz: 122, bend: 0.8, formants: [430, 820], q: 5, gain: 0.7 },
     choke: { catch: 1.6, catchHz: 900, catchSeconds: 0.09, dragAt: 0.13, dragSeconds: 0.5, drag: 1.7, wheezeHz: [260, 390], wheeze: 0.7 },
+  },
+  /**
+   * 2026-12-23 (three of four players did not know whether they were down or up): getting down is a coat gathered, a knee on the ground and a
+   * breath let out and held low; getting up the coat again, a boot set and a breath in. [guess]
+   */
+  stoop: {
+    level: 0.5, formants: [480, 1100], formantQ: 2.6,
+    down: { clothHz: 1500, cloth: 0.55, clothSeconds: 0.26, footHz: 74, foot: 0.7, footAt: 0.17, breathAt: 0.24, breathSeconds: 0.75, breath: 0.8 },
+    up: { clothHz: 2300, cloth: 0.5, clothSeconds: 0.2, footHz: 112, foot: 0.5, footAt: 0.12, breathAt: 0.02, breathSeconds: 0.42, breath: 0.7 },
   },
   /** A member of the detail shouting: a man's voice, two syllables. */
   shout: { level: 0.39, hz: 165, syllables: [[0, 0.16, [700, 1220]], [0.2, 0.24, [480, 1750]]], rise: 1.25, breath: 0.2 },
@@ -650,7 +664,7 @@ export const VOICES = {
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
-  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
+  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, static: { seconds: 1.7, hiss: 0.9, breathesHz: 1.3, whistle: 0.12, whistleHz: [880, 610] }, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
   /**
    * Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"; the night has no voice that
    * explains): the roll call without words. The base's call tone (`beep`), then each man with you keys his radio twice
@@ -1818,6 +1832,10 @@ export const KEEPER_SOUND = {
   shut: { level: 0.8, groanHz: [58, 70], groanBandHz: 320, groanSeconds: 0.35, groan: 0.5, clangAt: 0.32, clangHz: 410, clangSeconds: 1.5, clang: 0.9, thudHz: 88, thudSeconds: 0.35, thud: 1, dogsAt: [0.62, 0.74], dogHz: 1250, dog: 0.5 },
   drip: { level: 0.32, hz: [820, 1500], seconds: 0.07, echoes: [[0.16, 0.4], [0.37, 0.18]], everySeconds: 2.3, metres: 7 },
   monitor: { level: 0.16, hz: 940, seconds: 0.1, everySeconds: 1.9, metres: 16 },
+  /** 2026-12-23. `rain`: drops on a hatch's lid, one row of them every `everySeconds`, heard to `metres`: the one hollow thing in a pen. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. `bolt`: the all-clear's own (jobDone's ratchet and iron, small and close). */
+  rain: { level: 0.2, everySeconds: 1.3, metres: 11, drops: 6, hz: [1180, 1740, 2650], ringSeconds: 0.16, bodyHz: 210, body: 0.35 },
+  stones: { level: 0.34, gritHz: 2600, gritSeconds: 0.09, grit: 0.5, landsAt: [0.34, 0.47, 0.71], landsHz: [1250, 1700, 980], lands: 0.9 },
+  bolt: { level: 0.24 },
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
 } as const
 

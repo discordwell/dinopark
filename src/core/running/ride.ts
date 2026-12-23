@@ -7,17 +7,9 @@ import { LINE_CABINS, LINE_CARRIES, RIDE_TASTE } from '../data/gondola.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { readingOf, rideById, ridesOf, type Ride } from '../frontback/rides.ts'
 import { createRng } from '../rng.ts'
-import { DAY_TICKS, GATE_FROM, OPEN_TICKS } from './clock.ts'
+import { lineClock } from './clock.ts'
 import { linksOf } from './sights.ts'
 import { pay, penDay, type Party, type Run } from './state.ts'
-
-/** The cables start a little before the gate opens and stand from nightfall to the morning. */
-const RUNS_FROM = GATE_FROM - 30, RUNS = OPEN_TICKS - RUNS_FROM
-/** Ticks the cables have run by `tick`; fractions pass through, for the screen between ticks. */
-export function lineClock(tick: number): number {
-  const day = Math.floor(tick / DAY_TICKS)
-  return day * RUNS + Math.min(RUNS, Math.max(0, tick - day * DAY_TICKS - RUNS_FROM))
-}
 
 /** What a party likes: families go gently, the bold do not, some do not mind. Its own for the day. */
 export type Taste = 'family' | 'bold' | 'any'
@@ -36,16 +28,16 @@ export function putOff(run: Pick<Run, 'seed'>, p: Pick<Party, 'id' | 'size'>, th
 export function joinTour(run: Run, p: Party, line: Ride): 'waits' | 'full' | 'shut' {
   const stations = line.stops, here = stations.findIndex((s) => s.door === p.at)
   if (here < 0) return 'shut'
-  if (crowded(run, line, stations[here]!.post, LINE_CARRIES.lineFor.tour)) return 'full'
+  if (crowded(run, line, stations[here]!.post, line.lineFor.tour)) return 'full'
   // To the end it is farther from; round and back where the line is a ring.
   const to = line.ring ? here : here >= stations.length / 2 ? 0 : stations.length - 1
-  wait(run, p, line.id, stations[here]!.post, stations[to]!.post, true)
+  wait(run, p, line, stations[here]!.post, stations[to]!.post, true)
   return 'waits'
 }
 /** So many cabins' worth of people wait at a station already. */
 const crowded = (run: Run, line: Ride, from: number, cabins: number): boolean =>
   run.parties.reduce((n, q) => n + (q.doing === 'wait' && q.ride?.line === line.id && q.ride.from === from ? q.size : 0), 0) >= line.seats * cabins
-function wait(run: Run, p: Party, line: number, from: number, to: number, tour: boolean): void {
+function wait(run: Run, p: Party, { id: line, patience }: Ride, from: number, to: number, tour: boolean): void {
   const taken = new Set(run.parties.filter((q) => q.doing === 'wait' && q.ride?.line === line && q.ride.from === from).map((q) => q.slot))
   let slot = 0
   while (taken.has(slot)) slot++
@@ -53,7 +45,7 @@ function wait(run: Run, p: Party, line: number, from: number, to: number, tour: 
   p.to = p.at
   p.step = 0
   p.slot = slot
-  p.until = run.tick + LINE_CARRIES.patience
+  p.until = run.tick + patience
   p.ride = { line, from, to, cabin: -1, tour, on: -1 }
 }
 
@@ -64,8 +56,9 @@ export function joinHop(run: Run, p: Party, field: Int16Array): 'waits' | 'walks
     if (here < 0) continue
     const to = k.stations.find((s, i) => i !== here && field[s.door]! >= 0 && field[s.door]! === field[p.at]! - LINE_CARRIES.steps)
     if (!to) continue
-    if (crowded(run, rideById(run.park, k.line)!, k.stations[here]!.post, LINE_CARRIES.lineFor.hop)) return 'walks'
-    wait(run, p, k.line, k.stations[here]!.post, to.post, false)
+    const ride = rideById(run.park, k.line)!
+    if (crowded(run, ride, k.stations[here]!.post, ride.lineFor.hop)) return 'walks'
+    wait(run, p, ride, k.stations[here]!.post, to.post, false)
     return 'waits'
   }
   return null
@@ -88,8 +81,9 @@ export function rideTick(run: Run): void {
       if (c.stand === null || c.into < 4) continue
       for (const p of riders) {
         const r = p.ride
-        if (r && p.doing === 'ride' && r.cabin === k && r.to === c.stand && run.tick - r.on > LINE_CABINS.standTicks) getOff(run, p, line)
+        if (r && p.doing === 'ride' && r.cabin === k && r.to === c.stand && run.tick - r.on > line.standTicks) getOff(run, p, line)
       }
+      if (c.boards === false) continue
       let room = seats - riders.reduce((n, p) => n + (p.doing === 'ride' && p.ride?.cabin === k ? p.size : 0), 0)
       const waiting = riders.filter((p) => p.doing === 'wait' && p.ride!.from === c.stand && (line.ring || c.turns || Math.sign(p.ride!.to - p.ride!.from) === c.way)).sort((a, b) => a.slot - b.slot)
       for (const p of waiting) {

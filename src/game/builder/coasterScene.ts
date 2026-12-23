@@ -237,7 +237,7 @@ export function createCoasterScene(): CoasterScene {
       let k = 0
       for (const c of running) {
         const run = runFor(c)!
-        for (let i = 0; i < c.trains; i++) { const t = trainAt(run, c.trains, i, m.clock); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, t.point.s + STANDS_AHEAD, j, size) }
+        for (let i = 0; i < c.trains; i++) { const t = trainAt(run, c.trains, i, m.clock); for (let j = 0; j < COASTER_RUN.cars; j++) placeCar(cars!.copies[k++]!.root, run, t.s + STANDS_AHEAD, j, size) }
       }
       cars?.batch.update()
 

@@ -6,6 +6,7 @@ import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts
 import { arrowPixels, chevronCells, createLeadMark, createMarks, edgePointer, leadArm, markShows, markShowsAtNight, oneWindow, rackRound, stemPixels, behindAnimal, type LeadMark, WAY_OUT } from './marks.ts'
 import type { Lead } from './lead.ts'
 import type { NightPrint } from './print.ts'
+import { underLid } from '../horror/storm.ts'
 
 describe('which marks a frame draws', () => {
   // Found by both strangers through the test door (round nine): the fence's red dashes on the horizon in
@@ -15,6 +16,25 @@ describe('which marks a frame draws', () => {
     expect(markShows('fence', 60)).toBe(false)
     expect(markShows('fault', 100)).toBe(true)
     expect(markShows('walk', 100)).toBe(true)
+  })
+})
+
+// Found by a fresh player (one-1, 590, 2026-12-23): white lamp dots on the inside of the hatch's lid over his eyes.
+describe("under a hatch's lid", () => {
+  it('a lamp is seen through the gap and not through the steel', () => {
+    const viewport = new T.Vector2(320, 200)
+    const camera = new T.PerspectiveCamera(NIGHT_PRINT.fovDegrees, 1.6, NIGHT_PRINT.near, NIGHT_PRINT.far)
+    camera.updateMatrixWorld()
+    const marks = createMarks({ viewport, depth: new T.Texture(), over: new T.Scene() } as unknown as NightPrint)
+    const lamp = (y: number) => [0, y, -30, 8, 'walk'] as const
+    const drawn = (y: number, lid: number): number => {
+      marks.set([lamp(y)], camera, 0, { covered: (x, v) => underLid(lid, x, v) })
+      return marks.counted().walk ?? 0
+    }
+    expect([drawn(0, 1), drawn(8, 1), drawn(-8, 1)]).toEqual([1, 0, 0])
+    // Climbing out it slides away.
+    expect([drawn(8, 0), drawn(-8, 0)]).toEqual([1, 1])
+    marks.dispose()
   })
 })
 

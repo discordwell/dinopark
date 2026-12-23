@@ -82,6 +82,15 @@ describe('six rounds, counted by whoever fires them', () => {
     expect(act.breach.hands!.chambers.every((c) => c === 'spent')).toBe(true)
   })
 
+  // Playtest one-2, 136: a click while the gun still came down from the last shot fired it over half a second later, at nothing.
+  it('never goes off long after the press: one too early is lost, one in the last moment goes with the next', () => {
+    const fired = run(step(out, { fire: true }).act, {}, ticks(1), (_, e) => kinds(e, 'shot').length > 0).act
+    const early = run(step(run(fired, {}, ticks(0.2)).act, { fire: true }).act, {}, ticks(2))
+    expect(kinds(early.events, 'shot'), 'a press long before').toHaveLength(0)
+    const soon = run(step(run(fired, {}, fired.breach.player.cooldown - 2).act, { fire: true }).act, {}, ticks(0.4))
+    expect(kinds(soon.events, 'shot'), 'a press in the last moment').toHaveLength(1)
+  })
+
   it('is heard farther than the rifle, and wakes no more than one shot does', () => {
     const { events } = run(step(out, { fire: true }).act, {}, ticks(0.5))
     const noise = kinds(events, 'noise').map((e) => (e.kind === 'noise' ? e.noise : null)).find((n) => n?.kind === 'shot')
@@ -127,6 +136,18 @@ describe('the cylinder looked into and loaded', () => {
     }
     expect(kinds(events, 'shot')).toHaveLength(4)
     expect(kinds(events, 'dryFire')).toHaveLength(1)
+  })
+
+  // Playtest one-1, 146: a third of a second on the key, and "the magazine shows for a blink and its lower end is off the picture".
+  it('a tap is a whole look: it comes all the way out, stays to be counted, and shuts by itself; a run or a shot wanted shuts it at once', () => {
+    const tapped = run(two, { open: true }, 4).act
+    const wide = run(tapped, {}, ticks(2), (a) => a.breach.hands!.open === 1)
+    expect(wide.act.breach.hands!.open).toBe(1)
+    const seen = run(wide.act, {}, ticks(3), (a) => a.breach.hands!.open < 1)
+    expect(seen.ticks / TICK_HZ).toBeGreaterThan(LOOK_IN.lookSeconds - 0.1)
+    const shut = run(seen.act, {}, ticks(1)).act.breach
+    expect([shut.hands!.open, shut.rounds, shut.hands!.loose]).toEqual([0, 2, 5])
+    for (const wanted of [{ sprint: true, moveZ: 1 }, { aim: true }]) expect(run(wide.act, wanted, ticks(LOOK_IN.shutSeconds) + 1).act.breach.hands!.open).toBe(0)
   })
 
   it('takes both hands: no shot, no run, no lever while it is open', () => {

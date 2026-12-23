@@ -120,6 +120,10 @@ function groundRefusals(park: ParkState, cells: readonly SiteCell[], allowWalk: 
   const fenced = new Set((park.grounds ?? []).flatMap((g) => g.cells))
   const inGround = cells.filter((c) => fenced.has(c))
   if (inGround.length > 0) out.push({ code: 'occupied', cells: inGround, by: 'pen' })
+  // R287: nor inside a gondola's station, or on a statue, that he set there by day.
+  const his = new Set(park.own?.cells ?? [])
+  const onHis = cells.filter((c) => his.has(c))
+  if (onHis.length > 0) out.push({ code: 'occupied', cells: onHis, by: 'building' })
   if (!allowWalk) {
     // The seed act's viewing point stands off the walk until the walk reaches it; it counts as walk.
     const walk = new Set([...park.walk, ...park.views.flatMap((v) => v.cells)])

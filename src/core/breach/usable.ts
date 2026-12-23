@@ -8,19 +8,22 @@
  * when `hands` is there.
  */
 import type { BreachState } from '../../contract/breach.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { LooseRounds } from '../../contract/ownHands.ts'
+import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { ARM } from '../data/ownHands.ts'
 import { JOB } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
-import type { Vec2 } from '../geom/vec2.ts'
+import type { Spot, Vec2 } from '../geom/vec2.ts'
+import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { crankAt, gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { handOn, lockedOf, nearIt } from './locked.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { aloft } from './aloft.ts'
 import * as exact from '../geom/exactMath.ts'
 import { rackAt, rackPoint, refugeDark } from './power.ts'
 
@@ -29,7 +32,17 @@ export type Usable =
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
+  | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
+  | UpUsable
+/**
+ * R294, his gondola's (ride.ts): a station's lever (`station` among the line's); a ladder's rungs, at its foot or its head, with where they lead and
+ * the tower they leave him on; and from a cabin that hangs dead near a tower, the cable to it.
+ */
+export type UpUsable =
+  | { readonly kind: 'cable'; readonly line: number; readonly station: number; readonly at: Vec3 }
+  | { readonly kind: 'rungs'; readonly line: number; readonly up: boolean; readonly to: Spot; readonly mast: number | null; readonly at: Vec3 }
+  | { readonly kind: 'rope'; readonly line: number; readonly to: Spot; readonly mast: number; readonly at: Vec3 }
 /** The keeper rooms' (rooms.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the all-clear's crank. */
 export type RoomUsable =
   | { readonly kind: 'gate'; readonly x: HatchAt; readonly at: Vec3 }
@@ -38,7 +51,7 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'holding' | 'hands' | 'rooms' | 'useHeld'>
+export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -59,13 +72,16 @@ const toLocal = (o: Vec2, facing: number, p: Vec2): Vec2 => {
 
 /** Where the left hand takes a job's bar from where you stand, or null from behind it. */
 function barFrom(b: Pick<BreachState, 'relayProgress' | 'relaysOn'>, relay: LevelRelay, you: Vec2): Vec3 | null {
-  const f = relay.facing ?? 0
-  const here = toLocal(relay.box, f, you)
+  return barOf(relay.box, relay.facing ?? 0, you, pulledShare(b, relay))
+}
+/** The bar of a lever's box at `box`, `down` of its way (0 to 1), where the left hand takes it from `you`; null from behind it. Its height is over the box's foot. */
+function barOf(box: Vec2, f: number, you: Vec2, down: number): Vec3 | null {
+  const here = toLocal(box, f, you)
   if (here.z < LEVER_BAR.z - 0.1) return null
   // Your left hand, a little to your left of the middle of you: facing the box, your left is its -X.
   const x = Math.max(-LEVER_BAR.half, Math.min(LEVER_BAR.half, here.x - 0.16))
-  const p = toWorld(relay.box, f, x, LEVER_BAR.z)
-  return { x: p.x, y: LEVER_BAR.y - LEVER_BAR.travel * pulledShare(b, relay), z: p.z }
+  const p = toWorld(box, f, x, LEVER_BAR.z)
+  return { x: p.x, y: LEVER_BAR.y - LEVER_BAR.travel * down, z: p.z }
 }
 
 /** Radians `to` stands off the look `yaw` from `from`, across, never below 0. */
@@ -75,6 +91,9 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
   const side = exact.cos(yaw) * dx - exact.sin(yaw) * dz
   return Math.abs(exact.atan2(side, ahead))
 }
+
+/** The zone a pen's tunnel leads from, or null. */
+const zoneOfPen = (level: BreachLevel, pen: PenId | null): number | null => hatchOfPen(level, pen)?.zone ?? null
 
 /** Nearer a locker than this the hand goes to the lid this far before you, metres. */
 const LID_NEAR = 0.5
@@ -90,28 +109,82 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (b.rooms === undefined || b.rooms.move !== undefined || b.rooms.peek !== undefined) return []
   const { at, yaw } = b.player
   const found: { readonly u: Usable; readonly off: number }[] = []
-  const add = (u: Usable, under: number, held: boolean): void => {
-    const off = held ? -1 : gap(at, u.at) < under ? 0 : offLook(at, yaw, u.at)
+  // `half`: how wide the thing itself is to each side: any of it in the frame is it in the frame (2026-12-23: one-2, 721, bitten pressing E at a
+  // wheel at the frame's edge; one-3, 469, at the siren).
+  const add = (u: Usable, half: number, held: boolean): void => {
+    const off = held ? -1 : Math.max(0, offLook(at, yaw, u.at) - exact.atan2(half, gap(at, u.at)))
     if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
   const zone = machineAt(level, b)
   if (zone !== null) {
     const face = crankAt(level.rooms![zone]!)
-    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, 0, b.useHeld && b.rooms.zones[zone]!.lever > 0)
+    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
   }
   const x = hatchAt(level, b.player)
   if (x !== null) {
     const night = b.rooms.zones[x.zone]!
     const turning = b.useHeld && (night.wheels[x.hatch]! > 0 || night.hatches[x.hatch]!.state === 'ajar')
-    if (b.player.underground === null) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ROOM.hatchBodyMetres + 0.3, turning)
+    if (b.player.underground === null) {
+      // Not from behind its block, with nothing but concrete before you (one-3, 382 to 385).
+      const out = gap(x.h.gate.at, x.h.at)
+      const before = ((at.x - x.h.at.x) * (x.h.gate.at.x - x.h.at.x) + (at.z - x.h.at.z) * (x.h.gate.at.z - x.h.at.z)) / Math.max(out, 1e-6)
+      if (before > ROOM.hatchBlock.deepMetres / 2 - ROOM.hatchBlock.behindMetres) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ARM.half.wheel, turning)
+    }
     else {
       const rungs = ladderAt(x.h)
-      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, 0, turning)
+      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, ARM.half.ladder, turning)
     }
   }
   const g = gateAt(level, b.player)
-  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, 0.5, false)
+  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, ARM.half.gate, false)
   return found
+}
+
+/** What use works of his gondola from where he is, with how far off his look it is. */
+/** Looking farther down than this one does not reach for the cable overhead, radians. */
+const ROPE_PITCH = -0.3
+function upUsable(level: BreachLevel, b: UsableFrom): { readonly u: UpUsable; readonly off: number }[] {
+  const lines = level.own?.lines
+  if (lines === undefined || b.cables === undefined) return []
+  const { player } = b, { at, yaw, up } = player, feet = player.feet ?? groundAt(level, at)
+  const out: { readonly u: UpUsable; readonly off: number }[] = []
+  const add = (u: UpUsable, off = offLook(at, yaw, u.at)): void => void out.push({ u, off })
+  if (up?.on === 'climb') return out
+  lines.forEach((c, line) => {
+    const n = b.cables![line]!
+    if (up?.on === 'tower') {
+      if (up.line !== line) return
+      const m = c.masts[up.mast]!, down = { x: at.x - exact.sin(yaw) * 0.4, y: m.board.y + 0.75, z: at.z - exact.cos(yaw) * 0.4 }
+      // The ladder comes up through the outer edge of his board: he turns to it to go down.
+      add({ kind: 'rungs', line, up: false, to: { ...m.foot, y: groundAt(level, m.foot) }, mast: null, at: down }, offLook(m.at, yaw, m.foot))
+      return
+    }
+    if (up?.on === 'cabin') {
+      if (up.line !== line || n.phase !== 'stuck' || n.cabin !== up.cabin || player.pitch < ROPE_PITCH) return
+      // Hanging dead: the cable goes on over his head to a tower near enough. One who looks down over the side has no hand up at it.
+      const near = c.masts.flatMap((m, mast) => m.ms.map((s) => ({ m, mast, d: gap(m.at, at), s }))).sort((p, q) => p.d - q.d)[0]
+      if (near === undefined || near.d > CABLE_RUNS.dies.offMetres[1] + 4) return
+      const way = { x: (near.m.at.x - at.x) / near.d, z: (near.m.at.z - at.z) / near.d }
+      add({ kind: 'rope', line, to: near.m.board, mast: near.mast, at: { x: at.x + way.x * 0.6, y: up.at.y + 2, z: at.z + way.z * 0.6 } })
+      return
+    }
+    c.stations.forEach((s, station) => {
+      if (gap(at, s.at) > CABLE.deck.half + 4) return
+      if (Math.abs(feet - s.deck) < 0.6) {
+        if (n.phase === 'still') {
+          const pull = n.pull?.station === station ? n.pull.seconds / JOB.pullSeconds : 0, held = b.useHeld && pull > 0
+          const bar = barOf(s.lever.at, s.lever.facing, at, pull)
+          if (bar !== null && gap(at, bar) <= ARM.metres.lever * (held ? 1.25 : 1)) add({ kind: 'cable', line, station, at: { ...bar, y: bar.y + s.deck } }, held ? -1 : offLook(at, yaw, bar))
+        }
+        if (gap(at, s.ladder.top) <= CLIMBS.reach) add({ kind: 'rungs', line, up: false, to: { ...s.ladder.foot, y: s.y }, mast: null, at: { x: s.ladder.top.x, y: s.deck + 0.9, z: s.ladder.top.z } })
+      } else if (feet < s.y + 1 && gap(at, s.ladder.foot) <= CLIMBS.reach) add({ kind: 'rungs', line, up: true, to: { ...s.ladder.top, y: s.deck }, mast: null, at: { x: s.ladder.foot.x + (s.at.x - s.ladder.foot.x) * 0.1, y: s.y + 1.4, z: s.ladder.foot.z + (s.at.z - s.ladder.foot.z) * 0.1 } })
+    })
+    c.masts.forEach((m, mast) => {
+      if (Math.abs(feet - m.y) > 1.2 || gap(at, m.foot) > CLIMBS.reach) return
+      add({ kind: 'rungs', line, up: true, to: m.board, mast, at: { x: m.foot.x + (m.at.x - m.foot.x) * 0.25, y: feet + 1.4, z: m.foot.z + (m.at.z - m.foot.z) * 0.25 } })
+    })
+  })
+  return out
 }
 
 /** The one thing use works now, or null. The lever you are pulling stays it until you look well away or step off (ARM.heldDegrees). */
@@ -121,7 +194,21 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
-  if (b.player.underground !== null) return best()
+  // Behind everything that can be used (its `off` a half turn more).
+  const locked = (t: LockedThing): void => {
+    const p = handOn(t, at)
+    if (nearIt(t, at) > ARM.metres.locked || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return
+    if (t.zone === undefined && level.heights !== undefined && t.what === 'radio' && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
+    found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
+  }
+  if (b.player.underground !== null) {
+    const zone = zoneOfPen(level, b.player.underground)
+    for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
+    return best()
+  }
+  for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
+  if (b.player.up !== undefined || aloft(level, b.player)) return best()
+  for (const t of lockedOf(level)) if (t.zone === undefined) locked(t)
   const add = (u: Usable, metres: number): void => {
     const d = gap(at, u.at)
     const off = d < 0.35 ? 0 : offLook(at, yaw, u.at)

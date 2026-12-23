@@ -100,11 +100,13 @@ describe('a gondola in the running zoo', () => {
   })
 })
 
-it('the night finds open ground where a gondola stood, and is cut as any other', () => {
+it('the night finds open ground where a gondola stood, with the gondola to put back on it, and is cut as any other', () => {
   const park = done(farPark(), lay()), at = lineCells(park.lines![0]!)
   const dark = withoutRides(park)
   expect(at.every((c) => park.kind[c] === KIND.building && dark.kind[c] === KIND.free)).toBe(true)
-  expect(nightOf(park, 3 as Seed)).toEqual(nightOf(dark, 3 as Seed))
+  const { act, ...rest } = nightOf(park, 3 as Seed), { own, ...cut } = act.park
+  expect({ ...rest, act: { ...act, park: cut } }).toEqual(nightOf(dark, 3 as Seed))
+  expect(own!.lines!.map((l) => [l.id, l.posts.length])).toEqual(park.lines!.map((l) => [l.id, l.posts.length]))
 })
 
 it('its cabins, colours, name and tune go to the island in a crate, and nothing of the ground', () => {

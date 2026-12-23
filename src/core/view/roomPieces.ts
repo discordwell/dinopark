@@ -20,6 +20,7 @@ import { ROOM_ART } from '../data/roomArt.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { DRESSES, dressesOf, type Dress } from './roomDress.ts'
 
 /** Which art stands for each piece. */
 export const ART = {
@@ -81,11 +82,15 @@ function legsOf(h: RoomHatch): readonly Leg[] {
   })
 }
 
+/** What a room is dressed as (roomDress.ts); one that is no zone's of the level (a look tool's) as the first. */
+export const dressOf = (level: BreachLevel, room: RoomLevel): Dress => dressesOf(level)[(level.rooms as readonly RoomLevel[] | undefined)?.indexOf(room) ?? -1] ?? 'calf'
+
 /** What stands still below: the room's shell, each tunnel with its lamps and the foot of its hatch. `key` begins every key. */
 export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): EntityView[] {
-  const out: EntityView[] = [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y))]
-  out.push(...walls(room, key))
-  for (const f of furnitureOf(room)) if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front) }))
+  const dress = DRESSES.indexOf(dressOf(level, room))
+  const out: EntityView[] = [entity(`${key}:floor`, ART.floor, at3(room.room.at, FLOOR_Y), { variant: dress })]
+  out.push(...walls(room, key, dress))
+  for (const f of furnitureOf(room)) if (f.kind !== 'bay') out.push(entity(`${key}:${f.kind}`, ART[f.kind], at3(f.at, FLOOR_Y), { facing: facingAlong(f.front), variant: f.kind === 'board' ? 0 : dress }))
   room.hatches.forEach((h, i) => out.push(...tunnel(level, h, `${key}:tunnel:${i}`)))
   return out
 }
@@ -94,7 +99,7 @@ export function roomPieces(level: BreachLevel, room: RoomLevel, key = 'room'): E
 export function roomLife(level: BreachLevel, room: RoomLevel, seconds: number, signalled: boolean, key = 'room'): EntityView[] {
   return furnitureOf(room).flatMap((f): EntityView[] => {
     const facing = facingAlong(f.front)
-    if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, clip: 'idle', clipTime: seconds % 2.5 })]
+    if (f.kind === 'bay') return [entity(`${key}:bay`, ART.bay, at3(f.at, FLOOR_Y), { facing, variant: DRESSES.indexOf(dressOf(level, room)), clip: 'idle', clipTime: seconds % 2.5 })]
     if (f.kind !== 'board') return []
     const u = rightOf({ x: -f.front.x, z: -f.front.z })
     return room.hatches.map((h, i) => {
@@ -113,7 +118,7 @@ export function roomDoors(level: BreachLevel, room: RoomLevel, p: Vec2, key = 'r
 }
 
 /** The room's walls in bays, open where a tunnel comes in. */
-function walls(room: RoomLevel, key: string): EntityView[] {
+function walls(room: RoomLevel, key: string, dress: number): EntityView[] {
   const out: EntityView[] = []
   const dirs = room.hatches.map((h) => legsOf(h)[0]!.dir)
   for (const s of sidesOf(room)) {
@@ -132,7 +137,7 @@ function walls(room: RoomLevel, key: string): EntityView[] {
     pieces.push([from, s.long])
     pieces.forEach(([a, b], i) => {
       if (b - a < 0.05) return
-      out.push(entity(`${key}:wall:${s.name}:${i}`, ART.wall, at3(on(middle, u, (a + b) / 2), FLOOR_Y), { facing: facingAlong({ x: -s.o.x, z: -s.o.z }), length: b - a }))
+      out.push(entity(`${key}:wall:${s.name}:${i}`, ART.wall, at3(on(middle, u, (a + b) / 2), FLOOR_Y), { facing: facingAlong({ x: -s.o.x, z: -s.o.z }), length: b - a, variant: dress }))
     })
   }
   return out
@@ -167,7 +172,12 @@ function tunnel(level: BreachLevel, h: RoomHatch, key: string): EntityView[] {
       out.push(entity(`${key}:corner`, ART.corner, at3(legs[k + 1]!.from, FLOOR_Y), { facing: f, variant: tunnelVariant(next.x * exact.sin(f) + next.z * exact.cos(f) > 0 ? 0 : 1, plate, h.pen) }))
     }
   })
-  const last = legs[legs.length - 1]!.dir
-  out.push(entity(`${key}:shaft`, ART.shaft, at3(h.at, FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(0, plate, h.pen) }))
+  out.push(shaftOf(level, h, key))
   return out
+}
+
+/** The foot of a hatch with its ladder and its well, up to the ground at `top` over it. */
+export function shaftOf(level: BreachLevel, h: RoomHatch, key: string, top = 0): EntityView {
+  const last = legsOf(h).at(-1)!.dir
+  return entity(`${key}:shaft`, ART.shaft, at3(h.at, top + FLOOR_Y), { facing: facingAlong({ x: -last.x, z: -last.z }), variant: tunnelVariant(0, plateOf(level, h), h.pen) })
 }

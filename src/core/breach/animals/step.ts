@@ -8,6 +8,7 @@
 import type { Actor, ActorAttention, AnimalTickInput, AnimalTickResult, BigHunt, BreachEvent, Framed, HeadlineState, Noise, NoiseKind, PlayerState } from '../../../contract/breach.ts'
 import type { ActorId, PackId, SiteCell } from '../../../contract/ids.ts'
 import type { BreachLevel, CellKind } from '../../../contract/level.ts'
+import { aloft, jawsReach } from '../aloft.ts'
 import { ANIMAL_UNSEEN, ANIMAL_WAY, BIG_ONE, BIG_ONE_NIGHT, STRIKE_WARNING, FLOCK, FODDER, HEADLINE, LARGE, REACH, HUNTER_SIGHT, LEADER_PATROL, RELAY_SEARCH, SMALL, TRUCE } from '../../data/animals.ts'
 import { SITE, TICK_HZ, TICK_SECONDS } from '../../data/scale.ts'
 import { createRng } from '../../rng.ts'
@@ -22,17 +23,17 @@ import { covered } from '../cover.ts'
 import { moveCircle } from '../../geom/move.ts'
 import { add, distance, forward, scale, sub, type Vec2 } from '../../geom/vec2.ts'
 import { cellCentreWorld, cellOfWorld, tickOf } from '../../ids.ts'
-import { levelColliders } from '../../../level/geometry.ts'
+import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
-import { fieldTo, localNextPoint, nextPoint } from '../way.ts'
+import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.ts'
 import { bigOneWalks, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { HEIGHTS } from '../../data/ground.ts'
 import { animalSeesYou, lineReach, youSee } from '../../ground/sight.ts'
 import { feetOf, floorAt, groundAt, inTheWay, landed, moveBody, spotOf, worldOf } from '../../ground/world.ts'
-import { fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
+import { comesTo, fitOf, HUNTER, netOf, stepToward, walksStraight } from '../../ground/ways.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { holderHome, holderOf, inHeldPen, keptPenOf } from '../roomPlace.ts'
 import { farCorner, inPen as standsInPen, keptPlace, largeMinds } from './holders.ts'
@@ -342,7 +343,7 @@ function attend(level: BreachLevel, input: AnimalTickInput): { attention: ActorA
   for (const a of alive) {
     if (a.pack !== null || !(a.kind in SPECIES) || SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'flock') continue
     const was = attention[a.id] ?? IGNORING
-    const near = !hidden && playerCell !== null && (largeMinds(level, input, a) ?? onItsGround(level, a, input.player.at, playerCell))
+    const near = !hidden && playerCell !== null && jawsReach(level, a, input.player) && (largeMinds(level, input, a) ?? onItsGround(level, a, input.player.at, playerCell))
     if (!near) {
       if (was.state === 'warning' && was.by === 'ground') attention[a.id] = { ...IGNORING, noticed: was.noticed }
       continue
@@ -542,7 +543,9 @@ function givingWay(t: Tick, a: Actor): Actor {
   const yaw = t.player.yaw + (Math.abs(bearing) < middle ? side * (middle + ARRIVED / r) : bearing)
   const spot = { x: t.player.at.x - exact.sin(yaw) * r, z: t.player.at.z - exact.cos(yaw) * r }
   const standing: Actor = a.mode === 'crouch' || a.mode === 'leap' ? { ...a, mode: 'stalk', timer: 0, shown: 0 } : { ...a, shown: 0 }
-  const moved = distance(a.at, spot) <= ARRIVED ? standing : walkTo(t, standing, spot, speedOf(a.kind))
+  const left = distance(a.at, spot)
+  // By steps no longer than what is left, and content a foot off: you stir as the man dies, and it stepped over its place and back every tick (2026-12-23).
+  const moved = t.level.heights === undefined ? (left <= ARRIVED ? standing : walkTo(t, standing, spot, speedOf(a.kind))) : left <= 2 * ARRIVED ? standing : walkTo(t, standing, spot, Math.min(speedOf(a.kind), left / TICK_SECONDS))
   return { ...moved, facing: yawTo(moved.at, scene.man) }
 }
 
@@ -553,7 +556,7 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   // Round twenty-four: a waiting other's `waits` is set each tick it waits (stalk's last return) and dropped otherwise.
   // A flare it sees burning draws it, or holds it off (FLARE.effect), before anything else it would do.
   const flared = flaring(t, withWaits(given, undefined))
-  let next = givingWay(t, flared ?? fodderStep(t, withWaits(given, undefined), alerted))
+  let next = restless(t, given, givingWay(t, flared ?? fodderStep(t, withWaits(given, undefined), alerted)))
   const hunting = HUNTING_MODES.includes(next.mode)
   if (!hunting && next.shown !== undefined) {
     const { shown: _gone, ...rest } = next
@@ -663,7 +666,8 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       // R182 (1), rule 1: it goes by what it last saw or heard of you, not by where you are.
       const sensed = !t.growls ? a : seen ? { ...a, sensedAt: t.player.at } : a
       // A leap needs open ground to you: through a window, over a rail or into a culvert it does not go; it finds the way round first.
-      const open = openTo(t, a)
+      const paces = mind !== undefined && t.level.heights !== undefined
+      const open = openTo(t, a) || (paces && distance(a.at, t.player.at) <= PROWLERS.hunt.overMetres && nearInHeight(t, a, HEIGHTS.bite))
       const inReach = distance(a.at, t.player.at) <= FODDER.stalkMetres + EPSILON && open
       const barked = mind === undefined || (t.input.tick as number) - (mind.since as number) >= PROWLERS.hunt.barkSeconds * TICK_HZ
       const free = !t.growls || (barked && !t.resting && !committedElse(t, a.id))
@@ -673,18 +677,23 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (t.packSafe) return { ...sensed, shown, timer: unseen }
       if (t.growls && !seen && sensed.sensedAt !== undefined) {
         // Out of its senses it goes to where it last had you and stands there, looking, until it forgets (forgetSeconds).
-        const there = distance(a.at, sensed.sensedAt) <= ARRIVED ? sensed : walkTo(t, sensed, sensed.sensedAt, speedOf(a.kind))
-        return { ...there, shown, timer: unseen }
+        const last = sensed.sensedAt
+        // There, or as near as it gets, one of a prowling pair casts to either side and does not stand.
+        const casts = paces && (distance(a.at, last) <= PROWLERS.hunt.sidleMetres || (distance(a.at, last) <= FODDER.circleMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), { ...last, y: groundAt(t.level, last) })))
+        const there = casts ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : distance(a.at, last) <= ARRIVED ? sensed : walkTo(t, sensed, last, speedOf(a.kind))
+        return { ...there, ...(paces ? { facing: yawTo(there.at, t.player.at) } : {}), shown, timer: unseen }
       }
       // R154: a hunter does not run at your rifle across open ground: farther than `circleMetres` it comes by the edge
       // of your frame; its pack's others close there; the striker, that near, cuts into your frame and comes. R182 (1):
       // a striker out of your view comes straight at you instead, to its leap; the others wait inside your frame's edge.
       const far = distance(a.at, t.player.at) > FODDER.circleMetres + ARRIVED
       const straight = (t.growls && striker && !far && !viewed) || !open
-      const { spot, inSight } = straight ? { spot: t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
+      const { spot, inSight } = straight ? { spot: paces && open ? beforeYou(t, a) : t.player.at, inSight: false } : striker && !far ? showSpot(t, a) : { spot: edgeSpot(t, a, striker ? FODDER.circleMetres : FODDER.closeMetres, !striker && (t.growls || peeking(t, a))), inSight: false }
       // In your frame it keeps its walk on top of yours, so a player walking away is still overtaken at a walk.
       const there = distance(a.at, spot) <= ARRIVED
-      const moved = there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
+      // There, or with no way to you, it goes from side to side.
+      const beside = paces && (there || (!open && distance(a.at, t.player.at) <= FODDER.stalkMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), spotOf(t.level, t.player))))
+      const moved = beside ? sidling(t, sensed, there ? spot : a.at, PROWLERS.hunt.sidlePace) : there ? sensed : walkTo(t, sensed, clearOf(t, spot), inSight ? Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind)) : speedOf(a.kind))
       const waits = t.growls && !striker && !far ? { how: there ? ('edge' as const) : ('circle' as const), side: sideOf(t, spot) } : undefined
       return withWaits({ ...moved, facing: yawTo(moved.at, t.player.at), shown, timer: unseen }, waits)
     }
@@ -697,7 +706,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
         // R182 (1): nothing moves into your view; it crouches where it growled.
         const inside = ((NIGHT_PRINT.fovDegrees / 2 - FODDER.frameMarginDegrees) * Math.PI) / 180
         const slipping = !t.growls && Math.abs(turnFrom(t.player.yaw, yawTo(t.player.at, a.at))) > inside && distance(a.at, t.player.at) > REACH.fodderMetres
-        const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : a
+        const crept = slipping && !t.packSafe ? walkTo(t, a, showSpot(t, a).spot, Math.min(FODDER.showSpeed + t.playerSpeed, speedOf(a.kind))) : coiled(t, a, mind !== undefined)
         return { ...crept, timer: a.timer - dt, facing: yawTo(crept.at, t.player.at) }
       }
       // R232, R233: what it cannot see it does not leap at.
@@ -705,7 +714,7 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (t.growls) {
         // R182 (1), rule 7: in a rest after a bite (or while you cannot break off what you do) it holds its crouch; its growl
         // gone stale (or spent by a bite), it growls again and waits its seconds.
-        if (t.resting) return { ...a, timer: 0, facing: yawTo(a.at, t.player.at) }
+        if (t.resting) return { ...coiled(t, a, mind !== undefined), timer: 0, facing: yawTo(a.at, t.player.at) }
         if (!fresh(t, a)) {
           const again = told(t, a.id, a)
           return { ...again, timer: tellLeft(t, again), facing: yawTo(a.at, t.player.at) }
@@ -722,7 +731,9 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
     case 'leap': {
       const step = FODDER.leapSpeed * dt
       const at = leapt(t, a, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step })
-      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + EPSILON) {
+      // Held by what stands between, it bites over it, as far as its neck goes.
+      const neck = mind !== undefined && t.level.heights !== undefined && distance(at, a.at) < step * 0.3 ? PROWLERS.hunt.neckMetres : 0
+      if (!t.packSafe && nearInHeight(t, a, HEIGHTS.bite) && distance(at, t.player.at) <= REACH.fodderMetres + neck + EPSILON) {
         // R77, R123: one pounce never costs more than one life: a leap after the first this tick, or
         // in the moments after a member stepped in, is spent, and the leaper lands beside you.
         const hit = land(t, a, false, true)
@@ -739,6 +750,44 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       return a
   }
 }
+
+/** On its own side of you, a spring off (PROWLERS.hunt.keepsMetres): a raptor come up behind stood in the player's own place, growling, for two seconds. */
+function beforeYou(t: Tick, a: Actor): Vec2 {
+  const gap = distance(a.at, t.player.at)
+  const { keepsMetres } = PROWLERS.hunt
+  return gap <= EPSILON ? add(t.player.at, scale(forward(t.player.yaw), -keepsMetres)) : add(t.player.at, scale(sub(a.at, t.player.at), keepsMetres / gap))
+}
+
+/** One tick of its stepping from side to side round you about `about` (PROWLERS.hunt), each of a pair at its own time; held by something, it goes the other way. */
+function sidling(t: Tick, a: Actor, about: Vec2, pace: number): Actor {
+  const { sidleMetres, sidleSeconds, keepsMetres } = PROWLERS.hunt
+  const from = sub(about, t.player.at)
+  const gap = exact.hypot2(from.x, from.z)
+  // Never on top of you: it gives itself room for its spring.
+  const r = Math.max(gap, keepsMetres)
+  const out = gap <= EPSILON ? scale(forward(t.player.yaw), -r) : scale(from, r / gap)
+  const turn = Math.floor((t.input.tick as number) / (sidleSeconds * TICK_HZ) + (a.id as number) * 0.5)
+  const to = (side: number): Vec2 => {
+    const [c, s] = [exact.cos((side * sidleMetres) / r), exact.sin((side * sidleMetres) / r)]
+    return clearOf(t, { x: t.player.at.x + out.x * c - out.z * s, z: t.player.at.z + out.x * s + out.z * c })
+  }
+  const side = turn % 2 === 0 ? 1 : -1
+  const moved = walkTo(t, a, to(side), pace)
+  return distance(moved.at, a.at) >= pace * TICK_SECONDS * 0.3 ? moved : walkTo(t, a, to(-side), pace)
+}
+
+/** One of a prowling pair that hunts you near by and has no room to step in: its head goes from side to side. */
+function restless(t: Tick, was: Actor, a: Actor): Actor {
+  if (a.mode !== 'stalk' || t.level.heights === undefined || t.packSafe || a.pack === null || t.prowl?.byPack.get(a.pack)?.knows !== 'coming') return a
+  // Pressed against something it creeps by millimetres, and that is standing.
+  if (distance(was.at, a.at) > 0.02 || distance(a.at, t.player.at) > FODDER.circleMetres) return a
+  const swing = 0.5 * exact.sin((2 * Math.PI * ((t.input.tick as number) / TICK_HZ + (a.id as number) * 0.4)) / PROWLERS.hunt.sidleSeconds / 2)
+  // About what it faces: you, or the man who is dying for you.
+  return { ...a, facing: (t.input.scene === undefined ? yawTo(a.at, t.player.at) : a.facing) + swing }
+}
+
+/** Coiled, one of a prowling pair creeps from side to side and does not stand like a stone. */
+const coiled = (t: Tick, a: Actor, prowling: boolean): Actor => (prowling && t.level.heights !== undefined && !t.packSafe ? sidling(t, a, a.at, PROWLERS.hunt.coilPace) : a)
 
 /**
  * It crouches to leap, facing you: R139, R154, unseen lately it tells as it crouches; R182 (1), it growls as it crouches,
@@ -966,18 +1015,18 @@ function stepLarge(t: Tick, a: Actor): Actor {
       if (role.kind === 'large' && role.attack === 'hunt') {
         if (t.safe || !inTerritory) return { ...a, mode: 'home', timer: 0 }
         const moved = walkTo(t, a, t.player.at, paceOf(a))
-        return reaches(t, moved.at) ? attacked(t, moved) : moved
+        return reaches(t, moved) ? attacked(t, moved) : moved
       }
       const step = paceOf(a) * dt
       const at = moveCircle(levelColliders(t.level), a.at, { x: -exact.sin(a.facing) * step, z: -exact.cos(a.facing) * step }, t.level.geometry.agentRadius).position
       const moved = { ...a, at, timer: a.timer - dt }
-      if (reaches(t, at)) return attacked(t, moved, true)
+      if (reaches(t, moved)) return attacked(t, moved, true)
       return moved.timer <= EPSILON ? { ...moved, mode: 'rest', timer: LARGE.restWalkCells } : moved
     }
     case 'swing': {
       if (a.timer - dt > EPSILON) return { ...a, timer: a.timer - dt }
       const reach = role.kind === 'gentle' ? TRUCE.blunderMetres / t.level.cellWorldMetres : LARGE.tailSwingCells
-      if (!t.safe && cells <= reach + EPSILON) return attacked(t, a, true)
+      if (!t.safe && cells <= reach + EPSILON && jawsReach(t.level, a, t.player)) return attacked(t, a, true)
       t.events.push({ kind: 'backedOff', actor: a.id, at: a.at })
       return { ...a, mode: 'rest', timer: LARGE.restWalkCells }
     }
@@ -1028,7 +1077,26 @@ function stepFlock(t: Tick, a: Actor): Actor {
     return { ...wander(t, a, new Set(pen)), mode: 'wander' }
   }
   const away = { x: a.at.x + ((a.at.x - t.player.at.x) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres, z: a.at.z + ((a.at.z - t.player.at.z) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres }
+  if (t.level.heights !== undefined) {
+    const open = openAway(t, a.at)
+    return open === null ? { ...a, mode: 'flee', facing: yawTo(a.at, away) } : { ...walkTo(t, a, open, speedOf(a.kind)), mode: 'flee' }
+  }
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
+}
+
+/**
+ * 2026-12-23 (scripted nights: a gallimimus in its pen's corner turned about every tick for as long as he stood by it): away from you over ground it can run
+ * straight across, as near to straight away as there is any; null in a corner, where it stands.
+ */
+function openAway(t: Tick, at: Vec2): Vec2 | null {
+  const out = scale(sub(at, t.player.at), 1 / distance(at, t.player.at))
+  const nav = levelNav(t.level)
+  for (const degrees of [0, 25, -25, 50, -50, 75, -75, 95, -95]) {
+    const [c, s] = [exact.cos((degrees * Math.PI) / 180), exact.sin((degrees * Math.PI) / 180)]
+    const to = add(at, scale({ x: out.x * c - out.z * s, z: out.x * s + out.z * c }, FLOCK.runsMetres))
+    if (clearLine(nav, at, to)) return to
+  }
+  return null
 }
 
 /**
@@ -1041,7 +1109,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
     const moved = walkTo(t, a, home, LARGE.wanderSpeed)
     return left <= EPSILON ? { ...moved, mode: 'home', timer: 0 } : { ...moved, timer: left }
   }
-  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell)
+  const inPen = !t.safe && t.playerCell !== null && a.pen !== null && penCells(t.level, a.pen).includes(t.playerCell) && !aloft(t.level, t.player)
   if (!inPen) return { ...walkTo(t, a, home, LARGE.wanderSpeed), mode: 'home' }
   // R81: in its pen, it warns first, facing you, and charges once hostile.
   if (attentionOf(t, a).state !== 'hostile') return { ...a, mode: 'home', facing: yawTo(a.at, t.player.at) }
@@ -1050,7 +1118,7 @@ function stepHeld(t: Tick, a: Actor, home: Vec2): Actor {
   if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
   const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, a) : a
   const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
-  if (!reaches(t, moved.at)) return moved
+  if (!reaches(t, moved)) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   const hit = land(t, moved, SPECIES[a.kind as keyof typeof SPECIES].breach.role.kind === 'large')
   if (hit.held) return hit.held
@@ -1097,7 +1165,7 @@ function stepKept(t: Tick, a: Actor): Actor {
     if (a.mode !== 'charge') t.events.push({ kind: 'charge', actor: a.id, at: a.at })
     const coming = a.mode !== 'charge' && t.growls ? told(t, a.id, bare) : bare
     const moved = { ...walkTo(t, coming, t.player.at, paceOf(a)), mode: 'charge' as const }
-    if (!reaches(t, moved.at)) return moved
+    if (!reaches(t, moved)) return moved
     const hit = land(t, moved, true)
     return hit.held ?? { ...moved, mode: 'rest', timer: KEEPER_EARS.stunnedKeepsAwaySeconds }
   }
@@ -1410,11 +1478,11 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
 function stepHunt(t: Tick, h: HeadlineState, hunt: BigHunt): HeadlineState {
   const passing = hunt.leg === 'leaves' ? BIG_ONE_NIGHT.leaves.sightMetres : BIG_ONE_NIGHT.passingSightMetres
   const sight = PASSING.includes(hunt.leg) ? passing * (t.player.stance === 'crouch' ? HUNTER_SIGHT.crouchShare : 1) : sightMetres(t.player, inLight(t))
-  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at))
+  const seen = !t.packSafe && distance(h.at, t.player.at) <= sight + EPSILON && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   if (seen && !(t.growls && (t.resting || committedElse(t, 'headline'))) && !flareHolds(t, h.at)) return startCharge(t, h, 0)
   if (!bigOneWalks(h, t.input.tick as number)) return h
   const goal = h.goal!
-  const next = hunt.leg === 'crosses' || hunt.leg === 'leaves' ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
+  const next = hunt.leg === 'crosses' || (hunt.leg === 'leaves' && t.level.heights === undefined) ? goal : nextPoint(t.level, fieldTo(t.level, goal, 1), h.at, goal)
   return { ...h, ...walkPoint(t, h.at, next, errandPace(hunt.leg, distance(h.at, goal)) * (h.damaged === true ? SAVE.damagedPace : 1)) }
 }
 
@@ -1454,7 +1522,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   // R220: on the map's night it sees you no farther than any hunter does, and loses you sooner.
   const rearing = h.hunt?.rears !== undefined && t.input.tick < h.hunt.rears
   const far = h.hunt !== undefined && distance(h.at, p.at) > (inLight(t) || p.stance === 'sprint' ? HUNTER_SIGHT.litMetres : HUNTER_SIGHT.darkMetres)
-  const seen = !far && sees(t, bigEyes(t, h.at))
+  const seen = !far && sees(t, bigEyes(t, h.at)) && bigReaches(t, h.at)
   const unseenFor = seen ? 0 : h.unseenFor + TICK_SECONDS
   const speed = headlineSpeed(t)
   if (unseenFor >= (h.hunt === undefined ? HEADLINE.loseSightSeconds : rearing ? BIG_ONE_NIGHT.rears.losesSeconds : BIG_ONE_NIGHT.rears.runsOnSeconds) - EPSILON) return lostYou(t, h, 'lostSight')
@@ -1471,7 +1539,7 @@ function stepCharge(t: Tick, h: HeadlineState): HeadlineState {
   const framedMoved = withFramed(moved, framedNext(t, h.framed, moved.at))
   // R182 (1): near you with its growl gone stale (a long charge), it growls again before it may bite.
   const growled = t.growls && near && !fresh(t, framedMoved) ? told(t, 'headline', framedMoved) : framedMoved
-  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !open(t) || spelled(t, 'headline', null)) return growled
+  if (distance(moved.at, p.at) > REACH.largeMetres + EPSILON || !bigReaches(t, moved.at) || !open(t) || spelled(t, 'headline', null)) return growled
   if (t.growls && t.resting) return growled
   // R139: unwarned, it stands over you, roaring, until its hit may land.
   if (!warned(t, growled)) return told(t, 'headline', growled)
@@ -1498,7 +1566,7 @@ function lostYou(t: Tick, h: HeadlineState, why: 'lostSight' | 'underground' | '
 
 /** 05 rule 4's sight, for the big one: in reach of its eyes (less in the dark, less crouched) and in line; never in a refuge. */
 function seesYou(t: Tick, at: Vec2): boolean {
-  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, bigEyes(t, at))
+  return !t.safe && distance(at, t.player.at) <= sightMetres(t.player, t.input.lit) + EPSILON && sees(t, bigEyes(t, at)) && bigReaches(t, at)
 }
 
 /**
@@ -1632,7 +1700,7 @@ function stepContain(t: Tick, stunnedOrNot: HeadlineState): HeadlineState {
   const near = !t.safe && distance(t.player.at, gate) / t.level.cellWorldMetres <= HOLDS.containStrikeCells + EPSILON
   if (!near) return { ...h, ...walkPoint(t, h.at, home, speed) }
   const moved = withFramed({ ...h, ...walkPoint(t, h.at, t.player.at, speed) }, framedNext(t, h.framed, h.at))
-  if (!reaches(t, moved.at) || !open(t) || spelled(t, 'headline', null)) return moved
+  if (!reaches(t, bigEyes(t, moved.at)) || !open(t) || spelled(t, 'headline', null)) return moved
   if (t.growls && t.resting) return moved
   // R139: unwarned, it stands over you, telling, until its hit may land.
   if (!warned(t, moved)) return told(t, 'headline', moved)
@@ -1665,6 +1733,9 @@ function sees(t: Tick, from: Vec2 | Pick<Actor, 'at' | 'feet' | 'kind'>): boolea
 /** The big one's own eyes, high over the ground. */
 const bigEyes = (t: Tick, at: Vec2): Pick<Actor, 'at' | 'kind'> => ({ at, kind: t.level.bigOne?.species ?? t.level.headline.species })
 
+/** Whether you are not over the big one's jaws, up where it comes at nobody: it loses you there as it does behind a wall. */
+const bigReaches = (t: Tick, at: Vec2): boolean => jawsReach(t.level, bigEyes(t, at), t.player)
+
 /** Whether its feet are near enough yours, up and down, for a bite. */
 const nearInHeight = (t: Tick, a: Pick<Actor, 'at' | 'feet'>, metres: number): boolean => t.level.heights === undefined || Math.abs(feetOf(t.level, a) - feetOf(t.level, t.player)) <= metres
 
@@ -1688,7 +1759,7 @@ function clearOf(t: Tick, spot: Vec2): Vec2 {
   const { tall, radius } = HEIGHTS.fits.small
   const dir = scale(sub(spot, t.player.at), 1 / gap)
   // On the ground plan: a bank between is walked over, a wall is not.
-  const reach = lineReach(t.level, { x: t.player.at.x, z: t.player.at.z, y: feet + HEIGHTS.step + 0.1 }, dir, 0, gap, (c) => !c.id.startsWith('edge:') && inTheWay(c, feet, tall), false)
+  const reach = lineReach(t.level, { x: t.player.at.x, z: t.player.at.z, y: feet + HEIGHTS.step + 0.1 }, dir, 0, gap, (c) => !c.id.startsWith('edge:') && c.lets !== 'animal' && inTheWay(c, feet, tall), false)
   return reach >= gap - EPSILON ? spot : add(t.player.at, scale(dir, Math.max(0, reach - radius)))
 }
 
@@ -1761,19 +1832,35 @@ function walkOver(t: Tick, a: Actor, to: Vec2): Actor {
  * shortest route over open cells. The whole nav grid's field costs about 30 ms at 1 m nav cells, too slow for every
  * animal every tick; the site grid has 600 cells. Round twenty-one: walked only by site cells' middles, an animal
  * whose goal shared its cell walked straight into what stood between and stood there all night (cut.seed4).
+ *
+ * On a night with heights (2026-12-23) by one field all the way: the site cell it was sent to changed as it crossed a cell's edge, and where the way
+ * round led back over that edge it stood on it, turning about every tick (turnsBack.test.ts).
  */
 function walkPoint(t: Tick, from: Vec2, to: Vec2, speed: number): { at: Vec2; facing: number } | null {
   const gap = distance(from, to)
   if (gap <= EPSILON) return null
   const set = levelColliders(t.level)
+  if (t.level.heights !== undefined) return stepOn(t, set, from, wayRound(t.level, from, to), speed)
   const blocked = raycast(set, from, sub(to, from), gap, (c) => c.blocksMove) !== null
   const near = gap <= ANIMAL_WAY.localMetres - t.level.cellWorldMetres
   const goal = !blocked || near ? to : (nextCellToward(t.level, from, to) ?? to)
-  const next = blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to
+  return stepOn(t, set, from, blocked ? (localNextPoint(t.level, from, goal) ?? goal) : to, speed)
+}
+
+/** One tick's step straight at `next`. */
+function stepOn(t: Tick, set: ReturnType<typeof levelColliders>, from: Vec2, next: Vec2, speed: number): { at: Vec2; facing: number } {
   const step = Math.min(speed * TICK_SECONDS, distance(from, next))
   const facing = yawTo(from, next)
   const at = moveCircle(set, from, { x: -exact.sin(facing) * step, z: -exact.cos(facing) * step }, t.level.geometry.agentRadius).position
   return { at, facing }
+}
+
+/** Where a body heads for next on its way to `to`: it, where its whole width has a clear way; else down the field to it, the square's round it or the park's. */
+function wayRound(level: BreachLevel, from: Vec2, wanted: Vec2): Vec2 {
+  if (clearLine(levelNav(level), from, wanted)) return wanted
+  // What it cannot get to it goes as near as it can.
+  const to = openNear(level, wanted, ANIMAL_WAY.wideMetres, from) ?? wanted
+  return (distance(from, to) < ANIMAL_WAY.wideMetres ? localNextPoint(level, from, to) : null) ?? nextPoint(level, fieldTo(level, to, 1), from, to)
 }
 
 /** Cells an animal walks around: buildings, held pens, glass tunnels and blocked ground. */
@@ -1818,8 +1905,8 @@ function siteNeighbours(c: number): number[] {
   return out
 }
 
-function reaches(t: Tick, at: Vec2): boolean {
-  return !t.safe && distance(at, t.player.at) <= REACH.largeMetres + EPSILON
+function reaches(t: Tick, a: Pick<Actor, 'at' | 'feet' | 'kind'>): boolean {
+  return !t.safe && distance(a.at, t.player.at) <= REACH.largeMetres + EPSILON && jawsReach(t.level, a, t.player)
 }
 
 /** lane/pack, 2026-12-19: one tick's walk as the animals walk, for the second fight's followers (pack.ts). */

@@ -6,11 +6,12 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import { doorstepOf, levelNav, outOfHut } from '../../level/geometry.ts'
+import { doorstepOf, levelColliders, levelNav, outOfHut } from '../../level/geometry.ts'
 import { ANIMAL_WAY } from '../data/animals.ts'
 import { BOT } from '../data/bot.ts'
 import type { NavGrid } from '../geom/nav.ts'
-import { distance, type Vec2 } from '../geom/vec2.ts'
+import { raycast } from '../geom/ray.ts'
+import { distance, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
 import * as exact from '../geom/exactMath.ts'
 
@@ -401,6 +402,26 @@ function around(nav: NavGrid, k: number, r: number): number[] {
   return out
 }
 
+/**
+ * 2026-12-23 (playtest one-4: the first animal it met, a triceratops, flicked between two ways every few frames on the spot): a body that
+ * brushes round a corner stands for a moment in a cell the grid calls blocked. Sent back to the open cell it came from, it was sent round the corner
+ * again a tick later, for as long as it lived. It goes on instead: to the open cell beside it that is farthest down its way and in a straight step's
+ * reach. -1: none is. Asked only on a night with heights; the older nights stay as they were to the bit.
+ */
+function onRound(level: BreachLevel, nav: NavGrid, k: number, from: Vec2, cost: (cell: number) => number): number {
+  if (level.heights === undefined) return -1
+  for (const r of [1, 2]) {
+    let best = -1
+    for (const m of around(nav, k, r)) {
+      if (nav.blocked[m] || !Number.isFinite(cost(m)) || (best !== -1 && cost(m) >= cost(best))) continue
+      const to = sub(navCentre(nav, m), from)
+      if (raycast(levelColliders(level), from, to, exact.hypot2(to.x, to.z), (c) => c.blocksMove) === null) best = m
+    }
+    if (best !== -1) return best
+  }
+  return -1
+}
+
 /** The point to head for next on the way to the field's goal: down the field up to `aheadCells` nav cells, as far as a straight walk reaches. */
 export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, goal: Vec2, aheadCells: number = BOT.lookaheadNavCells): Vec2 {
   // R217: in a station's hut, solid to the grid, the way is out by its door first.
@@ -410,6 +431,8 @@ export function nextPoint(level: BreachLevel, field: Float32Array, from: Vec2, g
   let k = navIndex(nav, from)
   if (k < 0) return goal
   if (!Number.isFinite(field[k] as number)) {
+    const on = onRound(level, nav, k, from, (m) => field[m] as number)
+    if (on !== -1) return navCentre(nav, on)
     // Pressed against a wall, the player's own nav cell is blocked: step out to the nearest open
     // cell, which is on the player's side of the wall, rather than the lowest one, which may not be.
     const reachable = around(nav, k, 2).filter((m) => Number.isFinite(field[m] as number))
@@ -457,7 +480,7 @@ export function localNextPoint(level: BreachLevel, from: Vec2, to: Vec2): Vec2 |
   const key = `${goal}:${region}`
   let field = byGoal.get(key)
   if (field === undefined) {
-    field = localField(nav, goal, Math.ceil(ANIMAL_WAY.localMetres / nav.cellSize), region)
+    field = localField(nav, goal, Math.ceil((level.heights === undefined ? ANIMAL_WAY.localMetres : ANIMAL_WAY.wideMetres) / nav.cellSize), region)
     if (byGoal.size >= ANIMAL_WAY.memoMax) byGoal.delete(byGoal.keys().next().value as string)
     byGoal.set(key, field)
   }
@@ -468,8 +491,13 @@ export function localNextPoint(level: BreachLevel, from: Vec2, to: Vec2): Vec2 |
     const j = Math.floor(m / nav.cols) - f.j0
     return i < 0 || j < 0 || i >= f.w || j >= f.h ? Infinity : (f.dist[j * f.w + i] as number)
   }
-  if (own !== k) return Number.isFinite(cost(own)) ? navCentre(nav, own) : null
+  if (own !== k) {
+    const on = onRound(level, nav, k, from, cost)
+    return on !== -1 ? navCentre(nav, on) : Number.isFinite(cost(own)) ? navCentre(nav, own) : null
+  }
   if (!Number.isFinite(cost(k))) return null
+  // A way that runs out of the square is no shorter than this: where the one found inside it is longer, the park's field is asked (step.ts wayRound).
+  if (level.heights !== undefined && f.reached && cost(k) > (2 * ANIMAL_WAY.wideMetres - distance(from, to)) / nav.cellSize) return null
   const end = f.reached ? to : navCentre(nav, f.start)
   let aim = navCentre(nav, k)
   for (let step = 0; step < ANIMAL_WAY.lookaheadCells; step++) {
