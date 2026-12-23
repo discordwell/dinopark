@@ -12,6 +12,7 @@ import { LAND } from '../data/land.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, type Ground } from '../land/ground.ts'
+import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
@@ -65,6 +66,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),
     ...(flat.life === undefined ? {} : { life: { ...flat.life, laid: [] } }),
+    ...(level.own === undefined ? {} : { own: level.own, roofs: [...(flat.roofs ?? []), ...ownRoofs(level.own)] }),
   }
 }
 
@@ -211,7 +213,8 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     ...flat.lamps.filter((l) => !WALK_LAMPS.test(l.key)),
     ...land.lamps.map((l, i): LampView => ({ key: `lamp:land:${i}`, at: v3(l.at.x, here(l.at) + assetSpec('prop.lamp').size[1], l.at.z), lightY: here(l.at) + LAND.lamp.head, colour: 0xffd7a0, on: l.on, lead: i })),
   ]
-  const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' }))
+  // One the player set stands as he drew it (game/scene/ownGarden.ts); its light is a lamp's.
+  const posts = land.lamps.flatMap((l, i) => (l.own === undefined ? [entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' })] : []))
   return {
     ...flat,
     entities: [...entities, ...posts],

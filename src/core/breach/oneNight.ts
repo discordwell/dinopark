@@ -24,16 +24,19 @@ import type { MapSource } from '../../contract/paper.ts'
 import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
+import { ownLamps, ownOpened, ownStands, withOwnPieces } from './ownScenery.ts'
 
 /** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
 export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
-  const begun: BreachAct = { ...act, level: { ...act.level, heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
+  const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
   const roomed = withWay(begun, 'map', { rooms: true })
   // The heart's houses, and the walk's bodies laid again round them.
   const housed = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
-  const land = landOf(housed, act.park)
+  const laid = landOf(housed, act.park)
+  const land = laid === null || housed.own === undefined ? laid : { ...laid, lamps: [...laid.lamps, ...ownLamps(housed)] }
   const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
-  const tall = withHeights(grounded, act.park, act.risk)
+  // What the player built for pleasure (R287): at the heights it stands at, and torn open where it stood across the only way.
+  const tall = ownOpened(withHeights(ownStands(grounded), act.park, act.risk))
   const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }

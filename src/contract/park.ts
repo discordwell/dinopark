@@ -6,6 +6,7 @@
  * each field. The personal risk record is kept beside the park, not in it (`RiskRecord`).
  */
 import type { MemberId, PenId, SiteCell, ViewId } from './ids.ts'
+import type { OwnPark } from './ownPark.ts'
 
 // ---------------------------------------------------------------- catalog keys
 
@@ -182,6 +183,8 @@ export interface ParkState {
    * buildings: the pieces of its heart and its resorts (src/core/areas/night.ts). Absent on every other park.
    */
   readonly stands?: readonly ParkStand[]
+  /** R287: what the player built for pleasure, for the one night to stand where he put it (src/contract/ownPark.ts). Absent: he built none. */
+  readonly own?: OwnPark
   /** home/heart-cliffs (R275): pteranodons are kept somewhere on the island at the cut, whichever area the night is on. Absent on every other park. */
   readonly aviary?: true
   /**

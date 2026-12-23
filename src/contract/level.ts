@@ -18,6 +18,7 @@ import type { ZoneRoom } from './room.ts'
 import type { ProwlLevel } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { HousesLevel } from './houses.ts'
+import type { OwnLevel } from './ownPark.ts'
 import type { LooseRounds } from './ownHands.ts'
 
 /**
@@ -312,6 +313,8 @@ export interface BreachLevel {
   readonly paper?: ParkPaper
   /** lane/way, 2026-12-19 (src/contract/way.ts): the map's night's things, laid by `withWay` only. Absent: today's night. */
   readonly way?: WayLevel
+  /** R287 (src/contract/ownPark.ts): what the player built for pleasure, laid by the one night only. Absent: he built none. */
+  readonly own?: OwnLevel
   /** R231 (src/contract/prowl.ts): the pairs' rounds, laid by the one night only. Absent: no pair prowls. */
   readonly prowl?: ProwlLevel
   /** home/rooms, 2026-12-22 (src/contract/room.ts, R234 to R236): every zone of the park with its keeper room, laid by the one night only. Absent: the night has none. */

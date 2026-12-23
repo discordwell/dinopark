@@ -38,7 +38,9 @@ import { createRefusalBlink } from '../scene/blink.ts'
 import { exhibitsAtNight, exhibitsOnPaper } from '../scene/exhibits.ts'
 import { arrivalScenery } from '../scene/arrival.ts'
 import { walkNight } from '../scene/walkNight.ts'
+import { ownStills } from '../scene/ownGarden.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
+import { GARDEN_INSTANCED } from '../../assets/looks/brochure/garden/index.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { createNightEye, type ProbeEye } from './eye.ts'
 import { createCheckpoint } from './checkpoint.ts'
@@ -88,7 +90,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const art = (window as unknown as { __fpArt?: Readonly<Record<string, AssetName>> }).__fpArt
   const inArt = (views: readonly EntityView[]): readonly EntityView[] => (art ? views.map((e) => (art[e.asset] ? { ...e, asset: art[e.asset]! } : e)) : views)
   const stillViews = inArt(breach
-    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens))), ...arrivalScenery(walk.standing), ...walk.laid], scenery.animals)
+    ? spoorStills([...riverForms(exhibitsAtNight(walk.standing, scenery.land === undefined ? scenery.pens : penFloors(scenery.land, scenery.pens))), ...arrivalScenery(walk.standing), ...walk.laid, ...ownStills(scenery.own)], scenery.animals)
     : scenery.entities)
   // R242: the night's look over everything drawn (src/game/horror).
   const horrorSize = new T.Vector2(1, 1)
@@ -180,7 +182,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const prepare = night ? (root: T.Object3D, asset: string) => night.apply(root, asset) : undefined
   const look = breach ? 'breach' : 'builder'
   // The walk's life and the meadow's flowers are drawn instanced by asset and variant, as the builder draws them.
-  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'plant.meadow']) })
+  const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, ...GARDEN_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
   // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
   const land = scenery.land === undefined ? null : createLand(scenery.land)

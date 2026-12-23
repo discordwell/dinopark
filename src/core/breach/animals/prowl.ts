@@ -24,6 +24,7 @@ import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.
 import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../ground/ways.ts'
 import { inArea } from '../../../level/built.ts'
 import { isUp, layAt, penSquare, within } from '../roomPlace.ts'
+import { coveredByWater } from '../ownScenery.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
 
@@ -68,7 +69,9 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   }
   for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: a.what === 'lid' ? 'lid' : 'wheel', at: a.at, metres: KEEPER_EARS[a.what].metres })
   if (horn !== null) out.push({ kind: 'horn', ...horn })
-  return out
+  // Beside his fountain, still running, the water covers it.
+  const left = level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at)
+  return left === 1 ? out : out.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left }))
 }
 
 /** The metres of a drop you landed from this tick; 0 for none. */

@@ -197,30 +197,32 @@ export const garden: GardenHand = {
     for (let i = 0; i < 4; i++) m.box([gold, '#ed4034', lime, '#ff6fa3'][i]!, -1.5 + i, 1.95, 1.2, 0.5, 0.35, 0.5)
     m.shadowShape((c) => c.box(dark, 0, 2.1, 0, 5, 4.2, 4.2))
   },
-  fountain(m, look, col) {
+  fountain(m, style, col) {
+    // The night's: its two styles with the water off.
+    const look = style % 2, dry = style > 1
     m.disc(STONE, 0, 0.04, 0, 5.8, 5.8, 20)
     m.lathe((_, k) => (k === 0 ? sea : k === 1 ? STONE : STONE_DARK), [[0, 4.9, 4.9], [0.8, 4.9, 4.9], [1.05, 5.15, 5.15], [1.1, 4.5, 4.5]], 16, false)
     for (let i = 0; i < 16; i++) { const [s, c] = arc(i + 0.5, 16); m.at([s * 4.95, 0.45, c * 4.95], (i + 0.5) * tau / 16, () => m.panel(i % 2 ? col : gold, 0, 0, 0.02, 0.9, 0.45)) }
     m.surface = tile.pond
-    m.disc(WATER, 0, 0.85, 0, 4.6, 4.6, 16)
+    m.disc(WATER, 0, dry ? 0.4 : 0.85, 0, 4.6, 4.6, 16)
     m.surface = tile.enamel
     if (look === 0) {
       m.post(STONE, 0, 1.6, 0, 0.75, 2, 0.45)
       m.lathe((_, k) => (k ? WATER : STONE), [[2.4, 0.5, 0.5], [2.9, 2.2, 2.2], [2.92, 1.9, 1.9]], 12, false)
-      m.disc(FOAM, 0, 2.93, 0, 1.95, 1.95, 12)
+      if (!dry) m.disc(FOAM, 0, 2.93, 0, 1.95, 1.95, 12)
       m.post(STONE, 0, 3.6, 0, 0.36, 1.5, 0.24)
       m.lathe((_, k) => (k ? WATER : STONE), [[4.2, 0.25, 0.25], [4.55, 1.15, 1.15], [4.57, 1, 1]], 10, false)
-      m.lathe(FOAM, [[4.5, 0.3, 0.3], [6, 0.12, 0.12], [6.3, 0.02, 0.02]], 6)
-      for (let i = 0; i < 8; i++) { const [s, c] = arc(i, 8); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16]); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16]) }
+      if (!dry) m.lathe(FOAM, [[4.5, 0.3, 0.3], [6, 0.12, 0.12], [6.3, 0.02, 0.02]], 6)
+      for (let i = 0; i < (dry ? 0 : 8); i++) { const [s, c] = arc(i, 8); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16]); m.tri(FOAM, [s * 2.1, 2.85, c * 2.1], [s * 2.65 - c * 0.16, 1, c * 2.65 + s * 0.16], [s * 2.65 + c * 0.16, 1, c * 2.65 - s * 0.16]) }
     } else {
       m.lathe(STONE_DARK, [[0.6, 1.8, 1.8], [1.8, 1.1, 1.1]], 8)
       m.lathe(col, [[1.6, 1, 1.3], [2.8, 1.15, 1.5], [3.6, 0.6, 0.8]], 8)
       m.beam(col, [0, 3, 0.6], [0, 5.4, 1.7], 0.8)
       m.box(col, 0, 5.6, 2.1, 0.8, 0.7, 1.6)
       m.beam(col, [0, 2.2, -1], [0, 1.6, -3], 0.55)
-      for (const s of [-1, 1]) { m.box(dark, s * 0.42, 5.8, 2, 0.06, 0.2, 0.25); m.tri(FOAM, [0, 5.6, 2.9], [s * 0.25, 1, 4], [0, 1, 4.2]); m.tri(FOAM, [0, 5.6, 2.9], [0, 1, 4.2], [s * 0.25, 1, 4]) }
+      for (const s of [-1, 1]) { m.box(dark, s * 0.42, 5.8, 2, 0.06, 0.2, 0.25); if (dry) continue; m.tri(FOAM, [0, 5.6, 2.9], [s * 0.25, 1, 4], [0, 1, 4.2]); m.tri(FOAM, [0, 5.6, 2.9], [0, 1, 4.2], [s * 0.25, 1, 4]) }
     }
-    for (let i = 0; i < 6; i++) { const [s, c] = arc(i + 0.3, 6); m.lathe(FOAM, [[0.86, 0.35, 0.35, s * 3.2, c * 3.2], [1.9, 0.05, 0.05, s * 3, c * 3]], 5) }
+    for (let i = 0; i < (dry ? 0 : 6); i++) { const [s, c] = arc(i + 0.3, 6); m.lathe(FOAM, [[0.86, 0.35, 0.35, s * 3.2, c * 3.2], [1.9, 0.05, 0.05, s * 3, c * 3]], 5) }
     m.shadowShape((c) => { c.post(dark, 0, 0.5, 0, 5, 1, 5, 14); c.post(dark, 0, 2.8, 0, 1.4, 4.5, 0.5, 7) })
   },
   arch(m, look, col) {
