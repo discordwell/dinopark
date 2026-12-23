@@ -8,6 +8,8 @@ import type { SoundName } from '../../contract/view.ts'
 import { DAY_BED, DAY_VOICES as D, ISLAND_VOICES as I } from '../../core/data/sound.ts'
 import { SKY_SOUND } from '../../core/data/skySound.ts'
 import { LINE_SOUND } from '../../core/data/lineSound.ts'
+import { COASTER_SOUND } from '../../core/data/coasterSound.ts'
+import { chainPulls, pieceLaid, ridersScream, trainRushes } from './coasterVoices.ts'
 import { lineOpens, lineTune, sightCounts, sightSpoils, towerSet } from './lineVoices.ts'
 import { cry, plunge } from './skyVoices.ts'
 import { between, envelope, filter, formantVoice, gain, noise, osc, shaper, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
@@ -632,7 +634,7 @@ const scratch = (s: Strike): void => {
 }
 
 /** The cues this file voices. */
-export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | `sky.${string}` | `line.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
+export type DayCue = Extract<SoundName, `build.${string}` | `verdict.${string}` | `move.${string}` | `island.${string}` | `sky.${string}` | `line.${string}` | `coaster.${string}` | 'park.plot' | 'park.month' | 'ui.pick' | 'ui.turn' | 'ui.letter' | 'hand.ok' | 'hand.no' | 'advisor.say' | 'park.star' | 'park.starLost' | 'park.gasp' | 'park.mammoths' | 'ui.lost' | 'park.siren' | 'day.stun' | 'day.lethal'>
 
 /** The day's own cues and their levels. `build.pen` here is its fence only; voices.ts adds the animal. */
 export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
@@ -694,6 +696,10 @@ export const DAY_VOICE: Readonly<Record<DayCue, DayVoice>> = {
   'line.spoil': (s) => sightSpoils(into(s, LINE_SOUND.spoil.level)),
   'line.open': (s) => lineOpens(into(s, LINE_SOUND.open.level)),
   'line.tune': (s) => lineTune(into(s, LINE_SOUND.tune.level)),
+  'coaster.piece': (s) => pieceLaid(into(s, COASTER_SOUND.piece.level)),
+  'coaster.chain': (s) => chainPulls(into(s, COASTER_SOUND.chain.level)),
+  'coaster.rush': (s) => trainRushes(into(s, COASTER_SOUND.rush.level)),
+  'coaster.scream': (s) => ridersScream(into(s, COASTER_SOUND.scream.level)),
   'sky.cry': (s) => cry(into(s, SKY_SOUND.cry.level)),
   'sky.plunge': (s) => plunge(into(s, SKY_SOUND.plunge.level)),
   'island.set.locked': (s) => setting('locked')(into(s, I.set.level)),

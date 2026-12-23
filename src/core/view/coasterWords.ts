@@ -151,7 +151,10 @@ export const COASTER_CARD = {
 export const COASTER_RIDER = {
   waits: (name: string): string => `Hands up the whole way, promise! ${name}.`,
   up: ['AAAAAH!', 'I can see our house!', 'I want to get off. No I don’t!'] as readonly string[],
-  by: [(n) => `${n} is RIGHT THERE!`, (n) => `Faster! ${n} is catching up!`, (n) => `Did you see ${of(n)} teeth?`] as readonly ((name: string) => string)[],
-  rode: [(n) => `${n} raced us! ${n} RACED us!`, (n) => `Again! I want ${n} on my side.`, (n) => `I screamed, and ${n} screamed back.`] as readonly ((name: string) => string)[],
+  by: [(n) => `${n} is RIGHT THERE!`, (n) => `Faster! Faster! ${n} is catching up!`, (n) => `${n}! LOOK! ${n}!`] as readonly ((name: string) => string)[],
+  rode: {
+    races: (n) => `${n} raced us! ${n} RACED us!`, roars: (n) => `I screamed, and ${n} screamed back.`, charges: (n) => `${n} nearly had us!`, swings: (n) => `Did you duck? I ducked. ${of(n)} tail!`,
+    peers: (n) => `${n} looked me right in the eye.`, runs: (n) => `${n} came the whole way with us!`, flies: (n) => `${n} flew right beside us!`, looks: (n) => `Again! I want ${n} on my side.`,
+  } as Readonly<Record<AnswerKind, (name: string) => string>>,
   plain: ['My legs are still shaking.', 'Again! Again!', 'I kept my eyes shut.'] as readonly string[],
 } as const

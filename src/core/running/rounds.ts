@@ -4,9 +4,11 @@
  * a tenth on its date, one day more for a fee; short by more, the bridge's days once; then missed. Nothing here stops
  * the clock but an animal out of its pen and the cut.
  */
-import { BRIDGE, DAY, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, NEAR_MISS, ROUNDS } from '../data/frontBack.ts'
+import { COASTER, COASTER_ENJOYED_DAYS } from '../data/coaster.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS } from '../data/running.ts'
+import { RUN_CLOCK, RUN_ESCAPE, RUN_LETTERS, RUN_MISSED, RUN_ROUNDS } from '../data/running.ts'
 import { act, layLanesForStandingPens, type Action, type Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { attackOn, land, landsOn, nightAhead, projectOf } from '../frontback/iceAge.ts'
@@ -21,6 +23,8 @@ import { offerComes, roomMade, saleComes } from './offers.ts'
 import { ridesChanged } from './ride.ts'
 import { shedBrings } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
+
+const SPECIES = Object.keys(FB_SPECIES) as SpeciesId[]
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
 export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt' | 'sealed'>): number | null {
@@ -56,7 +60,9 @@ function postComes(run: Run): void {
     tell(run, { kind: 'party', round: run.park.round, m: paid })
     setPark(run, settled(run, { cashM: cashOf(run) + paid, grantShare: 0 }))
   }
-  if (last && run.park.day + 1 - run.park.record.at(-1)!.day <= RUN_LETTERS.quietDays) {
+  // The first morning nobody wants anything, and he has money: something of his own to lay (R324). And while the newest ride has not been open for two days, the bad news waits (R325).
+  if (last) coasterComes(run)
+  if (last && (run.park.day + 1 - run.park.record.at(-1)!.day <= RUN_LETTERS.quietDays || enjoys(run.park))) {
     run.letterAt = run.tick + DAY_TICKS
     return
   }
@@ -64,6 +70,17 @@ function postComes(run: Run): void {
   run.sealed = { round, opensOn: run.park.day + 1 + (last ? RUN_LETTERS.lastWaits : RUN_LETTERS.waits) }
   tell(run, { kind: 'sealed', round })
 }
+
+/** The coaster can be laid from now on: said once. */
+function coasterComes(run: Run): void {
+  if (run.coaster !== undefined || run.park.round < COASTER.round) return
+  run.coaster = run.park.day + 1
+  tell(run, { kind: 'coaster' })
+}
+/** A coaster stands that has not been open for COASTER_ENJOYED_DAYS. */
+const enjoys = (park: FbPark): boolean => (park.coasters ?? []).some((c) => c.open === undefined || park.day - c.open < COASTER_ENJOYED_DAYS)
+/** Asked on the hour: the money lies about, and every kind that can be bought has been. */
+const idleMoney = (run: Run): boolean => run.coaster === undefined && run.park.round >= COASTER.round && cashOf(run) >= COASTER.comesAtM && SPECIES.every((s) => FB_SPECIES[s].round > run.park.round || run.park.pens.some((p) => p.species === s))
 
 /** The letter that lies there, opened by the player or on its own morning: the next party's ask, or the year the zoo has to close. */
 export function openLetter(run: Run): boolean {
@@ -191,6 +208,7 @@ export function moveAway(run: Run): boolean {
 export function datesTick(run: Run): void {
   const t = ofDay(run.tick)
   if (t === 0) dawn(run)
+  if (t % RUN_CLOCK.hourTicks === 0 && idleMoney(run)) coasterComes(run)
   if (t === OPEN_TICKS) {
     tell(run, { kind: 'night', day: run.park.day + 1 })
     judge(run)

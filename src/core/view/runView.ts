@@ -21,6 +21,10 @@ import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { lineById, readLines } from '../frontback/line.ts'
+import { trainAt } from '../frontback/coaster.ts'
+import { coasterById, readCoasters } from '../frontback/coasterRead.ts'
+import { readingOf, rideById } from '../frontback/rides.ts'
+import { COASTER_RIDER } from './coasterWords.ts'
 import type { SightMark } from '../frontback/rideSight.ts'
 import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
@@ -37,7 +41,7 @@ import { animalName } from './fbWords.ts'
 import { CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
 
 /** What an animal is called on its sign; the herd by its kind. */
-export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? lineById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
+export const nameOf = (park: FbPark, pen: number): string => penById(park, pen)?.name ?? rideById(park, pen)?.name ?? (park.herd?.id === pen ? 'The mammoths' : '')
 
 /** The same of whatever a run's guests come for: the island's ranges and rides have no name of their own. */
 const nameIn = (run: Pick<Run, 'park' | 'offers'>, pen: number): string => run.offers?.sights.find((s) => s.pen === pen)?.name ?? nameOf(run.park, pen)
@@ -223,6 +227,17 @@ export interface Says {
 export function guestSays(run: Run, p: Party): Says {
   const { park } = run
   const name = (pen: number): string => nameIn(run, pen)
+  const coaster = coasterById(park, p.ride ? p.ride.line : p.thought === 'rode' ? p.about ?? -1 : -1)
+  if (coaster) {
+    const r = readCoasters(park).get(coaster.id)!, W = COASTER_RIDER
+    if (p.doing === 'wait') return { icon: 'ride', text: W.waits(coaster.name) }
+    if (p.doing === 'ride') {
+      const at = trainAt(r.run, coaster.trains, p.ride!.cabin, lineClock(run.tick)), by = at.stands ? undefined : r.answers.find((a) => at.s > a.from - 0.5 && at.s < a.to + 0.8)
+      return { icon: 'ride', text: by ? W.by[p.id % W.by.length]!(name(by.pen)) : W.up[p.id % W.up.length]! }
+    }
+    const best = [...r.answers].sort((a, b) => b.worth - a.worth)[p.id % 3 === 2 ? 1 : 0] ?? r.answers[0]
+    return { icon: 'ride', text: best && p.id % 5 !== 4 ? W.rode[best.does](name(best.pen)) : W.plain[p.id % W.plain.length]! }
+  }
   const ride = p.ride ? lineById(park, p.ride.line) : undefined
   if (ride && (p.doing === 'wait' || p.doing === 'ride')) {
     if (p.doing === 'wait') return { icon: 'ride', text: p.ride!.tour ? RIDER_SAYS.waits(ride.name) : RIDER_SAYS.waitsTo(p.pen < 0 ? '' : name(p.pen)) }
@@ -230,8 +245,8 @@ export function guestSays(run: Run, p: Party): Says {
     const over = overNow(run, ride, p)
     return { icon: 'ride', text: over ? RIDER_SAYS.over[p.id % RIDER_SAYS.over.length]!(over) : RIDER_SAYS.up[p.id % RIDER_SAYS.up.length]! }
   }
-  if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && lineById(park, p.about)))) {
-    const r = readLines(park).get(p.about), best = r?.best ? sightName(park, r.best) : ''
+  if (p.about !== undefined && (p.thought === 'rode' || p.thought === 'tame' || p.thought === 'wild' || p.thought === 'dear' || (p.thought === 'works' && rideById(park, p.about)))) {
+    const r = readingOf(park, p.about), best = r?.best ? sightName(park, r.best) : ''
     switch (p.thought) {
       case 'rode': return { icon: 'ride', text: best ? RIDER_SAYS.rode[p.id % RIDER_SAYS.rode.length]!(best) : RIDER_SAYS.nothing }
       case 'works': return { icon: 'eye', text: RIDER_SAYS.works }

@@ -4,13 +4,9 @@
  * is asked of src/core/view/lineView.ts and is what the click then does; until the last click it is only chalk and costs
  * nothing, so it can be drawn long before there is money for it, put down, and gone on with.
  */
-import type { Object3D } from 'three'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
-import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_TUNES, type CabinKind } from '../../core/data/gondola.ts'
-import { LINE_SOUND } from '../../core/data/lineSound.ts'
-import { tuneSeconds } from '../sound/lineVoices.ts'
+import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import type { Action } from '../../core/frontback/actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
 import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
@@ -19,80 +15,14 @@ import { lineClock } from '../../core/running/clock.ts'
 import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
-import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
+import { createGondolaScene, type DrawnLine } from '../builder/gondolaScene.ts'
 import { esc, money } from '../builder/panels.ts'
-import type { Shelf, ShelfTile } from '../builder/shelves.ts'
-import type { SoundName } from '../../contract/view.ts'
-import { createLineCard, markPicture, soFar, type LineCardView } from './lineCard.ts'
-
-export interface LineHost {
-  readonly overlay: HTMLElement
-  /** The park as the screen reads it, its cash the purse's as it last mattered; and the purse now. */
-  park(): FbPark
-  cashM(): number
-  act(action: Action): boolean
-  play(sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
-  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
-  /** The ground under the pointer, metres; null off the site. */
-  point(): { x: number; z: number } | null
-  /** The pointer on the page. */
-  pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
-  look(x: number, z: number): void
-  /** The view brought, at its zoom, to where these cells are clear of what covers the window up to `edge` pixels from its left. */
-  clear(cells: readonly number[], edge: number): void
-  /** The other cards give way. */
-  opened(): void
-  covered(x: number, y: number): boolean
-  /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
-  carried(line: number): { readonly guests: number; readonly pen: string } | null
-  /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what a line would do. */
-  readonly per?: number
-  does?(action: Action): LineDoes
-}
-
-export interface LineHand {
-  shelf(): Shelf
-  shelfDid(action: string, data: DOMStringMap): void
-  /** A line is in hand: clicks are its own. */
-  holding(): boolean
-  /** Its card is up. */
-  showing(): boolean
-  /** A click on the land; true when it was the line's. */
-  pick(): boolean
-  /** Right click: the last post back; false with nothing of a line in hand. */
-  back(): boolean
-  putDown(): boolean
-  turn(): boolean
-  /** A press that takes a post up and moves it. */
-  draws(): boolean
-  drawn(done: boolean): void
-  /** A standing line's card opened. */
-  open(id: number): void
-  close(): void
-  /** What stands under the hand this frame, and where. */
-  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean } | null
-  marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
-  /** Lays the lines for this frame: `tick` the run's with its fraction. */
-  frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
-  /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
-  card(top: number | null): void
-  /** The window on the test cabin: where on the page and what it looks at. */
-  window(): { readonly box: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
-  readonly scene: GondolaScene
-  readonly el: HTMLElement
-  dispose(): void
-}
+import type { ShelfTile } from '../builder/shelves.ts'
+import type { OneRideHand, OneRideHost } from './rideHand.ts'
+import { createRideMarks, type RideBoard, type RideMark } from './rideMarks.ts'
+import { createLineCard, soFar, type LineCardView } from './lineCard.ts'
 
 const CSS = `
-.line-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.line-mark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;font:800 12px system-ui,sans-serif;color:#0b6b3a;background:#fff8e0;border:2px solid #123849;border-radius:10px;padding:0 6px 0 2px;box-shadow:1px 2px 0 #03263355;font-variant-numeric:tabular-nums}
-.line-mark.bad{color:#c0341f;background:#ffe9e2}
-.line-mark svg{width:17px;height:17px}
-.line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
-.line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:800 12px system-ui,sans-serif;color:#fff5d5;background:#136372;border:2px solid #123849;border-radius:5px;padding:1px 3px 1px 7px;box-shadow:1px 2px 0 #03263355,inset 0 0 0 1px #fff5d555;white-space:nowrap}
-.line-board b{background:#fff5d5;color:#123849;border-radius:3px;padding:0 5px;font-variant-numeric:tabular-nums}
-.line-board:hover{outline:2px solid #ffb928}
-@keyframes line-mark{from{scale:.3}to{scale:1}}
 .fb-line-next{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:2px}
 .fb-line-next button{padding:4px 2px;font-size:12px;line-height:1.15}
 .fb-line-next button small{display:block;font-weight:600;color:#45616a}
@@ -115,17 +45,11 @@ interface Draft extends Hold {
 }
 interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[]; /** Where the pointer was when this was worked out. */ readonly key: string }
 
-export function createLineHand(host: LineHost): LineHand {
+export function createLineHand(host: OneRideHost): OneRideHand {
   const style = document.createElement('style')
   style.textContent = CSS
   host.overlay.append(style)
-  const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
-  const under = host.overlay.querySelector('.fb-marks')
-  // Over the land's own marks and under what the hand says.
-  const says = host.overlay.querySelector('.run-over')
-  if (under) under.after(layer)
-  else if (says) says.before(layer)
-  else host.overlay.append(layer)
+  const over = createRideMarks(host, (id) => tool.open(id))
   const scene = createGondolaScene()
 
   let draft: Draft = { ...NOTHING_HELD, closed: null }
@@ -239,7 +163,6 @@ export function createLineHand(host: LineHost): LineHand {
 
   // ---------------------------------------------------------------- the marks over the park
 
-  const marksUp = new Map<string, HTMLElement>()
   /** Where a mark stands: over the thing seen, on the works that show. */
   const placeOf = (park: FbPark, m: Mark): { x: number; z: number; y: number } | null => {
     if (m.mark === 'works') return { x: (xOf(m.cell) + 0.5) * M, z: (yOf(m.cell) + 0.5) * M, y: 4 }
@@ -255,52 +178,19 @@ export function createLineHand(host: LineHost): LineHand {
     const b = m.thing.boxes[0]!
     return { x: ((b[0] + b[2]) / 2) * M, z: ((b[1] + b[3]) / 2) * M, y: 16 }
   }
-  const drawMarks = (): void => {
+  const marksNow = (): RideMark[] => {
     const s = shape(), park = host.park(), r = s && (card !== null || inHand || drag) ? read(s.posts, s.ring, s.line) : null
-    const wanted = new Set<string>()
-    if (r) for (const m of r.marks) {
-      if ((m.mark !== 'sight' && m.mark !== 'works') || (test && m.at > test.s)) continue
-      const p = placeOf(park, m), on = p && host.screenOf(p.x, p.z, p.y)
-      if (!on || host.covered(on.x, on.y)) continue
-      const key = m.mark === 'sight' ? m.thing.key : `works:${m.what}:${m.cell}`
-      wanted.add(key)
-      let e = marksUp.get(key)
-      const html = `${markPicture(m.mark === 'sight')}<span>${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}</span>`
-      if (!e) {
-        e = Object.assign(document.createElement('div'), { className: `line-mark new${m.mark === 'works' ? ' bad' : ''}` })
-        layer.append(e)
-        marksUp.set(key, e)
-      }
-      if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html
-      e.style.transform = `translate(${(on.x - 26).toFixed(0)}px, ${(on.y - 10).toFixed(0)}px)`
-    }
-    for (const [key, e] of marksUp) if (!wanted.has(key)) { e.remove(); marksUp.delete(key) }
+    return (r?.marks ?? []).flatMap((m) => {
+      if ((m.mark !== 'sight' && m.mark !== 'works') || (test && m.at > test.s)) return []
+      const at = placeOf(park, m)
+      return at ? [{ key: m.mark === 'sight' ? m.thing.key : `works:${m.what}:${m.cell}`, at, picture: m.mark === 'sight' ? 'eye' as const : 'crossed' as const, worth: m.worth }] : []
+    })
   }
-
-  // ---------------------------------------------------------------- the stations' boards
-
   /** Each open line's name and the best View it ever had, over its first station; a click on it opens its card. */
-  const boards = new Map<number, HTMLButtonElement>()
-  const drawBoards = (half: number): void => {
-    const wanted = new Set<number>()
-    if (!inHand && !test) for (const l of lines()) {
-      if (!l.open || half > BOARDS_WITHIN) continue
-      const p = postAt(l.posts[0]!), on = host.screenOf(p.x * M, p.y * M, 25)
-      if (!on || host.covered(on.x, on.y)) continue
-      wanted.add(l.id)
-      let e = boards.get(l.id)
-      if (!e) {
-        e = Object.assign(document.createElement('button'), { className: 'line-board' })
-        e.addEventListener('click', () => tool.open(l.id))
-        layer.append(e)
-        boards.set(l.id, e)
-      }
-      const html = `${esc(l.name)}<b>${Math.max(l.best, read(l.posts, l.ring, l)?.view ?? 0).toFixed(1)}</b>`
-      if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html
-      e.style.transform = `translate(${on.x.toFixed(0)}px, ${on.y.toFixed(0)}px) translate(-50%, -100%)`
-    }
-    for (const [id, e] of boards) if (!wanted.has(id)) { e.remove(); boards.delete(id) }
-  }
+  const boardsNow = (half: number): RideBoard[] => (inHand || test || half > BOARDS_WITHIN ? [] : lines().filter((l) => l.open).map((l) => {
+    const p = postAt(l.posts[0]!)
+    return { id: l.id, at: { x: p.x * M, z: p.y * M, y: 25 }, name: l.name, best: Math.max(l.best, read(l.posts, l.ring, l)?.view ?? 0) }
+  }))
 
   // ---------------------------------------------------------------- what is clicked
 
@@ -362,14 +252,6 @@ export function createLineHand(host: LineHost): LineHand {
     if (to && JSON.stringify(to.posts) !== JSON.stringify(drag.posts)) moved = true
     drag = { ...drag, key, ...(to ?? {}) }
   }
-  /** A station's tune, from where the station stands. */
-  const playTune = (l: FbLine, volume: number): void => {
-    const first = postAt(l.posts[0]!)
-    host.play('line.tune', volume, { count: LINE_TUNES.indexOf(l.tune), at: { x: first.x * M, z: first.y * M } })
-    tuneAt = clock + LINE_SOUND.tune.everySeconds + tuneSeconds(LINE_TUNES.indexOf(l.tune))
-  }
-  let tuneAt = 3
-
   const lineCard = createLineCard(host.overlay, {
     rename: (name) => void setLine({ name }),
     act(action, data) {
@@ -391,7 +273,7 @@ export function createLineHand(host: LineHost): LineHand {
         case 'cabins': if (line) setLine({ cabins: line.cabins + Number(data.by) }); break
         case 'ink': setLine({ ink: { [data.part!]: data.ink } }); break
         case 'set':
-          if (setLine({ [data.set!]: data.value }) && data.set === 'tune' && line) playTune({ ...line, tune: data.value as FbLine['tune'] }, 1)
+          if (setLine({ [data.set!]: data.value }) && data.set === 'tune' && line) { const p = postAt(line.posts[0]!); host.playTune(data.value as FbLine['tune'], { x: p.x * M, z: p.y * M }, 1) }
           break
         case 'theme': if (line && r?.themes[0]) setLine(line.theme ? { theme: null } : { theme: r.themes[0], ...(line.named ? {} : { name: THEME_LINE[r.themes[0]] }) }); break
         case 'back': if (host.act({ type: 'line', do: 'back' })) { if (!openLine()) card = null; test = null; picked = null } break
@@ -423,7 +305,7 @@ export function createLineHand(host: LineHost): LineHand {
     const tower = line && picked !== null && line.posts[picked]?.what === 'mast' ? (line.posts[picked] as Extract<LinePost, { what: 'mast' }>) : null
     const theme = r.themes[0]
     return {
-      line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
+      id: line ? line.id : 'drawn', name: line ? line.name : null, line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding: riding !== null, at: riding, told: riding === null && !inHand,
       before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
@@ -442,8 +324,12 @@ export function createLineHand(host: LineHost): LineHand {
   let halfNow = 0, clock = 0, backUntil = 0, backOf: unknown = null
   const BACK_SECONDS = 12
 
-  const tool: LineHand = {
-    scene, el: lineCard.el,
+  const tool: OneRideHand = {
+    els: [lineCard.el],
+    has: (id) => lineById(host.park(), id) !== undefined,
+    tests: () => test !== null,
+    tunes: () => lines().filter((l) => l.open && l.tune !== 'none').map((l) => { const p = postAt(l.posts[0]!); return { tune: l.tune, at: { x: p.x * M, z: p.y * M } } }),
+    seat: scene.seat,
     holding: () => inHand,
     showing: () => card !== null,
     shelf() {
@@ -560,7 +446,7 @@ export function createLineHand(host: LineHost): LineHand {
       // A few squares left in a full park are lit brighter: they are what is looked for.
       return lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
     },
-    frame(tick, seconds, half, mpp, runs) {
+    frame(tick, seconds, half, mpp) {
       clock += seconds
       halfNow = half
       const park = host.park()
@@ -590,20 +476,13 @@ export function createLineHand(host: LineHost): LineHand {
           if (test.s >= r.long + 0.6) { test = null; host.play('ui.card', 0.8) }
         }
       }
-      // Near one of its stations, one hears what it plays.
-      if (clock >= tuneAt && half < LINE_SOUND.tune.fromHalfM && !test && runs) {
-        const near = lines().flatMap((l) => { const p = postAt(l.posts[0]!), on = host.screenOf(p.x * M, p.y * M, 8); return l.open && l.tune !== 'none' && on ? [{ l, d: Math.hypot(on.x - innerWidth / 2, on.y - innerHeight / 2) }] : [] }).sort((x, y) => x.d - y.d)[0]
-        if (near) playTune(near.l, 0.75 * (1 - half / LINE_SOUND.tune.fromHalfM) + 0.1)
-        else tuneAt = clock + 1.5
-      }
       const shown = lines().filter((l) => l.id !== dragged && l.id !== draft.of?.id)
       const keys = scene.frame({ park, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
       return { still: scene.still, moving: scene.moving, keys }
     },
     card(topRoom) {
       if (topRoom === null) {
-        for (const [key, e] of marksUp) { e.remove(); marksUp.delete(key) }
-        for (const [id, e] of boards) { e.remove(); boards.delete(id) }
+        over.clear()
         return lineCard.frame(null, 0, false)
       }
       lineCard.frame(cardView(), topRoom, card !== null && test !== null)
@@ -612,8 +491,7 @@ export function createLineHand(host: LineHost): LineHand {
       if (line && line.posts.some((p) => { const q = postAt(p), on = host.screenOf(q.x * M, q.y * M); return !on || on.x < 0 || on.y < 0 || on.x > innerWidth || on.y > innerHeight || host.covered(on.x, on.y) })) {
         host.clear(line.posts.flatMap(postCells), lineCard.el.getBoundingClientRect().right)
       }
-      drawMarks()
-      drawBoards(halfNow)
+      over.frame(marksNow(), boardsNow(halfNow))
     },
     window() {
       const box = lineCard.window(), p = scene.testAt()
@@ -622,7 +500,7 @@ export function createLineHand(host: LineHost): LineHand {
     dispose() {
       lineCard.dispose()
       scene.dispose()
-      layer.remove()
+      over.dispose()
       style.remove()
     },
   }

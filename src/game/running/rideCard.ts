@@ -1,0 +1,179 @@
+/**
+ * What every ride's card has (R288, R324): its name to type over, the window on the empty cabin or train that goes round first
+ * (a hole in the card, drawn after the frame as the animals' is) with what counts popping up in it, and the pieces its paper is
+ * laid out from: numbers with their change, rows of settings, colours, the fare. A gondola's own paper is lineCard.ts's, a
+ * coaster's coasterCard.ts's.
+ */
+import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
+import { LINE_INKS, LINE_TUNES, type LineInk, type LineTune } from '../../core/data/gondola.ts'
+import type { RideReading } from '../../core/frontback/rideSight.ts'
+import { LINE_CARD, TUNE_NAME, fareSum } from '../../core/view/lineWords.ts'
+import { createPanel, esc, money } from '../builder/panels.ts'
+
+const CSS = `
+.run-ride{left:8px;width:300px;padding:0;overflow:hidden;isolation:isolate;background:none!important}
+.run-ride[hidden]{display:none!important}
+.run-ride .top{display:flex;align-items:center;gap:6px;padding:7px 8px 6px}
+.run-ride input{font:700 16px system-ui,sans-serif;flex:1;min-width:0;padding:3px 6px;border:1.5px solid var(--ink);border-radius:6px;background:#fffaea;color:var(--ink)}
+.run-ride .top b{flex:1;font:700 16px system-ui,sans-serif}
+.run-ride .top button{padding:0 8px;height:28px}
+.run-ride .live{position:relative;height:172px;box-shadow:0 0 0 900px #fff5d5;z-index:-1;border-block:2px solid var(--ink)}
+.run-ride.flat{background:#fff5d5!important}
+.run-ride.flat .live,.run-ride.flat .glass{display:none}
+.run-ride .glass{position:absolute;left:0;right:0;height:172px;overflow:hidden;pointer-events:none;box-shadow:inset 0 0 22px #12384944}
+.run-ride .pop{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;font:800 14px system-ui,sans-serif;color:#123849;background:#fff8e0;border:2px solid #123849;border-radius:11px;padding:1px 8px 1px 3px;white-space:nowrap;animation:line-pop 1.7s cubic-bezier(.2,1.5,.4,1) both}
+.run-ride .pop svg{width:20px;height:20px;flex:none}
+.run-ride .pop.bad{background:#ffe1d8}
+.run-ride .pop em{font-style:normal;color:#0b6b3a}.run-ride .pop.bad em{color:#c0341f}
+@keyframes line-pop{0%{opacity:0;scale:.3}14%{opacity:1;scale:1.08}22%{scale:1}78%{opacity:1;translate:0 -14px}100%{opacity:0;translate:0 -30px}}
+.run-ride .skip{position:absolute;right:6px;top:6px;pointer-events:auto;font-size:12px;padding:2px 9px;background:#fff8e0e0}
+.run-ride .paper{position:relative;padding:7px 10px 10px;display:flex;flex-direction:column;gap:7px}
+.run-ride .strip{display:block;width:100%;height:46px;overflow:visible}
+.run-ride .strip g[data-action]{cursor:pointer}
+.run-ride .nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:5px}
+.run-ride .nums div{background:#fffaea;border:1.5px solid var(--rule);border-radius:7px;padding:3px 5px 4px 7px;white-space:nowrap}
+.run-ride .nums small{display:block;font-size:11px;font-weight:700;color:#45616a;white-space:nowrap}
+.run-ride .nums b{font-size:20px;line-height:1.05;font-variant-numeric:tabular-nums}
+.run-ride .nums i{font:700 11.5px system-ui,sans-serif;margin-left:3px}
+.run-ride .nums i.up{color:#0b6b3a}.run-ride .nums i.down{color:#c0341f}
+.run-ride .said{font:italic 600 14px/1.3 Georgia,serif;margin:0}
+.run-ride .dim{font-size:12px;line-height:1.3;color:#45616a}
+.run-ride .do{display:flex;gap:6px}
+.run-ride .do button{flex:1;min-height:32px}
+.run-ride .do .open{background:var(--gold);border-color:var(--ink);font-size:15px}
+.run-ride .set{display:grid;grid-template-columns:62px 1fr;gap:5px 8px;align-items:center;font-size:13px}
+.run-ride .set>span{font-weight:700}
+.run-ride .step{display:flex;align-items:center;gap:6px}
+.run-ride .step button{width:28px;height:26px;padding:0;font-size:16px;line-height:1}
+.run-ride .step b{min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.run-ride .step em{font-style:normal;font-size:12px;color:#45616a}
+.run-ride .step em.bad{color:#c0341f}
+.run-ride .inks{display:flex;gap:4px}
+.run-ride button.ink{width:21px;height:21px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
+.run-ride button.ink.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
+.run-ride select{padding:2px 4px;font-size:13px}
+.run-ride button.sure{background:var(--gold);border-color:var(--ink)}
+.run-ride-far{margin-top:4px}
+.run-ride-far .strip{display:block;width:100%;height:34px;overflow:visible}
+.run-ride-far>div{display:flex;gap:12px;font:700 12px system-ui,sans-serif;color:#45616a}
+.run-ride-far b{font-size:16px;color:#123849;margin-left:5px;font-variant-numeric:tabular-nums}
+.run-ride button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
+`
+
+export const EYE = '<rect width="30" height="30" rx="6" fill="#2f9e6b"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4.500" fill="#123849"/>'
+export const CROSSED = '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4" fill="#123849"/><path d="M6 25L24 5" stroke="#123849" stroke-width="3"/>'
+/** An animal that answers the train: its print, in the brochure's orange. */
+export const PAW = '<rect width="30" height="30" rx="6" fill="#ff9a3a"/><path d="M15 27c-3 0-4-4-3-8L6 8c-1-3 2-4 3-1l5 7V4c0-3 3-3 3 0v10l5-7c1-3 4-2 3 1l-6 11c1 4-1 8-4 8z" fill="#123849"/>'
+export const markPicture = (good: boolean, picture = good ? EYE : CROSSED): string => `<svg viewBox="0 0 30 30" aria-hidden="true">${picture}</svg>`
+
+export interface RideCardBase {
+  /** The ride it is of, or one that is only drawn. */
+  readonly id: number | 'drawn'
+  /** Its name, to be typed over; null for one only drawn. */
+  readonly name: string | null
+  /** The empty one goes round now. */
+  readonly riding: boolean
+}
+export interface RideCardHandlers {
+  act(action: string, data: DOMStringMap): void
+  rename(name: string): void
+}
+
+// ---------------------------------------------------------------- the paper's pieces
+
+/** One of the three numbers, with how it has changed since `was`. */
+export const num = (label: string, now: number, was: number | null, digits: number): string => {
+  const d = was === null ? 0 : now - was, moved = Math.abs(d) >= 0.05
+  return `<div><small>${esc(label)}</small><b>${now.toFixed(digits)}</b>${moved ? `<i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(digits)}</i>` : ''}</div>`
+}
+export const setRow = (name: string, body: string): string => `<span>${esc(name)}</span><div class="step">${body}</div>`
+export const inkRow = (name: string, part: string, worn: LineInk): string =>
+  `<span>${esc(name)}</span><div class="inks">${LINE_INKS.map((k) => `<button class="ink${worn === k ? ' on' : ''}" data-action="ink" data-part="${part}" data-ink="${k}" style="background:${lineInk[k]}" aria-label="${k}"></button>`).join('')}</div>`
+export const tuneRow = (tune: LineTune): string => setRow(LINE_CARD.tune, `<select data-set="tune">${LINE_TUNES.map((t) => `<option value="${t}" ${t === tune ? 'selected' : ''}>${esc(TUNE_NAME[t])}</option>`).join('')}</select>`)
+/** `per`: how many of the reading's guests one here stands for. */
+export function fareRow(r: RideReading, per: number): string {
+  const f = r.worthM > 0 ? r.fareM / r.worthM : 0
+  const [tells, bad] = r.fareM <= 0 ? [LINE_CARD.free, false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? [LINE_CARD.fair, false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
+  return setRow(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM * per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)
+}
+/** Take it back, and sell it: asked twice. */
+export const endRow = (backM: number | null, sellM: number | null, sure: boolean): string =>
+  `<div class="do">${backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${backM < 0 ? '−' : '+'}${money(Math.abs(backM))}</button>` : ''}${sellM === null ? '' : `<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(sellM)}</button>`}</div>`
+
+// ---------------------------------------------------------------- the card
+
+export interface RideCard<V extends RideCardBase> {
+  readonly el: HTMLElement
+  /** `top`: pixels from the window's top it starts at; `live`: the window on the empty one shows. */
+  frame(v: V | null, top: number, live: boolean): void
+  window(): DOMRect | null
+  /** Something counted, shown in the window at a point of it (0 to 1 across and down). */
+  pop(text: string, worth: number, at: { readonly x: number; readonly y: number }, picture?: string): void
+  dispose(): void
+}
+
+/** `write`: what stands on its paper, under the window; `sure`: a sale was asked for once. */
+export function createRideCard<V extends RideCardBase>(overlay: HTMLElement, on: RideCardHandlers, write: (v: V, sure: boolean) => string): RideCard<V> {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  overlay.append(style)
+  let sure = false, shown: number | 'drawn' | null = null
+  const panel = createPanel(overlay, 'run-ride', (action, data) => {
+    if (action === 'sell' && !sure) { sure = true; return }
+    sure = false
+    on.act(action, data)
+  })
+  const { el } = panel
+  el.hidden = true
+  const div = (className: string): HTMLDivElement => Object.assign(document.createElement('div'), { className })
+  const top = div('top'), live = div('live'), glass = div('glass'), paper = div('paper'), skip = Object.assign(document.createElement('button'), { className: 'skip', textContent: LINE_CARD.skip })
+  skip.dataset.action = 'skip'
+  glass.append(skip)
+  el.append(top, live, glass, paper)
+  el.addEventListener('change', (e) => {
+    if (e.target instanceof HTMLInputElement) on.rename(e.target.value)
+    else if (e.target instanceof HTMLSelectElement && e.target.dataset.set) on.act('set', { set: e.target.dataset.set, value: e.target.value } as unknown as DOMStringMap)
+  })
+  el.addEventListener('keydown', (e) => {
+    e.stopPropagation()
+    if (e.target instanceof HTMLInputElement && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Escape') e.target.value = e.target.defaultValue; e.target.blur() }
+  })
+  const set = (of: HTMLElement, html: string): void => {
+    if (of.dataset.html === html) return
+    of.dataset.html = html
+    of.innerHTML = html
+  }
+
+  return {
+    el,
+    window: () => (el.hidden || el.classList.contains('flat') ? null : live.getBoundingClientRect()),
+    frame(v, topRoom, window_) {
+      el.hidden = v === null
+      if (!v) { shown = null; sure = false; return }
+      if (v.id !== shown) { shown = v.id; sure = false; top.dataset.html = '' }
+      const typing = document.activeElement === top.querySelector('input')
+      if (!typing) set(top, `${v.name !== null ? `<input maxlength="16" value="${esc(v.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
+      el.classList.toggle('flat', !window_)
+      skip.hidden = !v.riding
+      set(paper, write(v, sure))
+      const h = el.offsetHeight
+      el.style.top = `${Math.round(Math.max(8, Math.min(topRoom, innerHeight - h - 8)))}px`
+      glass.style.top = `${live.offsetTop + 2}px`
+    },
+    pop(text, worth, at, picture) {
+      if (el.hidden || el.classList.contains('flat')) return
+      const p = Object.assign(document.createElement('div'), { className: `pop${worth < 0 ? ' bad' : ''}` })
+      p.innerHTML = `${markPicture(worth >= 0, picture)}<span>${esc(text)}</span><em>${worth >= 0 ? '+' : '−'}${Math.abs(worth).toFixed(1)}</em>`
+      glass.append(p)
+      const w = p.offsetWidth
+      p.style.left = `${Math.min(300 - w - 8, Math.max(6, at.x * 300 - w / 2)).toFixed(0)}px`
+      p.style.top = `${Math.min(140, Math.max(24, at.y * 172 - 14)).toFixed(0)}px`
+      p.addEventListener('animationend', () => p.remove())
+      setTimeout(() => p.remove(), 4000)
+    },
+    dispose() {
+      panel.dispose()
+      style.remove()
+    },
+  }
+}

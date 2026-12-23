@@ -7,8 +7,12 @@
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { COASTER_ART } from '../../assets/looks/brochure/coaster/index.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
+import { coasterById } from '../../core/frontback/coasterRead.ts'
+import { stationPost } from '../../core/frontback/coasterAct.ts'
 import { lineById } from '../../core/frontback/line.ts'
+import { rideById } from '../../core/frontback/rides.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
@@ -206,7 +210,7 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
           if (away) return
           const to = aim(run, p, k, frac)
           // In a cabin they go with it, from when they are in it or it leaves, at any speed of the clock; else they close on their place.
-          const near = p.doing === 'ride' && (Math.hypot(to.x - f.x, to.z - f.z) < M * 0.2 || run.tick - p.ride!.on >= LINE_CABINS.standTicks - 5) ? 1 : close
+          const near = p.doing === 'ride' && (Math.hypot(to.x - f.x, to.z - f.z) < M * 0.2 || run.tick - p.ride!.on >= (rideById(run.park, p.ride!.line)?.standTicks ?? LINE_CABINS.standTicks) - 5) ? 1 : close
           const dx = (to.x - f.x) * near, dz = (to.z - f.z) * near
           f.x += dx
           f.y += (to.y - f.y) * near
@@ -237,9 +241,14 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
 
 /** Where a party waits for its cabin: on the station's deck, the first of the line nearest the wheel; null once the deck is full. */
 function stationDeck(park: FbPark, p: Party, k: number): { x: number; y: number; z: number; facing: number } | null {
-  const post = lineById(park, p.ride!.line)?.posts[p.ride!.from]
-  if (post?.what !== 'station' || p.slot >= 12) return null
+  const coaster = coasterById(park, p.ride!.line), post = coaster ? stationPost(coaster.station) : lineById(park, p.ride!.line)?.posts[p.ride!.from]
+  if (post?.what !== 'station' || p.slot >= (coaster ? 20 : 12)) return null
   const yaw = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[post.turn], cx = (xOf(post.corner) + 1) * M, cz = (yOf(post.corner) + 1) * M
+  if (coaster) {
+    // In rows of five before the track, the first of them at its edge.
+    const u = ((p.slot % 5) - 2) * 8 + (k - 0.5) * 1.6, v = -5 + Math.floor(p.slot / 5) * 4 + (k === 2 ? 1.5 : 0)
+    return { x: cx + Math.cos(yaw) * u + Math.sin(yaw) * v, y: COASTER_ART.station.deckM, z: cz - Math.sin(yaw) * u + Math.cos(yaw) * v, facing: yaw + Math.PI }
+  }
   const u = ((p.slot % 4) - 1.5) * 7 + (k - 0.5) * 1.6, v = 7.5 - Math.floor(p.slot / 4) * 6 + (k === 2 ? 1.5 : 0)
   return { x: cx + Math.cos(yaw) * u + Math.sin(yaw) * v, y: GONDOLA.station.deckM, z: cz - Math.sin(yaw) * u + Math.cos(yaw) * v, facing: yaw + Math.PI }
 }

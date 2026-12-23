@@ -211,6 +211,8 @@ export type RunEvent =
   | { readonly kind: 'sealed'; readonly round: number }
   /** A new kind for the garden, with the morning (R309). */
   | { readonly kind: 'shed'; readonly piece: SceneryKind }
+  /** The coaster can be laid from now on (R324). */
+  | { readonly kind: 'coaster' }
   /** `paysM`: what the next post brings, or after a bridge what it brings once the ask is met. */
   | { readonly kind: 'stamp'; readonly stamp: 'met' | 'late' | 'bridge' | 'missed'; readonly round: number; readonly counted: number; readonly demand: number; readonly byDay: number; readonly paysM: number }
   /** Money that comes or goes with the post, by nobody's click: what a party pays, and the lanes the lab lays to pens that stood before there were any. */
@@ -284,6 +286,8 @@ export interface Run {
   letterAt: number | null
   /** A letter that has come and is not opened yet (R308): it asks for nothing till the player opens it, or till the morning of `opensOn`, when it opens itself. */
   sealed: Sealed | null
+  /** The day the coaster came (11 section 2b); absent until it has. */
+  coaster?: number
   /** The day the round's letter came: the calendar's first. */
   openedOn: number
   /** The cut has come (04 8.3): the night is ahead and the clock is over. */

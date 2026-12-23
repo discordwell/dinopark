@@ -1,0 +1,103 @@
+/**
+ * What a ride writes over the park (R288, R324): a small mark on each thing that counts for it or against it, with what it gives,
+ * and over each open one's station a board with its name and the best it ever had. Every ride's hand hands its own in.
+ */
+import type { RideHost } from './rideHand.ts'
+import { esc } from '../builder/panels.ts'
+import { CROSSED, EYE, PAW } from './rideCard.ts'
+
+export interface RideMark {
+  readonly key: string
+  /** Metres on the plan and over it. */
+  readonly at: { readonly x: number; readonly z: number; readonly y: number }
+  readonly picture: 'eye' | 'crossed' | 'paw' | null
+  readonly worth: number
+  /** In place of what it gives. */
+  readonly text?: string
+}
+export interface RideBoard {
+  readonly id: number
+  readonly at: { readonly x: number; readonly z: number; readonly y: number }
+  readonly name: string
+  readonly best: number
+}
+export interface RideMarks {
+  frame(marks: readonly RideMark[], boards: readonly RideBoard[]): void
+  clear(): void
+  dispose(): void
+}
+
+const CSS = `
+.line-marks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.line-mark{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;font:800 12px system-ui,sans-serif;color:#0b6b3a;background:#fff8e0;border:2px solid #123849;border-radius:10px;padding:0 6px 0 2px;box-shadow:1px 2px 0 #03263355;font-variant-numeric:tabular-nums}
+.line-mark.bad{color:#c0341f;background:#ffe9e2}
+.line-mark.paw{color:#8a3a00;background:#ffe7b8}
+.line-mark svg{width:17px;height:17px}
+.line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
+.line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:800 12px system-ui,sans-serif;color:#fff5d5;background:#136372;border:2px solid #123849;border-radius:5px;padding:1px 3px 1px 7px;box-shadow:1px 2px 0 #03263355,inset 0 0 0 1px #fff5d555;white-space:nowrap}
+.line-board b{background:#fff5d5;color:#123849;border-radius:3px;padding:0 5px;font-variant-numeric:tabular-nums}
+.line-board:hover{outline:2px solid #ffb928}
+@keyframes line-mark{from{scale:.3}to{scale:1}}
+`
+const PICTURES = { eye: EYE, crossed: CROSSED, paw: PAW }
+
+export function createRideMarks(host: Pick<RideHost, 'overlay' | 'screenOf' | 'covered'>, open: (id: number) => void): RideMarks {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
+  const under = host.overlay.querySelector('.fb-marks')
+  // Over the land's own marks and under what the hand says.
+  const says = host.overlay.querySelector('.run-over')
+  if (under) under.after(layer)
+  else if (says) says.before(layer)
+  else host.overlay.append(layer)
+  layer.append(style)
+
+  const marksUp = new Map<string, HTMLElement>(), boardsUp = new Map<number, HTMLButtonElement>()
+  const keep = <K>(up: Map<K, HTMLElement>, wanted: ReadonlySet<K>): void => { for (const [key, e] of up) if (!wanted.has(key)) { e.remove(); up.delete(key) } }
+  const write = (e: HTMLElement, html: string): void => { if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html }
+  const seen = (at: RideMark['at']): { x: number; y: number } | null => { const on = host.screenOf(at.x, at.z, at.y); return on && !host.covered(on.x, on.y) ? on : null }
+
+  return {
+    frame(marks, boards) {
+      const wanted = new Set<string>()
+      for (const m of marks) {
+        const on = seen(m.at)
+        if (!on) continue
+        wanted.add(m.key)
+        let e = marksUp.get(m.key)
+        if (!e) {
+          e = Object.assign(document.createElement('div'), { className: 'line-mark new' })
+          layer.append(e)
+          marksUp.set(m.key, e)
+        }
+        e.classList.toggle('bad', m.worth < 0)
+        e.classList.toggle('paw', m.picture === 'paw')
+        write(e, `${m.picture ? `<svg viewBox="0 0 30 30" aria-hidden="true">${PICTURES[m.picture]}</svg>` : ''}<span>${m.text === undefined ? `${m.worth >= 0 ? '+' : '−'}${Math.abs(m.worth).toFixed(1)}` : esc(m.text)}</span>`)
+        e.style.transform = `translate(${(on.x - 26).toFixed(0)}px, ${(on.y - 10).toFixed(0)}px)`
+      }
+      keep(marksUp, wanted)
+      const named = new Set<number>()
+      for (const b of boards) {
+        const on = seen(b.at)
+        if (!on) continue
+        named.add(b.id)
+        let e = boardsUp.get(b.id)
+        if (!e) {
+          e = Object.assign(document.createElement('button'), { className: 'line-board' })
+          e.addEventListener('click', () => open(b.id))
+          layer.append(e)
+          boardsUp.set(b.id, e)
+        }
+        write(e, `${esc(b.name)}<b>${b.best.toFixed(1)}</b>`)
+        e.style.transform = `translate(${on.x.toFixed(0)}px, ${on.y.toFixed(0)}px) translate(-50%, -100%)`
+      }
+      keep(boardsUp as Map<number, HTMLElement>, named)
+    },
+    clear() {
+      keep(marksUp, new Set())
+      keep(boardsUp as Map<number, HTMLElement>, new Set())
+    },
+    dispose: () => layer.remove(),
+  }
+}

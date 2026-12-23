@@ -9,11 +9,11 @@ import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
 import { PEN, type HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
-import { lineById } from '../../core/frontback/line.ts'
+import { rideById, ridesOf } from '../../core/frontback/rides.ts'
 import { penById, type FbPark } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import type { Run } from '../../core/running/state.ts'
-import { createLineHand, type LineHand } from '../running/lineHand.ts'
+import { createRideHand, type AllRides } from '../running/rideHand.ts'
 
 export interface AreaLineHost {
   isle(): Isle
@@ -35,19 +35,19 @@ export interface AreaLineHost {
 
 export interface AreaLines {
   /** The hand of the area in view. */
-  now(): LineHand
+  now(): AllRides
   /** The view has gone to another area: what the hand of the last one held is put down. */
   left(area: HeartId): void
   /** Whether this area has one that stands, or somebody has begun to draw there. */
   has(area: HeartId): boolean
-  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number): ReturnType<LineHand['frame']> | null
+  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number): ReturnType<AllRides['frame']> | null
   seat(area: HeartId, line: number, cabin: number, k: number): { x: number; y: number; z: number; facing: number } | null
   dispose(): void
 }
 
 export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaLines {
-  const hands = new Map<HeartId, LineHand>()
-  const make = (id: HeartId): LineHand => {
+  const hands = new Map<HeartId, AllRides>()
+  const make = (id: HeartId): AllRides => {
     /** The site as the line reads it: one value while the area stands as it is, since every reading is kept by it. */
     let kept: { readonly area: Area; readonly day: number; readonly park: FbPark } | null = null
     const park = (): FbPark => {
@@ -56,10 +56,10 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       return kept.park
     }
     const here = (): boolean => host.active() === id
-    return createLineHand({
+    return createRideHand({
       overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
-      look: host.look, clear: host.clear, opened: host.opened, covered: host.covered,
+      coasters: () => true, look: host.look, clear: host.clear, opened: host.opened, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {
         const t = tryAct({ ...host.isle(), cashM: 1e6 }, { do: 'site', area: id, action })
@@ -69,12 +69,12 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
       },
       carried(line) {
         const run = host.run(id), to = run && [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
-        return run && to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? lineById(run.park, to[0])?.name ?? '' } : null
+        return run && to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? rideById(run.park, to[0])?.name ?? '' } : null
       },
     })
   }
-  const of = (id: HeartId): LineHand => { let h = hands.get(id); if (!h) hands.set(id, (h = make(id))); return h }
-  const has = (id: HeartId): boolean => hands.has(id) || !!areaOf(host.isle(), id)?.site.lines?.length
+  const of = (id: HeartId): AllRides => { let h = hands.get(id); if (!h) hands.set(id, (h = make(id))); return h }
+  const has = (id: HeartId): boolean => hands.has(id) || ridesOf(areaOf(host.isle(), id)?.site ?? {}).length > 0
 
   return {
     now: () => of(host.active()),
@@ -87,7 +87,7 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
     },
     has,
     frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1)) : null),
-    seat: (id, line, cabin, k) => hands.get(id)?.scene.seat(line, cabin, k) ?? null,
+    seat: (id, line, cabin, k) => hands.get(id)?.seat(line, cabin, k) ?? null,
     dispose() { for (const h of hands.values()) h.dispose() },
   }
 }

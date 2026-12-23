@@ -21,7 +21,7 @@ export interface CoasterSet {
   readonly tune?: LineTune
   readonly trains?: number
   readonly fareM?: number
-  /** The pen whose animal's head the front car wears. */
+  /** The pen whose animal's head the front car wears; none, nobody's. */
   readonly head?: number
   readonly camera?: number
   readonly open?: true
@@ -381,7 +381,8 @@ function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null 
   if (set.camera !== undefined) out.camera = set.camera
   if (set.head !== undefined) {
     const p = penById(park, set.head)
-    if (p) out.head = { pen: p.id, species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) }
+    if (!p) delete (out as { head?: unknown }).head
+    else out.head = { pen: p.id, species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) }
   }
   if (set.open && out.open === undefined) out.open = park.day
   return out
