@@ -1,0 +1,91 @@
+// Pictures of a coaster over an area, of each animal as it answers the train: node tools/areas/coaster-shots.ts OUT [seed] [days] [area] [species,species]
+// The area is a scripted island's, given money and the animals named; the coaster is the one a good scripted builder lays there
+// (core/running/coasterBuilders.ts), or `past=<species>` for one that answers. On a machine with a build.
+import { spawn } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+import { chromium } from 'playwright'
+import type { SpeciesId } from '../../src/contract/park.ts'
+import { areaSpec, type HeartId } from '../../src/core/data/areas.ts'
+import { act } from '../../src/core/frontback/actions.ts'
+import { pointAt } from '../../src/core/frontback/coaster.ts'
+import { readCoasters } from '../../src/core/frontback/coasterRead.ts'
+import type { FbPark } from '../../src/core/frontback/park.ts'
+import { penOptions } from '../../src/core/frontback/players.ts'
+import { lent } from '../../src/core/areas/site.ts'
+import type { Area } from '../../src/core/areas/state.ts'
+import { createRng } from '../../src/core/rng.ts'
+import { goodCoaster } from '../../src/core/running/coasterBuilders.ts'
+import { keepPointerInPage } from '../proof/pagePointer.ts'
+
+type Hooks = import('../../src/game/areas/areasGame.ts').AreasHooks
+const [out = 'shots', seed = '5', days = '1', area = 'landing', kinds = ''] = process.argv.slice(2)
+mkdirSync(out, { recursive: true })
+const s = areaSpec(area as HeartId), port = 5200 + Math.floor(process.pid % 700)
+const server = spawn('pnpm', ['exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
+await new Promise((r) => setTimeout(r, 2500))
+const browser = await chromium.launch({ channel: process.env.HAND_CHANNEL || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  await page.addInitScript(keepPointerInPage)
+  page.setDefaultTimeout(600_000)
+  page.on('pageerror', (e) => console.log('PAGE ERROR ' + e.message))
+  await page.goto(`http://127.0.0.1:${port}/?areas=1&headless=1&seed=${seed}&days=${days}`)
+  await page.waitForFunction(() => '__areas' in window)
+  /** The area as it stands on the page, its cells as the rules have them. */
+  const areaNow = async (): Promise<Area> => {
+    const text = await page.evaluate((id) => {
+      const g = (window as unknown as { __areas: Hooks }).__areas, run = g.run() as unknown as { isle: { cashM: number } }
+      run.isle = { ...run.isle, cashM: 900 }
+      return JSON.stringify(g.isle().areas.find((a) => a.id === id), (_, v) => (ArrayBuffer.isView(v) ? { cells: [...(v as Uint8Array)] } : v))
+    }, area)
+    const a = JSON.parse(text, (k, v) => (v?.cells && k !== 'net' && ['kind', 'owner', 'pathParent', 'laneParent'].includes(k) ? (k === 'kind' ? Uint8Array.from(v.cells) : Int16Array.from(v.cells)) : v)) as Area
+    return a
+  }
+  const doIt = (action: unknown): Promise<boolean> => page.evaluate(({ id, action: a }) => (window as unknown as { __areas: Hooks }).__areas.act({ do: 'site', area: id as never, action: a as never }), { id: area, action })
+  for (const kind of kinds.split(',').filter(Boolean)) {
+    const site = lent(await areaNow()), pen = penOptions({ ...site, cashM: 900 }, [kind as SpeciesId], () => 'electric', 60, false, false).find((x) => act({ ...site, cashM: 900 }, x).ok)
+    console.log(kind, pen ? await doIt(pen) : 'no room')
+  }
+  const site: FbPark = { ...lent(await areaNow()), cashM: 900 }
+  // Of several, the one that most of the kinds asked for answer.
+  const tried = Array.from({ length: 6 }, (_, k) => goodCoaster(site, createRng(Number(seed)).fork(`shots:${k}`), 90, 60)).flatMap((x) => {
+    const there = x && act(site, x)
+    if (!there || !there.ok) return []
+    const { answers } = readCoasters(there.park).get(there.park.coasters!.at(-1)!.id)!
+    return [{ x, worth: answers.reduce((n, a) => n + (kinds.split(',').includes(a.species) ? 10 : 1), 0) }]
+  }).sort((a, b) => b.worth - a.worth)
+  const lay = tried[0]?.x
+  if (!lay || !(await doIt(lay))) throw new Error('no coaster stands here')
+  const area2 = await areaNow(), on = lent(area2), c = on.coasters!.at(-1)!, r = readCoasters(on).get(c.id)!
+  console.log(`Thrill ${r.thrill} View ${r.view}, ${r.answers.map((a) => `${a.name} ${a.does} ${a.from.toFixed(1)} to ${a.to.toFixed(1)}`).join('; ')}`)
+  await doIt({ type: 'coaster', do: 'set', id: c.id, set: { head: on.pens.find((p) => r.answers.some((a) => a.pen === p.id))?.id ?? on.pens[0]?.id ?? -1 } })
+  // To the morning, when the first train sets out.
+  let n = 0
+  const shot = async (name: string, at: { x: number; y: number }, half: number, skip: number, steps: number): Promise<void> => {
+    await page.evaluate(({ v, id, k, m }) => {
+      const g = (window as unknown as { __areas: Hooks }).__areas
+      g.skip(k)
+      g.answer()
+      g.enter(id as never)
+      g.look(v)
+      for (let i = 0; i < m; i++) g.step(0.1)
+    }, { v: { x: s.x + at.x * 24, z: s.z + at.y * 24, half }, id: area, k: skip, m: steps })
+    await page.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.jpg`, type: 'jpeg', quality: 88 })
+  }
+  const mid = pointAt(r.run, r.long / 2)
+  await shot('whole', { x: (mid.x + c.station.corner % 30) / 2, y: (mid.y + Math.floor(c.station.corner / 30)) / 2 }, 170, 380, 10)
+  for (const a of r.answers) {
+    // The clock to where the first train's middle comes to it, a little before; then drawn a tenth of a second at a time.
+    const tick = await page.evaluate(() => (window as unknown as { __areas: Hooks }).__areas.run().tick)
+    const { lineClock } = await import('../../src/core/running/clock.ts'), { trainAt } = await import('../../src/core/frontback/coaster.ts')
+    let k = 1
+    while (k < 4000) { const t = trainAt(r.run, c.trains, 0, lineClock(tick + k)); if (!t.stands && t.s > a.from + 0.4 && t.s < a.to + 0.7) break; k++ }
+    const p = pointAt(r.run, (a.from + a.to) / 2)
+    await shot(`${a.does}-${a.name}`, p, 52, Math.max(0, k - 32), 34)
+    for (let i = 0; i < 2; i++) await shot(`${a.does}-${a.name}`, p, 52, 0, 4)
+  }
+} finally {
+  await browser.close()
+  server.kill()
+}
+process.exit(0)
