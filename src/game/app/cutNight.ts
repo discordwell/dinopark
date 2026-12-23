@@ -63,11 +63,11 @@ export const layLegLeft = (left: string, isle: Cuttable, journey: Journey): Prom
 const GOES = 0.9
 
 /**
- * The builder's last picture fuzzes, tears and goes dark while `night` is being laid, and `start` is given it. It covers the page from the
+ * The builder's last picture fuzzes, tears and goes dark while `night` is being laid, and `start` is given it and says when its own first picture is up. It covers the page from the
  * call on, so what stood there is taken off after it and never before: the page's bare ground was seen between the two for a second.
  * `gone`: the picture has gone already (the control screen's glass is black, or there was none), and nothing shows through from the first frame.
  */
-export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gone = false): void {
+export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void | Promise<void>, gone = false): void {
   const over = document.createElement('canvas')
   over.width = 240
   over.height = 150
@@ -100,10 +100,9 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gon
   draw()
   void night.then((act) => {
     // The night is mounted under it, and it is gone with the night's first frame.
-    start(act)
-    requestAnimationFrame(() => {
+    void Promise.resolve(start(act)).finally(() => requestAnimationFrame(() => {
       cancelAnimationFrame(frame)
       over.remove()
-    })
+    }))
   })
 }

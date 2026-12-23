@@ -70,7 +70,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     window.__areas = undefined
   }
   /** The night cut from the island `r`, new or as it was left, on the area's `park`, and the morning after it. */
-  const playTheNight = (r: IsleRun, night: BreachAct, park: FbPark, byClick: boolean): void => {
+  const playTheNight = (r: IsleRun, night: BreachAct, park: FbPark, byClick: boolean): Promise<void> => {
     const isle = textOf({ run: r }), says = SAYS_NIGHT(r)
     let after: IsleAsLeft | null = null
     const app = playNight(stage, night, {
@@ -96,6 +96,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
         },
       },
     })
+    return app.settled
   }
   const { left, night } = start
   if (!left || night === undefined) return play(start)

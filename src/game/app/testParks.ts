@@ -57,6 +57,7 @@ export function openTestPark(stage: Stage, params: URLSearchParams, headless: bo
       const g = app.hooks.state().game
       if (g.act === 'breach') app.replace(endNight(g, from?.park))
     })
+    return app.settled
   }, gone)
 
   const { cutFrom } = door

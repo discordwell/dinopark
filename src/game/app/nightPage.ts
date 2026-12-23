@@ -31,9 +31,10 @@ export interface NightOnPage {
 
 /** Mounts a night that is laid, and gives the page its hooks. */
 export function playNight(stage: Stage, start: BreachAct, { headless, saving, byClick, morning, legs }: NightOnPage): App {
-  const app = createApp(stage, { headless, start, saving, cutByClick: byClick, morning, ...(legs === undefined ? {} : { legs }) })
+  // Every way here is behind the picture failing (cutNight.ts), which runs on until the night's own is up (`App.settled`).
+  const app = createApp(stage, { headless, start, saving, cutByClick: byClick, behind: true, morning, ...(legs === undefined ? {} : { legs }) })
   window.__dino = app.hooks
-  app.hooks.step(0)
-  app.hooks.ready = true
+  if (headless) app.hooks.step(0)
+  void app.settled.then(() => { app.hooks.ready = true })
   return app
 }

@@ -7,7 +7,7 @@ import type { PlayerState } from '../../contract/breach.ts'
 import type { DinoHooks } from '../../contract/hooks.ts'
 import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
-import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
+import type { SceneryView, ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
 import { SAVE_EVENTS, worthKeeping } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
@@ -18,7 +18,7 @@ import { screenOf, viewOf } from '../../core/view/screen.ts'
 import { helpLine } from '../../core/view/help.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { mountFirstPerson } from '../fp/fpScreen.ts'
+import { mountFirstPerson, mounting } from '../fp/fpScreen.ts'
 import { createOpeningSounds } from '../fp/opening/sounds.ts'
 import type { Screen, ScreenHost } from '../screens.ts'
 import { mountCorner } from '../sound/corner.ts'
@@ -43,6 +43,8 @@ import { isleSheetOf } from '../../core/paper/isle.ts'
 
 export interface App {
   readonly hooks: DinoHooks
+  /** The first picture of it is up: at once, or with `behind` once it is built a piece a frame. */
+  readonly settled: Promise<void>
   /** The test door (app/testDoor.ts): replaces the run with `next`; a first-person state waits for a click, as a page opened on one does. */
   replace(next: GameState): void
   /** Takes the night off the page (the morning after comes on the same stage): its screens, sound and clock stop. */
@@ -118,15 +120,17 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
     case 'card':
       return attempt(() => typed('card', mountCard(host, morning)), missing)
     case 'firstPerson': {
-      const scenery = attempt(() => {
-        // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
-        if (game.act === 'breach') postsOf(game)
-        if (game.act === 'breach') return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: isleSheetOf(game.journey) }) }
-        throw new Error(`no first-person scenery for the ${game.act} act`)
-      }, missing)
+      const scenery = attempt(() => sceneryOf(game), missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)
     }
   }
+}
+/** All that stands still in a night's frame, and what its screen is told once. */
+function sceneryOf(game: GameState): SceneryView {
+  if (game.act !== 'breach') throw new Error(`no first-person scenery for the ${game.act} act`)
+  // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
+  postsOf(game)
+  return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: isleSheetOf(game.journey) }) }
 }
 
 const ACT_TITLES: Readonly<Record<GameState['act'], string>> = {
@@ -240,7 +244,7 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS, every SAVES_EVERY seconds and when the page is hidden or
  * left. A night that cannot be saved asks before it is left.
  */
-export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; /** Something else is drawn over the page, and goes on while the night's screen is built behind it. */ readonly behind?: boolean; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
   /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
   // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
@@ -356,6 +360,40 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   let replaced = false
   let time = 0
   let savedAt = 0
+  /** The night waits, still and undrawn, until its screen is made (`settle`). */
+  let held = options.behind === true && !options.headless && screenOf(session.game, session.ui) === 'firstPerson'
+  let ready: Mounted | null = null
+  /** The first screen built a piece a frame behind what stands before it: its scenery, then what moves in it a few kinds at a time, then the card's programs, none of which the page waits for. */
+  const settle = async (): Promise<void> => {
+    const frame = (): Promise<unknown> => new Promise((done) => requestAnimationFrame(done))
+    const { game, ui } = session
+    try {
+      overlay.replaceChildren()
+      const steps = mounting(host, sceneryOf(game))
+      let step = steps.next()
+      for (; step.done !== true; step = steps.next()) await frame()
+      const screen = typed('firstPerson', step.value), view = viewOf(game, ui, [])
+      if (view.screen === 'firstPerson') {
+        const { entities } = view.view, seen = new Set<string>()
+        for (let n = 0, fresh = 0; n < entities.length; n++) {
+          const kind = `${entities[n]!.asset}:${entities[n]!.variant ?? 0}`
+          if (!seen.has(kind)) { seen.add(kind); fresh++ }
+          if (fresh < 3 && n < entities.length - 1) continue
+          fresh = 0
+          await frame()
+          if (stopped) return
+          screen.draw({ ...view, view: { ...view.view, entities: entities.slice(0, n + 1), sounds: [], moments: [] } }, 0)
+        }
+      }
+      await stage.readied()
+      ready = { key: mountKey(game, ui), ...screen }
+    } finally {
+      held = false
+    }
+    await frame()
+    await frame()
+  }
+
   const draw = (alpha: number, frameSeconds: number): void => {
     if (stopped) return
     const game = session.game
@@ -381,15 +419,17 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       const opening = mounted === null || replaced
       // From leg to leg the same night goes on: his hand stays on the keys and the view keeps the mouse.
       const goesOn = !opening && game.act === 'breach' && mounted!.key.startsWith('firstPerson:breach:')
+      const made = ready?.key === key ? ready : null
+      ready = null
       mounted?.dispose()
-      overlay.replaceChildren()
+      if (made === null) overlay.replaceChildren()
       if (!goesOn) {
         session.input.releaseAll()
         away = opening && !options.headless && firstPerson() && !cutByClick
       }
       cutByClick = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
-      const screen = (view && mountScreen(game, ui, host, missing, toMorning && morning ? () => morning.go() : null)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
+      const screen = made ?? (view && mountScreen(game, ui, host, missing, toMorning && morning ? () => morning.go() : null)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
     }
     replaced = false
@@ -429,12 +469,13 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const loop = createLoop(
     {
       step() {
-        if (stopped) return
+        if (stopped || held) return
         previous = playerOf(session.game)
         if (!away && !isStopped()) session.tick()
         if (options.legs) onward(options.legs)
       },
       render(alpha, frameSeconds) {
+        if (held) return
         time += frameSeconds
         draw(alpha, frameSeconds)
       },
@@ -477,5 +518,5 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     session.input.releaseAll()
     if (document.pointerLockElement === canvas) document.exitPointerLock()
   }
-  return { hooks, replace, dispose }
+  return { hooks, settled: held ? settle() : Promise.resolve(), replace, dispose }
 }

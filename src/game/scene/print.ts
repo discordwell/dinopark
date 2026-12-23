@@ -110,6 +110,14 @@ export function createNightPrint(renderer: T.WebGLRenderer, grade?: HorrorLook['
       renderer.render(over, camera)
       renderer.autoClear = clears
     },
+    compile(scene, camera) {
+      // For the same target it will be drawn into, or they are other programs.
+      renderer.setRenderTarget(frame)
+      const all = [renderer.compileAsync(scene, camera)]
+      renderer.setRenderTarget(null)
+      all.push(renderer.compileAsync(press, flat), renderer.compileAsync(over, camera))
+      return Promise.all(all)
+    },
     dispose() {
       canvas.style.imageRendering = ''
       frame.depthTexture?.dispose()
