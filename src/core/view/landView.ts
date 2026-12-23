@@ -15,6 +15,7 @@ import * as exact from '../geom/exactMath.ts'
 import { goesUp, groundOf, noise, sampleAt, sideOf, surfaceAt, surfaceKind, upLampOf, type Ground } from '../land/ground.ts'
 import { ownRoofs } from './ownView.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { nameSpots } from './roomPieces.ts'
 import { signpostsOf } from './signposts.ts'
 
 const within = (land: LandLevel, p: { readonly x: number; readonly z: number }): boolean =>
@@ -66,6 +67,7 @@ export function landScenery(level: BreachLevel, flat: SceneryView): SceneryView 
     entities,
     land,
     ...(signposts === undefined ? {} : { signposts }),
+    ...(level.rooms === undefined || level.paper === undefined ? {} : { namesBelow: nameSpots(level) }),
     railCaps: (flat.railCaps ?? []).flatMap((c) => capsOnLand(land, g, c)),
     cables: [],
     gatePosts: (flat.gatePosts ?? []).map((p) => ({ ...p, y: surfaceAt(g, p.x, p.z) })),

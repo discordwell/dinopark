@@ -1,4 +1,4 @@
-import { define, Cut, cream, glass, gold, ink, paper, red, sea, tile, lettering, stripe, switchPose } from '../kit.ts'
+import { define, Cut, PI, cream, glass, gold, ink, paper, red, sea, tile, lettering, stripe, switchPose } from '../kit.ts'
 
 // Look r27 step 4, gameplay round twenty's ask: an open rack shows the rounds it holds, `variant` of its fourteen,
 // filled from the bottom row's left, so a take on E is seen as the rack emptying. Variant 0 on an open rack (a view
@@ -14,6 +14,8 @@ export default define('station.ammo', (press, variant) =>
     m.panel(ink, 0, 0.937, 0.397, 0.92, 0.126)
     m.surface = tile.leaflet
     lettering(m, 'AMMO', 0, 0.938, 0.4, 0.46, 0.085)
+    // And on its back: come to from behind the hut it was a box with nothing on it (playtest two-3, 1033).
+    m.at([0, 0, 0], PI, () => { m.surface = tile.enamel; m.panel(ink, 0, 0.937, 0.397, 0.92, 0.126); m.surface = tile.leaflet; lettering(m, 'AMMO', 0, 0.938, 0.4, 0.46, 0.085) })
     m.surface = tile.enamel
     for (const x of [-0.536, 0.536]) m.box(glass, x, 0.482, 0, 0.125, 0.901, 0.78)
     for (const [row, y] of [0.177, 0.498].entries()) {

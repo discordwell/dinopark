@@ -5,7 +5,6 @@ import { K, SECTION, penSign, pipe, rib, shell, streak } from '../keeper.ts'
 export default define('keeper.tunnel', (press, variant) => {
   const kind = variant % 10
   const plate = Math.floor(variant / 10) % 10
-  const pen = Math.floor(variant / 100)
   const m = new Cut(press)
   shell(m, -2, 2)
   rib(m, -1.9, 0.2)
@@ -44,8 +43,8 @@ export default define('keeper.tunnel', (press, variant) => {
     })
   }
   if (kind === 2) {
-    left(() => penSign(m, plate, pen, 1.66, face, 1))
-    right(() => penSign(m, plate, pen, 1.66, face, -1))
+    left(() => penSign(m, plate, 1.66, face, 1))
+    right(() => penSign(m, plate, 1.66, face, -1))
   }
   if (kind === 3) {
     left(() => {

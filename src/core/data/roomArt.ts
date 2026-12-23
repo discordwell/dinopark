@@ -5,7 +5,12 @@
  */
 export const ROOM_ART = {
   /** The tunnel's section, metres: its inside height and width, one bay's length, its lamps' spacing, how far one hangs under the ceiling. */
-  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315 },
+  tunnel: { high: 3, wide: 3.2, bay: 4, lampEvery: 8, lampHangs: 0.315, /** The pen's sign hangs a second time, half way, in a tunnel of so many bays or more. */ signsAgainBays: 18 },
+  /**
+   * 2026-12-23 (three of four fresh players: "the same bucket, puddle, wheel and poster"): what stands along one tunnel and no other (keeper.along): how many
+   * pieces are the animals' (two a kind) and how many the keepers', and one for each so many metres of a tunnel, so that ten seconds' walk brings something new.
+   */
+  along: { animals: 14, keepers: 9, apartMetres: 36, /** Those with a lamp of their own. */ lit: [1, 15, 17] },
   /** The foot of a hatch: how far its piece reaches from the ladder toward the room, and past it to the blind end. */
   shaft: { toRoom: 2.5, past: 1.5 },
   /**

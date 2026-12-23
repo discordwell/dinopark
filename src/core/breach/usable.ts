@@ -25,12 +25,14 @@ import { handOn, lockedOf, nearIt } from './locked.ts'
 import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import * as exact from '../geom/exactMath.ts'
-import { rackAt, rackPoint, refugeDark } from './power.ts'
+import { aidAt, aidPoint, rackAt, rackPoint, refugeDark } from './power.ts'
 
 export type Usable =
   | { readonly kind: 'lever'; readonly relay: LevelRelay; readonly at: Vec3 }
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
+  /** R333: a hut's first-aid box with its dressing in it, while you are hurt. */
+  | { readonly kind: 'aid'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
   | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
@@ -51,7 +53,7 @@ export type RoomUsable =
   | { readonly kind: 'crank'; readonly zone: number; readonly at: Vec3 }
 
 /** What `usableOf` reads of the night. */
-export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables'>
+export type UsableFrom = Pick<BreachState, 'player' | 'relaysOn' | 'relayProgress' | 'racksTaken' | 'racksLeft' | 'aidUsed' | 'hurt' | 'holding' | 'hands' | 'rooms' | 'useHeld' | 'cables'>
 
 /**
  * A lever's bar (src/assets/looks/brochure/lever.ts `leverGrip`, the asset the night draws): across the box's front `z`
@@ -198,7 +200,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const locked = (t: LockedThing): void => {
     const p = handOn(t, at)
     if (nearIt(t, at) > ARM.metres.locked || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return
-    if (t.zone === undefined && level.heights !== undefined && t.what === 'radio' && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
+    if (t.zone === undefined && level.heights !== undefined && (t.what === 'radio' || t.what === 'aid') && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
     found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
   }
   if (b.player.underground !== null) {
@@ -220,6 +222,12 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     if (relay.zone !== undefined || b.relaysOn[relay.id] === true || gap(at, relay.box) > ARM.metres.lever + 1.5) continue
     const bar = barFrom(b, relay, at)
     if (bar !== null) add({ kind: 'lever', relay, at: bar }, ARM.metres.lever)
+  }
+  if (b.hurt !== undefined) for (const s of level.stations) {
+    if (s.aid !== true || !aidAt(level, b, s.cell)) continue
+    const p = aidPoint(level, s.cell), at3 = { x: p.x, y: groundAt(level, p) + p.y, z: p.z }
+    if (gap(at, p) > ARM.metres.aid || (level.heights !== undefined && !clear(level, yourEye(level, b.player), at3))) continue
+    add({ kind: 'aid', station: s.cell, at: at3 }, ARM.metres.aid)
   }
   const [lockerWide, lockerHigh, lockerDeep] = assetSpec('station.ammo').size
   for (const s of level.stations) {

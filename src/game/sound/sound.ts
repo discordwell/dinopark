@@ -34,7 +34,7 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
  * says how far ahead it is (1 ahead, -1 behind) and how many metres off, and `placed` false for one with no place
  * (your hands, your death, the radio), which is at you and not ahead.
  */
-type HeardLog = { t: number; key: string; pan: number; gain: number; ahead?: number; metres?: number; placed?: boolean }[]
+type HeardLog = { t: number; key: string; pan: number; gain: number; ahead?: number; metres?: number; placed?: boolean; over?: true }[]
 
 /**
  * The page's one AudioContext and engine, shared by every player on it: the builder's, the night's and the
@@ -93,9 +93,9 @@ export function createSoundPlayer(muted = false): SoundPlayer {
   // cue started for later (`after`, a man's scene on its clock) is logged when it is heard, at the time it is heard, not
   // when it was started; the audio was already scheduled so.
   let later: HeardLog = []
-  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number }, placed?: boolean, after = 0): void => {
+  const heardLog = (key: string, heard: { readonly pan: number; readonly gain: number; readonly ahead?: number; readonly metres?: number; readonly over?: true }, placed?: boolean, after = 0): void => {
     const into = (window as unknown as { __heard?: HeardLog }).__heard
-    const entry = { t: performance.now() + Math.max(0, after) * 1000, key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed }) }
+    const entry = { t: performance.now() + Math.max(0, after) * 1000, key, pan: heard.pan, gain: heard.gain, ...(placed === undefined ? {} : { ahead: heard.ahead ?? 1, metres: heard.metres ?? 0, placed, ...(heard.over === undefined ? {} : { over: true as const }) }) }
     if (!Array.isArray(into)) return
     if (after > 0) later = [...later, entry]
     else into.push(entry)

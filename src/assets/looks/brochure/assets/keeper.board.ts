@@ -1,8 +1,8 @@
 import { Cut, define, instance, tile } from '../kit.ts'
-import { K, plateOf, stencil } from '../keeper.ts'
+import { K, plateOf } from '../keeper.ts'
 
 // The board of the zone's pens beside the all-clear. Variant 0 the board itself: an iron frame, a painted ring main and the
-// drops its tags hang on. Variant 1000 + a tunnel bay's variant is one pen's tag: its animal, its number and its fence's
+// drops its tags hang on. Variant 1000 + a tunnel bay's variant is one pen's tag: its animal, room for its name and its fence's
 // lamp, red while the fence or gate stands broken (`on`), pale when it is whole or the zone has signalled (`dead`).
 export default define('keeper.board', (press, variant) => {
   const m = new Cut(press)
@@ -22,14 +22,10 @@ export default define('keeper.board', (press, variant) => {
     return instance(m.finish(false), { on: 1, dead: 1 })
   }
   const plate = Math.floor(variant / 10) % 10
-  const pen = Math.floor((variant - 1000) / 100)
   m.box(K.ochre, 0, 0.64, 0.145, 0.035, 0.2, 0.01)
   m.box(K.iron, 0, 0, 0.16, 0.6, 1.16, 0.05)
   m.box('#466a5d', 0, 0, 0.19, 0.55, 1.1, 0.02)
   plateOf(m, plate, 0, 0.24, 0.2, 0.46)
-  m.surface = tile.kerb
-  stencil(m, String(pen), 0, -0.17, 0.205, 0.17 * String(pen).length, 0.22, 0.045)
-  m.surface = tile.enamel
   m.box(K.soot, 0, -0.42, 0.21, 0.26, 0.2, 0.05)
   const root = m.finish(false)
   const lamp = (surface: number, col: string) => {

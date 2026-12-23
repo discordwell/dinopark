@@ -37,7 +37,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
   act = { ...act, breach: { ...act.breach, actors: act.breach.actors.map((a) => ({ ...a, mode: 'dead' as const })), map: act.breach.map === null ? null : { ...act.breach.map, raisedSeconds: 0 } } }
   const things = lockedOf(act.level)
   it('has the door, the bar, a radio and a bay to try', () => {
-    expect(new Set(things.map((t) => t.what))).toEqual(new Set(['door', 'bar', 'bay', 'radio']))
+    expect(new Set(things.map((t) => t.what))).toEqual(new Set(['door', 'bar', 'bay', 'radio', 'aid']))
   })
   it.each(things.map((t) => [t.id, t] as const))('%s: the hand goes to it, E rattles it, and the hand leaves it be after', (_, t) => {
     const s = before(act, t)
@@ -46,7 +46,7 @@ describe.each(['compact', 'sprawling', 'exposed'] as const)('%s', (park) => {
     const one = stepNight(s!, { ...IDLE_INPUT, use: true })
     expect(one.events.filter((e) => e.kind === 'tried')).toHaveLength(1)
     const heard = breachView(one.act, one.events as GameEvent[]).sounds.map((c) => c.sound)
-    expect(heard).toContain(t.what === 'radio' ? 'radio.static' : 'door.barred')
+    expect(heard).toContain(t.what === 'radio' ? 'radio.static' : t.what === 'aid' ? 'aid.lid' : 'door.barred')
     const after = stepNight(one.act).act
     expect(ownHandsOf(after, breachView(after, []))!.reach).toBeNull()
   })

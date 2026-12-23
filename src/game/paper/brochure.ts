@@ -136,7 +136,7 @@ export const brochure: SheetDrawing = {
           y,
           draw: () => {
             const box = stand(c, { asset, turn: 0, pitch: 40, ...(b.kind === 'station' ? { clip: 'staffed' as const } : b.kind === 'visitorCenter' || b.kind === 'laboratory' ? {} : { clip: 'closed' as const }) }, [x, y + (b.kind === 'station' ? 3 : 0)], width)
-            if (b.kind !== 'station') return box
+            if (b.aid !== true) return box
             const mark: Point = [box.x + box.w - 1.5, box.y + 2.5]
             cross(ctx, mark, 4)
             return boxesOf([box, { x: mark[0] - 5, y: mark[1] - 5, w: 10, h: 10 }])

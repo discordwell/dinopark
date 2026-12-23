@@ -17,6 +17,7 @@ import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
 import { decodeSave } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
+import { withAid } from './aid.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
 import { startCables } from './ride.ts'
@@ -66,7 +67,7 @@ export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act,
 export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
   const { roomed, tall } = laidOut(act, heart)
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid.
-  const level: BreachLevel = withStrays({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park)
+  const level: BreachLevel = withAid(withStrays({ ...tall, ...prowlLevelOf(tall, act.park) }, act.park))
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed

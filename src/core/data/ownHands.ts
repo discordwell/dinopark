@@ -90,7 +90,7 @@ export const SWAP = { seconds: 0.8 } as const
  * `heldDegrees`: once worked, it is kept until you look this far away. Undo: none of it read, the distances of PLAYER.
  */
 export const ARM = {
-  metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9, locked: 1.7 },
+  metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9, locked: 1.7, aid: 2 },
   lookDegrees: 34,
   heldDegrees: 75,
   /** The keeper rooms' things are as wide as you: worked with any of them in the frame. */
@@ -135,3 +135,10 @@ export const LOOSE = {
  * That is what it costs you; `REVOLVER.heardCells` is what it tells the park.
  */
 export const EARS_RING = { db: -13, holdSeconds: 0.5, backSeconds: 2.6 } as const
+
+/**
+ * R333 (2026-12-23; two of the four fresh players never knew that a hut had mended them, and one looked for a box in four): a dressing is seen and felt going on. The gun is let
+ * down and the right hand winds it round the left forearm, `turns` times in `seconds`; at `tightAt` of that the end is pulled tight, and the blood goes from your eyes. It is
+ * done once begun: you may walk, not run, and nothing else, so it wants a quiet place.
+ */
+export const BINDING = { seconds: 3, turns: 4, from: 0.2, to: 0.78, tightAt: 0.84 } as const
