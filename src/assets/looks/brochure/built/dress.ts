@@ -3,6 +3,8 @@ import type { DressName, PlanLamp } from '../../../../contract/houses.ts'
 import { lettering } from '../lettering.ts'
 import { gold, ink, paper, random, tile, type Cut } from '../ink.ts'
 import { badge, banner } from '../plates.ts'
+import { HEART_DRESS } from './hearts.ts'
+import { PLACE_DRESS } from './places.ts'
 import { cream, deep, frost, teal } from './walls.ts'
 
 const rust = '#a5432c'
@@ -20,6 +22,8 @@ function board(m: Cut, text: string, w: number, h: number, back = deep, size = 0
 }
 
 const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => void>> = {
+  ...HEART_DRESS,
+  ...PLACE_DRESS,
   shards(m, seed) {
     const r = random(seed + 3)
     for (let i = 0; i < 16; i++) {
@@ -175,10 +179,19 @@ const DRAW: Readonly<Record<DressName, (m: Cut, seed: number, size: number) => v
 
 export const drawDress = (m: Cut, what: DressName, seed: number, size: number): void => DRAW[what](m, seed, size)
 
-/** A lamp's fitting, lit or dead. */
+/** The glass of a bulb or a tube with light in it. */
+export const litGlass = (m: Cut, kind: 'bulb' | 'tube'): void => {
+  const was = m.surface
+  m.surface = tile.lit
+  if (kind === 'bulb') m.box('#ffe9b0', 0, 0, 0, 0.2, 0.2, 0.2)
+  else m.box('#ffffff', 0, 0, 0, 1.42, 0.12, 0.18)
+  m.surface = was
+}
+
+/** A lamp's fitting, lit or dead. One that comes and goes hangs dead here; its lit glass is there while it burns (builtView.ts houseMovers). */
 export function fitting(m: Cut, l: PlanLamp): void {
-  if (l.kind === 'glow') return
-  const lit = m.night ? l.on : true
+  if (l.kind === 'glow' || l.kind === 'lit' || l.kind === 'ember') return
+  const lit = m.night ? l.on && l.beat === undefined : true
   const was = m.surface
   const glow = (colour: string, draw: () => void) => {
     m.surface = lit && m.night ? tile.lit : tile.enamel
@@ -189,7 +202,12 @@ export function fitting(m: Cut, l: PlanLamp): void {
   const { x, z } = l.at
   const y = l.y
   const glass = lit ? '#ffffff' : '#3c4a48'
-  if (l.kind === 'tube') {
+  if (l.kind === 'beam') {
+    // A car's lamp: its glass, and the first metres of its light in the wet air.
+    m.at([x, y, z], l.turn ?? 0, () => {
+      glow(glass, () => m.box('#fff0c4', 0, 0, 0.06, 0.26, 0.2, 0.05))
+    })
+  } else if (l.kind === 'tube') {
     m.box('#3c4d50', x, y + 0.1, z, 1.6, 0.08, 0.3)
     glow(glass, () => m.box(glass, x, y, z, 1.4, 0.1, 0.16))
   } else if (l.kind === 'bulb') {

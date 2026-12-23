@@ -3,9 +3,9 @@ import type { Seed } from '../../contract/ids.ts'
 import { wayLevelOf } from '../breach/mapNight.ts'
 import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.ts'
 import { checkpointsOf, tunnelExit } from './checkpoint.ts'
-import { doorSide, nightOf, parkStateOf } from './night.ts'
-import { W, buildingsOf, doorOf } from './park.ts'
-import { playFollower } from '../testing/fbPlay.ts'
+import { nightOf, parkStateOf } from './night.ts'
+import { W, buildingsOf, doorOf, doorSide } from './park.ts'
+import { playGame } from './play.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 
 describe("the guard post at the control room's tunnel (R179, 08 section 3.1)", () => {
@@ -30,7 +30,7 @@ describe("the guard post at the control room's tunnel (R179, 08 section 3.1)", (
   // The coordinator's 01:54Z: the night's opening door is the room's own door under the map's night; the conversion
   // carries it so the map's night can read it (on the follower's seed 1 the level's own rule picks a side door).
   it("carries the room's own door to the night, on the edge where the post stands", () => {
-    const parks = [...REFERENCE_PARK_NAMES.map((n) => referencePark(n).park), playFollower(1, (f) => f.beat.kind === 'end').park]
+    const parks = [...REFERENCE_PARK_NAMES.map((n) => referencePark(n).park), playGame(1, 'follower').cut!]
     for (const park of parks) {
       const room = buildingsOf(park, 'control')[0]!
       const state = parkStateOf(park)

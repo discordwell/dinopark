@@ -176,6 +176,8 @@ export type SoundName =
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'
   // R232 (`&night=one`): what a prowling pair says (src/game/sound/prowlVoices.ts).
+  // The hearts' houses (R279): a lift's doors parting, and meeting on a case; a baggage belt; a thing hung from a chain.
+  | 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks'
   | 'animal.contact' | 'animal.huh' | 'animal.sniff' | 'animal.snort' | 'animal.seek' | 'animal.bark' | 'animal.longCall' | 'animal.asleep'
   // lane/no-screen, 2026-12-22 (R238): the revolver, your hands on it, the rounds you pick up, and a lever's bar that fights back.
   | 'revolver.shot' | 'revolver.click' | 'revolver.cock' | 'revolver.open' | 'revolver.shut' | 'revolver.cases' | 'revolver.round'
@@ -490,6 +492,8 @@ export interface FirstPersonView {
   readonly lamps: readonly LampView[]
   readonly lighting: LightingPreset
   readonly rain: boolean
+  /** You stand under the roof of a house of a heart: what the fog takes in there goes black, not into the lit air. Absent: not. */
+  readonly roofed?: true
   /** R294: how far the eye is over the mist that lies on the ground, 0 on it to 1 well over it: one sees farther from there, and only shapes. Absent: 0. */
   readonly over?: number
   readonly hud: HudView

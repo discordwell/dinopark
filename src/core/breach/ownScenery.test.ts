@@ -63,7 +63,7 @@ test('water that still runs covers a step beside it, and no shot', () => {
 
 test('his lamps still burn', () => {
   const l = one('lamp')
-  expect(inTheLight(level, night.park, night.breach.relaysOn, { x: l.x + 3, z: l.z, y: l.y + 1.7 })).toBe(true)
+  expect(inTheLight(level, night.park, night.breach.relaysOn, { x: l.x + 3, z: l.z, y: l.y + 1.7 }, night.breach.tick)).toBe(true)
 })
 
 test('ground hedged shut is opened, every place the night sends him to is reached, and no piece is taken away', () => {
@@ -92,7 +92,7 @@ test('a night among his things goes on', () => {
 
 // Two scripted nights in twelve never ended: his garden had left a keepers' yard no ground for its steps, and whoever dropped into it was there for good.
 test('what the night digs beside his garden has its way up: nobody falls in and cannot walk out', () => {
-  const { level } = withOneNight(nightOf(furnished(playRunning(6, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), 6 as Seed).act)
+  const { level } = withOneNight(nightOf(furnished(playRunning(4, 'careful', { days: 9, leaves: true, lines: 'good' }).run.park), 4 as Seed).act)
   expect(ownOpened(level).traps).toEqual([])
   // A few of his things, and no more, are down for it.
   const { pieces } = level.own!

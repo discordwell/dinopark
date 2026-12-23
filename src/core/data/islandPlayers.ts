@@ -6,8 +6,6 @@
 export type IslandPlayer = 'follower' | 'optimiser' | 'careful' | 'neglect' | 'firstTimer' | 'noSafari' | 'painter' | 'idle' | 'shown'
 /** The six of 07 section 20's table, in its column order. */
 export const ISLAND_PLAYERS: readonly IslandPlayer[] = ['follower', 'optimiser', 'careful', 'neglect', 'firstTimer', 'noSafari']
-/** Core seventeen, step 2: the six and a seventh who sets each zone by the best number its switch shows (stranger X's way). */
-export const SEVEN_PLAYERS: readonly IslandPlayer[] = [...ISLAND_PLAYERS, 'shown']
 
 export interface IslandStyle {
   /** Clicks a month at most (the Ice Age's stakes come on top). */
@@ -112,9 +110,3 @@ export const PLAYER_RULES = {
   shownSpareM: 5,
 } as const
 
-/**
- * A person's pace on the island, for 07 section 2's first hour as built (tools/island-first-hour.ts): minutes for a
- * month's end, a click, the first click of a new kind, and those lost where a rule bites before it is read (a keep, a
- * station, a crash seen). [sim: sim.mjs's TIME for the first-timer; research day.md section 6]
- */
-export const FIRST_HOUR_PACE = { monthMin: 0.3, clickMin: 0.35, newKindMin: 1.2, lost: { keep: 2, station: 1.5, crash: 3 } } as const

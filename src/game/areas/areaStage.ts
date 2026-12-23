@@ -18,6 +18,7 @@ import type { FbPark } from '../../core/frontback/park.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd, type Walker } from '../builder/crowd.ts'
+import type { DayGround } from '../builder/dayGround.ts'
 import { createFlutter } from '../builder/flutter.ts'
 import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
 import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts'
@@ -66,8 +67,10 @@ export interface Also { readonly still: Object3D; readonly moving: Object3D; rea
 
 export interface AreaStage {
   readonly root: Group
+  /** The ground it would be drawn on now, for whoever keeps a picture of it. */
+  ground(a: AreaReading): DayGround | null
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number; /** Something is in the hand: the ground is shown level, as it is built on. */ readonly level?: boolean }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -85,7 +88,8 @@ export interface AreaStage {
   dispose(): void
 }
 
-export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
+/** `groundOf`: the ground with height the area's night would have, as last laid (builder/dayGround.ts). */
+export function createAreaStage(heart: AreaReading['area']['id'], groundOf: (a: AreaReading) => DayGround | null): AreaStage {
   const root = new Group()
   const stillRoot = new Group(), flowerRoot = new Group(), movingRoot = new Group(), heldRoot = new Group(), pieceRoot = new Group()
   // Named for the account of a frame (areasScene.ts parts).
@@ -168,10 +172,20 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   let lights: { x: number; z: number; r: number }[] = []
   let ownLines: GondolaScene | null = null, laid: Also | null = null
 
+  /** The banks, standing while nothing is in the hand. */
+  let banks: DayGround | null = null
+  const stand = (on: DayGround | null): void => {
+    if (on === banks) return
+    banks?.group.removeFromParent()
+    banks = on
+    if (on) root.add(on.group)
+  }
+
   return {
     root,
+    ground: groundOf,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, wall = Infinity }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, level = false, wall = Infinity }) {
       time += seconds
       const { site, ride } = a.area
       const fences = site.grounds
@@ -219,8 +233,11 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
       const standing = `${cliffKey}${day.key}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
-      layer.sync(ground(day.park))
-      flowers.sync(day.flowers)
+      const banked = groundOf(a)
+      stand(level ? null : banked)
+      const on = (views: readonly EntityView[]): readonly EntityView[] => (banks ? banks.on(views) : views)
+      layer.sync(on(ground(day.park)))
+      flowers.sync(on(day.flowers))
       pieces(pieceSet)
       garden.draw(all.filter(isGarden), wall, half)
       movers.sync(moving)

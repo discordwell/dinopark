@@ -8,7 +8,7 @@ import type { PenId, SiteCell } from '../../../contract/ids.ts'
 import type { LandSide } from '../../../contract/land.ts'
 import type { BreachLevel } from '../../../contract/level.ts'
 import type { FenceTier, ParkState } from '../../../contract/park.ts'
-import { gateInside } from '../../../level/geometry.ts'
+import { buildingDoor, gateInside } from '../../../level/geometry.ts'
 import { penSquare } from '../../breach/roomPlace.ts'
 import { openingPoint } from '../../breach/opening.ts'
 import { ownInPen, ownSpots } from '../../breach/ownScenery.ts'
@@ -51,6 +51,8 @@ export interface SiteZone {
   readonly room: boolean
   /** Its room lies under ground something else lays: the land digs it no yard. */
   readonly kept: boolean
+  /** Its sunk pens are drained: not where a park's own heart was laid by hand with the ways into them (compact's). */
+  readonly drained: boolean
   readonly pens: readonly SitePen[]
   readonly box: Bounds
 }
@@ -136,7 +138,7 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     const door = gateInside(park, state)
     const [i, o] = [centre(door.inside), centre(door.outside)]
     const at = { x: (i.x + o.x) / 2, z: (i.z + o.z) / 2 }
-    const own = rooms.flatMap((r) => r.hatches).find((h) => h.pen === a.pen)
+    const own = rooms.flatMap((r) => r.hatches).find((h) => h.pen === a.pen && h.stall === undefined)
     const hatch: SiteHatch | null = own === undefined ? null : { at: own.at, gate: own.gate, out: outOf(box, own.gate.at) }
     // The deck's side first, then every side a guests' walk runs along.
     const deck = park.views.find((v) => v.pen === a.pen)?.cells[0]
@@ -161,8 +163,8 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
 
   // ---- the zones: the rooms', and the pens no room has by the quarter of the site they lie in
   const penOf = (id: PenId): SitePen => pens.find((p) => p.id === id)!
-  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[]): SiteZone => ({ mast, room, kept: kept.some((b) => inside(b, mast)), pens: of, box: grown(boundsOf(of.map((p) => p.box)), 12) })
-  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.map((h) => penOf(h.pen))))
+  const zoneOf = (mast: Vec2, room: boolean, of: readonly SitePen[], drained = true): SiteZone => ({ mast, room, kept: kept.some((b) => inside(b, mast)), drained, pens: of, box: grown(boundsOf(of.length === 0 ? [{ min: mast, max: mast }] : of.map((p) => p.box)), 12) })
+  const zones: SiteZone[] = rooms.map((r) => zoneOf(r.mast.at, true, r.hatches.flatMap((h) => (h.stall === undefined ? [penOf(h.pen)] : [])), !kept.some((b) => inside(b, r.mast.at)) || r.hatches.some((h) => h.stall !== undefined)))
   const loose = pens.filter((p) => !zones.some((z) => z.pens.includes(p)))
   const half = { x: (SITE.width * m) / 2, z: (SITE.height * m) / 2 }
   for (const q of [0, 1, 2, 3]) {
@@ -194,7 +196,9 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     for (const s of way.signs ?? []) spots.push({ at: s.at, radius: 3.5 })
   }
   const pads: { box: Bounds; round: number }[] = use.flatMap((u, c) => (u === 'building' ? [{ box: grown(cellBox(c as SiteCell), 1.5), round: 2 }] : []))
-  if (park.visitorCenter !== null) pads.push({ box: grown({ min: cellBox(park.visitorCenter).min, max: { x: (cellX(park.visitorCenter) + 2) * m, z: SITE.height * m } }, 3), round: 3 })
+  // The guests' way in, from the road behind it to its door: the zoo's stands by the south edge, an area's by whichever its road comes to. (Till
+  // 2026-12-23 it was level from its building to the south edge, which on the landing is the whole of the area: a strip 54 m wide and flat, end to end.)
+  if (park.visitorCenter !== null) pads.push({ box: grown(entrance(park, park.visitorCenter, m), 3), round: 3 })
   // The control room's dome and its tunnel, where the night begins.
   pads.push({ box: grown(boundsOf([-9, 9].flatMap((u) => [1, 41].map((v) => openingPoint(level, { u, v }))).map((p) => ({ min: p, max: p }))), 1), round: 2 })
   for (const b of kept) pads.push({ box: grown(b, 2), round: 2 })
@@ -212,6 +216,17 @@ export function siteOf(level: BreachLevel, park: ParkState): Site {
     ridges: use.flatMap((u, c) => ((u === 'open' || u === 'forest') && park.terrain[c] === 'ridge' ? [centre(c as SiteCell)] : [])),
     cables: level.own === undefined ? [] : (park.own?.lines ?? []).flatMap(({ posts, ring }) => posts.flatMap((p, i) => { const q = posts[i + 1] ?? (ring ? posts[0] : undefined); return q === undefined ? [] : [[p, q] as const] })),
     trees: level.geometry.colliders.flatMap((c) => (c.id.startsWith('trunk:') && c.shape.kind === 'circle' ? [c.shape.center] : [])),
+  }
+}
+
+/** The guests' building and the ground behind it, away from its door, as far as the site's edge. */
+function entrance(park: ParkState, corner: SiteCell, m: number): Bounds {
+  const [x, z] = [cellX(corner), cellY(corner)]
+  const door = buildingDoor(park, 'visitorCenter', corner)
+  const [dx, dz] = [cellX(door.inside) - cellX(door.outside), cellY(door.inside) - cellY(door.outside)]
+  return {
+    min: { x: (dx < 0 ? 0 : x) * m, z: (dz < 0 ? 0 : z) * m },
+    max: { x: (dx > 0 ? SITE.width : x + 2) * m, z: (dz > 0 ? SITE.height : z + 2) * m },
   }
 }
 

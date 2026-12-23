@@ -1,3 +1,4 @@
+import type { Mesh } from 'three'
 import { PLAN_NAMES } from '../../../../core/data/houses/names.ts'
 import { PLANS } from '../../../../core/data/houses/plans.ts'
 import { Cut, define, instance } from '../kit.ts'
@@ -26,5 +27,9 @@ export default define('built.house', (press, variant) => {
   })
   for (const l of plan.lamps ?? []) fitting(m, l)
   // No shadow by day: a plan is ground as much as walls, and its ground would lie in its own shade on the paper.
-  return instance(m.finish(false))
+  const mesh = m.finish(false) as Mesh
+  // Its own faces are told from the rest of the night's: the fog takes them to black (press.ts).
+  const paint = mesh.geometry.getAttribute('paint')
+  if (press.night) for (let i = 0; i < paint.count; i++) if (paint.getW(i) === 0) paint.setW(i, 0.4)
+  return instance(mesh)
 })

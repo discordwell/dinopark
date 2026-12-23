@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { MOVE_LINES, type MoveLineId } from '../../core/data/theMove.ts'
+import { MOVE_HEAD, MOVE_NOTE, MOVE_WORDS } from './moveWords.ts'
+import { saidInOrder } from './said.ts'
+
+describe('what is said of the move (R148 step 4, R150)', () => {
+  it('reads the good and the bad news as his whole sentences, his words as they stand', () => {
+    expect(`${MOVE_HEAD.goodNews} ${MOVE_LINES.goodNews.text}`).toBe("The good news is that we're now the top-rated dinosaur park in the world!")
+    expect(`${MOVE_HEAD.badNews} ${MOVE_LINES.badNews.text}`).toBe('The bad news is that this is because DinoTopia is closing up shop after a severe dinosaur-related incident!')
+    // R168: the resorts line begins as he began it (stranger Z read the lower-case start as a bug).
+    expect(MOVE_LINES.resorts.text.startsWith('See... now that you have')).toBe(true)
+  })
+
+  it('never shows his note about the regulatory clock: the notice on its card and the assistant looking for options (R156)', () => {
+    const said = saidInOrder(['clock'])
+    expect(JSON.stringify(said)).not.toMatch(/regulatory clock|the game/)
+    expect(said).toEqual([{ card: { id: 'clock', head: null, text: MOVE_NOTE.notice, print: 'notice' } }, { chat: { id: 'clock', text: MOVE_NOTE.options, print: null } }])
+  })
+
+  it('answers "no dice; they\'re confirmed" with the notice confirmed in its picture, not in words', () => {
+    expect(saidInOrder(['noDice'])).toEqual([{ chat: { id: 'noDice', text: MOVE_LINES.noDice.text, print: 'confirmed' } }])
+  })
+
+  // Round twenty-two: the resorts card opened first and the lease waited in the chat until it was put away.
+  it('keeps his order, the lease before the main mechanic', () => {
+    const script = Object.keys(MOVE_LINES) as MoveLineId[]
+    expect(saidInOrder(script).map((s) => ('card' in s ? s.card : s.chat).id)).toEqual(script.flatMap((id) => (id === 'clock' ? [id, id] : [id])))
+    expect(script.indexOf('lease')).toBeLessThan(script.indexOf('resorts'))
+  })
+
+  it("says under the move's button what the click does to the money, in the last card's own numbers (stranger Z)", () => {
+    expect(MOVE_WORDS.moveDoes(24, 66.8)).toBe('The island council adds $24.0M: $66.8M to start with.')
+    expect([MOVE_WORDS.sum.landing(24), MOVE_WORDS.sum.left(66.8)]).toEqual(['+ $24.0M', '= $66.8M'])
+  })
+})

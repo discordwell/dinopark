@@ -77,7 +77,7 @@ function riskAt(act: BreachAct, near: readonly Actor[], p: Vec2, still: boolean,
   const { level, breach: b, park } = act
   const feet = feetOf(level, b.player)
   const top = { ...p, y: feet + PROWLERS.eyes.you.crouch }
-  const lit = inTheLight(level, park, b.relaysOn, top)
+  const lit = inTheLight(level, park, b.relaysOn, top, b.tick)
   const you: PlayerState = { ...b.player, at: p, stance: 'crouch' }
   const reach = reachOf(you, lit, still, false)
   let worst = 0
@@ -175,7 +175,7 @@ export function nextSneakStep(act: BreachAct, skill: number, mind: SneakMind, wa
   const hot = b.prowl.find((m) => (m.knows === 'searching' || m.knows === 'curious') && m.sensed !== undefined && distance(m.sensed, b.player.at) < SNEAK.leavesMetres && b.actors.some((a) => a.pack === m.pack && a.mode !== 'dead' && distance(a.at, b.player.at) < 60))?.sensed
   if (near.length === 0 && hot === undefined) return plain(base.input)
   const d = near.length === 0 ? Infinity : Math.min(...near.map((a) => distance(a.at, b.player.at)))
-  const lit = inTheLight(level, act.park, b.relaysOn, topOfYou(level, b.player))
+  const lit = inTheLight(level, act.park, b.relaysOn, topOfYou(level, b.player), b.tick)
   if (hot === undefined && d > SNEAK.crouchMetres * (lit ? 1.5 : 1)) return plain(base.input)
   const here = riskAt(act, near, b.player.at, true, 1.2)
   if ((base.input.use || base.input.map === true) && hot === undefined) {

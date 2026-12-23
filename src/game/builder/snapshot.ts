@@ -4,7 +4,7 @@
  *
  * Kept as an ImageBitmap, copied where the frame is (round sixteen): reading the canvas back to the CPU
  * (toDataURL) waits for every frame the GPU has not yet drawn, and at the cut that stood the page still
- * for 10 to 13 s on a machine that draws in software (tools/cut-freeze.ts).
+ * for 10 to 13 s on a machine that draws in software.
  */
 let last: Promise<ImageBitmap> | null = null
 

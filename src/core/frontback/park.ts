@@ -5,6 +5,7 @@
  * screen, a save and the scripted players can hold any number of parks at once. The typed arrays
  * are part of that value: nothing outside this folder writes to them.
  */
+import type { SiteCell } from '../../contract/ids.ts'
 import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
 import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
 import { penLess, type Genes } from '../data/genes.ts'
@@ -479,6 +480,12 @@ export function endsOf(corner: number, side: number, turn: Turn): { front: numbe
 
 export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p), p.turn)
 export const doorOf = (b: Pick<FbBuilding, 'corner' | 'turn'>): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
+/** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
+export function doorSide(b: Pick<FbBuilding, 'corner' | 'turn'>): SiteCell {
+  const door = doorOf(b)
+  const inside = squareCells(b.corner, BUILDING_SIDE)!
+  return (inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!) as SiteCell
+}
 
 /** The cells around a square, corners included. */
 export function ringOf(corner: number, side: number): number[] {

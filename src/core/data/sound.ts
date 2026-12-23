@@ -1583,23 +1583,6 @@ export const FB_SOUND = {
   cueMost: 1.2,
 } as const
 
-/**
- * Sound nine: the zoo's last months on the test page (src/game/sound/moveSound.ts). What changes on one frame is
- * heard one after another, `gapSeconds` apart, in the order it happened: the month turned, the line said, the card up.
- */
-export const MOVE_SOUND = {
-  gapSeconds: 1.2,
-  /** Sound ten (the builder, 10:44Z): the Ministry's seal is pressed on the notice this long after the noDice line. */
-  sealSeconds: 0.6,
-} as const
-
-/**
- * Sound seven, step 5: what the morning's first seconds must not be (tools/sound/dawn.ts, src/soundpage/dawn.test.ts):
- * over its first `seconds`, never `quietSeconds` running with every 400 ms under `floorLufs` (round six's tape held
- * -67 to -70 LUFS for about 5 s, which a player takes for a hang).
- */
-export const DAWN = { seconds: 8, floorLufs: -50, quietSeconds: 1.5 } as const
-
 /** Round five: the day's bed's new parts (beds.ts): the river where it runs, the turnstiles as a day's guests come in, hammers where a pen mends. */
 export const DAY_BED_PARK = {
   river: { gain: 0.12, lowHz: 600, highHz: 2400, q: 1.2, bubbles: 7, bubbleHz: [700, 1900], bubbleSeconds: 0.04 },
@@ -1643,20 +1626,6 @@ export const ISLAND_BED = {
   pens: { everySeconds: [9, 22], gain: 0.11, lowpassHz: 2600, wet: 0.5, callsPerPen: 0.3, callsMost: 2.5 },
   herds: { closeSpanMetres: 1100, everySeconds: [3, 8], perHead: 0.08, most: 3, gain: 0.2, callShare: 0.6, feet: { steps: [5, 12], everySeconds: 0.09, hz: 260, seconds: 0.06, gain: 0.35 } },
   guests: { closeSpanMetres: 1100, perResort: 40, murmur: 0.15, laughsPerSecond: 0.1 },
-} as const
-
-/**
- * Sound fourteen: what the island's day does, heard (islandSound.ts reads each from the rules' state between two frames;
- * 07 sections 2 and 21). The page's own clicks stay the screen's (a coin for money out, the deed, a crate opened, a resort).
- * `afterClick`: a thing done is heard this long after the click's coin. A month's end: the page turned (the screen's
- * park.month), then each thing the month brought, `monthGapSeconds` apart: the takings, the young born, guests up, a letter
- * missed or bridged. A month that brought nothing is the page alone and its takings.
- */
-export const ISLAND_SOUND = {
-  afterClick: 0.3,
-  monthGapSeconds: 0.75,
-  /** The takings: a coin for every `perCoinM` of the month's net, at least one and at most `most`. */
-  takings: { perCoinM: 5, most: 6 },
 } as const
 
 /**
@@ -1837,6 +1806,13 @@ export const KEEPER_SOUND = {
   stones: { level: 0.34, gritHz: 2600, gritSeconds: 0.09, grit: 0.5, landsAt: [0.34, 0.47, 0.71], landsHz: [1250, 1700, 980], lands: 0.9 },
   bolt: { level: 0.24 },
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
+} as const
+
+/** The hearts' houses (R279): a lift whose doors meet on a suitcase, a baggage belt nobody stopped, a thing hung from a chain. [guess] every number. */
+export const HOUSE_SOUND = {
+  lift: { level: 0.6, rollSeconds: 1.1, motorHz: 92, motorBandHz: 380, motor: 0.35, rollHz: 460, roll: 0.5, bellHz: 740, bell: 0.16, knockHz: 120, knock: 0.9, lidHz: 1500, lid: 0.5 },
+  belt: { level: 0.42, slatSeconds: 0.24, slatHz: 700, slat: 0.5, squealHz: [900, 1350], squeal: 0.16 },
+  creaks: { level: 0.5, hz: [210, 160], bandHz: 760, seconds: 0.7, groan: 0.5, linkHz: 2300, link: 0.25 },
 } as const
 
 /**

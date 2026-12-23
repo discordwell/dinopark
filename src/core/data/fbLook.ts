@@ -23,10 +23,6 @@ export const FB_VIEW = {
   guestsDrawnMax: 60,
   /** Metres a drawn guest walks a second along the path. */
   guestSpeed: 7,
-  /** Seconds the line at a day's end stays before the next frame asks for anything. */
-  dayEndSeconds: 3.5,
-  /** The share of that time the line stands alone before a decided round's verdict comes. */
-  verdictAfter: 0.6,
   /** Seconds the advisor's reaction to a star earned stays. */
   reactSeconds: 4,
   /** Seconds after the first large predator arrives before the owner's "Underwhelmed?" (R118 (5): "a beat after"). */
@@ -40,24 +36,6 @@ export const FB_VIEW = {
   /** Up for less than this before a hand is filled or a day turns, it has not been said. */
   ownerBegunSeconds: 4,
   /**
-   * The move (round twenty-two): seconds a chat line stands alone before a card said after it opens, so the lease
-   * ("Great news! ...") is read, with its print, before the resorts card. [builder's guess]
-   */
-  chatBeforeCardSeconds: 4,
-  /**
-   * Round twenty-three: the window's left the move's chat keeps (its column, 16 + 360 px, and a gap); the zoo behind is
-   * framed in the room beside it, so the lease's bubble stands over no pen's sign. [builder's guess]
-   */
-  moveChatRoomPixels: 392,
-  /** Round twenty-four: the gap kept under the move's bar and its buttons' captions before the zoo behind begins. [builder's guess] */
-  moveTopGapPixels: 8,
-  /**
-   * Round twenty-five (round twenty-four's hand play: "I'm looking for options", "nothing great" and the lease stacked
-   * over the zoo and never left): the move's chat shows this many of its newest lines; an older line leaves when a newer
-   * one is said. Undo: 3. [builder's guess]
-   */
-  moveChatShown: 1,
-  /**
    * Round twenty-five (R179, 08 section 3.1): the guard post's look by day, art's `station.checkpoint` variant 0 (the one
    * the art's own day proof stands at a tunnel door); 81 is its far print. [builder's choice]
    */
@@ -67,12 +45,6 @@ export const FB_VIEW = {
    * day proof, brochure.md "Placement and ownership": the pedestrian gate.site 59.5 m inboard of it). [art's number]
    */
   containmentOutMetres: 59.5,
-  /** Round twenty-five: seconds a month's takings stand by the move's cash once the month turns (a Next month that does nothing seen). [builder's guess] */
-  moveEarnedSeconds: 2.5,
-  /** Round twenty-three (stranger Y): a click this near a pen's middle, on the move's screen, is a click on the pen. [builder's guess] */
-  movePenPickPixels: 70,
-  /** Round twenty-four: a pen's answer stands this far over its sign, and this far inside the window. [builder's guess] */
-  movePenSaidGapPixels: 10,
   /** How strongly the cells a held part fits on are lit. */
   fitsOpacity: 0.35,
   /** The same ground where no keeper would feed what is held (R312). */
@@ -112,8 +84,6 @@ export const FB_VIEW = {
   nameMinPixels: 18,
   /** R148: seconds the land just bought keeps art/zoo's BOUGHT board, and a refused click's ticket stays on the sale sign. [guess] */
   boughtSeconds: 3,
-  /** A letter's note longer than this many characters is printed under its number on a taller sheet, not a line over its date. */
-  letterNoteChars: 34,
   /** The taller sheet's height in pixels before the letter's scale, as art draws it (stationery(party, 'tall')): its note in three lines under the number. */
   tallLetterPixels: 232,
   /**

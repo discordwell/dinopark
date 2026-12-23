@@ -5,9 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { parties, stationery } from '../../assets/looks/brochure/ui/letters.ts'
-import { fittedSize } from './fbScreen.ts'
 import { LETTER_CSS } from './letterCss.ts'
-
 
 describe("a letter's note", () => {
   it("covers the sheet's ruled lines from where they start", () => {
@@ -18,17 +16,5 @@ describe("a letter's note", () => {
       expect(starts.length, party).toBeGreaterThan(0)
       for (const x of starts) expect(left, party).toBeLessThanOrEqual(x)
     }
-  })
-})
-
-// 2026-12-22: "The Animal Welfare Board" and "A tyrannosaur would make the headlines." ran past the letter's right edge.
-describe("a letter's title and sentence", () => {
-  it('are set smaller only where they are too wide for their room, and then fit it', () => {
-    expect(fittedSize(21, 180, 244)).toBe(21)
-    expect(fittedSize(21, 244, 244)).toBe(21)
-    const small = fittedSize(21, 290, 244)
-    expect(small).toBeLessThan(21)
-    expect((290 * small) / 21).toBeLessThanOrEqual(244)
-    expect((290 * small) / 21).toBeGreaterThan(242)
   })
 })

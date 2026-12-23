@@ -41,19 +41,12 @@ import { ownCells, ownCoastersOf, ownParkOf } from './ownPark.ts'
 import { withoutRides } from './rides.ts'
 import { reading } from './hand.ts'
 import type { NightReport } from './morning.ts'
-import { KIND, N, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
+import { KIND, N, W, buildingsOf, cheb, doorOf, doorSide, isLane, isPath, penEnds, squareCells, type FbBuilding, type FbPark } from './park.ts'
 import * as exact from '../geom/exactMath.ts'
 
 const TIER: Readonly<Record<FenceKind, FenceTier>> = { wire: 1, electric: 2, moat: 3 }
 
 const cell = (c: number): SiteCell => c as SiteCell
-
-/** The cell of a building's footprint beside its door: where the night's one-cell station stands. */
-export function doorSide(b: Pick<FbBuilding, 'corner' | 'turn'>): SiteCell {
-  const door = doorOf(b)
-  const inside = squareCells(b.corner, BUILDING_SIDE)!
-  return cell(inside.find((c) => Math.abs((c % W) - (door % W)) + Math.abs(((c / W) | 0) - ((door / W) | 0)) === 1) ?? inside[0]!)
-}
 
 const neighbours4 = (c: number): number[] => {
   const x = c % W, out: number[] = []

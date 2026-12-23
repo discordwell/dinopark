@@ -6,6 +6,7 @@
  * left out.
  */
 import * as TABLES from '../data/frontBack.ts'
+import * as COASTER from '../data/coaster.ts'
 import * as GONDOLA from '../data/gondola.ts'
 
 const NOT_RULES = new Set(['FB_PLAYERS', 'ANIMAL_NAMES'])
@@ -21,7 +22,7 @@ function fnv1a(text: string): string {
 }
 
 /** The stamp of a set of tables (the module's own by default), keys in a fixed order. */
-export function stampOf(tables: Readonly<Record<string, unknown>> = { ...TABLES, ...GONDOLA }): string {
+export function stampOf(tables: Readonly<Record<string, unknown>> = { ...TABLES, ...GONDOLA, ...COASTER }): string {
   const keys = Object.keys(tables).filter((k) => !NOT_RULES.has(k)).sort()
   return fnv1a(JSON.stringify(keys.map((k) => [k, tables[k]])))
 }

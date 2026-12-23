@@ -25,7 +25,7 @@ import { clear, eyeOf, seenShare, topOfYou } from '../../ground/sight.ts'
 import { feetOf, groundAt, moveBody, spotOf, worldOf } from '../../ground/world.ts'
 import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../ground/ways.ts'
 import { inArea } from '../../../level/built.ts'
-import { isUp, layAt, penSquare, within } from '../roomPlace.ts'
+import { isUp, layAt, penGround, within } from '../roomPlace.ts'
 import { coveredByWater } from '../ownScenery.ts'
 import { aloft } from '../aloft.ts'
 import { overTheSide } from '../cabin.ts'
@@ -74,6 +74,7 @@ export function soundsOf(level: BreachLevel, before: PlayerState, player: Player
   }
   for (const a of acts) out.push(a.what === 'gate' ? { kind: 'gate', at: a.at, metres: E.gate } : { kind: a.what === 'lid' ? 'lid' : 'wheel', at: a.at, metres: KEEPER_EARS[a.what].metres })
   if (horn !== null) out.push({ kind: 'horn', ...horn })
+  for (const e of events) if (e.kind === 'wakes' && e.kicks === true) out.push({ kind: 'kick', at: e.at, metres: E.kick })
   // Beside his fountain, still running, the water covers it.
   const left = level.own === undefined || out.length === 0 ? 1 : coveredByWater(level, player.at)
   return left === 1 ? out : out.map((s) => (s.kind === 'shot' || s.kind === 'horn' ? s : { ...s, metres: s.metres * left }))
@@ -221,8 +222,7 @@ function searching(tick: Tick, m: PairMind, at: Spot, pair: readonly Actor[], ev
 /** The ground of the pen a pair is kept in; null for one that walks free. */
 function penOf(level: BreachLevel, round: ProwlRound): Bounds | null {
   if (round.pen === undefined) return null
-  const pen = level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!.pen
-  return penSquare(level.animals.find((a) => a.pen === pen)!.cells, level.cellWorldMetres)
+  return penGround(level, level.rooms![round.pen.zone]!.hatches[round.pen.hatch]!)
 }
 
 /** A place brought inside a pen's wall, as near as what is kept there comes to it. */

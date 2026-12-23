@@ -9,7 +9,7 @@ import { HUNTER_SIGHT } from '../../core/data/animals.ts'
 import { DAY_BED, FB_SOUND } from '../../core/data/sound.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { H, W, cellOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { penMiddle } from '../../core/view/sounds.ts'
+import { penMiddle } from '../../core/view/daySounds.ts'
 import type { SoundScene } from './scene.ts'
 
 /** What the screen frames, in metres on the site: its middle and its width. */

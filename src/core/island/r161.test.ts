@@ -1,15 +1,16 @@
 /**
  * R161, the island's first months: a letter met pays (the council's grant pays the first safari in the month it is met,
- * on every seed), the hover and the top bar say when the beds are the limit, Hunt sets the keep at the suggestion and
- * previews the pay at it, and the sign says at the drop when raptors came too soon.
+ * on every seed), the hover says when the beds are the limit, and Hunt sets the keep at the suggestion and
+ * previews the pay at it.
  */
 import { describe, expect, it } from 'vitest'
 import { ISLAND_BRIDGE, LETTERS } from '../data/island.ts'
 import { setPriceM } from './acts.ts'
+import { keepOf } from './herd.ts'
 import { zooOf } from './play.ts'
 import { islandStart } from './start.ts'
 import type { Island, OurZone, ZooAtTheMove } from './state.ts'
-import { islandClick, islandView, type IslandClick } from './view.ts'
+import { islandClick, switchOf, type IslandClick } from './view.ts'
 import { zooSourceLive } from './zoo.ts'
 import { touchesOurs } from './zones.ts'
 
@@ -27,7 +28,6 @@ const endOf = (island: Island) => {
 const openCrates = (island: Island): Island => play(island, ...island.crates.map((_, crate): IslandClick => ({ do: 'pen', zone: island.landing, crate })))
 // Island 2: the landing is zone 33; zone 24 (bare grass, C = 80) touches it, so the landing's resort is in reach.
 const GRASS = 24
-const open = (island: Island, zone: number) => islandView(island).zones[zone]!.open!
 const COUNCIL = LETTERS[0]!
 
 /** The first safari now (R161 (2)): the cheapest wild zone touching ours, a dozen gallimimus and Tours on it. */
@@ -89,36 +89,32 @@ describe('a letter met pays (R161 (2))', () => {
 })
 
 describe('the beds as the limit, in numbers (R161 (3))', () => {
-  it("shows on the hover and the top bar the guests who would come beside the beds, so a full resort reads as the reason", () => {
+  it("shows on the hover the guests who would come beside the beds, so a full resort reads as the reason", () => {
     let island = endOf(openCrates(islandStart(2, zooOf('firstTimer', 2, zooSourceLive('firstTimer', 2))))).island
     island = play(island, { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 })
-    const v = islandView(island)
-    expect([v.guests, v.beds]).toEqual([40, 40])
-    const [locked, tours] = open(island, GRASS).switch
+    const [locked, tours] = switchOf(island, GRASS)
     // The crates fill the landing's 40 beds; Tours brings more who would come, and the beds hold the count at 40.
     expect([locked!.guests, tours!.guests, tours!.beds]).toEqual([40, 40, 40])
     expect(tours!.wanted).toBeGreaterThan(locked!.wanted)
     expect(tours!.wanted).toBeGreaterThan(tours!.beds)
     // A second resort: 80 beds, and the same Tours now fills more of them.
     const more = play(island, { do: 'build', zone: GRASS, what: 'resort' })
-    const t2 = open(more, GRASS).switch[1]!
+    const t2 = switchOf(more, GRASS)[1]!
     expect(t2.beds).toBe(80)
     expect(t2.guests).toBe(Math.round(Math.min(t2.wanted, 80)))
-    expect(islandView(more).beds).toBe(80)
   })
 })
 
 describe('Hunt sets the keep (R161 (4))', () => {
   const RICH: ZooAtTheMove = { cashM: 400, crates: [], leaseMonth: 7, movedMonth: 7 }
+  const keepAt = (island: Island): number | null => keepOf(island.zones[GRASS] as OurZone)
   const safari = (): Island => endOf(play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 }, { do: 'set', zone: GRASS, to: 'tours' })).island
 
   it("sets the keep at the sign's suggestion and previews the pay at that keep, not the whole pack shot", () => {
     const island = play(safari(), { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 6 })
-    const hover = open(island, GRASS).switch[3]!
+    const hover = switchOf(island, GRASS)[3]!
     const hunting = play(island, { do: 'set', zone: GRASS, to: 'hunt' })
-    const keep = open(hunting, GRASS).sign!.keep!
-    expect(keep.n).toBe(keep.suggested)
-    expect(keep.n).toBe(8)
+    expect(keepAt(hunting)).toBe(8)
     const r = endOf(hunting)
     expect(r.month!.zones.find((z) => z.zone === GRASS)!.takingsM).toBeCloseTo(hover.payM)
     // Six raptors and their three young, shot down to the keep of 8: one kill, $4M, and its hunter's room.
@@ -126,27 +122,11 @@ describe('Hunt sets the keep (R161 (4))', () => {
     expect(r.month!.zones.find((z) => z.zone === GRASS)!.hunters).toBe(8)
     // The keep turned off: the hunters shoot the whole pack, and the lit switch says so.
     const off = play(hunting, { do: 'keep', zone: GRASS, n: null })
-    expect(open(off, GRASS).switch[3]!.payM).toBeGreaterThan(4 * hover.payM)
+    expect(switchOf(off, GRASS)[3]!.payM).toBeGreaterThan(4 * hover.payM)
   })
 
   it('leaves a keep the player set', () => {
     const island = play(safari(), { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 6 }, { do: 'keep', zone: GRASS, n: 5 }, { do: 'set', zone: GRASS, to: 'hunt' })
-    expect(open(island, GRASS).sign!.keep!.n).toBe(5)
-  })
-})
-
-describe('too soon, at the drop (R161 (1d))', () => {
-  const RICH: ZooAtTheMove = { cashM: 400, crates: [], leaseMonth: 7, movedMonth: 7 }
-  it('says at the drop that six raptors on 17 gallimimus will starve, though no head is red yet; on 23 it says nothing', () => {
-    let island = play(islandStart(2, RICH), { do: 'take', zone: GRASS }, { do: 'herd', zone: GRASS, kind: 'gallimimus', n: 12 }, { do: 'set', zone: GRASS, to: 'tours' })
-    island = endOf(island).island
-    const soon = open(play(island, { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 6 }), GRASS).sign!
-    expect(soon.prey!.n).toBe(17)
-    expect([soon.pack!.red, soon.prey!.arrow]).toEqual([0, 'flat'])
-    expect(soon.pack!.starvesIn).toBe(3)
-    island = endOf(island).island
-    const inTime = open(play(island, { do: 'pack', zone: GRASS, kind: 'velociraptor', n: 6 }), GRASS).sign!
-    expect(inTime.prey!.n).toBe(23)
-    expect(inTime.pack!.starvesIn).toBeNull()
+    expect(keepAt(island)).toBe(5)
   })
 })

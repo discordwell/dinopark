@@ -136,24 +136,15 @@ what the second did, and the eighth too.
 **One mend.** The areas not in view were hidden and still had every object of theirs placed again each frame: with eight areas that
 was 5 ms of the 17 a frame took over the range. Only the area in view hangs in the scene now, and the same view takes 9.
 
-## 6. What makes it the game's own island
+## 6. How it became the game's own island
 
-It is reached from the plain address when these lines say so, and by nothing else:
+It is the island of the plain address since 2026-12-23 (R313, R314): the running zoo, the move, this island, its night and the morning after,
+in one page and one save (`src/game/running/runDay.ts`, `playGame`; from the move, `toIsland`, which opens `playIsleDay`). The older zoo, the
+move's own screen and the older island's went with that; an older save stays where it is and is not carried over.
 
-1. `src/game/main.ts`, `const runningDay = params.get('day') === 'run' && ...`. Make it true for a page with none of the test page's
-   words: `const runningDay = !testing && params.get('state') === null && params.get('fixture') === null`. `?areas=` and `?move` are
-   asked before it and keep working. That one line gives a new player the running zoo, the move, the island, its night and the
-   morning after, in one page and one save (`runDay.ts`, `playRunDay`; from the move, `toIsland`, which opens `playIsleDay`).
-2. `src/game/app/plainAddress.test.ts`, "reaches none of the running zoo, and opens it only by its dynamic import behind ?day=run": the
-   line that wants `params.get('day') === 'run'` in the page. The rest of that test and all of `areasPlainAddress.test.ts` still hold,
-   because the running game is still fetched and not built in.
-3. `src/game/areas/isleDay.ts`, `start: withWay(night.act, 'map')`: which night the island opens. `night.act` alone is the older way
-   through it.
-
-After that nothing reaches the older zoo (the last branch of `main.ts`, `fbGame.ts`, its two saves), and the branch, its saves and
-the sentence on the first screen that offers to continue them can go. A run begun on the older zoo is not carried over. The night on the
-island is not saved while it is played (`saving: undefined` in both files): a reload in the middle of it opens the island on its last
-dawn. Whoever puts it on the plain address should decide that first.
+The night on the island is the one night (`src/core/breach/oneNight.ts`), and it is saved as it stands: a reload in the middle of it, or of an
+escape, goes on from there (`src/game/app/gameSave.ts`, `tools/save-check.ts`). `?areas=1` still opens the island alone, with a zoo already built, under
+a save of its own.
 
 ## 7. Known, and left
 

@@ -93,7 +93,8 @@ function panels(stage: Stage, park: FbPark) {
   const screen = mountFbScreen({ stage: { ...stage, render() {} }, overlay }, {} as FbHandlers)
   screen.draw({
     park, frame: fbFrame(park, FB_IDLE), held: null, turn: 'south', phase: { kind: 'build' },
-    inspecting: null, naming: null, morning: true, guests: [],
+    inspecting: null, naming: null, guests: [],
+    running: { panels: [], keepers: [], life: 0, arriving: false, gain: () => 0, poses: new Map(), cashM: park.cashM, crossed: [] },
   }, 0)
   const copy = overlay.cloneNode(true) as HTMLElement
   overlay.replaceWith(copy)

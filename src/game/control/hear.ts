@@ -22,8 +22,8 @@ export interface ControlSound {
 
 const at = (s: Spot): Vec3 => ({ x: s.x, y: 1, z: s.y })
 
-export function createControlSound(headless: boolean): ControlSound {
-  const player: SoundPlayer | null = headless ? null : createSoundPlayer(rememberedMute())
+export function createControlSound(): ControlSound {
+  const player: SoundPlayer = createSoundPlayer(rememberedMute())
   let cues: SoundCue[] = []
   const last = new Map<string, number>()
   let clock = 0
@@ -69,9 +69,9 @@ export function createControlSound(headless: boolean): ControlSound {
         kind: 'day', growth: 0, tune: false, guests: beat !== 'fight' ? 0 : e.guests.filter(about).length, coast: 0, centre: { x: middle.x, z: middle.y }, span: Math.max(260, span),
         pens: e.beasts.filter((b) => b.fate === null).map((b) => ({ at: { x: b.at.x, z: b.at.y }, kind: b.species, hunts: b.wild.nature === 'hunter' || b.wild.nature === 'tyrant' })),
       }
-      player?.play(cues, null, scene)
+      player.play(cues, null, scene)
       cues = []
     },
-    dispose: () => player?.dispose(),
+    dispose: () => player.dispose(),
   }
 }

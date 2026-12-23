@@ -246,7 +246,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     // R232: a prowling pair hears what you did this tick.
     ...(b.prowl === undefined ? {} : { prowl: b.prowl, sounds: [...soundsOf(level, before, player, b.rooms?.acts ?? [], events, shotFrom, blast === null ? null : { at: blast.at, metres: blast.metres ?? JOB.earshotMetres }), ...hornHeard(events)] }),
     ...(b.cables === undefined ? {} : { hums: humsOf(level, b)! }),
-    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inTheLight(level, act.park, b.relaysOn, topOfYou(level, player))) } : {}),
+    ...(huntsTheNight(level) || b.prowl !== undefined ? { inLight: () => (level.heights === undefined ? inLampLight(level, act.park, b.relaysOn, player.at, BIG_ONE_NIGHT.lampMetres) : inCabinLight(b) || inTheLight(level, act.park, b.relaysOn, topOfYou(level, player), b.tick)) } : {}),
     ...(b.longerWindow === true ? { longerWindow: true } : {}),
     ...(shield ? { shielded: true } : {}),
     landing: landingNow(b),
@@ -330,7 +330,7 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
   }
 
   // ---- R215: the quiet sends a pair (QUIET_SENDS; nothing on a night it is off for)
-  b = stepQuiet(level, b, (at) => inTheLight(level, act.park, b.relaysOn, at))
+  b = stepQuiet(level, b, (at) => inTheLight(level, act.park, b.relaysOn, at, b.tick))
   // 2026-12-23: where nothing hunts near you, something of your own park stirs (STIRS).
   b = stepStirs(level, b, events)
   // ---- R219, R220: the big one's errands on the map's night (nothing on today's)

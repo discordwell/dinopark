@@ -30,7 +30,7 @@ export interface GivenStop {
   readonly looks: readonly number[]
 }
 
-/** A round laid by hand: the stops in order, joined over the walking net, walked by the nearest free pair that goes in at its doors (`small`) or not (`big`). */
+/** A round laid by hand: the stops in order, joined over the walking net, walked by the nearest free pair that goes in at its doors (`small`) or by one that does not (`big`: in the open, and by any pair where the park has none that size). */
 export interface GivenRound {
   readonly fit: 'small' | 'big'
   readonly stops: readonly GivenStop[]
@@ -142,9 +142,9 @@ export interface Prowling {
   readonly toward?: Vec2
 }
 
-/** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). `fall`: you landed off an edge; `wheel` and `lid`: a hatch's. */
+/** A sound you made this tick that an animal can hear, `metres` off at most (src/core/breach/animals/prowl.ts soundsOf). `fall`: you landed off an edge; `wheel` and `lid`: a hatch's; `kick`: a large animal you woke in its stall, at its boards. */
 export interface MadeSound {
-  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'wheel' | 'lid' | 'horn'
+  readonly kind: 'step' | 'run' | 'fall' | 'shot' | 'bump' | 'gate' | 'wheel' | 'lid' | 'horn' | 'kick'
   readonly at: Vec2
   readonly metres: number
 }

@@ -385,7 +385,7 @@ function grain(m: Cut) {
   oval(m, lemon, 0, 3.59, .36, .96, 1.52, 6)
 }
 
-function shell(m: Cut) {
+export function shell(m: Cut) {
   for (let i = 0; i < 20; i++) {
     const lip = (j: number, r: number, y: number): V => {
       const [x, z] = arc(j, 20)

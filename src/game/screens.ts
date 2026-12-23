@@ -5,7 +5,7 @@
 import type { FirstPersonInput } from '../contract/breach.ts'
 import type { Advance, GameInput } from '../contract/game.ts'
 import type { ConsoleCommand } from '../contract/operations.ts'
-import type { BuilderView, CardView, ConsoleView, FirstPersonView, SceneryView, ScreenUi } from '../contract/view.ts'
+import type { CardView, FirstPersonView, SceneryView, ScreenUi } from '../contract/view.ts'
 import type { Stage } from '../gfx/stage.ts'
 
 export interface ScreenHost {
@@ -28,8 +28,6 @@ export interface Screen<V> {
   dispose(): void
 }
 
-export type MountBuilder = (host: ScreenHost) => Screen<BuilderView>
-export type MountConsole = (host: ScreenHost) => Screen<ConsoleView>
 /** `scenery` is the still level or pen, added once; the frame view carries what moves. */
 export type MountFirstPerson = (host: ScreenHost, scenery: SceneryView) => Screen<FirstPersonView>
 export type MountCard = (host: ScreenHost) => Screen<CardView>

@@ -261,5 +261,5 @@ export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: nu
   return AREAS.flatMap((s) => { const priceM = areaPriceM(isle, s.id); return priceM === null ? [] : [{ id: s.id, priceM }] }).sort((a, b) => a.priceM - b.priceM)[0]
 }
 
-export const areaOf = (isle: Isle, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
+export const areaOf = (isle: Pick<Isle, 'areas'>, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })

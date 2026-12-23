@@ -20,7 +20,7 @@ it('leaves the page to the builder while the chair turns back, and is still hear
   const { createSoundPlayer } = await import('../sound/sound.ts')
   const { createControlSound } = await import('./hear.ts')
   gestures.get('pointerdown')!()
-  const builder = createSoundPlayer(), control = createControlSound(false), out = { beasts: [], guests: [] } as unknown as Escape
+  const builder = createSoundPlayer(), control = createControlSound(), out = { beasts: [], guests: [] } as unknown as Escape
   control.frame(out, 0.03, { x: 0, y: 0 }, 300, 'fight')
   control.play('chair.roll')
   for (let i = 0; i < 60; i++) {

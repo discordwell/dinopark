@@ -168,6 +168,10 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'bulkhead.shut': 'a steel door clanging shut',
   'room.drip': 'water dripping',
   'room.monitor': 'a soft electronic beep',
+  'house.lift.opens': 'lift doors rolling open, a bell',
+  'house.lift.shuts': 'lift doors shutting on something',
+  'house.belt': 'a conveyor belt running',
+  'house.creaks': 'a chain creaking',
   'lever.clunk': 'a heavy switch going home',
   'clear.siren': 'a hand siren winding up',
   // R294 (`&night=one`): what he built.

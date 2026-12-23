@@ -16,7 +16,8 @@ import { TICK_HZ } from '../../core/data/scale.ts'
 import { doorNight } from '../../../tools/night-lead.ts'
 import { openingStrikes } from '../../../tools/sound/strikes.ts'
 import { chitterHeld } from './rests.ts'
-import { animalAt, sceneOf } from './scene.ts'
+import { animalAt } from './heard.ts'
+import { sceneOf } from './scene.ts'
 
 const night = (): BreachAct => {
   const s = doorNight('compact', 1)

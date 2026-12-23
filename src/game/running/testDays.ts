@@ -1,0 +1,34 @@
+/**
+ * The zoo as the test page opens it (`?day=run` with more in the address), saved nowhere: `&at=move`, a scripted builder's zoo at the
+ * move's last card and the island after it; `&played=<builder>&days=<n>`, the zoo as a scripted builder has it on the morning
+ * after so many days, to go on from (`&lines=good|careless`: he lays gondolas too; `&gardens=none`: he lays no scenery);
+ * `&escape=<kind>`, one escape of that kind after another in any of them, or `none`. A test park on the clock is app/testParks.ts's.
+ */
+import { ORDER } from '../../core/control/cases.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
+import { playRunning, type Builder } from '../../core/running/play.ts'
+import type { RunLog } from '../../core/running/step.ts'
+import type { Stage } from '../../gfx/stage.ts'
+import { playZoo, toIsland, ZOO_ENDS_AT } from './runDay.ts'
+import type { RunGameOptions } from './runGame.ts'
+
+/** The one kind of escape an address asks for. */
+export const escapeAsked = (params: URLSearchParams): RunGameOptions['escape'] => (params.get('escape') === 'none' ? 'none' : ORDER.find((k) => k === params.get('escape')))
+
+export function openTestDay(stage: Stage, params: URLSearchParams, seed: number, headless: boolean): void {
+  const start = { seed, endsAt: ZOO_ENDS_AT }
+  const escape = escapeAsked(params)
+  const builder = params.get('played')
+
+  const play = (log?: RunLog): void => {
+    const game = playZoo(stage, { start, log, headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game) })
+  }
+  const from = ({ entries, run }: ReturnType<typeof playRunning>): void => play({ ...start, entries, tick: run.tick })
+  if (params.get('at') === 'move') return from(playRunning(seed, 'careful', { leaves: true }))
+  if (builder === null) return play()
+  const lines = params.get('lines')
+  const built = (days: number): ReturnType<typeof playRunning> => playRunning(seed, builder as Builder, { days, leaves: true, ...(lines === 'good' || lines === 'careless' ? { lines } : {}), ...(params.get('gardens') === 'none' ? { gardens: 'none' as const } : {}) })
+  const zoo = built(Number(params.get('days') ?? 8))
+  // He has left by then: his last day but one.
+  from(zoo.run.stage === 'moved' ? built(Math.max(1, Math.floor(zoo.run.tick / DAY_TICKS) - 1)) : zoo)
+}

@@ -30,6 +30,11 @@ export type PenHold =
 export interface RoomHatch {
   readonly pen: PenId
   readonly hold: PenHold
+  /**
+   * Inside an area's heart (contract/houses.ts HeartStall): the ground of the stall, the cold room or the cage it stands in, which is
+   * where its animals are kept, in place of the pen's square. `pen` is then the pen its sleeper was brought in from, or an id of its own.
+   */
+  readonly stall?: Bounds
   /** The hatch, world metres, in the pen near the fence nearest the room; underground, the ladder's foot under it. */
   readonly at: Vec2
   /** The way the hatch's wheel faces (as PlayerState.yaw: 0 faces north, -z): toward the room. */
@@ -218,8 +223,8 @@ export type RoomsEvent =
   | { readonly kind: 'firstTime'; readonly what: FirstTime }
   /** A sleeping pen's animal stirred at what it heard (a sigh, a head up and down again): the warning before it wakes. */
   | { readonly kind: 'stirs'; readonly actor: ActorId; readonly at: Vec2; readonly share: number }
-  /** It woke. */
-  | { readonly kind: 'wakes'; readonly actor: ActorId; readonly at: Vec2 }
+  /** It woke; `kicks`: a large animal in a stall of a heart, which kicks its boards, and hunters come to see. */
+  | { readonly kind: 'wakes'; readonly actor: ActorId; readonly at: Vec2; readonly kicks?: true }
   /** The all-clear being wound this tick: its siren's note over the zone, `share` 0 to 1 of the steady one, at the mast. */
   | { readonly kind: 'clearSiren'; readonly zone: number; readonly share: number; readonly at: Vec2 }
   /** Let go short of the steady note: it runs down. */

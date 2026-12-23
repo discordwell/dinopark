@@ -4,7 +4,7 @@
  * darted animal's stumble and slurred call, its feet overhead) are in voices.ts, beside the calls and feet they bend.
  */
 import type { SoundName } from '../../contract/view.ts'
-import { CLEAR_SOUND as C, DESK_SOUND as D, KEEPER_SOUND as KS, ROOM_SOUND as R, TOWN_GATE_SOUND as G } from '../../core/data/sound.ts'
+import { CLEAR_SOUND as C, DESK_SOUND as D, HOUSE_SOUND as H, KEEPER_SOUND as KS, ROOM_SOUND as R, TOWN_GATE_SOUND as G } from '../../core/data/sound.ts'
 import { envelope, filter, gain, noise, osc, strike, swell, tremolo, vibrato, type Strike } from './synth.ts'
 
 const into = (s: Strike, level: number): Strike => {
@@ -453,7 +453,40 @@ const townClaws = (s: Strike): void => {
   noise(s, r.t, v.rake.seconds).connect(band).connect(tremolo(r, v.rake.tinesHz, 0.8, v.rake.seconds, 'sawtooth')).connect(e).connect(s.out)
 }
 
-export type ProtoCue = Extract<SoundName, 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
+// ---------------------------------------------------------------- the hearts' houses (R279)
+
+/** A lift's doors: their motor and their rollers, and a soft bell as they part; as they meet, the case between them: a dull knock, and its lid's rattle. */
+const lift = (s: Strike, opens: boolean): void => {
+  const v = H.lift
+  const m = osc(s, 'sawtooth', v.motorHz, s.t, v.rollSeconds)
+  const me = envelope(s.ctx)
+  swell(me.gain, s.t, v.motor, 0.12, v.rollSeconds, 0.2)
+  m.connect(filter(s.ctx, 'bandpass', v.motorBandHz, 2.5)).connect(me).connect(s.out)
+  const r = noise(s, s.t, v.rollSeconds)
+  const re = envelope(s.ctx)
+  swell(re.gain, s.t, v.roll, 0.1, v.rollSeconds, 0.15)
+  r.connect(filter(s.ctx, 'lowpass', v.rollHz, 1)).connect(tremolo(s, 13, 0.4, v.rollSeconds)).connect(re).connect(s.out)
+  if (opens) return plate(later(s, 0.08), v.bellHz, [[1, 1.1, v.bell], [2.76, 0.5, v.bell * 0.3]])
+  const end = later(s, v.rollSeconds)
+  thud(end, v.knockHz, v.knockHz * 0.7, 0.16, v.knock)
+  burst(end, v.lidHz, 5, 0.05, v.lid, 0.001)
+  burst(later(end, 0.07), v.lidHz * 1.2, 5, 0.04, v.lid * 0.6, 0.001)
+}
+/** A belt's slats going over its end, and the one that squeals. */
+const belt = (s: Strike): void => {
+  const v = H.belt
+  for (let i = 0; i < 7; i++) burst(later(s, i * v.slatSeconds), v.slatHz * (0.92 + s.rng() * 0.16), 4, 0.05, v.slat * (i % 3 === 0 ? 1 : 0.6), 0.002)
+  groan(later(s, 1.1), v.squealHz[0], v.squealHz[1], v.squealHz[1], 0.5, v.squeal)
+}
+/** A chain with a weight on it, turning. */
+const creaks = (s: Strike): void => {
+  const v = H.creaks
+  groan(s, v.hz[0], v.hz[1], v.bandHz, v.seconds, v.groan)
+  groan(later(s, v.seconds + 0.5), v.hz[1], v.hz[0], v.bandHz * 0.9, v.seconds * 0.8, v.groan * 0.7)
+  burst(later(s, 0.2), v.linkHz, 8, 0.05, v.link, 0.001)
+}
+
+export type ProtoCue = Extract<SoundName, 'house.lift.opens' | 'house.lift.shuts' | 'house.belt' | 'house.creaks' | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws' | 'gate.clack' | 'hatch.ratchet' | 'hatch.ajar' | 'hatch.open' | 'ladder.climb' | 'room.hum' | 'lever.clunk' | 'alarm.dies' | 'dart.pop' | 'dart.reload' | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open' | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh' | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor' | 'hatch.rain' | 'edge.stones'>
 
 /** The prototypes' voices that are no animal's. */
 export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
@@ -470,6 +503,10 @@ export const PROTO_VOICE: Readonly<Record<ProtoCue, (s: Strike) => void>> = {
   'bulkhead.open': (s) => bulkheadOpen(into(s, KS.open.level)),
   'bulkhead.shut': (s) => bulkheadShut(into(s, KS.shut.level)),
   'room.drip': (s) => drip(into(s, KS.drip.level)),
+  'house.lift.opens': (s) => lift(into(s, H.lift.level), true),
+  'house.lift.shuts': (s) => lift(into(s, H.lift.level), false),
+  'house.belt': (s) => belt(into(s, H.belt.level)),
+  'house.creaks': (s) => creaks(into(s, H.creaks.level)),
   'hatch.rain': (s) => lidRain(into(s, KS.rain.level)),
   'edge.stones': (s) => looseStones(into(s, KS.stones.level)),
   'room.monitor': (s) => monitor(into(s, KS.monitor.level)),

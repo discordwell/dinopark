@@ -4,7 +4,6 @@
  * with another stamp is refused whole, never half-loaded. Pure: the shell passes the clock in.
  * save.test.ts proves a decoded save plays on to the same ending as the run it was taken from.
  */
-import { atTheDoorAgain } from './breach/hits.ts'
 import { isLaidBody, withBodies, withoutBodies } from './breach/bodies.ts'
 import type { BreachAct, EndingAct, GameEvent, GameState } from '../contract/game.ts'
 import type { MapSource } from '../contract/paper.ts'
@@ -36,9 +35,9 @@ export const SAVE_RULES = rulesStamp(RULES)
 /**
  * The events after which the browser saves, besides every discrete input (a builder command, a
  * card's continue): a new act, the end of an operations day, and in the breach a job pulled and a hit.
- * Never a plain tick. 05 step 4 (round twelve): the night has no saves, so a station's 'saved' and a
- * death's 'reloaded' are gone from here, and a night is written as it would begin again at the door. R222: passing the
- * town's gate, for from there the night is won.
+ * Never a plain tick. A station's 'saved' and a death's 'reloaded' are gone from here since 05 step 4 (round twelve); a night
+ * is written as it stands, and left in the middle it goes on from there (R313). R222: passing the town's gate, for from there the
+ * night is won.
  */
 export const SAVE_EVENTS: ReadonlySet<GameEvent['kind']> = new Set(['actChanged', 'dayEnded', 'jobPulled', 'hit', 'gatePassed'])
 
@@ -98,10 +97,7 @@ export type LayAgain = (saved: BreachAct, built?: MapSource) => BreachAct
 
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
-  // 05 step 4: a night left in the browser comes back at the door, whole (the opening, which has not yet reached the door, as it is).
-  // R222: out through the town's gate the night is won, and goes on closing where it was left.
-  const atTheDoor = game.act === 'breach' && game.breach.opening === null && game.breach.phase !== 'ended' && game.breach.leaving === undefined ? { ...game, breach: atTheDoorAgain(game.breach, game.level) } : game
-  const { state: night, one } = oneNightLeftOut(atTheDoor)
+  const { state: night, one } = oneNightLeftOut(game)
   const { state, bodies } = bodiesLeftOut(night)
   return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), ...(one === undefined ? {} : { one }), state }, keepNegativeZero)
 }

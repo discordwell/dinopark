@@ -30,6 +30,8 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
   return pieces.length === 0 && lines.length === 0 ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
 }
 
+/** To the centimetre, which keeps a night's save small. */
+const cm = (m: number): number => Math.round(m * 100) / 100
 /** His coasters as the night will want them; undefined for a park with none. */
 export function ownCoastersOf(park: FbPark): readonly OwnCoaster[] | undefined {
   if (!park.coasters?.length) return undefined
@@ -39,7 +41,7 @@ export function ownCoastersOf(park: FbPark): readonly OwnCoaster[] | undefined {
     return {
       id: c.id, name: c.name, look: c.look, ink: c.ink,
       station: { x: (xOf(c.station.corner) + 1) * M, z: (yOf(c.station.corner) + 1) * M, turn: c.station.turn, out: exact.atan2(dx, dy) },
-      path: run.points.map((p) => ({ x: p.x * M, z: p.y * M, y: p.h, m: p.s * M })), long: run.long * M,
+      path: run.points.map((p) => ({ x: cm(p.x * M), z: cm(p.y * M), y: cm(p.h), m: cm(p.s * M) })), long: run.long * M,
       chains: run.pieces.flatMap((q) => (q.chain ? [[run.points[q.a]!.s * M, run.points[q.b]!.s * M] as const] : [])),
       posts: postsOf(park, c).map((q) => ({ x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M })),
       trains: Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, 0).s * M), cars: COASTER_RUN.cars,

@@ -9,7 +9,7 @@ import type { Advance, EndingCard, GameEvent, GameInput, GameState } from '../..
 import type { BreachLevel } from '../../contract/level.ts'
 import type { ScreenUi, ScreenView, SoundCue } from '../../contract/view.ts'
 import { PLAYER } from '../../core/data/breach.ts'
-import { SAVE_EVENTS } from '../../core/save.ts'
+import { SAVE_EVENTS, worthKeeping } from '../../core/save.ts'
 import { isNotImplemented } from '../../core/todo.ts'
 import { faced } from '../../core/breach/nightFace.ts'
 import { postsOf } from '../../core/breach/posts.ts'
@@ -97,9 +97,9 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
   switch (screenOf(game, ui)) {
     case 'builder':
     case 'console':
-      // Since round twelve the park is built on its own screen (app/fbGame.ts) and this app plays the
-      // night and the morning after; a state of the old builder's acts (a dev page's ?state=) has no screen.
-      missing.push('the old builder (replaced by the new one in round twelve)')
+      // The zoo is built on its own screen (running/runGame.ts) and this app plays the night;
+      // a state of the first builder's acts (a dev page's ?state=) has no screen.
+      missing.push('the first builder (gone since round twelve)')
       return null
     case 'card':
       return attempt(() => typed('card', mountCard(host, morning)), missing)
@@ -167,6 +167,28 @@ function playerOf(game: GameState): PlayerState | null {
   return game.act === 'breach' ? game.breach.player : null
 }
 
+/** Seconds between two saves of a night in which nothing else called for one: a crash loses no more than this. */
+const SAVES_EVERY = 10
+
+/** The sign over the view and what stands on it. It comes with the night, so that the page names nothing of one. */
+const SIGN_CSS = `
+/* The sign over the view (src/game/app/hooks.ts). Clicks pass through to the view. */
+.lock { position: fixed; left: 50%; top: 58%; transform: translateX(-50%); z-index: 5; pointer-events: none;
+  background: rgb(20 32 28 / 0.88); color: #fff6c8; font: 600 18px system-ui, sans-serif; padding: 8px 16px; border-radius: 6px; }
+.lock[hidden] { display: none; }
+/* The look speed on the sign (src/game/app/lookSpeed.ts): it takes clicks, the rest of the sign lets them through. */
+.lock .speed { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font: 14px system-ui, sans-serif; pointer-events: auto; }
+.lock .speed input { width: 140px; accent-color: #ffd23f; }
+.lock .speed span { min-width: 3.5em; text-align: left; }
+/* Look round twenty-nine (R182 (3)): the box that draws each animal's sound on its side (src/game/fp/soundMarks.ts); it takes clicks too. */
+.lock .sounds { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; font: 14px system-ui, sans-serif; pointer-events: auto; }
+.lock .keys { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 14px; margin: 10px 0; font: 14px system-ui, sans-serif; text-align: left; }
+.lock .keys[hidden] { display: none; }
+.lock .keys dt { font-weight: 600; text-align: right; }
+.lock .keys dd { margin: 0; }
+.lock .sounds input { accent-color: #ffd23f; }
+`
+
 /** A move between two ticks longer than this is a jump (a reload at a station), drawn at once. */
 const JUMP_METRES = 2
 const PITCH_LIMIT = PLAYER.pitchLimit
@@ -207,13 +229,13 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
 /**
  * The browser host. `headless` stops the frame loop and the sound: the clock moves only through
  * hooks.step. `start` replaces the new game, for a page opened on a fixture or a continued run.
- * `saving` saves the run after each discrete input, at SAVE_EVENTS and when the page is hidden or
- * left; never on a plain tick.
+ * `saving` saves the run after each discrete input, at SAVE_EVENTS, every SAVES_EVERY seconds and when the page is hidden or
+ * left. A night that cannot be saved asks before it is left.
  */
 export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; readonly morning?: MorningHook }): App {
-  /** The page cut to the night from the player's own click (the builder's last verdict), which holds the mouse: the night does not wait for another. */
+  /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
-  // The park is built on its own screen (app/fbGame.ts); this app plays the night and the morning after it is handed.
+  // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
   const session = createSession(options.start)
   if (options.ui) session.setUi(options.ui)
   const { saving, morning } = options
@@ -242,6 +264,11 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
       if (document.visibilityState === 'hidden') saveNow()
     })
   }
+  const onLeave = (e: BeforeUnloadEvent): void => {
+    saving?.save(session.game)
+    if (!saving?.works && worthKeeping(session.game)) e.preventDefault()
+  }
+  if (!options.headless) window.addEventListener('beforeunload', onLeave)
   const overlay = document.createElement('div')
   overlay.className = 'overlay'
   document.body.append(overlay)
@@ -261,6 +288,9 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   // leaving the window) gives the mouse back, the first-person half also waits for that click, as
   // it does when the page opens on it (a continued breach), so the night never runs unwatched.
   // The sign carries the look speed's slider.
+  const signStyle = document.createElement('style')
+  signStyle.textContent = SIGN_CSS
+  document.head.append(signStyle)
   const sign = document.createElement('div')
   sign.className = 'lock'
   sign.hidden = true
@@ -309,6 +339,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   /** The run was replaced since the last draw: its screen mounts as the page's first does. */
   let replaced = false
   let time = 0
+  let savedAt = 0
   const draw = (alpha: number, frameSeconds: number): void => {
     if (stopped) return
     const game = session.game
@@ -322,7 +353,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     }
     const ui = session.ui
     const events = session.takeEvents()
-    if (saving && (unsaved || events.some((e) => SAVE_EVENTS.has(e.kind)))) saving.save(game)
+    if (saving && (unsaved || time - savedAt >= SAVES_EVERY || events.some((e) => SAVE_EVENTS.has(e.kind)))) {
+      saving.save(game)
+      savedAt = time
+    }
     unsaved = false
     const missing: string[] = []
     const view = attempt(() => viewOf(game, ui, events), missing)
@@ -392,11 +426,13 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const dispose = (): void => {
     if (stopped) return
     stopped = true
+    window.removeEventListener('beforeunload', onLeave)
     mounted?.dispose()
     mounted = null
     overlay.remove()
     help.remove()
     sign.remove()
+    signStyle.remove()
     mute?.remove()
     touch?.sync(false)
     sound?.dispose()

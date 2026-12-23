@@ -6,7 +6,7 @@
  */
 import type { Opening, Part, WallSkin } from '../../../../contract/houses.ts'
 import { wallPieces } from '../../../../level/built.ts'
-import { gold, ink, paper, tile, type Cut, type V } from '../ink.ts'
+import { gold, ink, paper, random, tile, type Cut, type V } from '../ink.ts'
 
 export const teal = '#1d6b78'
 export const deep = '#154a57'
@@ -31,6 +31,38 @@ const SKINS: Readonly<Record<WallSkin, { readonly bands: readonly Band[]; readon
   timber: { bands: [['#5e4630', 9, 0]], cap: '#8b6c49', every: 1.2, rib: '#8b6c49' },
   zone: { bands: [['#3d4a48', 0.7, 0.09], ['#87948a', 1.4, 0], [teal, 2.5, 0.03], ['#87948a', 9, 0]], cap: '#27393d', every: 4, rib: '#6a776f' },
   skirt: { bands: [['#6b5136', 9, 0]], cap: '#8b6c49', every: 0, rib: '#8b6c49' },
+  // The hearts': the hotel's own white with its red cap, its papered rooms, a barn's boards, a stall's, a lodge's logs, a gun room's stone, a plane's skin.
+  hotel: { bands: [['#22363b', 0.34, 0.05], ['#a9b3a3', 0.98, 0], ['#8c3529', 1.12, 0.035], ['#b7bfae', 9, 0]], cap: '#8c3529', every: 5.5, rib: '#8f9a8b' },
+  papered: { bands: [['#33201c', 0.16, 0.03], ['#5e2f2a', 0.98, 0], ['#a98d45', 1.1, 0.03], ['#8b7a58', 9, 0]], cap: '#5e2f2a', every: 0, rib: '#5e2f2a' },
+  barn: { bands: [['#33302a', 0.4, 0.05], ['#6d3428', 9, 0]], cap: '#c4b88f', every: 3, rib: '#4f261f' },
+  stall: { bands: [['#6a4f33', 9, 0]], cap: '#9a7a4e', every: 3.3, rib: '#4b3724' },
+  log: { bands: [['#503423', 9, 0]], cap: '#39251a', every: 0, rib: '#39251a' },
+  stone: { bands: [['#4f5650', 0.4, 0.06], ['#757c73', 9, 0]], cap: '#8b9187', every: 0, rib: '#4f5650' },
+  hull: { bands: [['#9aa8a6', 1.0, 0], ['#8c3529', 1.14, 0.02], ['#b9c4bc', 9, 0]], cap: '#8c9a98', every: 1.4, rib: '#8c9a98' },
+}
+
+/** The hearts' faces, broken up along their height or their length as what they are made of is: papers in stripes, boards and logs in courses, stones in their beds. */
+function grain(m: Cut, skin: WallSkin, a: number, b: number, from: number, to: number, thick: number, foot: number): void {
+  const [mid, run] = [(a + b) / 2, b - a]
+  if (skin === 'papered') {
+    const low = Math.max(from, foot + 1.12)
+    if (to - low > 0.3) for (let x = Math.ceil((a + 0.1) / 0.62) * 0.62; x < b - 0.1; x += 0.62) m.box('#6f5f42', x, (low + to) / 2, 0, 0.16, to - low, thick + 0.014)
+  } else if (skin === 'stall') {
+    for (let y = Math.ceil((from + 0.05) / 0.32) * 0.32; y < to - 0.06; y += 0.32) m.box('#2c2016', mid, y, 0, run, 0.035, thick + 0.012)
+  } else if (skin === 'barn') {
+    for (let x = Math.ceil((a + 0.05) / 0.6) * 0.6; x < b - 0.05; x += 0.6) m.box('#3c1d18', x, (from + to) / 2, 0, 0.045, to - from, thick + 0.012)
+  } else if (skin === 'log') {
+    let i = 0
+    for (let y = foot + Math.ceil((from - foot - 1e-6) / 0.42) * 0.42; y < to - 0.05; y += 0.42, i++) {
+      const h = Math.min(0.3, to - y)
+      m.box(i % 3 === 0 ? '#644430' : i % 3 === 1 ? '#5a3b28' : '#4a3021', mid, y + 0.2 - (0.3 - h) / 2, 0, run, h, thick + 0.12)
+    }
+  } else if (skin === 'stone') {
+    for (let y = Math.ceil((from + 0.02) / 0.55) * 0.55, k = 0; y < to; y += 0.55, k++) {
+      m.box('#3f4641', mid, y, 0, run, 0.05, thick + 0.012)
+      for (let x = Math.ceil(a / 1.3) * 1.3 + (k % 2) * 0.6; x < b - 0.1; x += 1.3) if (y + 0.27 < to) m.box((Math.round(x * 7) + k) % 4 === 0 ? '#868d83' : '#3f4641', x, y + 0.27, 0, (Math.round(x * 7) + k) % 4 === 0 ? 0.5 : 0.05, 0.42, thick + 0.012)
+    }
+  }
 }
 
 /** One stretch of a wall in the wall's own frame (x along it from its start, z across it), from one height to another. */
@@ -45,6 +77,7 @@ function stretch(m: Cut, skin: WallSkin, a: number, b: number, from: number, to:
     low = high
     if (low >= to - 1e-6) break
   }
+  grain(m, skin, a, b, from, to, thick, foot)
   // Brick is laid in courses, zone panels are cast: a dark line every so often breaks the face.
   if (skin === 'brick') for (let y = Math.ceil((from - foot - 1.14) / 0.42) * 0.42 + foot + 1.14; y < to - 0.05; y += 0.42) if (y > from + 0.05 && y > foot + 1.2) m.box(mortar, (a + b) / 2, y, 0, b - a, 0.045, thick + 0.012)
   if (to >= top - 1e-6 && to - from > 0.3) m.box(S.cap, (a + b) / 2, to - 0.06, 0, b - a, 0.16, thick + 0.12)
@@ -117,7 +150,7 @@ export function wall(m: Cut, p: Of<'wall'>, seed: number): void {
   const len = Math.hypot(dx, dz)
   if (len === 0) return
   const S = SKINS[p.skin]
-  const trim = p.skin === 'brick' ? '#cdbf94' : p.skin === 'glasshouse' ? '#c7d6c4' : p.skin === 'panel' ? '#e4dab2' : '#d5d3b4'
+  const trim = p.skin === 'brick' ? '#cdbf94' : p.skin === 'glasshouse' ? '#c7d6c4' : p.skin === 'panel' ? '#e4dab2' : p.skin === 'papered' ? '#a98d45' : p.skin === 'barn' || p.skin === 'log' ? '#c4b88f' : p.skin === 'stall' ? '#4b3724' : p.skin === 'stone' ? '#8b9187' : '#d5d3b4'
   m.at([p.a.x, 0, p.a.z], Math.atan2(-dz, dx), () => {
     for (const q of wallPieces(len, p.from, p.to, p.open)) if (q.fill === 'wall') stretch(m, p.skin, q.a, q.b, q.from, q.to, p.thick, p.from, p.to)
     if (p.skin === 'skirt') return
@@ -154,7 +187,7 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
   const w = x1 - x0
   const d = z1 - z0
   const flat = !p.walk && p.skin !== 'roof'
-  const y = flat ? { paving: 0.02, concrete: 0.028, boards: 0.036, tiles: 0.044, grate: 0.04, roof: 0 }[p.skin] : p.top
+  const y = flat ? { dirt: 0.012, tarmac: 0.016, paving: 0.02, concrete: 0.028, boards: 0.036, tiles: 0.044, grate: 0.04, straw: 0.05, carpet: 0.052, belt: 0.06, roof: 0 }[p.skin] : p.top
   const face = (colour: string, a: number, b: number, c: number, e: number, at = y) => m.quad(colour, [a, at, e], [c, at, e], [c, at, b], [a, at, b])
   if (p.skin === 'paving') {
     const was = m.surface
@@ -191,7 +224,9 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
     for (let x = x0 + 4; x < x1 - 1; x += 4) face('#434a44', x, z0, x + 0.07, z1, y + 0.004)
     for (let z = z0 + 4; z < z1 - 1; z += 4) face('#434a44', x0, z, x1, z + 0.07, y + 0.005)
   }
+  else heartFloor(m, p.skin, x0, z0, x1, z1, y, seed)
   if (flat) return
+  if (p.skin === 'belt') return m.box('#39443f', (x0 + x1) / 2, y / 2 - 0.01, (z0 + z1) / 2, w - 0.02, y - 0.02, d - 0.02)
   if (p.skin === 'roof' && !m.night) {
     // By day, from above, a roof is a colour of its own: the paper map knows a house by it.
     const c = ['#d9573f', '#2a8f97', '#e2a13a', '#7b5aa6', '#c96f3c'][seed % 5]!
@@ -201,17 +236,64 @@ export function slab(m: Cut, p: Of<'slab'>, seed: number): void {
   }
   // The slab itself: its edge and what is seen of it from below.
   const roofed = p.skin === 'roof'
+  // A shelf of earth has no boards' edge.
+  const earth = p.skin === 'dirt'
   const low = p.top - p.thick
-  const edge = roofed ? '#22383d' : '#e0d6ad'
+  const edge = roofed ? '#22383d' : earth ? '#4f564f' : '#e0d6ad'
   m.box(roofed ? '#33474a' : '#4a4334', (x0 + x1) / 2, (p.top + low) / 2 - (roofed ? 0 : 0.02), (z0 + z1) / 2, w, p.thick - (roofed ? 0 : 0.04), d)
   for (const [cx, cz, lx, lz] of [[(x0 + x1) / 2, z0, w, 0.1], [(x0 + x1) / 2, z1, w, 0.1], [x0, (z0 + z1) / 2, 0.1, d], [x1, (z0 + z1) / 2, 0.1, d]] as const) {
     m.box(edge, cx, p.top - 0.15, cz, lx + 0.1, 0.34, lz + 0.02)
-    if (!roofed) m.box(gold, cx, p.top - 0.3, cz, lx + 0.12, 0.06, lz + 0.04)
+    if (!roofed && !earth) m.box(gold, cx, p.top - 0.3, cz, lx + 0.12, 0.06, lz + 0.04)
   }
   // Joists under it, the short way, where one can be under it.
   const alongX = w >= d
   if (low > 1) for (let s = 1.5; s < (alongX ? w : d); s += 3) m.box(roofed ? '#90a093' : '#5d5443', alongX ? x0 + s : (x0 + x1) / 2, low - 0.08, alongX ? (z0 + z1) / 2 : z0 + s, alongX ? 0.16 : w, 0.18, alongX ? d : 0.16)
   if (roofed) m.quad('#8a9a90', [x0, low - 0.005, z0], [x1, low - 0.005, z0], [x1, low - 0.005, z1], [x0, low - 0.005, z1])
+}
+
+/** The hearts' floors: a hotel's carpet with its two gold lines, straw trodden thin, a yard's dirt, a strip's tarmac, a belt's slats. */
+function heartFloor(m: Cut, skin: Of<'slab'>['skin'], x0: number, z0: number, x1: number, z1: number, y: number, seed: number): void {
+  const [w, d] = [x1 - x0, z1 - z0]
+  const face = (colour: string, a: number, b: number, c: number, e: number, at = y) => m.quad(colour, [a, at, e], [c, at, e], [c, at, b], [a, at, b])
+  const rng = random(seed * 17 + 5)
+  if (skin === 'carpet') {
+    face(m.night ? '#4a1f26' : '#c8515a', x0, z0, x1, z1)
+    const alongX = w >= d
+    for (let s = 0.9; s < (alongX ? d : w); s += 1.8) alongX ? face(m.night ? '#2e3f3c' : '#f0cf7a', x0, z0 + s, x1, z0 + s + 0.5, y + 0.004) : face(m.night ? '#2e3f3c' : '#f0cf7a', x0 + s, z0, x0 + s + 0.5, z1, y + 0.004)
+    for (let s = 0.7; s < (alongX ? w : d); s += 1.4) alongX ? face(m.night ? '#7c6430' : '#e59a4a', x0 + s, z0, x0 + s + 0.1, z1, y + 0.006) : face(m.night ? '#7c6430' : '#e59a4a', x0, z0 + s, x1, z0 + s + 0.1, y + 0.006)
+  } else if (skin === 'dirt') {
+    face(m.night ? '#4c3f2e' : '#e0b878', x0, z0, x1, z1)
+    const n = Math.min(90, Math.round((w * d) / 34))
+    for (let i = 0; i < n; i++) {
+      const r = 0.8 + rng() * 2.6
+      const [x, z] = [x0 + r + rng() * Math.max(0, w - 2 * r), z0 + r + rng() * Math.max(0, d - 2 * r)]
+      m.disc(m.night ? ['#5a4a35', '#3f3427', '#544632'][i % 3]! : ['#d9ad69', '#e7c48b'][i % 2]!, x, y + 0.002 + (i % 5) * 0.0006, z, r, r * 0.6, 9, 0.2)
+    }
+  } else if (skin === 'straw') {
+    face(m.night ? '#5a4a2c' : '#efc964', x0, z0, x1, z1)
+    const n = Math.min(520, Math.round((w * d) / 0.55))
+    for (let i = 0; i < n; i++) {
+      const [x, z, a, l] = [x0 + 0.4 + rng() * (w - 0.8), z0 + 0.4 + rng() * (d - 0.8), rng() * 6.28, 0.25 + rng() * 0.35]
+      const [s, c] = [Math.sin(a), Math.cos(a)]
+      m.tri(['#a78a48', '#8a703a', '#6d572e', '#c0a45c'][i % 4]!, [x, y + 0.004, z], [x + s * l + c * 0.04, y + 0.012, z + c * l - s * 0.04], [x + s * l - c * 0.04, y + 0.01, z + c * l + s * 0.04])
+    }
+  } else if (skin === 'tarmac') {
+    face(m.night ? '#2f3a40' : '#54707f', x0, z0, x1, z1)
+    const long = w >= d
+    for (const s of [2.2, (long ? d : w) - 3]) long ? face('#8d968c', x0, z0 + s, x1, z0 + s + 0.5, y + 0.004) : face('#8d968c', x0 + s, z0, x0 + s + 0.5, z1, y + 0.004)
+    for (let i = 0; i < 40; i++) {
+      // Rubber laid down where wheels first touch, and the seams of the slabs.
+      const a = (long ? x0 : z0) + rng() * (long ? w : d)
+      const b = (long ? z0 : x0) + (long ? d : w) * (0.3 + 0.4 * rng())
+      const l = 4 + rng() * 16
+      long ? face('#1f282c', a, b, Math.min(x1, a + l), b + 0.3, y + 0.003) : face('#1f282c', b, a, b + 0.3, Math.min(z1, a + l), y + 0.003)
+    }
+    for (let s = 12; s < (long ? w : d); s += 12) long ? face('#1c2428', x0 + s, z0, x0 + s + 0.12, z1, y + 0.002) : face('#1c2428', x0, z0 + s, x1, z0 + s + 0.12, y + 0.002)
+  } else if (skin === 'belt') {
+    face('#11181a', x0, z0, x1, z1)
+    const long = w >= d
+    for (let s = 0.2; s < (long ? w : d); s += 0.4) long ? face('#2b3436', x0 + s, z0 + 0.08, x0 + s + 0.3, z1 - 0.08, y + 0.006) : face('#2b3436', x0 + 0.08, z0 + s, x1 - 0.08, z0 + s + 0.3, y + 0.006)
+  }
 }
 
 export function rail(m: Cut, p: Of<'rail'>): void {

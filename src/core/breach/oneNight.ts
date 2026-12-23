@@ -12,8 +12,10 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
+import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
+import { decodeSave } from '../save.ts'
 import { IGNORING } from './animals/step.ts'
 import { startMinds } from './animals/prowl.ts'
 import { prowlLevelOf } from './animals/prowlRounds.ts'
@@ -29,8 +31,8 @@ import { withFace } from './nightFace.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
-/** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
-export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
+/** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
+function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
   const cleared = new Set<number>()
   const lay = (): { readonly roomed: BreachAct; readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
@@ -53,6 +55,15 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level)
     for (const id of about) cleared.add(id)
     ;({ roomed, tall, traps } = lay())
   }
+  return { roomed, tall }
+}
+
+/** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */
+export const landUnder = (act: BreachAct): LandLevel | undefined => laidOut(act, heartOf(act.level, act.park)).tall.land
+
+/** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
+export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
+  const { roomed, tall } = laidOut(act, heart)
   const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
@@ -67,4 +78,10 @@ export function oneNightAgain(saved: BreachAct, built?: MapSource): BreachAct {
   const actors = spawnActors(saved.level)
   const cut: BreachAct = { ...saved, breach: { ...saved.breach, actors, attention: actors.map(() => IGNORING), headline: startHeadline(saved.level) } }
   return { ...withOneNight(cut, { built }), breach: saved.breach }
+}
+
+/** A night as `encodeSave` wrote it, laid again as it was left; null where this build cannot open it. */
+export function nightLeft(text: string): BreachAct | null {
+  const opened = decodeSave(text, oneNightAgain)
+  return opened.ok && opened.game.act === 'breach' ? opened.game : null
 }

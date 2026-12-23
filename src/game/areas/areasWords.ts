@@ -15,8 +15,12 @@ export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Islan
 /** The first screen's Continue card for an island. */
 export const WHERE_ISLE = (log: IsleLog): string => {
   const areas = log.began.areas.length + log.entries.filter((e) => e.kind === 'act' && e.act.do === 'buy').length
-  return `The island, day ${log.began.day + 1}, ${areas === 1 ? 'one area' : `${areas} areas`}`
+  // A log is of one day; once the night is over it is the next one's morning.
+  const day = log.began.day + (log.entries.at(-1)?.kind === 'morning' ? 2 : 1)
+  return `The island, day ${day}, ${areas === 1 ? 'one area' : `${areas} areas`}`
 }
+/** Where a game left in the night stands. */
+export const WHERE_NIGHT = (log: IsleLog): string => `The island, the night of day ${log.began.day + 1}`
 
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {

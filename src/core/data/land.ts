@@ -16,7 +16,7 @@ export const LAND = {
   /** A keepers' road: half its width, and the longest it is dug (metres of price); where none that wide fits, a passage half as wide and not so long; then a court of the gate's own with steps. */
   lane: { half: 2.5, most: 260, narrow: { half: 1.2, most: 60 } },
   /** The ways up out of a yard: half their width and how long, the first that fits. `along` a keepers' road longer than `from`: steps from `first` metres of its gate, then each `every`, none within `yard` metres of the yard and its own; looked for every `step`. */
-  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
+  flight: { ramp: { half: 2.6, metres: [12, 9.5, 7.5] }, steps: { half: 1.15, /** A court's own, where no others go. */ narrow: 0.6, metres: [5.4, 4.4, 3.6] }, along: { from: 30, first: 9, every: 28, yard: 15, step: 2 } },
   /**
    * 2026-12-23: how a way up is known from below in the dark: a rail round it on the guests' ground so high, that stands over the wall wherever
    * you are in the cut, and one down it; and a battery lamp at your right hand as you go up, the share `along` of its length, `out` metres off its side, so high
@@ -62,7 +62,7 @@ export const LAND = {
   /** The ground's own roll under the walks and, lower, under the tracks: a rise every `every` metres, `over` metres from what stays level. */
   roll: { walk: 2.4, track: 0.9, every: 38, over: 11 },
   /** What it costs a line to cross what is laid already, times its own metres. */
-  price: { road: 5, stream: 3.5, walk: 1.6 },
+  price: { road: 5, steps: 25, stream: 3.5, walk: 1.6 },
   /** Along a way, something to get behind every so many metres, on one side and then the other. */
   beside: { walk: 5.4, drive: 5.8, track: 5.8, stream: 6.5, road: 7 },
   /** The bodies of the park's own pieces (LandThing): half its length along its own X, its radius round that, and the height it hides up to; no body: walked through. */
