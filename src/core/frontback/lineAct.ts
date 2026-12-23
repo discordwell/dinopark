@@ -7,7 +7,7 @@ import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_
 import { NAME_MAX, type Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
-import { KIND, TURNS, buildingById, cellOf, draftOf, endsOf, inParcel, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
 import { prune } from './ways.ts'
 
 /** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
@@ -274,30 +274,51 @@ export function sellLine(park: FbPark, id: number, finish: Tools['finish']): Out
 
 // ------------------------------------------------------------------ where the hand would put things
 
-/**
- * The station the hand holds with the pointer at `at`: on a path, beside it with its door there; on open ground, about the
- * pointer, its path laid as far as it needs. The nearest that fits, or the nearest with the reason it does not.
- */
-export function stationNear(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = [], from: LinePost | null = null): { readonly post: LinePost; readonly fault: Refusal | null } | null {
-  let best: { post: LinePost; fault: Refusal | null; rank: number } | null = null
-  const cx = Math.floor(at.x), cy = Math.floor(at.y), under = cellOf(cx, cy), onPath = under >= 0 && isPath(park.kind[under]!)
-  for (let y = cy - 3; y <= cy + 2; y++) for (let x = cx - 3; x <= cx + 2; x++) {
-    const corner = cellOf(x, y)
-    if (corner < 0 || !squareCells(corner, LINE.side)) continue
-    const mid = { x: x + LINE.side / 2, y: y + LINE.side / 2 }
-    const d = (mid.x - at.x) * (mid.x - at.x) + (mid.y - at.y) * (mid.y - at.y)
-    if (d > 6.5) continue
-    for (const turn of TURNS) for (const [i, door] of doorsOfStation(corner, turn).entries()) {
-      const post: LinePost = { what: 'station', corner, turn, door }
-      let fault = postFault(park, post, own, already)
-      if (!fault && from && !reaches(from, post)) fault = { code: 'span', cell: corner }
-      if (!fault && from) fault = cableFault(park, from, post)
-      const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y, wayM = fault ? 0 : doorPathM(park, post)
-      const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + 1.5 * wayM + i * 0.01 + (fault ? 60 : 0)
-      if (!best || rank < best.rank) best = { post, fault, rank }
+export interface StationSpot { readonly post: Extract<LinePost, { what: 'station' }>; /** $M of path to its door. */ readonly wayM: number }
+const spotsKept = new WeakMap<FbPark, Map<string, readonly StationSpot[]>>()
+/** Every place a station can stand, each way round and with either cell before it as its door; remembered per park. */
+export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[] = []): readonly StationSpot[] {
+  let of = spotsKept.get(park)
+  if (!of) spotsKept.set(park, (of = new Map()))
+  const key = `${own}:${already.flatMap(postCells).join()}`
+  let out = of.get(key)
+  if (!out) {
+    const list: StationSpot[] = []
+    for (let corner = 0; corner < W * H; corner++) {
+      if (!squareCells(corner, LINE.side)) continue
+      for (const turn of TURNS) for (const door of doorsOfStation(corner, turn)) {
+        const post = { what: 'station', corner, turn, door } as const
+        if (!postFault(park, post, own, already)) list.push({ post, wayM: doorPathM(park, post) })
+      }
     }
+    of.set(key, (out = list))
   }
-  return best && { post: best.post, fault: best.fault }
+  return out
+}
+
+/** Squares off the pointer a station may stand and still be the one pointed at. */
+const NEAR = 4.2
+/**
+ * The station the hand holds with the pointer at `at`: on a path, beside it with its door there if it can; on open ground,
+ * about the pointer, its path laid as far as it needs. The nearest that fits; none within a few squares is said as such.
+ */
+export function stationNear(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = []): { readonly post: LinePost; readonly fault: Refusal | null } | null {
+  const under = cellOf(Math.floor(at.x), Math.floor(at.y)), onPath = under >= 0 && isPath(park.kind[under]!)
+  let best: StationSpot | null = null, bestRank = Infinity
+  for (const s of stationSpots(park, own, already)) {
+    const { corner, door } = s.post
+    const mx = xOf(corner) + LINE.side / 2 - at.x, my = yOf(corner) + LINE.side / 2 - at.y, d = mx * mx + my * my
+    if (d > NEAR * NEAR) continue
+    const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y
+    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + 2 * s.wayM
+    if (rank < bestRank - 1e-9) { best = s; bestRank = rank }
+  }
+  if (best) return { post: best.post, fault: null }
+  // None: the ground under the pointer, with the reason.
+  const corner = cellOf(Math.min(W - LINE.side, Math.max(0, Math.round(at.x - LINE.side / 2))), Math.min(H - LINE.side, Math.max(0, Math.round(at.y - LINE.side / 2))))
+  if (corner < 0) return null
+  const post: LinePost = { what: 'station', corner, turn: 'south', door: doorsOfStation(corner, 'south')[0] ?? -1 }
+  return { post, fault: postFault(park, post, own, already) ?? { code: 'occupied', cell: corner } }
 }
 
 /** Every square a tower could stand on in reach of `from`, for the hand to light before the click. */

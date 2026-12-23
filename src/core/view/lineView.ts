@@ -6,9 +6,9 @@
 import { LINE, LINE_CABINS, type CabinKind } from '../data/gondola.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import { asDrawn, lineById, postAt, readLine, ropeAt, ropeOf, thingsOf, type LineReading, type Mark, type SightMark, type WorksMark } from '../frontback/line.ts'
-import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear } from '../frontback/lineAct.ts'
+import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
 import { towersToward } from '../frontback/lineWay.ts'
-import { cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
+import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
 import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, SIGHT_CALLED, WORKS_CALLED } from './lineWords.ts'
 import { namesOf } from './runWords.ts'
 
@@ -35,12 +35,13 @@ const litKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** The squares the next tower can stand on, for the plan to light; none before the first station. */
 export function litFor(park: FbPark, hold: Hold): readonly number[] {
   const last = hold.posts.at(-1)
-  if (!last || hold.next === 'station') return []
   let of = litKept.get(park)
   if (!of) litKept.set(park, (of = new Map()))
   const key = `${hold.next}:${JSON.stringify(hold.posts)}`
   let out = of.get(key)
-  if (!out) of.set(key, (out = squaresInReach(park, last, hold.next === 'high', -1, hold.posts)))
+  // Before the first of them, and with a station chosen: the ground a station fits on.
+  if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationSpots(park, -1, hold.posts).flatMap((s) => postCells(s.post)))]))
+  if (!out) of.set(key, (out = squaresInReach(park, last!, hold.next === 'high', -1, hold.posts)))
   return out
 }
 
@@ -69,17 +70,32 @@ export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readon
     const way = towersToward(park, last, s.post, next === 'high', -1, posts)
     return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
-  const high = next === 'high', lit = nearest(litFor(park, hold), at)
-  if (lit && lit.d <= SNAP && (lit.cell === under || postFault(park, { what: 'mast', cell: under, high }, -1, posts) || cableOnly(park, last, under, high))) return { add: [{ what: 'mast', cell: lit.cell, high }], closes: null, fault: null, station: false }
-  const post: LinePost = { what: 'mast', cell: under, high }, fault = postFault(park, post, -1, posts)
-  if (fault) return { add: [post], closes: null, fault, station: false }
+  const high = next === 'high'
+  const stands = (cell: number): LinePost => ({ what: 'mast', cell, high })
+  let cell = under
+  const fault = postFault(park, stands(under), -1, posts)
+  if (fault) {
+    // On a pen, a lane, a house: the square nearest to it, one in reach before one that is not.
+    const lit = nearest(litFor(park, hold), at), free = lit && lit.d <= SNAP ? lit : nearest(freeSquares(park, posts), at)
+    if (!free || free.d > SNAP) return { add: [stands(under)], closes: null, fault, station: false }
+    cell = free.cell
+  }
+  const post = stands(cell)
   if (reaches(last, post)) return { add: [post], closes: null, fault: cableFault(park, last, post), station: false }
   // Farther than one cable: the towers on the way lay themselves, as a path does.
   const way = towersToward(park, last, post, high, -1, posts)
   return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false }
 }
-/** In reach, and refused only for the roof the cable would strike: the words for that are worth more than a tower somewhere else. */
-const cableOnly = (park: FbPark, from: LinePost, cell: number, high: boolean): boolean => !reaches(from, { what: 'mast', cell, high }) ? false : cableFault(park, from, { what: 'mast', cell, high }) === null
+const freeKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
+/** Every square a tower could stand on, reach aside. */
+function freeSquares(park: FbPark, posts: readonly LinePost[]): readonly number[] {
+  let of = freeKept.get(park)
+  if (!of) freeKept.set(park, (of = new Map()))
+  const key = JSON.stringify(posts)
+  let out = of.get(key)
+  if (!out) of.set(key, (out = Array.from({ length: W * H }, (_, c) => c).filter((c) => !postFault(park, { what: 'mast', cell: c, high: false }, -1, posts))))
+  return out
+}
 
 // ------------------------------------------------------------------ what it is worth
 

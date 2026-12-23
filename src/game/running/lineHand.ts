@@ -20,7 +20,7 @@ import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builde
 import { esc, money } from '../builder/panels.ts'
 import type { Shelf, ShelfTile } from '../builder/shelves.ts'
 import type { SoundName } from '../../contract/view.ts'
-import { createLineCard, markPicture, type LineCardView } from './lineCard.ts'
+import { createLineCard, markPicture, soFar, type LineCardView } from './lineCard.ts'
 
 export interface LineHost {
   readonly overlay: HTMLElement
@@ -310,7 +310,7 @@ export function createLineHand(host: LineHost): LineHand {
   const cardView = (): LineCardView | null => {
     const s = shape()
     // While it is drawn the card shows what it is worth so far; whole or standing, everything.
-    if (!s || (card === null && !inHand && !drag)) return null
+    if (!s || (card === null && !(drag && !inHand))) return null
     const r = read(s.posts, s.ring, s.line)
     if (!r) return null
     const park = host.park(), key = card ?? 'drawn', { line } = s, riding = test ? test.s : null
@@ -326,6 +326,11 @@ export function createLineHand(host: LineHost): LineHand {
       cashM: host.cashM(), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, carries: null,
     }
   }
+  /** What the line drawn so far is worth, the post in hand with it. */
+  const farNow = (): string => {
+    const s = shape(), r = s && s.posts.length > 1 ? read(s.posts, s.ring, null) : null
+    return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m))) : ''
+  }
   /** What was last done can be taken back for so many seconds. */
   let clock = 0, backUntil = 0, backOf: unknown = null
   const BACK_SECONDS = 12
@@ -337,11 +342,11 @@ export function createLineHand(host: LineHost): LineHand {
     showing: () => card !== null,
     shelf() {
       const park = host.park(), tiles: ShelfTile[] = []
-      const soFar = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring') : 0
-      if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(soFar), shut: soFar > host.cashM() + 1e-9, has: host.cashM() / soFar, wanted: soFar <= host.cashM() })
-      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : lines().length ? LINE_TILES.more : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(soFar) : 'about $8M', on: inHand })
+      const costs = draft.posts.length ? drawnPriceM(park, draft.posts, draft.closed === 'ring') : 0
+      if (draft.closed) tiles.push({ id: 'build', name: LINE_TILES.build, icon: TILE_ICON, price: money(costs), shut: costs > host.cashM() + 1e-9, has: host.cashM() / costs, wanted: costs <= host.cashM() })
+      tiles.push({ id: 'lay', name: draft.posts.length ? LINE_TILES.go : lines().length ? LINE_TILES.more : LINE_TILES.start, icon: TILE_ICON, price: draft.posts.length ? LINE_HAND.soFar(costs) : 'about $8M', on: inHand })
       for (const l of lines()) { const r = readLine(park, l); tiles.push({ id: `line:${l.id}`, name: l.name, icon: iconOf(l), price: l.open ? LINE_TILES.shows(r.view) : LINE_CARD.notOpen, on: card === l.id }) }
-      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}</small></button>`).join('')}</div><div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
+      const under_ = inHand && draft.posts.length ? `<div class="fb-line-next">${NEXT.map((n) => `<button data-action="next" data-next="${n}" class="${draft.next === n ? 'on' : ''}" title="${esc(POST_SAYS[n])}">${esc(LINE_TILES[n])}<small>${money(LINE.priceM[n])}</small></button>`).join('')}</div>${farNow()}<div class="fb-line-say">${esc(LINE_HAND.back)}</div>` : ''
       return { tab: 'rides', tiles, under: under_ }
     },
     shelfDid(action, data) {

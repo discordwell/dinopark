@@ -54,6 +54,10 @@ const CSS = `
 .run-line button.ink.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
 .run-line select{padding:2px 4px;font-size:13px}
 .run-line button.sure{background:var(--gold);border-color:var(--ink)}
+.run-line-far{margin-top:4px}
+.run-line-far .strip{display:block;width:100%;height:34px;overflow:visible}
+.run-line-far>div{display:flex;gap:12px;font:700 12px system-ui,sans-serif;color:#45616a}
+.run-line-far b{font-size:16px;color:#123849;margin-left:5px;font-variant-numeric:tabular-nums}
 .run-line button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
 `
 
@@ -115,6 +119,10 @@ function stripSvg(r: LineReading, says: readonly string[], riding: number | null
   const car = riding === null ? '' : `<path d="M${x(riding).toFixed(1)} 3V${MID}" stroke="#123849" stroke-width="2"/><circle cx="${x(riding).toFixed(1)}" cy="${MID}" r="5" fill="#ffb928" stroke="#123849" stroke-width="2"/>`
   return `<svg class="strip" viewBox="0 0 ${W} 46" role="img" aria-label="The ride">${seg(0, r.long, '#2f7f86')}${bands}<circle cx="8" cy="${MID}" r="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/><circle cx="${W - 8}" cy="${MID}" r="4" fill="#fff5d5" stroke="#123849" stroke-width="2"/>${dots}${car}</svg>`
 }
+
+/** The ride so far and its three numbers, small: under the tiles while a line is drawn. */
+export const soFar = (r: LineReading, says: readonly string[]): string =>
+  `<div class="run-line-far">${stripSvg(r, says, null)}<div><span>${esc(LINE_CARD.view)}<b>${r.view.toFixed(1)}</b></span><span>${esc(LINE_CARD.thrill)}<b>${r.thrill.toFixed(1)}</b></span></div></div>`
 
 export interface LineCard {
   readonly el: HTMLElement
