@@ -64,7 +64,8 @@ export interface AnimalCardHandlers {
   mend(pen: number): void
   tower(pen: number): void
   fence(pen: number): void
-  /** On the island: into a crate, to stand in another area. */
+  /** On the island: the electric fence taken down again, for what it cost; and the animal into a crate, to stand in another area. */
+  unfence?(pen: number): void
   crate?(pen: number): void
   /** R301: the pen's own look: one of its four choices changed. */
   dress(pen: number, look: PenLook): void
@@ -75,8 +76,8 @@ export interface AnimalCardHandlers {
 
 export interface AnimalCard {
   readonly el: HTMLElement
-  /** `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts). `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
-  frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[], born?: { readonly shows: string; readonly mates: string }): void
+  /** `born`: on the island, what it was born with and the way to its mates (areas/breedUi.ts), and the one place it opens in, by the pixel its right side ends at. `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
+  frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[], born?: { readonly shows: string; readonly mates: string; readonly right: number }): void
   /** The window's place on the page while it shows, or null. */
   window(): DOMRect | null
   dispose(): void
@@ -97,12 +98,24 @@ const PARTS: readonly (readonly [keyof PenLook, readonly string[]])[] = [
 
 const isCoat = (name: string): name is Coat => Object.hasOwn(coatInk, name)
 
+/** What costs money, or takes the animal out of its pen: not done by a click where the last one was, which was on something else before the card came (breeds-3: $3M for a fence nobody wanted). */
+const COSTS: ReadonlySet<string> = new Set(['mend', 'tower', 'fence', 'unfence', 'crate', 'move', 'sell'])
+/** Pixels the pointer has to have gone since the card opened. */
+const ARMED = 5
+export const isArmed = (action: string, opened: { readonly x: number; readonly y: number } | null, now: { readonly x: number; readonly y: number }): boolean =>
+  !COSTS.has(action) || opened === null || Math.hypot(now.x - opened.x, now.y - opened.y) > ARMED
+
 export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): AnimalCard {
   const style = document.createElement('style')
   style.textContent = CARD_CSS
   overlay.append(style)
+  /** Where the pointer is on the page, and where it was as this pen's card opened, until it has gone somewhere. */
+  const pointer = { x: -1, y: -1 }
+  let from: { x: number; y: number } | null = null
+  const onPointer = (e: PointerEvent): void => { pointer.x = e.clientX; pointer.y = e.clientY; if (from && isArmed('sell', from, pointer)) from = null }
+  for (const kind of ['pointermove', 'pointerdown'] as const) window.addEventListener(kind, onPointer, { capture: true })
   /** What was pressed once and wants a second press: selling a named animal is not one slip away (stranger L, N). */
-  let sure: 'sell' | null = null
+  let sure: 'sell' | 'unfence' | null = null
   let pen: number | null = null
   let named = false
   /** The pen's own look is laid open on the card, and what it wears. */
@@ -113,8 +126,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
   const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
-    if (pen === null) return
-    if (action !== 'sell') sure = null
+    if (pen === null || !isArmed(action, from, pointer)) return
+    if (action !== sure) sure = null
     pressed.add(action)
     if (action === 'x') on.close()
     else if (action === 'closer') on.closer()
@@ -123,6 +136,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
     else if (action === 'mend') on.mend(pen)
     else if (action === 'tower') on.tower(pen)
     else if (action === 'fence') on.fence(pen)
+    else if (action === 'unfence') { if (sure === 'unfence') { sure = null; on.unfence?.(pen) } else sure = 'unfence' }
     else if (action === 'crate') on.crate?.(pen)
     else if (action === 'pen') opened = !opened
     else if (action === 'dress') on.dress(pen, { ...look, [data.of as keyof PenLook]: Number(data.i) })
@@ -165,6 +179,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const input = top.querySelector('input')
       if (pen !== v.pen) {
         pen = v.pen
+        from = { ...pointer }
         sure = null
         named = false
         lies = null
@@ -198,7 +213,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="${wide}" data-action="fence" title="${esc(CARD_WORDS.fenceDoes)}" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}${small(CARD_WORDS.fenceDoes)}</button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
-          : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(CARD_WORDS.fenceDoes)}</button>` : '',
+          : v.fenced && v.unfenceM !== undefined ? `<button class="${wide}${sure === 'unfence' ? ' sure' : ''}" data-action="unfence" title="${esc(CARD_WORDS.fenceDoes)}">${sure === 'unfence' ? `${esc(CARD_WORDS.unfence)} +${money(v.unfenceM)}` : `${esc(CARD_WORDS.fence)} &#10003;`}${small(CARD_WORDS.fenceDoes)}</button>`
+            : v.fenced ? `<button class="${wide}" disabled>${esc(CARD_WORDS.fence)} &#10003;${small(CARD_WORDS.fenceDoes)}</button>` : '',
         v.crateM === undefined ? '' : `<button class="${wide}" data-action="crate" title="${esc(CARD_WORDS.crateDoes)}">${esc(CARD_WORDS.crate)} ${money(v.crateM)}${small(CARD_WORDS.crateDoes)}</button>`,
         pens,
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
@@ -207,7 +223,7 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       ].join('')
       // While its pen is being dressed the card is about nothing else.
       if (opened) set(paper, `<div class="do">${pens}</div>`)
-      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${born?.shows ?? ''}${coats}<div class="do">${born?.mates ?? ''}${does}</div>${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
+      else set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}${born?.mates ?? ''}</div>${born?.shows ?? ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       const w = el.offsetWidth, h = el.offsetHeight
       let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
       const foot = innerHeight - h - ADVISOR
@@ -216,13 +232,16 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         if (lies && Math.abs(lies.at - at.y) < 2) y = Math.min(foot, lies.y)
         lies = { y, at: at.y }
       } else lies = null
+      // On the island it opens in one place, by the money, so that each button is where it was on the last one (breeds-3); its buttons stand over what differs from animal to animal.
+      if (born && !near) { x = Math.max(8, born.right - w - 8); y = Math.min(foot, topRoom) }
       // The window onto the animal is a hole in the card: over a list, the list showed where he should be (isle-2).
-      x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
+      else x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
       el.style.left = `${Math.round(x)}px`
       el.style.top = `${Math.round(Math.max(8, y))}px`
       glass.style.top = `${live.offsetTop + 2}px`
     },
     dispose() {
+      for (const kind of ['pointermove', 'pointerdown'] as const) window.removeEventListener(kind, onPointer, { capture: true })
       panel.dispose()
       style.remove()
     },

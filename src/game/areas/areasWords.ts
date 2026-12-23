@@ -1,14 +1,18 @@
 /** Every word the areas' screen says. No coined word stands without the thing it names; the people who run a heart speak for it. */
 import type { AreaRefusal } from '../../core/areas/acts.ts'
+import { emptyOf } from '../../core/areas/empty.ts'
+import type { Found } from '../../core/areas/places.ts'
 import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
 import type { IsleLog } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
-import { NET, RATING, type AreaId, type HeartId, type LetterId, type WishId } from '../../core/data/areas.ts'
+import { PIECE_ID } from '../../core/areas/site.ts'
+import type { Area } from '../../core/areas/state.ts'
+import { HEART, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId, type PieceKind, type WishId } from '../../core/data/areas.ts'
 import type { Tag } from '../../core/data/frontBack.ts'
-import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
+import { KIND, isPath } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
-import { money } from '../builder/panels.ts'
+import { esc, money } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
@@ -57,6 +61,29 @@ export const ANIMAL_NOTE = {
   loud: (by: 'strip' | 'guns'): string => (by === 'strip' ? 'The planes scare it off its front.' : 'The guns scare it off its front.'),
   walk: (back: number): string => `${Math.round(back * 100)}% turn back: too far from their beds and from the road.`,
 } as const
+
+/** What would hold an animal that is about to try its fence. */
+export type Cure = 'feed' | 'fence' | 'station' | 'none'
+const two = (names: readonly string[]): string => names.join(' and ')
+/** THREAT, pointed at and clicked (R332): who, where, and what to do about it. */
+export const THREAT_NEXT = (names: readonly string[], area: string, rest: boolean, cure: Cure, m: number): string => {
+  const many = names.length > 1, lead = rest ? `Nothing will try the fence for a while. ${two(names)} would be the first, at ${area.replace(/^The /, 'the ')}.` : `Next to try the fence: ${two(names)}, at ${area.replace(/^The /, 'the ')}.`
+  return `${lead} ${cure === 'feed' ? `${many ? 'They are' : 'It is'} hungry: a keepers’ yard nearer, or a pen nearer to one.` : cure === 'fence' ? `Only wire holds ${many ? 'them' : 'it'}. An electric fence makes it half as likely: ${money(m)}, on ${many ? 'their cards' : 'its card'}.`
+    : cure === 'station' ? `The fence is electric already. No station stands there: with one, men are on the spot if it gets out.` : 'The fence is electric already, and our men are near.'}`
+}
+/** Whoever looks after it, aloud, once, as it begins. */
+export const THREAT_WARNS = (names: readonly string[], cure: Cure, fenceM: number): string => {
+  const many = names.length > 1, who = two(names)
+  return cure === 'feed' ? `${who} ${many ? 'have' : 'has'} not been fed, and ${many ? 'they are' : 'it is'} leaning on the fence. No keeper gets there. Give ${many ? 'them' : 'it'} a yard nearer, or ${many ? 'they' : 'it'} will come and ask for one.`
+    : cure === 'fence' ? `${who} ${many ? 'have' : 'has'} been trying the fence all morning, and it is only wire. An electric one would hold better: ${money(fenceM)}, on ${many ? 'each card' : 'the card'}. Click THREAT and you are there.`
+      : cure === 'station' ? `${who} ${many ? 'are' : 'is'} at the fence again, and it is electric already. I would want men near while that lasts: we have no guard station here.` : `${who} ${many ? 'are' : 'is'} at the fence again. It is electric, and our men know.`
+}
+/** Why fewer want to come than this morning, where one thing is most of it (breeds-1: from 255 to 247 in a day, "I never learned why"). */
+export const WANT_LESS: Readonly<Record<'young' | 'hungry' | 'gone' | 'rating' | 'worse', (n: number, name: string) => string>> = {
+  young: (n) => `${n} fewer than this morning want to come: they came for the young, who have grown or gone`, hungry: (n, name) => `${n} fewer than this morning want to come: ${name} is hungry`,
+  gone: (n, name) => `${n} fewer than this morning want to come: ${name} is not in its pen`, rating: (n, name) => `${n} fewer than this morning want to come: ${name.replace(/^The /, 'the ')} has changed how safe it is`,
+  worse: (n, name) => `${n} fewer than this morning want to come: ${name} is seen less well`,
+}
 
 /** Who speaks for a heart, and what each asks for. */
 export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
@@ -139,15 +166,39 @@ export const HELD_BY = (r: IsleReading): string => {
 /** Guests an area's safety keeps from coming: they like it from 3 to 7 of 10 (RATING.comfort, the owner's band). */
 export const KEPT_AWAY = (area: string, guests: number, rating: number): string => `${guests} guests keep away: ${area.replace(/^The /, 'the ')} is ${rating < 5 ? 'not safe enough' : 'too safe to be a thrill'}, ${rating} of 10`
 
-/** What a refusal says at the pointer: a few words. `site` names what is in the way; `anyWay`: the hand has tried every way round there (R312). */
-export const REFUSED = (r: AreaRefusal, site?: FbPark, anyWay = false): string => {
+/** What stands in a heart, as somebody points at it. */
+const PIECE: Readonly<Record<PieceKind, string>> = {
+  strip: 'the runway', hotel: 'the hotel', barn: 'the barn', treats: 'the treat store', rideYard: 'the riding yard', lodge: 'the lodge', jeepYard: 'the jeep yard', gunRoom: 'the gun room', gorge: 'the gorge',
+  nestHouse: 'the house of nests', incubator: 'the egg hall', nursery: 'the young ones’ yard', silo: 'the silo',
+}
+/** A thing of an area by its name: "Fig’s pen", "the resort", "the hotel" (R330: "Something stands in the way" never said what). */
+export function THING(area: Area, id: number): string {
+  const { site } = area, pen = site.pens.find((p) => p.id === id), empty = emptyOf(site, id), house = site.buildings.find((b) => b.id === id)
+  if (pen) return `${pen.name}’s pen`
+  if (empty) return `${empty.name}’s empty pen`
+  if (house) return house.kind === 'station' ? 'the guard station' : house.kind === 'lab' || house.kind === 'yard' ? 'the keepers’ yard' : house.kind === 'control' ? 'the command center' : 'the way in'
+  if (area.nursery?.id === id) return 'the nursery'
+  if (area.resorts.some((r) => r.id === id)) return 'the resort'
+  if (area.ranges.some((r) => r.id === id)) return 'the open range'
+  if (area.sky?.lookouts.some((l) => l.id === id)) return 'the lookout'
+  if (site.lines?.some((l) => l.id === id)) return 'the gondola'
+  const piece = HEART[area.id].pieces[id - PIECE_ID]
+  return piece ? PIECE[piece.what] : 'a house'
+}
+const capped = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
+/** What stands on a square of an area, as a sentence. */
+const STANDS_IN_WAY = (area: Area, cell: number): string => { const k = area.site.kind[cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : `${capped(THING(area, area.site.owner[cell]!))} is in the way` }
+
+/** What a refusal says at the pointer: a few words. `area` names what is in the way; `anyWay`: the hand has tried every way round there (R312). */
+export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => {
   if (anyWay && (r.code === 'front-blocked' || r.code === 'back-blocked')) return 'It wants a free square before it for guests, and one behind for keepers'
   if (anyWay && r.code === 'door-blocked') return 'It wants a free square before its door'
-  if (site && r.code === 'ground') { const t = site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }
-  if (site && r.code === 'occupied') { const k = site.kind[r.cell]!; return isPath(k) ? "On the guests' path" : k === KIND.lane ? "On the keepers' lane" : 'Something stands in the way' }
+  if (area && r.code === 'ground') { const t = area.site.terrain[r.cell]; return t === 'water' ? 'In the water' : t === 'ridge' ? 'On the rocks' : t === 'forest' ? 'In the trees' : 'Not on this ground' }
+  if (area && r.code === 'occupied') return STANDS_IN_WAY(area, r.cell)
+  if (area && r.code === 'touches-pen') return `Leave one free square beside ${THING(area, area.site.owner[r.cell]!)}`
   switch (r.code) {
     case 'cash': return `Needs ${money(r.priceM)}`
-    case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Something stands here' : 'Leave one free square between two pens'
+    case 'occupied': case 'touches-pen': return r.code === 'occupied' ? 'Taken' : 'Leave one free square between two pens'
     case 'ground': return 'Not on this ground'
     case 'front-blocked': return 'No free square before it for guests. Turn it (R)'
     case 'back-blocked': return 'No free square behind it for keepers. Turn it (R)'
@@ -182,6 +233,24 @@ export const REFUSED = (r: AreaRefusal, site?: FbPark, anyWay = false): string =
     case 'fixed': return 'It came with the land'
     default: return 'Not here'
   }
+}
+
+/**
+ * Under what is in hand, for as long as it is there (R330): the gold ground is its place, or the one click that would make
+ * it one, and what that click is on its button. `it`: who or what is in hand; `area`: the ground looked over.
+ */
+export const ROOM_SAYS = (it: string, area: Area, areaName: string, f: Found, needs: number | null): { readonly text: string; readonly button: string | null; readonly good: boolean } => {
+  const { best, makes } = f, unfed = best !== null && needs !== null && best.way.fed === 0
+  if (best && !unfed) return { text: `Gold is the best place here for ${it}, ${money(best.way.priceM)}.`, button: null, good: true }
+  const lead = unfed ? `No keeper gets to any ground ${it} fits on here.` : `${capped(it)} fits nowhere here yet.`
+  if (makes) {
+    const what = makes.what === 'yard' ? 'A keepers’ yard' : makes.what === 'crate' ? null : THING(area, makes.id), m = money(makes.priceM)
+    return makes.what === 'crate' ? { text: `${lead} With ${area.site.pens.find((p) => p.id === makes.id)?.name ?? 'somebody'} in a crate there would be room: the gold.`, button: `Crate up ${area.site.pens.find((p) => p.id === makes.id)?.name ?? ''} ${m}`, good: false }
+      : makes.what === 'yard' ? { text: `${lead} ${what} on the blue ground would do it, and leaves the gold free for ${it}.`, button: `Build the yard there ${m}`, good: false }
+        : { text: `${lead} With ${what} on the blue ground it has the gold.`, button: `Move ${what} there ${m}`, good: false }
+  }
+  if (f.elsewhere) return { text: `${lead} ${f.elsewhere.ours ? 'It has a place in' : 'It would have one in'} ${areaSpec(f.elsewhere.area).name.replace(/^The /, 'the ')}.`, button: f.elsewhere.ours ? 'Go there' : 'Have a look', good: false }
+  return { text: `${lead}${needs === null ? '' : ` It wants ${needs} squares each way and one free round them.`} Nothing one could move in ${areaName.replace(/^The /, 'the ')} would make room.`, button: null, good: false }
 }
 
 export const SIGHT_NAME: Readonly<Record<Sight, string>> = {
@@ -237,6 +306,13 @@ export const SAY = {
   givenStands: 'It came with the island, and stays where it is.',
   crosses: (riders: number): string => (riders > 0 ? `It would cross the loop: ${riders} fewer ${riders === 1 ? 'rider' : 'riders'}` : 'It would cross the riding loop'),
   inView: (names: readonly string[]): string => `Those who come to see ${names.length > 2 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(' and ')} would look at it`,
+  /** On the tiles of the build tab, before anything teaches it the hard way. */
+  stationDoes: (road: number, have: boolean): string => `Its men go after what gets out. ${have ? 'We have one here' : road > 0 ? `None here: they come by road, ${road} seconds` : 'Only the command center’s guards are here'}`,
+  planesBring: (seats: number, more: number, rooms: boolean): string => `${seats} seats: ${more >= 1 ? `${more} more would come${rooms ? ', and then the rooms are full' : ''}` : rooms ? 'nobody more, the rooms are full' : 'nobody more wants to come yet'}`,
+  rangeCosts: (sideM: number): string => `$${sideM.toFixed(2)}M for each square along the fence, and its gate’s path`,
+  /** At the edge of an area, and from too high. */
+  offGround: (area: string): string => `Outside ${area.replace(/^The /, 'the ')}`,
+  front: (turn: string): string => `Its front looks ${turn}. R turns it`,
   noKeepers: 'No keeper yard feeds it here',
   farKeepers: (steps: number, reach: number): string => `Not fed: keepers ${steps} squares off, and they carry its food ${reach}`,
   fedFrom: (steps: number, reach: number): string => `Fed from ${steps} squares off. They carry its food ${reach}`,
@@ -244,7 +320,10 @@ export const SAY = {
   /** Safety, where a hunter in the hand takes from it: which way is good, and what adds to it. */
   lessSafe: (from: number, to: number): string => `Less safe here: ${from} to ${to} of 10. Under 3 guests keep away. A station adds ${RATING.station[0]}`,
   toLight: 'The dark ground is out of their reach, the light is not',
-  yardNearer: 'No free ground here is in their reach. A keeper yard nearer would do',
+  toGold: 'The gold ground is in their reach',
+  /** The panel at the left has the sentence that says what to move (ROOM_SAYS). */
+  atLeft: 'What would help is said at the left',
+  intoPen: (name: string): string => `Moves into ${esc(name)}’s pen, as it stands`,
   works: 'Guests see the works from its front',
   worksAll: 'Guests see the works from its front. Three squares off they do not',
   turnFed: 'Turned another way it is fed (R)',

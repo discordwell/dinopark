@@ -130,7 +130,8 @@ export function createLineHand(host: LineHost): LineHand {
   let draft: Draft = { ...NOTHING_HELD, closed: null }
   /** What was drawn before a standing line was gone on with: there again after. */
   let aside: Draft = draft
-  const leave = (): void => { inHand = false; if (draft.of) { draft = aside; aimKey = '' } }
+  // One station by itself is no line half drawn: put down, it is gone (breeds-1: its chalk stood at a gate for the rest of the game).
+  const leave = (): void => { inHand = false; if (draft.of || draft.posts.length < 2) { draft = draft.of ? aside : { ...NOTHING_HELD, closed: null }; aimKey = '' } }
   let inHand = false
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */

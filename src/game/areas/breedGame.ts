@@ -33,9 +33,10 @@ export interface BreedHost {
   readonly isle: () => Isle
   readonly active: () => HeartId
   readonly act: (a: AreaAct) => boolean
-  readonly say: (who: HeartId | null, text: string, seconds?: number) => void
+  /** As a function a line is said for as long as it is so (R328). */
+  readonly say: (who: HeartId | null, line: string | (() => string | null), seconds?: number) => void
   /** Says it unless it has been said; true when it was now. */
-  readonly once: (key: string, who: HeartId | null, text: string, seconds?: number) => boolean
+  readonly once: (key: string, who: HeartId | null, line: string | (() => string | null), seconds?: number) => boolean
   /** Takes back a line that is up, or waits. */
   readonly hush: (text: string) => void
   /** Whether something of `once` has been said. */
@@ -63,6 +64,8 @@ export interface BreedGame {
   mates(area: HeartId, pen: number): string
   /** A young one's picture, as it stands in the yard. */
   young(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
+  /** The same of a grown one, in the coat it wears. */
+  grown(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
   /** For one grown or in its crate: whose place it may take, a button each. */
   places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }): string
   readonly use: YoungUse
@@ -435,6 +438,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     },
     born: (species, genes) => bornHtml(species, genes, met(), bred().want, why, breedOf(bred(), species, genes)?.name),
     young: (species, genes, coat) => on.portraits.young(species, genes, coat ?? null),
+    grown: (species, genes, coat) => on.portraits.of(species, genes, coat ?? null),
     mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : '') +
       (hasLab(isle()) && areaOf(isle(), area)?.brood ? twinButton(area, pen) : ''),
     places(who) {

@@ -6,7 +6,7 @@
  * else moved, a yard built, somebody crated up. What it proposes has been done whole on a copy, its ways with it, and the thing
  * in hand stood after it. It works in small steps, so that a screen can look while it draws.
  */
-import { MOVE_IN, type HeartId } from '../data/areas.ts'
+import { MOVE_IN, OURS, type HeartId } from '../data/areas.ts'
 import { BUILDING_SIDE, FB_SPECIES, MOVE, STARS } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
 import { cachedField, lifted } from '../frontback/actions.ts'
@@ -17,15 +17,15 @@ import { areaAct, type AreaAct } from './acts.ts'
 import { waysAt, type IsleWay } from './facing.ts'
 import { fitCorners, partSide, type Part } from './fits.ts'
 import { loudCells, viewCells } from './reading.ts'
-import { LENT_M, dropGround, fromDraft, lent, siteDraft } from './site.ts'
-import { areaOf, withArea, type Area, type Isle } from './state.ts'
+import { LENT_M, dropGround, fromDraft, lent, newArea, siteDraft } from './site.ts'
+import { areaOf, areaPriceM, withArea, type Area, type Isle } from './state.ts'
 
 /** What is in hand: the ground it wants, the id of what is moved (-1: it is new here), and the click that stands it. `kind`: which house it is. */
 export interface InHand {
   readonly part: Part
   readonly ignore: number
   readonly kind?: 'yard' | 'station'
-  readonly act: (corner: number, turn: Turn) => AreaAct
+  readonly act: (area: HeartId, corner: number, turn: Turn) => AreaAct
 }
 export interface Place { readonly corner: number; readonly turn: Turn; readonly way: IsleWay }
 /** The one click that makes room: what it does to what, where that would stand then (null: it leaves), what it costs, and the place there is then. */
@@ -37,7 +37,12 @@ export interface Makes {
   readonly priceM: number
   readonly then: Place
 }
-export interface Found { readonly best: Place | null; readonly makes: Makes | null }
+export interface Found {
+  readonly best: Place | null
+  readonly makes: Makes | null
+  /** Neither here: another area that has a place for it, one of ours before one for sale. */
+  readonly elsewhere: { readonly area: HeartId; readonly ours: boolean; readonly place: Place } | null
+}
 
 /** Places looked at whole in an area as it stands, and in one with a thing moved; and places tried for the thing that moves. */
 const LOOKS = { best: 60, then: 6, moves: 14 } as const
@@ -84,7 +89,7 @@ function spread(all: readonly Spot[], n: number): Spot[] {
 /** What a place comes to for what is in hand: a station's by how far its men are from those who call them. */
 function wayAt(isle: Isle, id: HeartId, hand: InHand, s: Pick<Spot, 'corner' | 'turn'>): Place | null {
   const area = areaOf(isle, id)!, own = hand.ignore >= 0 ? hand.ignore : area.site.nextId
-  const [way] = waysAt(isle, id, own, (turn) => hand.act(s.corner, turn), [s.turn])
+  const [way] = waysAt(isle, id, own, (turn) => hand.act(id, s.corner, turn), [s.turn])
   if (!way) return null
   if (hand.kind !== 'station') return { corner: s.corner, turn: s.turn, way }
   const calls = [doorOf(area.site.buildings[0]!), ...area.site.pens.filter((p) => WILD[p.species].nature !== 'grazer').map((p) => penEnds(p).front)].filter((c) => c >= 0)
@@ -117,10 +122,10 @@ function without(isle: Isle, area: Area, id: number): Area {
 }
 /** What of the player's own could be moved, as a thing in hand; a yard aside. */
 function movables(area: Area, hand: InHand): (InHand & { readonly side: number; readonly corner: number })[] {
-  const site = (id: number) => (corner: number, turn: Turn): AreaAct => ({ do: 'site', area: area.id, action: { type: 'move', id, corner, turn } })
+  const site = (id: number) => (at: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'site', area: at, action: { type: 'move', id, corner, turn } })
   return [
     ...area.site.buildings.filter((b) => b.kind === 'station' && b.id !== hand.ignore).map((b) => ({ part: { building: true as const }, ignore: b.id, kind: 'station' as const, act: site(b.id), side: BUILDING_SIDE, corner: b.corner })),
-    ...area.resorts.filter((r) => !r.given && r.id !== hand.ignore).map((r) => ({ part: { resort: true as const }, ignore: r.id, act: (corner: number, turn: Turn): AreaAct => ({ do: 'resort', area: area.id, corner, turn, moving: r.id }), side: r.side, corner: r.corner })),
+    ...area.resorts.filter((r) => !r.given && r.id !== hand.ignore).map((r) => ({ part: { resort: true as const }, ignore: r.id, act: (at: HeartId, corner: number, turn: Turn): AreaAct => ({ do: 'resort', area: at, corner, turn, moving: r.id }), side: r.side, corner: r.corner })),
     ...area.site.pens.filter((p) => p.id !== hand.ignore).map((p) => ({ part: { pen: p.species, genes: p.genes }, ignore: p.id, act: site(p.id), side: sideOf(p), corner: p.corner })),
   ]
 }
@@ -152,8 +157,8 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand): Generator<void, Make
     return spread(all.map((s) => ({ ...s, guess: s.guess - 5 * Math.min(...open.map((c) => cheb(c, s.corner))) })).sort((a, b) => b.guess - a.guess), LOOKS.moves)
   }
   if (open.length) for (const y of area.site.buildings.filter((b) => b.kind === 'yard')) {
-    const yard: InHand = { part: { building: true }, ignore: y.id, kind: 'yard', act: (corner, turn) => ({ do: 'site', area: id, action: { type: 'move', id: y.id, corner, turn } }) }
-    for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(s.corner, s.turn), 'move', y.id, { corner: s.corner, side: BUILDING_SIDE })
+    const yard: InHand = { part: { building: true }, ignore: y.id, kind: 'yard', act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'move', id: y.id, corner, turn } }) }
+    for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(id, s.corner, s.turn), 'move', y.id, { corner: s.corner, side: BUILDING_SIDE })
   }
   if (!top || cheap(top) > 2) for (const m of movables(area, hand)) {
     // Only what stands on ground the thing in hand would then have.
@@ -162,12 +167,12 @@ function* makesRoom(isle: Isle, id: HeartId, hand: InHand): Generator<void, Make
     if (!there.length || (isPen && !there[0]!.near)) continue
     const then = there[0]!, held = new Set(squareCells(then.corner, side)!), room = spots(withArea(isle, bare), bare, { ...m, ignore: -1 })
     yield
-    for (const s of spread(room.filter((x) => (!('pen' in m.part) || x.near) && x.corner !== m.corner && !squareCells(x.corner, m.side)!.some((c) => held.has(c))), 3)) yield* tried(m.act(s.corner, s.turn), 'move', m.ignore, { corner: s.corner, side: m.side })
+    for (const s of spread(room.filter((x) => (!('pen' in m.part) || x.near) && x.corner !== m.corner && !squareCells(x.corner, m.side)!.some((c) => held.has(c))), 3)) yield* tried(m.act(id, s.corner, s.turn), 'move', m.ignore, { corner: s.corner, side: m.side })
     if (top && cheap(top) <= 2) break
   }
   if (open.length && !top) {
-    const yard: InHand = { part: { building: true }, ignore: -1, kind: 'yard', act: (corner, turn) => ({ do: 'site', area: id, action: { type: 'building', kind: 'yard', corner, turn } }) }
-    for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(s.corner, s.turn), 'yard', -1, { corner: s.corner, side: BUILDING_SIDE })
+    const yard: InHand = { part: { building: true }, ignore: -1, kind: 'yard', act: (at, corner, turn) => ({ do: 'site', area: at, action: { type: 'building', kind: 'yard', corner, turn } }) }
+    for (const s of yield* yardSpots(isle, yard)) yield* tried(yard.act(id, s.corner, s.turn), 'yard', -1, { corner: s.corner, side: BUILDING_SIDE })
   }
   // Nobody has to go while a yard would do; the one that leaves is the one fewest come for.
   if (!top) for (const p of [...area.site.pens].filter((q) => q.id !== hand.ignore && sideOf(q) >= side - 1).sort((a, b) => FB_SPECIES[a.species].crowd - FB_SPECIES[b.species].crowd)) {
@@ -181,10 +186,19 @@ const cheap = (m: Makes): number => m.priceM - Math.min(MOVE.priceM, MOVE_IN.cra
 /** The best place in an area for what is in hand, and, where that is none or one no keeper reaches, what would make one. The money there is is not asked. */
 export function* findPlace(poor: Isle, id: HeartId, hand: InHand): Generator<void, Found> {
   const isle: Isle = { ...poor, cashM: LENT_M }, area = areaOf(isle, id)
-  if (!area) return { best: null, makes: null }
+  if (!area) return { best: null, makes: null, elsewhere: null }
   const own = hand.ignore < 0 ? null : area.site.pens.find((p) => p.id === hand.ignore)?.corner ?? area.site.buildings.find((b) => b.id === hand.ignore)?.corner ?? area.resorts.find((r) => r.id === hand.ignore)?.corner ?? null
   const best = yield* bestOf(isle, id, hand, LOOKS.best, own)
-  return { best, makes: does(hand, best) ? null : yield* makesRoom(isle, id, hand) }
+  if (does(hand, best)) return { best, makes: null, elsewhere: null }
+  const makes = yield* makesRoom(isle, id, hand)
+  // A yard, a station or a thing that is only moved is of this area; an animal or a resort may stand in another.
+  if (makes || hand.kind || hand.ignore >= 0) return { best, makes, elsewhere: null }
+  for (const ours of [true, false]) for (const other of OURS) {
+    if (other === id || (areaOf(isle, other) !== undefined) !== ours || (!ours && areaPriceM(isle, other) === null)) continue
+    const place = yield* bestOf(ours ? isle : { ...isle, areas: [...isle.areas, newArea(isle.seed, other, isle.day)] }, other, hand, LOOKS.then)
+    if (does(hand, place)) return { best, makes, elsewhere: { area: other, ours, place } }
+  }
+  return { best, makes, elsewhere: null }
 }
 /** The same at once, for the scripted players and the tests. */
 export function placeFor(isle: Isle, id: HeartId, hand: InHand): Found {
