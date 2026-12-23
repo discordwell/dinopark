@@ -28,7 +28,7 @@ import { openingPoint } from '../opening.ts'
 import { clearLine, costFrom, dropField, fieldTo, openNear, warmField, wayPoints } from '../way.ts'
 import { groundAt } from '../../ground/world.ts'
 import { warmWay, wayDown } from '../../ground/ways.ts'
-import { BIG_BODY, bigByNet, bigComesTo, bigUnderWay } from './bigWay.ts'
+import { BIG_BODY, bigByNet, bigComesTo, bigGoesRound, bigUnderWay } from './bigWay.ts'
 import { startHeadline } from './spawn.ts'
 
 /** Whether this night's big one goes by the rules here: the map's night with a big one out, and not the one-room prototype. */
@@ -79,8 +79,26 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
   })
   const past = farther.find((p) => distance(p, door) >= N.leaves.metres - 1) ?? farther.reduce((a, p) => (distance(p, door) > distance(a, door) ? p : a), bite)
   // On ground it can walk home from: on sprawling it was put down in a pocket between the post's wall and a bank, and stood in it all night.
-  const at = level.heights === undefined ? past : (openNear(level, past, N.leaves.metres, home.at) ?? past)
-  return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+  const at = level.heights === undefined ? past : bigByNet(level) ? putDown(level, past, door) : (openNear(level, past, N.leaves.metres, home.at) ?? past)
+  return { ...home, phase: 'called', at, goal: level.heights === undefined ? home.at : bigByNet(level) ? (bigComesTo(level, leavesFor(level)) ?? offTo(level, at, door, N.about.metres) ?? at) : leavesFor(level), facing: yawTo(door, at), hunt: { leg: 'leaves', sensors: 0, crossed: 0, since: tick } }
+}
+
+/** R335: the place nearest `past`, off the door, that it can walk out of to the town's gate and so to anywhere: on exposed it was put down in a pocket and never left it. */
+function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
+  const out = wayOut(level)
+  // Worked out while the opening plays (warmHome); what is left of it here.
+  warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, Infinity, BIG_BODY)
+  for (let r = 0; r <= 120; r += 6) {
+    const round = r === 0 ? 1 : 16
+    let best: Vec2 | null = null
+    for (let k = 0; k < round; k++) {
+      const p = { x: past.x + exact.cos((2 * Math.PI * k) / round) * r, z: past.z + exact.sin((2 * Math.PI * k) / round) * r }
+      const at = distance(p, door) < N.leaves.metres - 6 ? null : bigComesTo(level, p)
+      if (at !== null && (best === null || distance(at, door) < distance(best, door))) best = at
+    }
+    if (best !== null) return best
+  }
+  return past
 }
 
 /**
@@ -109,7 +127,11 @@ export const errandPace = (leg: HuntLeg, left = 0): number => (leg === 'comes' &
 
 /** On a night with heights it goes off from the door round what stands between, by a field built while the opening plays. */
 export function warmHome(level: BreachLevel): void {
-  if (huntsTheNight(level) && level.heights !== undefined) warmField(level, leavesFor(level), 1, undefined, JOB.warmUnitsPerTick)
+  if (!huntsTheNight(level) || level.heights === undefined) return
+  warmField(level, leavesFor(level), 1, undefined, JOB.warmUnitsPerTick)
+  if (!bigByNet(level)) return
+  const out = wayOut(level)
+  warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, N.last.warms, BIG_BODY)
 }
 
 const leaving = new WeakMap<BreachLevel, Vec2>()
@@ -216,7 +238,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
       const gap = distance(h.at, you)
       const metres = hunt.sensors > 0 ? N.about.closerMetres : N.about.metres
       if (!atYou && gap >= N.about.tooNear && gap <= metres + N.about.behind) return h
-      return about(roomFor(level, h.at, you, metres, hunt.sensors > 0 ? null : nearerRing(level, you)))
+      const shun = hunt.sensors > 0 ? null : nearerRing(level, you)
+      return about(bigByNet(level) ? offTo(level, h.at, you, metres, shun) : roomFor(level, h.at, you, metres, shun))
     }
     case 'waits': {
       const over = hunt.over!
@@ -351,6 +374,8 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
     case 'stands':
       return tick < (hunt.until as number) ? h : comes()
     case 'comes': {
+      // Near you as the crow flies and half the park round by any way it has: it looks from here.
+      if (!there && bigGoesRound(h)) return stands('looks', L.lookSeconds, yawTo(h.at, hunt.heard ?? you))
       if (!there) return h
       const arrived = hunt.you === undefined || distance(h.at, hunt.you) <= ARRIVED * 3 || distance(h.at, hunt.heard ?? you) <= L.shortMetres + 3
       return arrived ? stands('looks', L.lookSeconds, h.facing) : stands('stands', L.listenSeconds, yawTo(h.at, hunt.you!))
@@ -373,12 +398,13 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
 }
 
 /** A place some `metres` from you, or as far as there is one, that it can walk to with you at its back. */
-function offTo(level: BreachLevel & { readonly way: WayLevel }, from: Vec2, you: Vec2, metres: number): Vec2 | null {
+function offTo(level: BreachLevel & { readonly way: WayLevel }, from: Vec2, you: Vec2, metres: number, shun: Vec2 | null = null): Vec2 | null {
   const keeps = Math.min(N.about.clearMetres, distance(from, you) - 1)
   for (const far of [metres, metres * 0.7, metres * 0.45]) {
     let best: Vec2 | null = null
     for (let k = 0; k < 16; k++) {
       const a = (2 * Math.PI * k) / 16
+      if (shun !== null && exact.cos(a - exact.atan2(shun.z - you.z, shun.x - you.x)) > exact.cos((N.about.shunDegrees * Math.PI) / 180)) continue
       const at = bigComesTo(level, { x: you.x + exact.cos(a) * far, z: you.z + exact.sin(a) * far })
       if (at === null || distance(at, level.way.town.gate.at) < N.last.gateMetres || passesWithin(from, at, you) < keeps) continue
       if (best === null || distance(from, at) < distance(from, best)) best = at
@@ -405,7 +431,8 @@ function comesUpAt(level: BreachLevel, b: BreachState, out: Vec2): Vec2 | null {
   for (const x of zone.hatches) {
     const down = wayOutFrom(level, x.at, out)
     const metres = down === null ? null : down[down.length - 1]!.metres
-    if (metres !== null && (best === null || metres < best.metres)) best = { at: x.at, metres }
+    // So near the gate that there is no room to stand ahead of it: only when there is no other.
+    if (metres !== null && (best === null || (metres >= N.last.ahead[0]! + N.last.gateMetres ? best.metres < N.last.ahead[0]! + N.last.gateMetres || metres < best.metres : metres > best.metres))) best = { at: x.at, metres }
   }
   return best?.at ?? null
 }
@@ -490,7 +517,7 @@ function crossingAhead(level: BreachLevel & { readonly way: WayLevel }, b: Breac
         const across = forward(along + (side * off * Math.PI) / 180)
         const near = C.aside.map((m) => add(at, scale(across, m))).find((p) => clearLine(nav, at, p))
         const far = C.past.map((m) => add(at, scale(across, -m))).find((p) => clearLine(nav, at, p))
-        if (near === undefined || far === undefined || !clearLine(nav, near, far)) continue
+        if (near === undefined || far === undefined || !clearLine(nav, near, far) || (bigByNet(level) && bigComesTo(level, near) === null)) continue
         const from = near
         if (distance(from, you) < C.atMetres || distance(at, level.way.town.gate.at) < N.hunts.gateMetres) continue
         if (passesWithin(h.at, from, you) < Math.min(HEARD_AHEAD, distance(h.at, you) - 1)) continue

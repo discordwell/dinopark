@@ -16,7 +16,8 @@ import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
 import { gateFrame } from './gateWay.ts'
-import { movePlayer, stride, wrapAngle } from './player.ts'
+import { groundAt } from '../ground/world.ts'
+import { stride, wrapAngle } from './player.ts'
 import { bigGoes } from './animals/bigWay.ts'
 import { stooped } from './animals/prowl.ts'
 import { stepPackAnimals, preyOf } from './animals/pack.ts'
@@ -140,15 +141,15 @@ function goesOn(level: GateLevel, before: PlayerState, l: GateLeave, t: number, 
   const { free } = GATE_LEAVE
   const start = gateFrame(level.way, l.from.at).out
   const least = start + (-free.step - start) * share(t, 0, free.within)
-  // In the gap nothing stands in his way (the shut leaves' body does, which stays when they are open).
-  const inGap = gateFrame(level.way, before.at).out > -free.step
+  // In the gap nothing stands in his way (the shut leaves' body does, which stays when they are open), and beyond it the night's ground ends on some parks
+  // a step out: the road and its verges are his, as far as they are drawn.
   const s = stride(before, input, TICK_SECONDS)
-  const goes = inGap ? { ...before, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft, at: add(before.at, scale(s.dir, s.metres)) } : movePlayer(level, before, { ...input, use: false, fire: false }, TICK_SECONDS).player
-  const { fireHeld: _held, stoppedMetres: _stopped, ...body } = goes
-  const { across, out } = gateFrame(level.way, goes.at)
-  const half = TOWN_GATE.gap.half - 0.5
-  const at = fromGateFrame(level.way, inGap ? Math.max(-half, Math.min(half, across)) : across, Math.min(out, least))
-  return { ...body, at, inside: null, underground: null, ...stooped(before, goes.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
+  const { fireHeld: _held, stoppedMetres: _stopped, ...body } = { ...before, yaw: s.yaw, pitch: s.pitch, stance: s.stance, sprintLeft: s.sprintLeft }
+  const { across, out } = gateFrame(level.way, add(before.at, scale(s.dir, s.metres)))
+  const to = Math.max(-free.road.out, Math.min(out, least))
+  const half = to > -TOWN_GATE.gap.deep ? TOWN_GATE.gap.half - 0.5 : free.road.half
+  const at = fromGateFrame(level.way, Math.max(-half, Math.min(half, across)), to)
+  return { ...body, at, inside: null, underground: null, ...(level.heights === undefined ? {} : { feet: groundAt(level, at) }), ...stooped(before, s.stance), walkedMetres: before.walkedMetres + distance(before.at, at), cooldown: Math.max(0, before.cooldown - 1) }
 }
 
 /** One tick of leaving: you go on and look back, what is after you runs to the leaves, and `done` says the night ends now. */

@@ -103,6 +103,13 @@ function roundYou(from: Vec2, step: Vec2, you: Vec2 | undefined): Vec2 {
 /** Whether it has a way in hand to go on by. */
 export const bigUnderWay = (h: HeadlineState): boolean => h.way === undefined || h.way.left.length > 0
 
+/** Whether the way it walks is far longer than the line to where it goes. */
+export function bigGoesRound(h: HeadlineState): boolean {
+  if (h.goal === undefined || h.way === undefined || h.way.left.length === 0 || distance(h.way.toward, h.goal) > 1.5) return false
+  const metres = h.way.left.reduce((t, p, i) => t + distance(i === 0 ? h.at : h.way!.left[i - 1]!, p), 0)
+  return metres > 2.2 * distance(h.at, h.goal) + 25
+}
+
 /** Sent off, it has come as far as it goes, and stands. */
 export const bigHasGone = (h: HeadlineState): boolean => h.phase === 'away' && (h.goal === undefined || distance(h.at, h.goal) <= STOPS || !bigUnderWay(h))
 export const STOPS = 1.5
