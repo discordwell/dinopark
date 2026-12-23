@@ -31,7 +31,7 @@ export const MOVE_WORDS = {
   /** The same before the island is named (R329), pressed once and twice; what it does stands under it. */
   leave: 'Shut the gate and pack',
   leaveSure: 'Sure? Shut it for good',
-  leaveDoes: (startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. $${startM.toFixed(1)}M to start with.`,
+  leaveDoes: (startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. The houses, the walks and the garden stay behind. $${startM.toFixed(1)}M to start with.`,
   /** Before the assistant's news, for one who did not stay for it. */
   waited: (months: number): string => `The gate is shut and everything is in crates. ${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} later:`,
   // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.

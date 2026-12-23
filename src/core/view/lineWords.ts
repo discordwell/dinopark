@@ -46,11 +46,17 @@ export const LINE_HAND = {
   soFar: (m: number): string => `${sum(m)} so far`,
   inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
   short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
+  /** By the day, before it is paid for (co-new-2: the bills went from $200K to $920K and nothing had said so). */
+  runs: (m: number): string => `${sum(m)} a day to run`,
   path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
   loses: (names: string): string => `It takes what hides the works from ${names}`,
   back: 'Right click takes the last one back.',
   /** Where a tower is in hand over a path: what would stand there is a station, and it has no room (zoo-3: "No room for a station here", placing a tower). */
   onPath: 'No tower stands on a path, and a last station has no room here. The lit squares take a tower.',
+  /** Why no station stands here, and where the nearest does (R330; co-new-2 was refused eight times without a reason). */
+  noStation: (why: string, gold: boolean): string => `${why} ${gold ? 'The gold squares are the nearest that take one.' : 'No ground of ours takes one now.'}`,
+  inTheWay: (what: string): string => `${what.charAt(0).toUpperCase()}${what.slice(1)} is in the way: a station takes ${LINE.side} by ${LINE.side} squares.`,
+  itself: 'the line itself',
   /** What the click that ends a new line does, and that ends what is added to a standing one: the first is still only drawn. */
   whole: 'Then it is whole, still only drawn. You build it on its card.',
   builds: 'This click builds it.',
@@ -126,6 +132,7 @@ export const LINE_CARD = {
   brings: (n: number): string => `${n} guests a day want to ride it`,
   /** And how many did: yesterday, if it ran the whole of it, and today up to now. */
   rode: (yesterday: number | null, today: number): string => (yesterday === null ? `Today ${today} have so far` : `Yesterday ${yesterday} did, today ${today} so far`),
+  would: (n: number): string => `+${n} guests a day`,
   carries: (n: number, whom: string): string => (whom ? `It took ${n} on their way to ${whom} yesterday` : `It took ${n} home yesterday`),
   families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',
   /** What the theme does, before it is pressed and after: "Name it for the large ones" had been pressed by three players, and none saw a change. */

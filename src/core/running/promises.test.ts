@@ -8,11 +8,14 @@ import { act, type Action } from '../frontback/actions.ts'
 import { preview } from '../frontback/hand.ts'
 import { penOptions } from '../frontback/players.ts'
 import { shownPalette } from '../view/fbView.ts'
-import { readDrawn } from '../view/lineView.ts'
+import { aimAt, lineSays, readDrawn } from '../view/lineView.ts'
+import { postFault, stationNearest } from '../frontback/lineAct.ts'
+import { lineUpkeepM } from '../frontback/rides.ts'
 import { billRows, handSays, threatView } from '../view/runView.ts'
 import { BACK_HOME } from '../view/runWords.ts'
 import { DAY_TICKS, ofDay, tickAt } from './clock.ts'
 import { readLine } from '../frontback/line.ts'
+import { nextBill } from './keepers.ts'
 import { createRng } from '../rng.ts'
 import { LINE_BUILDER } from './lineBuilders.ts'
 import { HURRIED, PERSON, playRunning } from './play.ts'
@@ -192,4 +195,43 @@ describe('the small escapes', () => {
       for (let i = 1; i < slow.length; i++) expect(slow[i]!.at - slow[i - 1]!.at).toBeGreaterThanOrEqual(RUN_ESCAPE.restSeconds)
     }
   }, 240_000)
+})
+
+// co-new-2, steps 309 to 325: "No room for a station here", about eight times, and never what was in the way.
+it('says what is in the way of a station wherever it refuses one, and has the nearest ground that takes one', () => {
+  const none = { posts: [], next: 'station', of: null } as unknown as Parameters<typeof aimAt>[1]
+  let refused = 0
+  for (const seed of [2, 5]) {
+    const park = { ...playRunning(seed, 'optimiser', { days: 6 }).run.park, cashM: 60 }
+    for (let y = 1; y < 29; y += 3) for (let x = 1; x < 29; x += 3) {
+      const at = { x: x + 0.5, y: y + 0.5 }, aim = aimAt(park, none, at)
+      if (!aim?.fault) continue
+      refused++
+      const [row] = lineSays(park, none, aim, null, null, { guests: 0, loses: [] }, 60)
+      expect(row!.text).not.toMatch(/^No room|^Something/)
+      expect(row!.text).toMatch(/gold squares/)
+      const near = stationNearest(park, at)!
+      expect(postFault(park, near.post)).toBeNull()
+    }
+  }
+  expect(refused).toBeGreaterThan(5)
+})
+
+// co-new-2: food and wages went from $200K to $920K with the gondola, and nothing said so before it was bought nor after.
+it('names the rides in the bill they are in, and says what one costs by the day before it is paid for', () => {
+  let billed = 0
+  for (const seed of [2, 4, 6]) {
+    const { run } = playRunning(seed, 'optimiser', { days: 6 }), park = { ...run.park, cashM: 60 }
+    const a = LINE_BUILDER.good(park, createRng(seed).fork('x'), 30)
+    if (a?.type !== 'line' || a.do !== 'lay') continue
+    const out = act(park, { ...a, set: { open: true } })
+    if (!out.ok) continue
+    const line = out.park.lines!.at(-1)!, evening = { ...run, park: out.park, tick: DAY_TICKS * run.park.day }
+    const before = nextBill({ ...evening, park })!, after = nextBill(evening)!
+    expect(after.rides).toBe(true)
+    expect(before.rides).toBe(park.lines?.some((l) => l.open) ?? false)
+    expect(after.m - before.m).toBeCloseTo(lineUpkeepM(line.cabins), 6)
+    billed++
+  }
+  expect(billed).toBeGreaterThan(0)
 })

@@ -43,7 +43,7 @@ export function mastInHand(isle: Isle, area: Area, hover: number | null, washes:
   if (at === null) return { washes: marks, lines: hover === null ? [] : [near.length ? 'Masts stand on rock' : bad('No rock left in reach')] }
   const act: AreaAct = { do: 'mast', area: area.id, cell: at }
   const asked = tryAct(isle, act), short = !asked.ok && asked.refusal.code === 'cash', t = short ? tryAct({ ...isle, cashM: LENT_M }, act) : asked
-  if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(REFUSED(t.refusal, area.site))], bad: true }
+  if (!t.ok) return { act, tried: t, washes: [...marks, { cells: [at], colour: '#ed4034', opacity: 0.7, size: 1 }], lines: [bad(REFUSED(t.refusal, area))], bad: true }
   const was = t.before.areas.find((a) => a.area.id === area.id)!, is = t.after.areas.find((a) => a.area.id === area.id)!
   const had = new Set(now), more = is.sky!.cells.filter((c) => !had.has(c))
   marks.push({ cells: more, colour: '#1fb6e0', opacity: 0.5, size: 1 })

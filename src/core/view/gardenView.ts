@@ -66,7 +66,7 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
   }
   const { park: after } = out
   const gain = Math.round(drawsOf(after) - drawsOf(park))
-  const price = small(out.priceM)
+  const price = out.priceM < 5e-4 ? GARDEN_SAYS.free : small(out.priceM)
   const said: HandLine[] = [line('money', gain ? `${price}, ${HAND_SAYS.brings(gain * A_GUEST_M)}` : price, gain < 0)]
   const was = new Map(reading(park).pens.map((p) => [p.pen.id, p])), now = reading(after).pens
   const names = (ids: readonly number[]): string => namesOf(ids.map((id) => penById(after, id)?.name ?? ''))

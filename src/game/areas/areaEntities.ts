@@ -14,7 +14,8 @@ import { rideGates } from '../../core/areas/ride.ts'
 import { groundOf } from '../../core/areas/site.ts'
 import type { Area, Crate, Nursery } from '../../core/areas/state.ts'
 import { W, cellOf, xOf, yOf, type FbGround, type Turn } from '../../core/frontback/park.ts'
-import { buildingEntities, fbEntities } from '../builder/fbScene.ts'
+import { emptyPens, withEmpty } from '../../core/areas/empty.ts'
+import { buildingEntities, fbEntities, gateSignEntity } from '../builder/fbScene.ts'
 
 /** A piece of art's areas/ in an area, in the site's metres. */
 export interface PlacedPiece {
@@ -71,7 +72,9 @@ const LEFT_OUT = (key: string): boolean => key === 'containment' || key.startsWi
 
 /** The site's entities: the zoo's own drawing, the keepers' yard as a yard, and each range's fence. */
 export function areaEntities(area: Area, skip = -1): EntityView[] {
-  const out = fbEntities(area.site, skip).filter((e) => !LEFT_OUT(e.key))
+  // A pen nobody lives in stands as it stood, its board without a star and its floor bare (R331).
+  const empty = new Map<string, EntityView | null>(emptyPens(area.site).flatMap((g) => [[`pen:${g.id}:animal`, null], [`pen:${g.id}:sign`, gateSignEntity(g.empty.pen, 0, null)]] as const))
+  const out = fbEntities(withEmpty(area.site), skip).flatMap((e) => { if (LEFT_OUT(e.key)) return []; const as = empty.get(e.key); return as === undefined ? [e] : as ? [as] : [] })
   for (const b of area.site.buildings) {
     if (b.kind === 'lab') out.push(...buildingEntities({ ...b, kind: 'yard' }))
     if (b.kind === 'visitorCenter' && area.id === 'landing') out.push(...buildingEntities(b).map((e) => ({ ...e, key: 'arrivals' })))
