@@ -296,7 +296,7 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
 export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: (next: string | null) => string } = {
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: (next) => (next === null ? ' An electric one would make that half as likely.' : ` Behind an electric one it would be ${next}’s turn.`),
-  hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do.`,
+  hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
   stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
   hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
   wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
@@ -308,6 +308,8 @@ export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (
 }
 /** The needle in its own few words: pointed at, and the advisor's once, on the first day it stands there. */
 export const THREAT_IS = 'THREAT is how near the next animal is to getting out. Click it.'
+/** The dial pointed at (R332): what it is, who is next and what would hold it. */
+export const THREAT_POINTED = (says: string): string => `How near the next animal is to getting out. ${says}`
 
 /** $M as a button says it, with its sign. */
 const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`

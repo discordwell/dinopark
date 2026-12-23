@@ -423,16 +423,19 @@ export interface ThreatView {
   /** The pen the next animal gets out of, and the line that names it, or both where two go together. */
   readonly pen: number | null
   readonly says: string
+  /** It can come at any hour now, and something would still hold it: the same line, to be said aloud once (R332). */
+  readonly warns: string | null
 }
 /** Which animal the needle means, `quiet` seconds of play after the last escape: the very one that would go (escapes.ts caseNow). Null before the first pen. */
 export function threatView(run: Run, quiet: number): ThreatView | null {
   if (!run.park.pens.length) return null
   const next = caseNow(run)
-  if (!next) return { pen: null, says: THREAT_SAYS.none([]) }
+  if (!next) return { pen: null, says: THREAT_SAYS.none([]), warns: null }
   const names = next.pens.map((id) => nameOf(run.park, id))
   const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, why = restlessAll(run.park, next.pens)
-  const fence = !rest && next.pens.length === 1 && (why === 'wire' || why === 'hunter') && run.park.round >= STAR_ROUND.kept
-  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence ? THREAT_SAYS.fenced(nextBehind(run, next.pens[0]!)) : '') }
+  const fence = !rest && next.pens.length === 1 && why !== 'hungry' && penById(run.park, next.pens[0]!)?.fence === 'wire' && run.park.round >= STAR_ROUND.kept
+  const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence ? THREAT_SAYS.fenced(nextBehind(run, next.pens[0]!)) : '')
+  return { pen: next.pens[0]!, says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || why === 'hungry') ? says : null }
 }
 /** Who would be the next with an electric fence round this one: its name, or null while it is still the likeliest. */
 function nextBehind(run: Run, pen: number): string | null {
