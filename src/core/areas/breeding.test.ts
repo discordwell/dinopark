@@ -357,6 +357,18 @@ describe('a herd', () => {
     const other = areaAct({ ...isle, crates: [{ ...crate(3, {}), species: 'triceratops' }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 3 })
     expect(!other.ok && other.refusal.code).toBe('other')
   })
+
+  it('is to be had of a kind no dealer sells by the herd, once one of the island leads it', () => {
+    let isle = flat({ ...landIsle(1, { cashM: 0, crates: [] }), cashM: 900 })
+    isle = { ...isle, areas: [...isle.areas, ...flat({ ...isle, areas: [newArea(1, 'safari', 0)] }).areas] }
+    isle = done(isle, { do: 'range', area: 'safari', range: null, from: cellOf(8, 6), to: cellOf(17, 13) })
+    const range = (i: Isle) => areaOf(i, 'safari')!.ranges[0]!, lot = (i: Isle) => areaAct(i, { do: 'lot', area: 'safari', range: range(i).id, kind: 'diplodocus' })
+    expect(lot(isle).ok).toBe(false)
+    const led = done({ ...isle, crates: [{ key: 1, species: 'diplodocus', name: 'Hazel', genes: { marking: ['back', 'back'] } }] }, { do: 'found', area: 'safari', range: range(isle).id, crate: 1 })
+    const more = lot(led)
+    expect(more.ok && range(more.isle).prey!.n).toBeGreaterThan(1)
+    expect(more.ok && range(more.isle).founders).toEqual([{ marking: ['back', 'back'] }])
+  })
 })
 
 describe('a grown one and the dealer', () => {
