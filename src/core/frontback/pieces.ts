@@ -70,12 +70,13 @@ interface Ways {
 }
 const waysKept = new WeakMap<Uint8Array, Ways>()
 /** The spots of the cells ways run over that are theirs, worked out once for as long as the ground stays as it is. */
-function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds'>): Ways {
+function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines'>): Ways {
   let out = waysKept.get(park.kind)
   if (out) return out
   const taken = new Uint16Array(W * H), walk = new Uint16Array(W * H)
   const hall = park.buildings.find((b) => b.kind === 'visitorCenter')?.id
   const doors = new Map(park.buildings.map((b) => [doorOf(b), b]))
+  const stations = (park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [p] : [])))
   for (let c = 0; c < W * H; c++) {
     const k = park.kind[c]!
     if (!isPath(k) && !isLane(k)) continue
@@ -90,6 +91,7 @@ function waysOf(park: Pick<FbPark, 'kind' | 'pens' | 'buildings' | 'herd' | 'gro
     }
     const door = doors.get(c)
     if (door) { if (door.id === hall) path |= ARM[across(door.turn)]; else lane |= ARM[across(door.turn)] }
+    for (const p of stations) if (p.door === c) path |= ARM[across(p.turn)]
     taken[c] = path | lane
     walk[c] = isLane(k) ? 0 : path
   }
@@ -127,7 +129,7 @@ export type Unfit =
   /** It stands only over a walk, over the works, or inside a pen. */
   | { readonly code: 'wants'; readonly what: 'walk' | 'works' | 'pen' }
 
-type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'round' | 'bridged' | 'late' | 'bought'>
+type Ground = Pick<FbPark, 'kind' | 'owner' | 'terrain' | 'pens' | 'buildings' | 'herd' | 'grounds' | 'lines' | 'round' | 'bridged' | 'late' | 'bought'>
 
 /** The pen a piece of furniture stands in, or undefined. */
 export const penAround = (park: Pick<FbPark, 'kind' | 'owner' | 'pens'>, spot: number): FbPen | undefined => {

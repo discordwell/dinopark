@@ -12,7 +12,7 @@ import { tuneSeconds } from '../sound/lineVoices.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type Mark } from '../../core/frontback/line.ts'
-import { linePrice, type LineSet } from '../../core/frontback/lineAct.ts'
+import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
 import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type Setting } from '../../core/view/lineView.ts'
@@ -37,6 +37,8 @@ export interface LineHost {
   /** The pointer on the page. */
   pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
   look(x: number, z: number): void
+  /** The view brought, at its zoom, to where these cells are clear of what covers the window up to `edge` pixels from its left. */
+  clear(cells: readonly number[], edge: number): void
   /** The other cards give way. */
   opened(): void
   covered(x: number, y: number): boolean
@@ -122,6 +124,8 @@ export function createLineHand(host: LineHost): LineHand {
   const leave = (): void => { inHand = false; if (draft.of) { draft = aside; aimKey = '' } }
   let inHand = false
   let card: number | 'drawn' | null = null
+  /** A line's card has just come up: the line is brought out from under it. */
+  let bring = false
   /** The post last picked on the open line. */
   let picked: number | null = null
   let drag: Drag | null = null
@@ -175,6 +179,7 @@ export function createLineHand(host: LineHost): LineHand {
     if (!of) draft = { ...NOTHING_HELD, closed: null }
     leave()
     card = id
+    bring = true
     picked = null
     host.opened()
     ride()
@@ -304,11 +309,17 @@ export function createLineHand(host: LineHost): LineHand {
     card = 'drawn'
     host.opened()
   }
-  const takeUp = (): void => {
-    inHand = true
+  /** The card put away, for whatever reason. The line is open from then on: nobody forgets one behind a shut gate. */
+  const putAway = (): void => {
+    const line = openLine()
     card = null
     test = null
     picked = null
+    if (line && !line.open && host.act({ type: 'line', do: 'set', id: line.id, set: { open: true } })) host.play('line.open')
+  }
+  const takeUp = (): void => {
+    putAway()
+    inHand = true
     if (draft.closed) draft = { ...draft, closed: null, posts: draft.closed === 'ring' ? draft.posts : draft.posts.slice(0, -1) }
     host.opened()
     host.play('ui.pick')
@@ -353,9 +364,7 @@ export function createLineHand(host: LineHost): LineHand {
       const line = openLine(), s = shape(), r = s && read(s.posts, s.ring, s.line)
       switch (action) {
         case 'x':
-          // Put away, it is open: nobody forgets a line behind a shut gate.
-          if (line && !line.open) setLine({ open: true })
-          card = null; test = null; picked = null
+          putAway()
           break
         case 'ride': return ride()
         case 'skip': test = null; break
@@ -405,8 +414,8 @@ export function createLineHand(host: LineHost): LineHand {
       line, reading: r, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
       before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
-      backM: park.lineBack && line && park.lineBack.id === line.id && backUntil > clock ? park.lineBack.priceM : null,
-      sellM: line ? line.costM * LINE.sellShare : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
+      backM: park.lineBack && line && park.lineBack.id === line.id && (line.open ? backUntil > clock : park.lineBack.was !== null) ? park.lineBack.priceM : null,
+      sellM: line ? soldM(line) : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
       cashM: host.cashM(), onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null, carries: null,
     }
@@ -439,7 +448,7 @@ export function createLineHand(host: LineHost): LineHand {
       const { id = '' } = data
       if (id === 'lay') { if (inHand) { leave(); host.play('ui.click', 0.6) } else takeUp() }
       else if (id === 'build') build()
-      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) card = null; else tool.open(n) }
+      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) putAway(); else tool.open(n) }
     },
     pick() {
       // A press on a post that went nowhere is a click on it.
@@ -497,14 +506,16 @@ export function createLineHand(host: LineHost): LineHand {
     },
     open(id) {
       if (!lineById(host.park(), id)) return
+      if (card !== id) putAway()
       card = id
+      bring = true
       leave()
       test = null
       picked = null
       host.opened()
       host.play('ui.click', 0.7)
     },
-    close() { card = null; test = null; picked = null },
+    close: putAway,
     hand() {
       const park = host.park()
       // Beside the post, on the side its cable does not come from: the line already drawn is never written over.
@@ -529,7 +540,9 @@ export function createLineHand(host: LineHost): LineHand {
     marks() {
       if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))
       if (!inHand) return []
-      return litFor(host.park(), draft).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
+      // Where none fits at the pointer, the ground a station fits on.
+      const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
+      return litFor(host.park(), hold).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
     },
     frame(tick, seconds, half, mpp, runs) {
       clock += seconds
@@ -578,6 +591,11 @@ export function createLineHand(host: LineHost): LineHand {
         return lineCard.frame(null, 0, false)
       }
       lineCard.frame(cardView(), topRoom, card !== null && test !== null)
+      const line = bring ? openLine() : null
+      bring = false
+      if (line && line.posts.some((p) => { const q = postAt(p), on = host.screenOf(q.x * M, q.y * M); return !on || on.x < 0 || on.y < 0 || on.x > innerWidth || on.y > innerHeight || host.covered(on.x, on.y) })) {
+        host.clear(line.posts.flatMap(postCells), lineCard.el.getBoundingClientRect().right)
+      }
       drawMarks()
       drawBoards(halfNow)
     },

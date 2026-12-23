@@ -31,11 +31,11 @@ const CSS = `
 .run-line .paper{position:relative;padding:7px 10px 10px;display:flex;flex-direction:column;gap:7px}
 .run-line .strip{display:block;width:100%;height:46px;overflow:visible}
 .run-line .strip g[data-action]{cursor:pointer}
-.run-line .nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
-.run-line .nums div{background:#fffaea;border:1.5px solid var(--rule);border-radius:7px;padding:3px 7px 4px}
+.run-line .nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:5px}
+.run-line .nums div{background:#fffaea;border:1.5px solid var(--rule);border-radius:7px;padding:3px 5px 4px 7px;white-space:nowrap}
 .run-line .nums small{display:block;font-size:11px;font-weight:700;color:#45616a;white-space:nowrap}
 .run-line .nums b{font-size:20px;line-height:1.05;font-variant-numeric:tabular-nums}
-.run-line .nums i{font:700 12px system-ui,sans-serif;margin-left:4px}
+.run-line .nums i{font:700 11.5px system-ui,sans-serif;margin-left:3px}
 .run-line .nums i.up{color:#0b6b3a}.run-line .nums i.down{color:#c0341f}
 .run-line .said{font:italic 600 14px/1.3 Georgia,serif;margin:0}
 .run-line .dim{font-size:12px;line-height:1.3;color:#45616a}
@@ -181,7 +181,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const id = line ? line.id : 'drawn'
       if (id !== shown) { shown = id; sure = false; top.dataset.html = '' }
       const typing = document.activeElement === top.querySelector('input')
-      if (!typing) set(top, `${line ? `<input maxlength="16" value="${esc(line.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.notOpen)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
+      if (!typing) set(top, `${line ? `<input maxlength="16" value="${esc(line.name)}" aria-label="Name" spellcheck="false">` : `<b>${esc(LINE_CARD.drawn)}</b>`}<button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
       el.classList.toggle('flat', !window_)
       const riding = v.riding !== null
       skip.hidden = !riding
@@ -193,7 +193,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const does = v.build
         ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
         : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
-      const drag = v.told && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}</div>` : ''
+      const drag = v.told && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}${line && !line.ring ? ` ${esc(LINE_CARD.extend)}` : ''}</div>` : ''
       let settings = ''
       if (line && v.told) {
         const f = r.worthM > 0 ? r.fareM / r.worthM : 0
