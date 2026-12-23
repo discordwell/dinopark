@@ -69,6 +69,8 @@ export interface LineCardView {
   /** The standing line, or null for one that is only drawn. */
   readonly line: FbLine | null
   readonly reading: LineReading
+  /** How many of `reading`'s guests one here stands for (LineHost.per). */
+  readonly per: number
   readonly sentence: string
   /** What each mark of `reading.marks` says, in their order. */
   readonly says: readonly string[]
@@ -190,7 +192,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
       const tower = v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}">${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}">${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down">${esc(LINE_CARD.down)}</button></div>` : ''
       const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
-      const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? esc(LINE_CARD.brings(r.guests)) + '.' : ''}</div>` : ''
+      const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? esc(LINE_CARD.brings(Math.round(r.guests / v.per))) + '.' : ''}</div>` : ''
       const does = v.build
         ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
         : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
@@ -202,7 +204,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
         const row = (name: string, body: string): string => `<span>${esc(name)}</span><div class="step">${body}</div>`
         const inks = (part: 'cabins' | 'towers' | 'lamps'): string => `<div class="inks">${LINE_INKS.map((k) => `<button class="ink${line.ink[part] === k ? ' on' : ''}" data-action="ink" data-part="${part}" data-ink="${k}" style="background:${lineInk[k]}" aria-label="${k}"></button>`).join('')}</div>`
         const kinds = v.kinds.length > 1 ? row('', `<select data-set="cabin">${v.kinds.map((k) => `<option value="${k}" ${k === line.cabin ? 'selected' : ''} ${v.kindM(k) > v.cashM ? 'disabled' : ''}>${esc(CABIN_NAME[k])}${k === line.cabin ? '' : ` ${money(v.kindM(k))}`}</option>`).join('')}</select>`) : ''
-        settings = `<div class="set">${row(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)}` +
+        settings = `<div class="set">${row(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM * v.per)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)}` +
           row(LINE_CARD.cabins, `<button data-action="cabins" data-by="-1" ${line.cabins <= 1 ? 'disabled' : ''}>&minus;</button><b>${line.cabins}</b><button data-action="cabins" data-by="1" ${line.cabins >= v.cabinsMost || v.cabinM > v.cashM ? 'disabled' : ''}>+</button><em>${line.cabins < v.cabinsMost && v.cabinM > 0 ? money(v.cabinM) + ' more' : ''}</em>`) + kinds +
           `<span>${esc(LINE_CARD.partCabins)}</span>${inks('cabins')}<span>${esc(LINE_CARD.partTowers)}</span>${inks('towers')}<span>${esc(LINE_CARD.partLamps)}</span>${inks('lamps')}` +
           row(LINE_CARD.tune, `<select data-set="tune">${LINE_TUNES.map((t) => `<option value="${t}" ${t === line.tune ? 'selected' : ''}>${esc(TUNE_NAME[t])}</option>`).join('')}</select>`) + '</div>' +

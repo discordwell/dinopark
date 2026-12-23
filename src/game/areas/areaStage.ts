@@ -14,10 +14,12 @@ import { HEART, areaSpec } from '../../core/data/areas.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd, type Walker } from '../builder/crowd.ts'
 import { createFlutter } from '../builder/flutter.ts'
+import { createGondolaScene, type GondolaScene } from '../builder/gondolaScene.ts'
 import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts'
 import { livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, withLoose } from '../builder/loose.ts'
@@ -32,6 +34,9 @@ import { createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createHerds } from './herds.ts'
+
+/** What the lines that stand change with, before they are laid for this frame. */
+const linesKey = (also: Also | null, site: Pick<FbPark, 'lines'>): string => also?.keys.still ?? (site.lines ?? []).map((l) => `${l.id}${JSON.stringify(l.posts)}${Object.values(l.ink).join()}`).join('|')
 
 const PLAN_INSTANCED: ReadonlySet<string> = new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, 'fence.wire', 'fence.electric', 'fence.heavy', 'prop.lamp'])
 const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'platform.tower'])
@@ -54,10 +59,13 @@ export interface About {
   readonly out: readonly number[]
 }
 
+/** What another hand has laid over the area: things that stand, things that move, and what each changes with. */
+export interface Also { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
+
 export interface AreaStage {
   readonly root: Group
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** The gondolas of the area in view, as its hand has laid them (areaLine.ts); left out, those that stand are drawn with no cabin on them. */ readonly also?: Also | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -156,11 +164,12 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   let bodies = new Map<string, Body>()
   let watched: string | null = null
   let lights: { x: number; z: number; r: number }[] = []
+  let ownLines: GondolaScene | null = null, laid: Also | null = null
 
   return {
     root,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true, wall = Infinity }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, also = null, open = true, wall = Infinity }) {
       time += seconds
       const { site, ride } = a.area
       const fences = site.grounds
@@ -206,7 +215,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const pieceSet = areaPieces(a.area, full, crates)
       const waysKey = far ? day.key : ''
       const cliffKey = cliffs?.still(a.area, stillRoot) ?? ''
-      const standing = `${cliffKey}${day.key}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
+      const standing = `${cliffKey}${day.key}#${linesKey(also, site)}#${pieceSet.map((p) => `${p.key}${p.x},${p.z},${p.turn}${p.variant.full}`).join()}`
       if (ways && (ways.key !== waysKey || standing !== pass.stillKey)) { ways.batch.dispose(); ways = null }
       layer.sync(ground(day.park))
       flowers.sync(day.flowers)
@@ -222,6 +231,13 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const herdsChanged = herds.draw(a, seconds, grow, open), yardChanged = yard.draw(a, seconds, grow, open)
       const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half)) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
+      // In a picture of the area its gondolas stand still.
+      const { lines } = site
+      if (also || !lines?.length) { ownLines?.dispose(); ownLines = null } else ownLines ??= createGondolaScene()
+      const rides: Also | null = also ?? (ownLines ? { still: ownLines.still, moving: ownLines.moving, keys: ownLines.frame({ park: site, lines: lines!, drawn: null, resting: new Set(lines!.map((l) => l.id)), clock: 0, test: null, half, mpp: (2 * half) / high }, 0) } : null)
+      if (laid && laid.still !== rides?.still) { laid.still.removeFromParent(); laid.moving.removeFromParent() }
+      if (rides && rides.still.parent !== stillRoot) { stillRoot.add(rides.still); movingRoot.add(rides.moving) }
+      laid = rides
       // From high up they are too small to see, and the crowd is not posed.
       const near = half <= 330
       const crowdChanged = guests.draw(near ? about?.guests ?? [] : [], time, guestScale(half))
@@ -231,7 +247,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
         pass.still = swap(pass.still, stillRoot)
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|') + (also?.keys.moving ?? '')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
@@ -253,7 +269,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose(); ownLines?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

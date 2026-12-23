@@ -44,6 +44,9 @@ export interface LineHost {
   covered(x: number, y: number): boolean
   /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
   carried(line: number): { readonly guests: number; readonly pen: string } | null
+  /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what a line would do. */
+  readonly per?: number
+  does?(action: Action): LineDoes
 }
 
 export interface LineHand {
@@ -224,7 +227,7 @@ export function createLineHand(host: LineHost): LineHand {
   let doesKept: { of: FbPark; key: string; does: LineDoes } | null = null
   const does = (park: FbPark, posts: readonly LinePost[], ring: boolean): LineDoes => {
     const key = `${ring}${JSON.stringify(posts)}`
-    if (doesKept?.of !== park || doesKept.key !== key) doesKept = { of: park, key, does: lineDoes(park, posts, ring, draft.of) }
+    if (doesKept?.of !== park || doesKept.key !== key) doesKept = { of: park, key, does: host.does?.({ type: 'line', do: 'lay', id: draft.of?.id ?? null, posts, ring, set: { open: true } }) ?? lineDoes(park, posts, ring, draft.of) }
     return doesKept.does
   }
 
@@ -413,7 +416,7 @@ export function createLineHand(host: LineHost): LineHand {
     const tower = line && picked !== null && line.posts[picked]?.what === 'mast' ? (line.posts[picked] as Extract<LinePost, { what: 'mast' }>) : null
     const theme = r.themes[0]
     return {
-      line, reading: r, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
+      line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
       before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,

@@ -210,6 +210,10 @@ export const SAY = {
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
+  /** The crate from the zoo, under the rides' tile until its cabins hang (R288). */
+  cabins: (name: string): string => `The cabins of ${name} came over with us. The first line here hangs them.`,
+  gondola: 'We could hang a gondola over all this. It carries people to what is too far to walk to. I put it under Rides.',
+  gondolaCrate: (name: string): string => `The cabins of ${name} are still in the hold. We could hang them over this. Look under Rides.`,
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
   /** Who answers a siren in an area with no station of its own. */
   farOff: 'No station stands there: ours come by the road.',
