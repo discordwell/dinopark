@@ -106,12 +106,13 @@ medians, the first ten / the next ten (the least and the most of all twenty).
 | Clicks | 299 / 309 | 284 / 287 | 225 / 226 |
 
 - **Breeding is worth it, and is not the only thing worth it.** The hour ends alike for all three, in guests, money, letters and
-  areas: the medians lie no further apart than one ten seeds from the next. Whoever breeds toward an animal of his own has some
-  5% fewer guests on the way, and ends with ten animals nobody else has, two families with a name, and three people's thanks.
+  areas: the medians lie no further apart than one ten seeds from the next. Whoever breeds toward an animal of his own has 2 to
+  12% fewer guests than one who never breeds on the way there, and ends with up to ten animals nobody else has, two families with a
+  name, and the thanks of two or three who asked for something.
 - **The animal he drew, two things all over, came on fifteen islands of twenty,** first after some 17 days (10 to 31), half an hour at the
-  first speed. By hand it was day 10 (section 6).
-- **What a breeder lags by on the way is neither the laboratory's price nor his time.** At half the price, and again with choices that took no time, ten seeds
-  ended the same, so the price stayed.
+  first speed. By hand two things all over were there on day 13; the frill that was drawn with them was not by day 20 (section 6).
+- **What a breeder lags by on the way is neither the laboratory's price nor his time.** At half the price, and again with choices that
+  took no time, ten seeds ended the same, so the price stayed. What is left is that a pair is two of a kind, and the second draws half.
 - Before R311 he ended with 517 guests against 554 for one who never bred: the second of a kind drew half, so a family of eight
   drew as five strangers do.
 
@@ -150,6 +151,7 @@ What I wanted at the end was a triceratops with a frill, for the jar; I had neve
   that had the look in it. It was live in candidate 97, and is mended in 98 (`herds.test.ts`).
 - A diplodocus let loose was a herd of one that no other kind could join and no dealer would add to (section 2).
 - The nurse promised eggs that a hunter's look prevented; now she names who looks at whom, and a hedge in the hand says it helps.
+  Where a wood or a house stands between two of a kind she says that too: "Juniper and Sorrel have never met."
 - The nursery's red ground covered the landing; the yard said "Gravel looks in" of its own kind; "hatched" was said every other day.
 - The strip pointed at a pair and gave no way to put them together; it has the button, and says who is nearest.
 - "No velociraptor has a small frill by nature" was all the page said of the frill. Now it names whose it is, who here has a little
