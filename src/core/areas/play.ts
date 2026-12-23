@@ -15,7 +15,7 @@ import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun }
 import { areaOf, type Happened, type Isle, type ZooLeft } from './state.ts'
 
 export interface PlayedAct { readonly tick: number; readonly act: AreaAct; readonly priceM: number }
-export interface DayRow { readonly day: number; readonly cashM: number; readonly guests: number; readonly wanted: number; readonly rooms: number; readonly heldBy: HeldBy; readonly inM: number; readonly outM: number }
+export interface DayRow { readonly day: number; readonly cashM: number; readonly guests: number; readonly wanted: number; readonly rooms: number; readonly heldBy: HeldBy; readonly inM: number; readonly outM: number; readonly areas: number; readonly pens: number; readonly beds: number; readonly spentM: number }
 export interface IsleGame { readonly isle: Isle; readonly run: IsleRun; readonly acts: readonly PlayedAct[]; readonly happened: readonly (Happened & { readonly tick: number })[]; readonly rows: readonly DayRow[]; readonly cutAt: number | null }
 
 /** A person looks and places about this often: a click every so many seconds of play at the soonest. */
@@ -66,7 +66,7 @@ export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: n
     told = r.told
     if (ofDay(r.tick) === 0) {
       const read = readIsle(r.isle), last = r.isle.nights.at(-1)
-      rows.push({ day: r.isle.day, cashM: r.isle.cashM, guests: r.isle.guests, wanted: read.wanted, rooms: read.rooms, heldBy: read.heldBy, inM: last?.inM ?? 0, outM: last?.outM ?? 0 })
+      rows.push({ day: r.isle.day, cashM: r.isle.cashM, guests: r.isle.guests, wanted: read.wanted, rooms: read.rooms, heldBy: read.heldBy, inM: last?.inM ?? 0, outM: last?.outM ?? 0, areas: r.isle.areas.length, pens: r.isle.areas.reduce((n, a) => n + a.site.pens.length, 0), beds: read.beds, spentM: acts.reduce((n, x) => n + x.priceM, 0) - (rows.reduce((n, x) => n + x.spentM, 0)) })
     }
   }
   return { isle: r.isle, run: r, acts, happened, rows, cutAt }

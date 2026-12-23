@@ -39,7 +39,10 @@ function rowOf(seed: number, breeds: Breeds): Row {
   }
 }
 const median = (v: readonly number[]): number => { const s = [...v].sort((x, y) => x - y); return s.length ? s[s.length >> 1]! : NaN }
-if (process.argv.includes('--one')) console.log(JSON.stringify(rowOf(seeds[0]!, args[3] as Breeds)))
+if (process.argv.includes('--rows')) {
+  // A seed day by day, for each way of breeding.
+  for (const how of HOW) for (const r of playIsle(seeds[0]!, landingZoo(seeds[0]!), player, days, { breeds: how }).rows) console.log([how, `day ${r.day}`, `${r.areas} areas`, `${r.pens} pens`, `guests ${r.guests} of ${Math.round(r.wanted)}`, `${r.beds} beds`, r.heldBy, `cash ${r.cashM.toFixed(0)}`, `in ${r.inM.toFixed(0)} out ${r.outM.toFixed(0)}`, `spent ${r.spentM.toFixed(0)}`].join('\t'))
+} else if (process.argv.includes('--one')) console.log(JSON.stringify(rowOf(seeds[0]!, args[3] as Breeds)))
 else {
   const child = (seed: number, how: Breeds): Promise<Row> => new Promise((done, fail) => {
     const p = spawn(process.execPath, [process.argv[1]!, String(seed), String(days), player, how, '--one', ...process.argv.slice(2).filter((x) => x.startsWith('--'))], { stdio: ['ignore', 'pipe', 'inherit'] })
