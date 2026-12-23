@@ -77,7 +77,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   const nameOf = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : `road to ${l.road.to.join('/')}` }
   const done = (): void => {
     legs.push({ leg: nameOf(act), minutes: Math.round((leg.ticks / TICK_HZ / 60) * 10) / 10, hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), quiet: Math.round(leg.longest / TICK_HZ), holds: held() })
-    say(`${nameOf(act)}: ${JSON.stringify(legs.at(-1))}`)
+    say(`${nameOf(act)}: ${JSON.stringify(legs.at(-1))} heap ${Math.round(process.memoryUsage().heapUsed / 1e6)} buffers ${Math.round(process.memoryUsage().arrayBuffers / 1e6)}`)
   }
   const row = (ended: string | null): JourneyRow => ({ seed, days, policy, areas: order, legs, minutes: Math.round(ticks / TICK_HZ / 6) / 10, hurts: legs.reduce((n, l) => n + l.hurts, 0), again: legs.reduce((n, l) => n + l.again, 0), slowest: Math.round(slowest), ended })
   say(`seed ${seed} days ${days}: ${cut.act.journey!.areas.join(', ')}`)

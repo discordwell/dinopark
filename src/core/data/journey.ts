@@ -139,6 +139,9 @@ export const JEEP = {
 /** Which jeeps a road has, by how late it is (R341): how many lie smashed, whether one runs, and what it wants. */
 export const ROAD_JEEPS = {
   smashed: [1, 2, 3, 4],
+  /** Beside so many of the smashed ones a keeper lies, and by so many of those his rounds. */
+  keeper: 0.6,
+  rounds: { share: 0.4, each: 2 },
   runs: [1, 1, 0.75, 0.35],
   wants: [[], ['battery'], ['key', 'battery'], ['key', 'wheel']],
   /** Where the one that runs stands, metres from the gate he comes out of. */

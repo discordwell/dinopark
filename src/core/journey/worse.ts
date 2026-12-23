@@ -9,7 +9,7 @@
  */
 import type { SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelAnimal, LyingDead } from '../../contract/level.ts'
-import type { PublicPark } from '../../contract/park.ts'
+import type { ParkState, PublicPark } from '../../contract/park.ts'
 import { LARGE } from '../data/animals.ts'
 import { WORSE } from '../data/journey.ts'
 import { SPECIES } from '../data/species.ts'
@@ -33,6 +33,9 @@ export function worsened(level: BreachLevel, park: PublicPark, late: number): Br
   const stations = level.stations.map((s, i) => (luck(level, s.cell as number, 2 + i) < WORSE.dry[late]! ? { ...s, rounds: 0, ...(s.woundRounds === undefined ? {} : { woundRounds: 0 }) } : s))
   return { ...level, animals, territories: [...level.territories, ...roams], stations }
 }
+
+/** What of his own is found thrown down: the statues he set up. */
+export const thrownDown = (park: ParkState): readonly number[] => (park.own?.pieces ?? []).filter((p) => p.kind === 'statue').map((p) => p.id)
 
 /** Fewer lamps burn. */
 export function darkened<L extends BreachLevel>(level: L, late: number): L {

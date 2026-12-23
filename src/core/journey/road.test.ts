@@ -1,0 +1,92 @@
+/** The road between two areas (R340, R343): that it can be walked to every end, that there is something to hide by all along, and what its jeep does. */
+import { describe, expect, it } from 'vitest'
+import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Goal, RoadSpec } from '../../contract/journey.ts'
+import { advanceBreach } from '../acts/breach.ts'
+import { wrapAngle } from '../breach/player.ts'
+import { TICK_HZ } from '../data/scale.ts'
+import { ROAD_LIES } from '../data/journey.ts'
+import { distance } from '../geom/vec2.ts'
+import { groundAt } from '../ground/world.ts'
+import { onwardTo } from '../ground/ways.ts'
+import { oneNight } from '../testing/oneNight.ts'
+import { onJeep } from './jeep.ts'
+import { roadNight } from './road.ts'
+import { metresOf, offLine, pointAlong } from './roadLies.ts'
+
+const TO: readonly (readonly Goal[])[] = [['stables', 'aviary', 'hatchery'], ['safari', 'hatchery'], ['town']]
+const specOf = (seed: number): RoadSpec => ({ seed, from: seed % 2 === 0 ? 'landing' : 'aviary', to: TO[seed % TO.length]!.filter((g) => g !== (seed % 2 === 0 ? 'landing' : 'aviary')), late: seed % 4, bad: [1, 2, 3], hunters: ['velociraptor'], wild: 'triceratops', strays: [] })
+const from = oneNight('compact')
+
+describe('a road of the night', () => {
+  it.each([1, 2, 3, 4, 5, 6])('%i: is walked from its gate to every end, and has something to hide by all along', (seed) => {
+    const { level } = roadNight(specOf(seed), from), road = level.road!
+    const spot = (p: { x: number; z: number }) => ({ ...p, y: groundAt(level, p) })
+    road.lines.forEach((line, i) => {
+      const end = road.ends[i + 1]!
+      expect(metresOf(line), 'its length').toBeGreaterThan(330)
+      expect(metresOf(line)).toBeLessThan(760)
+      const way = onwardTo(level, spot(pointAlong(line, 4).at), spot(pointAlong(line, metresOf(line) - 4).at))
+      expect(way, `a way to ${end.to}`).not.toBeNull()
+      // Something that stands between him and what looks for him, or that he creeps into, within a run of any place on it.
+      let bare = 0, most = 0
+      for (let s = 8; s < metresOf(line) - 8; s += 4) {
+        const at = pointAlong(line, s).at
+        const near = level.geometry.colliders.some((c) => (c.blocksSight || c.soft !== undefined) && !c.id.startsWith('site:') && distance(middle(c.shape), at) < 15)
+        bare = near ? 0 : bare + 4
+        most = Math.max(most, bare)
+      }
+      expect(most, `metres of road to ${end.to} with nothing to hide by`).toBeLessThanOrEqual(24)
+    })
+    expect(roadNight(specOf(seed), from).level, 'the same road from the same spec').toEqual(level)
+  }, 60_000)
+})
+
+const middle = (s: BreachAct['level']['geometry']['colliders'][number]['shape']): { x: number; z: number } =>
+  s.kind === 'circle' ? s.center : s.kind === 'wall' ? { x: (s.a.x + s.b.x) / 2, z: (s.a.z + s.b.z) / 2 } : { x: (s.min.x + s.max.x) / 2, z: (s.min.z + s.max.z) / 2 }
+
+describe('the jeep that runs', () => {
+  const drive = (seed: number, hides: boolean): { readonly act: BreachAct; readonly hurts: number; readonly seconds: number; readonly off: number } => {
+    let act = roadNight({ ...specOf(2), seed, late: 0 }, from)
+    const spec = act.level.road!.jeeps[0]!
+    act = { ...act, breach: { ...act.breach, player: { ...act.breach.player, at: onJeep(spec, { ahead: 0, right: -1.9 }), yaw: spec.yaw - Math.PI / 2, underground: null, inside: null } } }
+    let hurts = 0, off = 0, seconds = 0
+    const step = (input: Partial<FirstPersonInput>): void => {
+      const n = advanceBreach(act, { ...IDLE_INPUT, ...input })
+      if (!n.ok || n.state.act !== 'breach') throw new Error('the night is over')
+      hurts += n.events.filter((e) => e.kind === 'hurt').length
+      act = n.state
+    }
+    step({ use: true })
+    for (let i = 0; i < 1.5 * TICK_HZ; i++) step({})
+    for (let i = 0; i < 4 * TICK_HZ && !act.breach.jeeps![0]!.runs; i++) step({ use: true })
+    expect(act.breach.jeeps![0]!.runs, 'the key turned over long enough, it runs').toBe(true)
+    // One key held, and nothing else: nobody has to be quick, and it never leaves its road.
+    for (; seconds < 120 && act.breach.jeeps![0]!.dead === undefined; seconds += 1 / TICK_HZ) {
+      step({ moveZ: 1 })
+      const n = act.breach.jeeps![0]!
+      off = Math.max(off, offLine(act.level.road!.lines[n.road!.arm]!, n.at).d)
+    }
+    expect(act.breach.jeeps![0]!.dead, 'the road does not let it through to the end').toBeDefined()
+    expect(hurts, 'nothing lands on him while he is driven').toBe(0)
+    step({ use: true })
+    for (let i = 0; i < 45 * TICK_HZ; i++) {
+      const j = act.breach.jeeps![0]!, p = act.breach.player, away = distance(p.at, j.at) < 22
+      if (hides) step({ moveZ: away ? 1 : 0, crouch: !away, yawDelta: i < 40 ? wrapAngle(j.yaw + 1.75 - p.yaw) : 0 })
+      else step({})
+    }
+    return { act, hurts, seconds, off }
+  }
+  it('goes at one key to where the road stops it, and is torn open where it stands; who is off the road by then is let be', () => {
+    const { act, hurts, seconds, off } = drive(17, true)
+    expect(seconds).toBeGreaterThan(25)
+    expect(seconds).toBeLessThan(75)
+    expect(off).toBeLessThan(ROAD_LIES.half)
+    expect(act.breach.jeeps![0]!.struck).toBeGreaterThan(5)
+    expect(hurts).toBe(0)
+  }, 60_000)
+  it('is no place to stay: who stands by it is found', () => {
+    expect(drive(17, false).hurts).toBeGreaterThan(0)
+  }, 60_000)
+})

@@ -34,13 +34,14 @@ import type { LaidWith } from '../save.ts'
 import { roadNight } from '../journey/road.ts'
 import { GATE_NAMES } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
-import { darkened, deadOf } from '../journey/worse.ts'
+import { darkened, deadOf, thrownDown } from '../journey/worse.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
 /** The one night's ground with everything that stands on it, at its height: the map's night with its rooms, the heart's houses, the land, and what the player built for pleasure. */
 function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying): { readonly roomed: BreachAct; readonly tall: BreachLevel } {
-  const cleared = new Set<number>()
+  // R341: his statues lie where he comes late.
+  const cleared = new Set<number>((how?.late ?? 0) === 0 ? [] : thrownDown(act.park))
   const lay = (): { readonly roomed: BreachAct; readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
     const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, late: how.late }) })

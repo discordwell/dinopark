@@ -180,9 +180,9 @@ export function stepBigOne(level: BreachLevel, given: BreachState, events: Breac
     // Turned, fed or stunned, the errand is over; a night begun again at the door sets it about afresh.
     if (h.hunt === undefined) return h.until !== undefined ? b : { ...b, headline: errand(h, b, 'about', h.at, { sensors: done, crossed: done }) }
     if (h.hunt.leg === 'gone') {
-      // R339: the road to the town is long, and it comes back to it while most of the way to the gate is still before him.
-      const back = level.road !== undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
-      return back ? { ...b, headline: errand({ ...h, phase: 'called' }, b, 'about', h.at, { sensors: done, crossed: done }) } : b
+      // R339: the road to the town is long, and it comes back to it, once, while most of the way to the gate is still before him.
+      const back = level.road !== undefined && h.hunt.passes === undefined && b.tick - (h.hunt.since as number) >= ticks(ROAD_LIFE.big.backSeconds) && distance(b.player.at, level.way.town.gate.at) >= ROAD_LIFE.big.whileMetres
+      return back ? { ...b, headline: errand({ ...h, phase: 'called' }, b, 'about', h.at, { sensors: done, crossed: done, passes: 1 }) } : b
     }
     // It goes off at once, turned or having bitten, and hears no sensor while it would have rested; it stood where it was a
     // minute, a tyrannosaur over a player it had just bitten (seen on the real screen, compact). Stunned, it lies its time.

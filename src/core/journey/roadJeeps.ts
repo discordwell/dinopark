@@ -5,6 +5,7 @@
  */
 import type { JeepWant, RoadBlock, RoadJeep, RoadSpec } from '../../contract/journey.ts'
 import type { LandStand, LandThing } from '../../contract/land.ts'
+import type { LyingDead } from '../../contract/level.ts'
 import { JEEP, ROAD_JEEPS as J, ROAD_LIES } from '../data/journey.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -17,6 +18,9 @@ export interface JeepsLaid {
   /** The smashed ones, and what lies across the road: the land's own things. */
   readonly things: readonly LandThing[]
   readonly stands: readonly LandStand[]
+  /** Who was in them, by the door, and the rounds one of them had. */
+  readonly lie: readonly LyingDead[]
+  readonly rounds: readonly { readonly at: Vec2; readonly n: number }[]
   /** Ground nothing else stands on. */
   readonly kept: readonly { readonly at: Vec2; readonly radius: number }[]
 }
@@ -30,6 +34,7 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
   const late = Math.min(3, spec.late)
   const between = ([a, b]: readonly [number, number]): number => a + (b - a) * rng.next()
   const jeeps: RoadJeep[] = [], things: LandThing[] = [], stands: LandStand[] = [], kept: { at: Vec2; radius: number }[] = []
+  const lie: LyingDead[] = [], rounds: { at: Vec2; n: number }[] = []
   const dry = (p: Vec2): boolean => offLine(lies.river, p).d > ROAD_LIES.river.half + 6
   const wreck = (id: string, at: Vec2, yaw: number): void => { things.push({ id, asset: 'prop.jeep', at, facing: facingOf(yaw) }); kept.push({ at, radius: 2.6 }) }
 
@@ -80,10 +85,16 @@ export function layJeeps(spec: RoadSpec, lies: Lies, huts: readonly Vec2[]): Jee
       const at = add(q.at, scale(right(q.along), (ROAD_LIES.half + 0.4 + 2.4 * rng.next()) * hand))
       if (!dry(at) || kept.some((x) => distance(x.at, at) < x.radius + 14) || huts.some((h) => distance(h, at) < 14) || (lies.fork !== null && distance(lies.fork, at) < 16)) continue
       wreck(`jeep:${k}`, at, yawAlong(q.along) + (rng.next() - 0.5) * 2.4)
+      // The first of them always has its keeper by it, on the road's side, where a person who walks the road comes by him.
+      const by = add(at, scale(right(q.along), -2.5 * hand)), turned = rng.next() * 2 * Math.PI, has = rng.next()
+      if (k === 0 || has < J.keeper) {
+        lie.push({ at: by, facing: turned, who: 'keeper' })
+        if (k === 0 || has < J.rounds.share) rounds.push({ at: add(by, scale(q.along, 0.9)), n: J.rounds.each })
+      }
       break
     }
   }
-  return { jeeps, blocks, things, stands, kept }
+  return { jeeps, blocks, things, stands, lie, rounds, kept }
 }
 
 /** How a jeep's lamps lie on the ground: whether a point is in them, or in the glow round it. */
