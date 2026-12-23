@@ -89,3 +89,7 @@ export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: n
 
 /** Whether it has a way in hand to go on by. */
 export const bigUnderWay = (h: HeadlineState): boolean => h.way === undefined || h.way.left.length > 0
+
+/** Sent off, it has come as far as it goes, and stands. */
+export const bigHasGone = (h: HeadlineState): boolean => h.phase === 'away' && (h.goal === undefined || distance(h.at, h.goal) <= STOPS || !bigUnderWay(h))
+export const STOPS = 1.5

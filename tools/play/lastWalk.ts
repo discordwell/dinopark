@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import type { GameEvent, GameState } from '../../src/contract/game.ts'
+import { bigHasGone } from '../../src/core/breach/animals/bigWay.ts'
 import { bigOneWalks } from '../../src/core/breach/animals/bigOneNight.ts'
 import { jobsLeft, wayOut } from '../../src/core/breach/power.ts'
 import { costFrom, fieldTo } from '../../src/core/breach/way.ts'
@@ -40,7 +41,7 @@ async function played(policyName: string, place: string, seedArg: number | undef
     const { breach: b, level } = state
     const h = b.headline, you = b.player.at
     if (b.leaving !== undefined) { after ||= b.leaving.after === 'headline'; return }
-    const walks = level.bigOne !== undefined && (bigOneWalks(h, b.tick) || (h.phase === 'away' && h.until === undefined && h.way !== undefined && h.way.left.length > 0))
+    const walks = level.bigOne !== undefined && (bigOneWalks(h, b.tick) || (h.phase === 'away' && h.until === undefined && !bigHasGone(h)))
     past.push(h.at)
     if (past.length > 2 * TICK_HZ) past.shift()
     if (!walks) past.length = 0

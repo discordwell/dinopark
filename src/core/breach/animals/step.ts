@@ -27,7 +27,7 @@ import { levelColliders, levelNav } from '../../../level/geometry.ts'
 import { feedingNow, feedingSpot, heldHome, indexInPack, penCells, penCentre, speedOf } from './spawn.ts'
 import { heldAt, huntsBySight, sightMetres } from '../sight.ts'
 import { clearLine, fieldTo, localNextPoint, nextPoint, openNear } from '../way.ts'
-import { bigByNet, bigGoes } from './bigWay.ts'
+import { bigByNet, bigGoes, STOPS } from './bigWay.ts'
 import { bigOneSetsOut, errandPace, huntsTheNight, PASSING } from './bigOneNight.ts'
 import { attentionOf as prowlAttention, prowlOn, thinkProwl, type Thought } from './prowl.ts'
 import { PROWLERS } from '../../data/prowl.ts'
@@ -1445,7 +1445,7 @@ function stepHeadline(t: Tick, was: HeadlineState): HeadlineState {
   if (h.phase === 'away') {
     if (h.until !== undefined && tick < h.until) return h
     // R335: by the net, to where it was sent off to; its pen may be a hole it has no way into.
-    if (bigByNet(t.level)) return h.goal === undefined || distance(h.at, h.goal) <= 1.5 ? h : bigGoes(t.level, h, h.goal, speed, tick)
+    if (bigByNet(t.level)) return h.goal === undefined || distance(h.at, h.goal) <= STOPS ? h : bigGoes(t.level, h, h.goal, speed, tick)
     const { until: _done, stunned: _up, turnedAt: _limp, ...home } = h
     const walked = { ...home, ...walkPoint(t, h.at, penCentre(t.level, big.pen), speed) }
     return h.turnedAt === undefined || distance(walked.at, penCentre(t.level, big.pen)) <= EPSILON ? walked : { ...walked, turnedAt: h.turnedAt }

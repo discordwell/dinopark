@@ -34,6 +34,7 @@ import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVa
 import { GATE_LEAF, placeVariant } from './placeName.ts'
 import { withoutScreen } from './ownHands.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
+import { bigByNet, bigHasGone } from '../breach/animals/bigWay.ts'
 import { fromGateFrame, leavingFor, townLampsLit } from '../breach/gateLeave.ts'
 import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
@@ -1824,7 +1825,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const atHome = level.bigOne !== undefined && distance(hl.at, penCentre(level, level.bigOne.pen)) <= REACH.largeMetres
   const limping = hl.phase === 'away' && !down && over === null && level.bigOne !== undefined
   // Home, or held where it stands by the rules' rest (`until`), it stands there rather than walking in place.
-  const home = limping && (atHome || (hl.until !== undefined && b.tick < hl.until))
+  const home = limping && (atHome || (bigByNet(level) && bigHasGone(hl)) || (hl.until !== undefined && b.tick < hl.until))
   // R220: and coming to a horn (05 rule 8), about on the map's night, or searching where it was called, it is drawn too: it
   // was heard and not there until it charged.
   const called = hl.phase === 'called' && level.bigOne !== undefined
