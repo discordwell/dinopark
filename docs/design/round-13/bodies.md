@@ -44,7 +44,7 @@ printed map, and the picture of the animal he wants.
 - **A crown is cut into what is there.** Nothing hangs beside the body, so nothing in the posing had to learn of it. The
   tyrannosaur at night is the exception: its crown is one mesh more.
 
-**Two hands drew the crowns**, the design model's beside this one, nine rounds each. This one was kept on all five kinds of
+**Two hands drew the crowns**, the design model's beside this one, seven rounds of it. This one was kept on all five kinds of
 crown: the other's stood loose of the skull or edge-on and were in the animal's own ink, so they were not seen from the plan.
 One thing was taken from it: fewer and larger plates on what runs.
 
@@ -57,7 +57,6 @@ One thing was taken from it: fewer and larger plates on what runs.
 - **A long card's window showed the letter behind it** on a short screen; the letter waits while it would.
 - **The card of an animal seen from close by was a bare box with a name in it**, on the island, once the breeding page was there:
   that page's `.near` laid the card out in a line (`areaCards.test.ts`).
-- **What stood between two vertebrae of the diplodocus was flattened** when its neck or tail bent.
 
 ## What it costs (measured)
 
