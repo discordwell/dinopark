@@ -290,6 +290,7 @@ export function createPicture(numbers: ReadonlyMap<number, string>, lens: () => 
         }
       }
       for (const u of e.units) {
+        if (u.comesAt > 0) continue
         const at = unitSpot(e, u, k)
         const chosen = hand.unit === u.id
         if (chosen || hand.over === u.id) { ring(c, v, at, chosen ? 10 : 10 + 2 * Math.sin(now * 9)); c.strokeStyle = LOOK.crew; c.lineWidth = 3 * ui; c.stroke() }

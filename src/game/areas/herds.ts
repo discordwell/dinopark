@@ -1,6 +1,6 @@
 /**
- * What moves in an area besides its pens: the herds on its ranges, the jeeps among them, the riders round the loop and
- * the guests on the paths. Drawn only: where each stands is the screen's, how many there are is the rules'.
+ * What moves in an area besides its pens and its people: the herds on its ranges, the jeeps among them and the riders round
+ * the loop. Drawn only: where each stands is the screen's, how many there are is the rules'.
  */
 import { Group, type Object3D } from 'three'
 import { batchCopies } from '../../assets/looks/brochure/index.ts'
@@ -12,13 +12,11 @@ import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import type { GuestView } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
+import { HEART } from '../../core/data/areas.ts'
 import { SPECIES } from '../../core/data/species.ts'
-import { stairOf } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
-import { NET } from '../../core/data/areas.ts'
-import { N, W, isPath, penEnds, sideOf, xOf, yOf } from '../../core/frontback/park.ts'
+import { W, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import { mid } from './areaEntities.ts'
 
@@ -30,8 +28,8 @@ interface Mover { readonly asset: AssetInstance; readonly batch: string; x: numb
 interface Flock { readonly key: string; readonly movers: Mover[]; readonly cells: readonly number[]; readonly rng: Rng; focus: number; until: number }
 
 export interface Herds {
-  /** Moves everything on by `seconds` and draws it, animals `grow` times life size; true when who is drawn changed. */
-  draw(area: AreaReading, seconds: number, grow: number): boolean
+  /** Moves everything on by `seconds` and draws it, the jeeps and the riders home when it is not `open`, animals `grow` times life size; true when who is drawn changed. */
+  draw(area: AreaReading, seconds: number, grow: number, open: boolean): boolean
   readonly root: Object3D
   dispose(): void
 }
@@ -124,7 +122,7 @@ export function createHerds(parent: Object3D): Herds {
   }
   return {
     root,
-    draw(a, seconds, grow) {
+    draw(a, seconds, grow, open) {
       const changed = sync(a)
       clock += seconds
       for (const f of flocks) {
@@ -143,7 +141,7 @@ export function createHerds(parent: Object3D): Herds {
             // Round water, not over it.
             if (f.cells.includes(cellOfPoint(nx, nz))) { m.x = nx; m.z = nz; walking = true } else place(f, m)
           }
-          const s = m.kind === 'jeep' ? 0.21 * Math.max(1.2, grow) : grow * (long > 8 ? 0.75 : 1)
+          const s = m.kind === 'jeep' ? (open ? 0.21 * Math.max(1.2, grow) : 0) : grow * (long > 8 ? 0.75 : 1)
           m.asset.root.position.set(m.x, 0.05, m.z)
           m.asset.root.rotation.y = m.facing
           m.asset.root.scale.setScalar(s)
@@ -157,7 +155,7 @@ export function createHerds(parent: Object3D): Herds {
         for (const r of riders) {
           const at = ((clock * pace) / lap + r.phase) % 1.18
           const s = Math.min(line.length - 1.001, at * line.length)
-          const home = at >= 1
+          const home = at >= 1 || !open
           const i = Math.floor(s), a0 = mid(line[i]!), a1 = mid(line[Math.min(line.length - 1, i + 1)]!), k = s - i
           const x = a0.x + (a1.x - a0.x) * k, z = a0.z + (a1.z - a0.z) * k
           if (!home) { r.asset.root.position.set(x, 0.1, z); const want = Math.atan2(a1.x - a0.x, a1.z - a0.z), was = r.asset.root.rotation.y; r.asset.root.rotation.y = was + Math.atan2(Math.sin(want - was), Math.cos(want - was)) * Math.min(1, seconds * 5) }
@@ -175,69 +173,5 @@ export function createHerds(parent: Object3D): Herds {
       for (const r of riders) r.asset.dispose()
       root.removeFromParent()
     },
-  }
-}
-
-/** The way over the paths from where guests come in to a cell; empty when no path runs there. */
-function wayIn(area: AreaReading, from: number): (to: number) => readonly number[] {
-  const kind = area.area.site.kind
-  const prev = new Int32Array(N).fill(-2)
-  prev[from] = -1
-  const queue = [from]
-  for (const c of queue) for (const n of [c - 1, c + 1, c - W, c + W]) {
-    if (n < 0 || n >= N || prev[n] !== -2 || Math.abs(xOf(n) - xOf(c)) > 1 || !isPath(kind[n]!)) continue
-    prev[n] = c
-    queue.push(n)
-  }
-  return (to) => {
-    if (to < 0 || prev[to] === -2) return []
-    const out: number[] = []
-    for (let c = to; c >= 0; c = prev[c]!) out.push(c)
-    return out.reverse()
-  }
-}
-
-/** Guests drawn for each guest a month at a thing, and at most in an area. */
-const DRAWN = { each: 0.5, most: 90, pace: 5.5, stay: 14 }
-
-/** The guests of an area on their way to what they came for, there, and back, for ever: a function of the clock. */
-export function guestWalks(): (area: AreaReading, door: number, seconds: number) => GuestView[] {
-  let key: unknown = null
-  let routes: { readonly points: readonly { x: number; z: number }[]; readonly n: number; readonly look: { x: number; z: number }; readonly id: number }[] = []
-  return (area, door, seconds) => {
-    if (key !== area.area) {
-      key = area.area
-      const way = wayIn(area, door)
-      const at = (cell: number, n: number, look: { x: number; z: number }, id: number) => {
-        const cells = way(cell)
-        return cells.length ? [{ points: cells.map(mid), n: Math.max(1, Math.round(n * DRAWN.each)), look, id }] : []
-      }
-      const span = (corner: number, side: number) => ({ x: (xOf(corner) + side / 2) * M, z: (yOf(corner) + side / 2) * M })
-      routes = [
-        ...area.pens.flatMap((p) => { const pen = area.area.site.pens.find((q) => q.id === p.pen)!; return at(penEnds(pen).front, p.guests * area.comfort, span(pen.corner, sideOf(pen.species)), pen.id) }),
-        // Up the stairs behind a lookout, and out of sight on to its deck.
-        ...(area.sky?.lookouts ?? []).filter((l) => l.joined && l.sees.length > 0).flatMap((l) => at(stairOf(l.lookout), Math.min(16, (area.sky!.wanted * area.comfort) / area.sky!.lookouts.length), span(l.lookout.corner, NET.lookoutSide), 700 + l.lookout.id)),
-        ...area.resorts.filter((r) => !r.resort.given).flatMap((r) => { const d = { north: -W, south: W, east: 1, west: -1 }[r.resort.turn]; const c = r.resort.corner + W * 1 + 1; return at(c + d * 2, r.rooms / 8, span(r.resort.corner, r.resort.side), 500 + r.resort.id) }),
-      ]
-    }
-    const out: GuestView[] = []
-    const total = routes.reduce((n, r) => n + r.n, 0), cut = Math.min(1, DRAWN.most / Math.max(1, total))
-    for (const r of routes) {
-      const long = (r.points.length - 1) * M, walk = long / DRAWN.pace, lap = walk * 2 + DRAWN.stay
-      const n = Math.max(1, Math.round(r.n * cut))
-      for (let i = 0; i < n; i++) {
-        const rng = createRng(r.id * 131 + i)
-        const t = (seconds + (i + rng.next() * 0.6) * (lap / n)) % lap, side = (rng.next() - 0.5) * M * 0.42
-        const back = t > walk + DRAWN.stay
-        const gone = t < walk ? t * DRAWN.pace : back ? long - (t - walk - DRAWN.stay) * DRAWN.pace : long
-        const k = Math.min(r.points.length - 1.0001, Math.max(0, gone / M)), j = Math.floor(k)
-        const a = r.points[j]!, b = r.points[Math.min(r.points.length - 1, j + 1)]!
-        const dir = a === b || r.points.length < 2 ? Math.atan2(r.look.x - a.x, r.look.z - a.z) : Math.atan2(b.x - a.x, b.z - a.z)
-        const x = a.x + (b.x - a.x) * (k - j) + Math.cos(dir) * side, z = a.z + (b.z - a.z) * (k - j) - Math.sin(dir) * side
-        const still = t >= walk && !back
-        out.push({ x, z, facing: still ? Math.atan2(r.look.x - x, r.look.z - z) : back ? dir + Math.PI : dir, variant: (r.id * 5 + i * 7) % 12, ...(still ? { clip: 'idle' as const } : {}) })
-      }
-    }
-    return out
   }
 }

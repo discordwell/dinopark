@@ -22,7 +22,7 @@ import { tell, type Run } from './state.ts'
 
 /** Why an animal is the one: hunger, what it is behind wire, wire alone, or that it is the last left to try a strong fence. */
 export type Restless = 'hungry' | 'hunter' | 'wire' | 'strong'
-interface Likely {
+export interface Likely {
   readonly pen: number
   readonly chance: number
   readonly why: Restless

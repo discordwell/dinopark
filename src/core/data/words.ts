@@ -718,28 +718,6 @@ export const WORDS_JUDGED: readonly string[] = `
   loose over wire wall
 `.split(/\s+/).filter((w) => w.length > 0)
 
-/**
- * The island's first screen (07's build order step 7, behind the test door only; docs/design/words.md, "The island's
- * first screen"): the words it shows that WORDS_JUDGED lacks, judged plain. "zone" is the only one a stranger might
- * not place, and its line says it at the first hover of wild land ("Each square's a zone."); the rest are the owner's
- * line as he wrote it ("unfortuantely" too), the council's letter, the land's names and the hover's; round two (open land, 07
- * step 8) the switch's four settings, the build bar's pieces and 07 section 15's lines for them, each word for word. The island's
- * words check (src/game/island/islandWords.test.ts, tools/island-screen-check.ts) reads this list with WORDS_JUDGED.
- */
-export const ISLAND_WORDS_JUDGED: readonly string[] = `
-  see have remote space expand megazoo dreams unfortuantely simply isn't draw crowd go upscale means resorts
-  this drop crates square zone far town dirt cheap beds full resort sleeps month months over live
-  island council grass forest scrub beach high airstrip assistant
-  locked tours roam hunt builds track armoury runway field stable guest escape
-  prey first dozen grass'll double few raptors gets rating most comfortable between red faster breed set i'll sell any
-  above lets ride ones four hunters pay shoot sleep half starved ate bred plant takes adds point too many guns
-  wanted done again
-  he'll start smaller him drive ask t rex menu serves six ground restaurant hunted plants feed
-  man sure lot mount these ol heads my lodge
-  can't reach
-  only coast
-  seats cover broken
-`.split(/\s+/).filter((w) => w.length > 0)
 
 /**
  * The map's night (the test door's `&way=map`; docs/design/words.md, "The map's night's words"): the words it shows that

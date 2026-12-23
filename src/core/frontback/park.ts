@@ -5,7 +5,7 @@
  * screen, a save and the scripted players can hold any number of parks at once. The typed arrays
  * are part of that value: nothing outside this folder writes to them.
  */
-import type { SpeciesId, Terrain } from '../../contract/park.ts'
+import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
 import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse } from '../data/frontBack.ts'
 import { generateTerrain } from '../park/site.ts'
 
@@ -38,6 +38,8 @@ export interface FbPen {
   readonly tower?: 3 | 5
   /** R150: the coat the player painted it (act 'paint'; the screen's to draw); absent: as it came. */
   readonly coat?: string
+  /** On the island: it came over from the zoo in a crate. */
+  readonly zoo?: true
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */
@@ -170,6 +172,8 @@ export interface Sale {
 }
 
 export interface FbPark {
+  /** An area of the island, handed to the control screen: what stands in it that is no pen and no building of the zoo's (areas/night.ts `standsOf`). */
+  readonly stands?: readonly ParkStand[]
   readonly mapSeed: number
   readonly terrain: readonly Terrain[]
   readonly pens: readonly FbPen[]

@@ -10,7 +10,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { WILD } from '../../core/data/control.ts'
 import { penEnds, sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 import { hourAt } from '../../core/running/clock.ts'
-import { sightsOf } from '../../core/running/sights.ts'
+import { sightsIn } from '../../core/running/sights.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import type { Doing } from '../../core/view/runView.ts'
@@ -143,7 +143,7 @@ export function createLife(): Life {
       const looking = new Map<number, number>()
       for (const q of run.parties) if (q.doing === 'look') looking.set(q.pen, (looking.get(q.pen) ?? 0) + q.size)
       const fed = new Set(run.keepers.filter((k) => run.tick < k.feedUntil).map((k) => k.route[k.i]!.feeds))
-      const sights = new Map(sightsOf(park).map((s) => [s.pen, s]))
+      const sights = new Map(sightsIn(run).map((s) => [s.pen, s]))
       for (const p of park.pens) {
         let a = all.get(p.id)
         const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p.species) * M

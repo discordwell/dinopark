@@ -1,40 +1,67 @@
-/** An island played by a scripted player for a number of months: what it did and when, and how the island stood at each month's end. */
-import { CLOCK } from '../data/areas.ts'
-import type { ZooAtTheMove } from '../island/state.ts'
-import { areaAct, landIsle, type AreaAct } from './acts.ts'
-import { afterAct, monthOf, passDay } from './month.ts'
+/** An island played by a scripted player on the zoo's clock at its first speed: what he did and when, what happened, and how the island stood at each day's end. */
+import { RUN_CLOCK } from '../data/running.ts'
+import { commander, type CommanderName } from '../control/commanders.ts'
+import { playEscape } from '../control/escape.ts'
+import { resultOf } from '../control/result.ts'
+import { DAY_TICKS, ofDay } from '../running/clock.ts'
+import { landIsle, type AreaAct } from './acts.ts'
+import { bigNow } from './bigOne.ts'
+import { dueOut } from './escapes.ts'
+import { fieldOf } from './night.ts'
 import { nextClick, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
-import type { Happened, Isle } from './state.ts'
+import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
+import { areaOf, type Happened, type Isle, type ZooLeft } from './state.ts'
 
-export interface PlayedAct { readonly day: number; readonly act: AreaAct; readonly priceM: number }
-export interface MonthRow { readonly month: number; readonly cashM: number; readonly guests: number; readonly wanted: number; readonly rooms: number; readonly heldBy: HeldBy; readonly takesM: number; readonly costsM: number }
-export interface IsleGame { readonly isle: Isle; readonly acts: readonly PlayedAct[]; readonly happened: readonly (Happened & { readonly day: number })[]; readonly rows: readonly MonthRow[] }
+export interface PlayedAct { readonly tick: number; readonly act: AreaAct; readonly priceM: number }
+export interface DayRow { readonly day: number; readonly cashM: number; readonly guests: number; readonly wanted: number; readonly rooms: number; readonly heldBy: HeldBy; readonly inM: number; readonly outM: number }
+export interface IsleGame { readonly isle: Isle; readonly run: IsleRun; readonly acts: readonly PlayedAct[]; readonly happened: readonly (Happened & { readonly tick: number })[]; readonly rows: readonly DayRow[]; readonly cutAt: number | null }
 
-/** A person looks and places about this often: a click every `days` at the soonest. */
-const DAYS_A_CLICK = 5
+/** A person looks and places about this often: a click every so many seconds of play at the soonest. */
+const SECONDS_A_CLICK = 10
 
-export function playIsle(seed: number, zoo: Pick<ZooAtTheMove, 'cashM' | 'crates'>, player: IslePlayer, months: number): IsleGame {
-  let isle = landIsle(seed, zoo)
-  const acts: PlayedAct[] = [], happened: (Happened & { day: number })[] = [], rows: MonthRow[] = []
-  for (let d = 0; d < months * CLOCK.days; d++) {
-    if (d % DAYS_A_CLICK === 0) {
-      const act = nextClick(isle, player)
-      const out = act && areaAct(isle, act)
-      if (act && out?.ok) {
-        acts.push({ day: isle.day, act, priceM: out.priceM })
-        const after = afterAct(out.isle)
-        isle = after.isle
-        happened.push(...after.happened.map((h) => ({ ...h, day: isle.day })))
-      }
+export interface PlayOptions {
+  /** Who sits at the control screen when an animal is out; null: nothing gets out. */
+  readonly desk?: CommanderName | null
+  /** The night when the big one comes: over, with this many pens broken; false: it never comes. */
+  readonly night?: boolean
+}
+
+export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false }: PlayOptions = {}): IsleGame {
+  const r = startIsle(landIsle(seed, zoo))
+  const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
+  let quiet = 0, told = 0, cutAt: number | null = null
+  const every = SECONDS_A_CLICK * RUN_CLOCK.ticksASecond
+  while (r.tick < days * DAY_TICKS) {
+    if (r.tick % every === 0) {
+      const act = nextClick(r.isle, player)
+      const out = act && actOn(r, act)
+      if (act && out?.ok) acts.push({ tick: r.tick, act, priceM: out.priceM })
     }
-    const p = passDay(isle)
-    isle = p.isle
-    happened.push(...p.happened.map((h) => ({ ...h, day: isle.day })))
-    if (isle.day % CLOCK.days === 0) {
-      const r = readIsle(isle)
-      rows.push({ month: monthOf(isle.day), cashM: isle.cashM, guests: isle.guests, wanted: r.wanted, rooms: r.rooms, heldBy: r.heldBy, takesM: r.takesM, costsM: r.costsM })
+    tickIsle(r)
+    quiet += 1 / RUN_CLOCK.ticksASecond
+    if (desk && !r.escape) {
+      const due = dueOut(r, quiet)
+      if (due) enterIsle(r, { tick: r.tick, kind: 'out', ...due })
+    }
+    if (r.escape && !isleRuns(r)) {
+      enterIsle(r, { tick: r.tick, kind: 'result', result: resultOf(playEscape(fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, commander(desk ?? 'good'))) })
+      quiet = 0
+    }
+    if (night && bigNow(r, quiet)) {
+      cutAt = r.tick
+      enterIsle(r, { tick: r.tick, kind: 'big' })
+      const pens = areaOf(r.isle, 'landing')!.site.pens.slice(0, 3).map((p) => p.id)
+      enterIsle(r, { tick: r.tick, kind: 'morning', report: { ending: 'escape', broken: pens, fallen: [] } })
+      quiet = 0
+    }
+    for (const h of r.events.slice(Math.max(0, r.events.length - (r.told - told)))) happened.push(h)
+    told = r.told
+    if (ofDay(r.tick) === 0) {
+      const read = readIsle(r.isle), last = r.isle.nights.at(-1)
+      rows.push({ day: r.isle.day, cashM: r.isle.cashM, guests: r.isle.guests, wanted: read.wanted, rooms: read.rooms, heldBy: read.heldBy, inM: last?.inM ?? 0, outM: last?.outM ?? 0 })
     }
   }
-  return { isle, acts, happened, rows }
+  return { isle: r.isle, run: r, acts, happened, rows, cutAt }
 }
+export { walkOf }

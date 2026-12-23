@@ -4,6 +4,7 @@
  * one is left.
  */
 import { NET, WISH, WISHES, type HeartId, type WishId } from '../data/areas.ts'
+import { isHunter } from './hatchery.ts'
 import { readIsle, type AreaReading } from './reading.ts'
 import type { Isle } from './state.ts'
 
@@ -42,16 +43,27 @@ function progress(a: AreaReading, id: WishId): { have: number | null; need: numb
     case 'prey': return count(Math.max(0, ...own.filter((r) => r.jeeps).map((r) => r.range.prey?.n ?? 0)), WISH.preyHeads)
     case 'hunters': return yes(own.some((r) => r.jeeps && r.range.pack !== null && r.range.hunted))
     case 'breeding': return yes(own.some((r) => !r.jeeps && r.range.pack !== null && r.range.prey !== null))
+    case 'pair': return yes(a.brood?.pairs.some((p) => p.lays) ?? false)
+    case 'calls': return count(new Set(a.brood?.young.filter((y) => y.calls !== null).map((y) => y.young.species)).size, WISH.callers)
+    case 'teeth': return yes([true, false].every((hunts) => a.brood?.pairs.some((p) => p.lays && isHunter(p.species) === hunts)))
+    case 'away': return count(a.area.brood?.away ?? 0, WISH.away)
     case 'lookout': return yes((a.sky?.wanted ?? 0) > 0)
     case 'dive': return yes(a.sky?.water ?? false)
     case 'flock': return count(a.area.sky?.flyers.length ?? 0, NET.flock)
     case 'cliffBeds': return yes(built.some((r) => r.views.includes('flyers')))
     case 'lodgeBeds': return yes(built.some((r) => r.loud === null))
+    case 'raptorHeads': return count(a.area.shot?.velociraptor ?? 0, WISH.raptorHeads)
+    case 'rexHead': return yes((a.area.shot?.tyrannosaurus ?? 0) > 0)
+    case 'greatNet': return count(a.sky?.cells.length ?? 0, WISH.netCells)
+    case 'allShows': return count(a.sky?.shows.length ?? 0, WISH.shows)
+    case 'fullYard': return count(a.area.brood?.young.length ?? 0, WISH.young)
+    case 'rexEgg': return yes([...(a.area.brood?.eggs ?? []), ...(a.area.brood?.young ?? [])].some((y) => y.species === 'tyrannosaurus'))
   }
 }
 
-/** The heart's open wish, or null when all of them are done or the heart is not ours. */
+/** The heart's open wish; null when all of them are done, the heart is not ours, or its last was met today and the next comes with the morning. */
 export function wishNow(isle: Isle, heart: HeartId): Wish | null {
+  if ((isle.asks[heart] ?? 0) > isle.day) return null
   const w = WISHES[heart][isle.wishes[heart] ?? 0]
   const a = readIsle(isle).areas.find((x) => x.area.id === heart)
   return w && a ? { ...w, heart, ...progress(a, w.id) } : null

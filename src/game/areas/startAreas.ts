@@ -1,44 +1,44 @@
 /**
  * What `?areas=1` opens: the zoo a scripted player leaves at the end of its third round, landed on the island
- * (island/islandStart.ts landingZoo), as a player who moved at the lease would land, or the island saved in this
- * browser. `&seed=N` picks the zoo and the island, and opens it new. Main.ts loads this for that address only.
+ * (core/areas/zoo.ts landingZoo), as a player who moved at the lease would land, or the island saved in this
+ * browser. `&seed=N` picks the zoo and the island, and opens it new. Main.ts loads this for that address only; the way
+ * through the zoo is `?day=run` (running/runDay.ts), and both go on in isleDay.ts.
  */
 import type { Stage } from '../../gfx/stage.ts'
 import { firstBuilderScreen } from '../app/continue.ts'
-import { landingZoo } from '../island/islandStart.ts'
+import { landingZoo } from '../../core/areas/zoo.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import { landIsle } from '../../core/areas/acts.ts'
 import { cutArea } from '../../core/areas/night.ts'
 import { playIsle } from '../../core/areas/play.ts'
-import { monthOf } from '../../core/areas/month.ts'
 import { decodeIsle, encodeIsle } from '../../core/areas/save.ts'
 import { newArea } from '../../core/areas/site.ts'
 import { areaOf, type Isle } from '../../core/areas/state.ts'
+import { replayIsle, type IsleLog } from '../../core/areas/run.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
-import { HEARTS, type HeartId } from '../../core/data/areas.ts'
+import { OURS, type HeartId } from '../../core/data/areas.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
-import { openAreas, type AreasHooks } from './areasGame.ts'
-
-declare global {
-  interface Window { __areas?: AreasHooks }
-}
+import { WHERE_ISLE } from './areasWords.ts'
+import { playIsleDay } from './isleDay.ts'
 
 /** The island is kept in the browser as it is played, apart from every other save. */
 export const AREAS_KEY = 'dinopark.areas'
 
-function keeper(tellNoSave: () => void): (isle: Isle) => void {
+/** Keeps the island's log under `key`; the first refusal of the browser's is told once. */
+export function isleKeeper(key: string, tellNoSave: () => void): (log: IsleLog) => void {
   let works = true
-  return (isle) => {
+  return (log) => {
     if (!works) return
-    try { window.localStorage.setItem(AREAS_KEY, encodeIsle(isle, Date.now())) } catch { works = false; tellNoSave() }
+    try { window.localStorage.setItem(key, encodeIsle(log, Date.now())) } catch { works = false; tellNoSave() }
   }
 }
-function kept(): { readonly isle: Isle; readonly savedAt: number } | null {
+export function isleKept(key: string): { readonly log: IsleLog; readonly savedAt: number } | null {
   try {
-    const text = window.localStorage.getItem(AREAS_KEY), opened = text === null ? null : decodeIsle(text)
+    const text = window.localStorage.getItem(key), opened = text === null ? null : decodeIsle(text)
     return opened?.ok ? opened : null
   } catch { return null }
 }
@@ -51,16 +51,18 @@ export interface AreasPage {
 }
 
 export async function startAreas(stage: Stage, params: URLSearchParams, page: AreasPage): Promise<void> {
-  registerAssets(heartAssets)
   const seed = Number(params.get('seed') ?? 1)
-  // `&months=N` opens on the island a scripted player has built in N months, and `&cut=stables` on the night of an area
-  // as it stands: looks at what comes later, saved nowhere. Nothing on the island's screen leads to the night.
-  const months = Number(params.get('months') ?? 0), cut = params.get('cut') as HeartId | null
-  const built = months > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, months).isle : undefined
+  // `&days=N` opens on the island a scripted player has built in N days, and `&cut=stables` on the night of an area as it
+  // stands: looks at what comes later, saved nowhere. `&big=1` has the big one come that evening, and nothing before it.
+  const days = Number(params.get('days') ?? 0), cut = params.get('cut') as HeartId | null
+  let built: Isle | undefined = days > 0 ? playIsle(seed, landingZoo(seed), (params.get('player') ?? 'sensible') as IslePlayer, days).isle : undefined
+  if (built && params.get('big') === '1') built = { ...built, big: { on: built.day + 1, came: null }, lastOver: built.day * DAY_TICKS }
   if (cut !== null) {
-    // With no seed and no months it is the island last played in this browser: the night on what you built.
-    let now = built ?? (params.get('seed') === null ? kept()?.isle : undefined) ?? landIsle(seed, landingZoo(seed))
-    if (HEARTS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
+    registerAssets(heartAssets)
+    // With no seed and no days it is the island last played in this browser: the night on what you built.
+    const kept = params.get('seed') === null ? isleKept(AREAS_KEY) : null
+    let now = built ?? (kept ? replayIsle(kept.log).isle : undefined) ?? landIsle(seed, landingZoo(seed))
+    if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
     const night = cutArea(now, cut)
     if (night) {
       const act = params.get('attack') === 'door' ? atTheDoor(night.act) : night.act
@@ -68,8 +70,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     }
   }
   const own = page.save && !built
-  const found = own && params.get('seed') === null ? kept() : null
-  const where = (i: Isle): string => `The island, month ${monthOf(i.day) + 1}, ${i.areas.length === 1 ? 'one area' : `${i.areas.length} areas`}`
-  const goOn = found && (await firstBuilderScreen(where(found.isle), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
-  window.__areas = openAreas(stage, { seed: goOn ? found.isle.seed : seed, headless: page.headless, zoo: landingZoo(seed), isle: goOn ? found.isle : built, ...(own ? { onChange: keeper(page.tellNoSave) } : {}) })
+  const found = own && params.get('seed') === null ? isleKept(AREAS_KEY) : null
+  const goOn = found && (await firstBuilderScreen(WHERE_ISLE(found.log), found.savedAt, Date.now(), () => window.localStorage.removeItem(AREAS_KEY)))
+  playIsleDay(stage, { seed: goOn ? found.log.began.seed : seed, headless: page.headless, zoo: landingZoo(seed), ...(goOn ? { log: found.log } : { isle: built }), ...(own ? { onLog: isleKeeper(AREAS_KEY, page.tellNoSave) } : {}) })
 }

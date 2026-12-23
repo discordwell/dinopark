@@ -6,9 +6,12 @@
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { AREAS, type AreaId, type AreaSpec, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
+import type { CaseKind } from '../control/state.ts'
+import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
-import type { FbPark, Turn } from '../frontback/park.ts'
+import type { Attention, FbPark, Turn } from '../frontback/park.ts'
+import type { Talk } from '../running/state.ts'
+import type { EscapeResult } from '../control/result.ts'
 
 /** A resort the player built, or the hotel that came with the landing. Its ground is in the site (`site.grounds`, same id). */
 export interface Resort {
@@ -33,6 +36,22 @@ export interface Range {
   readonly hunted: boolean
 }
 
+/** Two pens of a kind that see each other, by id, and the days gone toward their next egg (hatchery.ts). */
+export interface Courting { readonly a: number; readonly b: number; readonly days: number }
+/** An egg under its lamp: whose it is (one parent gave its body's coat, the other its back's); the days it has lain. */
+export interface Egg { readonly key: number; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
+/** A young one in the nursery yard, and the days since it hatched. */
+export interface Young { readonly key: number; readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly parents: readonly [string, string]; readonly days: number }
+/** The hatchery's own state: what is laid, what grows, and what was sold within the year, by the days since. */
+export interface Brood {
+  readonly courting: readonly Courting[]
+  readonly eggs: readonly Egg[]
+  readonly young: readonly Young[]
+  readonly sold: readonly { readonly species: SpeciesId; readonly days: number }[]
+  /** How many raised here stand in another area. */
+  readonly away: number
+  readonly next: number
+}
 /** A pteranodon under the cliffs' net (R275): somebody, with a name and a coat, as a pen's animal is (R258). */
 export interface Flyer { readonly id: number; readonly name: string; readonly coat?: string }
 /** A deck guests watch the net from. Its ground is in the site (`site.grounds`, same id), its stairs behind it on the path. */
@@ -49,8 +68,12 @@ export interface Area {
   readonly ride: readonly number[] | null
   /** The cliffs' net; null: no such heart. */
   readonly sky: Sky | null
-  /** The month it was bought in (0: from the landing). */
+  /** Heads the guests have shot in it, by kind: the big game hunter's wall. */
+  readonly shot?: Readonly<Partial<Record<HunterKind, number>>>
+  /** The day it was bought on (0: from the landing). */
   readonly since: number
+  /** Nests, lamps and the nursery yard: the hatchery's only. */
+  readonly brood?: Brood
 }
 
 /** An animal of the zoo's in its crate by the plane, or one crated up on the island to be moved. */
@@ -59,46 +82,98 @@ export interface Crate {
   readonly species: SpeciesId
   readonly name: string
   readonly coat?: string
+  /** It came over from the zoo, and what the player had done with it there. */
+  readonly zoo?: true
+  readonly care?: Attention
+  /** The area whose road it stands beside in its crate; absent: by the plane. */
+  readonly at?: HeartId
+  /** The hatchery raised it. */
+  readonly raised?: true
 }
 
-export interface LetterOutcome { readonly id: LetterId; readonly month: number; readonly how: 'met' | 'late' | 'missed' }
+export interface LetterOutcome { readonly id: LetterId; readonly day: number; readonly how: 'met' | 'late' | 'missed' }
+
+/** A day gone by: who slept here that night, and the day's money. */
+export interface Night { readonly day: number; readonly beds: number; readonly inM: number; readonly outM: number }
+
+/** What the zoo hands over at the landing: its money, its animals, and the kinds of escape met there. */
+export interface ZooLeft {
+  readonly cashM: number
+  readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
+  readonly met?: readonly CaseKind[]
+}
 
 export interface Isle {
   readonly seed: number
-  /** Days since the landing. */
+  /** Days gone by since the landing. */
   readonly day: number
   readonly cashM: number
   /** Owed to the bank (LOAN). */
   readonly loanM: number
-  /** Guests in beds now: it moves each day toward the guests who would come (CLOCK.fill). */
+  /** Guests on the island now: each plane moves it toward the guests who would come (ISLE_DAY.lands). */
   readonly guests: number
   readonly planes: number
+  /** The town is ours, and with it the council: nobody takes a lease any more. */
+  readonly town: boolean
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number
+  /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */
   readonly wishes: Readonly<Partial<Record<HeartId, number>>>
-  /** The money of the last whole months, the newest last, for the account ($M net, by month). */
-  readonly months: readonly { readonly month: number; readonly takesM: number; readonly costsM: number }[]
-  /** Money that has moved since the month began. */
-  readonly sofar: { readonly takesM: number; readonly costsM: number }
+  /** The day each heart's next wish is asked on: the morning after its last was met (day.ts wishesMet). */
+  readonly asks: Readonly<Partial<Record<HeartId, number>>>
+  /** The days gone by, the newest last, for the calendar. */
+  readonly nights: readonly Night[]
+  /** Pens shut until a tick of the island's clock, after an escape led home. */
+  readonly shut: readonly { readonly area: HeartId; readonly pen: number; readonly until: number }[]
+  /** What people say of the last escape, or of the night. */
+  readonly talk: Talk | null
+  /** The kinds of escape met, the zoo's before the island's, and how many were the island's; the last one's pen and the tick it was over. */
+  readonly met: readonly CaseKind[]
+  readonly outs: number
+  readonly lastOut: { readonly area: HeartId; readonly pen: number } | null
+  readonly lastOver: number
+  /** The big one (R274): the day it is to come on, once it is settled; and the day it came. */
+  readonly big: { readonly on: number; readonly came: number | null } | null
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */
 export type Happened =
-  | { readonly kind: 'month'; readonly month: number; readonly netM: number }
+  /** A day begins; night falls. */
+  | { readonly kind: 'dawn'; readonly day: number }
+  | { readonly kind: 'dusk'; readonly day: number }
+  /** A plane is down, and so many more or fewer guests are on the island for it. */
+  | { readonly kind: 'plane'; readonly n: number }
+  /** A broken pen stands again. */
+  | { readonly kind: 'mended'; readonly area: HeartId; readonly pen: number }
   | { readonly kind: 'born'; readonly area: HeartId; readonly range: number; readonly n: number }
   | { readonly kind: 'starved'; readonly area: HeartId; readonly range: number; readonly n: number; readonly of: HunterKind }
   | { readonly kind: 'shot'; readonly area: HeartId; readonly range: number; readonly n: number; readonly paidM: number }
   | { readonly kind: 'moved'; readonly area: HeartId; readonly range: number; readonly to: number; readonly n: number }
   | { readonly kind: 'sold'; readonly area: HeartId; readonly range: number; readonly n: number; readonly paidM: number }
-  | { readonly kind: 'out'; readonly area: HeartId; readonly pen: number; readonly name: string; readonly species: SpeciesId; readonly steps: number; readonly billM: number }
+  /** An animal is out (the clock goes on a moment, then stands), and it is over; the big one has come. */
+  | { readonly kind: 'out'; readonly area: HeartId; readonly pens: readonly number[] }
+  | { readonly kind: 'back'; readonly area: HeartId; readonly result: EscapeResult }
+  | { readonly kind: 'big' }
   | { readonly kind: 'letter'; readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
+  | { readonly kind: 'laid'; readonly area: HeartId; readonly species: SpeciesId; readonly parents: readonly [string, string] }
+  | { readonly kind: 'hatched'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId; readonly coat?: string; readonly parents: readonly [string, string] }
+  | { readonly kind: 'grown'; readonly area: HeartId; readonly key: number; readonly name: string; readonly species: SpeciesId }
   | { readonly kind: 'wish'; readonly heart: HeartId; readonly id: WishId; readonly paidM: number }
 
-/** The cheapest piece of the island that is for sale and not ours. */
-export const nextArea = (isle: Isle): AreaSpec | undefined => AREAS.filter((s) => s.priceM !== null && !areaOf(isle, s.id)).sort((a, b) => a.priceM! - b.priceM!)[0]
+/** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */
+export function areaPriceM(isle: Isle, id: AreaId): number | null {
+  const { priceM } = areaSpec(id)
+  // Bare ground is sold to whoever has every heart.
+  const kept = (WILDS as readonly AreaId[]).includes(id) && HEARTS.some((h) => !areaOf(isle, h))
+  return priceM === null || kept || areaOf(isle, id) ? null : priceM + DEARER.areaM * (isle.areas.length - 1)
+}
+/** The cheapest piece of the island that is for sale and not ours, and its price now. */
+export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: number } | undefined {
+  return AREAS.flatMap((s) => { const priceM = areaPriceM(isle, s.id); return priceM === null ? [] : [{ id: s.id, priceM }] }).sort((a, b) => a.priceM - b.priceM)[0]
+}
 
 export const areaOf = (isle: Isle, id: AreaId): Area | undefined => isle.areas.find((a) => a.id === id)
 export const withArea = (isle: Isle, area: Area): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.id === area.id ? area : a)) })

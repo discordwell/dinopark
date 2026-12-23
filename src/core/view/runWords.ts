@@ -134,6 +134,8 @@ export const CARD_WORDS = {
   /** Beside the guests a second tower brings: the pen whose tower it takes from. */
   towerShares: (pen: string): string => `It shares two animals with ${pen}’s tower, which loses a quarter.`,
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
+  crate: 'Crate it up',
+  crateDoes: 'To stand in another area.',
 } as const
 
 /**
@@ -312,5 +314,4 @@ export const RUN_FIRST = {
 /** The first screen's Continue card for a run saved on this clock. */
 export const WHERE_RUN = {
   zoo: (day: number, animals: number): string => `The zoo, day ${day}, with ${count(animals, 'animal')}.`,
-  island: 'The island.',
 } as const

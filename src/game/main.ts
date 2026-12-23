@@ -8,12 +8,10 @@
 // app/saving.ts).
 // `?park=` and `?attack=` open the test door (app/testDoor.ts, listed at public/test/): only then is it loaded.
 // `?move=1` opens the move on a finished zoo (move/moveScreen.ts, listed at public/test/), loaded only then; its last
-// click opens the island's first screen.
-// `?island=1` opens the island's first screen at the landing (island/islandScreen.ts, listed at public/test/), loaded only then.
-// `?day=island` plays the zoo, the move and the island as one game (app/islandDay.ts, listed at public/test/): 07 step 10's
-// switch below, on for that page only.
+// click opens the island of areas.
 // `?day=run` plays the zoo on one running clock, the year it has to close on it, and the island after (running/runDay.ts,
 // docs/design/round-12/running-days.md); `&park=<name>` a test park on that clock, to its cut. Loaded only then.
+// `&at=move` opens it on its last card, a scripted builder's zoo behind it.
 // Its small escapes are answered on the control screen (control/controlScreen.ts); `&escape=` first, hunter, runner, pair,
 // rain, large or two gives that kind one after another.
 // `?areas=1` opens the island of areas at the landing (areas/areasGame.ts, listed at public/test/), loaded only then.
@@ -25,7 +23,6 @@ import { createStage, type Stage } from '../gfx/stage.ts'
 import type { BreachAct } from '../contract/game.ts'
 import type { Seed } from '../contract/ids.ts'
 import { nightOf } from '../core/frontback/night.ts'
-import type { FbPark } from '../core/frontback/park.ts'
 import { nightReportOf } from '../core/frontback/night.ts'
 import { flowMorning, flowReplay, type FbRun, type Flow } from '../core/view/fbFlow.ts'
 import { lostLines } from '../core/view/fbView.ts'
@@ -40,13 +37,6 @@ const params = new URLSearchParams(location.search)
 const headless = params.get('headless') === '1'
 const plain = !headless && params.get('state') === null && params.get('fixture') === null
 const testing = params.has('park') || params.has('attack') || params.has('islandcut')
-/**
- * 07 step 10's switch: the island replaces rounds 4 to 6. Off, the plain address plays the six rounds as live and the
- * test page's "The zoo, the move, the island" (`?day=island`) plays the day after; on, every plain page does. This
- * line is the only place it is read: step 10 flips it here.
- */
-const ISLAND_REPLACES_ROUNDS_4_TO_6 = false
-const islandDay = (ISLAND_REPLACES_ROUNDS_4_TO_6 || params.get('day') === 'island') && !testing
 const runningDay = params.get('day') === 'run' && params.get('state') === null && params.get('fixture') === null
 // A person's new run gets a site of its own, so "Play again" is not the same map. Scripted pages
 // (`?headless=1`, `?state=`, `?fixture=`) stay on seed 1 unless `?seed=N` says otherwise. The range
@@ -172,39 +162,21 @@ say(null)
 try {
   if (params.has('move')) {
     // The move (R148 step 4, R150), from the test page only: loaded here and nowhere else (plainAddress.test.ts).
-    const { openMove } = await import('./move/moveScreen.ts')
+    const [{ openMove }, { playIsleDay }, { zooLeft }] = await Promise.all([import('./move/moveScreen.ts'), import('./areas/isleDay.ts'), import('../core/areas/zoo.ts')])
+    const moveSeed = Number(params.get('seed') ?? 1)
     ;(window as unknown as { __move?: unknown }).__move = openMove(document.body, stage, {
-      seed: Number(params.get('seed') ?? 1),
+      seed: moveSeed,
       headless,
-      onIsland: (island) => void ((window as unknown as { __island?: unknown }).__island = island),
-      // Round twenty-four: past the island's cut, the night and the morning, as on ?island=1, saved nowhere.
-      onCut: (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
+      onIsland: (moved) => playIsleDay(stage, { seed: moveSeed, headless, zoo: zooLeft(moved.park, moved.moved!.cashM) }),
     })
   } else if (params.has('areas')) {
     // The island of areas (docs/design/10 section 7, R251): loaded here and nowhere else (areas/areasPlainAddress.test.ts).
     const { startAreas } = await import('./areas/startAreas.ts')
     await startAreas(stage, params, { headless, save: plain, tellNoSave, playNight: (act) => void playNight(act, undefined, false) })
-  } else if (params.has('island')) {
-    // The island's first screen (07 step 7, R158), from the test page only: loaded here and nowhere else (island/islandPlainAddress.test.ts).
-    const [{ openIsland }, { landingZoo }] = await Promise.all([import('./island/islandScreen.ts'), import('./island/islandStart.ts')])
-    const islandSeed = Number(params.get('seed') ?? 1)
-    // Round twenty-four, step 1: past its cut, the island day's night and morning (app/islandDay.ts), saved nowhere.
-    // `&nonight=1` (the checks' own, tools/island-screen-check.ts): no onCut, so the day stops on its last frame and the
-    // island stays readable at the cut.
-    ;(window as unknown as { __island?: unknown }).__island = openIsland(stage, {
-      seed: islandSeed,
-      zoo: landingZoo(islandSeed),
-      onCut: params.has('nonight') ? undefined : (island) => void import('./app/islandDay.ts').then((day) => day.islandAloneAtItsCut(stage, island, headless)),
-    }, headless)
-  } else if (islandDay && params.get('state') === null && params.get('fixture') === null) {
-    // The zoo, the move, the island (07 step 10), loaded only with the switch on: nothing of it is on the plain address.
-    const { playIslandDay } = await import('./app/islandDay.ts')
-    // The test page's ?day=island copies a six rounds' save and leaves it; the plain address, once switched, moves it.
-    await playIslandDay(stage, { seed, headless, save: plain, tellNoSave, takesTheSixRounds: params.get('day') !== 'island' })
   } else if (runningDay) {
     // The zoo on one running clock (R245, docs/design/round-12/running-days.md), from the test page only: loaded here and nowhere else.
     const { playRunDay } = await import('./running/runDay.ts')
-    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape') })
+    await playRunDay(stage, { seed, headless, save: plain, tellNoSave, park: params.get('park'), escape: params.get('escape'), at: params.get('at') })
   } else if (params.get('state') !== null || params.get('fixture') !== null) {
     // Dev and proof tools: a hand-built or saved state of the night or the morning after.
     const start = (await saved(params.get('state'))) ?? (await fixture(params.get('fixture')))

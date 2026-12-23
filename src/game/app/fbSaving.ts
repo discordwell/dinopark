@@ -9,11 +9,6 @@ import { FB_RULES_STAMP, sameRules } from '../../core/frontback/stamp.ts'
 import type { FbRun } from '../../core/view/fbFlow.ts'
 
 const KEY = 'dinopark.builder'
-/**
- * The island day's zoo (app/islandDay.ts), kept apart from the six rounds' run: a run of one is not a run of the other
- * (07 step 10 decides what a six-round save opens on once the island replaces rounds 4 to 6).
- */
-export const ZOO_KEY = 'dinopark.zoo'
 /** 2 since round thirteen: a bridge is a card put away like a verdict, one more step in the run. */
 const FORMAT = 2
 
@@ -41,7 +36,8 @@ export function decodeFbRun(text: string): FbFound {
 
 export const encodeFbRun = (run: FbRun, savedAt: number): string => JSON.stringify({ format: FORMAT, rules: FB_RULES_STAMP, savedAt, run })
 
-export function openFbSaving(onFail: () => void, key = KEY): FbSaving {
+export function openFbSaving(onFail: () => void): FbSaving {
+  const key = KEY
   let store: Storage | null = null
   try {
     store = window.localStorage

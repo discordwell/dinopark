@@ -223,6 +223,23 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
       k.fillRect(e.x - 2.5 * v.k, e.y - 4 * v.k, 5 * v.k, 4 * v.k)
     })
   }
+  // The island's own: a heart's houses and the resorts stand up, a yard has its rail, a runway lies.
+  for (const p of park.stands ?? []) {
+    const x = p.x * CELL_WORLD_METRES + FINE, y = p.y * CELL_WORLD_METRES + FINE, w = p.w * CELL_WORLD_METRES - 2 * FINE, h = p.d * CELL_WORLD_METRES - 2 * FINE
+    // A pit is an edge and nothing in it.
+    if (p.highM < 0) { poly(c, v, [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }]); c.fillStyle = LOOK.glass; c.fill(); c.strokeStyle = LOOK.dim; c.lineWidth = 1; c.stroke(); continue }
+    if (p.walls === 'open' || p.walls === 'rail') {
+      poly(c, v, [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }])
+      c.fillStyle = LOOK.path
+      c.fill()
+      c.strokeStyle = LOOK.dim
+      c.lineWidth = 1
+      c.stroke()
+      continue
+    }
+    const tall = 9 + p.storeys * 3.5
+    add({ x: x + w * 0.72, y: y + h * 0.72 }, [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }], tall, (k) => block(k, v, x, y, w, h, tall, true))
+  }
   // Rock and trees by their squares.
   const roll = createRng(park.mapSeed).fork('control:trees')
   for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {

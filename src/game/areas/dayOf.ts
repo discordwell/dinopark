@@ -37,7 +37,7 @@ export function areaDay(land: AreaSpec['land']): (still: readonly EntityView[], 
     const fieldKey = terrain.map((e) => `${e.asset}@${e.at.x},${e.at.z}`).join('|')
     if (field?.key !== fieldKey) {
       const made = groundFields(W, H, terrain)
-      const soils = land === 'plain' ? DRY : land === 'cliff' ? HIGH : null
+      const soils = land === 'plain' ? DRY : land === 'cliff' || land === 'high' ? HIGH : null
       if (soils) for (let i = 3; i < made.data.length; i += 4) made.data[i] = soils[made.data[i]!] ?? made.data[i]!
       field = { key: fieldKey, field: made }
     }

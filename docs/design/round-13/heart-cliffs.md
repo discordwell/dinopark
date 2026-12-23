@@ -3,7 +3,9 @@
 Written 2026-12-22 by the cliffs lane. One more heart of the island of areas (`docs/design/round-12/areas.md`, whose
 section 3 had it on paper). **His:** "flying dinosaurs is such a vibe", "They're birds, not dragons", and "the precon zone +
 built zoo per area is intended to inentivize the player to build their own future levels". Rulings R275 and R276. It is
-part of `?areas=1` and shows nowhere else: `?areas=1&seed=2&months=20` opens an island that has it. Labels: (measured) is
+part of `?areas=1` and shows nowhere else: `?areas=1&seed=2&days=11` opens an island that has it. The
+tables below were measured while the island still counted months of a minute; its days since run on the zoo's clock and its
+rates were set again for them ([isle-days.md](isle-days.md), section 5). Labels: (measured) is
 from the tools named; (guess) is a guess.
 
 ## 1. What stands there
@@ -149,7 +151,7 @@ nothing could get out; at night the net is torn, and what he hung is what he sne
 
 ## 7. What it costs in frames, and where others meet it
 
-(measured, `tools/areas/shots.ts 'seed=1&months=30'`, 1280 by 800, software renderer; no graphics card was measured)
+(measured, `tools/areas/shots.ts 'seed=1&months=30'`, now `&days=`, 1280 by 800, software renderer; no graphics card was measured)
 
 | | Draw calls | Triangles | The page's own work a frame |
 |---|---|---|---|
@@ -165,7 +167,7 @@ however many fly, one more set for each coat worn; the rocks one, the masts one,
   (`crags`), `NET`, four `WishId`s and `WISHES.aviary`. The hatchery adds to the same lines: keep both.
 - **`Area.sky`** (`state.ts`) is null in every other heart. Whoever builds an `Area` by hand gives it.
 - **`nextArea`** (`state.ts`): the scripted players and the screen's line offer the cheapest area that is not ours.
-- **A pen under the net never gets out** (`breakouts` in `month.ts`). The pteranodons themselves do not get out by day.
+- **A pen under the net never gets out** (`outsOf` in `src/core/areas/escapes.ts`). The pteranodons themselves do not get out by day.
   Where the island's running clock wants them to, 08 section 6.1 has his rule: helicopters sent against them are lost, and
   men on the ground take them. The one that got out is `sky.flyers[i]`, with a name.
 - **The cards** (`.ar .card`) stood half their size up and left of the thing they were about, in every area, by a rule of

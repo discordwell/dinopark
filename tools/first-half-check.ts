@@ -1,6 +1,6 @@
-// Usage: node tools/first-half-check.ts [outDir] [seed] [--from-cut | --click-only | --island]
+// Usage: node tools/first-half-check.ts [outDir] [seed] [--from-cut | --click-only]
 // (--from-cut: part 4 alone, the run's save at the cut written into the browser as the page leaves it;
-// --click-only: part 0 alone; --island: the island day, parts 1 to 3 to Series B's verdict, then 5.)
+// --click-only: part 0 alone.)
 // The game's first half on the built page, one browser, with real clicks and keys where a person
 // clicks (round twelve: the builder of 04 on the new core, app/fbGame.ts):
 //   1. A new run opens on the founders' letter; a click on its button opens the build: the palette
@@ -16,12 +16,6 @@
 //      night again from the cut, N ends it, the ending card's button opens the morning after: a broken
 //      sign and a name at a station; a reload opens the morning; one pen mended by clicks (the advisor's
 //      click); the days to the bell by the button; the IPO's verdict; the last card; the park left open.
-//   5. --island: the zoo, the move, the island (07 step 10, the test page's ?day=island; round twenty-one). Parts 1
-//      to 3 on that page to Series B's verdict; put away, it opens the move on the zoo just played, not the Ministry's
-//      letter. The move by its buttons: the cards read, the months to the lease, the move; the last card says the cash
-//      core's zooAtTheMove lands with; its button opens the island on the same page, the crates named as the pens were
-//      and painted as they were; every crate opened in the landing zone by clicks, the months to the council's letter
-//      met; a reload opens the island again.
 // Every visible text on the way, and the page's title and description, are held against the spoiler
 // list (src/core/view/spoilers.ts) and the roster: nothing on the way hints at the night. Saves
 // screenshots to outDir (default shots/first-half).
@@ -36,22 +30,7 @@ import { preview } from '../src/core/frontback/hand.ts'
 import { letterNote, shownGain } from '../src/core/view/fbView.ts'
 import { ROSTER } from '../src/core/data/risk.ts'
 import { playFollower } from '../src/core/testing/fbPlay.ts'
-import { CUT_AFTER_ROUND, atTheMove, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
-import { zooAtTheMove } from '../src/core/island/zoo.ts'
-import { decodeIsland, encodeIsland } from '../src/core/island/save.ts'
-import type { Island } from '../src/core/island/state.ts'
-import { ISLAND_KEY, ISLAND_NIGHT_KEY } from '../src/game/app/saving.ts'
-import { islandCutNight } from '../src/game/app/islandNightOf.ts'
-import { islandAtTheLease } from '../src/core/island/fromRounds.ts'
-import { ISLAND_CUT, MORNING_CARD, NIGHT_CARD } from '../src/game/move/moveWords.ts'
-import { ISLAND_LINES } from '../src/game/island/islandWords.ts'
-import { PLAYER_RULES } from '../src/core/data/islandPlayers.ts'
-import { planMonth } from '../src/core/island/players.ts'
-import { islandClick } from '../src/core/island/view.ts'
-import { ISLAND_LOOK } from '../src/core/data/islandLook.ts'
-import { MOVE_WORDS } from '../src/game/move/moveWords.ts'
-import { landingOf, zooLeft } from '../src/game/move/moveView.ts'
-import { MOVE_CLOCK } from '../src/core/data/theMove.ts'
+import { CUT_AFTER_ROUND, flowAct, flowReplay, type Flow, type Step } from '../src/core/view/fbFlow.ts'
 import { stakeClick } from '../src/core/frontback/players.ts'
 import { BY_DAY, ICE_AGE_LETTER, LACK_FIRST, LANES_LAID, LAST_CARD, LETTER, LETTER_NOTE, MORNING_LINE, OPEN_STRIP, STAMP, nearMissNeeds } from '../src/core/view/fbWords.ts'
 import type { Seed } from '../src/contract/ids.ts'
@@ -60,7 +39,7 @@ import { advice } from '../src/core/frontback/players.ts'
 import { flowMorning } from '../src/core/view/fbFlow.ts'
 import { endNight } from '../src/game/app/testDoor.ts'
 import { READ_THEN_MORNING, TO_THE_MORNING } from '../src/game/app/cards.ts'
-import { decodeFbRun, encodeFbRun, ZOO_KEY } from '../src/game/app/fbSaving.ts'
+import { decodeFbRun, encodeFbRun } from '../src/game/app/fbSaving.ts'
 import { spoilersIn } from '../src/core/view/spoilers.ts'
 import { FB_SPECIES, ICE_AGE, ROUNDS, SECTIONS } from '../src/core/data/frontBack.ts'
 import { REGULATION } from '../src/core/data/regulation.ts'
@@ -88,9 +67,7 @@ const playsItAll = (seed: number): boolean => {
 const FROM_CUT = process.argv.includes('--from-cut')
 /** --click-only: part 0 alone. */
 const CLICK_ONLY = process.argv.includes('--click-only')
-/** --island: the island day (part 5), on seed 1 unless one is given. */
-const ISLAND = process.argv.includes('--island')
-const SEED = process.argv[3] && !process.argv[3].startsWith('--') ? Number(process.argv[3]) : ISLAND ? 1 : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
+const SEED = process.argv[3] && !process.argv[3].startsWith('--') ? Number(process.argv[3]) : Array.from({ length: 40 }, (_, i) => i + 1).find(playsItAll) ?? 1
 const out = process.argv[2] ?? join(root, 'shots', 'first-half')
 mkdirSync(out, { recursive: true })
 const log = (line: string): void => console.log(line)
@@ -119,9 +96,9 @@ async function read(page: Page, where: string): Promise<string> {
   }
   return text
 }
-/** The clock: the builder's, the night's while the night is on the page, or (part 5) the move's or the island's. */
+/** The clock: the builder's, or the night's while the night is on the page. */
 const step = (page: Page, seconds: number): Promise<void> =>
-  page.evaluate((s) => (window.__fb ? window.__fb.step(s) : window.__dino ? window.__dino.step(s) : window.__move ? window.__move.seconds(s) : window.__island?.seconds(s)), seconds)
+  page.evaluate((s) => (window.__fb ? window.__fb.step(s) : window.__dino?.step(s)), seconds)
 const phase = (page: Page): Promise<string> => page.evaluate(() => window.__fb!.phase())
 /** Each frame saved, with the words a person can read on it (for the frames' README). */
 const frames: { file: string; words: number; text: string }[] = []
@@ -297,352 +274,22 @@ async function clickWhereDrawn(page: Page, url: (file: string) => string): Promi
   await real.close()
 }
 
-/**
- * 5. The island day past Series B's verdict, put away: the move on the zoo the page played, by its buttons, then the
- * island on the same page to the council's letter met, and a reload that opens the island again.
- */
-async function islandDay(page: Page, run: Flow): Promise<void> {
-  log('5. The zoo, the move, the island')
-  await page.waitForFunction(() => window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
-  const left = zooLeft(run.park)
-  const mv = await page.evaluate(() => ({ fb: window.__fb === undefined, letter: [...document.querySelectorAll<HTMLElement>('.fb-letter')].every((e) => e.offsetParent === null), cashM: window.__move!.state().park.cashM, pens: window.__move!.park().pens.map((p) => ({ name: p.name, species: p.species, coat: p.coat ?? null })) }))
-  check(mv.fb && mv.letter, "Series B's verdict, put away, takes the builder off: the Ministry's letter never opens")
-  check(Math.abs(mv.cashM - left.cashM) < 1e-6 && mv.pens.length === run.park.pens.length, `the move opens on the zoo the page played: ${mv.pens.length} pens, $${mv.cashM.toFixed(1)}M (its cash less round 4's grant)`)
-  await page.evaluate(() => void ((window as unknown as { __sameDocument: boolean }).__sameDocument = true))
-  const card = page.locator('.mv .card button[data-act="read"]')
-  let cards = 0
-  /** The chat's last line when each card opened: his order is the lease and then the resorts card (round twenty-two). */
-  const chatAtCard: string[] = []
-  const readCards = async (where: string): Promise<void> => {
-    for (;;) {
-      // A card said after a chat line waits FB_VIEW.chatBeforeCardSeconds: the page's clock is this check's.
-      if ((await card.count()) === 0 && (await page.evaluate(() => window.__move!.cards())) > 0) {
-        await shot(page, 'm-said-first')
-        await signsClear(page, 'the beat before a card')
-        // Round twenty-three: the beat is seen to pass (the lease's seal pressed, a plane's shadow), and the lease's
-        // bubble stands over no pen's sign (round twenty-two's m-said-first: it covered Hazel's).
-        const beat = await page.evaluate(() => {
-          const chat = document.querySelector('.mv .chat')?.getBoundingClientRect()
-          const over = [...document.querySelectorAll<HTMLElement>('button[data-action="name"]')].filter((b) => {
-            const r = b.getBoundingClientRect()
-            return b.offsetParent !== null && chat && r.right > chat.left && r.left < chat.right && r.bottom > chat.top && r.top < chat.bottom
-          }).map((b) => b.textContent)
-          return { press: document.querySelector('.mv .stamping .press') !== null, shadow: document.querySelector('.mv .shadow') !== null, over }
-        })
-        if (await page.evaluate(() => window.__move!.chat().at(-1) === 'lease')) {
-          check(beat.press && beat.shadow, `the beat after the lease line moves: the seal pressed on its print (${beat.press}), a plane's shadow (${beat.shadow})`)
-          check(beat.over.length === 0, `the lease's bubble covers no pen's sign (${JSON.stringify(beat.over)})`)
-        }
-        await step(page, FB_VIEW.chatBeforeCardSeconds)
-      }
-      if ((await card.count()) === 0) return
-      chatAtCard.push(await page.evaluate(() => `${window.__move!.chat().at(-1) ?? '-'} > ${document.querySelector('.mv .card p')?.textContent?.slice(0, 24)}`))
-      await read(page, `the move: ${where}`)
-      if (cards++ < 3) await shot(page, `m-card-${cards}`)
-      await signsClear(page, `the move: ${where}, a card up`)
-      await card.click()
-    }
-  }
-  await readCards('the news')
-  check((await page.locator('.mv .chat').innerText()).length > 0, 'the cards read, the assistant speaks in the chat')
-  await shot(page, 'm-clock')
-  await signsClear(page, 'the closure year')
-  {
-    // Stranger Y (whole-y, 110): the year's bar says who asks and what winning it is; each button says what it does
-    // before the click; a pen clicked answers that it is still the player's.
-    const top = await page.locator('.mv .top').innerText()
-    const earned = await page.evaluate(() => window.__move!.state())
-    check([MOVE_WORDS.closureFrom, MOVE_WORDS.closureSays, MOVE_WORDS.closureGoal, MOVE_WORDS.lobbyDoes].every((w) => top.includes(w)) && /The zoo (earns|costs) \$[\d.]+M a month\./.test(top), `the closure year's bar says its goal and what each button does: ${JSON.stringify(top.replace(/\s+/g, ' '))}`)
-    // The page's pen may have been renamed by the clicks above (Rex), so its kind is what is checked.
-    const pen = run.park.pens[0]!
-    await step(page, 1)
-    const board = await page.evaluate((id) => window.__move!.signs().find((b) => b.pen === id) ?? null, pen.id)
-    const sign = board ? { x: board.left + board.width / 2, y: board.top + board.height / 2 } : null
-    const at = sign ?? (await page.evaluate((c) => window.__move!.screenAt(c), cellOf(xOf(pen.corner) + (sideOf(pen.species) >> 1), yOf(pen.corner) + (sideOf(pen.species) >> 1))))
-    if (at) await page.mouse.click(at.x, at.y)
-    await step(page, 0.1)
-    const said = await page.locator('.mv .pensaid').allInnerTexts()
-    check(at !== null && said.length === 1 && said[0]!.includes(`, the ${pen.species}, is still yours`), `a pen clicked in the closure year answers (${JSON.stringify(said)}, month ${earned.month})`)
-    await shot(page, 'm-pen-answers')
-    await signsClear(page, 'a pen answers')
-    // Stranger Z: a month that turns by itself is seen coming: the button fills over the month.
-    const fill = await page.evaluate(() => { const f = document.querySelector<HTMLElement>('.mv button[data-act="month"] .monthfill'); return f ? getComputedStyle(f).animationDuration : null })
-    check(fill === `${MOVE_CLOCK.secondsAMonth}s`, `Next month fills as the month passes by itself (${fill})`)
-  }
-  for (let i = 0; i < 12 && (await page.locator('button[data-act="move"]').count()) === 0; i++) {
-    await page.locator('button[data-act="month"]').click()
-    await readCards(`month ${i + 1}`)
-    await signsClear(page, `the closure year, month ${i + 1}`)
-  }
-  check(chatAtCard.at(-1)?.startsWith('lease > See... now that you') === true, `the lease is said in the chat before the resorts card opens (${chatAtCard.join('; ')})`)
-  check((await page.locator('button[data-act="move"]').count()) === 1, `the island named, the move is the player's (month ${await page.evaluate(() => window.__move!.state().month)})`)
-  {
-    // Stranger Z: the landing's price was first seen after the move's click; it stands under the button before it.
-    const cash = await page.evaluate(() => window.__move!.state().park.cashM)
-    const priced = landingOf(SEED, cash)
-    const under = await page.locator('.mv .side .act:has(button[data-act="move"]) .does').innerText()
-    check(under === MOVE_WORDS.moveDoes(priced.priceM, priced.leftM), `the move's button says the landing's price before the click (${JSON.stringify(under)})`)
-  }
-  await shot(page, 'm-located')
-  await signsClear(page, 'the island named')
-  await page.locator('button[data-act="move"]').click()
-  const moved = await page.evaluate(() => window.__move!.state().moved!)
-  const landing = zooAtTheMove(run.park, moved.month, false)
-  const last = await page.locator('.mv .card').innerText()
-  const sum = `$${landing.cashM.toFixed(1)}M`
-  const landed = landingOf(SEED, landing.cashM)
-  const sumRows = [MOVE_WORDS.sum.carried(landing.cashM), MOVE_WORDS.sum.landing(landed.priceM), MOVE_WORDS.sum.left(landed.leftM)]
-  check(last.includes(MOVE_WORDS.endMoved(run.park.pens.length, moved.month)) && sumRows.every((r) => last.includes(r)) && last.split('$').length === 4, `the last card says the sum the zoo carries (core's zooAtTheMove, ${sum}), what the landing costs and what is left: ${JSON.stringify(last.replace(/\s+/g, ' '))}`)
-  await read(page, 'the move: the last card')
-  // Round twenty-three: at 960x540 the button ran past the card's foot, inside its scroll.
-  const box = await page.evaluate(() => {
-    const c = document.querySelector('.mv .card')!.getBoundingClientRect(), g = document.querySelector('.mv .card .go')!.getBoundingClientRect()
-    return { fits: c.top >= 0 && c.bottom <= innerHeight && g.bottom <= c.bottom, card: [Math.round(c.top), Math.round(c.bottom)], go: Math.round(g.bottom), h: innerHeight }
-  })
-  check(box.fits, `the last card and its button stand inside the window (${JSON.stringify(box)})`)
-  // Its three rows come in one after another on the page's own clock (CSS); the frame is the sum done.
-  await page.waitForTimeout(2200)
-  await shot(page, 'm-last')
-  // The island draws on the page's own frames. (The waits poll on a timer: a wait polled on frames never saw the island.)
-  await page.evaluate(() => void (window.requestAnimationFrame = (window as unknown as { __frames: typeof requestAnimationFrame }).__frames))
-  const clicked = Date.now()
-  await page.locator('button[data-act="island"]').click()
-  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
-  log(`  the island came ${((Date.now() - clicked) / 1000).toFixed(1)} s after the click`)
-  const at = await page.evaluate(() => ({
-    same: (window as unknown as { __sameDocument?: boolean }).__sameDocument === true,
-    gone: document.querySelector('.mv') === null && document.querySelector('.overlay') === null && window.__move === undefined,
-    crates: window.__island!.state().crates.map((c) => ({ name: c.name, species: c.species, coat: c.coat ?? null })),
-    // The coordinator, 2026-12-19: the island's stand-in frame is gone (island two); the landing's zone is the rules' own.
-    landing: window.__island!.state().landing,
-    cashM: window.__island!.state().cashM,
-  }))
-  check(Math.abs(at.cashM - landed.leftM) < 1e-6, `the island opens with what the last card said was left ($${at.cashM.toFixed(1)}M)`)
-  check(at.same && at.gone, 'its button opens the island on the same page, no reload, the move and the zoo taken off')
-  check(JSON.stringify(at.crates) === JSON.stringify(mv.pens) && at.crates.length === landing.crates.length, `the crates are the zoo's animals as the page named and painted them (${at.crates.map((c) => `${c.name}${c.coat ? ` ${c.coat}` : ''}`).join(', ')})`)
-  await page.evaluate(() => window.__island!.seconds(0.1))
-  await read(page, 'the island: the landing')
-  await shot(page, 'i-landing')
-  const clickZone = async (zone: number): Promise<void> => {
-    const p = await page.evaluate((z) => window.__island!.zoneAt(z), zone)
-    await page.mouse.move(p.x, p.y)
-    await page.mouse.click(p.x, p.y)
-  }
-  let opened = 0
-  for (let i = 0; i < 30; i++) {
-    const crate = await page.$('.il .crates button:not(.gone)')
-    if (!crate) break
-    await crate.click()
-    await clickZone(at.landing)
-    opened++
-  }
-  check(opened === at.crates.length, `every crate opened as a pen in the landing zone by clicks (${opened})`)
-  await page.evaluate(() => window.__island!.seconds(0.1))
-  await shot(page, 'i-pens')
-  let council: { month: number; how: string } | undefined
-  for (let q = 0; q < 5 * 4 && !council; q++) {
-    await page.evaluate((s) => window.__island!.seconds(s), ISLAND_LOOK.monthSeconds / 4)
-    await read(page, `the island: month ${await page.evaluate(() => window.__island!.state().month)}`)
-    council = await page.evaluate(() => window.__island!.state().letters.decided.find((d) => d.id === 'council'))
-  }
-  check(council?.how === 'first' && council.month <= 4, `the island council's letter met by its date (month ${council?.month}, ${council?.how})`)
-  await shot(page, 'i-council')
-  // Round twenty-two: the island the save holds opens on a reload (IslandStart.island), as it stood.
-  const held = (): Promise<string> => page.evaluate(() => { const i = window.__island!.state(); return JSON.stringify({ month: i.month, cashM: i.cashM, zones: i.zones, crates: i.crates }) })
-  const before = await held()
-  const month = await page.evaluate(() => window.__island!.state().month)
-  await page.reload()
-  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined || document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
-  const offered = (await page.locator('.card.first').count()) ? await page.locator('.card.first').innerText() : ''
-  check(offered.includes(MOVE_WORDS.whereIsland(month)), `the Continue card names the island: ${JSON.stringify(offered.replace(/\s+/g, ' '))}`)
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__island !== undefined || window.__move !== undefined, undefined, { timeout: 120_000, polling: 200 })
-  check(await page.evaluate(() => window.__move === undefined), 'a reload on the island opens the island, not the move again')
-  check((await held()) === before, `a reload on the island opens the island as it stood (month ${month}, its zones, cash and crates)`)
-  await shot(page, 'i-reloaded')
-  await afterTheBell(page)
-  writeFileSync(join(out, 'frames.json'), JSON.stringify(frames, null, 1))
-  log('all checks passed')
-}
-
-/**
- * Round twenty-four (step 4; round twenty-three checked only the lease's moment): at every beat of the closure year, no
- * caption, button, bar or chat line of the move's stands over a pen's sign (its name's button on the zoo behind); and a
- * pen's answer stands by that pen's own sign.
- */
-async function signsClear(page: Page, where: string): Promise<void> {
-  const seen = await page.evaluate(() => {
-    const meets = (a: { left: number; top: number; right: number; bottom: number }, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom
-    const huds = [...document.querySelectorAll('.mv .top .bar, .mv .top .clock, .mv .top .cash, .mv .top .act button, .mv .top .does, .mv .top .paid, .mv .chat .say')].map((e) => e.getBoundingClientRect())
-    const signs = window.__move!.signs().map((b) => ({ pen: b.pen, left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + b.height }))
-    const over = signs.filter((b) => huds.some((h) => meets(b, h))).map((b) => b.pen)
-    const said = document.querySelector<HTMLElement>('.mv .pensaid')
-    const own = said ? signs.find((b) => String(b.pen) === said.dataset.pen) : undefined
-    let by: number | null = null
-    if (said && own) {
-      const r = said.getBoundingClientRect()
-      by = Math.round(Math.hypot(Math.max(0, r.left - own.right, own.left - r.right), Math.max(0, r.top - own.bottom, own.top - r.bottom)))
-    }
-    return { over, said: said !== null, by, signs: signs.length }
-  })
-  check(seen.signs > 0 && seen.over.length === 0, `${where}: no caption, button or chat line stands over a pen's sign (${seen.signs} signs; pens covered: ${JSON.stringify(seen.over)})`)
-  if (seen.said) check(seen.by !== null && seen.by <= FB_VIEW.movePenSaidGapPixels + 2, `${where}: the pen's answer stands by its own sign (${seen.by} px from it)`)
-}
-
-/**
- * Round twenty-four (step 1): the island day past the bell, behind the switch, by clicks. The rules' follower plays on
- * from the island the page holds (core's planMonth on the page's own island), each click through the screen's click
- * path and the cutting click by its button where it has one, the months by the page's clock, until the island's cut
- * (IslandStart.onCut) puts the night over the island on the page. A reload in the night offers the night and opens it.
- * The night is ended as the test door's N ends one (endNight, a man lost at a station); its card's button opens the
- * morning's card, which says it is the morning after and who fell; its button opens the island on its morning, and a
- * reload then offers the morning.
- */
-async function afterTheBell(page: Page): Promise<void> {
-  const island = (): Promise<Island> => page.evaluate(() => window.__island!.state())
-  const nightUp = (): Promise<boolean> => page.evaluate(() => window.__dino?.ready === true)
-  let clicks = 0
-  let byButton: string | null = null
-  // What the island was saying before the last click: the cut may leave that line up for the moment the island is still
-  // on the page, and must set none of its own (R185).
-  let lineBefore: string | null = null
-  // The island is taken off the page at its cut, some seconds before the night is ready: a cut at a month's roll left
-  // this loop reading an island that was gone (candidate 75's gate). Gone means cut: stop and wait for the night.
-  // Each read is one call, so the island cannot go between asking whether it is there and reading it.
-  const islandNow = (): Promise<Island | null> => page.evaluate(() => window.__island?.state() ?? null)
-  for (let months = 0; months < PLAYER_RULES.monthsMost && !(await nightUp()); months++) {
-    const now = await islandNow()
-    if (now === null || now.cut) break
-    for (const a of planMonth('follower', now)) {
-      const at = await islandNow()
-      if (at === null) break
-      const r = islandClick(at, a)
-      if (!r.ok) continue
-      lineBefore = await page.evaluate(() => window.__island?.line() ?? null)
-      if (r.island.cut && a.do === 'stake' && (await page.locator('.il .build [data-ice="stake"]').count()) > 0) {
-        await page.locator('.il .build [data-ice="stake"]').first().click()
-        byButton = 'stake'
-      } else await page.evaluate((c) => window.__island!.act(c as never), a)
-      clicks++
-      if (r.island.cut) break
-    }
-    const after = await islandNow()
-    if (after === null || after.cut) break
-    const inMonth = await page.evaluate(() => window.__island?.inMonth() ?? null)
-    if (inMonth === null) break
-    await step(page, ISLAND_LOOK.monthSeconds - inMonth + 0.05)
-  }
-  // R185: the island's day is cut, not closed. The screen passes to the night with no card and no line, as the zoo's
-  // breach does (ISLAND_CUT.card, its undo, puts round twenty-four's card back: then its button opens the night).
-  if (ISLAND_CUT.card) {
-    const nightCard = page.locator('.night-card button[data-act="night"]')
-    await nightCard.waitFor({ timeout: 120_000 })
-    const cardSaid = (await page.locator('.night-card').innerText()).replace(/\s+/g, ' ')
-    check([NIGHT_CARD.title, NIGHT_CARD.falls].every((w) => cardSaid.includes(w)) && (cardSaid.includes(NIGHT_CARD.part) || cardSaid.includes(NIGHT_CARD.bell)), `the cut says the island's day is over before the night: ${JSON.stringify(cardSaid)}`)
-    await shot(page, 'i-night-card')
-    await nightCard.click()
-  } else {
-    const between = await page.evaluate(() => ({ card: document.querySelector('.night-card') !== null, said: window.__island?.line() ?? null }))
-    check(!between.card && (between.said === null || between.said === lineBefore), `the island's cut passes to the night with no card and no line of its own (R185): ${JSON.stringify({ ...between, before: lineBefore })}`)
-  }
-  await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 300_000, polling: 200 })
-  const text = await page.evaluate((k) => window.localStorage.getItem(k), ISLAND_KEY)
-  const saved = text === null ? null : decodeIsland(text)
-  const cut = saved?.ok ? saved.island : null
-  check(cut?.cut != null && (await page.evaluate(() => window.__island === undefined && window.__dino!.state().game.act === 'breach')),
-    `the island's cut by a click (${clicks} clicks through the screen${byButton ? `, the last by its ${byButton} button` : ''}; cut ${JSON.stringify(cut?.cut)}) opens the night over it, no reload`)
-  await page.evaluate(() => window.__dino!.step(2))
-  await shot(page, 'n-night')
-  // A reload in the night offers the night and opens it again, saved as the page went.
-  const continueTo = async (what: () => boolean): Promise<string> => {
-    await page.reload()
-    await page.waitForFunction(() => document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
-    const offered = await page.locator('.card.first').innerText()
-    await page.getByRole('button', { name: 'Continue' }).click()
-    await page.waitForFunction(what, undefined, { timeout: 300_000, polling: 200 })
-    return offered.replace(/\s+/g, ' ')
-  }
-  // Hand play, round twenty-four: the card in the night said "Saved 41 minutes ago", the zoo's save at the move. The
-  // zoo's save is set an hour back: the card says when the island or the night was saved.
-  await page.evaluate((key) => {
-    const file = JSON.parse(window.localStorage.getItem(key)!) as { savedAt: number }
-    window.localStorage.setItem(key, JSON.stringify({ ...file, savedAt: file.savedAt - 3_600_000 }))
-  }, ZOO_KEY)
-  const said = await continueTo(() => window.__dino?.ready === true)
-  check(said.includes(MOVE_WORDS.whereNight) && said.includes('Saved just now'), `the Continue card in the night says it is the night, saved as the night went: ${JSON.stringify(said)}`)
-  check(await page.evaluate(() => window.__dino!.state().game.act === 'breach' && window.__island === undefined), 'a reload in the night opens the night again, not the island')
-  // The night's end, as the test door's N ends it; its card's button is the morning's.
-  await page.evaluate(() => window.__islandNight!.end())
-  await page.waitForFunction(() => window.__dino?.state().game.act === 'ending', undefined, { timeout: 60_000, polling: 200 })
-  await step(page, 0.1)
-  const ending = await page.evaluate(() => document.body.innerText)
-  const { night: block } = islandCutNight(cut!)
-  // Look round thirty, step 6 (Addendum 30 (4): the card named men at places the player never stood): the night's card
-  // names only a man whose fall the player saw, and no place; where each stood is the morning's to say (R137). Until
-  // candidate 73 this asked the card for each man's place, which that step took off it.
-  const fell = ending.split('\n').filter((l) => / died| lost /.test(l))
-  check(!/Shelter\b/.test(ending) && !fell.some((l) => / died at the | was lost at the /.test(l)), `the night's card names no place a man fell (the morning says where): ${JSON.stringify(fell)}`)
-  await shot(page, 'n-ending')
-  await page.getByRole('button', { name: TO_THE_MORNING }).click()
-  await page.waitForFunction(() => document.querySelector('.morning-card') !== null && window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
-  const card = await page.locator('.morning-card').innerText()
-  const morning = await island()
-  check(morning.morning !== null && morning.cut !== null && card.includes(MORNING_CARD.title) && card.includes(MORNING_CARD.ended(morning.cut.by)) && card.includes(MORNING_CARD.fallen(morning.morning.fallen)),
-    `the morning opens on its card, the morning after, what ended the day (R185) and who fell: ${JSON.stringify(card.replace(/\s+/g, ' '))} (the night placed ${block.placed.length} of the island's animals)`)
-  await step(page, 0.5)
-  await shot(page, 'i-morning-card')
-  await page.getByRole('button', { name: MORNING_CARD.go }).click()
-  check(await page.evaluate(() => document.querySelector('.morning-card') === null), "the card's button opens the island on its morning")
-  await step(page, 0.5)
-  await shot(page, 'i-morning')
-  const back = await continueTo(() => window.__island !== undefined)
-  check(back.includes(MOVE_WORDS.whereMorning(morning.month)) && (await page.evaluate(() => window.__dino === undefined && window.__island!.state().morning !== null)),
-    `a reload on the morning offers the morning and opens the island on it: ${JSON.stringify(back)}`)
-  await sixRoundsSave(page)
-}
-
-/**
- * Round twenty-four (step 3; 07 step 10's last sentence): a save the six rounds made in round 5 (their own key) opens
- * in the island day at the lease, with the zoo it holds; the test page leaves the six rounds' save where it was.
- */
-async function sixRoundsSave(page: Page): Promise<void> {
-  const five = playFollower(SEED, (f) => f.park.round === 4 && f.beat.kind === 'build' && f.steps.at(-1)?.kind === 'act')
-  const lease = islandAtTheLease({ seed: SEED, steps: five.steps })
-  if (!lease.ok) return check(false, `the follower's round 5 save opens at the lease (${lease.why})`)
-  const text = encodeFbRun({ seed: SEED, steps: five.steps }, Date.now())
-  await page.evaluate((t) => { window.localStorage.clear(); window.localStorage.setItem('dinopark.builder', t) }, text)
-  await page.reload()
-  await page.waitForFunction(() => document.querySelector('.card.first') !== null, undefined, { timeout: 120_000, polling: 200 })
-  const offered = (await page.locator('.card.first').innerText()).replace(/\s+/g, ' ')
-  await page.getByRole('button', { name: 'Continue' }).click()
-  await page.waitForFunction(() => window.__island !== undefined, undefined, { timeout: 300_000, polling: 200 })
-  const at = await page.evaluate(() => { const i = window.__island!.state(); return { month: i.month, crates: i.crates.map((c) => c.name), cashM: i.cashM } })
-  const kept = await page.evaluate(() => window.localStorage.getItem('dinopark.builder'))
-  await step(page, 0.5)
-  const said = await page.evaluate(() => window.__island!.line())
-  const same = at.month === 0 && JSON.stringify(at.crates) === JSON.stringify(lease.island.crates.map((c) => c.name)) && Math.abs(at.cashM - lease.island.cashM) < 1e-6
-  check(offered.includes(MOVE_WORDS.whereIsland(0)) && same && kept === text && said === ISLAND_LINES.landing,
-    `a six rounds' save in round 5 opens on the island at the lease with its zoo (${at.crates.length} crates, $${at.cashM.toFixed(1)}M; offered ${JSON.stringify(offered)}; the landing says ${JSON.stringify(said?.slice(0, 40))}), and the test page leaves that save`)
-  await shot(page, 'i-from-six-rounds')
-}
-
 await driveBuild(3600, async (page, url) => {
-  if (!FROM_CUT && !ISLAND) await clickWhereDrawn(page, url)
+  if (!FROM_CUT) await clickWhereDrawn(page, url)
   if (CLICK_ONLY) return
   const fetched: string[] = []
   page.on('request', (r) => fetched.push(r.url()))
   page.on('pageerror', (e) => log(`  page error: ${e.message}`))
   await page.addInitScript(() => {
-    // The page's own frames stand still: the hooks move the clock. Part 5 gives the island its frames back.
-    ;(window as unknown as { __frames: typeof requestAnimationFrame }).__frames = window.requestAnimationFrame.bind(window)
+    // The page's own frames stand still: the hooks move the clock.
     window.requestAnimationFrame = () => 0
   })
-  const run = ISLAND ? playFollower(SEED, atTheMove) : runFor(SEED)
+  const run = runFor(SEED)
   if (FROM_CUT) {
     await page.goto(url(`index.html?headless=1`))
     await page.evaluate((text) => { window.localStorage.clear(); window.localStorage.setItem('dinopark.builder', text) }, encodeFbRun({ seed: SEED, steps: run.steps }, Date.now()))
   } else {
-    await page.goto(url(`index.html?seed=${SEED}${ISLAND ? '&day=island' : ''}`))
+    await page.goto(url(`index.html?seed=${SEED}`))
     await page.evaluate(() => window.localStorage.clear())
     await page.reload()
     await page.waitForFunction(() => window.__fb !== undefined, undefined, { timeout: 0, polling: 200 })
@@ -707,10 +354,9 @@ await driveBuild(3600, async (page, url) => {
     check((await phase(page)) === 'build' && (await page.evaluate(() => window.__dino === undefined)), 'B and Shift+B do nothing in the builder')
     check(await page.evaluate(() => document.getElementById('test-door-note') === null), 'no test door line')
 
-    log(`2. Seed to ${ISLAND ? `${ROUNDS[run.park.round - 1]!.name}'s verdict` : ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
+    log(`2. Seed to ${ROUNDS[CUT_AFTER_ROUND]!.name} by clicks`)
     const staked = run.park.plots.length
-    if (ISLAND) check(atTheMove(run), `the follower reaches the move on seed ${SEED} (${run.steps.length} steps)`)
-    else check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
+    check(run.beat.kind === 'end', `the follower reaches the cut on seed ${SEED} (${run.steps.length} steps, ${staked} part(s) of the Ice Age staked)`)
     const steps: readonly Step[] = run.steps.slice(1)
     for (const [i, s] of steps.entries()) {
       const round = await page.evaluate(() => window.__fb!.park().round)
@@ -960,7 +606,6 @@ await driveBuild(3600, async (page, url) => {
         }
       }
     }
-    if (ISLAND) return await islandDay(page, run)
     if (CUT_AFTER_ROUND >= FB_SPECIES.tyrannosaurus.round) check(underwhelmed, `the headline's tyrannosaur was placed by clicks on seed ${SEED} and the owner's line followed it`)
     await page.waitForFunction(() => window.__dino?.ready === true, undefined, { timeout: 0, polling: 200 })
     check(await page.evaluate(() => window.__dino!.state().game.act === 'breach'), staked > 0 ? `the Ice Age's part staked by the last click is the cut to the night (${run.park.attack?.by})` : `${ROUNDS[CUT_AFTER_ROUND]!.name}'s verdict, put away, is the cut to the night`)

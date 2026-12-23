@@ -12,6 +12,7 @@ import type { FbPark } from '../frontback/park.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
+import type { Sight } from './sights.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
 export type Thought =
@@ -40,6 +41,8 @@ export type GaveUp = 'far' | 'full' | 'shut'
 export interface Party {
   readonly id: number
   readonly size: number
+  /** The path cell it came in at and goes home to: the zoo's gate; on the island the road, or the door of the resort it sleeps in. */
+  readonly home: number
   /** The path cell it stands on or is leaving. */
   at: number
   /** The cell it walks to; `at` while it stands. */
@@ -121,6 +124,16 @@ export interface Escape {
   readonly tick: number
 }
 
+/**
+ * What an area of the island offers its guests, in place of the zoo's own pens (src/core/areas/walks.ts): the pens at the
+ * island's numbers, its ranges and its riding loop.
+ */
+export interface Offers {
+  readonly sights: readonly Sight[]
+  /** For each cell of path, the door its guests sleep behind: a resort's, or the road's halt. */
+  readonly homes: Int16Array
+}
+
 /** What people say of the last escape: its share of the draw as it was over, and the ticks it takes to be forgotten. */
 export interface Talk {
   readonly share: number
@@ -173,6 +186,8 @@ export type Stage = 'rounds' | 'closing' | 'moved'
 export interface Run {
   readonly seed: number
   tick: number
+  /** An area of the island: what it offers. Null in the zoo, whose pens say it (sights.ts `sightsIn`). */
+  offers: Offers | null
   /** The park as the last act left it. Its cash is that moment's: `cashOf` adds what has come and gone since. */
   park: FbPark
   /** $M come in and gone out since the last act. */
