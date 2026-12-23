@@ -21,7 +21,7 @@ import { dueEscape, threatNow } from '../../core/running/escapes.ts'
 import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
-import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
+import { drawsOf, gateOf, walkTo, wayTo } from '../../core/running/sights.ts'
 import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, THREAT_POINTED, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
@@ -514,6 +514,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
   const letterAgain = (): void => {
     if (closingShown && run.stage === 'closing') {
+      // Whatever is in hand or looked at is put away for it: beside an open animal's card it had opened and shut again unseen (co-new-2: "nothing opened").
+      held = null
+      inspecting = null
+      naming = null
+      rides.putDown()
+      rides.close()
+      garden.putDown()
       pack.toggle()
       sound?.play('ui.card', 0.7)
       return
@@ -781,6 +788,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     return cell !== null && run.park.owner[cell] === lab.id && lab.kind === 'lab' ? POINTED.lab : null
   }
 
+  /** While "The way to Juniper is long" is pointed at, that way: her pen stood by the gate, and the walk to it went round three others (co-new-2). */
+  const farWay = (park: FbPark): readonly number[] => {
+    const why = pointer.on?.closest<HTMLElement>('.run-why button')
+    return why?.dataset.kind === 'far' && why.dataset.pen ? wayTo(park, Number(why.dataset.pen)) : []
+  }
+
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
   const shelvesNow = (park: FbPark): readonly Shelf[] => [
     ...(run.park.round >= LINE.round ? [rides.shelf()] : []),
@@ -851,7 +864,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming,
-      running: { panels: [...hud.panels, ...rides.els], keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself() },
+      running: { panels: [...hud.panels, ...rides.els], keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, also, marks: free ? [...rides.marks(), ...farWay(park).map((cell) => ({ cell, colour: '#ffb928', opacity: 0.75 })), ...(tower?.cells ?? []).map((cell) => ({ cell, colour: TOWER_MARK_COLOUR[tower!.tag], opacity: FB_VIEW.towerSpotOpacity }))] : [], gain, anyWay: turnsItself() },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined

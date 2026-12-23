@@ -9,7 +9,7 @@ import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, type CabinKind 
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading } from '../../core/frontback/line.ts'
 import type { Mark } from '../../core/frontback/rideSight.ts'
-import { linePrice, postCells, soldM, type LineSet } from '../../core/frontback/lineAct.ts'
+import { linePrice, postCells, soldM, stationNearest, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { NOTHING_HELD, aimAt, bringTo, crowdOf, drawnPriceM, lineDoes, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type LineDoes, type Setting } from '../../core/view/lineView.ts'
@@ -100,10 +100,11 @@ export function createLineHand(host: OneRideHost): OneRideHand {
     const p = at()
     if (!inHand || !p || !host.pointer().plan) { aim = null; aimKey = ''; return null }
     const key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}:${draft.next}:${JSON.stringify(draft.posts)}`
-    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aim = aimAt(parkOf, draft, p) }
+    if (key !== aimKey || parkOf !== host.park()) { aimKey = key; parkOf = host.park(); aimedAt = p; aim = aimAt(parkOf, draft, p) }
     return aim
   }
   let parkOf: FbPark | null = null
+  let aimedAt: { x: number; y: number } | null = null
 
   /** The whole line bought, with what is in the purse; or kept drawn until there is enough. */
   const build = (): void => {
@@ -452,7 +453,8 @@ export function createLineHand(host: OneRideHost): OneRideHand {
       const hold: Hold = aim?.fault && aim.station ? { ...draft, next: 'station' } : draft
       const lit = litFor(host.park(), hold)
       // A few squares left in a full park are lit brighter: they are what is looked for.
-      return lit.map((cell) => ({ cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
+      const gold = aim?.fault && aim.station && !aim.onPath && aimedAt ? stationNearest(host.park(), aimedAt, draft.of?.id ?? -1, draft.posts) : null, on = new Set(gold ? postCells(gold.post) : [])
+      return lit.map((cell) => (on.has(cell) ? { cell, colour: '#ffb928', opacity: 0.9, through: true as const } : { cell, colour: '#fff8e0', opacity: lit.length < 60 ? 0.6 : 0.3 }))
     },
     frame(tick, seconds, half, mpp) {
       clock += seconds

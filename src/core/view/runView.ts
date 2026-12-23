@@ -22,7 +22,7 @@ import type { More } from '../running/advice.ts'
 import { caseNow, restlessAll, threatNow } from '../running/escapes.ts'
 import { nextBill } from '../running/keepers.ts'
 import { askOf } from '../running/rounds.ts'
-import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
+import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wayTo, wordShare } from '../running/sights.ts'
 import { lineById, readLines } from '../frontback/line.ts'
 import { trainAt } from '../frontback/coaster.ts'
 import { coasterById, readCoasters } from '../frontback/coasterRead.ts'
@@ -94,7 +94,7 @@ export function askView(run: Run): AskView | null {
 export interface BillRow { readonly what: string; readonly why: string | null; readonly m: number }
 /** Every sum the clock may still take without a click, the next to come first: the day's bills, what was lent for an ask, the fee of a day late. */
 export function billRows(run: Run): BillRow[] {
-  const next = nextBill(run), out: BillRow[] = next ? [{ what: BILL_NEXT.is(next.hour), why: BILL_NEXT.why, m: next.m }] : []
+  const next = nextBill(run), out: BillRow[] = next ? [{ what: BILL_NEXT.is(next.hour, next.rides), why: BILL_NEXT.why, m: next.m }] : []
   if (askOf(run) === null) return out
   if (run.park.bridged) out.push({ what: BILL_NEXT.loan(run.park.deadline), why: null, m: BRIDGE.loanM })
   if (run.park.late) out.push({ what: BILL_NEXT.late, why: null, m: NEAR_MISS.feeM })
@@ -203,7 +203,7 @@ export function whyToday(run: Run): Why {
   if (staysOn(run) < 1) return { ahead, pen: null, kind: null, text: LEAVING }
   for (const s of sightsOf(park)) if (fameOf(run, s.pen) > 1) put(s.pen, 'star', s.guests * (fameOf(run, s.pen) - 1))
   const found = top as { pen: number; kind: WhyKind; by: number } | null
-  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](found.kind === 'hurt' || found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen') : '' }
+  return { ahead, pen: found?.pen ?? null, kind: found?.kind ?? null, text: found ? WHY_LINE[found.kind](found.kind === 'hurt' || found.kind === 'calm' ? run.talk!.name : nameOf(park, found.pen) || 'A pen', found.kind === 'far' ? wayTo(park, found.pen).length : undefined) : '' }
 }
 
 /** The advisor's line when the stars promise the ask and the walk keeps it from coming: null when it comes. */
@@ -218,7 +218,7 @@ export function shortOf(run: Run, more: More | null): string | null {
   }
   if (more) return SHORT_DRAW(draws, ask, WOULD_BRING(animalName(more.species).toLowerCase(), Math.round(more.gain)))
   const far = sightsOf(run.park).map((s) => ({ s, lost: s.guests * (1 - wordShare(walkTo(run.park, s.pen))) })).sort((a, b) => b.lost - a.lost)[0]
-  return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen)) : '')
+  return SHORT_DRAW(draws, ask, far && far.lost >= 5 ? WHY_LINE.far(nameOf(run.park, far.s.pen), wayTo(run.park, far.s.pen).length) : '')
 }
 
 /** Of the day's reasons, those that keep people away. */

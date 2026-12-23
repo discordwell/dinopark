@@ -2,6 +2,7 @@
 import { H, W, doorOf, isPath, penEnds, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
 import { stepsFrom } from '../frontback/ways.ts'
+import { cellsTo } from '../frontback/scenery.ts'
 import { SCENERY_DOES } from '../data/scenery.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Run } from './state.ts'
@@ -145,6 +146,11 @@ export function drawsOf(park: FbPark): number {
   let n = 0
   for (const s of sightsOf(park)) n += s.guests * wordShare(reachShare(home[s.front]!, s))
   return n
+}
+/** The walk from the gate to a pen's platform, square by square; none where no path leads there. */
+export function wayTo(park: FbPark, pen: number): readonly number[] {
+  const s = sightsOf(park).find((x) => x.pen === pen)
+  return s ? cellsTo(stepsTo(park, gateOf(park)), s.front) : []
 }
 /** The share of those who would come for one pen that can walk to it. */
 export function walkTo(park: FbPark, pen: number): number {
