@@ -2,8 +2,8 @@
  * What a frame of the running zoo costs: node tools/play/frameCost.ts '<query>' ['<query>' ...]   on a machine with a browser and a build
  *
  * Each query is a zoo of the test page ('day=run&seed=5&played=careful&days=12&escape=none&coasters=good'), run to about noon:
- * the draw calls and triangles of one frame, and the page's own milliseconds a frame with nothing drawn, four times over. A
- * graphics card's work is not in them.
+ * the draw calls and triangles of one frame, and the page's own milliseconds a frame with nothing drawn, four times over; and the
+ * same with its coasters sold. A graphics card's work is not in them.
  */
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import { driveBuild } from '../drive.ts'
@@ -30,12 +30,23 @@ await driveBuild(3400 + (process.pid % 300), async (page, url) => {
       n.mute = true
       run.skip(380)
       for (let i = 0; i < 20; i++) run.step(0.1)
-      const own = [0, 1, 2, 3].map(() => { const from = performance.now(); for (let i = 0; i < 90; i++) run.step(1 / 60); return +((performance.now() - from) / 90).toFixed(2) })
-      n.mute = false
-      n.calls = n.tris = 0
-      run.step(1 / 60)
-      const { park, parties } = run.run()
-      return JSON.stringify({ calls: n.calls, triangles: Math.round(n.tris), ownMs: own, pens: park.pens.length, parties: parties.length, pieces: park.coasters?.map((c) => [c.track.length, c.trains]) ?? [] })
+      const measure = () => {
+        n.mute = true
+        for (let i = 0; i < 10; i++) run.step(1 / 60)
+        const own = [0, 1, 2, 3].map(() => { const from = performance.now(); for (let i = 0; i < 90; i++) run.step(1 / 60); return +((performance.now() - from) / 90).toFixed(2) })
+        n.mute = false
+        n.calls = n.tris = 0
+        run.step(1 / 60)
+        const { park, parties } = run.run()
+        return { calls: n.calls, triangles: Math.round(n.tris), ownMs: own, pens: park.pens.length, parties: parties.length, coasters: park.coasters?.map((c) => [c.track.length, c.trains]) ?? [] }
+      }
+      // With its coasters, and the same zoo a moment later with them sold.
+      const out = [measure()]
+      if (run.run().park.coasters?.length) {
+        for (const c of run.run().park.coasters!) run.act({ type: 'sell', id: c.id })
+        out.push(measure())
+      }
+      return JSON.stringify(out)
     }))
   }
 })
