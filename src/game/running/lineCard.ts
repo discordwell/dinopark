@@ -92,6 +92,8 @@ export interface LineCardView {
   readonly cashM: number
   /** The post last picked: its number among the towers and its height. */
   readonly tower: { readonly n: number; readonly high: boolean; readonly raiseM: number } | null
+  /** The post last picked is a station the line can be gone on from. */
+  readonly onward: boolean
   readonly carries: string | null
 }
 
@@ -186,11 +188,12 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       const seen = riding ? r.marks.filter((m) => m.at <= v.riding!).reduce((n, m) => n + m.worth, 0) : r.view
       const nums = `<div class="nums">${num(LINE_CARD.view, Math.max(0, Math.min(10, seen)), v.told ? v.before?.view ?? null : null, 1)}${num(LINE_CARD.thrill, r.thrill, v.told ? v.before?.thrill ?? null : null, 1)}${num(LINE_CARD.riders, r.riders, v.told ? v.before?.riders ?? null : null, 0)}</div>`
       const tower = v.tower ? `<div class="do"><button data-action="height" data-high="0" class="${v.tower.high ? '' : 'on'}">${esc(LINE_CARD.low)}</button><button data-action="height" data-high="1" class="${v.tower.high ? 'on' : ''}">${esc(LINE_CARD.high)}${v.tower.high ? '' : ` ${money(v.tower.raiseM)}`}</button><button data-action="down">${esc(LINE_CARD.down)}</button></div>` : ''
+      const onward = v.onward ? `<div class="do"><button data-action="onward">${esc(LINE_CARD.onward)}</button></div>` : ''
       const said = v.told ? `<p class="said">${esc(v.sentence)}</p><div class="dim">${esc(v.crowd)} ${line?.open ? esc(LINE_CARD.brings(r.guests)) + '.' : ''}</div>` : ''
       const does = v.build
         ? `<div class="do"><button data-action="build" class="open" ${v.build.paid ? '' : 'disabled'}>${esc('Build it')} ${money(v.build.priceM)}</button></div>`
         : riding ? '' : `<div class="do"><button data-action="ride">${esc(v.before ? LINE_CARD.again : LINE_CARD.ride)}</button>${line && !line.open ? `<button data-action="open" class="open">${esc(LINE_CARD.open)}</button>` : ''}</div>`
-      const drag = v.told && !tower ? `<div class="dim">${esc(LINE_CARD.drag)}</div>` : ''
+      const drag = v.told && !tower && !onward ? `<div class="dim">${esc(LINE_CARD.drag)}</div>` : ''
       let settings = ''
       if (line && v.told) {
         const f = r.worthM > 0 ? r.fareM / r.worthM : 0
@@ -206,7 +209,7 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
           `<div class="do">${v.backM !== null ? `<button data-action="back">${esc(LINE_CARD.back)} ${v.backM < 0 ? '−' : '+'}${money(Math.abs(v.backM))}</button>` : ''}<button data-action="sell" class="${sure ? 'sure' : ''}">${esc(sure ? LINE_CARD.sure : LINE_CARD.sell)} +${money(v.sellM)}</button></div>` +
           `<div class="dim">${line.best > 0 ? esc(LINE_CARD.best(line.best)) + '.' : ''} ${v.carries ? esc(v.carries) + '.' : ''}</div>`
       }
-      set(paper, stripSvg(r, v.says, v.riding) + nums + said + does + tower + drag + settings)
+      set(paper, stripSvg(r, v.says, v.riding) + nums + said + does + tower + onward + drag + settings)
       const h = el.offsetHeight
       el.style.top = `${Math.round(Math.max(8, Math.min(topRoom, innerHeight - h - 8)))}px`
       glass.style.top = `${live.offsetTop + 2}px`
