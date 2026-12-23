@@ -126,7 +126,7 @@ export interface Bar {
   /** The cameras' pictures of what is out, `seconds` on. */
   roll(e: Escape, seconds: number): void
   /** The whole of it in pictures, once it is over. */
-  bill(r: EscapeResult, share: number): void
+  bill(r: EscapeResult): void
 }
 
 /** `numbers`: a numeral for a unit that has one like it, the same on its card and beside it on the map. */
@@ -201,7 +201,7 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     roll(s, seconds) {
       s.beasts.forEach((b, i) => film(beasts[i]!, b, figures, seconds, s.case.rain))
     },
-    bill(r, share) {
+    bill(r) {
       if (bill.style.display === 'none') {
         bill.hidden = false
         bill.style.display = ''
@@ -218,7 +218,9 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
         const people = make('', `<span style="color:${r.hurt ? LOOK.out : LOOK.dim}">${ICON.hurt}${r.hurt}</span>${r.menHurt ? `<span style="color:${LOOK.out}">${ICON.man}${r.menHurt}</span>` : ''}`)
         bill.append(animals, people, make('', '', 'strong'))
       }
-      bill.lastElementChild!.textContent = money(r.billM * Math.min(1, share))
+      // One sum, here, in the corner and in what the assistant says: it was counted up before the player, who read three (isle-1).
+      bill.lastElementChild!.textContent = money(r.billM)
+      sum.lastElementChild!.textContent = money(r.billM)
     },
   }
 }
