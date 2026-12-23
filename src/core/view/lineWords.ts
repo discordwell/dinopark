@@ -99,7 +99,7 @@ export const MARK_SAYS = {
 export const LINE_CARD = {
   view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
   ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
-  drag: 'Drag a tower to move it, or the cable to add one.',
+  drag: 'Drag a tower to move it, or the cable to add one. Click its last station to go on from there.',
   fare: 'Fare', cabins: 'Cabins', tune: 'Tune',
   fair: 'Fair', good: 'Good value!', dear: 'A bit dear', refused: 'Nobody pays that', free: 'Everybody rides',
   best: (v: number): string => `Best View it ever had: ${v.toFixed(1)}`,
@@ -109,7 +109,7 @@ export const LINE_CARD = {
   carries: (n: number, whom: string): string => `It carries ${n} a day to ${whom}`,
   families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',
   theme: (tag: string): string => `Name it for the ${tag}`,
-  down: 'Take it down', low: 'Low', high: 'High',
+  down: 'Take it down', low: 'Low', high: 'High', onward: 'Go on from here',
 } as const
 
 export const TUNE_NAME: Readonly<Record<LineTune, string>> = { none: 'No tune', waltz: 'A waltz', march: 'A march', lullaby: 'A lullaby', calypso: 'A calypso' }

@@ -18,7 +18,10 @@ import { namesOf } from './runWords.ts'
 export interface Hold {
   readonly posts: readonly LinePost[]
   readonly next: 'low' | 'high' | 'station'
+  /** The standing line that is gone on with from one of its ends: `posts` are its own, then the new ones. */
+  readonly of?: FbLine
 }
+const ownOf = (hold: Hold): number => hold.of?.id ?? -1
 export const NOTHING_HELD: Hold = { posts: [], next: 'low' }
 
 /** What a click would add: the hand's own post last, the towers it needs on the way before it. */
@@ -42,8 +45,8 @@ export function litFor(park: FbPark, hold: Hold): readonly number[] {
   const key = `${hold.next}:${JSON.stringify(hold.posts)}`
   let out = of.get(key)
   // Before the first of them, and with a station chosen: the ground a station fits on.
-  if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationSpots(park, -1, hold.posts).flatMap((s) => postCells(s.post)))]))
-  if (!out) of.set(key, (out = squaresInReach(park, last!, hold.next === 'high', -1, hold.posts)))
+  if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationSpots(park, ownOf(hold), hold.posts).flatMap((s) => postCells(s.post)))]))
+  if (!out) of.set(key, (out = squaresInReach(park, last!, hold.next === 'high', ownOf(hold), hold.posts)))
   return out
 }
 
@@ -60,55 +63,55 @@ const nearest = (cells: readonly number[], at: { readonly x: number; readonly y:
 export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
   const under = cellOf(Math.floor(at.x), Math.floor(at.y))
   if (under < 0) return null
-  const { posts, next } = hold, last = posts.at(-1), first = posts[0]
+  const { posts, next } = hold, last = posts.at(-1), first = posts[0], own = ownOf(hold)
   if (last && first?.what === 'station' && posts.length >= 3 && (postCells(first).includes(under) || under === first.door)) {
-    const way = towersToward(park, last, first, next === 'high', -1, posts)
+    const way = towersToward(park, last, first, next === 'high', own, posts)
     return { add: way ?? [], closes: 'ring', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
   if (!last || next === 'station' || isPath(park.kind[under]!)) {
-    const s = stationNear(park, at, -1, posts)
+    const s = stationNear(park, at, own, posts)
     if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true }
     if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true }
-    const way = towersToward(park, last, s.post, next === 'high', -1, posts)
+    const way = towersToward(park, last, s.post, next === 'high', own, posts)
     return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
   }
   const high = next === 'high'
   const stands = (cell: number): LinePost => ({ what: 'mast', cell, high })
   let cell = under
-  const fault = postFault(park, stands(under), -1, posts)
+  const fault = postFault(park, stands(under), own, posts)
   if (fault) {
     // On a pen, a lane, a house: the square nearest to it, one in reach before one that is not.
-    const lit = nearest(litFor(park, hold), at), free = lit && lit.d <= SNAP ? lit : nearest(freeSquares(park, posts), at)
+    const lit = nearest(litFor(park, hold), at), free = lit && lit.d <= SNAP ? lit : nearest(freeSquares(park, posts, own), at)
     if (!free || free.d > SNAP) return { add: [stands(under)], closes: null, fault, station: false }
     cell = free.cell
   }
   const post = stands(cell)
   if (reaches(last, post)) return { add: [post], closes: null, fault: cableFault(park, last, post), station: false }
   // Farther than one cable: the towers on the way lay themselves, as a path does.
-  const way = towersToward(park, last, post, high, -1, posts)
+  const way = towersToward(park, last, post, high, own, posts)
   return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false }
 }
 const freeKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
 /** Every square a tower could stand on, reach aside. */
-function freeSquares(park: FbPark, posts: readonly LinePost[]): readonly number[] {
+function freeSquares(park: FbPark, posts: readonly LinePost[], own: number): readonly number[] {
   let of = freeKept.get(park)
   if (!of) freeKept.set(park, (of = new Map()))
   const key = JSON.stringify(posts)
   let out = of.get(key)
-  if (!out) of.set(key, (out = Array.from({ length: W * H }, (_, c) => c).filter((c) => !postFault(park, { what: 'mast', cell: c, high: false }, -1, posts))))
+  if (!out) of.set(key, (out = Array.from({ length: W * H }, (_, c) => c).filter((c) => !postFault(park, { what: 'mast', cell: c, high: false }, own, posts))))
   return out
 }
 
 // ------------------------------------------------------------------ what it is worth
 
-/** What a line drawn so far would cost: its posts, its cable, and the paths to its stations. */
-export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: boolean): number {
-  return linePrice(park, posts, ring, null).priceM + posts.reduce((n, p) => n + doorPathM(park, p), 0)
+/** What a line drawn so far would cost: its posts, its cable, and the paths to its stations; of one gone on with, what is new. */
+export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: boolean, was: FbLine | null = null): number {
+  return linePrice(park, posts, ring, was).priceM + posts.reduce((n, p) => n + doorPathM(park, p), 0)
 }
 
 /** Guests a day the park would draw more with the line standing open, those it carries to a pen too far off among them. */
-export function lineGain(park: FbPark, posts: readonly LinePost[], ring: boolean): number {
-  const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: null, posts, ring, set: { open: true } })
+export function lineGain(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): number {
+  const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
   return out.ok ? Math.round(drawsOf(out.park) - drawsOf(park)) : 0
 }
 
@@ -127,7 +130,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
     const { code } = aim.fault
     return [row(null, aim.station && code === 'occupied' ? 'No room for a station here.' : LINE_REFUSED[code] ?? '', true)]
   }
-  const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring')
+  const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
   const out: HandRow[] = []
   if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
   if (aim.closes && reading) out.push(row('money', priceM <= park.cashM + 1e-9 ? LINE_HAND.inAll(priceM, gain) : LINE_HAND.short(priceM, park.cashM), false))
@@ -144,9 +147,9 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
 }
 
 /** The line's own reading while it is only drawn; null until it has two posts. */
-export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean): LineReading | null {
+export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineReading | null {
   if (posts.length < 2) return null
-  return readLine(park, asDrawn(park, posts, ring))
+  return readLine(park, of ? { ...of, posts, ring } : asDrawn(park, posts, ring))
 }
 
 // ------------------------------------------------------------------ the test ride
