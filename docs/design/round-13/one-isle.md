@@ -165,7 +165,19 @@ dawn. Whoever puts it on the plain address should decide that first.
 - The lake is wild and not for sale. Its house is on paper.
 - With five hearts the hour's first ten minutes hold 25 new things and the last ten four.
 
-## 8. Undo
+## 8. What the owner has said since
+
+Written while this branch was being finished: "Having nothing to do for a bit is fine; players will want to take some time to plan"; "a
+gondola system around the park (you can use it later, yourself!)"; "When you get to the island you'll want to start breeding dinosuars,
+so I need a system for that"; "genetic engineering to create dinosaurs with custom styles and slightly different stats"; "the
+\"build\" game needs to have a lot of depth to it".
+
+The hatchery is the system for breeding, and a young one's coat of two parents is the first step to an animal of one's own; its numbers are
+its kind's, so "slightly different stats" is not there. There is no gondola: the riding loop is the only thing drawn over the ground as a
+line, and `src/core/areas/ride.ts` is where a second one would begin. The bare ground is where both would have room. The gaps this page counts matter
+less by his first sentence than the kinds of thing there are to place.
+
+## 9. Undo
 
 R281 and R282 name theirs. Every number is in `src/core/data/areas.ts` and `src/core/data/hatchery.ts`; a change to any of them makes
 older saves of the island refuse to open, which the page says.
