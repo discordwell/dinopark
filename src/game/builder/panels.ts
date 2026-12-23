@@ -230,6 +230,21 @@ export const PANEL_CSS = `
 }
 `
 
+/** The first click into a name in here marks all of it, so that what is typed takes its place (zoo-2: "Bramblke"). */
+export function marksWhole(el: HTMLElement): void {
+  let fresh: HTMLInputElement | null = null
+  el.addEventListener('focusin', (e) => {
+    if (!(e.target instanceof HTMLInputElement)) return
+    fresh = e.target
+    fresh.select()
+  })
+  // The press that brought the focus puts the cursor somewhere as it is let go.
+  el.addEventListener('click', (e) => {
+    if (fresh && e.target === fresh) fresh.select()
+    fresh = null
+  })
+}
+
 /** Adds a panel to the overlay; `html` is set only when it changes, so buttons survive redraws. */
 export function createPanel(overlay: HTMLElement, className: string, onAction: (action: string, data: DOMStringMap, el: HTMLElement) => void) {
   const el = document.createElement('div')

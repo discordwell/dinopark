@@ -217,6 +217,9 @@ export const SAY = {
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
   wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
+  /** What was made for an animal in the zoo, as its crate is opened (R329): the first pen put up as it was, and the first statue that is in there with it. */
+  itsPen: (name: string): string => `They put ${name}’s pen up the way you had it. No charge.`,
+  itsStatue: (name: string): string => `${name}’s statue was in the crate too. It is in the Garden, and it costs nothing to stand it up.`,
   /** The crate from the zoo, under the rides' tile until its cabins hang (R288). */
   cabins: (name: string): string => `The cabins of ${name} came over with us. The first line here hangs them.`,
   /** His coaster came over on paper (R325). */

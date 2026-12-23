@@ -8,7 +8,9 @@ import { movePicture } from '../../assets/looks/brochure/ui/move.ts'
 import { landingOf, type MoveState } from '../../core/frontback/move.ts'
 import { esc } from '../builder/panels.ts'
 import { createMoveSound } from '../sound/moveSound.ts'
+import { packingOf } from '../../core/frontback/packing.ts'
 import { MOVE_WORDS as T } from './moveWords.ts'
+import { saidInOrder } from './said.ts'
 
 export interface MoveStart {
   /** The zoo's year, moved. */
@@ -30,6 +32,7 @@ const CSS = `
 /* Round twenty-three: at 960x540 the last card's sum and button ran past the card's foot; the picture gives way. */
 .mv .card .print svg{display:block;width:auto;max-width:100%;height:auto;max-height:calc(100vh - 300px);margin:0 auto;border-radius:8px}
 .mv .card p{margin:0;font-size:16px}
+.mv .card p.things{font-size:14px;line-height:1.3;color:#45616a}
 .mv .card .go{align-self:flex-end}
 .mv .card .photo{align-self:center;padding:9px 9px 26px;background:#fffdf4;border-radius:3px;box-shadow:0 1px 0 #03263322,2px 5px 12px #03263355;transform:rotate(-1.6deg);animation:mv-photo .6s cubic-bezier(.2,1.1,.4,1) both}
 .mv .card .photo img{display:block;width:100%;max-width:min(400px,calc((100vh - 400px)*1.6));aspect-ratio:1.6;object-fit:cover}
@@ -60,14 +63,25 @@ export function openMove(root: HTMLElement, { at, headless, photo, days, onIslan
   if (photo) el.style.background = `url(${photo.seen}) center/cover no-repeat`
   const { councilM, startM } = landingOf(moved.cashM)
   const row = (sum: string, is: string, of = ''): string => `<tr${of}><td>${esc(sum)}</td><td>${esc(is)}</td></tr>`
-  el.innerHTML = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
+  const packing = packingOf(at.park), things = T.endThings(packing.animals.filter((a) => a.look).length, packing.animals.reduce((n, a) => n + a.casts.length, 0), packing.gondola, packing.drawings)
+  // What was said while everything lay in crates is read first (R329): his script, whole and in its order.
+  const news = saidInOrder(moved.heard).map((s, i) => {
+    const { text, print, head } = 'card' in s ? s.card : { ...s.chat, head: null }
+    return `<div class="card" role="dialog">${i === 0 ? `<p>${esc(T.waited(moved.waited))}</p>` : ''}${print && print !== 'confirmed' ? `<div class="print">${movePicture(print, moved.month)}</div>` : ''}<p>${head ? `<b>${esc(head)}</b> ` : ''}${esc(text)}</p><button class="go">${esc(T.goOn)}</button></div>`
+  })
+  const last = `<div class="card" role="dialog">${photo ? `<div class="photo"><img src="${photo.whole}" alt=""></div>` : `<div class="print">${movePicture('lease', moved.month)}</div>`}
     ${moved.forced ? `<p>${esc(T.endForced)}</p>` : ''}<p>${esc(T.endDays(days.open, days.guests, days.best))}</p><p>${esc(T.endGo(moved.animals.length))}</p>
-    <div class="who">${at.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>
+    <div class="who">${at.park.pens.map((a) => `<span>${glyph({ tool: 'pen', species: a.species }) ?? ''}${esc(a.name)}</span>`).join('')}</div>${things ? `<p class="things">${esc(things)}</p>` : ''}
     <table class="sum">${row(T.sum.carried(moved.cashM), T.sum.carriedIs)}${row(T.sum.landing(councilM), T.sum.landingIs)}${row(T.sum.left(startM), T.sum.leftIs, ' class="is"')}</table>
     <button class="go">${esc(T.toIsland)}</button></div>`
   root.append(el)
   const sound = createMoveSound(headless, at.park)
-  el.querySelector('button')!.addEventListener('click', () => {
+  const cards = [...news, last]
+  el.innerHTML = cards.shift()!
+  el.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element && e.target.closest('button'))) return
+    const next = cards.shift()
+    if (next !== undefined) { el.innerHTML = next; return }
     sound?.dispose()
     el.remove()
     style.remove()

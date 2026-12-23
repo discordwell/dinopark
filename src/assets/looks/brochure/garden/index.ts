@@ -54,6 +54,9 @@ export const readStatue = (v: number): { look: number; species: SpeciesId; coat:
 
 const hex = (c: string): [number, number, number] => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] }
 
+/** A cast statue's light and shade, dark to light. */
+const GOLDS = ['#a8660f', '#d99a1c', '#ffbf2e', '#ffe08a'].map(hex), STONES = ['#8f8a7c', '#b5ae9b', '#d3ccb8', '#ece6d3'].map(hex)
+
 /** Every piece's asset. `animals`: the kit's own, for the statues and the beasts cut from hedges. */
 export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly LitDef[] {
   const both = (press: Press, m: Cut, body: Mesh): Group => { const g = new Group(); g.add(m.finish(), body); return g }
@@ -97,7 +100,9 @@ export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly Lit
       const m = new Cut(press), s = readStatue(variant)
       garden.plinth(m, s.look)
       for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => lettering(m, s.name, 0, 1.75, 3.27, Math.min(4.9, s.name.length * 0.84), 0.86, ink))
-      const { geometry } = cast(press, animals, s.species, s.coat, 11.5, 8.4, 3.2)
+      // Stone and gold are the whole of it, the painted one wears its own coat (zoo-1, zoo-2, zoo-3: gold had been gold at its block alone).
+      const metal = s.look === 1 ? GOLDS : s.look === 0 ? STONES : null
+      const { geometry } = cast(press, animals, s.species, s.coat, 11.5, 8.4, 3.2, metal ? ([r, g, b]) => metal[Math.min(3, Math.floor((0.3 * r + 0.59 * g + 0.11 * b) * 4.2))]! : undefined)
       return instance(both(press, m, new Mesh(geometry, press.stock)))
     }),
   ]

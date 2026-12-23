@@ -28,12 +28,23 @@ export const MOVE_WORDS = {
   goOn: 'Go on',
   lobby: 'Lobbyists',
   move: 'Move to the island',
+  /** The same before the island is named (R329), pressed once and twice; what it does stands under it. */
+  leave: 'Shut the gate and pack',
+  leaveSure: 'Sure? Shut it for good',
+  leaveDoes: (startM: number): string => `Nobody has found us a place yet. We wait for one with everything in crates, and earn nothing till then. $${startM.toFixed(1)}M to start with.`,
+  /** Before the assistant's news, for one who did not stay for it. */
+  waited: (months: number): string => `The gate is shut and everything is in crates. ${months === 1 ? 'A month' : `${['Two', 'Three', 'Four', 'Five', 'Six'][months - 2] ?? months} months`} later:`,
   // Round twenty-three (stranger Z): what the click does to the money stands under the button, before it.
   moveDoes: (councilM: number, startM: number): string => `The island council adds $${councilM.toFixed(1)}M: $${startM.toFixed(1)}M to start with.`,
   endForced: 'The clock ran out, and the park moved.',
   /** The last card, under a photograph of it: how long, who came, and who goes with him. */
   endDays: (open: number, guests: number, best: number): string => `${open} days. ${guests.toLocaleString('en-US')} people came, ${best.toLocaleString('en-US')} of them on the best one.`,
   endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
+  /** What was made for them, and the rides (R329): read from the packing list, as the crates are. */
+  endThings: (looks: number, statues: number, gondola: string | null, drawings: readonly string[]): string => {
+    const all = [...(looks ? [looks === 1 ? 'the look of one pen' : `the looks of ${looks} pens`] : []), ...(statues ? [statues === 1 ? 'a statue' : `${statues} statues`] : []), ...(gondola ? [`the cabins of ${gondola}`] : []), ...drawings.map((d) => `${d} on paper`)]
+    return all.length ? `With them: ${all.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''
+  },
   /**
    * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
    * 960 px): what the zoo carried, what the island council adds, and what the island starts with. The builder's words.

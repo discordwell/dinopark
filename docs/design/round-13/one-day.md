@@ -79,7 +79,8 @@ somebody has played; what comes is written in the log with its result, so the sa
 ## 3. The closing year
 
 His script stands: the news, the lobbyists, "no dice", "nothing great", the island six months later. The notice says why the
-year is worth playing ("The animals and the money go with us. The pens stay."), the strip counts what goes ("9 animals and the
+year is worth playing (since R329 what was made for an animal goes too, and this section's offers are other ones:
+[zoo-to-build.md](zoo-to-build.md) section 7), the strip counts what goes ("9 animals and the
 money go with us."), and the investors' $26M comes with it. The lobbyists' button says that it is a long shot and that the
 money is gone either way.
 

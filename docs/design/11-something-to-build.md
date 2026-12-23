@@ -81,7 +81,7 @@ open chairs (thrill, shut in rain), closed cabins (run in rain, families), a gla
 close, yards too). Chairs come with the third letter and glass on the island; it does not rain yet.
 
 **When.** In the zoo, with the second letter, at about $8M for a first short line (station $3M, tower $0.5M low and $1M high,
-cable $0.1M a square). When the zoo closes, the pens stay; the cabins, colours, name and tune come along in a crate, and the
+cable $0.1M a square). When the zoo closes, the ground stays; the cabins, colours, name and tune come along in a crate, and the
 first line on the island opens with them.
 
 **Not now.** No breakdowns, inspections or staffing.

@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 5
+export const RUN_EDITION = 6
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -133,19 +133,20 @@ export const RUN_TALK = {
  */
 export const RUN_CLOSING = { fadesAMonth: 0.15, least: 0.25, goodbye: 0.6, afterGoodbye: 0.35 } as const
 
-/** What each month of the closing year offers (offers.ts, R269). [guess] */
+/** What each month of the closing year offers (offers.ts, R269, R329). [guess] */
 export const RUN_OFFERS = {
   /** DinoTopia's animals, as a share of their price. */
   saleShare: 0.5,
   /** What somebody pays for one of ours, in its prices: a sale in the zoo gives half. */
   buyerPays: 1.5,
-  /** The film crew's $M for a month at a platform, and how many more come for its star from then on. */
-  filmM: 2,
-  fame: 0.4,
-  /** A month of buses from the city, $M; how many more come; and what a crowd adds to the THREAT needle. */
-  busesM: 2,
-  buses: 0.35,
-  busesThreat: 0.35,
+  /** The same of a small zoo that wants company for the one it has. */
+  companyPays: 1,
+  /** $M for a month at a platform, a pen's own sign, a statue, and a month of tents by a fence. */
+  paysM: { film: 2, sign: 1, museum: 5, camp: 3 },
+  /** How many more come to an animal once the film crew, or those who said goodbye to it, have gone. */
+  fame: { film: 0.4, class: 0.25 },
+  /** What singing by the fence every night adds to the THREAT needle. */
+  campThreat: 0.35,
 } as const
 
 export interface RunRound {

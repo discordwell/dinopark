@@ -20,7 +20,7 @@ import { LETTER_CSS } from './letterCss.ts'
 import { FB_VIEW, TOWER_MARK_COLOUR } from '../../core/data/fbLook.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { OWNER_LINES } from '../../core/data/advisor.ts'
-import { H, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { H, KIND, TURNS, W, buildingById, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { litFor } from '../../core/view/bestTurn.ts'
 import type { Lit } from '../../core/frontback/facing.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
@@ -29,7 +29,7 @@ import { memorialPieces } from '../../assets/looks/brochure/morning.ts'
 import { edgeMark } from './edgeMark.ts'
 import { buildingEntities, builtEntities, cellCentre, fbEntities, fbMeadow, fbOpening, fbPenPlans, laneDepths, occupiedGlow, penEntities, plotEntity } from './fbScene.ts'
 import { armouryOutOfReachM, gateRound, heldPaid, heldPriceM, fitsKept, lostLines, openFirst, ownerMoment, repeatKind, saleSign, towersOpened, towerSpots, shortOfCash, shownGain, shutOf, stationSpots, viewsSpoiled, tileTitle, type FbFrame, type HandFrame, type Held, type OwnerMoment, type PaletteTile, type Shut } from '../../core/view/fbView.ts'
-import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, TOWER_OPENS, animalName, ticketOf } from '../../core/view/fbWords.ts'
+import { ARMOURY_WORD, BROKEN_LABEL, BUTTON, OPEN_FIRST, STAKE_NO_ROOM, ICE_AGE_LETTER, ICE_AGE_PART, MEND_BOWL, MEND_PATH, FITS_CASH, FITS_WAY_CASH, FITS_NOWHERE, FITS_TURNED, LACK_FIRST, LAND_FIRST, LANES_LAID, NO_STATION_SPOT, PART_NAME, LIT_GROUND, REPEAT_KIND, RED_LINE, SHUT_LINE, animalName, ticketOf } from '../../core/view/fbWords.ts'
 import { ACT, ARMOURY, ICE_AGE, MOVE, SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
 import { uncoveredPath, weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import type { SiteCell } from '../../contract/ids.ts'
@@ -158,6 +158,8 @@ export interface FbScreen {
   lostOpen(): boolean
   /** The advisor says `text` for a few seconds (a star earned). */
   react(text: string, seconds: number): void
+  /** The words of the reaction now up, or null. */
+  reacting(): string | null
   /** One of the owner's long lines is on screen: what can wait, waits. */
   speaks(): boolean
   dispose(): void
@@ -473,14 +475,15 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     return false
   }
   /**
-   * Round twenty-one: when none of the held pen's tower spots is on screen clear of the panels, the nearest one's mark
-   * stands at the window's edge, its point towards it (round twenty's seed 7: all three were off screen).
+   * Round twenty-one: when none of the held pen's marked spots is on screen clear of the panels, the nearest one's mark
+   * stands at the window's edge, its point towards it (round twenty's seed 7: all three were off screen): a tower's, or the
+   * gold square's (zoo-1 looked for ground a keeper reaches in about twenty places).
    */
-  const drawTowerEdge = (spots: readonly { corner: number; tag: keyof typeof TOWER_MARK_COLOUR }[], side: number): void => {
+  const drawEdge = (spots: readonly { corner: number; colour: string; icon: string }[], side: number): void => {
     const margin = FB_VIEW.towerEdgePixels
     const middles = spots.map((t) => {
       const c = cellCentre(cellOf(Math.min(W - 1, xOf(t.corner) + (side >> 1)), Math.min(H - 1, yOf(t.corner) + (side >> 1))))
-      return { tag: t.tag, at: scene.toScreen(c.x, c.z) }
+      return { ...t, at: scene.toScreen(c.x, c.z) }
     })
     const seen = middles.some(({ at }) => at !== null && at.x >= margin && at.y >= margin && at.x <= innerWidth - margin && at.y <= innerHeight - margin && !covered(at.x, at.y, 0))
     const cx = innerWidth / 2, cy = innerHeight / 2
@@ -492,15 +495,16 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     const at = edgeMark({ width: innerWidth, height: innerHeight }, far.at, margin, (p) => covered(p.x, p.y, margin / 2))
     const dx = far.at.x - cx, dy = far.at.y - cy
     const angle = (Math.atan2(dy, dx) * 180) / Math.PI
-    const key = `${far.tag}:${Math.round(angle)}`
+    const key = `${far.colour}:${Math.round(angle)}`
     if (key !== towerEdgeKey) {
       towerEdgeKey = key
-      towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${TOWER_MARK_COLOUR[far.tag]}" stroke="#123849" stroke-width="2.5"/><path d="M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z" fill="#123849"/></svg>`
+      towerEdge.innerHTML = `<svg viewBox="-15 -15 30 30" aria-hidden="true"><path d="M13 -5L22 0L13 5Z" fill="#123849" transform="rotate(${angle.toFixed(0)})"/><circle r="12" fill="${far.colour}" stroke="#123849" stroke-width="2.5"/><path d="${far.icon}" fill="#123849"/></svg>`
     }
     towerEdge.style.left = `${at.x.toFixed(0)}px`
     towerEdge.style.top = `${at.y.toFixed(0)}px`
     towerEdge.hidden = false
   }
+  const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z', GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
   let towerMoveKey = ''
   /**
    * Round twenty-three: the move the advisor names for a tower, drawn over the plan: the pen's square where it stands,
@@ -614,10 +618,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
         advisor.react(RED_LINE, FB_VIEW.reactSeconds)
       }
       const gain = shownGain(park, pr)
-      // Round twenty: the spot that lets a platform become a tower is said while it is held (the investors' note says
-      // what makes one; this is where a player holding a pen finds it).
-      const opens = towersOpened(park, pr)[0]
-      if (opens !== undefined) advisor.react(TOWER_OPENS(opens === park.nextId ? null : penById(park, opens)?.name ?? null), FB_VIEW.reactSeconds)
+
       if (gain.ticket) {
         const where = shutOf(after)?.cells ?? []
         const near = (c: number) => Math.hypot(xOf(c) - xOf(spotCell), yOf(c) - yOf(spotCell))
@@ -1001,7 +1002,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   let offeredBefore: { x: number; columns: number; bought: number } | null = null
   let soldBoard: { x: number; columns: number; until: number } | null = null
   let layingFrom: number | null = null
-  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; shownAt?: number; readFor: number } | null = null
+  let owner: { moment: OwnerMoment; pens: number; day: number; from: number; shown: boolean; times: number; shownAt?: number; readFor: number } | null = null
   let speaking = false
   /** The park the last frame drew: the owner's moments are arrivals, read against it. */
   let ownerPark: FbPark | null = null
@@ -1070,7 +1071,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const spots = m.phase.kind === 'build' && m.held !== null && shut?.section === 's7' ? ways(m).flatMap((t) => stationSpots(m.park, m.held!, t)) : []
       const moment = ownerMoment(m.park, ownerPark)
       ownerPark = m.park
-      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false, readFor: 0 }
+      if (moment && !ownerSaid.has(moment) && owner?.moment !== moment) owner = { moment, pens: m.park.pens.length, day: m.park.day, from: clock, shown: false, times: 0, readFor: 0 }
       if (intro && intro.park !== m.park) {
         if (intro.shown) lacksSaid.add(intro.lack)
         intro = null
@@ -1085,8 +1086,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // Said, it goes at the next part, a part in hand, or a day run (seed 1 after core round eleven: "Underwhelmed?" stood
       // from the headline into the IPO in place of the Ice Age's sentence, no part placed after the tyrannosaur).
       if (owner?.shown && (m.park.pens.length !== owner.pens || m.held !== null || m.park.day !== owner.day)) {
-        // Hands are seldom empty for long: one hardly begun waits and is said again whole.
-        if (owner.readFor < FB_VIEW.ownerBegunSeconds) owner = { ...owner, shown: false, readFor: 0 }
+        // Hands are seldom empty for long: one hardly begun waits and is said again whole, once (zoo-3 had the darts joke four or five times on day 1).
+        if (owner.readFor < FB_VIEW.ownerBegunSeconds && owner.times < 2) owner = { ...owner, shown: false }
         else { ownerSaid.add(owner.moment); owner = null }
       }
       // Round twenty-four (round twenty-three's dull list: his "Personally I recommend..." stood over the advisor's tower
@@ -1104,7 +1105,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       // same click stood over it until the next part dropped it unread (first-half-check, seed 1's tyrannosaur
       // after core round eleven: "Biscuit is fed" in place of "Underwhelmed?").
       if (ownerNow && owner && !owner.shown) {
-        owner = { ...owner, shown: true, shownAt: clock, pens: m.park.pens.length, day: m.park.day }
+        owner = { ...owner, shown: true, times: owner.times + 1, shownAt: clock, pens: m.park.pens.length, day: m.park.day }
         advisor.hush()
       }
       if (ownerNow && owner && !advisor.reacting()) owner.readFor += seconds
@@ -1210,7 +1211,8 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       if (lastParcel !== null && f.parcelMaxX > lastParcel) freshColumns = { from: lastParcel + 1, to: f.parcelMaxX, day: m.park.day }
       if (freshColumns && m.park.day > freshColumns.day) freshColumns = null
       lastParcel = f.parcelMaxX
-      if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
+      // Not under what has been built there since: the wash lay as a pale grid over a new pen's pool (zoo-3).
+      if (freshColumns) for (let x = freshColumns.from; x <= freshColumns.to; x++) for (let y = 0; y < H; y++) if (m.park.kind[y * W + x] === KIND.free) marks.push({ cell: (y * W + x) as never, colour: '#ffb928', opacity: FB_VIEW.freshLandOpacity })
       // Every cell where the held part fits, faintly, while it is in hand (round twelve, the coordinator's hand play).
       // Where no keeper would bring it food the ground is dark (R312): how far they walk for this animal, seen before a spot is tried.
       const far = new Set(litNow(m)?.far ?? [])
@@ -1222,7 +1224,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
       const towerAt = m.phase.kind === 'build' && m.held !== null ? ways(m).flatMap((t) => towerSpots(m.park, m.held!, t)) : []
       const towerSide = hand?.side ?? 2
       for (const t of towerAt) for (const c of squareCells(t.corner, towerSide) ?? []) marks.push({ cell: c as never, colour: TOWER_MARK_COLOUR[t.tag], opacity: FB_VIEW.towerSpotOpacity })
-      drawTowerEdge(towerAt, towerSide)
+      drawEdge(towerAt.length ? towerAt.map((t) => ({ corner: t.corner, colour: TOWER_MARK_COLOUR[t.tag], icon: TOWER_EDGE })) : m.held && f.suggested.length ? [{ corner: Math.min(...f.suggested), colour: '#ffb928', icon: GOLD_EDGE }] : [], towerSide)
       for (const x of m.running.marks ?? []) marks.push(x as CellMark)
       // Round twenty-three: a move the advisor names for a tower, in pictures: the pen lifted where it stands, its ground
       // where the move puts it, and the platform that becomes the tower with the two it already sees, in the tower's mark.
@@ -1331,6 +1333,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     react(text, secs) {
       advisor.react(text, secs)
     },
+    reacting: () => advisor.reaction(),
     speaks: () => speaking,
     dispose() {
       handShown?.dispose()

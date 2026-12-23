@@ -988,6 +988,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     sound(t.kind === 'resort' || t.kind === 'nursery' || t.kind === 'lookout' ? 'build.resort' : t.kind === 'mast' ? 'build.tower' : t.kind === 'building' ? (t.what === 'yard' ? 'build.yard' : 'build.station') : t.kind === 'crate' ? 'island.crate' : 'build.pen')
     putDown()
     if (crated?.at && crated.at !== active) { scene.send(crated.at, active, crated.name); say(crated.at, SAY_BROOD.road(crated.name, areaSpec(active).name.toLowerCase()), 5) }
+    if (crated?.casts?.length) once('itsStatue', null, SAY.itsStatue(crated.name), 9)
+    else if (crated?.look) once('itsPen', null, SAY.itsPen(crated.name), 7)
     if (t.kind === 'crate' && r.isle.crates.length) tool = { kind: 'crate', key: r.isle.crates[0]!.key }
     // A net is let out mast by mast.
     if (t.kind === 'mast') tool = t

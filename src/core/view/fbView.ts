@@ -13,7 +13,7 @@ import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
 import { breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
-import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
+import { BOWL_MOVE, BUTTON, LETTER, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
 
 /** What the player holds: a part from the palette, or a standing pen or building lifted to move. */
@@ -56,8 +56,7 @@ export interface HandFrame {
 export interface FbFrame {
   readonly bar: TopBar
   readonly party: PartyId
-  /** `note`: the small line under the sentence (LETTER_NOTE), or null; the investors' only where a tower can be made (towerWay). */
-  readonly letter: { readonly from: string; readonly says: string; readonly guests: number; readonly byDay: number; readonly note: string | null }
+  readonly letter: { readonly from: string; readonly says: string; readonly guests: number; readonly byDay: number }
   readonly palette: readonly PaletteTile[]
   readonly signs: readonly GateSign[]
   readonly hand: HandFrame | null
@@ -366,7 +365,7 @@ export function fbFrame(park: FbPark, ui: FbUi): FbFrame {
   return {
     bar,
     party: round.partyId,
-    letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline, note: letterNote(park, round.partyId) },
+    letter: { ...LETTER[round.partyId], guests: round.guests, byDay: park.deadline },
     palette: shownPalette(park, a.need, a.click),
     signs,
     hand: handFrame(park, ui),
@@ -561,10 +560,9 @@ export function towerCard(park: FbPark, id: number): TowerCard {
   const out = tier === null ? null : act(park, { type: 'tower', id })
   const takes = out !== null && (out.ok || out.refusal.code === 'cash')
   const offer = tier !== null && takes ? { label: tier === 0 ? BUTTON.tower : BUTTON.towerAgain, priceM: TOWER.priceM[tier], affordable: out!.ok } : null
-  // Round twenty: a plain platform no tower would take yet says how near it is (stranger R read the investors' note,
-  // clicked platforms and found nothing on their cards).
+  // A plain platform no tower would take yet speaks of one only when it is a single kind short (R328).
   const short = !t && !offer ? towerShort(park, pen) : null
-  return { sees: sees ?? (short ? TOWER_SHORT(short.have, short.tag) : null), sharedWith, offer }
+  return { sees: sees ?? (short?.have === SCENE_SPECIES - 1 ? TOWER_SHORT(short.tag) : null), sharedWith, offer }
 }
 
 /** The order a platform's nearest mark is chosen in on a tie: the marks a guest names first. */
@@ -582,6 +580,8 @@ export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number }
 export interface TowerSpot {
   readonly corner: number
   readonly tag: Tag
+  /** Whose platform; null: the held pen's own. */
+  readonly pen: number | null
 }
 
 const towering = new WeakMap<FbPark, Map<string, readonly TowerSpot[]>>()
@@ -625,7 +625,7 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
     const at = opened === undefined ? undefined : penById(pr.after, opened)
     if (!at) continue
     const tag = MARK_ORDER.find((t) => sceneCount(pr.after, penEnds(at).front, t) >= SCENE_SPECIES)
-    if (tag) found.push({ corner, tag })
+    if (tag) found.push({ corner, tag, pen: at.id === (held.kind === 'moving' ? held.id : park.nextId) ? null : at.id })
   }
   byKey.set(key, found)
   return found
@@ -712,15 +712,6 @@ function investorsAdvice(park: FbPark, a: Omit<Advice, 'project'>): Omit<Advice,
   return { need, click: way.kind === 'pen' ? placing(way.part, way.corner, way.turn) : { type: 'move', id: way.id, corner: way.corner, turn: way.turn } }
 }
 
-/**
- * Round twenty-three (step 1): the letter's small line. The investors' says what makes a tower and to click a platform;
- * on a park where no tower can be made now (towerWay null: 5 parks of 20 at the letter, round twenty-two), the letter
- * does not ask for one.
- */
-export function letterNote(park: FbPark, party: PartyId): string | null {
-  const note = LETTER_NOTE[party] ?? null
-  return party === 'investors' && park.round === TOWER.round && towerWay(park) === null ? null : note
-}
 
 /**
  * Round twenty-three (step 1): the picture of a move the advisor names for a tower ("the pen lifted and the platform's

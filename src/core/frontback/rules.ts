@@ -368,10 +368,11 @@ export function mendTurns(park: FbPark, reading: ParkReading = readPark(park)): 
 }
 
 /**
- * R136 (2): what mending a broken pen now costs, a share of what its animal and fence cost to build; a ground's
- * (core round nine), as a pen's of its species and fence: no price for a ground is set yet (the design round's).
+ * R136 (2): what mending a broken pen now costs, a share of what its animal and a wire fence cost to build, whatever fence
+ * it has: an electric one bought for a pen that lay broken had made its mending dearer ($1.4M to $2.0M, zoo-3). A ground's
+ * (core round nine), as a pen's of its species: no price for a ground is set yet (the design round's).
  */
-export const mendPriceM = (pen: Pick<FbPen, 'species' | 'fence'>): number => MEND.share * (FB_SPECIES[pen.species].priceM + FB_FENCE[pen.fence].priceM)
+export const mendPriceM = (pen: Pick<FbPen, 'species'>): number => MEND.share * (FB_SPECIES[pen.species].priceM + FB_FENCE.wire.priceM)
 
 /** The pen or the ground a broken id names (`park.broken` holds both since core round nine). */
 export const brokenThing = (park: FbPark, id: number): Pick<FbPen, 'species' | 'fence'> | undefined =>

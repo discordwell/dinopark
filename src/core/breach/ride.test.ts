@@ -21,7 +21,7 @@ import { atTheDoorAgain } from './hits.ts'
 import { nightLeft, withOneNight } from './oneNight.ts'
 import { usableOf } from './usable.ts'
 
-const night = withOneNight(atTheDoor(nightOf(playRunning(3, 'optimiser', { days: 12, leaves: true, lines: 'good' }).run.park, 3 as Seed).act))
+const night = withOneNight(atTheDoor(nightOf(playRunning(11, 'careful', { days: 12, leaves: true, lines: 'good' }).run.park, 11 as Seed).act))
 const { level } = night
 /** What the builder lays changes with the builders: the lines are taken by what they are. */
 const withTowers = (n: number): number => { const i = level.own!.lines!.findIndex((c) => c.masts.length === n && c.stations.length === 2 && c.stations[0]!.post === 0); if (i < 0) throw new Error(`no line with ${n} towers between two stations in this zoo: take another`); return i }

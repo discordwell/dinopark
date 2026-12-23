@@ -58,8 +58,8 @@ The whole order, as a player meets it:
 | a pen people turn back from | the gondola again, for that pen, by name |
 | the third letter | the hedge that is ringed, the first time guests see the works; the gondola's open chairs |
 | two days without a letter | nothing asked; the best day to beat |
-| the closing year's second month | a statue of the one he cared for most, if he has none |
-| the last card | a photograph of all of it |
+| the closing year | a list of what goes with him; by turns, a pen that is still plain and an animal without a statue |
+| the last card | a photograph of all of it, and all that comes along |
 
 ## 3. What works on what
 
@@ -133,12 +133,51 @@ and 4, and besides: the evening of a met ask no longer says "Now let them come";
 the closure's last card lay under the sound buttons in a window 800 pixels high; two shade trees had one name; the tabs ran out of
 the panel by two pixels; the money over a stall was drawn over what the hand said.
 
-## 7. Not done, or not known
+## 7. Mended after three fresh players (R327 to R329)
 
-- No fresh player has met any of it. Whether one leaves a letter lying, and whether he builds in the days without one, is the
-  question for the next three.
+`home/zoo-mend`, 2026-12-23, from [zoo-1](../../play/zoo-1/README.md) to [zoo-3](../../play/zoo-3/README.md): all three would have
+gone on tomorrow, and this is what had annoyed them.
+
+- **Money (R327).** The lab's first lanes are paid out of the letter that brings the keepers, and the letter says how much. The next
+  bill stands under the clock with its hour; so does a loan that is wanted back, and the fee of a day late (`billRows`).
+- **The assistant (R328).** What he says in passing is asked again at every frame it stands (`src/game/running/voice.ts`): THREAT's
+  line changes its name when a fence is bought, and says whose turn it would be then. What the purse alone brings (an animal, land, a
+  tower) is said once and not again for three days (`src/core/view/voice.ts`). "More room" is said only when no animal fits.
+- **The themed tower** is spoken of only while some ground makes one, with whose platform, what it sees and what is missing, and
+  that ground lit (`src/core/view/towerSays.ts`). A pen he says to turn stays turned that way in the hand.
+- **The hand shows where.** A gold square is the best place for the animal in hand that keepers reach, with a mark at the window's
+  edge while it is out of sight; where there is none, "Another keeper yard first." Hedges are drawn on to their gold spots. A lamp
+  shows which squares of the walk are dark. A fountain says what stands between it and the walk.
+- **What is said before the click is what comes after it.** A gondola in the hand is read in the park as the click would leave it: 7
+  of 32 had read otherwise, by up to 1.6. A new one waits on its card for *Build it* however much money there is.
+- **The closing year is packing (R329).** One list (`src/core/frontback/packing.ts`) is what the strip, the card and the crates read.
+  A pen's look goes up free with its animal's first pen on the island, and its statues are stood up there for nothing. From the second
+  month *Shut the gate and pack* is there. Before the island is named the months till then go by in crates, with nothing earned, and
+  the owner's lines are read on cards after; the lobbyists still bring it three months nearer. Each month one person asks about one
+  animal: a rancher, two who got engaged at its rail and want its sign, a film crew, the museum for its statue, a school class, people
+  with tents, a small zoo with a lonely one. The buses, which were about no animal, are gone.
+- **On the control screen** the lab's men walk up to an animal asleep and rope it. They had stood at a dart's reach till it woke, in 14 of
+  15 scripted escapes.
+
+Scripted zoos, seeds 101 to 124, before and after (`tools/play/running.ts --leaves`):
+
+| | follower | optimiser | careful |
+|---|---|---|---|
+| Asks met on day (median) | 2, 4, 6; the same | 2, 4, 6; the same | 2, 4, 8; 2, 4, 7 |
+| Minutes to the notice | 14.4; the same | 14.4; the same | 18.0; 16.2 |
+| Left in month | 5; the same | 9; the same | 5; the same |
+| $M in all, animals at their price | 255; 254 | 313; 298 | 212; 210 |
+| Escapes a zoo; guests hurt in one | 3, 2.7; 3, 2.2 | 5, 3.3; 5, 3.5 | 4, 2.4; 3, 2.2 |
+
+What is less at the end is the buses' month and the animals a second buyer asks for.
+
+One who leaves in the second month may do so before his second escape (R284 brought two before the island was named).
+
+## 8. Not done, or not known
+
+- No fresh player has met the mended zoo, or left before the island was named.
 - The scripted players lay no roofs and set no racks under a cable, so what those add over a whole zoo is not measured.
 - The assistant's line about a pen people turn back from has not been seen on the screen: no pen of the played zoos was that far.
-- In the closing year the money goes on growing with little left to want once the land is full (R285's sale and the offers aside).
+- In the closing year the money still grows once the land is full; what is left to want is for the crossing (R329).
 - The photograph is taken in the light of the hour the button is pressed, which is often dawn.
 - The island has no Rides tab yet; the crate with the cabins arrives and waits.

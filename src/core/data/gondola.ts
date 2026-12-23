@@ -9,6 +9,8 @@
 /** The colours a part of a line can have: the brochure's own inks, by the name the art keeps them under. */
 export const LINE_INKS = ['red', 'gold', 'blue', 'mint', 'cream', 'lime', 'orange', 'sea'] as const
 export type LineInk = (typeof LINE_INKS)[number]
+/** Letters a line's name has at most: "The Bluebell Line" had been cut to "The Bluebell Lin" at sixteen. */
+export const LINE_NAME_MAX = 24
 export const LINE_TUNES = ['none', 'waltz', 'march', 'lullaby', 'calypso'] as const
 export type LineTune = (typeof LINE_TUNES)[number]
 /** Closed cabins come with the line; the others one at a time, by letter (LINE_CABINS). */

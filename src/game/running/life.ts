@@ -98,9 +98,10 @@ export function createLife(): Life {
     return all.sort((a, b) => Math.hypot(a.x - rail.x, a.z - rail.z) - Math.hypot(b.x - rail.x, b.z - rail.z))[0] ?? null
   }
   /** Beside a thing in its pen, on the side of the pen's middle, looking at it. */
-  const at = (p: FbPen, thing: { x: number; z: number }, metres: number, facing: boolean): NonNullable<Animal['goal']> => {
+  const at = (p: FbPen, thing: { x: number; z: number }, metres: number, facing: boolean, before = false): NonNullable<Animal['goal']> => {
     const span = sideOf(p) * M, x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M
-    const dx = x0 + span / 2 - thing.x, dz = z0 + span / 2 - thing.z, d = Math.hypot(dx, dz) || 1
+    // `before`: on the side the plan is seen from, the south-east: behind a shade tree one saw a boulder with legs (zoo-3).
+    const dx = before ? 1 : x0 + span / 2 - thing.x, dz = before ? 1 : z0 + span / 2 - thing.z, d = Math.hypot(dx, dz) || 1
     const keep = (v: number, from: number): number => Math.min(from + span * (1 - BY_THE_FENCE), Math.max(from + span * BY_THE_FENCE, v))
     const x = keep(thing.x + (dx / d) * metres, x0), z = keep(thing.z + (dz / d) * metres, z0)
     return { x, z, facing: facing ? Math.atan2(thing.x - x, thing.z - z) : null }
@@ -114,7 +115,7 @@ export function createLife(): Life {
     const ends = penEnds(p)
     const own = OWN[doing], thing = own ? set(park, p, own.kind) : null
     if (own && thing) {
-      a.goal = at(p, thing, own.metres, own.facing)
+      a.goal = at(p, thing, own.kind === 'shade' ? 8 : own.metres, own.facing, own.kind === 'shade')
       a.left = doing === 'eats' ? MEAL : doing === 'sleeps' ? 12 : 7 + r.next() * 6
       return
     }
