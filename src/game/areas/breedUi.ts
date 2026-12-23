@@ -16,6 +16,7 @@ import type { Breed, Clutch, Jar, Kin, Order, Want } from '../../core/areas/stat
 import type { Asked } from '../../core/data/breeding.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money } from '../builder/panels.ts'
+import { ANIMAL_PLURAL } from './areasWords.ts'
 import { cap } from './broodWords.ts'
 import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_LAB, SAY_ORDER, TRAIT_FOR, TRAIT_NAME, WHOM_SAYS, askedSays, copySays, figuresOf, jarSays, lookSays, rowsOf, stepSays, type Figure } from './breedWords.ts'
 
@@ -271,7 +272,7 @@ export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number
   const lines = kin.flatMap(({ k }) => (k.of ?? []).flatMap((w) => { const a = place.get(w), b = place.get(k.who)!; return a ? [`<path d="M${a.x + 44} ${a.y + 84}C${a.x + 44} ${a.y + 104} ${b.x + 44} ${b.y - 20} ${b.x + 44} ${b.y}" fill="none" stroke="#12384966" stroke-width="2.4"/>`] : [] }))
   const cards = kin.map(({ k, now }) => { const p = place.get(k.who)!, src = picture(k.species, k.genes, now?.coat ?? null); return `<button class="kin${now ? '' : ' gone'}" style="left:${p.x}px;top:${p.y}px" ${now ? `data-b="fly" data-at='${JSON.stringify(now.at)}'` : 'disabled'} title="${now ? '' : 'Gone to another park'}">${src ? img(src) : `<div class="ic">${animalHead(k.species)}</div>`}${esc(k.name)}</button>` })
   return (kinds.length > 1 ? `<div class="kinds" style="display:flex;gap:4px;margin-bottom:9px">${kinds.map((s) => `<button data-b="familyOf" data-v="${s}" class="${s === kind ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div>` : '') + (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="8" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
-    (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `The ${esc(b.breed.name)} <span class="dim">${b.n} ${esc(animalName(b.breed.species).toLowerCase())}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
+    (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `The ${esc(b.breed.name)} <span class="dim">${b.n} ${esc(b.n === 1 ? animalName(b.breed.species).toLowerCase() : ANIMAL_PLURAL[b.breed.species] ?? b.breed.species)}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
     `<div class="tree" style="width:${wide}px;height:${rows * H1}px"><svg class="lines" width="${wide}" height="${rows * H1}">${lines.join('')}</svg>${cards.join('')}</div>`
 }
 export const pairsNow = (b: BroodReading, pen: number): number | null => b.parents.find((p) => p.pen === pen)?.mate ?? null

@@ -201,7 +201,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       case 'fly': { const at = JSON.parse(d.at!) as Owned['at']; open(null); on.find(at); break }
       case 'nameBreed': {
         const b = breedToName(isle(), HATCHERY.growDays)
-        if (b && on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) { on.sound('verdict.met'); on.say(NURSE, SAY_BREEDS.named(bred().breeds.at(-1)!.name), 8); naming = '' }
+        if (b && on.act({ do: 'breed', species: b.species, shows: b.shows, name: naming || calledBy(genesOfShown(b.shows)) })) { on.sound('verdict.met'); on.hush(SAY_BREEDS.ready(b.who.map((o) => o.name))); on.say(NURSE, SAY_BREEDS.named(bred().breeds.at(-1)!.name), 8); naming = '' }
         break
       }
       case 'idea': if (draft) { redraw(idea(draft.species)); on.sound('ui.click') } break

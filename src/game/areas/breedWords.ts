@@ -285,5 +285,5 @@ export const SAY_LAB = {
 export const jarSays = (t: Trait, c: Copy): string => (t === 'coat' ? `${COPY_NAME[c]} coat` : COPY_NAME[c])
 export const SAY_BREEDS = {
   ready: (names: readonly string[]): string => `${names.slice(0, 3).join(', ')}. Three, and anybody would know them for a family. A breed ought to have a name.`,
-  named: (name: string): string => `The ${name}. I have had it painted on the door.`,
+  named: (name: string): string => `The ${name}. I have had it painted on the door. People will come for every one of them now.`,
 } as const
