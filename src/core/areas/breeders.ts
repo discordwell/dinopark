@@ -111,15 +111,24 @@ function grown(isle: Isle, how: Breeds, rng: Rng, tries: number): AreaAct | null
 }
 
 /** The two that carry him nearest put together, and one too many of the kind sent off or sold. */
-function pairs(isle: Isle): AreaAct | null {
+function pairs(isle: Isle, rng: Rng, tries: number): AreaAct | null {
+  /** One taken up to stand elsewhere, where there is a place for it beside its own kind that lays. */
+  const again = (area: Area, pen: number): AreaAct | null => {
+    const act: AreaAct = { do: 'crate', area: area.id, pen }, out = tryAct(isle, act)
+    // He looks at it now and then, not at every click.
+    if (!out.ok || isle.crates.length || rng.int(6) !== 0) return null
+    const to = beside(out.isle, rng, tries, nurseryAreas(out.isle), (a, corner, turn) => ({ do: 'uncrate', area: a.id, crate: isle.nextCrate, corner, turn }), false), then = to && tryAct(out.isle, to)
+    const lays = (i: Isle): number => readIsle(i).areas.reduce((n, a) => n + (a.brood?.pairs.filter((p) => p.lays && p.species === isle.bred.want!.species).length ?? 0), 0)
+    return then?.ok && lays(then.isle) > lays(isle) ? act : null
+  }
   const { want } = isle.bred
   if (!want) return null
   const step = nextStep(isle, want)
   if (step.kind === 'missing' && step.what.from === 'sale') return null
   // Of two in different areas the one that has no nursery by it, or else the second, goes by road to the other.
-  if (step.kind === 'pair' && step.a.at.kind === 'pen' && step.b.at.kind === 'pen' && step.a.at.area !== step.b.at.area && !isle.crates.length) {
-    const goes = nurseryAreas(isle).some((a) => a.id === (step.a.at as { area: string }).area) ? step.b.at : step.a.at
-    return { do: 'crate', area: goes.area, pen: goes.pen }
+  if (step.kind === 'pair' && step.a.at.kind === 'pen' && step.b.at.kind === 'pen' && step.a.at.area !== step.b.at.area) {
+    const goes = nurseryAreas(isle).some((a) => a.id === (step.a.at as { area: string }).area) ? step.b.at : step.a.at, act = again(isle.areas.find((a) => a.id === goes.area)!, goes.pen)
+    if (act) return act
   }
   for (const a of nurseryAreas(isle)) {
     const pens = a.site.pens.filter((p) => p.species === want.species)
@@ -127,7 +136,7 @@ function pairs(isle: Isle): AreaAct | null {
       // Two who cannot see each other, or whom a hunter sees: one of them is stood elsewhere.
       const both = [step.a.at.pen, step.b.at.pen], brood = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!
       const [x, y] = both.map((id) => pens.find((q) => q.id === id)) as [FbPen | undefined, FbPen | undefined]
-      if (x && y && !isle.crates.length && (!mayPair(a, x, y) || brood.parents.some((q) => both.includes(q.pen) && q.hunter !== null))) return { do: 'crate', area: a.id, pen: brood.parents.find((q) => both.includes(q.pen) && q.hunter !== null)?.pen ?? y.id }
+      if (x && y && (!mayPair(a, x, y) || brood.parents.some((q) => both.includes(q.pen) && q.hunter !== null))) { const act = again(a, brood.parents.find((q) => both.includes(q.pen) && q.hunter !== null)?.pen ?? y.id); if (act) return act }
       const p = pens.find((q) => q.who === step.a.who), q = pens.find((x) => x.who === step.b.who), read = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!
       if (p && q && mayPair(a, p, q) && !read.pairs.some((x) => x.pens.includes(p.id) && x.pens.includes(q.id))) return { do: 'pair', area: a.id, a: p.id, b: q.id }
     }
@@ -184,5 +193,5 @@ export function breederClick(isle: Isle, how: Breeds, rng: Rng, tries: number): 
     return { do: 'egg', area: a.id, clutch: c.key, egg: how === 'goal' ? nurseKeeps(c, isle.bred.want).find((i) => left.includes(i))! : left[rng.int(left.length)]! }
   }
   if (how === 'goal' && !isle.bred.want && isle.bred.clutches > 0) { const act = draws(isle, rng); if (act) return act }
-  return grown(isle, how, rng, tries) ?? (how === 'goal' ? pairs(isle) ?? helps(isle, rng, tries) : null)
+  return grown(isle, how, rng, tries) ?? (how === 'goal' ? pairs(isle, rng, tries) ?? helps(isle, rng, tries) : null)
 }

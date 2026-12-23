@@ -69,7 +69,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** `wantSaid`: he has been asked what he would make, once. */
   let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
-  let sure: string | null = null, jar: Asked | null = null, egg: { readonly area: HeartId; readonly clutch: number; readonly egg: number } | null = null, naming = ''
+  let sure: string | null = null, jar: Asked | null = null, egg: { readonly area: HeartId; readonly clutch: number; readonly egg: number } | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
   /** Traits named to him: those met, and those of the animal he wants. */
   const met = (): readonly Trait[] => { const { met: m, want } = bred(); return want ? TRAITS.filter((t) => m.includes(t) || want.genes[t] !== undefined) : m }
@@ -176,6 +176,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         if (on.act({ do: 'swap', area, pen: Number(d.pen), from })) { on.sound('island.crate'); on.find({ kind: 'pen', area, pen: Number(d.pen) }) }
         break
       }
+      case 'familyOf': familyOf = d.v as SpeciesId; on.sound('ui.click'); break
       case 'fly': { const at = JSON.parse(d.at!) as Owned['at']; open(null); on.find(at); break }
       case 'nameBreed': {
         const b = breedToName(isle(), HATCHERY.growDays)
@@ -233,14 +234,15 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   }
   const familyPage = (): string => {
     const i = isle(), own = ownedOf(i, HATCHERY.growDays), here = new Map(own.map((o) => [o.who, o])), { kin } = bred()
-    // Those raised here with their parents' line, and nobody who has no part in it.
+    // One kind at a time: those raised here who live here, with the line they come of.
+    const kinds = [...new Set(kin.filter((k) => k.of && here.has(k.who)).map((k) => k.species))], kind = familyOf && kinds.includes(familyOf) ? familyOf : bred().want && kinds.includes(bred().want!.species) ? bred().want!.species : kinds.at(-1) ?? 'triceratops'
     const shows = new Set<number>()
     const take = (who: number): void => { if (shows.has(who)) return; shows.add(who); for (const p of kinOf(bred(), who)?.of ?? []) take(p) }
-    for (const k of kin) if (k.of) take(k.who)
+    for (const k of kin) if (k.of && here.has(k.who) && k.species === kind) take(k.who)
     const b = breedToName(i, HATCHERY.growDays)
     if (b && !naming) naming = calledBy(genesOfShown(b.shows))
     return familyHtml(kin.filter((k) => shows.has(k.who)).slice(-42).map((k) => ({ k, row: generationOf(bred(), k.who), now: here.get(k.who) })), b ? { names: b.who.map((o) => o.name), says: SAY_BREEDS.ready(b.who.map((o) => o.name)) } : null,
-      bred().breeds.map((breed) => ({ breed, n: own.filter((o) => breedOf(bred(), o.species, o.genes)?.name === breed.name).length })), naming, picture)
+      bred().breeds.map((breed) => ({ breed, n: own.filter((o) => breedOf(bred(), o.species, o.genes)?.name === breed.name).length })), naming, picture, kinds, kind)
   }
   /** Which pages there are: each from the time there is something on it. */
   const tabs = (): readonly { tab: Tab; n: number }[] => {
@@ -326,8 +328,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       strip.hidden = !shows
       if (!shows) return
             set(strip, 'breed wantstrip', stripHtml(want, want && nextStep(isle(), want), met(), picture, tabs().filter((t) => t.tab !== 'want'), hasLab(isle()), isle().cashM))
-      strip.style.right = '8px'
-      strip.style.top = `${Math.round(right + 10)}px`
+      // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
+      strip.style.left = whole ? '8px' : ''
+      strip.style.right = whole ? '' : '8px'
+      strip.style.top = whole ? '62px' : `${Math.round(right + 10)}px`
     },
     born: (species, genes) => bornHtml(species, genes, met(), bred().want, why),
     mates: (area, pen) => (bred().clutches > 0 && inSight(area, pen).length ? `<button class="wide" data-b="match" data-id="${pen}">Beside its mate<small>What may come of them</small></button>` : '') +

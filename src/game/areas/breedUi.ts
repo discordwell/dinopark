@@ -59,6 +59,7 @@ export const BREED_CSS = `
 .book .pic{height:236px;border-radius:10px;border:2px solid #123849;background:radial-gradient(circle at 50% 66%,#fff 0,#dff3c8 55%,#bfe3a0);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .book .pic img{width:100%}
 .book input{font:700 17px system-ui;width:120px;padding:3px 7px;border:1.5px solid #123849;border-radius:7px;background:#fffaea;color:#123849;text-transform:uppercase}
+.kinds button{padding:1px 4px;width:40px;height:36px}.kinds svg{width:30px;height:30px;display:block}
 .book .kinds{display:flex;gap:4px;flex-wrap:wrap}.book .kinds button{padding:1px 4px;width:40px;height:36px}.book .kinds svg{width:30px;height:30px;display:block}
 .book .row{display:grid;grid-template-columns:74px 1fr;gap:2px 8px;align-items:center;padding:5px 0;border-bottom:1.5px solid #1238491c}
 .book .row b{font:700 15px Georgia,serif}.book .row small{grid-column:2;color:#123849a6;font-weight:600;font-size:12px}
@@ -237,7 +238,7 @@ export function labHtml(l: LabNow, met: readonly Trait[], picture: Picture, curl
 }
 
 /** The wall of portraits: a row for each generation, a line from each to its parents. */
-export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number; readonly now: Owned | undefined }[], ready: { readonly names: readonly string[]; readonly says: string } | null, breeds: readonly { readonly breed: Breed; readonly n: number }[], naming: string, picture: Picture): string {
+export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number; readonly now: Owned | undefined }[], ready: { readonly names: readonly string[]; readonly says: string } | null, breeds: readonly { readonly breed: Breed; readonly n: number }[], naming: string, picture: Picture, kinds: readonly SpeciesId[], kind: SpeciesId): string {
   const W1 = 96, H1 = 112, rows = Math.max(0, ...kin.map((x) => x.row)) + 1
   const place = new Map<number, { x: number; y: number }>()
   let wide = 0
@@ -249,7 +250,7 @@ export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number
   }
   const lines = kin.flatMap(({ k }) => (k.of ?? []).flatMap((w) => { const a = place.get(w), b = place.get(k.who)!; return a ? [`<path d="M${a.x + 44} ${a.y + 84}C${a.x + 44} ${a.y + 104} ${b.x + 44} ${b.y - 20} ${b.x + 44} ${b.y}" fill="none" stroke="#12384966" stroke-width="2.4"/>`] : [] }))
   const cards = kin.map(({ k, now }) => { const p = place.get(k.who)!, src = picture(k.species, k.genes, now?.coat ?? null); return `<button class="kin${now ? '' : ' gone'}" style="left:${p.x}px;top:${p.y}px" ${now ? `data-b="fly" data-at='${JSON.stringify(now.at)}'` : 'disabled'} title="${now ? '' : 'Gone to another park'}">${src ? img(src) : `<div class="ic">${animalHead(k.species)}</div>`}${esc(k.name)}</button>` })
-  return (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="8" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
+  return (kinds.length > 1 ? `<div class="kinds" style="display:flex;gap:4px;margin-bottom:9px">${kinds.map((s) => `<button data-b="familyOf" data-v="${s}" class="${s === kind ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div>` : '') + (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="8" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
     (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `The ${esc(b.breed.name)} <span class="dim">${b.n} ${esc(animalName(b.breed.species).toLowerCase())}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
     `<div class="tree" style="width:${wide}px;height:${rows * H1}px"><svg class="lines" width="${wide}" height="${rows * H1}">${lines.join('')}</svg>${cards.join('')}</div>`
 }

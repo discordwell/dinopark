@@ -35,6 +35,9 @@ export function copySays(species: SpeciesId, copy: Copy, n: 1 | 2): string {
   }
   return SEEN[copy]?.[n - 1] ?? copy
 }
+/** The same after 'Nobody here': 'is a little big', 'has a striped tail tip'. */
+const IS: ReadonlySet<Copy> = new Set<Copy>(['small', 'big', 'gentle', 'fierce', 'lean', 'stout'])
+const does = (species: SpeciesId, copy: Copy, n: 1 | 2): string => (copy === 'back' && n === 1 ? 'is dark over the tail' : `${IS.has(copy) ? 'is' : 'has'} ${copySays(species, copy, n)}`)
 /** A copy by itself, for a jar or a button: 'stripes', 'frill', 'small'. */
 export const COPY_NAME: Readonly<Record<Copy, string>> = {
   small: 'small', big: 'big', sand: 'sandy', rust: 'red', moss: 'green', slate: 'violet', ochre: 'yellow', ash: 'white', stripes: 'stripes', spots: 'spots', back: 'dark back', mask: 'mask',
@@ -92,10 +95,10 @@ export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? 
 export function stepSays(s: Step, species: SpeciesId, met: readonly Trait[], lab: boolean, short = false): string {
   const kind = animalName(species).toLowerCase()
   const lacks = (m: Missing): string => {
-    const what = m.trait === 'coat' ? `any ${COPY_NAME[m.copy]} on it` : copySays(species, m.copy, 1), none = `Nobody here has ${what} yet.`
-    return m.from === 'sale' ? `The ${kind} for sale has ${what}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
-      : m.from === 'sent' ? `The dealer has found a ${kind} with ${what}. It is here tomorrow.`
-      : m.from === 'kind' ? `${none} Ask the dealer for one.` : `No ${kind} has ${what} by nature. Raise somebody who shows it all over, and the laboratory can write it.`
+    const is = m.trait === 'coat' ? `has any ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1), none = `Nobody here ${is} yet.`
+    return m.from === 'sale' ? `The ${kind} for sale ${is}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
+      : m.from === 'sent' ? `The dealer has found a ${kind} that ${is}. It is here tomorrow.`
+      : m.from === 'kind' ? `${none} Ask the dealer for one.` : `No ${kind} ${is} by nature. Raise somebody else who shows it all over, and the laboratory can write it.`
   }
   switch (s.kind) {
     case 'here': return `${s.who.name} is the one.`
