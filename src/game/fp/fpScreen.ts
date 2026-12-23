@@ -24,7 +24,7 @@ import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand, penFloors } from '../scene/land.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
-import { createFarPoints, heliPoints } from '../scene/points.ts'
+import { createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
 import { eyePairs } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
 import { createManFlash } from './manFlash.ts'
@@ -447,7 +447,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
         marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
-        points?.set(heliPoints(entities, camera.position), time)
+        points?.set([...heliPoints(entities, camera.position), ...lampPoints(view.lamps)], time)
         eyes?.set(horror ? horror.gazes(actors.pairs()) : actors.pairs())
       }
       if (view.refused) mapFace.ask(view.refused)

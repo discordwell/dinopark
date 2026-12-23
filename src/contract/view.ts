@@ -82,6 +82,8 @@ export interface LampView {
    * below 0 red) and the shape of its pool. Absent: as its key says.
    */
   readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' }
+  /** R294: it hangs over the mist and nothing stands before it: from beyond the drawn frame it is a point of light (src/game/scene/points.ts), at `lightY`. */
+  readonly far?: true
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */

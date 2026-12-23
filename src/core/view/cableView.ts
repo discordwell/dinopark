@@ -17,6 +17,7 @@ import { distance, forward } from '../geom/vec2.ts'
 import { intoCabin, outOfCabin } from '../breach/cabin.ts'
 import { cabinSpot } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
+import { clear, yourEye } from '../ground/sight.ts'
 import { cabinLit, doorOpenOf, linesOf, motorRuns } from '../breach/ride.ts'
 import { entity, v3 } from './parkPlan.ts'
 
@@ -47,14 +48,19 @@ export function cableEntities(level: BreachLevel, b: BreachState): EntityView[] 
   })
 }
 
+const POINT = { from: 24, to: 130 } as const
+
 /** The lamp on each deck, which burns all night, and the one in the cabin that runs. */
 export function cableLamps(level: BreachLevel, b: BreachState): LampView[] {
   if (b.cables === undefined) return []
+  const eye = yourEye(level, b.player)
+  /** Seen from afar as a point, where the land leaves it in view. */
+  const far = (p: Vec3): { readonly far?: true } => { const d = distance(p, eye); return d > POINT.from && d < POINT.to && clear(level, eye, p, 'line:') ? { far: true } : {} }
   return linesOf(level).flatMap((c, i): LampView[] => {
     const n = b.cables![i]!, at = cabinSpot(c, n.run, n.cabin), lit = cabinLit(n, n.cabin)
     return [
-      ...c.stations.map((s, j) => ({ key: `lamp:own:deck:${i}:${j}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' as const } })),
-      ...(lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const } }] : []),
+      ...c.stations.map((s, j) => ({ key: `lamp:own:deck:${i}:${j}`, at: v3(s.lamp.x, s.lamp.y, s.lamp.z), lightY: s.lamp.y + 0.5, colour: 0xffd7a0, on: true, light: { power: 6, pool: 'sodium' as const }, ...far(s.lamp) })),
+      ...(lit ? [{ key: `lamp:own:cabin:${i}`, at: v3(at.x, at.y, at.z), lightY: at.y + CABIN.roof - 0.25, colour: 0xffd7a0, on: true, light: { power: 5, pool: 'torch' as const }, ...far({ x: at.x, y: at.y + CABIN.roof - 0.25, z: at.z }) }] : []),
     ]
   })
 }
