@@ -62,14 +62,14 @@ export interface AreaSpec {
  */
 export const AREAS: readonly AreaSpec[] = [
   { id: 'aviary', name: 'The cliffs', x: 240, z: -40, priceM: 36, roads: ['landing', 'high'], land: 'cliff' },
-  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: 46, roads: ['aviary', 'stables', 'woods'], land: 'high' },
-  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: 50, roads: ['high', 'hatchery'], land: 'forest' },
+  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: 14, roads: ['aviary', 'stables', 'woods'], land: 'high' },
+  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: 6, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
   { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
   { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: 38, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
   { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 44, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
-  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: 56, roads: ['lake', 'hatchery'], land: 'shore' },
+  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: 2, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
 export const areaSpec = (id: AreaId): AreaSpec => AREAS.find((a) => a.id === id)!
 /** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
@@ -266,7 +266,7 @@ export const PEN = { per: 20, feeM: 0.063, upkeepM: { small: 0.15, large: 0.3, r
  * And an area costs `areaM` more for each bought before it (R281): "it costs more as the areas become more inhabited"
  * (the owner). So which comes next is a player's taste (R276), and when it comes is spread over the hour.
  */
-export const DEARER = { animal: 0.35, resortM: 3, areaM: 16 } as const
+export const DEARER = { animal: 0.35, resortM: 3, areaM: 14 } as const
 
 /** Open range: ground the player fences and stocks (R253). */
 export const RANGE = {

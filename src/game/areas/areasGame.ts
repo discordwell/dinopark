@@ -106,6 +106,8 @@ const NEAREST = 24
 const ZOOM = 1.28
 const GLIDE = 0.9
 const PALETTE_SHARE = 0.15
+/** The share of the window the money, the clock and what people ask for take at its right. */
+const ASKS_SHARE = 0.15
 /** Where the hatchery's news is told from: over its hall of eggs, and over the yard. */
 const INCUBATOR = cellOf(15, 4), YARD = cellOf(14, 9)
 /** Seconds a line stands before another may take its place. */
@@ -185,7 +187,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let staying: number | null = null
 
   const aspect = (): number => innerWidth / Math.max(1, innerHeight)
-  let view = scene.whole(aspect())
+  const wholeIsle = (): IslandView => scene.whole(aspect(), ASKS_SHARE)
+  let view = wholeIsle()
   let glide: { from: IslandView; to: IslandView; t: number; seconds: number } | null = null
   const glideTo = (to: IslandView, seconds = GLIDE): void => { glide = { from: view, to, t: 0, seconds } }
 
@@ -443,7 +446,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (t === 'loop' && !areaOf(r.isle, active)?.ride) hold({ kind: 'loop' })
     },
     hold,
-    whole() { watch = null; glideTo(scene.whole(aspect())); if (tool?.kind !== 'crate') putDown(); inspect = asked = null; staying = null; sound('ui.click', 0.6) },
+    whole() { watch = null; glideTo(wholeIsle()); if (tool?.kind !== 'crate') putDown(); inspect = asked = null; staying = null; sound('ui.click', 0.6) },
     enter,
     find,
     buy(id) {
@@ -875,11 +878,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   // ---------------------------------------------------------------- the pointer, the wheel, the keys
   let press: { x: number; y: number; moved: boolean; grab: { x: number; z: number } | null; view: IslandView; button: number } | null = null
   const keys = new Set<string>()
-  const clampView = (v: IslandView): IslandView => { const most = scene.whole(aspect()).half; return { x: Math.max(-200, Math.min(3000, v.x)), z: Math.max(-200, Math.min(1900, v.z)), half: Math.max(NEAREST, Math.min(most, v.half)) } }
+  const clampView = (v: IslandView): IslandView => { const most = wholeIsle().half; return { x: Math.max(-200, Math.min(3000, v.x)), z: Math.max(-200, Math.min(1900, v.z)), half: Math.max(NEAREST, Math.min(most, v.half)) } }
   const zoom = (by: number, at: { x: number; y: number }): void => {
     glide = null
     const g = scene.groundAt(at.x, at.y) ?? { x: view.x, z: view.z }
-    const most = scene.whole(aspect())
+    const most = wholeIsle()
     const half = Math.max(NEAREST, Math.min(most.half, view.half * by)), k = half / view.half
     // Coming back up, the island settles into the middle of the window.
     const settle = by > 1 && half > WHOLE_FROM ? Math.min(1, (half - WHOLE_FROM) / (most.half - WHOLE_FROM)) : 0
@@ -948,7 +951,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.code === 'Escape') { watch = null; if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } } else if (tool || inspect || asked) { putDown(); inspect = asked = null } }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') setSpeed(Number(e.code.at(-1)) - 1)
-    if (e.code === 'Tab' || e.code === 'Home') { e.preventDefault(); staying = null; view.half > WHOLE_FROM ? enter(active) : glideTo(scene.whole(aspect())) }
+    if (e.code === 'Tab' || e.code === 'Home') { e.preventDefault(); staying = null; view.half > WHOLE_FROM ? enter(active) : glideTo(wholeIsle()) }
     if (e.code === 'Equal') zoom(1 / ZOOM, { x: innerWidth / 2, y: innerHeight / 2 })
     if (e.code === 'Minus') zoom(ZOOM, { x: innerWidth / 2, y: innerHeight / 2 })
   }

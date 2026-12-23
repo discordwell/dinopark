@@ -187,7 +187,7 @@ export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
   hatchery: 'Three long houses of nests, eggs under lamps, a yard for the young, and one stegosaurus. It wants two of a kind.',
   high: 'Rock, wind and a view. Nobody has built anything here, and nobody will tell you what to.',
   woods: 'Old trees with ground between them. Nothing stands here but what you put here.',
-  townroad: 'The last ground before the town, and the dearest. Bare, and all yours.',
+  townroad: 'The last ground before the town, on the road everybody takes. Bare, and all yours.',
 }
 /** The areas nobody has built a heart in yet. */
 export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {

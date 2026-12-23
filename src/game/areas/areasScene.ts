@@ -76,7 +76,8 @@ export interface AreasScene {
   /** Where the world's origin is on the island now: the area in view's corner. What is laid in the scene is laid from it. */
   origin(): { readonly x: number; readonly z: number }
   /** The view that shows the whole island in a window `aspect` wide for its height, and the one that shows an area. */
-  whole(aspect: number): IslandView
+  /** The whole island, in what the panels down the window's right side leave of it: `wide` is their share of its width. */
+  whole(aspect: number, wide?: number): IslandView
   over(id: AreaId, aspect: number, left?: number): IslandView
   /** Island metres to the page, and back. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number }
@@ -353,7 +354,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       stage.render()
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
     },
-    whole(aspect) {
+    whole(aspect, wide = 0) {
       const r = shore.reach, n = r.length
       let right = 0, up = 0, left = 0, down = 0
       for (let i = 0; i < n; i++) {
@@ -361,8 +362,8 @@ export function createAreasScene(stage: Stage): AreasScene {
         const sx = (x - z) * Math.SQRT1_2, sy = -(x + z) * Math.SQRT1_2 * 0.5
         right = Math.max(right, sx); left = Math.min(left, sx); up = Math.max(up, sy); down = Math.min(down, sy)
       }
-      const half = Math.max(((right - left) / 2 / aspect) * 1.03, ((up - down) / 2) * 1.22)
-      const mx = (right + left) / 2, my = (up + down) / 2 + half * 0.05
+      const half = Math.max(((right - left) / 2 / (aspect * (1 - wide))) * 1.03, ((up - down) / 2) * 1.22)
+      const mx = (right + left) / 2 + wide * half * aspect, my = (up + down) / 2 + half * 0.05
       // Back from the screen's middle to the ground: right is (1, -1), up is (-1, -1), foreshortened by half.
       return { x: shore.x + mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, z: shore.z - mx * Math.SQRT1_2 - my * 2 * Math.SQRT1_2, half }
     },
