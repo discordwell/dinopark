@@ -329,6 +329,11 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
     // The dark joint under each course.
     m.quad('#2c2820', at(-0.02, y - 0.02, 0), at(1.02, y - 0.02, 0), at(1.02, y + 0.03, out), at(-0.02, y + 0.03, out))
   }
+  // The earth behind the stones, on the line itself, where one metre's end is the next one's beginning: at a bend the courses stand
+  // proud of it to either side and part, and the sky showed between them (2026-12-23).
+  m.surface = tile.land
+  m.quad('#4a4234', at(0, from, 0), at(1, from, 0), at(1, e.high, 0), at(0, e.high, 0))
+  m.surface = tile.outcrop
   const c = 0.17
   const [i, o] = [-0.34, 0.16]
   const top = e.high + 0.06
