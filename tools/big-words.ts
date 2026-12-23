@@ -82,7 +82,7 @@ await driveBuild(3400, async (page, url) => {
       }, [saves[part] ?? null, words, part === 'settings' || part === 'night'] as const)
       await page.goto(url('index.html'))
       await page.waitForFunction(() => '__run' in window || '__areas' in window || '__dino' in window)
-      await page.waitForTimeout(2500)
+      await page.waitForTimeout(part === 'move' ? 9000 : 2500)
       if (part === 'first') { await page.mouse.click(width / 2, height * 0.7); await page.waitForTimeout(1500) }
       if (part === 'settings') { await page.locator('.corner .gear').click(); await page.locator('.set').waitFor() }
       let shots = 0
@@ -106,6 +106,8 @@ await driveBuild(3400, async (page, url) => {
       for (let i = 0; i < PRESSES; i++) {
         const next = await page.evaluate((done) => {
           for (const b of document.querySelectorAll<HTMLElement>('button,[role=button],[data-act],[data-kind]')) {
+            // One further down a card that scrolls is as good as one in view.
+            b.scrollIntoView({ block: 'nearest' })
             const r = b.getBoundingClientRect(), id = `${b.className}|${(b.getAttribute('aria-label') ?? b.textContent ?? '').trim().slice(0, 40)}`
             if (done.includes(id) || r.width < 4 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || (b as HTMLButtonElement).disabled) continue
             const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, top = document.elementFromPoint(x, y)
