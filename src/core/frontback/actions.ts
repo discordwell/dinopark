@@ -14,6 +14,8 @@ import {
 } from './park.ts'
 import { lineById } from './line.ts'
 import { lineAct, lineCells, linesClear, sellLine, type LineAction } from './lineAct.ts'
+import { coasterById } from './coasterRead.ts'
+import { coasterAct, coastersClear, sellCoaster, type CoasterAction } from './coasterAct.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
@@ -52,6 +54,8 @@ export type Action =
   | { readonly type: 'look'; readonly id: number }
   /** R288: a gondola built, changed, dressed, or its last change taken back (lineAct.ts). Sold as anything is, by its id. */
   | LineAction
+  /** R324: a coaster built, changed, dressed or its last change taken back, and what is kept on paper (coasterAct.ts). Sold by its id. */
+  | CoasterAction
   /**
    * R299: the player's own scenery, all at once: pieces taken up by their ids, then pieces laid, each on the ground the
    * ones before it left. A piece turned, coloured or moved is taken up and laid again in one act, free on the day it was laid.
@@ -106,6 +110,12 @@ export type Refusal =
   | { readonly code: 'tall'; readonly cell: number }
   | { readonly code: 'half-line' }
   | { readonly code: 'under-line'; readonly cell: number }
+  /** R324, a coaster: too low over what stands on `cell`, which wants `needM` metres; no ground for a post within reach there; a piece that climbs or falls more than a train can; a track that does not come home; and what would stand in a standing one's way. */
+  | { readonly code: 'low'; readonly cell: number; readonly needM: number }
+  | { readonly code: 'post'; readonly cell: number }
+  | { readonly code: 'steep'; readonly cell: number }
+  | { readonly code: 'half-track' }
+  | { readonly code: 'under-track'; readonly cell: number }
   /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
   | Extract<Unfit, { readonly code: 'way' | 'wants' }>
 
@@ -115,6 +125,7 @@ const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
   fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
   span: true, house: true, tall: true, 'half-line': true, 'under-line': true,
+  low: true, post: true, steep: true, 'half-track': true, 'under-track': true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -168,8 +179,8 @@ function endFree(park: FbPark, c: number, own: readonly number[]): boolean {
   return !isSolid(park.kind[c]!)
 }
 
-/** Lays the route of `mode` to `target` on the draft, using the cached field when its route misses the new footprint. */
-function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fresh: readonly number[]): { cells: number[]; priceM: number } | null {
+/** Lays the route of `mode` to `target` on the draft (a ride's hand asks for its station's), using the cached field when its route misses the new footprint. */
+export function lay(draft: Draft, base: FbPark, mode: Mode, target: number, fresh: readonly number[]): { cells: number[]; priceM: number } | null {
   const cached = cachedField(base, mode)
   let route = routeTo(draft, mode, cached, target)
   let field = cached
@@ -191,16 +202,18 @@ function vacate(draft: Draft, id: number): void {
   for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
 }
 
-function finish(draft: Draft, asksM: number, laid: Laid, line = false): Outcome {
+function finish(draft: Draft, asksM: number, laid: Laid, ride: 'line' | 'coaster' | null = null): Outcome {
   // R299: what was laid over takes up the scenery that stood there, and pays for it.
   const stood = draft.decor, left = settled(draft)
   if (left.decor !== stood) draft.decor = left.decor
   const priceM = asksM - left.backM
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
-  // What was last done to a gondola can be taken back until anything else is done.
-  if (!line && draft.lineBack) draft.lineBack = undefined
+  // What was last done to a gondola or a coaster can be taken back until anything else is done.
+  if (ride !== 'line' && draft.lineBack) draft.lineBack = undefined
   else if (draft.lineBack && left.backM > 0) draft.lineBack = { ...draft.lineBack, priceM, decor: stood! }
+  if (ride !== 'coaster' && draft.coasterBack) draft.coasterBack = undefined
+  else if (draft.coasterBack && left.backM > 0) draft.coasterBack = { ...draft.coasterBack, priceM, decor: stood! }
   Object.assign(draft, projectOf(draft))
   // Core round thirteen: the first act that leaves the plot named marks the round it was named in (park.ts landNamed).
   if (draft.landNamed === null && landNamed(draft)) draft.landNamed = draft.round
@@ -277,6 +290,11 @@ const ATTENDED: Partial<Readonly<Record<Action['type'], AttentionAct>>> = { rena
  */
 export function act(park: FbPark, action: Action): Outcome {
   const out = rule(park, action)
+  if (out.ok && park.coasters?.length && out.park.kind !== park.kind) {
+    // Whatever was built: no train may strike it.
+    const struck = coastersClear(out.park)
+    if (struck) return refuse(struck)
+  }
   const did = ATTENDED[action.type]
   if (!out.ok || !did || !('id' in action) || action.id === null || !park.pens.some((p) => p.id === action.id)) return out
   const was = out.park.attention[action.id] ?? { named: 0, painted: 0, moved: 0, looked: 0, tower: 0 }
@@ -351,6 +369,7 @@ function rule(park: FbPark, action: Action): Outcome {
     case 'sell': {
       const pen = park.pens.find((p) => p.id === action.id)
       if (!pen && lineById(park, action.id)) return sellLine(park, action.id, finish)
+      if (!pen && coasterById(park, action.id)) return sellCoaster(park, action.id, finish)
       if (!pen) return park.buildings.some((b) => b.id === action.id) ? refuse({ code: 'fixed' }) : refuse({ code: 'unknown', id: action.id })
       const draft = draftOf(park)
       vacate(draft, pen.id)
@@ -435,7 +454,8 @@ function rule(park: FbPark, action: Action): Outcome {
       draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, coat } : p))
       return finish(draft, 0, NONE)
     }
-    case 'line': return lineAct(park, action, { lay: (draft, target) => lay(draft, park, 'path', target, action.do === 'lay' ? lineCells(action) : []), finish: (draft, priceM, laid) => finish(draft, priceM, laid, true) })
+    case 'line': return lineAct(park, action, { lay: (draft, target) => lay(draft, park, 'path', target, action.do === 'lay' ? lineCells(action) : []), finish: (draft, priceM, laid) => finish(draft, priceM, laid, 'line') })
+    case 'coaster': return coasterAct(park, action, (draft, priceM, laid) => finish(draft, priceM, laid, 'coaster'))
     case 'look': {
       if (!park.pens.some((p) => p.id === action.id)) return refuse({ code: 'unknown', id: action.id })
       return { ok: true, park, priceM: 0, laid: NONE }

@@ -3,6 +3,7 @@
  * turn from a pen, a few at a time; the money that comes in at the gate and the stalls and goes out at the yards; and
  * the one line said by the guest, the path or the gate the player clicked, which follows whoever says it.
  */
+import { PAW } from './rideCard.ts'
 import type { HandLine, SaysIcon } from '../../core/view/runView.ts'
 import type { Thought } from '../../core/running/state.ts'
 import { esc } from '../builder/panels.ts'
@@ -35,6 +36,7 @@ const CSS = `
 
 /** The few pictures: the gate sign's own three pennants, and what a guest has besides. */
 const PICTURE: Readonly<Record<Exclude<SaysIcon, null>, string>> = {
+  paw: PAW,
   path: '<rect width="30" height="30" rx="6" fill="#ffb928"/><path d="M5 14q10 9 20 0" fill="none" stroke="#123849" stroke-width="3"/><path d="M8 18l-2 4M15 20v4M22 18l2 4" stroke="#123849" stroke-width="2.5"/>',
   bowl: '<rect width="30" height="30" rx="6" fill="#2aa5b5"/><path d="M5 13h20q-1 10-10 10T5 13z" fill="#123849"/><ellipse cx="15" cy="13" rx="10" ry="3.5" fill="#fff5d5" stroke="#123849" stroke-width="2"/>',
   eye: '<rect width="30" height="30" rx="6" fill="#ed4034"/><path d="M3 15q12-12 24 0q-12 12-24 0z" fill="#fff5d5"/><circle cx="15" cy="15" r="4" fill="#123849"/><path d="M6 25L24 5" stroke="#123849" stroke-width="3"/>',

@@ -4,8 +4,7 @@
  * as they go. The rounds are what a player sees of the rule that already stands (a pen is fed when a yard's door is
  * within its reach, frontback/rules.ts); they decide nothing themselves.
  */
-import { LINE_DRAW } from '../data/gondola.ts'
-import { doorsOf as doorsOfLine } from '../frontback/line.ts'
+import { ridesOf } from '../frontback/rides.ts'
 import { ARMOURY, FB_BUILDING, FB_SPECIES } from '../data/frontBack.ts'
 import { RUN_KEEPERS } from '../data/running.ts'
 import { reading } from '../frontback/hand.ts'
@@ -76,8 +75,8 @@ export function billOf(run: Pick<Run, 'park' | 'offers'>, round: number): BillIt
     for (const p of reading(park).pens) if (p.lack === 'bowl') out.push({ m: RUN_KEEPERS.vetM / RUN_KEEPERS.rounds.length, cell: penEnds(p.pen).front >= 0 ? penEnds(p.pen).front : p.pen.corner })
     if (first) for (const b of park.buildings) if (b.kind !== 'yard' && b.kind !== 'lab') out.push({ m: FB_BUILDING[b.kind].upkeepM + (b.armoury ? ARMOURY.upkeepM : 0), cell: doorOf(b) })
   }
-  // A gondola's motor and its men, once a day while it runs.
-  if (first) for (const l of park.lines ?? []) if (l.open) out.push({ m: LINE_DRAW.upkeepM + LINE_DRAW.cabinUpkeepM * l.cabins, cell: doorsOfLine(l)[0]! })
+  // A ride's motor and its men, once a day while it runs.
+  if (first) for (const r of ridesOf(park)) if (r.open) out.push({ m: r.upkeepM, cell: r.stops[0]!.door })
   return out.filter((b) => b.m > 0)
 }
 /** The next of the day's bills to come and its hour, as the zoo stands; tomorrow's first once today's are paid. Null while there is none. */

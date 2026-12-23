@@ -17,6 +17,7 @@ import { resultOf, type EscapeResult } from '../control/result.ts'
 import { leaseMonth } from '../frontback/move.ts'
 import { dueEscape } from './escapes.ts'
 import { LINE } from '../data/gondola.ts'
+import { COASTER_BUILDER } from './coasterBuilders.ts'
 import { LINE_BUILDER, type LineBuilder } from './lineBuilders.ts'
 import { askOf } from './rounds.ts'
 import { drawsOf } from './sights.ts'
@@ -74,6 +75,8 @@ export interface PlayRunning {
   readonly leaves?: boolean | Leaving
   /** He lays gondolas too, well or carelessly: the first when he has two animals and the money lies about, one more a letter at most. */
   readonly lines?: LineBuilder
+  /** He lays a coaster too, once it has come and there is money for one. */
+  readonly coasters?: LineBuilder
   /** Who sits at the control screen (control/commanders.ts). */
   readonly answers?: CommanderName
   /** What he does with a letter that has come (R308): opens it at once, or lets it lie and builds till it opens itself. */
@@ -115,7 +118,16 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
     if (a) laid++
     return a
   }
+  let tried = -1
+  const coaster = (park: FbPark): Action | null => {
+    // One a zoo; he tries once a day until there is one he can pay.
+    if (!options.coasters || run.coaster === undefined || park.coasters?.length || park.cashM < 34 || tried === park.day) return null
+    tried = park.day
+    return COASTER_BUILDER[options.coasters](park, createRng(seed).fork(`coaster:${park.day}`), Math.min(60, park.cashM))
+  }
   const decide = (park: FbPark): Action | null => {
+    const big = coaster(park)
+    if (big) return big
     if (player === 'careless') return careless(park, rng) ?? gondola(park)
     // In the closing year no party asks: whatever still brings more guests, and DinoTopia's animal when he wants it.
     if (run.stage === 'closing') return (leaving?.builds ? sensibleClick(park) : null) ?? gondola(park)
