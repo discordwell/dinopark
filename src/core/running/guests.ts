@@ -242,7 +242,7 @@ function rode(run: Run, p: Party): void {
   p.wants--
   if (line === p.came) answer(run, p, true)
   const r = readLines(run.park).get(line)
-  think(run, p, r && r.fareM > r.worthM * 1.2 ? 'dear' : r?.worst?.mark === 'works' && r.view < 4 ? 'works' : 'rode')
+  think(run, p, r && r.fareM > r.worthM * 1.2 ? 'dear' : r?.worst?.mark === 'works' && p.id % 3 === 0 ? 'works' : 'rode')
   p.about = line
   const next = nextSight(run, p)
   p.pen = next ? next.pen : -1

@@ -194,11 +194,11 @@ export function createLineCard(overlay: HTMLElement, on: LineCardHandlers): Line
       let settings = ''
       if (line && v.told) {
         const f = r.worthM > 0 ? r.fareM / r.worthM : 0
-        const [tells, bad] = r.fareM <= 0 ? [LINE_CARD.free, false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? ['', false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
+        const [tells, bad] = r.fareM <= 0 ? [LINE_CARD.free, false] : f <= 0.55 ? [LINE_CARD.good, false] : f <= 1.1 ? [LINE_CARD.fair, false] : f < 1.95 ? [LINE_CARD.dear, true] : [LINE_CARD.refused, true]
         const row = (name: string, body: string): string => `<span>${esc(name)}</span><div class="step">${body}</div>`
         const inks = (part: 'cabins' | 'towers' | 'lamps'): string => `<div class="inks">${LINE_INKS.map((k) => `<button class="ink${line.ink[part] === k ? ' on' : ''}" data-action="ink" data-part="${part}" data-ink="${k}" style="background:${lineInk[k]}" aria-label="${k}"></button>`).join('')}</div>`
         const kinds = v.kinds.length > 1 ? row('', `<select data-set="cabin">${v.kinds.map((k) => `<option value="${k}" ${k === line.cabin ? 'selected' : ''} ${v.kindM(k) > v.cashM ? 'disabled' : ''}>${esc(CABIN_NAME[k])}${k === line.cabin ? '' : ` ${money(v.kindM(k))}`}</option>`).join('')}</select>`) : ''
-        settings = `<div class="set">${row(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells || LINE_CARD.worth(r.worthM))}</em>`)}` +
+        settings = `<div class="set">${row(LINE_CARD.fare, `<button data-action="fare" data-by="-1" ${r.fareM <= 0 ? 'disabled' : ''}>&minus;</button><b>${fareSum(r.fareM)}</b><button data-action="fare" data-by="1">+</button><em class="${bad ? 'bad' : ''}">${esc(tells)}</em>`)}` +
           row(LINE_CARD.cabins, `<button data-action="cabins" data-by="-1" ${line.cabins <= 1 ? 'disabled' : ''}>&minus;</button><b>${line.cabins}</b><button data-action="cabins" data-by="1" ${line.cabins >= v.cabinsMost || v.cabinM > v.cashM ? 'disabled' : ''}>+</button><em>${line.cabins < v.cabinsMost && v.cabinM > 0 ? money(v.cabinM) + ' more' : ''}</em>`) + kinds +
           `<span>${esc(LINE_CARD.partCabins)}</span>${inks('cabins')}<span>${esc(LINE_CARD.partTowers)}</span>${inks('towers')}<span>${esc(LINE_CARD.partLamps)}</span>${inks('lamps')}` +
           row(LINE_CARD.tune, `<select data-set="tune">${LINE_TUNES.map((t) => `<option value="${t}" ${t === line.tune ? 'selected' : ''}>${esc(TUNE_NAME[t])}</option>`).join('')}</select>`) + '</div>' +

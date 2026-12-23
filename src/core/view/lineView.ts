@@ -129,12 +129,7 @@ export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReadin
   const more = aim.add.length - (aim.closes === 'ring' ? 0 : 1)
   if (more > 0) out.push(row(null, LINE_HAND.far(more)))
   if (reading) {
-    const had = new Set((before?.marks ?? []).flatMap((m) => (m.mark === 'sight' ? [m.thing.key] : [])))
-    const fresh = reading.marks.filter((m): m is SightMark => m.mark === 'sight' && !had.has(m.thing.key))
-    if (fresh.length) out.push(row('view', LINE_HAND.sees(namesOf(fresh.map((m) => sightName(park, m))))))
-    const wasWorks = before?.marks.filter((m) => m.mark === 'works').length ?? 0
-    const works = reading.marks.filter((m): m is WorksMark => m.mark === 'works')
-    if (works.length > wasWorks) out.push(row('eye', LINE_HAND.spoilt(namesOf([...new Set(works.slice(wasWorks).map((m) => WORKS_CALLED[m.what]))])), true))
+    // What it sees and what spoils it stands on the ground itself, each with its number; what is near and hidden does not.
     const from = before?.long ?? 0
     const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))
     if (hides.length) out.push(row('eye', LINE_HAND.hides(namesOf(hides.map((h) => penById(park, h.pen)?.name ?? ''))), true))
@@ -193,33 +188,37 @@ export function markSays(park: FbPark, m: Mark): string {
 
 // ------------------------------------------------------------------ a post taken up
 
-export interface Grabbed { readonly posts: readonly LinePost[]; readonly i: number }
-/** The line with post `i` set down at `at` instead, or a new tower put into the span after post `i` (`fresh`). Null where it cannot be. */
-export function movedPost(park: FbPark, line: Shape, own: number, i: number, at: { readonly x: number; readonly y: number }, fresh: boolean): { readonly posts: readonly LinePost[]; readonly fault: Refusal | null; readonly i: number } | null {
-  const cell = cellOf(Math.floor(at.x), Math.floor(at.y))
-  if (cell < 0) return null
-  const was = line.posts[i]!
-  const rest = line.posts.filter((_, k) => fresh || k !== i)
-  let post: LinePost
+/** A place a post taken up could be set down at, and the line as it would then be. */
+export interface Setting { readonly cells: readonly number[]; readonly x: number; readonly y: number; readonly post: LinePost }
+
+/**
+ * Every place post `i` of a line could be set down at, or a new tower put into the span after it (`fresh`): on free ground,
+ * in reach of the posts either side of it and clear of every roof. The plan lights them, and the post goes to the nearest.
+ */
+export function settingsFor(park: FbPark, line: Shape, own: number, i: number, fresh: boolean, high: boolean): readonly Setting[] {
+  const n = line.posts.length, was = line.posts[i]!, rest = line.posts.filter((_, k) => fresh || k !== i)
+  const near = [fresh ? was : i > 0 ? line.posts[i - 1] : line.ring ? line.posts[n - 1] : undefined, i < n - 1 ? line.posts[i + 1] : line.ring ? line.posts[0] : undefined].filter((p): p is LinePost => p !== undefined)
+  const joins = (post: LinePost): boolean => near.every((q) => reaches(q, post) && !cableFault(park, q, post))
   if (!fresh && was.what === 'station') {
-    const s = stationNear(park, at, own, rest)
-    if (!s) return null
-    post = s.post
-  } else {
-    const high = fresh ? (line.posts.find((p) => p.what === 'mast') as Extract<LinePost, { what: 'mast' }> | undefined)?.high ?? false : (was as Extract<LinePost, { what: 'mast' }>).high
-    post = { what: 'mast', cell, high }
+    return stationSpots(park, own, rest).filter((s) => joins(s.post)).map((s) => ({ cells: postCells(s.post), x: postAt(s.post).x, y: postAt(s.post).y, post: s.post }))
   }
-  const posts = fresh ? [...line.posts.slice(0, i + 1), post, ...line.posts.slice(i + 1)] : line.posts.map((p, k) => (k === i ? post : p))
-  const at_ = fresh ? i + 1 : i, n = posts.length
-  let fault = postFault(park, post, own, rest)
-  for (const j of [at_ - 1, at_]) {
-    const a = line.ring ? (j + n) % n : j, b = line.ring ? (a + 1) % n : a + 1
-    if (fault || a < 0 || b >= n) continue
-    if (!reaches(posts[a]!, posts[b]!)) fault = { code: 'span', cell }
-    else fault = cableFault(park, posts[a]!, posts[b]!)
+  const out: Setting[] = []
+  for (let cell = 0; cell < W * H; cell++) {
+    const post: LinePost = { what: 'mast', cell, high }
+    if (reaches(near[0]!, post) && !postFault(park, post, own, rest) && joins(post)) out.push({ cells: [cell], x: xOf(cell) + 0.5, y: yOf(cell) + 0.5, post })
   }
-  return { posts, fault, i: at_ }
+  return out
 }
+/** The setting nearest a point of the plan, a station's by the path it needs too. */
+export function settingAt(park: FbPark, settings: readonly Setting[], at: { readonly x: number; readonly y: number }): Setting | null {
+  let best: Setting | null = null, rank = Infinity
+  for (const s of settings) {
+    const d = (s.x - at.x) * (s.x - at.x) + (s.y - at.y) * (s.y - at.y) + (s.post.what === 'station' ? 2 * doorPathM(park, s.post) : 0)
+    if (d < rank - 1e-9) { rank = d; best = s }
+  }
+  return best
+}
+export const withPost = (posts: readonly LinePost[], i: number, post: LinePost, fresh: boolean): readonly LinePost[] => (fresh ? [...posts.slice(0, i + 1), post, ...posts.slice(i + 1)] : posts.map((p, k) => (k === i ? post : p)))
 
 /** A standing line by its id with its reading as it stands. */
 export const lineRead = (park: FbPark, id: number): { readonly line: FbLine; readonly reading: LineReading } | null => {

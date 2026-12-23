@@ -15,8 +15,8 @@ import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, rop
 import { linePrice, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
-import { NOTHING_HELD, aimAt, drawnPriceM, lineGain, lineSays, litFor, markSays, movedPost, readDrawn, rideSentence, sightName, type Aim, type HandRow, type Hold } from '../../core/view/lineView.ts'
-import { LINE_CARD, LINE_HAND, LINE_TILES, LINE_REFUSED, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
+import { NOTHING_HELD, aimAt, drawnPriceM, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingAt, settingsFor, sightName, withPost, type Aim, type HandRow, type Hold, type Setting } from '../../core/view/lineView.ts'
+import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -104,7 +104,7 @@ interface Draft extends Hold {
   /** Whole, and waiting for the money. */
   readonly closed: 'station' | 'ring' | null
 }
-interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly posts: readonly LinePost[]; readonly fault: string | null; readonly at: number }
+interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[] }
 
 export function createLineHand(host: LineHost): LineHand {
   const style = document.createElement('style')
@@ -310,6 +310,19 @@ export function createLineHand(host: LineHost): LineHand {
     host.play('ui.pick')
   }
   const NEXT = ['low', 'high', 'station'] as const
+  /** A post taken up: every place it could stand worked out once, for the plan to light and the post to go to. */
+  const take = (line: FbLine | null, i: number, fresh: boolean, high: boolean): void => {
+    const ring = line ? line.ring : draft.closed === 'ring'
+    drag = { line: line?.id ?? null, i, fresh, high, posts: dragFrom, at: i, settings: settingsFor(host.park(), { posts: dragFrom, ring }, line?.id ?? -1, i, fresh, high) }
+  }
+  /** It goes to the place nearest the pointer. */
+  const set = (p: { x: number; y: number }): void => {
+    const to = drag && settingAt(host.park(), drag.settings, p)
+    if (!drag || !to) return
+    const posts = withPost(dragFrom, drag.i, to.post, drag.fresh)
+    if (JSON.stringify(posts) !== JSON.stringify(drag.posts)) { if (moved) host.play('hand.ok', 0.4); moved = true }
+    drag = { ...drag, posts, at: drag.fresh ? drag.i + 1 : drag.i }
+  }
   /** A station's tune, from where the station stands. */
   const playTune = (l: FbLine, volume: number): void => {
     const first = postAt(l.posts[0]!)
@@ -355,6 +368,11 @@ export function createLineHand(host: LineHost): LineHand {
       }
     },
   })
+  /** The numbers to tell the change from: the last ride's while the line is changed after it, else those of the ride before. */
+  const since = (key: number | 'drawn', r: LineReading): { view: number; thrill: number; riders: number } | null => {
+    const rode = last.get(key)
+    return rode && (Math.abs(rode.view - r.view) > 0.04 || Math.abs(rode.thrill - r.thrill) > 0.04 || rode.riders !== r.riders) ? rode : before.get(key) ?? null
+  }
   const kinds = (): readonly CabinKind[] => CABIN_KINDS.filter((k) => host.park().round >= CABIN_ROUND[k])
 
   const cardView = (): LineCardView | null => {
@@ -368,7 +386,7 @@ export function createLineHand(host: LineHost): LineHand {
     const theme = r.themes[0]
     return {
       line, reading: r, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
-      before: before.get(key) ?? null, crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
+      before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && backUntil > clock ? park.lineBack.priceM : null,
       sellM: line ? line.costM * LINE.sellShare : 0, cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
@@ -432,6 +450,7 @@ export function createLineHand(host: LineHost): LineHand {
       return true
     },
     turn() {
+      if (drag) { const line = drag.line === null ? null : lineById(host.park(), drag.line) ?? null, p = at(); take(line, drag.i, drag.fresh, !drag.high); if (p) set(p); return true }
       if (!inHand) return false
       draft = { ...draft, next: NEXT[(NEXT.indexOf(draft.next) + 1) % 3]! }
       aimKey = ''
@@ -442,24 +461,20 @@ export function createLineHand(host: LineHost): LineHand {
       if (test || (card === null && !draft.posts.length)) return false
       const g = grabbed(), s = shape()
       if (!g || !s) return false
-      drag = { line: s.line?.id ?? null, i: g.i, fresh: g.fresh, posts: s.posts, fault: null, at: g.i }
-      dragFrom = s.posts
+      const was = s.posts[g.i]!, mast = was.what === 'mast' ? was : s.posts.find((p) => p.what === 'mast')
+      dragFrom = inHand ? draft.posts : s.posts
       moved = false
+      take(s.line, g.i, g.fresh, mast?.what === 'mast' ? mast.high : false)
       return true
     },
     drawn(done) {
       if (!drag) return
-      const d = drag, park = host.park(), line = d.line === null ? null : lineById(park, d.line) ?? null, p = at()
-      const base = line ? line : { posts: dragFrom, ring: draft.closed === 'ring' }
-      if (p) {
-        const m = movedPost(park, { posts: dragFrom, ring: base.ring }, d.line ?? -1, d.i, p, d.fresh)
-        if (m) { drag = { ...d, posts: m.posts, fault: m.fault ? LINE_REFUSED[m.fault.code] ?? '' : null, at: m.i }; moved = true }
-      }
+      const p = at(), line = drag.line === null ? null : lineById(host.park(), drag.line) ?? null
+      if (p) set(p)
       if (!done) return
       const end = drag
       drag = null
       if (!moved) return
-      if (end.fault !== null) return host.play('ui.refuse')
       if (line) { if (host.act({ type: 'line', do: 'lay', id: line.id, posts: end.posts, ring: line.ring })) { picked = null; host.play('line.tower', 1, { count: end.at }) } }
       else { draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('line.tower', 1, { count: end.at }) }
     },
@@ -483,7 +498,7 @@ export function createLineHand(host: LineHost): LineHand {
       }
       if (drag) {
         const post = drag.posts[drag.at]!, line = drag.line === null ? null : lineById(park, drag.line) ?? null
-        const rows: HandRow[] = drag.fault !== null ? [{ icon: null, text: drag.fault, bad: true }] : [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring')), bad: false }]
+        const rows: HandRow[] = [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring')), bad: false }]
         return { rows, ...spot(post, drag.posts[drag.at - 1] ?? drag.posts[drag.at + 1]) }
       }
       if (!inHand) return null
@@ -495,7 +510,8 @@ export function createLineHand(host: LineHost): LineHand {
       return { rows, ...(post ? spot(post, posts[posts.length - 2]) : { at: null, left: false }) }
     },
     marks() {
-      if (!inHand || drag) return []
+      if (drag) return [...new Set(drag.settings.flatMap((x) => x.cells))].map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.34 }))
+      if (!inHand) return []
       return litFor(host.park(), draft).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
     },
     frame(tick, seconds, half, mpp, runs) {
@@ -507,7 +523,7 @@ export function createLineHand(host: LineHost): LineHand {
       const a = drag ? null : aimNow()
       const dragged = drag?.line ?? null, line = dragged === null ? null : lineById(park, dragged) ?? null
       let drawn: DrawnLine | null = null
-      if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: drag.fault !== null, chalk: !line }
+      if (drag) drawn = { posts: drag.posts, ring: line ? line.ring : draft.closed === 'ring', ink: line?.ink ?? { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: line?.cabin ?? 'closed', inHand: new Set([drag.at]), bad: false, chalk: !line }
       else if (draft.posts.length || a) {
         const add = a?.add ?? [], n = draft.posts.length
         drawn = { posts: [...draft.posts, ...add], ring: draft.closed === 'ring' || a?.closes === 'ring', ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, cabin: 'closed', inHand: new Set(add.map((_, i) => n + i)), bad: a?.fault != null, chalk: true }

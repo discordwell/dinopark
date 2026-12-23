@@ -125,11 +125,11 @@ export function createGondolaScene(): GondolaScene {
     m.at([h.x, 0, h.z], YAW[p.turn], () => gondola.station(m, ink))
     m.at([h.x, 0, h.z], last ? way + Math.PI : way, () => gondola.wheel(m, ink))
   }
-  const cable = (m: Cut, line: Shape, hung: readonly HungAt[], ways: readonly number[], wide: number, ink = gondola.cable.ink): void => {
+  const cable = (m: Cut, line: Shape, hung: readonly HungAt[], ways: readonly number[], wide: number, inkOf: (from: number, to: number) => string = () => gondola.cable.ink): void => {
     const n = hung.length
     for (let i = 0; i < (line.ring && n > 2 ? n : n - 1); i++) {
       const j = (i + 1) % n
-      for (const side of line.ring && n > 2 ? [1] : [1, -1]) span(m, ink, wide, beside(hung[i]!, ways[i]!, side), beside(hung[j]!, ways[j]!, side), sagOf(hung[i]!, hung[j]!))
+      for (const side of line.ring && n > 2 ? [1] : [1, -1]) span(m, inkOf(i, j), wide, beside(hung[i]!, ways[i]!, side), beside(hung[j]!, ways[j]!, side), sagOf(hung[i]!, hung[j]!))
     }
   }
 
@@ -181,7 +181,7 @@ export function createGondolaScene(): GondolaScene {
         if (rkey !== chalkRopeKey) {
           chalkRopeKey = rkey
           if (chalkRope) drop(chalkRope)
-          chalkRope = d.posts.length > 1 ? cut((c) => cable(c, d, hung, ways, d.chalk ? wide * 1.35 : wide, d.bad ? '#ed4034' : d.chalk ? '#fffbea' : undefined)) : null
+          chalkRope = d.posts.length > 1 ? cut((c) => cable(c, d, hung, ways, d.chalk ? wide * 1.35 : wide, (i, j) => (d.bad && (d.inHand.has(i) || d.inHand.has(j)) ? '#ed4034' : d.chalk ? '#fffbea' : gondola.cable.ink))) : null
           if (chalkRope) moving.add(chalkRope.root)
         }
       } else if (chalkRope) { drop(chalkRope); chalkRope = null; chalkRopeKey = '' }

@@ -45,8 +45,6 @@ export const LINE_HAND = {
   short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
   back: 'Right click takes the last one back.',
   moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'Free: it is not open yet'),
-  sees: (names: string): string => `Sees ${names}`,
-  spoilt: (names: string): string => `Shows ${names}`,
   hides: (names: string): string => `Trees or roofs hide ${names}`,
   dull: 'Nothing new for a while',
 } as const
@@ -101,8 +99,7 @@ export const LINE_CARD = {
   ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
   drag: 'Drag a tower to move it, or the cable to add one.',
   fare: 'Fare', cabins: 'Cabins', tune: 'Tune',
-  worth: (m: number): string => `worth ${fareSum(m)} to them`,
-  good: 'Good value!', dear: 'A bit dear', refused: 'Nobody would pay that', free: 'Everybody rides',
+  fair: 'Fair', good: 'Good value!', dear: 'A bit dear', refused: 'Nobody pays that', free: 'Everybody rides',
   best: (v: number): string => `Best View it ever had: ${v.toFixed(1)}`,
   sell: 'Sell', sure: 'Sure? Sell', back: 'Take it back',
   colours: 'Its colours', partCabins: 'Cabins', partTowers: 'Towers', partLamps: 'Lamps',
