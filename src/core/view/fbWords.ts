@@ -347,7 +347,7 @@ export const TOWER_SEES = (t: { readonly tag: Tag | null; readonly animals: read
     : `Sees ${namesSaid(t.animals)}: ${t.animals.length === 5 ? 'five' : 'three'} ${SCENE_NAME[t.tag]}.${t.sharedWith ? ` Two are ${t.sharedWith}’s tower’s too, so each draws three quarters.` : ''}`
 
 /** A mark as the kinds that have it. */
-const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
+export const TOWER_KIND: Readonly<Record<Tag, string>> = { hunter: 'hunter', grazer: 'plant-eater', large: 'large animal', colossal: 'giant', jurassic: 'Jurassic animal', cretaceous: 'Cretaceous animal' }
 /** Round twenty: a plain platform's card, how near it is to a tower: what it sees of the mark it sees most of. */
 export const TOWER_SHORT = (have: number, tag: Tag): string =>
   have >= 2 ? `Its platform sees two kinds of ${TOWER_KIND[tag]}. With a third in sight a button here makes it a themed tower: more guests for all three.`

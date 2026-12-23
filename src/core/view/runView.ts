@@ -32,6 +32,8 @@ import { cashOf, type DayTally, type GaveUp, type Offer, type Party, type Run } 
 import type { Need } from '../frontback/players.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { litFor, waysHere } from './bestTurn.ts'
+import { goodSpot } from './goodSpot.ts'
+import { towerHere, towerNext, towerThere } from './towerSays.ts'
 import { towerCard, viewsSpoiled, type FbFrame, type HandFrame, type TowerCard } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { BILL_NEXT, CARD_WORDS, DOING_SAYS, GOING_SAYS, GUEST_SAYS, HAND_SAYS, HELD_BY, LEAVING, OFFER_SAYS, PATH_SAYS, PEN_SAYS, RAIL_SAYS, REFUSED_ALL, REFUSED_WHY, SHORT_DRAW, SHORT_TODAY, THREAT_SAYS, TOO_DEAR, WHY_LINE, WOULD_BRING, namesOf } from './runWords.ts'
@@ -144,7 +146,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
 
 // ---------------------------------------------------------------- better or worse, and why
 
-export type WhyKind = 'cabins' | 'new' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
+export type WhyKind = 'cabins' | 'new' | 'again' | 'fed' | 'clear' | 'tower' | 'hungry' | 'works' | 'gone' | 'hurt' | 'calm' | 'star' | 'buses' | 'goodbye' | GaveUp
 
 export interface Why {
   /** Guests so far today less yesterday's by this hour; null on the first day, and until the morning has shown which way it goes. */
@@ -168,7 +170,8 @@ export function whyToday(run: Run): Why {
     for (const [pen, now] of today.pens) {
       const before = was.pens.get(pen)
       const mean = now.promised / t
-      if (!before || before.promised === 0) { put(pen, 'new', mean); continue }
+      // One that was shut for a day is not new (zoo-1, day 7: "Bramble is new", of the first animal he had).
+      if (!before || before.promised === 0) { put(pen, run.past.some((d) => (d.pens.get(pen)?.promised ?? 0) > 0) ? 'again' : 'new', mean); continue }
       const more = mean - before.promised / DAY_TICKS
       const kind: WhyKind | null = more > 0
         ? (now.tower ?? 0) > (before.tower ?? 0) ? 'tower' : now.stars === 3 && before.stars < 3 ? 'clear' : now.stars > before.stars ? 'fed' : before.promised < DAY_TICKS * mean * 0.9 ? 'new' : null
@@ -400,8 +403,14 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const next = caseNow(run)
   if (!next) return { pen: null, says: THREAT_SAYS.none([]) }
   const names = next.pens.map((id) => nameOf(run.park, id))
-  const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5
-  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : restlessAll(run.park, next.pens) ?? 'both'](names) }
+  const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, why = restlessAll(run.park, next.pens)
+  const fence = !rest && next.pens.length === 1 && (why === 'wire' || why === 'hunter') && run.park.round >= STAR_ROUND.kept
+  return { pen: next.pens[0]!, says: THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence ? THREAT_SAYS.fenced(nextBehind(run, next.pens[0]!)) : '') }
+}
+/** Who would be the next with an electric fence round this one: its name, or null while it is still the likeliest. */
+function nextBehind(run: Run, pen: number): string | null {
+  const out = act({ ...run.park, cashM: 1e6 }, { type: 'fence', id: pen, fence: 'electric' }), next = out.ok ? caseNow({ ...run, park: out.park }) : null
+  return next && next.pens[0] !== pen ? nameOf(run.park, next.pens[0]!) : null
 }
 
 // ---------------------------------------------------------------- an animal's card
@@ -454,7 +463,9 @@ function towerOf(park: FbPark, pen: number): Upgrade {
   if (!known) towersOf.set(park, (known = new Map()))
   let out = known.get(pen)
   if (!out) {
-    const rich = { ...park, cashM: 1e6 }, tower = towerCard(rich, pen), built = tower.offer ? act(rich, { type: 'tower', id: pen }) : null
+    const rich = { ...park, cashM: 1e6 }, card = towerCard(rich, pen), built = card.offer ? act(rich, { type: 'tower', id: pen }) : null
+    // A plain platform speaks of a tower only where some ground would make it one now, and says which.
+    const tower = card.offer || penById(park, pen)?.tower ? card : { ...card, sees: towerNext(rich, pen) }
     known.set(pen, (out = { tower, brings: built?.ok ? Math.round(drawsOf(built.park) - drawsOf(park)) : 0, shares: built?.ok ? towerCard(built.park, pen).sharedWith : null }))
   }
   return out
@@ -526,7 +537,8 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
     if (park.round >= STAR_ROUND.kept) {
       const reach = FB_SPECIES[mine.pen.species].reach
       out.push(mine.kept ? line('bowl', HAND_SAYS.fed) : line('bowl', mine.keeperSteps >= 0 ? HAND_SAYS.tooFar(mine.keeperSteps, reach) : HAND_SAYS.hungry, true))
-      if (!mine.kept) out.push(line(null, best?.fed ? HAND_SAYS.turnFed : litFor(park, held, TURNS).near.length ? HAND_SAYS.toLight : HAND_SAYS.yardNearer))
+      const gold = !mine.kept && held.kind === 'part' ? goodSpot(park, mine.pen.species) : null
+      if (!mine.kept) out.push(line(null, best?.fed ? HAND_SAYS.turnFed : gold?.fed ? HAND_SAYS.toGold(gold.priceM, gold.clear && park.round >= STAR_ROUND.unspoilt) : litFor(park, held, TURNS).near.length ? HAND_SAYS.toLight : HAND_SAYS.yardNearer))
     }
     if (park.round >= STAR_ROUND.unspoilt) out.push(mine.spoiledBy.length ? line('eye', anyWay ? HAND_SAYS.worksAll : HAND_SAYS.works, true) : line('view', HAND_SAYS.clear))
     if (mine.spoiledBy.length && best?.clear) out.push(line(null, HAND_SAYS.turnClear))
@@ -534,6 +546,8 @@ export function handSays(run: Run, park: FbPark, hand: HandFrame, anyWay = false
   } else out.push(pr.feeds.length ? line('bowl', HAND_SAYS.feeds(names(pr.feeds))) : line('bowl', HAND_SAYS.feedsNone, true))
   const spoilt = park.round >= STAR_ROUND.unspoilt ? viewsSpoiled(park, pr, held.kind === 'moving' ? held.id : null) : []
   if (spoilt.length) out.push(line('eye', HAND_SAYS.spoils(names(spoilt)), true))
+  const tower = mine ? towerHere(park, hand) ?? towerThere(park, held, anyWay ? TURNS : [hand.turn]) : null
+  if (tower) out.push(line('heart', tower))
   return out
 }
 

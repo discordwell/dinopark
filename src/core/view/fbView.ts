@@ -582,6 +582,8 @@ export function towerShort(park: FbPark, pen: FbPen): { tag: Tag; have: number }
 export interface TowerSpot {
   readonly corner: number
   readonly tag: Tag
+  /** Whose platform; null: the held pen's own. */
+  readonly pen: number | null
 }
 
 const towering = new WeakMap<FbPark, Map<string, readonly TowerSpot[]>>()
@@ -625,7 +627,7 @@ export function towerSpots(park: FbPark, held: Held, turn: Turn): readonly Tower
     const at = opened === undefined ? undefined : penById(pr.after, opened)
     if (!at) continue
     const tag = MARK_ORDER.find((t) => sceneCount(pr.after, penEnds(at).front, t) >= SCENE_SPECIES)
-    if (tag) found.push({ corner, tag })
+    if (tag) found.push({ corner, tag, pen: at.id === (held.kind === 'moving' ? held.id : park.nextId) ? null : at.id })
   }
   byKey.set(key, found)
   return found
