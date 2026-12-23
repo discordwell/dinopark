@@ -398,7 +398,10 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'
-      strip.style.top = whole ? '62px' : `${Math.round(right + 10)}px`
+      const top = whole ? 62 : Math.round(right + 10)
+      strip.style.top = `${top}px`
+      // Under a letter there is less room for it: it ends over the sound's buttons.
+      strip.style.maxHeight = `${Math.max(90, innerHeight - top - 62)}px`
     },
     born: (species, genes) => bornHtml(species, genes, met(), bred().want, why, breedOf(bred(), species, genes)?.name),
     young: (species, genes, coat) => on.portraits.young(species, genes, coat ?? null),
