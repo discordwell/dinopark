@@ -98,7 +98,7 @@ try {
     }
     const p = pointAt(r.run, (a.from + a.to) / 2)
     await shot(`${a.does}-${a.name}`, p, 60, 0, k)
-    for (let i = 0; i < 3; i++) await shot(`${a.does}-${a.name}`, p, 60, 0, 4)
+    for (let i = 0; i < 6; i++) await shot(`${a.does}-${a.name}`, p, 60, 0, 9)
   }
 } finally {
   await browser.close()
