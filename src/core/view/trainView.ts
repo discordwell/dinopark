@@ -110,7 +110,7 @@ export function coasterMoments(level: BreachLevel, b: BreachState, seconds: numb
     if (near !== undefined && near.d < S.creaks.metres) beat(S.creaks.every, `creaks:${i}`, 'train.creaks', v3(near.q.feet[0]!.x, near.q.ground + 5, near.q.feet[0]!.z), S.creaks.near, 31 + i)
   })
   const high = onHigh(level, b.player)
-  if (high > 0) beat(S.wind.every, 'wind', 'train.wind', v3(eye.x + 2, eye.y + 1, eye.z), 0.35 + 0.65 * high)
+  if (high > 0.12) beat(S.wind.every, 'wind', 'train.wind', v3(eye.x + 2, eye.y + 1, eye.z), 0.35 + 0.65 * high)
   return out
 }
 

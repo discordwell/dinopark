@@ -25,7 +25,7 @@ import { nightLeft, withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
 import { sentTo } from './ownScenery.ts'
 import { penGround } from './roomPlace.ts'
-import { hearsFar, roundSeconds, trainFronts } from './train.ts'
+import { drowned, hearsFar, inBrakeLight, roundSeconds, trainFronts } from './train.ts'
 import { usableOf } from './usable.ts'
 
 const zoo = headed(playRunning(14, 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park)
@@ -160,6 +160,19 @@ test('up on the climb he is seen from much farther, and sees and hears farther; 
   expect(hearsFar(level, deck)).toBeLessThan(1.1)
   expect(seesOver(level, { player: high })).toBeGreaterThan(2)
   expect(seesOver(level, { player: deck })).toBeLessThan(1.1)
+})
+
+test('a train that goes by drowns his steps, though no shot; and the lamp over its brake shows him', () => {
+  const by = onRails(c, 40), trains = [{ coaster: 0, at: by, way: by.way, speed: 8, m: 40, moves: true, since: night.breach.tick, runs: 1, stair: s.stair.foot }]
+  const made = [{ kind: 'run' as const, at: by, metres: 23 }, { kind: 'shot' as const, at: by, metres: 48 }]
+  const heard = (rumbles: Parameters<typeof drowned>[1], at: Vec2): number[] => drowned(made, rumbles, at).map((x) => x.metres)
+  expect(heard(trains, by)[0]).toBeLessThan(9)
+  expect(heard(trains, by)[1]).toBe(48)
+  expect(heard(trains, add(by, { x: 60, z: 0 }))).toEqual([23, 48])
+  expect(heard([{ ...trains[0]!, moves: false }], by)).toEqual([23, 48])
+  expect(inBrakeLight(level, { at: before, feet: s.deck })).toBe(true)
+  expect(inBrakeLight(level, { at: before, feet: 0 })).toBe(false)
+  expect(inBrakeLight(level, { at: c.top.at, feet: c.top.at.y })).toBe(false)
 })
 
 test('kept aboard and laid again it goes on as if it had not been; lost and begun again it stands', () => {

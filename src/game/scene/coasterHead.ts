@@ -18,8 +18,8 @@ import { SPECIES } from '../../core/data/species.ts'
 import { jaws } from '../horror/skull.ts'
 
 const HUNTERS: ReadonlySet<SpeciesId> = new Set(['velociraptor', 'dilophosaurus', 'tyrannosaurus'])
-/** How much larger than life a hunter's stands on the bow; how far its jaws hang; and where its hinge is over the car. */
-const HEAD = { times: 2.15, gape: 0.5, up: 1.36, ahead: 0.42, nods: 0.1 }
+/** How much larger than life a hunter's stands on the bow; how far its jaws hang; where its hinge is over the car; and how much lighter it is than theirs. */
+const HEAD = { times: 2.15, gape: 0.5, up: 1.36, ahead: 0.42, nods: 0.1, lighter: 1.75 }
 
 export const nightHead: LitDef = define('coaster.head', (press, variant) => {
   const { species, coat } = readStatue(variant), root = new Group()
@@ -29,6 +29,11 @@ export const nightHead: LitDef = define('coaster.head', (press, variant) => {
     head.scale.setScalar(HEAD.times)
     head.position.set(0, HEAD.up, HEAD.ahead)
     head.rotation.x = HEAD.nods
+    // A cast of it, painted: lighter than the hide it was taken from, or the one lamp under it shows nothing.
+    for (const part of [head, jaw]) {
+      const paint = part.geometry.getAttribute('paint') as BufferAttribute
+      for (let i = 0; i < paint.count; i++) paint.setXYZ(i, Math.min(1, paint.getX(i) * HEAD.lighter), Math.min(1, paint.getY(i) * HEAD.lighter), Math.min(1, paint.getZ(i) * HEAD.lighter))
+    }
     setCoat({ root: head }, coat)
     // The neck it is set on, sunk in the bonnet.
     const m = new Cut(press)

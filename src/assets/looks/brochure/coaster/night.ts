@@ -68,9 +68,9 @@ export const nightBrake: LitDef = define('coaster.brake', (press) => {
   // The pot the rods go down into, low, so that one looks over it at the train.
   m.post(RUST, 0, 0.42, -0.05, 0.26, 0.7, 0.26, 10)
   m.post(coal, 0, 0.79, -0.05, 0.3, 0.06, 0.3, 10)
-  m.beam(STEEL, [0.26, 0.5, -0.05], [0.62, 0.3, -0.3], 0.07)
-  // The gauge on the right post, its face to him.
-  m.at([X + 0.02, 1.42, Z + 0.1], 0, () => {
+  m.beam(STEEL, [-0.26, 0.5, -0.05], [-0.62, 0.3, -0.3], 0.07)
+  // The gauge on the left post, its face to him: past the right one he sees the head of the train.
+  m.at([-X - 0.02, 1.42, Z + 0.1], 0, () => {
     m.disc(coal, 0, 0, 0, 0.17, 0.17, 14)
     m.disc(paper, 0, 0.012, 0, 0.145, 0.145, 14)
     m.disc('#b3271e', -0.062, 0.02, 0.07, 0.04, 0.04, 8)
@@ -82,7 +82,7 @@ export const nightBrake: LitDef = define('coaster.brake', (press) => {
   bar.add(b.finish())
   n.box(coal, 0, 0.055, 0, 0.018, 0.12, 0.012)
   needle.add(n.finish())
-  needle.position.set(X + 0.02, 1.42, Z + 0.135)
+  needle.position.set(-X - 0.02, 1.42, Z + 0.135)
   root.add(bar, needle)
   return instance(root, { hold: 1 }, (_, t) => {
     const down = Math.max(0, Math.min(1, t))
@@ -152,7 +152,7 @@ export function nightStop(m: Cut, s: CoasterStop, ink: CoasterInks, name: string
       railing(m, [k, D, P.to], [k, 0, P.to + run], 1)
     }
     // The one lamp that burns, hung over the brake.
-    const lamp = { x: sx * K.brake.along, y: s.lamp.y - s.y, z: K.brake.out + 0.75 }
+    const lamp = { x: sx * K.lamp.along, y: s.lamp.y - s.y, z: K.lamp.out }
     m.at([lamp.x, lamp.y, lamp.z], 0, () => {
       m.beam(coal, [0, 0.12, 0], [0, base + 6.4 - lamp.y, 0], 0.04)
       m.lathe(coal, [[0.02, 0.34, 0.34], [0.06, 0.34, 0.34], [0.2, 0.08, 0.08]], 8)

@@ -152,6 +152,8 @@ export const COASTER_STANDS = {
   legs: { along: [-10.4, -3.5, 3.5, 10.4], out: [-1.7, 1.9, 8.1], radius: 0.24 },
   /** Where the brake stands, along the track and out from it: behind the head of the front car, so that he has that beside him as he pulls and sees it go. */
   brake: { along: 6.4, out: 2.35 },
+  /** The one lamp that burns: between the brake and that head, so that it lights both. */
+  lamp: { along: 7.9, out: 2.1, over: 2.7 },
   front: 8.5,
   /** From one car's middle to the next, and how long, wide and high one is. */
   car: { apart: 2.7, long: 2.4, wide: 1.5, high: 0.95 },

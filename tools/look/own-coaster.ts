@@ -31,7 +31,7 @@ await driveBuild(1500, async (page, url) => {
   type Now = { you: BreachAct['breach']['player']; coasters: NonNullable<BreachAct['breach']['coasters']>; tick: number; near: (P2 & { does: string; feet: number })[] }
   const go = (input: Partial<FirstPersonInput>, ticks = 1): Promise<Now> => page.evaluate(({ input, ticks }) => {
     const d = (window as unknown as { __dino: DinoHooks }).__dino
-    d.act({ hold: { moveX: 0, moveZ: 0, yawDelta: 0, pitchDelta: 0, use: false, crouch: false, ...input } })
+    d.act({ hold: { moveX: 0, moveZ: 0, yawDelta: 0, pitchDelta: 0, use: false, crouch: false, map: false, ...input } })
     d.step(ticks / 30)
     const { breach: b } = d.state().game as BreachAct, off = (a: { at: P2 }): number => Math.hypot(a.at.x - b.player.at.x, a.at.z - b.player.at.z)
     return { you: b.player, coasters: b.coasters!, tick: b.tick as number, near: b.actors.filter((a) => a.mode !== 'dead' && a.pack !== null && off(a) < 40).sort((a, c) => off(a) - off(c)).slice(0, 4).map((a) => ({ x: a.at.x, z: a.at.z, does: a.prowl?.does ?? a.mode, feet: a.feet ?? 0 })) }
@@ -42,8 +42,9 @@ await driveBuild(1500, async (page, url) => {
     await page.waitForFunction(() => (window as unknown as { __dino?: DinoHooks }).__dino?.ready === true, null, { timeout: 300_000 })
     await page.evaluate((lit) => void ((globalThis as { __fpLit?: boolean }).__fpLit = lit), args.includes('--lit'))
     level = (await page.evaluate(() => (window as unknown as { __dino: DinoHooks }).__dino.state().game as BreachAct)).level
-    // The first words over the picture gone.
-    now = await go({}, more === '' ? 360 : 5)
+    // The first words over the picture go once the map has been up and down.
+    for (const map of more === '' ? [true, false] : []) now = await go({ map }, 45)
+    if (more !== '') now = await go({}, 5)
     return level!.own!.coasters![0]!
   }
   const shot = async (name: string): Promise<void> => {
@@ -110,6 +111,9 @@ await driveBuild(1500, async (page, url) => {
         const t = train(c), d = Math.hypot(t.x - now.you.at.x, t.z - now.you.at.z)
         await at({ ...t, y: t.y + 0.5 }, 8)
         if (d < 48) await shot(`by-${m}-${gone().toFixed(1)}s-${d.toFixed(0)}m`)
+        // Whoever runs with it, where that is nearer than the train or beside it.
+        const runs = now.near.find((a) => a.does === 'runs' && Math.hypot(a.x - now.you.at.x, a.z - now.you.at.z) < 26)
+        if (d < 48 && runs !== undefined) { await at({ x: (runs.x * 2 + t.x) / 3, z: (runs.z * 2 + t.z) / 3, y: runs.feet + 1.5 }, 2); await shot(`runs-${m}-${gone().toFixed(1)}s`) }
         else if (d > 90 && gone() > from + 60) break
       }
     }

@@ -223,7 +223,7 @@ function stopOf(s: Plan, ground: number): CoasterStop {
   return {
     at: s.at, turn: s.of.station.turn, out: s.out, front: s.front, y: ground, rail: s.path[0]!.y, deck: s.deck,
     stair: { head: at(0, P.to), foot: at(0, P.to + s.stairRun) }, brake: { at: brake, facing: facingOf(s.front) },
-    lamp: { ...add(brake, scale(s.front, 0.75)), y: s.deck + 2.7 },
+    lamp: { ...at(K.lamp.along, K.lamp.out), y: s.deck + K.lamp.over },
     rails: [gate, ...ends, { a: at(-P.half, P.to - edge), b: at(-K.stair.half, P.to - edge) }, { a: at(K.stair.half, P.to - edge), b: at(P.half, P.to - edge) }],
     legs: K.legs.along.flatMap((u) => K.legs.out.map((v) => at(u, v))),
   }
