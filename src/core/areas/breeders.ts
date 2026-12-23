@@ -6,7 +6,7 @@
 import { HATCHERY, LAB, NURSERY } from '../data/areas.ts'
 import type { Asked } from '../data/breeding.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
-import { DRAWN, copiesOf, lacksOf, ofItsKind, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { DRAWN, copiesOf, givesOf, lacksOf, ofItsKind, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { TURNS, cellOf, type FbPen } from '../frontback/park.ts'
 import type { Rng } from '../rng.ts'
 import { sentM, tryAct, type AreaAct } from './acts.ts'
@@ -172,7 +172,7 @@ function helps(isle: Isle, rng: Rng, tries: number): AreaAct | null {
     }
     const read = readIsle(isle).areas.find((x) => x.area.id === a.id)!.brood!, p = read.pairs.find((x) => x.species === want.species && x.lays)
     if (p && isle.cashM > LAB.nudgeM + 8 && !a.brood!.courting.find((c) => c.a === p.pens[0] && c.b === p.pens[1])?.nudge) {
-      const [x, y] = p.pens.map((id) => a.site.pens.find((q) => q.id === id)!.genes ?? {}) as [Genes, Genes]
+      const [x, y] = p.pens.map((id) => givesOf(a.site.pens.find((q) => q.id === id)!)) as [Genes, Genes]
       const may = mayNudge(x, y, Object.keys(want.genes) as Trait[]).find(([t, c]) => copiesOf(want.genes, t).includes(c))
       if (may) return { do: 'nudge', area: a.id, a: p.pens[0], b: p.pens[1], what: may }
     }

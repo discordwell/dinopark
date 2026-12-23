@@ -148,6 +148,17 @@ export function coatCopies(coat: string | null | undefined): Pair<CopyOf<'coat'>
 /** The coat it was born with, as `coat` is written everywhere: undefined for a plain one. */
 export const bornCoat = (g: Genes | undefined): string | undefined => coatOf({ body: g?.coat?.[0] ?? null, back: g?.coat?.[1] ?? null })
 
+/**
+ * What an animal gives its young: its copies, and for the coat the colours it wears, born with or painted (R278, R303). Three
+ * fresh players painted two parents to see what would hatch, and all three named that among the best of the island.
+ */
+export function givesOf(a: { readonly genes?: Genes; readonly coat?: string }): Genes {
+  const g = a.genes ?? {}
+  if (a.coat === bornCoat(g)) return g
+  const { coat: _, ...rest } = g, worn = coatCopies(a.coat)
+  return worn ? { ...rest, coat: worn } : rest
+}
+
 /** How many traits a bought animal differs in, by the draw: none, one, two or three, one copy each. */
 const BOUGHT = [0.12, 0.45, 0.33, 0.1] as const
 /** How often each is the one, against the others. */

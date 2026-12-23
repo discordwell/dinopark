@@ -128,7 +128,8 @@ body from one parent, the back from the other), made general.
 
 **Every animal is somebody from the first day.** Animals bought in the zoo already differ a little, by the seed: a tail tip, a
 taller crest, a bigger one. Nothing is said about it. On the island the one he named and painted in his first zoo becomes the
-founder of a line: its paint is read as what it was born with as it lands. From then on paint is only paint (R303).
+founder of a line: its paint is read as what it was born with as it lands. The young take the colours their parents wear, painted
+or born (R303).
 
 | Trait | Seen or heard | Gives | Costs |
 |---|---|---|---|
@@ -171,7 +172,7 @@ be had that is the player's to take: the dealer finds it for the day after, or t
 - *Showing off*: three of a kind that share four traits may be given a breed's name, which goes on signs, crates, the brochure
   and the map. A wall of portraits in the hall draws the family.
 
-Paint stays free. Orders and samples count what an animal was born with, never paint. Nothing dies of age, and nothing is said
+Paint stays free, and shows in the young. Orders and samples count what an animal was born with. Nothing dies of age, and nothing is said
 about relatives.
 
 ## 5. The laboratory (R293)

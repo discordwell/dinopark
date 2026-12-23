@@ -5,7 +5,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { DEARER, HATCHERY, HEART, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES, MOVE, NAME_MAX } from '../data/frontBack.ts'
-import { bornCoat, genesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
+import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
 import { KIND, inParcel, isSolid, sideOf, squareCells, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
@@ -325,7 +325,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     }
     case 'nudge': {
       const { brood } = area, read = readIsle(isle).areas.find((q) => q.area.id === a.area)!.brood
-      const p = read?.pairs.find((x) => x.pens.includes(a.a) && x.pens.includes(a.b)), of = [a.a, a.b].map((id) => area.site.pens.find((x) => x.id === id)?.genes ?? {}) as [Genes, Genes]
+      const p = read?.pairs.find((x) => x.pens.includes(a.a) && x.pens.includes(a.b)), of = [a.a, a.b].map((id) => givesOf(area.site.pens.find((x) => x.id === id) ?? {})) as [Genes, Genes]
       if (!brood || !read || !p) return no({ code: 'unknown', id: a.a })
       if (!hasLab(isle)) return no({ code: 'no-lab' })
       if (!mayNudge(...of, [a.what[0]]).some((w) => w[1] === a.what[1])) return no({ code: 'no-jar' })

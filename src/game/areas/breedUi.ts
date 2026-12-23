@@ -6,9 +6,8 @@
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, chances, copiesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, chances, copiesOf, givesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import { MARKET } from '../../core/data/areas.ts'
-import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import type { Owned } from '../../core/areas/bred.ts'
 import { towards, type Step } from '../../core/areas/goal.ts'
 import { eggPriceM, isHunter, type BroodReading } from '../../core/areas/hatchery.ts'
@@ -66,7 +65,7 @@ export const BREED_CSS = `
 .book .opts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .book .opts button{padding:2px 8px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
 .book .tin{width:24px;height:24px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}.book .tin.on{outline:3px solid #ffb928;outline-offset:1px}.book .tin.no{background:repeating-linear-gradient(45deg,#fffaea 0 4px,#d9cfae 4px 6px)}
-.book .next{position:sticky;bottom:0;background:#fff5d5;grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.book .next{position:sticky;bottom:-14px;margin-bottom:-14px;padding-bottom:14px;background:#fff5d5;grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
 .book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
@@ -96,7 +95,7 @@ export const BREED_CSS = `
 .wantstrip:hover{border-color:#ffb928}
 .wantstrip .more{display:flex;flex-direction:column;gap:3px;padding:0 6px 6px}.wantstrip .more button{text-align:left;font-size:13px;display:flex}.wantstrip .more em{margin-left:auto;font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
 .wantstrip .pic{height:96px;border-radius:9px 9px 0 0;background:radial-gradient(circle at 50% 70%,#fff,#dff3c8 60%,#bfe3a0);display:flex;justify-content:center;overflow:hidden}.wantstrip .pic img{height:112px;margin-top:-6px}
-.wantstrip .tx{padding:5px 9px 8px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}
+.wantstrip .tx{padding:5px 9px;font-size:13px;line-height:1.3}.wantstrip .tx b{font:700 15px Georgia,serif;display:block}.wantstrip .say{cursor:pointer;padding:0 9px 8px}
 /* two side by side */
 .match{left:50%;top:50%;transform:translate(-50%,-50%);width:720px}
 .match .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 14px 6px}.match .one{border:2px solid #12384933;border-radius:10px;padding:6px 9px;background:#fffaea}
@@ -150,12 +149,12 @@ const nudgeSays = (a: Owned, b: Owned, [t, c]: Asked): string => (t === 'coat' ?
 /** Two animals side by side: who they are, and of each trait the four equal chances of an egg. */
 export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owned; readonly now: boolean }[], met: readonly Trait[], want: Want | null, picture: Picture, paired: boolean, lab: { readonly nudge: Asked | null; readonly may: readonly Asked[]; readonly priceM: number; readonly affordable: boolean } | null): string {
   const one = (o: Owned): string => `<div class="one">${img(picture(o.species, o.genes, o.coat ?? null))}<b>${esc(o.name)}</b>${bornHtml(o.species, o.genes, met, want, null)}</div>`
-  const rows = TRAITS.filter((t) => met.includes(t) && [...copiesOf(a.genes, t), ...copiesOf(b.genes, t)].some((c) => c !== null))
+  const rows = TRAITS.filter((t) => met.includes(t) && [...copiesOf(givesOf(a), t), ...copiesOf(givesOf(b), t)].some((c) => c !== null))
   const wanted = (t: Trait, p: Pair): boolean => !!want && want.species === a.species && want.genes[t] !== undefined && lacks(copiesOf(want.genes, t), p, t) === 0
   return `<div class="hd"><h3>${esc(a.name)} and ${esc(b.name)}</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div>` +
     (mates.length > 1 ? `<div class="mates"><span class="dim" style="align-self:center;font-weight:600">In sight of ${esc(a.name)}:</span>${mates.map((m) => `<button data-b="mate" data-id="${m.o.at.kind === 'pen' ? m.o.at.pen : ''}" class="${m.o === b ? 'on' : ''}">${esc(m.o.name)}${m.now ? ' &#9829;' : ''} ${nearHtml(towards(want, m.o.species, m.o.genes))}</button>`).join('')}</div>` : '') +
     `<div class="two">${one(a)}${one(b)}</div>` +
-    `<table><tr><td class="dim" style="border:0">An egg</td><td class="dim" style="border:0">four chances, each as likely</td></tr>${rows.map((t) => `<tr><td>${TRAIT_NAME[t]}</td><td><div class="four">${chances(a.genes, b.genes, t).map((p) => `<span class="${wanted(t, p) ? 'w' : ''}">${esc(pairSays(a.species, t, p))}</span>`).join('')}</div>${paired && lab && !lab.nudge ? lab.may.filter((w) => w[0] === t).map((w) => `<button style="font-size:12px;padding:1px 7px;margin:4px 4px 0 0" data-b="nudge" data-t="${w[0]}" data-v="${w[1]}" ${lab.affordable ? '' : 'disabled'} title="The laboratory sees to it, once">Every egg ${esc(nudgeSays(a, b, w))}, ${money(lab.priceM)}</button>`).join('') : ''}${lab?.nudge?.[0] === t ? `<div class="good" style="font-size:12px;margin-top:3px">${esc(SAY_LAB.nudge(nudgeSays(a, b, lab.nudge)))}</div>` : ''}</td></tr>`).join('') || '<tr><td></td><td class="dim">Two usual ones. Their eggs differ by luck alone.</td></tr>'}</table>` +
+    `<table><tr><td class="dim" style="border:0">An egg</td><td class="dim" style="border:0">four chances, each as likely</td></tr>${rows.map((t) => `<tr><td>${TRAIT_NAME[t]}</td><td><div class="four">${chances(givesOf(a), givesOf(b), t).map((p) => `<span class="${wanted(t, p) ? 'w' : ''}">${esc(pairSays(a.species, t, p))}</span>`).join('')}</div>${paired && lab && !lab.nudge ? lab.may.filter((w) => w[0] === t).map((w) => `<button style="font-size:12px;padding:1px 7px;margin:4px 4px 0 0" data-b="nudge" data-t="${w[0]}" data-v="${w[1]}" ${lab.affordable ? '' : 'disabled'} title="The laboratory sees to it, once">${want?.species === a.species && copiesOf(want.genes, w[0]).includes(w[1]) ? '<b class="toward"><i class="f"></i></b> ' : ''}Every egg ${esc(nudgeSays(a, b, w))}, ${money(lab.priceM)}</button>`).join('') : ''}${lab?.nudge?.[0] === t ? `<div class="good" style="font-size:12px;margin-top:3px">${esc(SAY_LAB.nudge(nudgeSays(a, b, lab.nudge)))}</div>` : ''}</td></tr>`).join('') || '<tr><td></td><td class="dim">Two usual ones. Their eggs differ by luck alone.</td></tr>'}</table>` +
     `<div class="go">${paired ? '<span class="good">These two are a pair.</span>' : `<button class="on" data-b="pairUp">Put them together</button><span class="dim">Each leaves the mate it has.</span>`}</div>`
 }
 
@@ -192,8 +191,10 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
 /** The strip at the window's edge: the animal he wants and the next step to it, and under it the book's other pages. */
 export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number): string => {
   const ask = w ? askButton(w.species, step, hand) : ''
-  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div><div class="tx"><b>${esc(w.name)}</b>${esc(stepSays(step, w.species, hall, true))}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}</div>` : `<div class="tx"><b>${TAB.want}</b>Draw it, and the nurse says who to put with whom.</div>`}</div>` +
-  (tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : '')
+  const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
+  // The doors stand still over the sentence, which is long one day and short the next.
+  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b></div></div>${more}` +
+    `<div data-b="want" class="tx say">${w && step ? `${esc(stepSays(step, w.species, hall, true))}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
 }
 
 /** One click on a copy: all of it, then a little, then none. */

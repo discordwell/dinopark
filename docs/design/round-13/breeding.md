@@ -65,7 +65,8 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
 
 - **The page invites from the first young one** (R302). The first build showed only the traits met: one row, "Size". There was nothing to
   invent. Four rows and "Another idea" give an animal in three clicks, and it is named by what one sees of it first: Domino, Tiger, Bandit.
-- **Paint is only paint** (R303).
+- **Paint shows in the young** (R303): of the coat a parent gives what it wears, painted or born; the young one is born with it. The
+  plan, the four chances and the nudge reckon with the same (`givesOf`).
 - **The next step is always his to take** (R304): the dealer, the laboratory's six colours, and *In Hazel's place*: a grown one takes
   over a pen and a mate with one click. Before that a better parent wanted a new pen in sight of the old one, and there was none.
 - **The nurse keeps a place for what he wants** (R304). Two gallimimus nobody had asked for filled the lamps and the yard, and the pair
@@ -80,11 +81,56 @@ THREAT reads the same chance (`breakoutChance`), so the animal it names is still
 
 `node tools/areas/breeding.ts 1-10 33`: ten seeds, 33 days (an hour at the first speed), the sensible scripted player; median (least to most).
 
-RESULTS
+| | toward a goal | at random | not at all |
+|---|---|---|---|
+| Clutches | 49 (38 to 56) | 51 (40 to 63) | 37 (26 to 41) |
+| Raised, and showing two things fully | 47, 6 (1 to 13) | 49, 0 (0 to 2) | 35, 0 (0 to 2) |
+| Orders filled, and what they paid | 2, $21M (0 to 72) | 1, $7.8M (0 to 37) | none |
+| Grown ones sold | $107M | $114M | $71M |
+| Eggs sold | $71M | $78M | $42M |
+| Spent on the nursery and the laboratory | $46M (23 to 124) | $8.2M | none |
+| Guests at the end | 531 (456 to 619) | 565 (466 to 639) | 542 (499 to 569) |
+| A day, the last five | $74M (63 to 86) | $74M (61 to 87) | $78M (70 to 83) |
+| Letters met; areas | 8; 8 | 8; 8 | 8; 8 |
+| Clicks | 269 | 258 | 200 |
+
+- **The animal he drew, two things shown fully: on seven islands of ten, after 17 days at the median** (9 to 24), half an hour at the first
+  speed. On three it took longer than the hour.
+- **Breeding neither pays for the island nor costs it.** Whoever breeds toward a goal ends the hour with the guests, the letters and the
+  areas of one who never builds a nursery. He has taken some $86M more for orders, young and eggs and spent $46M on them, and by the hour's
+  end neither shows in his guests or his purse. A hunter's young was worth 1.25 of its price
+  while only the hatchery had nests; at that, a nursery on the first morning gives a raptor sold at $17.5M every second day (R305).
+- "Not at all" builds no nursery, but buys the hatchery like the rest and has its clutches.
+
+What a frame costs (`node tools/areas/cost.ts 'seed=3&days=16&breeds=goal' whole landing hatchery`): the landing 301 draws, 415,000 triangles and
+10.1 ms of the page's own work; the whole island 290, 401,000 and 4.7 ms. `home/one-isle` at the same seed and day has 219, 354,000 and 7.3 ms, and
+210, 342,000 and 5.9 ms, but its scripted player has built another island (more guests, fewer pens and keepers), so the difference is not breeding's
+alone. A nursery with its ground, its eggs and three young is 8,900 triangles. A portrait is drawn once for each look and kept.
 
 ## 5. Played by hand
 
-PLAYED
+Seed 7, 22 days, which are forty minutes at the first speed, by the page's own mouse and keys, and the question of 11 asked every ten. (Played in
+steps, mostly at the fastest speed with the clock stopped to choose, so the minutes are the island's and not a hand's. The first five days were played on an
+earlier build and played again from their clicks. The rest of the island was let be: it had some 40 guests at the end, where the scripted player of
+seed 3 has 252 on day 17. How breeding and building share a hand's time is not known from this.)
+
+| Minute | Was there an animal I had invented? | How near |
+|---|---|---|
+| 4 | I drew **Domino**: a small stegosaurus, green down its back, spotted all over, with great plates | nobody had any of it |
+| 10 | Domino | Tumble, a little small; Hazel with a spotted tail: 1 of 7 each |
+| 20 | Domino | Pebble, small with a spotted tail: 2 of 7; a green back written into another |
+| 30 | Domino | Basil: small, green back, spotted tail, taller plates: 4 of 7. The spot was not ordered; the laboratory had put it in |
+| 37 | Domino | three eggs on the lamp, and one of them showed spots through its shell: 5 of 7 |
+
+So there was an answer each time, and at 37 I held an egg to the lamp to see it. What was mended because of this play:
+
+- The page at first asked for rows of traits. It shows four, "Another idea", and a drawing (R302).
+- The next step was one egg in 32, and then one in 260. The plan now reckons a generation's days and takes the step that comes soonest, and
+  says how much the laboratory would help its odds.
+- Another pair's eggs stood in the way of the pair the plan had named (R304).
+- An animal that got away left its look, its lines and its place in the family to the stranger who has its pen now. The stranger is
+  somebody of his own (`areas/escapes.ts`, `run.test.ts`).
+- The strip's three doors moved as the sentence over them grew; they stand over it now.
 
 ## 6. Undo
 
@@ -93,4 +139,12 @@ A change to any number in the three data files makes older saves of the island r
 
 ## 7. Known, and left
 
-KNOWN
+- **Four things at once are a long way.** Domino wants seven copies and was at five after 21 days; an animal of two things takes seventeen. The page
+  does not say so before one pins it. The line tells the next step's odds only.
+- **The wishes of the hearts are as they were.** The hatchery's six stay beside the board, since they ask about the ground (who sees whom), not
+  about an animal. The orders took no wish's place.
+- **A breed's name** is on the card, on the family's page and in the guests' mouths. It is not on the pen's sign, whose plate holds one name of eight
+  letters, nor on the printed map, which another lane draws: `breedOf` in `src/core/areas/bred.ts` answers it for any animal.
+- **The young of a kind the player breeds fill the yard** of three until he sells them. That is the choice, but nothing says it before it happens.
+- **The night's bodies and minds** are the bodies lane's (R295, R306, R307). This lane gives them `PenState.genes` and stops there.
+- **At night the nursery** is a room of eggs with one door, and a yard before it (`lampHouse` in `night.ts`). Nobody has walked it yet.

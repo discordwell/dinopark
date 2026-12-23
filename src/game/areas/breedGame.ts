@@ -6,7 +6,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, LAB, NURSERY, type HeartId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
-import { COPIES, DRAWN, TRAITS, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { COPIES, DRAWN, TRAITS, givesOf, lacksOf, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '../../core/areas/bred.ts'
@@ -221,7 +221,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   const labOf = (area: HeartId, a: Owned, b: Owned): Parameters<typeof matchHtml>[7] => {
     if (!hasLab(isle()) || a.at.kind !== 'pen' || b.at.kind !== 'pen') return null
     const ids = [a.at.pen, b.at.pen], c = areaOf(isle(), area)?.brood?.courting.find((x) => ids.includes(x.a) && ids.includes(x.b))
-    return { nudge: c?.nudge ?? null, may: mayNudge(a.genes, b.genes, met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
+    return { nudge: c?.nudge ?? null, may: mayNudge(givesOf(a), givesOf(b), met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
   }
   const board = () => bred().orders.map((o) => ({ o, who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sure)
@@ -230,7 +230,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const eggs = eggsNow(), at = egg && eggs.find((e) => e.area === egg!.area && e.clutch.key === egg!.clutch && e.egg === egg!.egg && !e.clutch.eggs[e.egg]!.wrote), g = at?.clutch.eggs[at.egg]?.genes
     const to = jar && g ? written(g, jar) : null
     return labHtml({
-      has: hasLab(isle()), jars: [...bred().jars, ...COPIES.coat.filter((c) => !bred().jars.some((j) => j.copy === c)).map((copy) => ({ trait: 'coat' as const, copy, of: null }))], jar, eggs, on: at ?? null,
+      has: hasLab(isle()), jars: [...COPIES.coat.map((copy) => bred().jars.find((j) => j.copy === copy) ?? { trait: 'coat' as const, copy, of: null }), ...bred().jars.filter((j) => j.trait !== 'coat')], jar, eggs, on: at ?? null,
       after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar), borrowed: isBorrowed(at.clutch.species, jar) } : null,
     }, names, picture, on.portraits.curled, bred().want)
   }

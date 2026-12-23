@@ -9,7 +9,7 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { EGGS, HATCHERY, HEART, MEETS, NURSERY, PEN, type HeartId } from '../data/areas.ts'
 import { isMixed } from '../data/coatMix.ts'
-import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
+import { CLUTCH, COPIES, bornCoat, childOf, copiesOf, givesOf, lacksOf, ofItsKind, shown, statsOf, withCopies, type Copy, type Genes, type Trait } from '../data/genes.ts'
 import { FB_SPECIES, NAME_MAX, NOVELTY } from '../data/frontBack.ts'
 import type { ParkReading } from '../frontback/rules.ts'
 import { sideOf, squareCells, type FbPen } from '../frontback/park.ts'
@@ -230,7 +230,7 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
     const key = next++, one = pen(a), other = pen(b)
     // The island's first is three to choose one from, whatever its parents' throats.
     const usual = tally.bred.clutches === 0 ? CLUTCH : p
-    const { eggs, met } = clutchOf(p.species, one.genes ?? {}, other.genes ?? {}, usual.eggs, tally.bred, createRng(seed).fork(`clutch:${id}:${key}`), paid)
+    const { eggs, met } = clutchOf(p.species, givesOf(one), givesOf(other), usual.eggs, tally.bred, createRng(seed).fork(`clutch:${id}:${key}`), paid)
     laid.push({ key, species: p.species, parents: [one.name, other.name], of: [one.who ?? 0, other.who ?? 0], eggs: eggs.map((genes) => ({ genes })), keep: usual.keep, kept: [], settled: false, days: 0, needs: HATCHERY.hatchDays })
     tally.bred = { ...tally.bred, clutches: tally.bred.clutches + 1, met: met ? [...tally.bred.met, met] : tally.bred.met }
     happened.push({ kind: 'laid', area: id, key, species: p.species, parents: [one.name, other.name], ...(met ? { met } : {}) })
