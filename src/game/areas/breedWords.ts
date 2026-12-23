@@ -130,6 +130,9 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
   }
 }
 
+/** What a guest at the rail says of one of a breed. */
+export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is a ${b}.`, (b) => `Nobody else has a ${b}. I asked.`, (b) => `My cousin said the ${b} first, and lunch after.`]
+
 export const SAY_BREED = {
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} can see each other, and I think they like what they see. Build a nursery here and there will be eggs.`,

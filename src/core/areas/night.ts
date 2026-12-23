@@ -21,7 +21,6 @@ import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
-import { breedOf } from './bred.ts'
 import { coveredBy } from './net.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
@@ -117,9 +116,7 @@ export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
   const park = nightPark(area)
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
-  // The breed a player named goes on the signs and the map of the night too (R292).
-  const day = parkStateOf(park), pens = day.pens.map((p) => { const own = park.pens.find((q) => q.id === (p.id as number)), b = own && breedOf(isle.bred, own.species, own.genes ?? {}); return b ? { ...p, breed: b.name } : p })
-  return { heart, park, state: { ...day, pens, stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}) } }
+  return { heart, park, state: { ...parkStateOf(park), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}) } }
 }
 
 /**

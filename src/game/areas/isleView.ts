@@ -7,6 +7,7 @@ import { LETTERS, MOVE_IN, areaSpec } from '../../core/data/areas.ts'
 import { TOWER } from '../../core/data/frontBack.ts'
 import { RUN_ESCAPE } from '../../core/data/running.ts'
 import { tryAct } from '../../core/areas/acts.ts'
+import { breedOf } from '../../core/areas/bred.ts'
 import { nextOut, talkOf, threatOn } from '../../core/areas/escapes.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { comingTo, walkOf, type IsleRun } from '../../core/areas/run.ts'
@@ -18,6 +19,7 @@ import { animalView, type AnimalView, type CalendarDay, type Doing, type Why } f
 import { THREAT_SAYS, WHY_LINE } from '../../core/view/runWords.ts'
 import type { Party as Paper } from '../../assets/looks/brochure/ui/letters.ts'
 import { sealOf, type Sender, type Strip } from '../running/hud.ts'
+import { BREED_QUOTE } from './breedWords.ts'
 import { parentSays } from './broodWords.ts'
 import { ANIMAL_NOTE, HELD_BY, KEPT_AWAY, KIND_SEEN, LETTER_FROM, LETTER_SAYS, STRIP } from './areasWords.ts'
 
@@ -86,8 +88,10 @@ export function animalOf(r: IsleRun, area: HeartId, pen: number, doing: { readon
   const own = site.pens.find((p) => p.id === pen)!
   const tower = v.tower.offer ? towerAt(r.isle, area, pen) : null
   const near = site.pens.filter((p) => { const f = penEnds(p).front, mine = penEnds(own).front; return p.id !== pen && f >= 0 && mine >= 0 && Math.max(Math.abs(xOf(f) - xOf(mine)), Math.abs(yOf(f) - yOf(mine))) <= TOWER.view[0] }).map((p) => p.name)
+  // Who stands at the rail of a breed he named calls it by its name.
+  const breed = breedOf(r.isle.bred, own.species, own.genes ?? {})
   return {
-    ...v,
+    ...v, quote: v.quote && breed ? BREED_QUOTE[(pen + Math.floor(r.isle.day)) % BREED_QUOTE.length]!(breed.name) : v.quote,
     held: row?.loud && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.loud(row.loud) } : row && row.walk < 0.9 && v.held.icon === 'heart' ? { icon: 'far', text: ANIMAL_NOTE.walk(1 - row.walk) } : v.held,
     tower: v.tower.offer && !tower ? { sees: near.length ? ANIMAL_NOTE.near(near) : null, sharedWith: null, offer: null } : v.tower,
     towerBrings: tower?.guests ?? 0,
