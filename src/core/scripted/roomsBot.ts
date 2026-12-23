@@ -13,7 +13,7 @@ import { ROOM } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { cellOfWorld } from '../ids.ts'
-import { crankAt, gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, ladderAt, machineAt, keptPenOf, onRound, penSquare, tunnelLegs, within } from '../breach/roomPlace.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, inTheRoom, isUp, ladderAt, machineAt, keptPenOf, onRound, penGround, tunnelLegs, within } from '../breach/roomPlace.ts'
 import { waitsAt } from '../breach/rooms.ts'
 import { roundLater } from '../breach/animals/prowl.ts'
 import { costTo, onward } from './feet.ts'
@@ -80,6 +80,8 @@ function clearFor(level: BreachLevel, b: BreachState, h: ZoneHatch, metres: numb
 /** Seconds from a gate's outside to under the lid, and a little over: the gate, the walk in, the wheel, the lid. */
 const IN_SECONDS = 9
 const WALKER_METRES = 21
+/** How long it lets a stall be whose pair it found up. */
+const STALL_UP_SECONDS = 240
 
 /** The hatch of a zone a player that goes in by `way` chooses from where it stands: one that way is, else the one that costs it least. */
 function choose(level: BreachLevel, b: BreachState, zone: number, way: WayIn, shunned: RoomsMind['shunned']): number {
@@ -194,6 +196,21 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     return { mind, input: toward(b, belowTo(level, zone, b.player.at, mind.hatch)) }
   }
 
+  // ---- stopped by something solid for long, outside a pen or in one (the landing, seeds 7 and 14: the end of a drain's wall, a sleeper across its line)
+  if ((b.player.stoppedMetres ?? 0) >= ROUND.stoppedMetres && mind.round === undefined) {
+    // Reading the map again (mapReader.ts) puts most of it right. Stopped at one place still: back and to a side, another side each time.
+    if (mind.pressed === undefined || distance(mind.pressed.at, b.player.at) > ROUND.placeMetres) mind = { ...mind, pressed: { at: b.player.at, since: tick } }
+    else if (tick - mind.pressed.since > ROUND.afterSeconds * TICK_HZ) {
+      const { pressed: _there, ...rest } = mind
+      mind = { ...rest, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
+    }
+  }
+  if (mind.round !== undefined) {
+    if (tick < mind.round.until) return { mind, input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, mind.round.yaw) } }
+    const { round: _done, ...rest } = mind
+    mind = rest
+  }
+
   // ---- in a pen: out of it if it is done here, down its hatch if it came for it
   const pen = level.rooms!.flatMap((r, z) => r.hatches.map((h, i) => ({ h, z, i }))).find(({ h }) => within(b.player.at, squareOf(level, h)))
   const forIt = pen !== undefined && aim === pen.z && rooms.zones[pen.z]!.thrownAt === undefined
@@ -220,19 +237,6 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
   }
 
   // ---- outside: choose the pen, walk to it, wait at its gate, go in
-  if ((b.player.stoppedMetres ?? 0) >= ROUND.stoppedMetres && mind.round === undefined) {
-    // Reading the map again (mapReader.ts) puts most of it right. Stopped at one place still: back and to a side, another side each time.
-    if (mind.pressed === undefined || distance(mind.pressed.at, b.player.at) > ROUND.placeMetres) mind = { ...mind, pressed: { at: b.player.at, since: tick } }
-    else if (tick - mind.pressed.since > ROUND.afterSeconds * TICK_HZ) {
-      const { pressed: _there, ...rest } = mind
-      mind = { ...rest, round: { yaw: b.player.yaw + Math.PI + [0.6, -0.6, 1.3, -1.3][Math.floor(tick / 7) % 4]!, until: tick + ROUND.seconds * TICK_HZ } }
-    }
-  }
-  if (mind.round !== undefined) {
-    if (tick < mind.round.until) return { mind, input: { ...IDLE_INPUT, moveZ: 1, yawDelta: turn(b.player.yaw, mind.round.yaw) } }
-    const { round: _done, ...rest } = mind
-    mind = rest
-  }
   if (aim === null) return { mind, input: null }
   if (mind.zone !== aim || mind.leaving === true || mind.hatch < 0) mind = { zone: aim, hatch: choose(level, b, aim, way, mind.zone === aim ? mind.shunned : []), shunned: mind.zone === aim ? mind.shunned : [] }
   const h = level.rooms![aim]!.hatches[mind.hatch]!
@@ -245,14 +249,24 @@ export function roomsStep(level: BreachLevel, b: BreachState, given: RoomsMind |
     const standing = keepersOf(level, b, h).filter((a) => a.mode !== 'stunned' && a.mode !== 'rest').sort((p, q) => distance(p.at, b.player.at) - distance(q.at, b.player.at))[0]
     if (standing !== undefined && b.rounds > 0) return distance(standing.at, b.player.at) < (standing.pack === null ? 32 : 24) ? { mind, input: null, goal, shoots: standing } : { mind, input: { ...IDLE_INPUT, yawDelta: turn(b.player.yaw, yawTo(b.player.at, standing.at)) } }
   }
-  if ((h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.at)) } }
+  const about = (h.hold === 'held' || isUp(rooms, { zone: aim, hatch: mind.hatch })) && !clearFor(level, b, h, WALKER_METRES, IN_SECONDS)
+  if (about && h.stall !== undefined && level.rooms![aim]!.hatches.length > 1) {
+    // No place in a stall is that far from its hatch, so its pair up and about never leaves it clear: another of the zone's ways in
+    // (the cliffs, seed 6: half an hour crouched at a stall's gate).
+    const shunned = [...mind.shunned.filter((s) => s.until > (b.tick as number)), { hatch: mind.hatch, until: (b.tick as number) + STALL_UP_SECONDS * TICK_HZ }]
+    const hatch = choose(level, b, aim, way, shunned)
+    const next = level.rooms![aim]!.hatches[hatch]!
+    const at = next.fence === 'broken' ? next.at : next.gate.outside
+    return { mind: { zone: aim, hatch, shunned }, input: null, goal: { at, cell: cellOfWorld(at, level.cellWorldMetres)! } }
+  }
+  if (about) return { mind, input: { ...IDLE_INPUT, crouch: true, yawDelta: turn(b.player.yaw, yawTo(b.player.at, h.at)) } }
   if (gateAt(level, b.player) !== null) return { mind, input: press(b, g.at) }
   return { mind, input: toward(b, g.at) }
 }
 
-const squareMemo = new WeakMap<ZoneHatch, ReturnType<typeof penSquare>>()
-function squareOf(level: BreachLevel, h: ZoneHatch): ReturnType<typeof penSquare> {
+const squareMemo = new WeakMap<ZoneHatch, ReturnType<typeof penGround>>()
+function squareOf(level: BreachLevel, h: ZoneHatch): ReturnType<typeof penGround> {
   let sq = squareMemo.get(h)
-  if (sq === undefined) squareMemo.set(h, (sq = penSquare(level.animals.find((a) => a.pen === h.pen)!.cells, level.cellWorldMetres)))
+  if (sq === undefined) squareMemo.set(h, (sq = penGround(level, h)))
   return sq
 }

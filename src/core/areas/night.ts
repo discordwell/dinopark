@@ -51,9 +51,11 @@ function cliffStands(area: Area): ParkStand[] {
   const { sky, site } = area
   if (!sky) return []
   const one = (key: string, what: string, c: number, side: number, rest: Pick<ParkStand, 'turn' | 'walls' | 'storeys' | 'highM' | 'inside'>): ParkStand => ({ key, what, cells: squareCells(c, side)!, x: c % W, y: Math.floor(c / W), w: side, d: side, ...rest })
+  // A rock looks one way as well as another, so no two beside each other look the same.
+  const faces = (c: number): ParkStand['turn'] => TURNS[(3 * (c % W) + Math.floor(c / W)) % TURNS.length]!
   const rocks = site.terrain.flatMap((t, c) => (t !== 'ridge' ? [] : [sky.masts.includes(c)
-    ? one(`mast${c}`, 'mast', c, 1, { turn: 'south', walls: 'solid', storeys: 0, highM: HEAD_M, inside: `a rock ${CRAG_M} m high to go round, rungs up the mast on it, ropes that run from its head` })
-    : one(`crag${c}`, 'crag', c, 1, { turn: 'south', walls: 'solid', storeys: 0, highM: CRAG_M, inside: 'a rock to go round or press against, a ledge halfway up' })]))
+    ? one(`mast${c}`, 'mast', c, 1, { turn: faces(c), walls: 'solid', storeys: 0, highM: HEAD_M, inside: `a rock ${CRAG_M} m high to go round, rungs up the mast on it, ropes that run from its head` })
+    : one(`crag${c}`, 'crag', c, 1, { turn: faces(c), walls: 'solid', storeys: 0, highM: CRAG_M, inside: 'a rock to go round or press against, a ledge halfway up' })]))
   const decks = sky.lookouts.map((l) => one(`lookout${l.id}`, 'lookout', l.corner, 2, { turn: l.turn, walls: 'solid', storeys: 1, highM: DECK_M, inside: 'four legs to stand between, a stair up its back, a deck in the open that sees the whole area and is seen from it' }))
   const under = coveredBy(sky.masts), xs = under.map((c) => c % W), ys = under.map((c) => Math.floor(c / W))
   const x = Math.min(...xs), y = Math.min(...ys)
@@ -101,7 +103,9 @@ export function nightPark(area: Area): FbPark {
   // Today's night is led by a pen's animal: an area of ranges alone lends one of its herd a pen.
   if (!park.pens.length) park = standPen(park, grounds[0]?.species ?? 'gallimimus', door)
   if (!buildingsOf(park, 'control').length) park = stand(park, 'control', door, 4)
-  if (!buildingsOf(park, 'shelter').length) park = stand(park, 'shelter', cellOf(W - 4, H - 4))
+  // The way off by air: beside the area's own strip where it has one (R280), else in the far corner.
+  const strip = HEART[area.id].pieces.find((p) => p.what === 'strip')
+  if (!buildingsOf(park, 'shelter').length) park = stand(park, 'shelter', strip === undefined ? cellOf(W - 4, H - 4) : cellOf(strip.x + strip.w, strip.y + Math.floor(strip.d / 2)))
   for (let i = 0; i < 6; i++) {
     const bare = uncoveredPath(park)[0]
     if (bare === undefined) break
@@ -111,7 +115,9 @@ export function nightPark(area: Area): FbPark {
 }
 
 export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; readonly state: ParkState }
-export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
+/** What of the island a night on one of its areas is cut from. */
+export type Cuttable = Pick<Isle, 'seed' | 'areas' | 'bred'>
+export function areaNight(isle: Cuttable, heart: HeartId): AreaNight | null {
   const area = areaOf(isle, heart)
   if (!area) return null
   const laid = nightPark(area)
@@ -125,7 +131,7 @@ export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
  * The night on an area, cut now. It is cut as a park past its bell is, so that the cut supplies nothing: the old rules
  * it places a missing station by do not know what else stands on the ground, and stood one inside the lodge.
  */
-export function cutArea(isle: Isle, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
+export function cutArea(isle: Cuttable, heart: HeartId): (Cut & { readonly park: FbPark }) | null {
   const night = areaNight(isle, heart)
   if (!night) return null
   const cut = cutAt({ version: 1, act: 'ipo', seed: isle.seed as Seed, park: night.state, risk: newRisk() } as unknown as GameState)
@@ -141,7 +147,7 @@ const huntersOf = (a: Area): PackSpecies[] => [...new Set([...a.site.pens.flatMa
  * cut makes up the packs an area is short of with raptors (05's, marked temporary there); on the island what hunts is of
  * the area's own kinds, turn about, or of the island's where nothing in the area hunts in packs; a range's pack is its own kind.
  */
-function ownPacks(isle: Isle, area: Area, packs: readonly LevelPack[]): readonly LevelPack[] {
+function ownPacks(isle: Cuttable, area: Area, packs: readonly LevelPack[]): readonly LevelPack[] {
   const here = huntersOf(area), own = here.length ? here : [...new Set(isle.areas.flatMap(huntersOf))]
   if (!own.length) return packs
   let n = 0

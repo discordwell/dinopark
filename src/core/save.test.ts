@@ -1,6 +1,6 @@
 /**
- * The save: a decoded save is the state that was saved and plays on to the same ending, but for a night
- * under way, which comes back at the door, whole (05 step 4); anything else is refused, never thrown.
+ * The save: a decoded save is the state that was saved and plays on to the same ending, a night in the middle of it
+ * among them (R313); anything else is refused, never thrown.
  */
 import { describe, expect, it } from 'vitest'
 import type { GameInput, GameState } from '../contract/game.ts'
@@ -11,7 +11,6 @@ import { decodeSave, encodeSave, rulesStamp, SAVE_EVENTS, SAVE_FORMAT, SAVE_RULE
 import { PERSONAS, type Persona } from './scripted/personas.ts'
 import { personaInput } from './scripted/run.ts'
 import { startBreach } from './breach/start.ts'
-import { atTheDoorAgain } from './breach/hits.ts'
 import { corridorLevel } from '../testing/levels.ts'
 import { buildPark, PLANS, riskOf } from '../testing/parks.ts'
 
@@ -77,9 +76,7 @@ describe('a save', () => {
     expect(Object.is(loaded.game.breach.hits[0]?.fell?.yaw, -0)).toBe(true)
   })
 
-  // 05 step 4 (round twelve): the night has no saves. A night saved under way loads as it would begin
-  // again at the door, whole; the run is checked against that and plays on from the state it left.
-  it('is the state that was saved, and plays on to the same ending, from every save point of whole runs of all three personas; a night under way loads at the door', () => {
+  it('is the state that was saved, and plays on to the same ending, from every save point of whole runs of all three personas, in the night too', () => {
     for (const persona of PERSONAS) {
       // The persona chose each input from the state it saw; with every load strictly equal to what
       // was saved, it would choose the same again, so the saved run replays its choices.
@@ -95,14 +92,6 @@ describe('a save', () => {
         if (!loaded.ok) throw new Error(`${persona}: a save in ${state.act} was refused: ${loaded.reason}`)
         expect(loaded.savedAt).toBe(i)
         savedIn.add(state.act === 'breach' ? `breach:${state.breach.phase}` : state.act)
-        if (state.act === 'breach' && state.breach.opening === null) {
-          // Strict, as below; the night comes back at the door, and the unbroken run goes on.
-          expect(loaded.game).toStrictEqual({ ...state, breach: atTheDoorAgain(state.breach, state.level) })
-          if (loaded.game.act !== 'breach') throw new Error('not a breach')
-          expect(loaded.game.breach.save.at).toBe('door')
-          expect(loaded.game.breach.phase).toBe('crossing')
-          continue
-        }
         // Strict: -0, NaN, undefined against missing, a Map or a typed array would each differ here.
         expect(loaded.game).toStrictEqual(state)
         state = loaded.game
@@ -112,7 +101,7 @@ describe('a save', () => {
     }
   }, 1800_000)
 
-  it('is a few kilobytes before the breach and under 100 kB in it, far inside localStorage\'s 5 MB', () => {
+  it('is a few kilobytes before the breach and under 250 kB in it, wherever it is left, far inside localStorage\'s 5 MB', () => {
     const most: Partial<Record<GameState['act'], number>> = {}
     let act = ''
     for (const { state, i } of thrillSeekerStates()) {
@@ -125,7 +114,7 @@ describe('a save', () => {
       if (state.act === 'breach') expect(text).not.toContain('"id":"body:')
     }
     expect(most.ipo).toBeLessThan(20_000)
-    expect(most.breach).toBeLessThan(100_000)
+    expect(most.breach).toBeLessThan(250_000)
   }, 240_000)
 })
 

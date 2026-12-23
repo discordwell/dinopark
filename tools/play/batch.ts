@@ -20,7 +20,7 @@ import { BREACH_PROFILES, type BreachProfile } from '../../src/core/data/bot.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { FRESH_MIND, nextBreachStep, type BotMind } from '../../src/core/scripted/breachBot.ts'
 import { NIGHT_PLAYERS } from '../../src/core/testing/night.ts'
-import { NIGHT_PARKS, nightAtTheDoor, parseAct, type DoorSwitches } from './night.ts'
+import { NIGHT_PARKS, NIGHT_PLACES, nightAtTheDoor, parseAct, type DoorSwitches } from './night.ts'
 import { actionsOf, createNightPlay, REACTION_MS, type LookData, type NightPlay, type Summary } from './nightPlay.ts'
 
 /** A policy written as a module: each look in, an act's words out (night.ts's `op=act` query), or null to end. */
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
     return
   }
   const places = (flags.get('places') ?? NIGHT_PARKS.join(',')).split(',')
-  for (const p of places) if (!(NIGHT_PARKS as readonly string[]).includes(p)) throw new Error(`no test park named ${p}; try ${NIGHT_PARKS.join(', ')}`)
+  for (const p of places) if (!(NIGHT_PLACES as readonly string[]).includes(p)) throw new Error(`no test park named ${p}; try ${NIGHT_PLACES.join(', ')}`)
   const nights = places.flatMap((place) => parseSeeds(flags.get('seeds') ?? '-').map((seed) => ({ place, seed })))
   // The tool's choice (2026-12-20): four nights at once unless --jobs says otherwise, never more than the cores.
   const jobs = Math.max(1, Math.min(Number(flags.get('jobs') ?? 4), availableParallelism()))

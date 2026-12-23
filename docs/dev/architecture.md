@@ -14,7 +14,7 @@ commands; operations and the breach take one input per 30 Hz tick. Nothing in `s
 `src/level` reads a clock, the DOM, three.js or `Math.random` (`src/purity.test.ts` enforces it).
 Screens draw view models, which are pure functions of the state (`src/core/view`), and turn the
 player's keys and clicks into the same inputs a script sends. So a whole run plays in Node
-(`pnpm play:node`) and in a browser driven by `window.__dino` (`pnpm play:headless`), with the same
+(`pnpm play:node`), and the page's part of it in a browser driven by its handles ([headless.md](headless.md)), with the same
 result.
 
 ## 2. Data shapes and why
@@ -63,7 +63,7 @@ src/game/            the browser: shell, screens, renderer, sound (three.js and 
 src/gfx/             stage, lighting presets, camera rigs
 src/assets/          the art kit and the registry (the asset stream's, outside these units)
 src/testing/         fixtures (the document's parks, a hand-built level) and the pending-test helper
-tools/               play-node, play-headless, drive, shots, tech-check
+tools/               play-node, drive, shots, tech-check
 ```
 
 ## 4. The act state machine
@@ -139,7 +139,7 @@ change in a file it does not own asks its owner (or the integrator) instead of e
 | `shell` | graphics | `src/game/main.ts`, `src/game/app/*`, `src/game/sound/*`, `src/game/tech/{input,loop}.ts` and tests, `src/gfx/stage.ts`, `src/core/view/{screen,cardView,sounds,cardView.test}.ts`, `index.html` | |
 | `park-screens` | graphics | `src/game/builder/*`, `src/game/console/*`, `src/game/tech/builderPointer*.ts`, `src/gfx/rigs/topDown.ts`, `src/core/view/{builderView,consoleView,builderView.test}.ts` | |
 | `fp-view` | graphics | `src/game/fp/*`, `src/game/render/*`, `src/gfx/rigs/firstPerson.ts`, `src/gfx/lighting.ts`, `src/core/view/{firstPersonView,firstPersonView.test}.ts` | |
-| `proof` | proof | `tools/play-headless.ts`, `tools/drive.ts`, `docs/dev/headless.md`, `tools/*.test.ts` it adds | shell, scripted |
+| `proof` | proof | `tools/drive.ts`, `docs/dev/headless.md`, `tools/*.test.ts` it adds | shell, scripted |
 
 Each unit's gameplay can start at once: the fixtures in `src/testing/parks.ts` (the document's four
 parks) and `src/testing/levels.ts` (a hand-built corridor level and first breach tick) stand in for

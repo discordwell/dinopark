@@ -2,9 +2,10 @@
  * How much of a night's ground hides you (docs/design/10-release-quality.md section 6, "The world"), and whether it lets you
  * go where the night sends you and out again:
  *
- *   node tools/night-cover.ts [--parks compact,sprawling,exposed] [--built 40] [--islands] [--no-heart] [--ways] [--json out.json]
+ *   node tools/night-cover.ts [--parks compact,sprawling,exposed,landing,stables,safari] [--built 40] [--islands] [--no-heart] [--ways] [--json out.json]
  *
  * on the one night (`&way=map&night=one`). `--no-heart`: the land alone, no houses laid by hand on it.
+ * An area's heart is read by itself too: its ground, and its floors over that.
  *
  * From standing places every STEP metres of the ground a person can reach from the guard's post, a hunter is put RANGE
  * metres off in DIRECTIONS directions wherever a hunter can stand, and the rules' own sight says whether it is hidden from
@@ -33,6 +34,7 @@ import { reachOf, unreached, type Reach } from '../src/core/testing/landReach.ts
 import { REFERENCE_PARK_NAMES, referencePark } from '../src/core/testing/referenceParks.ts'
 import { wayParks } from '../src/core/testing/wayParks.ts'
 import { nightAtTheDoor } from './play/night.ts'
+import { inArea } from '../src/level/built.ts'
 
 const args = process.argv.slice(2)
 const opt = (name: string): string | undefined => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
@@ -55,6 +57,7 @@ interface Read {
   readonly zones: readonly { readonly character: string; readonly up: number; readonly ways: readonly { readonly kind: string; readonly metres: number; readonly bare: number; readonly at: Vec2 }[] }[]
   readonly unreached: readonly string[]
   readonly held: number
+  readonly heart: { readonly ground: readonly [number, number]; readonly floors: readonly [number, number] } | null
   readonly places: readonly { readonly p: Spot; readonly up: number; readonly down: number }[]
 }
 
@@ -66,9 +69,9 @@ function read(name: string, level: BreachLevel): Read {
   const sees = (h: Spot, p: Spot, stance: Stance): boolean => clear(level, { ...h, y: h.y + eye }, { x: p.x, z: p.z, y: p.y + PROWLERS.eyes.you[stance === 'crouch' ? 'crouch' : 'stand'] })
   const { min, max } = level.geometry.bounds
   const places: { p: Spot; up: number; down: number }[] = []
-  for (let z = min.z + STEP / 2; z < max.z; z += STEP) for (let x = min.x + STEP / 2; x < max.x; x += STEP) {
-    const p = reach.at({ x, z })
-    if (p === null) continue
+  const floors: { p: Spot; up: number; down: number }[] = []
+  const look = (p: Spot | null, x: number, z: number, into: { p: Spot; up: number; down: number }[]): void => {
+    if (p === null) return
     let [n, up, down] = [0, 0, 0]
     for (let k = 0; k < DIRECTIONS; k++) {
       const a = (2 * Math.PI * k) / DIRECTIONS
@@ -78,13 +81,21 @@ function read(name: string, level: BreachLevel): Read {
       if (!sees(h, p, 'walk')) up++
       if (!sees(h, p, 'crouch')) down++
     }
-    if (n > 0) places.push({ p, up: up / n, down: down / n })
+    if (n > 0) into.push({ p, up: up / n, down: down / n })
   }
+  const { surfaces } = worldOf(level)
+  for (let z = min.z + STEP / 2; z < max.z; z += STEP) for (let x = min.x + STEP / 2; x < max.x; x += STEP) {
+    look(reach.at({ x, z }), x, z, places)
+    if (!inArea(level, { x, z })) continue
+    for (const s of surfaces) if (s.axis === null && s.y0 > 1 && x > s.box.min.x && x < s.box.max.x && z > s.box.min.z && z < s.box.max.z) look(reach.on({ x, z, y: s.y0 }), x, z, floors)
+  }
+  const share = (of: typeof places): readonly [number, number] => [half(of.map((x) => x.up)), half(of.map((x) => x.down))]
+  const heart = level.houses === undefined ? null : { ground: share(places.filter((x) => inArea(level, x.p))), floors: share(floors) }
   const zones = (level.land?.zones ?? []).map((zone, i) => {
     const mine = places.filter((x) => x.p.x > zone.box.min.x - 20 && x.p.x < zone.box.max.x + 20 && x.p.z > zone.box.min.z - 20 && x.p.z < zone.box.max.z + 20 && zoneAt(level.land!.zones, x.p) === i)
     return { character: zone.character, up: half(mine.map((x) => x.up)), ways: zone.ways.map((w) => ({ kind: w.kind, ...bareOf(level, reach, sees, stands, w.at) })) }
   })
-  return { name, up: half(places.map((x) => x.up)), down: half(places.map((x) => x.down)), zones, unreached: unreached(level, reach), held: reach.held.length / 4, places }
+  return { name, up: half(places.map((x) => x.up)), down: half(places.map((x) => x.down)), zones, unreached: unreached(level, reach), held: reach.held.length / 4, heart, places }
 }
 
 /** A way's length and its longest stretch without cover, and where that ends. */
@@ -123,6 +134,7 @@ const built = Number(opt('--built') ?? 0)
 const names = (opt('--parks') ?? REFERENCE_PARK_NAMES.join(',')).split(',').filter(Boolean)
 const laid = (act: BreachAct): BreachAct => (args.includes('--no-heart') ? withOneNight(act, { heart: null }) : withOneNight(act))
 const nights: { name: string; act: () => BreachAct }[] = names.map((name) => ({ name, act: () => {
+  if (!(REFERENCE_PARK_NAMES as readonly string[]).includes(name)) return laid(nightAtTheDoor(name).act)
   const found = referencePark(name as (typeof REFERENCE_PARK_NAMES)[number])
   return laid(atTheDoor(nightOf(found.park, found.seed as Seed).act))
 } }))
@@ -134,7 +146,7 @@ for (const n of nights) {
   const r = read(n.name, n.act().level)
   all.push(r)
   const worst = r.zones.flatMap((z, i) => z.ways.map((w) => ({ ...w, zone: i }))).sort((a, b) => b.bare - a.bare)[0]
-  console.log(`${r.name}: ${pct(r.up)} (${pct(r.down)}); zones ${r.zones.map((z) => `${z.character} ${pct(z.up)}`).join(', ')}; longest bare stretch ${worst === undefined ? 'none' : `${worst.bare.toFixed(0)} m, ${worst.kind} in zone ${worst.zone} at ${Math.round(worst.at.x)},${Math.round(worst.at.z)}`}; not reached: ${r.unreached.join(', ') || 'none'}; no way back from ${r.held.toFixed(0)} m²`)
+  console.log(`${r.name}: ${pct(r.up)} (${pct(r.down)});${r.heart === null ? '' : ` its heart ${pct(r.heart.ground[0])} (${pct(r.heart.ground[1])}) on the ground, ${pct(r.heart.floors[0])} (${pct(r.heart.floors[1])}) on its floors;`} zones ${r.zones.map((z) => `${z.character} ${pct(z.up)}`).join(', ')}; longest bare stretch ${worst === undefined ? 'none' : `${worst.bare.toFixed(0)} m, ${worst.kind} in zone ${worst.zone} at ${Math.round(worst.at.x)},${Math.round(worst.at.z)}`}; not reached: ${r.unreached.join(', ') || 'none'}; no way back from ${r.held.toFixed(0)} m²`)
   if (args.includes('--ways')) r.zones.forEach((z, i) => z.ways.forEach((w) => console.log(`    zone ${i} ${z.character}, ${w.kind}: ${Math.round(w.metres)} m, longest bare ${w.bare.toFixed(0)} m at ${Math.round(w.at.x)},${Math.round(w.at.z)}`)))
 }
 if (all.length > 1) {

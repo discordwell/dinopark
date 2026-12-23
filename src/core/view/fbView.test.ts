@@ -1,17 +1,15 @@
 import { ARMOURY_WHERE, NEED_LINE } from './fbWords.ts'
 import { describe, expect, it } from 'vitest'
-import { BRIDGE, DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
+import { DAY, FB_SPECIES, ICE_AGE, LAND, ROUNDS, SECTIONS, TOWER } from '../data/frontBack.ts'
 import { act } from '../frontback/actions.ts'
 import { H, KIND, TURNS, W, maxXOf, newFbPark, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../frontback/park.ts'
 import { morningAfter } from '../frontback/morning.ts'
 import { breachesOf, readPark, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN, FITS_CASH, SAVE_LAST, REPEAT_KIND } from './fbWords.ts'
-import { followerMove, playFollower } from '../testing/fbPlay.ts'
-import { flowRunDay, flowStart } from './fbFlow.ts'
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, keptInHand, grantOf, repeatKind, penClickedThrough, shortOfCash } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, letterNote, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -75,15 +73,15 @@ describe('the ground a held part fits on', () => {
 // Stranger Y: a second animal of a kind drew far fewer guests and nothing said why.
 describe('an animal of a kind the park has, in hand', () => {
   it("is named as the second of its kind with its share of the first one's draw, and a new kind is not", () => {
-    let f = flowStart(1)
-    while (f.park.pens.length === 0) f = followerMove(f)!
-    const first = f.park.pens[0]!.species
-    const again = repeatKind(f.park, { kind: 'part', part: { type: 'pen', species: first, fence: 'wire' } })
+    let park = newFbPark(1)
+    while (park.pens.length === 0) park = (act(park, advice(park).click!) as { readonly park: FbPark }).park
+    const first = park.pens[0]!.species
+    const again = repeatKind(park, { kind: 'part', part: { type: 'pen', species: first, fence: 'wire' } })
     expect(again).toEqual({ species: first, nth: 2, share: 0.5 })
     expect(REPEAT_KIND('Triceratops', again!.nth, again!.share)).toBe("A second Triceratops draws 50% of the first's guests: people come for new kinds.")
     const other = (['gallimimus', 'stegosaurus', 'triceratops'] as const).find((s) => s !== first)!
-    expect(repeatKind(f.park, { kind: 'part', part: { type: 'pen', species: other, fence: 'wire' } })).toBeNull()
-    expect(repeatKind(f.park, null)).toBeNull()
+    expect(repeatKind(park, { kind: 'part', part: { type: 'pen', species: other, fence: 'wire' } })).toBeNull()
+    expect(repeatKind(park, null)).toBeNull()
   })
 })
 
@@ -154,22 +152,18 @@ describe('the morning after', () => {
 // Stranger Y (whole-y, 042): after the last keeper yard the cash paid for, the tool stayed in hand, grey, and the advisor
 // said "No room for a keeper yard on our land. Click a pen to move it."
 describe('a tool the cash no longer pays for', () => {
-  it('leaves the hand once placed, and while held is said as money, not as land', () => {
-    const park = playFollower(1, (f) => f.park.round === 1 && f.beat.kind === 'build').park
+  it('is said as money while it is held, not as land', () => {
+    const park = parkAtRound(1, 'follower', 1)
     const yard = { type: 'building', kind: 'yard' } as const
     const held = { kind: 'part', part: yard } as const
-    const action = { ...yard, corner: 0, turn: 'south' } as const
-    const rich = { ...park, cashM: 100 }, poor = { ...park, cashM: heldPriceM(park, held) - 0.2 }
+    const poor = { ...park, cashM: heldPriceM(park, held) - 0.2 }
     expect(heldPriceM(park, held)).toBeGreaterThan(0)
-    expect(keptInHand(rich, held, action)).toBe(true)
-    expect(keptInHand(poor, held, action)).toBe(false)
     expect(heldPaid(poor, held)).toBe(false)
     expect(FITS_CASH('Keeper yard', heldPriceM(park, held), poor.cashM)).not.toMatch(/room|land/)
-    for (const kind of ['control', 'shelter'] as const) expect(keptInHand(rich, { kind: 'part', part: { type: 'building', kind } }, { type: 'building', kind, corner: 0, turn: 'south' })).toBe(false)
   })
   // Stranger Y: "No room for a keeper yard on our land. Click a pen to move it." while a click on a pen did nothing.
   it('opens the pen a refused click lands on, and builds where the click is not refused', () => {
-    const park = playFollower(1, (f) => f.park.round === 1 && f.beat.kind === 'build').park
+    const park = parkAtRound(1, 'follower', 1)
     const pen = park.pens[0]!
     const yard = { type: 'building', kind: 'yard' } as const
     const held = { kind: 'part', part: yard } as const
@@ -185,40 +179,11 @@ describe('a tool the cash no longer pays for', () => {
   })
 })
 
-// Stranger Y (whole-y, 025, 062): "$5.2M plus the day's $1.5M became $36.5M" with no line saying why; and (047) on a
+// Stranger Y (whole-y, 047): on a
 // round's last day, $0.2M short of the cheapest animal, "Save up: run a day and the gate pays."
 describe('money said where it moves', () => {
-  it("names the party's money at its round's first build, what a bridge left of it, and none once a day has run", () => {
-    const seen = new Set<number>()
-    // Seeds re-picked at the merge of 2026-12-19: with the advisor's section mend (core seventeen) the follower no
-    // longer meets round 4 after a bridge on seed 10; seed 9 meets round 3 after one, seed 4 misses after one.
-    for (const seed of [1, 4, 9]) {
-      let f = flowStart(seed)
-      for (let i = 0; i < 100_000; i++) {
-        const n = followerMove(f)
-        if (!n) break
-        if (n.park.round > f.park.round && n.park.round <= 4) {
-          let b = n
-          while (b.beat.kind !== 'build' && b.beat.kind !== 'end') b = followerMove(b)!
-          const g = grantOf(b.park)
-          expect(g).not.toBeNull()
-          const spec = ROUNDS[b.park.round]!
-          const last = b.park.record.at(-1)!
-          expect(g!.grantM).toBeCloseTo(spec.grantM * (!last.bridged ? 1 : last.met ? BRIDGE.nextGrantShare : BRIDGE.secondMissGrantShare), 9)
-          expect(fbFrame(b.park, FB_IDLE).bar).toBeDefined()
-          seen.add(g!.grantM / spec.grantM)
-          let c = flowRunDay(b)
-          while (c.beat.kind !== 'build' && c.beat.kind !== 'end') c = followerMove(c)!
-          if (c.park.round === b.park.round) expect(grantOf(c.park)).toBeNull()
-        }
-        f = n
-      }
-    }
-    // A round met (all of it), met after a bridge, and missed after one.
-    expect([...seen].sort()).toEqual([BRIDGE.secondMissGrantShare, BRIDGE.nextGrantShare, 1].sort())
-  })
   it("says on a round's last day that nothing fits the cash before it ends, not to save up for a day", () => {
-    const park = playFollower(1, (f) => f.park.round === 1 && f.beat.kind === 'build').park
+    const park = parkAtRound(1, 'follower', 1)
     const last = { ...park, cashM: 0.1, day: park.deadline - 1 }
     const before = { ...park, cashM: 0.1, day: park.deadline - 2 }
     expect(advice(last).need.kind).toBe('save')
@@ -265,7 +230,7 @@ describe('the letter that opens the towers', () => {
   it('marks every spot where the held pen opens a tower, and the advisor names a pen that opens one while none stands', () => {
     let named = 0
     for (const seed of [7, 9, 13, 14]) {
-      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const park = parkAtRound(seed, 'follower', TOWER.round)
       for (const species of ['gallimimus', 'stegosaurus'] as const) {
         const part = { type: 'pen', species, fence: fenceShown(park, species) } as const
         for (const turn of TURNS) {
@@ -292,7 +257,7 @@ describe('the letter that opens the towers', () => {
   it("names a pen to move where only a move opens a tower, with its picture, and asks for no tower where none can be made", () => {
     let moves = 0
     for (const seed of [2, 4, 5]) {
-      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const park = parkAtRound(seed, 'follower', TOWER.round)
       const f = fbFrame(park, FB_IDLE)
       expect(f.letter.note).toBe(LETTER_NOTE.investors)
       if (f.towerMove === null) continue
@@ -317,7 +282,7 @@ describe('the letter that opens the towers', () => {
     }
     expect(moves).toBe(3)
     for (const seed of [1, 3]) {
-      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const park = parkAtRound(seed, 'follower', TOWER.round)
       expect(towerWay(park)).toBeNull()
       expect(fbFrame(park, FB_IDLE).letter.note).toBeNull()
       expect(letterNote(park, 'investors')).toBeNull()
@@ -328,7 +293,7 @@ describe('the letter that opens the towers', () => {
   it('turns a pen taken in hand to where it opens a tower when it opens none as it is', () => {
     let turned = 0
     for (const seed of [7, 9, 11, 12, 13, 14, 16, 17]) {
-      const park = playFollower(seed, (f) => f.park.round === TOWER.round && f.beat.kind === 'build').park
+      const park = parkAtRound(seed, 'follower', TOWER.round)
       const f = fbFrame(park, FB_IDLE)
       if (f.need.kind !== 'animal') continue
       const held = { kind: 'part', part: { type: 'pen', species: f.need.species, fence: fenceShown(park, f.need.species) } } as const
@@ -655,12 +620,13 @@ describe("s.9 in the tyrannosaur's letter", () => {
 // fed it (every ghost +0); the advisor's own click was to move the pen. The line and the palette follow the click.
 describe('a hungry pen no yard can reach', () => {
   it('is told to move, and the palette does not light the keeper yard', () => {
-    const f = playFollower(9, (x) => x.beat.kind === 'build' && (() => { const a = advice(x.park); return a.need.kind === 'bowl' && a.click?.type === 'move' })())
-    expect(f.beat.kind).toBe('build')
-    const a = advice(f.park)
+    let park = newFbPark(9)
+    const hungry = (p: FbPark): boolean => { const a = advice(p); return a.need.kind === 'bowl' && a.click?.type === 'move' }
+    playGame(9, 'follower', (before) => { if (park.day === 0 && park.pens.length === 0 && hungry(before)) park = before })
+    const a = advice(park)
     if (a.need.kind !== 'bowl') throw new Error('no hungry pen')
-    const name = f.park.pens.find((p) => p.id === (a.need as { pen: number }).pen)!.name
-    const frame = fbFrame(f.park, FB_IDLE)
+    const name = park.pens.find((p) => p.id === (a.need as { pen: number }).pen)!.name
+    const frame = fbFrame(park, FB_IDLE)
     expect(frame.line).toBe(BOWL_MOVE(name))
     expect(frame.line).not.toContain('keeper yard')
     expect(frame.palette.find((t) => t.id === 'building.yard')?.hinted ?? false).toBe(false)

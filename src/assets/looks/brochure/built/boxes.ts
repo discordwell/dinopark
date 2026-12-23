@@ -1,6 +1,8 @@
 /** Round eleven, the built world: the solid blocks of a plan, each filling its box as the rules have it (src/contract/houses.ts). */
 import type { Part } from '../../../../contract/houses.ts'
 import { gold, ink, paper, random, tile, type Cut, type V } from '../ink.ts'
+import { heartBlock } from './hearts.ts'
+import { ledgeBlock, netBlock } from './places.ts'
 import { cream, deep, steel, teal } from './walls.ts'
 
 type BoxPart = Extract<Part, { readonly k: 'box' }>
@@ -57,6 +59,8 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
   /** Draws in a frame whose x runs along the box's long side. */
   const along = (draw: () => void) => m.at([x, y, z], alongX ? 0 : Math.PI / 2, draw)
   switch (p.skin) {
+    case 'hay': case 'bed': case 'mattress': case 'cases': case 'trough': case 'cloth': case 'wing': case 'hearth': case 'pool':
+      return heartBlock(m, p.skin, [p.min.x, p.min.z, p.max.x, p.max.z], y, h, along, run, deepIn, seed)
     case 'counter':
       return along(() => {
         m.box(ink, 0, 0.1, 0, run - 0.14, 0.2, deepIn - 0.14)
@@ -76,15 +80,17 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         for (let i = 0; i < n; i++) clump(m, (rng() - 0.5) * (run - 0.3), 0.72, (rng() - 0.5) * (deepIn - 0.3), 0.55, Math.max(0.35, h - 0.72) * (0.85 + rng() * 0.45), seed + i * 17, 9, y + 0.72)
       })
     case 'thicket': {
-      const n = Math.max(3, Math.round((w * d) / 0.9))
+      // A long bank of it is fewer and fuller tufts: the runway's grass was two thirds of all that was drawn there.
+      const full = w * d > 60 ? 1.6 : 1
+      const n = Math.max(3, Math.round((w * d) / (0.9 * full * full)))
       const rng = random(seed + 5)
       for (let i = 0; i < n; i++) {
         const px = p.min.x + 0.3 + rng() * (w - 0.6)
         const pz = p.min.z + 0.3 + rng() * (d - 0.6)
         const tall = h * (0.62 + 0.42 * rng())
         m.beam('#4d4a2c', [px, y, pz], [px + (rng() - 0.5) * 0.5, y + tall * 0.8, pz + (rng() - 0.5) * 0.5], 0.08)
-        clump(m, px, y + tall * 0.35, pz, 0.95, tall * 0.62, seed + i * 7, 13)
-        clump(m, px, y, pz, 0.85, tall * 0.5, seed + i * 31, 10)
+        clump(m, px, y + tall * 0.35, pz, 0.95 * full, tall * 0.62, seed + i * 7, 13)
+        clump(m, px, y, pz, 0.85 * full, tall * 0.5, seed + i * 31, 10)
       }
       return
     }
@@ -185,6 +191,10 @@ export function block(m: Cut, p: BoxPart, seed: number): void {
         m.at([run * 0.18, h, 0], 0.4, () => m.box('#6f5538', 0, 0.1, 0, 1.5, 0.1, 0.3), 1, 0.2)
         m.at([-run * 0.2, h, 0.1], -0.7, () => m.box('#93a5a3', 0, 0.14, 0, 0.9, 0.24, 0.5), 1, -0.15)
       })
+    case 'net':
+      return m.at([x, y, z], 0, () => netBlock(m, w, h, d, seed))
+    case 'ledge':
+      return m.at([x, y, z], 0, () => ledgeBlock(m, w, h, d, seed))
     case 'rock':
       return along(() => m.lathe('#6b6f60', [[0, run / 2, deepIn / 2], [h * 0.5, run * 0.44, deepIn * 0.46], [h, run * 0.24, deepIn * 0.22]], 8))
     case 'drum':

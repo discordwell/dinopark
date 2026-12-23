@@ -20,6 +20,10 @@ import { cellAt, cellCentreWorld, cellX, cellY } from '../ids.ts'
 import { penCells } from '../park/footprint.ts'
 import { pavedLayout } from '../view/dressing.ts'
 import { groundOnPaper } from './ground.ts'
+import { HEART_PIECES } from '../view/firstPersonView.ts'
+
+/** What the paper calls each piece of a heart: the thing itself. */
+const HEART_NAMES: Readonly<Record<string, string>> = { strip: 'Airstrip', hotel: 'Hotel', resort: 'Resort', barn: 'Barn', treats: 'Treat store', rideYard: 'Riding yard', lodge: 'Lodge', jeepYard: 'Jeeps', gunRoom: 'Gun room' }
 
 const FENCE: Readonly<Record<FenceTier, PaperFence>> = { 1: 'wire', 2: 'electric', 3: 'moat' }
 
@@ -75,6 +79,7 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
 
   // The ways as they are paved at night: every paved cell joined to its paved neighbours.
   const paved = pavedLayout(level, park)
+  const inHeart = new Set((park.stands ?? []).flatMap((s) => s.cells))
   const paths: PaperRun[] = []
   const lanes: PaperRun[] = []
   const wet = (c: SiteCell): boolean => built !== undefined && built.terrain[c] === 'water'
@@ -83,6 +88,8 @@ export function surveyOf(level: BreachLevel, park: PublicPark, built?: MapSource
     for (const side of joins) {
       if (side === 'west' || side === 'north') continue
       const next = cellAt(cellX(cell) + (side === 'east' ? 1 : 0), cellY(cell) + (side === 'south' ? 1 : 0))!
+      // The ground of an area's heart is paved for the night's rules; on the paper it is its houses.
+      if (inHeart.has(cell) || inHeart.has(next)) continue
       const run = { a: centre(cell), b: centre(next), bridge: wet(cell) || wet(next) }
       const keepers = built !== undefined && (isLane(built.kind[cell]!) || isLane(built.kind[next]!))
       const solid = (c: SiteCell): boolean => paved.kind.get(c) === 'square'
@@ -185,6 +192,10 @@ function buildingsOf(level: BreachLevel, park: PublicPark): PaperBuilding[] {
     { key: 'controlRoom', kind: 'controlRoom', at: cellCentreWorld(level.bunker, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(level.door, m), cellCentreWorld(level.bunker, m))) },
     { key: 'shelter', kind: 'shelter', at: cellCentreWorld(level.strongpoint, m), size: size('building.strongpoint'), door: normalize(sub(cellCentreWorld(level.strongpointStep, m), cellCentreWorld(level.strongpoint, m))) },
     ...(level.closedCenters ?? []).map((c): PaperBuilding => ({ key: `controlRoom:${c.corner}`, kind: 'controlRoom', at: cellCentreWorld(c.door, m), size: size('building.bunker'), door: normalize(sub(cellCentreWorld(c.step, m), cellCentreWorld(c.door, m))) })),
+    ...(park.stands ?? []).map((s): PaperBuilding => ({
+      key: `stand:${s.key}`, kind: 'heart', at: { x: (s.x + s.w / 2) * m, z: (s.y + s.d / 2) * m }, size: { x: s.w * m, z: s.d * m }, door: { south, north: { x: 0, z: -1 }, east: { x: 1, z: 0 }, west: { x: -1, z: 0 } }[s.turn],
+      heart: { variant: HEART_PIECES.indexOf(s.what), name: HEART_NAMES[s.what] ?? '', flat: s.walls === 'open' || s.walls === 'rail' },
+    })),
     ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s): PaperBuilding => ({ key: `station:${s.cell}`, kind: 'station', at: cellCentreWorld(s.cell, m), size: size('station.security'), door: south })),
   ]
 }

@@ -377,7 +377,7 @@ At 1280 × 800 and 273 m half-height the [matched five-pen frames](brochure/zoo/
 
 ### The island
 
-[Month 0](brochure/island/arrival-final.png) · [Twelve zones](brochure/island/settled-final.png) · [Compare the prints](../../../look-island.html) · [Review](brochure/island/review.md) · [Kit](../../../src/assets/looks/brochure/island/index.ts) · [Camera and batches](../../../src/lookspage/island/scene.ts) · [Placement](../../../src/lookspage/island/photo.ts) · [Paper](../../../src/lookspage/island/paper.ts) · [Checks](../../../src/assets/looks/brochure/island.test.ts)
+[Month 0](brochure/island/arrival-final.png) · [Twelve zones](brochure/island/settled-final.png) · [Review](brochure/island/review.md) · [Kit](../../../src/assets/looks/brochure/island/index.ts) · [Checks](../../../src/assets/looks/brochure/island.test.ts)
 
 This is the leased island by day, following [the owner's sequence](../../owner-notes.md#zoo-then-island-2026-12-19). For the earlier ground proofs and `landForms` see [the earlier site coast](#the-earlier-site-coast). The art branch predates the rules files. I checked the names and layouts against the rules lane's `src/core/island/{state,map,herd,rating}.ts` and `src/core/data/island.ts`. The photographs use a fixed copy of the terrain letters from `islandGround(2)`, landing 33, town 23. Occupants, numbers, sample letter, prices, seals and building positions are staged to exercise the art. Take all game values and conditions from the live state.
 
@@ -481,7 +481,7 @@ All prints are inline SVG with top-left origins in CSS pixels and no physical ex
 
 #### Small pictures on the day screen
 
-[Proof at 1280 × 800](../../../look-island-marks.html) · [First and final photographs and review](brochure/island/marks/review.md) · [Prints and cost tests](../../../src/assets/looks/brochure/island-marks.test.ts)
+[First and final photographs and review](brochure/island/marks/review.md) · [Prints and cost tests](../../../src/assets/looks/brochure/island-marks.test.ts)
 
 These sizes supersede the older studies for the slots below. Import the prints from the [island kit](../../../src/assets/looks/brochure/island/index.ts) inside the existing landing gate. Import just `councilSeal` from [ui/letters.ts](../../../src/assets/looks/brochure/ui/letters.ts). Each entry below produces one complete SVG. A bare name is already a string. Inline it once per slot, with block display and width and height 100%. Preserve the real control, hit area and accessible name. Give decorative signs no new hit area. Keep the two proof pages, picture names and prints out of ordinary play.
 
@@ -2117,7 +2117,7 @@ The 100-guest test caps the shared crowd at 28,000 triangles, six draws and 3,20
 
 [The island in the dark](brochure/island-night/review.md) uses [look-island-night.html](../../../look-island-night.html). Step with the arrows or select a view. B compares the first print with the live revision. Run `node src/lookspage/island-night/shots.ts test` for a fresh sequential set.
 
-[The leased island by day](brochure/island/review.md) uses [look-island.html](../../../look-island.html). Choose Pair for a first and final print, Both maps for the whole survey or Live for the moving pieces. Run `node src/lookspage/island/shots.ts test` for a fresh sequential set.
+[The leased island by day](brochure/island/review.md) had a proof page until its screen was replaced by the island of areas (2026-12-23); its photographs stand, and its kit is drawn there and in the test islands' nights.
 
 [The island in daylight](brochure/day-ground/review.md) uses [look-day-ground.html](../../../look-day-ground.html). Compare the seven matching cameras, the two seeds, the first pass and the final quarter-size sheet. B flips the print and the arrows step through the views. Run `node src/lookspage/day-ground/shots.ts --publish` for the day photographs and append `pools` for the R102 swatches.
 

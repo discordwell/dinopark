@@ -12,7 +12,7 @@ import { ISLAND_MAP, ISLAND_NIGHT, isHunterKind } from '../data/island.ts'
 import { SPECIES } from '../data/species.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
-import { REFERENCE_ISLAND_NAMES, REFERENCE_ISLAND_PLAYERS, TWENTY_ISLANDS, islandGameAtTheCut } from '../testing/islands.ts'
+import { REFERENCE_ISLAND_NAMES, REFERENCE_ISLAND_PLAYERS, TWENTY_ISLANDS, islandGameAtTheCut, referenceIsland } from '../testing/islands.ts'
 import { playNight } from '../testing/night.ts'
 import { cutReading } from './cut.ts'
 import { ZONE_CELLS, islandNight, type IslandNight } from './night.ts'
@@ -203,5 +203,20 @@ describe("what the night cannot take yet (asks/gameplay.md, 2026-12-19T10:38Z fr
 
   gap(`(7) island ${NO_PACK_NEAR}: with no pack of hunters in the block the band adds 05's raptors, none the island's`, () => {
     expect(unowned(at(NO_PACK_NEAR).cut)).toEqual([])
+  }, 60_000)
+})
+
+describe('what the night asked (core sixteen, step 1)', () => {
+  it("a ground of dilophosaurus is dilophosaurus at night: ParkGround.species, written from the island's grounds", () => {
+    const g = referenceIsland('rich').island
+    const at = islandNight(g).placed.find((p) => p.from === 'pack' && p.species === 'velociraptor')!.zone
+    const raptors = islandNight(g).state.grounds!.filter((x) => x.hunter)
+    expect(raptors.length).toBeGreaterThan(0)
+    expect(raptors.every((x) => x.species === 'velociraptor')).toBe(true)
+    const z = g.zones[at] as OurZone
+    const dilo: Island = { ...g, zones: g.zones.map((x, i) => (i === at ? { ...z, pack: { kind: 'dilophosaurus' as const, n: z.pack!.n } } : x)) }
+    const grounds = islandNight(dilo).state.grounds!.filter((x) => x.hunter)
+    expect(grounds.some((x) => x.species === 'dilophosaurus')).toBe(true)
+    expect(islandNight(dilo).state.grounds!.filter((x) => !x.hunter).every((x) => x.species === undefined)).toBe(true)
   }, 60_000)
 })

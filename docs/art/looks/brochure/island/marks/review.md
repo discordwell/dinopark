@@ -1,6 +1,6 @@
 # The island’s small pictures
 
-[Proof page](../../../../../../look-island-marks.html) · [Calls, sizes and cost](../../../brochure.md#small-pictures-on-the-day-screen) · [Previous map](map-before.png) · [First counts](first.csv) · [Final counts](final.csv)
+[Calls, sizes and cost](../../../brochure.md#small-pictures-on-the-day-screen) · [Previous map](map-before.png) · [First counts](first.csv) · [Final counts](final.csv)
 
 I read both sets at 1280 × 800 with **Hide captions** on, then restored the labels to check my readings. This is my own second look. I know the game. The cold account came from the shared `play-island` worktree because this branch lacks `docs/play/island-x`.
 
@@ -16,4 +16,4 @@ I read both sets at 1280 × 800 with **Hide captions** on, then restored the lab
 | 7 · [Build](tools-first.png) → [final](tools-final.png) | A post behind a rising shield and a white exit arrow over lane stripes read separately from the jeep. I kept both after the covered comparison. | The road could also mean directions. The green sign carries the exit cue. |
 | 8 · [Seal](visitors-first.png) → [final](visitors-final.png) | The palm, sand and waves match the original screen crop. I kept the impression intact and moved the factory beside the other wax. | The palm alone could mean tourism. The Tourist Board has a blue seal. |
 
-Run `node src/lookspage/island-marks/shots.ts test` for sequential photographs in `shots/island-marks`. Set `HIDE_CAPTIONS=1` for the covered reading. The first set is from `873308f9`. The old map column uses the animal cuts at `9efc0250`, reproducible with the `before` argument. All comparison plates stage the controls. Only the map draws live 3D. The old map file has eight live columns and the final file has seven plus the reference crop. Use the hundred-body test for equal populations.
+Its page is gone (2026-12-23); `node src/lookspage/island-marks/shots.ts test` made sequential photographs in `shots/island-marks`. Set `HIDE_CAPTIONS=1` for the covered reading. The first set is from `873308f9`. The old map column uses the animal cuts at `9efc0250`, reproducible with the `before` argument. All comparison plates stage the controls. Only the map draws live 3D. The old map file has eight live columns and the final file has seven plus the reference crop. Use the hundred-body test for equal populations.

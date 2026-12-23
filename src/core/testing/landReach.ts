@@ -18,6 +18,8 @@ const DROPS: Gait = { ...PERSON, drops: true }
 export interface Reach {
   /** The open place in reach nearest `p`, within a metre. */
   readonly at: (p: Vec2) => Spot | null
+  /** The same on a floor of its own height. */
+  readonly on: (p: Spot) => Spot | null
   readonly reaches: (p: Vec2, within: number) => boolean
   /** Places one gets into and has no way back from, one for every quarter of a square metre. */
   readonly held: readonly Spot[]
@@ -37,6 +39,7 @@ export function reachOf(level: BreachLevel): Reach {
   return {
     held,
     at: (p) => openNear(level, 'person', spot(level, p), 1, seen),
+    on: (p) => openNear(level, 'person', p, 1, seen),
     reaches: (p, within) => isReached(level, seen, spot(level, p), within),
   }
 }

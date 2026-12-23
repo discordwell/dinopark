@@ -6,7 +6,7 @@
  * and what to do with the result. The running zoo calls it (src/game/running/runGame.ts), and nothing else.
  */
 import { CONTROL_TICKS } from '../../core/data/control.ts'
-import { giveOrder, startEscape, stepEscape } from '../../core/control/escape.ts'
+import { giveOrder, resumeEscape, startEscape, stepEscape, type Fight } from '../../core/control/escape.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { SITE_X, SITE_Y, type Spot } from '../../core/control/ground.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
@@ -45,6 +45,8 @@ export interface ControlView {
   holds(): boolean
   /** Called after the host has drawn itself: the picture for the way back is taken then. */
   rendered(): void
+  /** What a reload in the middle of it goes on from. */
+  fight(): Fight
   readonly hooks: ControlHooks
   readonly hushes: true
   dispose(): void
@@ -64,15 +66,23 @@ const NEAREST = 2.75
 /** When it is no small escape (R274): seconds into it that the first of ours is gone, the next ones after, when the picture goes, and when there is none. */
 const GOES = { first: 3, every: 0.45, breaks: 4.9, black: 6.3 } as const
 
-/** `big`: it is the big one. Nothing on this screen answers it; the screen goes, and with the glass black this is called in place of `done`. */
-export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, headless = false, big: (() => void) | null = null): ControlView {
+export interface ControlOptions {
+  /** It is the big one. Nothing on this screen answers it; the screen goes, and with the glass black this is called in place of `done`. */
+  readonly big?: (() => void) | undefined
+  /** It was left in the middle: it goes on from there, the chair turning to it again. */
+  readonly left?: Fight | undefined
+  /** Called after each order taken, for the save. */
+  readonly ordered?: (() => void) | undefined
+}
+
+export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: EscapeResult) => void, { big, left, ordered }: ControlOptions = {}): ControlView {
   const { stage } = host
   const canvas = stage.renderer.domElement
   const style = document.createElement('style')
   style.textContent = CSS + TURN_CSS
   document.head.append(style)
 
-  const e = startEscape(park, c)
+  const e = left ? resumeEscape(park, c, left) : startEscape(park, c)
   let beat: Beat = 'there'
   /** Seconds into the beat, seconds since it opened, seconds since the last tick of the rules. */
   let t = 0, clock = 0, acc = 0
@@ -101,7 +111,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
   const before = still()
 
   const figures: Figures = createFigures(stage.renderer, park.pens, e.beasts.map((b) => b.pen), 3, e.units.some((u) => u.kind === 'helicopter'))
-  const sound = createControlSound(headless)
+  const sound = createControlSound()
 
   // ---- the page: a room to turn in, the screen itself, and one thing that takes every click.
   const holder = document.createElement('div')
@@ -194,6 +204,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     if (order.kind === 'send') sound.play(ok ? 'radio.chatter' : 'ui.refuse', 0.8)
     else if (order.kind === 'arms' && ok) sound.play('ui.click')
     else if (ok) sound.play('park.chime')
+    if (ok) ordered?.()
     return ok
   }
   const sendTo = (id: number, p: { x: number; y: number }): void => {
@@ -395,6 +406,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
       return 'open'
     },
     holds: () => beat === 'back',
+    fight: () => ({ orders: e.orders, tick: e.tick }),
     hushes: true,
     rendered() {
       sound.frame(e, 0.016, middle, width / lens.k, beat)

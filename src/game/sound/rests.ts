@@ -13,7 +13,8 @@
  * placed. Far, a chitter now and then, low; near, every one the view sends, faster and higher, so closing is heard.
  */
 import { CHITTER_CLOSE, HISS_REST } from '../../core/data/sound.ts'
-import { animalAt, type SoundScene } from './scene.ts'
+import { animalAt } from './heard.ts'
+import type { SoundScene } from './scene.ts'
 
 type At = { readonly x: number; readonly z: number }
 

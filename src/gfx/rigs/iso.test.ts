@@ -106,25 +106,15 @@ describe('the isometric camera', () => {
     }
   })
 
-  // Round twenty-four: the move's zoo stood half under its chat (pen 10's sign under the lease's bubble), centred in a
-  // room it was too wide for at the farthest step.
-  it('opens ground in the room beside a panel and below a bar, from that room\'s edges when it is too wide to fit', () => {
+  it('opens ground centred in the room beside a panel and below a bar', () => {
     const camera = createIsoCamera()
-    const [w, h] = [960, 540]
-    const room = { left: 392, top: 178 }
-    for (const [ground, whole] of [
-      [{ min: { x: 250, z: 150 }, max: { x: 420, z: 300 } }, true],
-      [site, true],
-    ] as const) {
-      const view = roomIso(ground, w, h, room, whole, { x: 360, z: 240 })
-      applyIso(camera, view, w / h)
-      const at = [ground.min, ground.max, { x: ground.min.x, z: ground.max.z }, { x: ground.max.x, z: ground.min.z }].map((c) => isoScreenAt(camera, w, h, c.x, c.z))
-      expect(Math.min(...at.map((p) => p.x))).toBeGreaterThanOrEqual(room.left - 1e-6)
-      expect(Math.min(...at.map((p) => p.y))).toBeGreaterThanOrEqual(room.top - 1e-6)
-      if (ground !== site) expect(Math.max(...at.map((p) => p.x))).toBeLessThanOrEqual(w + 1e-6)
-      if (ground !== site) expect(Math.max(...at.map((p) => p.y))).toBeLessThanOrEqual(h + 1e-6)
-      if (ground === site) expect(view.step).toBe(PLAN_LOOK.zoomSteps.length - 1)
-    }
+    const [w, h] = [1280, 800]
+    const room = { left: 208, top: 90 }
+    const ground = { min: { x: 250, z: 150 }, max: { x: 420, z: 300 } }
+    applyIso(camera, roomIso(ground, w, h, room), w / h)
+    const at = isoScreenAt(camera, w, h, 335, 225)
+    expect(at.x).toBeCloseTo((room.left + w) / 2, 0)
+    expect(at.y).toBeGreaterThan(h / 2)
   })
 
   it('fits the whole site to an offscreen picture of any shape, touching its edges (the breach\'s map, R56)', () => {

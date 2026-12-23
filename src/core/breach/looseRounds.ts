@@ -1,6 +1,6 @@
 /**
  * lane/no-screen, 2026-12-22 (R238): the revolver's rounds lying in the night (LOOSE): by the guard post on the first walk,
- * by the jobs the gate waits for, by a wreck and by the town's gate; each on open ground beside the thing, where you come to it, and in
+ * by the jobs the gate waits for, by a wreck, by the town's gate and in the rooms of an area's heart; each on open ground beside the thing, where you come to it, and in
  * nobody's way. Laid once, from the level alone (`withNoScreen`), the same on every machine.
  */
 import type { BreachLevel } from '../../contract/level.ts'
@@ -57,6 +57,8 @@ export function layLooseRounds(level: BreachLevel): readonly LooseRounds[] {
   }
   const gate = way.town
   lay(LOOSE.atGate, [3, -3, 4.5, -4.5, 1.5, -1.5].map((s) => ({ at: add(gate.at, add(scale(right(gate.gate.yaw), s), scale(forward(gate.gate.yaw), 0.6))), from: add(gate.at, scale(forward(gate.gate.yaw), 1.2)) })))
+  // In the rooms of an area's heart, where its plan puts them (src/core/data/houses/hearts): a reason to go in.
+  for (const { at, rounds } of level.houses?.cartridges ?? []) out.push({ id: out.length, at, facing: (out.length * 2.399) % (2 * Math.PI), what: rounds >= LOOSE.box ? 'box' : 'rounds', rounds })
   return out
 }
 

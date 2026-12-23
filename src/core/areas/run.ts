@@ -11,6 +11,7 @@
 import { HATCHERY, ISLE_DAY, LOAN } from '../data/areas.ts'
 import { RUN_ESCAPE } from '../data/running.ts'
 import type { Case } from '../control/state.ts'
+import type { Fight } from '../control/escape.ts'
 import type { EscapeResult } from '../control/result.ts'
 import type { NightReport } from '../frontback/morning.ts'
 import { mendTurns } from '../frontback/rules.ts'
@@ -235,6 +236,8 @@ export interface IsleLog {
   readonly began: Isle
   readonly entries: readonly IsleEntry[]
   readonly tick: number
+  /** The escape on the control screen, left in the middle of it. */
+  readonly fight?: Fight
 }
 
 /** The island a log leaves. */

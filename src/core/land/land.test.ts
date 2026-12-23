@@ -9,7 +9,11 @@ import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
+import { cutArea } from '../areas/night.ts'
+import { playIsle } from '../areas/play.ts'
+import { landingZoo } from '../areas/zoo.ts'
 import { withOneNight } from '../breach/oneNight.ts'
+import { openingPoint } from '../breach/opening.ts'
 import { nightOf } from '../frontback/night.ts'
 import { eventsOf, fromCheckpoint, tick, toward, walkTo, type Played } from '../scripted/roomBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -18,7 +22,9 @@ import { REFERENCE_PARK_NAMES, referencePark } from '../testing/referenceParks.t
 import { builtWayPark } from '../testing/wayParks.ts'
 import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
+import { PERSON, wayBetween } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
+import { cellCentreWorld } from '../ids.ts'
 import { crossingAt, footingAt, groundOf, sampleAt, sideOf } from './ground.ts'
 import { depthOf, flatKept } from './lay.ts'
 import { along } from './place/cuts.ts'
@@ -128,6 +134,31 @@ it('a keepers’ gate with a hut before it still has a way to the yard', () => {
   const { level } = withOneNight(builtWayPark(21)!.today, { heart: null })
   expect(unreached(level, reachOf(level))).toEqual([])
 })
+// The landing of island 7 on day 22, 2026-12-23: pen 10's court had room for no steps, and whoever came out by its gate stood in a pit.
+it('whoever comes out by a keepers’ gate walks on from there, without going back through it', () => {
+  const left = (level: BreachLevel): string[] => {
+    const door = openingPoint(level, { u: 0, v: -4 })
+    const spot = (p: Vec2) => ({ x: p.x, z: p.z, y: groundAt(level, p) })
+    return level.rooms!.flatMap((r) => r.hatches).filter((h) => h.fence === 'whole' && wayBetween(level, PERSON, spot(h.gate.outside), spot(door))?.there !== true).map((h) => `pen ${h.pen}`)
+  }
+  // At its stables the command center's dome stands before pen 9's gate.
+  const isle = playIsle(7, landingZoo(7), 'sensible', 22).isle
+  for (const id of ['landing', 'stables'] as const) expect(left(withOneNight(atTheDoor(cutArea(isle, id)!.act)).level), id).toEqual([])
+  for (const { name, act } of nights) expect(left(act.level), name).toEqual([])
+  // The walk's bridge stood over the steps of a court, on the landing of island 3 and at the stables of island 14.
+  for (const [seed, id] of [[3, 'landing'], [14, 'stables']] as const) expect(left(withOneNight(atTheDoor(cutArea(playIsle(seed, landingZoo(seed), 'sensible', 22).isle, id)!.act)).level), `${seed} ${id}`).toEqual([])
+}, 240_000)
+// The same landing: the guests' way in was level from its building to the south edge as in the zoo, which there is the whole of the area.
+it('an area’s way in is level to its own edge and no farther', () => {
+  const isle = playIsle(7, landingZoo(7), 'sensible', 6).isle
+  for (const id of ['landing', 'stables'] as const) {
+    const { level, park } = withOneNight(atTheDoor(cutArea(isle, id)!.act))
+    const way = cellCentreWorld(park.visitorCenter!, level.cellWorldMetres)
+    const [pad] = level.land!.pads.filter(({ box: b }) => way.x > b.min.x && way.x < b.max.x && way.z > b.min.z && way.z < b.max.z && b.max.x - b.min.x > 40)
+    expect(pad!.box.max.x - pad!.box.min.x, id).toBeLessThan(60)
+    expect(pad!.box.max.z - pad!.box.min.z, id).toBeLessThan(60)
+  }
+}, 60_000)
 // Built park 4: a slab put in reach of a footbridge stood in the keepers' road under it and shut the road between two pens' gates.
 it('nothing put by a footbridge shuts the road under it', () => {
   const { level } = withOneNight(builtWayPark(4)!.today, { heart: null })

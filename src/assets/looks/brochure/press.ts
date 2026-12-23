@@ -216,6 +216,8 @@ function printShop(night: boolean) {
             if(paint.w==${tile.frontage}.) gl_Position.z-=${f(0.9 * 2 * print.near * print.far / (print.far - print.near))}/max(1.,gl_Position.w);
             gl_Position.z=min(gl_Position.z,gl_Position.w-.0075);
           }
+          // Behind a mast and before the sky, over the house itself while both are drawn.
+          if(paint.w==${tile.skyline}.) gl_Position.z=min(gl_Position.z-.002*gl_Position.w,gl_Position.w-.0042);
           if(paint.w>=${tile.wicket}. && paint.w<=${tile.beaconWhite}.) {
             // Keep perspective and depth tests against nearer walls. Compress
             // only the last metre and beyond, preserving order within the mast.
@@ -417,6 +419,17 @@ function printShop(night: boolean) {
           // A narrow bank above the ground, with the zenith kept completely black.
           vec3 haze=dp.fog.colour;
           if(kind==16 || distanceToEye>dp.fog.near) haze+=air(eye,time);
+          // R279: a house's own faces (built.house, two fifths over their kind) go black in the fog, as its outline is that takes over from them.
+          float gone=smoothstep(95.,210.,distanceToEye);
+          if(kind==${tile.skyline} || abs(fract(ink.w)-.4)<.05) haze*=mix(.24*smoothstep(25.,40.,distanceToEye),1.,gone);
+          else if(kind!=16) haze*=1.-dp.roofed;
+          if(kind==${tile.skyline}) {
+            // R279: a heart is known by its shape: what is left of a house in the fog is where the lit air stops.
+            // It takes over from the house itself where that is all but black, and comes out of the black as the air comes between.
+            if(distanceToEye<25.) discard;
+            outputInk(haze,1.,gone);
+            return;
+          }
           if(kind>=${tile.wicket} && kind<=${tile.beaconWhite}) {
             bool gate=kind==${tile.wicket};
             float fade=gate?smoothstep(43.,56.,distanceToEye):smoothstep(215.,245.,distanceToEye);

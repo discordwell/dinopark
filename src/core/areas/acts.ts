@@ -3,6 +3,7 @@
  * a click would do before it is made (`tryAct`), which the screen's hand and the scripted players both read.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { landedM } from '../frontback/move.ts'
 import { DEARER, HATCHERY, HEART, LAB, LETTERS, LOAN, LOTS, MARKET, MOVE_IN, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, type AreaId, type HeartId } from '../data/areas.ts'
 import { FB_SPECIES, MOVE, NAME_MAX } from '../data/frontBack.ts'
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
@@ -128,9 +129,6 @@ export type AreaOutcome =
   | { readonly ok: false; readonly refusal: AreaRefusal }
 
 const no = (refusal: AreaRefusal): AreaOutcome => ({ ok: false, refusal })
-
-/** The money the island starts with: the zoo's, and what the council's letter brings. */
-export const landedM = (cashM: number): number => Math.max(0, cashM) + MOVE_IN.councilM
 
 /** The landing: the island as the player finds it, the zoo's animals in crates by the plane. */
 export function landIsle(seed: number, zoo: ZooLeft): Isle {

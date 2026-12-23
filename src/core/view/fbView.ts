@@ -3,16 +3,15 @@
  * (src/core/frontback/view.ts) and worded from fbWords.ts. The screen computes no rule; it draws this.
  */
 import type { SpeciesId } from '../../contract/park.ts'
-import { BRIDGE, BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, STARS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
+import { BUILDING_SIDE, FB_SPECIES, ICE_AGE, MOVE, NOVELTY, ROUNDS, SCENE_SPECIES, SECTIONS, TOWER, type PartyId, type SectionId, type Tag } from '../data/frontBack.ts'
 import { act, type Action } from '../frontback/actions.ts'
-import type { Siren } from '../frontback/day.ts'
 import { preview as previewOf, reading, spotOf, type Preview } from '../frontback/hand.ts'
 import { nextPart } from '../frontback/iceAge.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { H, TURNS, W, buildingById, buildingsOf, cellOf, cheb, endsOf, maxXOf, plotOnOffer, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
 import { advice, type Advice, type Need } from '../frontback/players.ts'
 import { FB_VIEW } from '../data/fbLook.ts'
-import { STAR_ROUND, breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
+import { breachesOf, largePens, sceneCount, uncoveredPath, weaponsHeld, weaponsNeeded } from '../frontback/rules.ts'
 import { gateSigns, hand, handMoving, iceAge, mendOrder, palette, partId, placing, topBar, type GateSign, type MendRow, type PartId, type Part, type TopBar } from '../frontback/view.ts'
 import { BOWL_MOVE, BUTTON, LETTER, LETTER_NOTE, LOST_AT_CUT, LOST_LINE, NEED_LINE, PART_NAME, SHUT_TICKET, SAVE_LAST, TOWER_MOVE, TOWER_SEES, TOWER_TURN, TOWER_SHORT, WEAPONS_TICKET, animalName, nearMissNeeds, ticketOf } from './fbWords.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -106,32 +105,6 @@ export function heldPriceM(park: FbPark, held: Held): number {
   return palette(park).find((e) => e.id === id)?.priceM ?? 0
 }
 export const heldPaid = (park: FbPark, held: Held): boolean => heldPriceM(park, held) <= park.cashM + 1e-9
-
-/** The buildings the Act asks one of: once built they leave the hand (stranger R). */
-const ONE_OFF: ReadonlySet<string> = new Set(['control', 'shelter'])
-/**
- * Whether what is in hand stays there after `action` placed it (`park` is the park after it): a keeper yard or a
- * station stays for the next; a pen, a move, the Ice Age's part and a one-off building (the control room, the shelter)
- * leave the hand (stranger R's next click on a sign placed a second ghost); and (round twenty-three, stranger Y, 042)
- * so does a yard or a station the cash no longer pays for.
- */
-export function keptInHand(park: FbPark, held: Held, action: Action): boolean {
-  if (action.type !== 'building' || ONE_OFF.has(action.kind)) return false
-  return heldPaid(park, held)
-}
-
-/**
- * Round twenty-three, stranger Y (whole-y, 025, 062): "About $30M arrives between rounds with no line saying why." The
- * money a round's party sent when it opened (core's openNextRound: ROUNDS[round].grantM, times what a bridge left of it),
- * while no day of the round has run; null otherwise and in the first round, whose money is the start.
- */
-export function grantOf(park: FbPark): { readonly from: string; readonly grantM: number } | null {
-  const spec = ROUNDS[park.round]
-  if (park.round < 1 || !spec || park.over || park.bridged || park.late || park.day !== park.deadline - spec.days) return null
-  const last = park.record.findLast((x) => x.round === park.round - 1)
-  const share = !last || !last.bridged ? 1 : last.met ? BRIDGE.nextGrantShare : BRIDGE.secondMissGrantShare
-  return { from: LETTER[spec.partyId].from, grantM: spec.grantM * share }
-}
 
 /** An animal in hand the park already has: which of its kind it would be and its share of the first's draw (NOVELTY); null otherwise. */
 export function repeatKind(park: FbPark, held: Held | null): { readonly species: SpeciesId; readonly nth: number; readonly share: number } | null {
@@ -426,11 +399,6 @@ export function lostLines(park: FbPark): string[] {
   })
 }
 
-/** The day's sirens in the order they sound, and where each stops the day (a share of the day's run). */
-export function sirenTimes(sirens: readonly Siren[]): { readonly siren: Siren; readonly at: number }[] {
-  return sirens.map((siren, i) => ({ siren, at: (i + 1) / (sirens.length + 1) }))
-}
-
 /**
  * R146 (2): what shuts the park, at the place. The first section in force the park breaches, the cells it
  * is about (s.7: the path no station reaches; s.9: the pens of large predators behind wire; s.11: the
@@ -505,9 +473,6 @@ export function stationSpots(park: FbPark, held: Held, turn: Turn): readonly num
   }
   return out
 }
-
-/** The round the keeper yards and lanes come in: Series A (04 5). */
-export const lanesShown = (park: FbPark): boolean => park.round >= STAR_ROUND.kept
 
 /** The species' name and its crowd, for a palette tile's title. */
 export const tileTitle = (s: SpeciesId): string => `${animalName(s)}: draws ${FB_SPECIES[s].crowd} guests a day`

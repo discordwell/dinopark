@@ -73,3 +73,10 @@ export const MOVE_CLOCK = {
   /** What the lobbyists cost, $M. [core's guess] */
   lobbyM: 10,
 } as const
+
+/**
+ * What the island council sends with its letter, $M (R273), as every party's letter brought money in the zoo. The runway, the hotel
+ * and the command center are the council's own and stand there. The running zoo's builders come over with $2M to $20M and nine to
+ * sixteen animals (tools/areas/zoos.ts); a landing at $35M left most of them nothing.
+ */
+export const LANDING = { councilM: 24 } as const

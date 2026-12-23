@@ -184,6 +184,23 @@ export function stepEscape(e: Escape): void {
   if (e.clearAt >= 0 && e.tick >= e.clearAt + ticks(LASTS.after)) e.over = true
 }
 
+/** What is kept of an escape while it is played: what was ordered, and the tick it stood at. Its result takes this one's place. */
+export interface Fight {
+  readonly orders: readonly TimedOrder[]
+  readonly tick: number
+}
+
+/** An escape as it was left: its orders given again, each at its tick. */
+export function resumeEscape(park: FbPark, c: Case, left: Fight): Escape {
+  const e = startEscape(park, c)
+  let next = 0
+  for (;;) {
+    while (next < left.orders.length && left.orders[next]!.tick <= e.tick) giveOrder(e, left.orders[next++]!.order)
+    if (e.over || e.tick >= left.tick) return e
+    stepEscape(e)
+  }
+}
+
 /** Who gives the orders when nobody is at the screen. */
 export type Commander = (e: Escape) => readonly Order[]
 

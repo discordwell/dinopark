@@ -162,14 +162,14 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const fresh_ = !start.log && !start.isle
   /** The night just played, when this is the morning after it. */
   const lastDone = start.log?.entries.at(-1), night = lastDone?.kind === 'morning' ? lastDone.report : null
-  const logOf = (): IsleLog => ({ began: r.began, entries, tick: r.tick })
+  const logOf = (): IsleLog => ({ began: r.began, entries, tick: r.tick, ...(r.escape && !r.cut ? (control ? { fight: control.fight() } : unfinished ? { fight: unfinished } : {}) : {}) })
   const keep = (): void => start.onLog?.(logOf())
 
   const overlay = Object.assign(document.createElement('div'), { className: 'overlay' })
   document.body.append(overlay)
   const unmount = mountOverlay(overlay)
   overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
-  const scene = createAreasScene(stage)
+  const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
   const player = start.headless ? null : createSoundPlayer(rememberedMute())
   const mute = player ? mountMute(player) : null
@@ -206,6 +206,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const heard = new Map<HeartId, number>()
   /** The control screen, from the chair's turn to its turn back; seconds of play since the last escape was over. */
   let control: ControlView | null = null
+  /** An escape a reload came in the middle of, until the chair has turned to it again. */
+  let unfinished = r.escape ? start.log?.fight : undefined
   let greeted = false
   let quiet = Math.max(0, r.tick - r.isle.lastOver) / RUN_CLOCK.ticksASecond
   let rain = 0, dryAt = -1
@@ -358,10 +360,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const giveEscape = (): void => {
     if (control || over || isleRuns(r)) return
     // The big one comes the same way, and does not turn back.
-    const cut = r.cut ? (): void => { over = true; start.onCut?.(r, logOf()) } : null
+    const cut = r.cut ? (): void => { over = true; start.onCut?.(r, logOf()) } : undefined
     if (cut && (!r.escape || start.headless)) return cut()
     if (!r.escape || start.headless) return
-    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, false, cut)
+    control = openControl({ stage, overlay }, fieldOf(areaOf(r.isle, r.escape.area)!), r.escape.case, finish, { big: cut, left: unfinished, ordered: keep })
+    unfinished = undefined
   }
 
   // ---------------------------------------------------------------- acts
@@ -1275,7 +1278,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const called = lived?.called() ?? []
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen))) : { guests: [], keepers: [] }
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' ? tool.id : -1, held: planting?.held ?? now.held, plane: flight(), open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' ? tool.id : -1, held: planting?.held ?? now.held, level: tool !== null, plane: flight(), open, crates: isle.crates,
       also: going,
       about: run && !looking ? { ...seen, poses, out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
     })

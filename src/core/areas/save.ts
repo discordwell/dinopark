@@ -28,9 +28,9 @@ const unrun = (text: string): string[] => text.split(' ').flatMap((r) => { const
 
 const PACKED = ['kind', 'owner', 'pathParent', 'laneParent'] as const
 
-export function encodeIsle({ began, entries, tick }: IsleLog, savedAt: number): string {
+export function encodeIsle({ began, entries, tick, fight }: IsleLog, savedAt: number): string {
   const sites = began.areas.map((a) => ({ ...a, site: { ...a.site, terrain: runs(a.site.terrain), ...Object.fromEntries(PACKED.map((k) => [k, runs(a.site[k])])) } }))
-  return JSON.stringify({ areas: 2, stamp: AREAS_STAMP, savedAt, isle: { ...began, areas: sites }, entries, tick })
+  return JSON.stringify({ areas: 2, stamp: AREAS_STAMP, savedAt, isle: { ...began, areas: sites }, entries, tick, fight })
 }
 
 export type OpenedIsle = { readonly ok: true; readonly log: IsleLog; readonly savedAt: number } | { readonly ok: false; readonly why: 'not-ours' | 'other-rules' }
@@ -47,7 +47,7 @@ export function decodeIsle(text: string): OpenedIsle {
       for (const k of ['owner', 'pathParent', 'laneParent']) site[k] = Int16Array.from(unrun(site[k] as string).map(Number))
       return { ...a, site: site as unknown as FbPark }
     }) } as Isle
-    return { ok: true, log: { began: isle, entries: s.entries, tick: Number(s.tick) }, savedAt: Number(s.savedAt) }
+    return { ok: true, log: { began: isle, entries: s.entries, tick: Number(s.tick), ...(s.fight ? { fight: s.fight } : {}) }, savedAt: Number(s.savedAt) }
   } catch {
     return { ok: false, why: 'not-ours' }
   }

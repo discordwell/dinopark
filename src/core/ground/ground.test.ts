@@ -144,6 +144,18 @@ describe('feet', () => {
 })
 
 describe('eyes', () => {
+  // Found on the landing, seed 7 (2026-12-23): the last of its walls stood by the body and beside no cell of the net.
+  it('out of its mouth one goes round the end of its wall, and does not lean on it', () => {
+    const l = level([], { ...LAND, crossings: LAND.crossings.map((c) => (c.kind === 'pipe' ? { ...c, b: { x: 23, z: 45.7 } } : c)) })
+    const goal = at(25.4, 45.2, -2.4)
+    let p = you(at(23.55, 45.6, -2.4), true)
+    for (let t = 0; t < 8 && distance(p.at, goal) > 0.3; t += TICK_SECONDS) {
+      const { aim } = onwardTo(l, { ...p.at, y: p.feet! }, goal)!
+      p = movePlayer(l, p, { ...IDLE_INPUT, moveZ: 1, crouch: true, yawDelta: Math.atan2(-(aim.x - p.at.x), -(aim.z - p.at.z)) - p.yaw }, TICK_SECONDS).player
+    }
+    expect(distance(p.at, goal)).toBeLessThan(0.5)
+  })
+
   it('nothing on the ground sees to a yard\'s floor but from its edge', () => {
     expect(animalSeesYou(L, raptor(at(50, 40)), you(at(50, 58, -2.4)))).toBe(false)
     expect(animalSeesYou(L, raptor(at(50, 54.6)), you(at(50, 66, -2.4)))).toBe(true)

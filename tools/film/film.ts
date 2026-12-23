@@ -38,7 +38,7 @@ await page.addInitScript(() => {
   // The page makes its sound's seed and small choices with Math.random: the same each time a take is played.
   let s = 20261221
   Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0), s / 2 ** 32)
-  // The builder places what the GPU has finished drawing (app/fbGame.ts gpuBehind): on a busy machine a take's click could
+  // The builder places what the GPU has finished drawing (running/runGame.ts gpuBehind): on a busy machine a take's click could
   // come before its ghost and build nothing, and the run went another way. Here the GPU has always finished.
   WebGL2RenderingContext.prototype.clientWaitSync = function () { return this.CONDITION_SATISFIED }
   addEventListener('DOMContentLoaded', () => {
@@ -66,8 +66,8 @@ const where = (): Promise<string> => page.evaluate(() => {
   const g = window.__dino?.state().game as any
   if (g?.act === 'breach') return `night ${g.breach.tick} at ${g.breach.player.at.x.toFixed(2)},${g.breach.player.at.z.toFixed(2)} facing ${g.breach.player.yaw.toFixed(3)} rounds ${g.breach.rounds}`
   if (g) return g.act
-  const park = (window as any).__fb?.park()
-  return park ? `day ${park.day} pens ${park.pens.length} buildings ${park.buildings.length} plots ${park.plots.length}` : 'nothing'
+  const run = window.__run?.run(), park = run?.park
+  return park ? `tick ${run!.tick} day ${park.day} pens ${park.pens.length} buildings ${park.buildings.length} plots ${park.plots.length}` : 'nothing'
 })
 const heard = (): Promise<any[]> => page.evaluate(() => (window as any).__heard.splice(0))
 const PX = 1 / 0.0025 // pixels a radian (src/game/tech/input.ts)

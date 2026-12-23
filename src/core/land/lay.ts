@@ -17,44 +17,58 @@ import { add, distance, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import type { SiteCell } from '../../contract/ids.ts'
 import { groundOf, isThick, outOfBox, sampleAt, sideOf } from './ground.ts'
-import { dig, yardMiddle, type Cuts } from './place/cuts.ts'
+import { bridgedOver, dig, yardMiddle, type Cuts } from './place/cuts.ts'
 import { drainsOf } from './place/drains.ts'
 import { furnish, runsOf, scattered, zoneAt } from './place/dress.ts'
-import { layDoors, layTracks, layWalks, rolled, streamsOf } from './place/paths.ts'
+import { layDoors, layTracks, layWalks, rolled, streamsOf, type Paths } from './place/paths.ts'
 import { Tiles } from './place/route.ts'
-import { siteOf, type Site } from './place/site.ts'
+import { siteOf, type Site, type SitePen } from './place/site.ts'
 import { waysAcross } from './place/across.ts'
 
 /** What of the flat night never stands on the land: the river is waded, and what grew or stood along the walk is laid again. */
 const GONE = /^(water|trunk|body):/
 
 export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
-  const site = siteOf(level, park)
+  let site = siteOf(level, park)
   if (site.pens.length === 0) return null
   const stays = level.geometry.colliders.filter((c) => c.blocksMove && !GONE.test(c.id))
   const solids = createColliderSet(stays.filter((c) => !c.id.startsWith('site:')))
   const streams = streamsOf(site)
-  const tiles = new Tiles(site.bounds)
+  const ground = new Tiles(site.bounds)
   for (const c of stays) {
     const b = shapeBounds(c.shape)
     // Big shapes are asked for along themselves, not over their whole box.
     if (c.id.startsWith('site:')) continue
-    tiles.solid(b, (p) => signedDistance(c.shape, p).distance)
+    ground.solid(b, (p) => signedDistance(c.shape, p).distance)
   }
-  for (const p of site.pens) tiles.solid(p.box, (q) => outOfBox(p.box, 0, q.x, q.z))
-  for (const p of site.pads) tiles.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
+  for (const p of site.pens) ground.solid(p.box, (q) => outOfBox(p.box, 0, q.x, q.z))
+  for (const p of site.pads) ground.solid(p.box, (q) => outOfBox(p.box, p.round, q.x, q.z))
   // The guard's post and the airfield are crossed by a walk and by nothing dug.
-  for (const s of streams) tiles.line(s.at, s.half + 4, LAND.price.stream)
-  const digging = new Tiles(site.bounds)
-  digging.clear.set(tiles.clear)
-  digging.laid.set(tiles.laid)
-  for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
-  const cuts = dig(site, digging)
-  for (const w of cuts.ways) tiles.line(w.at, w.half + 1.2, LAND.price.road)
-  for (const y of cuts.yards) if (y !== null) tiles.over(y, 1, (k) => { tiles.laid[k] = LAND.price.road })
-  const walks = layWalks(site, tiles, cuts, streams)
-  layDoors(site, tiles, cuts, streams, walks)
-  const tracks = layTracks(site, tiles, cuts, streams, walks)
+  for (const s of streams) ground.line(s.at, s.half + 4, LAND.price.stream)
+  // What is dug, and the guests' and the keepers' lines over it. A pen that cannot be left by its keepers' gate stands level with the ground
+  // outside it, and all of it is laid again round that.
+  const laidOver = (over: Tiles): { readonly cuts: Cuts; readonly walks: Paths; readonly tracks: Paths } => {
+    const digging = over.copy()
+    for (const s of site.spots) digging.solid({ min: s.at, max: s.at }, (p) => distance(p, s.at) - (s.keep ?? s.radius - 1.5))
+    const cuts = dig(site, digging)
+    // A walk goes over a road on a footbridge; over a flight of steps its rail would stand where they come up, so it keeps off a gate's own court too.
+    for (const w of cuts.ways) over.line(w.at, w.half + 1.2, w.kind === 'steps' ? LAND.price.steps : LAND.price.road)
+    for (const y of cuts.yards) if (y !== null) over.over(y, 1, (k) => { over.laid[k] = LAND.price.road })
+    for (const q of cuts.pits) if (q.id.startsWith('court:')) over.over(q.box, LAND.half.walk, (k) => { over.laid[k] = LAND.price.steps })
+    const walks = layWalks(site, over, cuts, streams)
+    layDoors(site, over, cuts, streams, walks)
+    const tracks = layTracks(site, over, cuts, streams, walks)
+    return { cuts: { ...cuts, shut: [...cuts.shut, ...bridgedOver(cuts, [...walks.crossings, ...tracks.crossings])] }, walks, tracks }
+  }
+  let tiles = ground.copy()
+  let { cuts, walks, tracks } = laidOver(tiles)
+  while (cuts.shut.length > 0) {
+    const { shut } = cuts
+    const up = <P extends { readonly id: SitePen['id'] }>(p: P): P => (shut.includes(p.id) ? { ...p, sunk: false } : p)
+    site = { ...site, pens: site.pens.map(up), zones: site.zones.map((q) => ({ ...q, pens: q.pens.map(up) })) }
+    tiles = ground.copy()
+    ;({ cuts, walks, tracks } = laidOver(tiles))
+  }
   const drains = drainsOf(site, tiles, cuts, [...walks.ways, ...tracks.ways], streams, [...walks.crossings, ...tracks.crossings])
   const dug: Cuts = { ...cuts, pits: [...cuts.pits, ...drains.pits], level: [...cuts.level, ...drains.level] }
   const crossings = [...walks.crossings, ...tracks.crossings, ...drains.pipes]
@@ -65,10 +79,13 @@ export function landOf(level: BreachLevel, park: ParkState): LandLevel | null {
   const furniture = furnish(site, tiles, dug, [...lines, ...streams, ...drains.ways], crossings, solids, zones)
   const runs = [...drains.runs, ...runsOf(site, dug, [...lines, ...streams, ...drains.ways], crossings, zones, furniture, solids)]
   const { min, max } = site.bounds
+  // What a heart digs in its own ground (`HousesLevel.pits`), beside the rule's own cuts.
+  const own = level.houses?.pits ?? []
   const bare: LandLevel = {
     bounds: site.bounds, sheet: site.bounds,
     rim: [min, { x: max.x, z: min.z }, max, { x: min.x, z: max.z }],
-    pits: dug.pits, ways: lain, crossings, clearings: [...site.spots, ...furniture.clearings], pads: site.pads, level: dug.level, ramps: dug.ramps, mounds: furniture.mounds,
+    pits: [...dug.pits, ...own.map((p, i) => ({ id: `heart:${i}`, box: p.box, y: p.y, round: p.round }))], ways: lain, crossings, clearings: [...site.spots, ...furniture.clearings], pads: site.pads, level: dug.level, mounds: furniture.mounds,
+    ramps: [...dug.ramps, ...own.flatMap((p, i) => (p.slopes ?? []).map((q, k) => ({ id: `heart:${i}:${k}`, pit: `heart:${i}`, head: [q.head.x, q.head.z, 0] as const, foot: [q.foot.x, q.foot.z, p.y] as const, half: q.half, ...(q.fallen === undefined ? {} : { fallen: q.fallen }) })))],
     stands: [...furniture.marks, ...furniture.beds], runs, things: furniture.things, lamps: furniture.lamps, zones, haha: dug.haha,
     stops: [
       ...crossings.filter((c) => c.kind === 'deck').map((c) => ({ at: { x: (c.a.x + c.b.x) / 2, z: (c.a.z + c.b.z) / 2 }, why: 'bridge' as const })),

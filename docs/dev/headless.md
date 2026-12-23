@@ -6,41 +6,39 @@ With `?headless=1` in the address, the game clock moves only when the headless p
 
 A scripted run therefore gives the same result on a fast machine and a slow one, and the player can stop the game at any moment to read its state or take a screenshot.
 
+## The pages' handles
+
+Each part of the game puts its own handle on the window while it is on the page, with a `step(seconds)` that moves its clock and draws one frame.
+
+| Handle | While | Type |
+| --- | --- | --- |
+| `window.__run` | the zoo is on the page: `run()` the state, `log()` what the player did, `act(action)` one click as the rules take it, `enter(entry)` anything else he does, `skip(ticks)`, `screenAt(cell)` | `RunHooks`, `src/game/running/runGame.ts` |
+| `window.__control` | an animal is out and the control screen is up | `ControlHooks`, `src/game/control/controlScreen.ts` |
+| `window.__areas` | the island | `AreasHooks`, `src/game/areas/areasGame.ts` |
+| `window.__dino` | the night and its ending card | `DinoHooks`, `src/contract/hooks.ts` |
+
+`tools/save-check.ts` goes through all of them, one after the other.
+
 ## The `window.__dino` object
 
-The type is `DinoHooks` in `src/contract/hooks.ts`; the app shell (`src/game/app/hooks.ts`) installs it and the tools in `tools/` drive it.
+The type is `DinoHooks` in `src/contract/hooks.ts`; the app shell (`src/game/app/hooks.ts`) installs it for the night, and the tools in `tools/` drive it.
 
 | Member | Meaning |
 | --- | --- |
 | `ready` | `true` once the game accepts `act` and `step`. |
 | `state()` | `{ time, game, screen }`: the clock in seconds, the whole `GameState` (plain JSON) and which screen is up. |
 | `view()` | The current screen's view model, exactly what the renderer draws. |
-| `act(input)` | A `GameInput` for a discrete act (a builder command, a card's continue) is applied at once and returns its `Advance`. `{ hold: Partial<FirstPersonInput> }` or an operations tick input is held: the next `step` feeds it to every tick, and its presses (fire, flare, choose, a console command) to the first tick only. Returns null for held input. |
+| `act(input)` | A `GameInput` for a discrete act (a card's continue) is applied at once and returns its `Advance`. `{ hold: Partial<FirstPersonInput> }` is held: the next `step` feeds it to every tick, and its presses (fire, choose, a turn) to the first tick only. Returns null for held input. |
 | `step(seconds)` | Advances the clock by whole 30 Hz ticks and draws one frame. |
 
 The tech demo keeps its own handle at `window.__tech` (`src/techdemo/main.ts`, `pnpm tech:check`).
 
-## Ways to play a run without a person
+## Ways to play without a person
 
-- `pnpm play:node [persona] [seed]` plays the whole run in Node through `advanceGame` with the scripted player (`src/core/scripted`), with no browser. It is the fast check that the rules reach an ending.
-- `pnpm play:headless [seed] [--player proof|thrillSeeker|careful|twistAware]` builds the game, opens it with `?headless=1&seed=N` and plays the whole run through `window.__dino`. The default seed is 1 and the default player is the proof's own (`tools/proof/player.ts`: section 9's thrill-seeker park as builder commands, the standing orders in operations, and a breach bot that follows the level's tour on the nav grid, holds use at each relay, shoots fodder within 20 m and escapes at the strongpoint). A persona name uses the scripted player's `scriptedInput` instead.
-- `pnpm play:headless [seed] --input` plays the paths a person takes first with real mouse and keyboard events (`tools/proof/byHand.ts`): the palette and map clicks for the seed's pen and platform, pens, the walk, views, stations, buildings and inspections; the console's buttons; Enter on the cards; and W, Shift, E, the mouse and clicks in the breach. `window.__dino` only moves the clock and reads the state to aim the next click. Commands that have no click path yet (`setTier`, `orderStops`, `placeGlass`) go through `act`, and the log says so.
+- `node tools/play/running.ts` plays the zoo, `node tools/areas/table.ts` the island and `node tools/play/one-night.ts` the night, in Node, by scripted players and with no browser. See [tools/play/README.md](../../tools/play/README.md).
+- `node tools/play/runningShots.ts` plays a scripted player's zoo again on the built page, entry by entry at its own ticks, and photographs its moments.
+- `node tools/save-check.ts` (`pnpm check:save`) leaves the built game in the middle of each part by a reload and goes on from there.
+- `node tools/proof/hand.ts <url> --step` lets an agent play the page tick by tick ([docs/play/HOW.md](../play/HOW.md)).
+- `pnpm play:node [persona] [seed]` plays a run of the first builder's rules to its ending through `advanceGame`. No page builds by those rules any more; the night they end in is the game's.
 
-## How `play:headless` plays
-
-The player runs in Node and sees the page's state: each move reads `state().game` through `page.evaluate`, picks a move, and sends it as the same calls a page script makes.
-
-| Act | Calls |
-| --- | --- |
-| Seed, Series A | `act` with a builder command. |
-| Demo day, IPO | `act` with `continue`. |
-| Operations | `act` with a console tick input (one command, then `step(1/30)`); otherwise `step(1)`. |
-| Breach | `act({ hold })`, then `step(0.5)`; a shot, a flare or a choice takes `step(1/30)`. |
-
-`yawDelta` and `pitchDelta` in a hold are presses, like `fire`: the session adds them on the first tick of the next `step` only. So a move turns and walks in one call.
-
-The run fails (non-zero exit) on a page error, a console error, a refused input, a flat screenshot, or no ending within 20,000 moves or two hours of game clock. It saves `shots/play/NN-<what>.png` at 960x540: the first screen, each act change, the regulation overlay (pressed with R once two stations stand, r36 and R10), the map in hand at the end of the opening scene (R41, R51), the headline's first strike, and the ending card (r94). It writes the transcript, every `act` and `step` call in order, to `shots/play/transcript.json`.
-
-**Determinism.** After the run, the transcript is replayed in Node through the shell's own session and loop (`src/game/app/session.ts`, `src/game/tech/loop.ts`, both free of the DOM), and the browser's final `GameState` must equal Node's as JSON. `jsonDiff` in `tools/proof/run.ts` names the first path that differs.
-
-A whole run takes about 1,100 moves; on this machine's software WebGL each move draws one frame, so a browser run takes several minutes. `tools/proof/run.test.ts` plays the same run in Node in about a second.
+**Determinism.** The rules give the same bits in Node and in the browser (`src/core/geom/exactMath.ts`), so a log played again in Node must end in the page's own state. `jsonDiff` in `tools/proof/run.ts` names the first path that differs.
