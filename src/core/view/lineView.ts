@@ -123,6 +123,11 @@ export function lineDoes(park: FbPark, posts: readonly LinePost[], ring: boolean
   return { guests: Math.round(drawsOf(out.park) - drawsOf(park)), loses: reading(out.park).pens.filter((r) => r.stars < (was.get(r.pen.id) ?? 0)).map((r) => r.pen.name) }
 }
 
+/** Guests a day an open line brings the park it stands in: what `lineDoes` had promised of it (played by hand: +79 before the click, and 41 on the card after). */
+export function lineGain(park: FbPark, line: FbLine): number {
+  return Math.max(0, Math.round(drawsOf(park) - drawsOf({ ...park, lines: park.lines!.map((l) => { if (l.id !== line.id) return l; const { open: _, ...shut } = l; return shut }) })))
+}
+
 export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): string {
   if (thing.kind === 'animal') return penById(park, thing.pen!)?.name ?? ''
   // On the island a herd is one of the ranges'; in the zoo it is the mammoths.
