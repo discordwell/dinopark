@@ -18,16 +18,20 @@ import { sightsIn } from '../../core/running/sights.ts'
 import type { Run } from '../../core/running/state.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
 import type { Doing } from '../../core/view/runView.ts'
+import { createBeside, type Cry } from './besideTrain.ts'
+import type { TrainNow } from './coasterHand.ts'
 import { cellCentre } from '../builder/fbScene.ts'
 import type { AnimalPose } from '../builder/roam.ts'
 
 export interface Life {
-  /** Everyone `seconds` of the zoo's life on. */
-  frame(run: Run, seconds: number): ReadonlyMap<string, AnimalPose>
+  /** Everyone `seconds` of the zoo's life on. `trains`: those that run now, the empty one by the page's own time (`page`). */
+  frame(run: Run, seconds: number, trains?: readonly TrainNow[], page?: number): ReadonlyMap<string, AnimalPose>
   /** What it is about, and whether it is still on its way to it. */
   doing(pen: number): { readonly what: Doing; readonly there: boolean } | null
   /** Animals that called to their platform in this frame. */
   called(): readonly { readonly pen: number; readonly x: number; readonly z: number }[]
+  /** Animals that cried out at a train in this frame. */
+  cries(): readonly Cry[]
 }
 
 /** Metres a second at the plan's size: at ease, and coming to its feed. */
@@ -71,7 +75,7 @@ const OWN: Readonly<Partial<Record<Doing, { readonly kind: SceneryKind; readonly
 const hunts = (p: FbPen): boolean => WILD[p.species].nature === 'hunter' || WILD[p.species].nature === 'tyrant'
 
 export function createLife(): Life {
-  const all = new Map<number, Animal>()
+  const all = new Map<number, Animal>(), beside = createBeside()
   let time = 0
   let called: { pen: number; x: number; z: number }[] = []
   const inside = (v: number): number => Math.min(1 - EDGE, Math.max(EDGE, v))
@@ -173,7 +177,8 @@ export function createLife(): Life {
   }
 
   return {
-    frame(run, seconds) {
+    frame(run, seconds, trains = [], page = seconds) {
+      beside.begin()
       time += seconds
       called = []
       const { park } = run
@@ -193,6 +198,16 @@ export function createLife(): Life {
         if (fed.has(p.id)) a.fedTo = time + MEAL
         const crowd = looking.get(p.id) ?? 0, hungry = sights.get(p.id)?.lack === 'bowl'
         const hour = hourAt(run.tick), night = hour < UP || hour > DOWN
+        // A train by its fence calls it away from anything, its own day besides (R324).
+        const by = trains.length || beside.does(p.id) ? beside.frame(p, a, trains, seconds, page) : null
+        if (by) {
+          a.goal = null
+          a.left = 0.4
+          if (a.doing !== 'beside') { a.last = a.doing; a.doing = 'beside' }
+          a.there = true
+          poses.set(`pen:${p.id}:animal`, by)
+          continue
+        }
         // Its feed, the night and the morning call it away from anything.
         const want: Doing | null = night ? 'sleeps' : a.doing === 'sleeps' ? next(run, a, p, crowd, hungry) : time < a.fedTo && a.doing !== 'eats' ? 'eats' : null
         if (want && want !== a.doing) begin(a, park, p, want)
@@ -230,5 +245,6 @@ export function createLife(): Life {
     },
     doing: (pen) => { const a = all.get(pen); return a ? { what: a.doing, there: a.there } : null },
     called: () => called,
+    cries: beside.cries,
   }
 }

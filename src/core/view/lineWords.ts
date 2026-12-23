@@ -5,7 +5,7 @@
 import { LINE, type CabinKind, type LineTune } from '../data/gondola.ts'
 import type { BuildingKind, Tag } from '../data/frontBack.ts'
 import type { Refusal } from '../frontback/actions.ts'
-import type { SightKind } from '../frontback/line.ts'
+import type { SightKind } from '../frontback/rideSight.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`

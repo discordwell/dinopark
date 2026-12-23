@@ -2,7 +2,7 @@
  * The park's own animals held still: one of them cast as a statue, in its coat, or cut from a hedge. The rig is posed
  * once and its meshes are made one, so a statue costs what a tree does and can be laid, lifted and shadowed as one.
  */
-import { BufferAttribute, BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh } from 'three'
+import { BufferAttribute, BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, type Object3D } from 'three'
 import type { AssetInstance } from '../../../../contract/assets.ts'
 import { assetSpec } from '../../../../contract/asset-names.ts'
 import { SPECIES } from '../../../../core/data/species.ts'
@@ -24,21 +24,11 @@ export interface Cast {
   readonly count: number
 }
 
-/** The animal, as it was born (`press.traits`), posed and made one piece of `long` metres at most, standing at y `up`; `paint` may change each triangle's ink. */
-export function cast(press: Press, defs: ReadonlyMap<string, LitDef>, species: SpeciesId, coat: string | null, long: number, tall: number, up: number, paint?: (rgb: readonly [number, number, number], tri: number) => readonly [number, number, number]): Cast {
-  const asset = SPECIES[species].asset
-  const animal: AssetInstance = defs.get(asset)!.make(0, press.night ? 'breach' : 'builder', press.traits)
-  const [clip, t] = HOLDS[species] ?? ['roar', 0.8]
-  const held = animal.clips.includes(clip) ? clip : 'idle'
-  animal.setPose(held, t)
-  setCoat(animal, coat)
-  const [, h, l] = assetSpec(asset).size, k = Math.min(long / l, tall / h)
-  animal.root.scale.setScalar(k)
-  animal.root.position.set(0, up, 0)
-  animal.root.updateMatrixWorld(true)
+/** Every mesh under `root` that shows, as it stands, each corner written out: position, normal, paint and lettering. */
+export function pressed(root: Object3D): Record<(typeof NAMES)[number], number[]> {
   const out: Record<(typeof NAMES)[number], number[]> = { position: [], normal: [], paint: [], uv: [] }
   const m = new Matrix4(), one = new Matrix4()
-  animal.root.traverseVisible((o) => {
+  root.traverseVisible((o) => {
     if (!(o instanceof Mesh)) return
     const g = o.geometry as BufferGeometry, index = g.getIndex(), n = index ? index.count : g.getAttribute('position').count
     for (let c = 0; c < (o instanceof InstancedMesh ? o.count : 1); c++) {
@@ -60,6 +50,31 @@ export function cast(press: Press, defs: ReadonlyMap<string, LitDef>, species: S
       }
     }
   })
+  return out
+}
+/** What `pressed` gives, as one geometry. */
+export function solid(out: ReturnType<typeof pressed>): BufferGeometry {
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(out.position, 3))
+  geometry.setAttribute('normal', new Float32BufferAttribute(out.normal, 3))
+  geometry.setAttribute('paint', new Float32BufferAttribute(out.paint, 4))
+  geometry.setAttribute('uv', new Float32BufferAttribute(out.uv, 2))
+  return geometry
+}
+
+/** The animal, as it was born (`press.traits`), posed and made one piece of `long` metres at most, standing at y `up`; `paint` may change each triangle's ink. */
+export function cast(press: Press, defs: ReadonlyMap<string, LitDef>, species: SpeciesId, coat: string | null, long: number, tall: number, up: number, paint?: (rgb: readonly [number, number, number], tri: number) => readonly [number, number, number]): Cast {
+  const asset = SPECIES[species].asset
+  const animal: AssetInstance = defs.get(asset)!.make(0, press.night ? 'breach' : 'builder', press.traits)
+  const [clip, t] = HOLDS[species] ?? ['roar', 0.8]
+  const held = animal.clips.includes(clip) ? clip : 'idle'
+  animal.setPose(held, t)
+  setCoat(animal, coat)
+  const [, h, l] = assetSpec(asset).size, k = Math.min(long / l, tall / h)
+  animal.root.scale.setScalar(k)
+  animal.root.position.set(0, up, 0)
+  animal.root.updateMatrixWorld(true)
+  const out = pressed(animal.root)
   animal.dispose()
   const count = out.position.length / 3
   if (paint) {
@@ -73,11 +88,7 @@ export function cast(press: Press, defs: ReadonlyMap<string, LitDef>, species: S
       }
     }
   }
-  const geometry = new BufferGeometry()
-  geometry.setAttribute('position', new Float32BufferAttribute(out.position, 3))
-  geometry.setAttribute('normal', new Float32BufferAttribute(out.normal, 3))
-  geometry.setAttribute('paint', new Float32BufferAttribute(out.paint, 4))
-  geometry.setAttribute('uv', new Float32BufferAttribute(out.uv, 2))
+  const geometry = solid(out)
   if (!press.night) geometry.userData.casts = count
   return { geometry, count }
 }

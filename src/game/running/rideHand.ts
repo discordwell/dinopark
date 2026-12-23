@@ -1,0 +1,166 @@
+/**
+ * The rides in the player's hand, whichever it is (R288, R324): the gondola's hand and the coaster's side by side under the one
+ * tab, each with its own card, only one of them in use at a time. What the zoo and the island's areas have to answer a hand is
+ * `RideHost`; what they ask of it is `RideHand`, and they need not know which of the two it is.
+ */
+import { Group, type Object3D } from 'three'
+import { LINE_TUNES, type LineTune } from '../../core/data/gondola.ts'
+import { LINE_SOUND } from '../../core/data/lineSound.ts'
+import type { Action } from '../../core/frontback/actions.ts'
+import type { FbPark } from '../../core/frontback/park.ts'
+import { rideById } from '../../core/frontback/rides.ts'
+import type { HandRow, LineDoes } from '../../core/view/lineView.ts'
+import type { SoundName } from '../../contract/view.ts'
+import type { Placed } from '../builder/gondolaScene.ts'
+import type { Shelf } from '../builder/shelves.ts'
+import { tuneSeconds } from '../sound/lineVoices.ts'
+import { createCoasterHand, type Snap, type TrainNow } from './coasterHand.ts'
+import { createLineHand } from './lineHand.ts'
+
+export interface RideHost {
+  readonly overlay: HTMLElement
+  /** The park as the screen reads it, its cash the purse's as it last mattered; and the purse now. */
+  park(): FbPark
+  cashM(): number
+  act(action: Action): boolean
+  play(sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
+  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  /** The ground under the pointer, metres; null off the site. */
+  point(): { x: number; z: number } | null
+  /** The pointer on the page. */
+  pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
+  look(x: number, z: number): void
+  /** The view brought, at its zoom, to where these cells are clear of what covers the window up to `edge` pixels from its left. */
+  clear(cells: readonly number[], edge: number): void
+  /** The other cards give way. */
+  opened(): void
+  covered(x: number, y: number): boolean
+  /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
+  carried(line: number): { readonly guests: number; readonly pen: string } | null
+  /** The coaster has come (11 section 2b): its tile stands under the gondola's. */
+  coasters(): boolean
+  /** People in a cabin or a train now; and a camera's flash at a place, metres. */
+  riders?(ride: number, car: number): number
+  flash?(x: number, z: number): void
+  /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what an act would do. */
+  readonly per?: number
+  does?(action: Action): LineDoes
+}
+/** What a hand of one kind of ride is lent beside that. */
+export interface OneRideHost extends RideHost {
+  playTune(tune: LineTune, at: { readonly x: number; readonly z: number }, volume: number): void
+}
+/** A station that plays its tune to whoever is near. */
+export interface Tuned { readonly tune: LineTune; readonly at: { readonly x: number; readonly z: number } }
+
+export interface RideHand {
+  shelf(): Shelf
+  shelfDid(action: string, data: DOMStringMap): void
+  /** A ride is in hand: clicks are its own. */
+  holding(): boolean
+  /** Its card is up. */
+  showing(): boolean
+  /** A click on the land; true when it was the ride's. */
+  pick(): boolean
+  /** Right click: the last of it back; false with nothing in hand. */
+  back(): boolean
+  putDown(): boolean
+  turn(): boolean
+  /** A press that takes a post up and moves it, or draws a track along. */
+  draws(): boolean
+  drawn(done: boolean): void
+  /** A standing ride's card opened. */
+  open(id: number): void
+  close(): void
+  /** What stands under the hand this frame, and where. */
+  hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean } | null
+  marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
+  /** Lays the rides for this frame: `tick` the run's with its fraction. */
+  frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
+  /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
+  card(top: number | null): void
+  /** The window on the empty cabin or train: where on the page and what it looks at. */
+  window(): { readonly box: DOMRect; readonly at: { x: number; y: number; z: number; half: number } } | null
+  /** Where the `k`th person of a cabin or a train sits. */
+  seat(ride: number, car: number, k: number): Placed | null
+  readonly els: readonly HTMLElement[]
+  dispose(): void
+}
+/** One kind's own: what the two together ask of each. */
+export interface OneRideHand extends RideHand {
+  has(id: number): boolean
+  tunes(): readonly Tuned[]
+  /** The empty one goes round, and the tunes wait. */
+  tests(): boolean
+}
+export interface AllRides extends RideHand {
+  /** Every train that runs now, for the animals beside it. */
+  trains(): readonly TrainNow[]
+  /** A camera by a track that goes off in this frame: whose, and what it looks at; and the picture it took. */
+  snap(): Snap | null
+  took(id: number, url: string): void
+}
+
+export function createRideHand(host: RideHost): AllRides {
+  let clock = 0, tuneAt = 3
+  const playTune: OneRideHost['playTune'] = (tune, at, volume) => {
+    const i = LINE_TUNES.indexOf(tune)
+    host.play('line.tune', volume, { count: i, at })
+    tuneAt = clock + LINE_SOUND.tune.everySeconds + tuneSeconds(i)
+  }
+  const line: OneRideHand = createLineHand({ ...host, park: host.park, playTune, opened() { coaster.putDown(); coaster.close(); host.opened() } })
+  const coaster = createCoasterHand({ ...host, park: host.park, playTune, opened() { line.putDown(); line.close(); host.opened() } })
+  const both = [line, coaster] as const, still = new Group(), moving = new Group()
+  /** The one in use. */
+  const now = (): OneRideHand => both.find((h) => h.holding()) ?? both.find((h) => h.showing()) ?? line
+
+  return {
+    shelf() {
+      const a = line.shelf(), b = host.coasters() || host.park().coasters?.length ? coaster.shelf() : null
+      if (!b) return a
+      const under = (coaster.holding() ? b : a).under
+      return { tab: 'rides', tiles: [...a.tiles, ...b.tiles], ...(under ? { under } : {}) }
+    },
+    shelfDid(action, data) {
+      const of = action === 'shelf' ? (data.id?.startsWith('coaster') ? coaster : line) : action.startsWith('co-') ? coaster : line
+      if (action === 'shelf') for (const other of both) if (other !== of) { other.putDown(); other.close() }
+      of.shelfDid(action, data)
+    },
+    holding: () => both.some((h) => h.holding()),
+    showing: () => both.some((h) => h.showing()),
+    pick: () => (now().holding() ? now().pick() : both.some((h) => h.pick())),
+    back: () => now().back(),
+    putDown: () => both.map((h) => h.putDown()).some(Boolean),
+    turn: () => both.some((h) => h.turn()),
+    draws: () => (now().holding() ? now().draws() : both.some((h) => h.draws())),
+    drawn(done) { for (const h of both) h.drawn(done) },
+    open(id) {
+      const of = both.find((h) => h.has(id))
+      for (const other of both) if (other !== of) { other.putDown(); other.close() }
+      of?.open(id)
+    },
+    close() { for (const h of both) h.close() },
+    hand: () => line.hand() ?? coaster.hand(),
+    marks: () => [...line.marks(), ...coaster.marks()],
+    frame(tick, seconds, half, mpp, runs) {
+      clock += seconds
+      const drawn = both.map((h) => h.frame(tick, seconds, half, mpp, runs))
+      for (const d of drawn) { if (d.still.parent !== still) still.add(d.still); if (d.moving.parent !== moving) moving.add(d.moving) }
+      // Near one of their stations, one hears what it plays.
+      if (clock >= tuneAt && half < LINE_SOUND.tune.fromHalfM && runs && !both.some((h) => h.tests())) {
+        const near = both.flatMap((h) => h.tunes()).flatMap((t) => { const on = host.screenOf(t.at.x, t.at.z, 8); return on ? [{ t, d: Math.hypot(on.x - innerWidth / 2, on.y - innerHeight / 2) }] : [] }).sort((a, b) => a.d - b.d)[0]
+        if (near) playTune(near.t.tune, near.t.at, 0.75 * (1 - half / LINE_SOUND.tune.fromHalfM) + 0.1)
+        else tuneAt = clock + 1.5
+      }
+      return { still, moving, keys: { still: drawn.map((d) => d.keys.still).join('&'), moving: drawn.map((d) => d.keys.moving).join('&') } }
+    },
+    card(top) { for (const h of both) h.card(top) },
+    window: () => line.window() ?? coaster.window(),
+    seat: (ride, car, k) => (rideById(host.park(), ride)?.kind === 'coaster' ? coaster : line).seat(ride, car, k),
+    trains: () => coaster.trains(),
+    snap: () => coaster.snap(),
+    took: (id, url) => coaster.took(id, url),
+    els: both.flatMap((h) => h.els),
+    dispose() { for (const h of both) h.dispose() },
+  }
+}

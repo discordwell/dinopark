@@ -1,12 +1,17 @@
 /** What the player built for pleasure, written for the night (src/contract/ownPark.ts), where he put it to the metre. */
 import type { SiteCell } from '../../contract/ids.ts'
-import type { OwnLine, OwnPark, OwnPiece } from '../../contract/ownPark.ts'
+import type { OwnCoaster, OwnLine, OwnPark, OwnPiece } from '../../contract/ownPark.ts'
+import { COASTER_RUN } from '../data/coaster.ts'
 import { SCENERY } from '../data/scenery.ts'
 import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { LINE } from '../data/gondola.ts'
+import * as exact from '../geom/exactMath.ts'
 import { penId } from '../ids.ts'
 import { postAt } from './line.ts'
-import { squareCells, type FbPark } from './park.ts'
+import { WAY, endsOfStation, trainAt } from './coaster.ts'
+import { postsOf } from './coasterAct.ts'
+import { readCoasters } from './coasterRead.ts'
+import { penById, squareCells, xOf, yOf, type FbPark } from './park.ts'
 import { cellOfSpot, joinsOf, kindOn, middleOf, penAround, spotsOf, statueOf } from './pieces.ts'
 
 /** His scenery and his gondolas; undefined for a park with neither. */
@@ -23,6 +28,27 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
     posts: l.posts.map((p) => { const at = postAt(p), here = { x: at.x * M, z: at.y * M }; return p.what === 'station' ? { what: 'station', ...here, turn: p.turn } : { what: p.high ? 'high' : 'low', ...here } }),
   }))
   return pieces.length === 0 && lines.length === 0 ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
+}
+
+/** To the centimetre, which keeps a night's save small. */
+const cm = (m: number): number => Math.round(m * 100) / 100
+/** His coasters as the night will want them; undefined for a park with none. */
+export function ownCoastersOf(park: FbPark): readonly OwnCoaster[] | undefined {
+  if (!park.coasters?.length) return undefined
+  return park.coasters.map((c): OwnCoaster => {
+    const r = readCoasters(park).get(c.id)!, { run } = r, { out } = endsOfStation(c.station), [dx, dy] = WAY[out.way]!, pen = c.head && penById(park, c.head.pen)
+    const head = c.head && (pen?.species === c.head.species ? pen : c.head)
+    return {
+      id: c.id, name: c.name, look: c.look, ink: c.ink,
+      station: { x: (xOf(c.station.corner) + 1) * M, z: (yOf(c.station.corner) + 1) * M, turn: c.station.turn, out: exact.atan2(dx, dy) },
+      path: run.points.map((p) => ({ x: cm(p.x * M), z: cm(p.y * M), y: cm(p.h), m: cm(p.s * M) })), long: run.long * M,
+      chains: run.pieces.flatMap((q) => (q.chain ? [[run.points[q.a]!.s * M, run.points[q.b]!.s * M] as const] : [])),
+      posts: postsOf(park, c).map((q) => ({ x: (xOf(q) + 0.5) * M, z: (yOf(q) + 0.5) * M })),
+      trains: Array.from({ length: c.trains }, (_, k) => trainAt(run, c.trains, k, 0).s * M), cars: COASTER_RUN.cars,
+      ...(head ? { head: { species: head.species, name: head.name, ...(head.coat ? { coat: head.coat } : {}), ...(head.genes ? { genes: head.genes } : {}) } } : {}),
+      answers: r.answers.map((a) => ({ pen: penId(a.pen), species: a.species, does: a.does, from: a.from * M, to: a.to * M })),
+    }
+  })
 }
 
 /** The cells his gondolas and his largest things (a statue, a fountain, an arch) stand on: what the night adds to a park goes elsewhere. A hedge gives way to it (ownScenery.ts `ownStands`). */

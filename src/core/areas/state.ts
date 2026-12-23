@@ -12,7 +12,7 @@ import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type
 import type { Asked, Whom } from '../data/breeding.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
-import type { Attention, FbPark, Turn } from '../frontback/park.ts'
+import type { Attention, Drawing, FbPark, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
 import type { EscapeResult } from '../control/result.ts'
 
@@ -168,6 +168,8 @@ export interface ZooLeft {
   readonly met?: readonly CaseKind[]
   /** The zoo's gondola, packed: the first line on the island opens with it. */
   readonly gondola?: LineCrate
+  /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
+  readonly drawings?: readonly Drawing[]
 }
 
 export interface Isle {
@@ -187,6 +189,8 @@ export interface Isle {
   readonly nextCrate: number
   /** The gondola's crate from the zoo, until a line is laid; absent: none came. */
   readonly gondola?: LineCrate
+  /** His coasters on paper (R325): those that stood in the zoo, and every drawing he has kept, to be set down in any area. */
+  readonly drawings?: readonly Drawing[]
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */

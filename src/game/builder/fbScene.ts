@@ -34,6 +34,7 @@ import { fenceVariant } from '../../assets/looks/brochure/pen-look.ts'
 import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
 import { SCENERY, SPOT } from '../../core/data/scenery.ts'
 import { treesStanding } from '../../core/frontback/hides.ts'
+import { stationsIn } from '../../core/frontback/rides.ts'
 import { across, cellOfSpot, kindOn, spotsOf, statueOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
 import { clearOf } from './walkLife.ts'
 
@@ -383,8 +384,8 @@ export function pathMasks(park: FbPark): Map<number, number> {
     const c = penEnds(p).front
     if (c >= 0) fronts.set(c, (fronts.get(c) ?? 0) | ends.front.bit)
   }
-  // The paving runs on to the foot of a gondola station's stairs.
-  for (const l of park.lines ?? []) for (const p of l.posts) if (p.what === 'station') fronts.set(p.door, (fronts.get(p.door) ?? 0) | MASK[across(p.turn)])
+  // The paving runs on to the foot of a ride's stairs.
+  for (const p of stationsIn(park)) fronts.set(p.door, (fronts.get(p.door) ?? 0) | MASK[across(p.turn)])
   const out = new Map<number, number>()
   for (let c = 0; c < park.kind.length; c++) {
     if (!isPath(park.kind[c]!)) continue
