@@ -1,0 +1,114 @@
+/**
+ * The player's own scenery drawn (R299): each piece as an asset of the kit, its look, colour and joins in its variant, and
+ * `gardenPiece`, which stands a piece of the park (src/core/frontback/pieces.ts) as an entity any screen can lay.
+ */
+import { Group, Mesh } from 'three'
+import type { AssetName } from '../../../../contract/asset-names.ts'
+import type { SpeciesId } from '../../../../contract/park.ts'
+import type { EntityView } from '../../../../contract/view.ts'
+import { SCENERY, SCENERY_KINDS, type SceneryKind } from '../../../../core/data/scenery.ts'
+import type { FbPiece, Turn } from '../../../../core/frontback/park.ts'
+import { JOIN, joinsOf, middleOf, type StatueOf } from '../../../../core/frontback/pieces.ts'
+import { coatInk, type Coat } from '../coats.ts'
+import { define } from '../definition.ts'
+import { Cut, ink, instance, tile, type Press } from '../ink.ts'
+import { lettering } from '../lettering.ts'
+import type { LitDef } from '../lights.ts'
+import { readName, wreathName } from '../signs.ts'
+import { cast } from './bake.ts'
+import { garden } from './hand.ts'
+import { GARDEN_INKS, type Joins } from './seam.ts'
+
+export { GARDEN_INKS } from './seam.ts'
+
+const joinsIn = (mask: number): Joins => ({ north: (mask & JOIN.north) > 0, east: (mask & JOIN.east) > 0, south: (mask & JOIN.south) > 0, west: (mask & JOIN.west) > 0 })
+/** A variant is look * 96 + ink * 16 + joins. */
+export const pieceVariant = (look: number, colour: number, joins = 0): number => look * 96 + colour * 16 + joins
+const read = (v: number): { look: number; col: string; joins: Joins } => ({ look: Math.floor(v / 96), col: GARDEN_INKS[Math.floor(v / 16) % 6]!, joins: joinsIn(v % 16) })
+
+const drawn = (name: AssetName, draw: (m: Cut, look: number, col: string, joins: Joins) => void): LitDef =>
+  define(name, (press, variant) => {
+    const m = new Cut(press), { look, col, joins } = read(variant)
+    draw(m, look, col, joins)
+    return instance(m.finish())
+  })
+
+/** The animals a beast can be cut like, by its look. */
+export const TOPIARY: readonly SpeciesId[] = ['stegosaurus', 'triceratops', 'gallimimus', 'tyrannosaurus']
+const KINDS: readonly SpeciesId[] = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus']
+const COATS = Object.keys(coatInk) as Coat[]
+const isCoat = (c: string | undefined): c is Coat => c !== undefined && Object.hasOwn(coatInk, c)
+
+/** A statue's variant: its plinth, whose it is, its coat and its name. */
+export const statueVariant = (look: number, of: StatueOf): number =>
+  (wreathName(of.name) * 7 + (isCoat(of.coat) ? 1 + COATS.indexOf(of.coat) : 0)) * 21 + KINDS.indexOf(of.species) * 3 + look
+const readStatue = (v: number): { look: number; species: SpeciesId; coat: Coat | null; name: string } => {
+  const dye = Math.floor(v / 21) % 7
+  return { look: v % 3, species: KINDS[Math.floor(v / 3) % 7]!, coat: dye ? COATS[dye - 1]! : null, name: readName(Math.floor(v / 147)) }
+}
+
+const hex = (c: string): [number, number, number] => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] }
+
+/** Every piece's asset. `animals`: the kit's own, for the statues and the beasts cut from hedges. */
+export function gardenAssets(animals: ReadonlyMap<string, LitDef>): readonly LitDef[] {
+  const both = (press: Press, m: Cut, body: Mesh): Group => { const g = new Group(); g.add(m.finish(), body); return g }
+  return [
+    drawn('garden.hedge', (m, _look, col, joins) => garden.hedge(m, joins, col)),
+    drawn('garden.wall', (m, look, col, joins) => garden.wall(m, joins, look, col)),
+    drawn('garden.roof', (m, _look, _col, joins) => garden.roof(m, joins)),
+    drawn('garden.flowers', (m, _look, col) => garden.flowers(m, col)),
+    drawn('garden.trees', (m, look) => garden.trees(m, look)),
+    drawn('garden.bench', (m, _look, col) => garden.bench(m, col)),
+    drawn('garden.stall', (m, look, col) => garden.stall(m, look, col)),
+    drawn('garden.fountain', (m, look, col) => garden.fountain(m, look, col)),
+    drawn('garden.arch', (m, look, col) => garden.arch(m, look, col)),
+    drawn('garden.rack', (m, _look, col) => garden.rack(m, col)),
+    drawn('garden.pool', (m, look) => garden.pool(m, look)),
+    drawn('garden.shade', (m, look) => garden.shade(m, look)),
+    drawn('garden.post', (m, look) => garden.post(m, look)),
+    define('garden.lamp', (press, variant) => {
+      const m = new Cut(press), { col } = read(variant), root = new Group()
+      garden.lamp(m, col)
+      const glass = new Cut(press)
+      glass.surface = tile.lit
+      garden.lampGlass(glass, col)
+      root.add(m.finish(), glass.finish(false))
+      return instance(root)
+    }),
+    define('garden.topiary', (press, variant) => {
+      const m = new Cut(press), greens = garden.leaves.map(hex)
+      garden.tub(m)
+      const { geometry } = cast(press, animals, TOPIARY[Math.floor(variant / 96) % TOPIARY.length]!, null, 5.6, 4.6, 0.7, ([r, g, b], tri) => {
+        // Leaves: the hide's own light and shade in four greens, a leaf here and there a step lighter or darker.
+        const l = 0.29 * r + 0.59 * g + 0.12 * b, k = Math.min(3, Math.max(0, Math.floor(l * 3.4) + [0, 1, 0, -1, 0, 0, 1][(tri * 7919) % 7]!))
+        return greens[k]!
+      })
+      return instance(both(press, m, new Mesh(geometry, press.stock)))
+    }),
+    define('garden.statue', (press, variant) => {
+      const m = new Cut(press), s = readStatue(variant)
+      garden.plinth(m, s.look)
+      for (let q = 0; q < 4; q++) m.at([0, 0, 0], (q * Math.PI) / 2, () => lettering(m, s.name, 0, 1.3, 2.49, Math.min(3.5, s.name.length * 0.62), 0.62, ink))
+      const { geometry } = cast(press, animals, s.species, s.coat, 8.6, 6.4, 2.4)
+      return instance(both(press, m, new Mesh(geometry, press.stock)))
+    }),
+  ]
+}
+
+export const gardenAsset = (kind: SceneryKind): AssetName => `garden.${kind}`
+/** The kinds drawn many at a time: every piece but the statues, each of which is somebody. */
+export const GARDEN_INSTANCED: readonly AssetName[] = SCENERY_KINDS.filter((k) => k !== 'statue').map(gardenAsset)
+
+const FACING: Readonly<Record<Turn, number>> = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+/** Metres up a roof over a building stands more than one over a lane: a yard is drawn as large as its ground. */
+const OVER_A_YARD = 9
+
+/** A piece where it stands, laid or in hand. `at` gives the kinds beside it, for its joins; `yard`: it roofs a building. */
+export function gardenPiece(key: string, p: Pick<FbPiece, 'kind' | 'spot' | 'turn' | 'look' | 'ink'>, at: (spot: number) => SceneryKind | undefined, of: StatueOf | null, yard = false, tint: EntityView['tint'] = 'none'): EntityView {
+  const { x, z } = middleOf(p), spec = SCENERY[p.kind], joins = spec.run ? joinsOf(p, at) : 0
+  const variant = p.kind === 'statue' && of ? statueVariant(p.look, of) : pieceVariant(p.look, p.ink, joins)
+  return {
+    key: `${key}:${p.kind}:${p.spot}:${p.turn}:${variant}:${yard ? 'y' : ''}`, asset: gardenAsset(p.kind), at: { x, y: yard ? OVER_A_YARD : 0, z }, facing: spec.run ? 0 : FACING[p.turn], variant,
+    clip: null, clipTime: 0, scale: 1, length: null, tint,
+  }
+}
