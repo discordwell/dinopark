@@ -418,8 +418,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const garden = createGardenHand(overlay, {
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
   })
-  /** The hedge is named while guests see the works and nothing of the player's hides any yet. */
-  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
+  /** The hedge is named while guests see the works and he has laid none yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
+  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall')
 
   const people = createPeople((line, cabin, k) => gondola.scene.seat(line, cabin, k))
   const animals = createLife()
@@ -770,7 +770,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : quietLine(base.need.kind) ?? (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : quietLine(base.need.kind) ?? (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
