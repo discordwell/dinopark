@@ -2217,19 +2217,22 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   const { level, breach: b } = act
   const coats: Record<string, string> = {}
   const coatOf = (pen: PenId | null): string | undefined => (pen === null ? undefined : level.animals.find((a) => a.pen === pen)?.coat)
+  // Those of a pen whose animal was bred, and their packs (kinOf); what follows is for the painted ones nobody bred.
   const kin = kinOf(act)
   // A loose pack hunter's pen became packs (r78): the first of them out of a painted pen is the animal painted.
   const worn = new Set<PenId>()
   for (const a of b.actors) {
+    const of = kin.get(a.id)
+    if (of) {
+      // The rest of a bred one's pack are of its blood (bornOf): its colour is down their backs.
+      const his = coatOf(of.pen), its = of.itself ? his : coatText({ body: null, back: coatParts(his).body })
+      if (its !== undefined) coats[`actor:${a.id}`] = its
+      continue
+    }
     const cause = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.cause
     const pen = a.pen ?? (cause?.kind === 'fence' && !worn.has(cause.pen) ? cause.pen : null)
     const coat = coatOf(pen)
-    if (coat === undefined) {
-      // The rest of a bred one's pack are of its blood (bornOf): its colour is down their backs.
-      const of = kin.get(a.id), its = of && !of.itself ? coatParts(coatOf(of.pen)).body : null
-      if (its) coats[`actor:${a.id}`] = coatText({ body: null, back: its })!
-      continue
-    }
+    if (coat === undefined) continue
     coats[`actor:${a.id}`] = coat
     if (a.pen === null && pen !== null) worn.add(pen)
   }
@@ -2239,15 +2242,27 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
   return Object.keys(coats).length === 0 ? {} : { coats }
 }
 
-/** Every animal out of a pen whose animal was bred (R307), and whether it is that animal or one of the pack it leads: the first out of the pen is the one. */
+/**
+ * Every animal out of a pen whose animal was bred (R307), and whether it is that animal or one of the pack it leads. A pack
+ * is led by its pen's own; the packs strewn over the park (their cause names no pen) are of the pens of their kind, turn about,
+ * so that a hunter the player bred is met as often as his grazers are.
+ */
 function kinOf({ level, breach: b }: BreachAct): ReadonlyMap<number, { readonly pen: PenId; readonly itself: boolean }> {
-  const out = new Map<number, { pen: PenId; itself: boolean }>(), led = new Set<PenId>()
+  const bred = level.animals.filter((x) => x.genes), out = new Map<number, { pen: PenId; itself: boolean }>()
+  if (!bred.length) return out
+  const strewn = new Map<string, number>(), packs = new Map(level.packs.map((p) => {
+    if (p.cause.kind === 'fence') return [p.id, p.cause.pen] as const
+    const of = p.cause.kind === 'scatter' ? bred.filter((x) => x.species === p.species) : [], n = strewn.get(p.species) ?? 0
+    strewn.set(p.species, n + 1)
+    return [p.id, of.length ? of[n % of.length]!.pen : null] as const
+  }))
+  const led = new Set<number>()
   for (const a of b.actors) {
-    const cause = a.pack === null ? undefined : level.packs.find((p) => p.id === a.pack)?.cause
-    const pen = a.pen ?? (cause?.kind === 'fence' ? cause.pen : null)
-    if (pen === null || !level.animals.some((x) => x.pen === pen && x.genes)) continue
-    out.set(a.id, { pen, itself: a.pen !== null || !led.has(pen) })
-    if (a.pen === null) led.add(pen)
+    const pen = a.pen ?? (a.pack === null ? null : packs.get(a.pack) ?? null)
+    if (pen === null || !bred.some((x) => x.pen === pen)) continue
+    const itself = a.pack === null || !led.has(a.pack)
+    if (a.pack !== null) led.add(a.pack)
+    out.set(a.id, { pen, itself })
   }
   return out
 }
