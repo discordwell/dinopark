@@ -11,7 +11,7 @@ import type { PenHold, ZoneHatch } from '../../contract/room.ts'
 import { ALL_CLEAR, KEEPER_EARS, ROOM, ROOM_MOVES, ZONES } from '../data/room.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import { nightOf } from '../frontback/night.ts'
-import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { cellCentreWorld } from '../ids.ts'
 import { islandNight } from '../island/night.ts'
 import { newRisk } from '../park/newPark.ts'
@@ -315,6 +315,14 @@ describe('the all-clear (R236)', () => {
     expect(p.events.filter((e) => e.kind === 'noise' && e.noise.kind === 'relay').length).toBeGreaterThanOrEqual(3)
     for (const [k, x] of room.hatches.entries()) if (x.keeps !== undefined) expect(keepers(p, x).filter((a) => a.mode !== 'dead').every((a) => waitsAt(p.act.breach, a, { zone: z, hatch: k }))).toBe(true)
     expect(eventsOf(p, 'gateOpens')).toEqual([])
+  })
+  // Found playing it (2026-12-23): walked on to the end of a tunnel, he went through the ladder's rungs, stood with it at his back, and E did nothing.
+  it('a tunnel walked to its end has its ladder in reach', () => {
+    for (const x of room.hatches) {
+      const end = tunnelLegs(x).at(-1)!, on = scale(sub(end[1], end[0]), 1 / distance(end[0], end[1]))
+      const p = walkTo(placed(night(compact), add(end[1], scale(on, -3)), x), add(end[1], scale(on, 6)), { straight: true, within: 0.5, seconds: 4 })
+      expect(usableOf(p.act.level, tick(p, { ...using(p), use: false }).act.breach)?.kind, `pen ${x.pen}`).toBe('ladder')
+    }
   })
   // Found playing it (2026-12-22): against the machine at its wheel's left, the wheel filling the frame, E did nothing.
   it('is wound from either side of its wheel too', () => {

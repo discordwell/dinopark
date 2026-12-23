@@ -149,6 +149,9 @@ export function clearBelow(room: RoomLevel, p: Vec2): boolean {
     const { along, side } = byDoor(h, p)
     // Its bulkhead stands in from both walls, as it is drawn: by its middle one goes through.
     if (along > -r && along < ROOM_ART.door.deep + r && side > ROOM_ART.door.half - r) return false
+    // Nor through the ladder at its other end: one who walked on stood between its rungs and the wall, and E there found nothing (2026-12-23, by hand on exposed).
+    const way = tunnelWay(h), past = sub(h.at, p)
+    if (past.x * way.x + past.z * way.z > ROOM.rungsMetres - r && toSegment(p, h.at, ladderAt(h)) < ROOM.tunnelWidthMetres) return false
     return tunnelLegs(h).some(([a, b], k) => toSegment(p, k === 0 ? intoTheRoom(a, b) : a, b) <= half)
   })
 }
