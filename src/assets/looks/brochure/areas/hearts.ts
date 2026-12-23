@@ -8,7 +8,7 @@ import { crate, flag, plane, resort, roof, strip } from '../island/arrival.ts'
 import { stalls, taxi } from '../island/facilities.ts'
 import { nightCrag, nightGorge, nightLookout, nightMast } from './cliffs/night.ts'
 import { incubator, nestHouse, nursery, silo } from './hatchery.ts'
-import { lampHouse } from './nursery/index.ts'
+import { lampHouse } from './lampHouse.ts'
 
 const timber = '#a4552d', plank = '#c98a4f', straw = '#edb635', dirt = '#d9a765', stone = '#8d97a5', dark = '#5b3a2a'
 

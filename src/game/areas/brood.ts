@@ -6,7 +6,7 @@
 import { Group, type Object3D } from 'three'
 import { batchCopies, lookStock, pressOf, setCoat } from '../../assets/looks/brochure/index.ts'
 import { EGG_TABLES, TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
-import { LAMP_TABLES } from '../../assets/looks/brochure/areas/nursery/index.ts'
+import { LAMP_TABLES } from '../../assets/looks/brochure/areas/lampHouse.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
