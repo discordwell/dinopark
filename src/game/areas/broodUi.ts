@@ -58,9 +58,13 @@ export function youngCard(a: AreaReading, key: number, close: string, born: stri
     `<div class="r"><button data-a="crateYoung" data-id="${key}" ${y.grown ? '' : 'disabled'} title="To stand here, or in another area by road">In a new pen</button><button data-a="sellYoung" data-id="${key}" ${y.grown ? '' : 'disabled'}>Sell +${money(y.sellsM)}</button></div>`
 }
 
-/** Over the yard: who is in it and how many come; in red while they hide. */
+/** Over the yard: who is in it and how many come; in red while they hide. With nobody in it and nothing on the lamp, when the eggs come, or what keeps them. */
 export const yardChip = (a: AreaReading): { readonly html: string; readonly warn: boolean } | null => {
   const b = a.brood!
+  if (!b.young.length && !b.clutches.length && b.pairs.length) {
+    const p = b.pairs.find((q) => q.lays) ?? b.pairs[0]!
+    return { warn: !p.lays, html: `<span>${esc(pairSays(a, p).text)}</span>` }
+  }
   if (!b.young.length && b.watched === null) return null
   const from = b.young.find((y) => y.hides !== null)?.hides ?? null, hides = from !== null
   return { warn: hides, html: `<span class="n">${b.young.length === 0 ? `${esc(cap(whoIs(a, b.watched!)))} looks into the yard` : hides ? `The young hide from ${esc(whoIs(a, from))}` : YARD_SAYS(b)}</span>` }

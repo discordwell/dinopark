@@ -61,7 +61,7 @@ export interface UiModel {
   /** The garden's tiles, while its tab is open (areaGarden.ts). */
   readonly garden: Shelf | null
   /** The assistant has asked for a hedge here, and the garden's tab is shut: it is ringed. */
-  readonly gardenWanted: boolean
+  readonly wanted: Tab | null
   readonly inspect: Inspect | null
   readonly wishes: readonly Wish[]
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
@@ -302,7 +302,10 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : []), ...(a.area.site.pens.length ? [['garden', 'Garden'] as [Tab, string]] : [])]
     let body = ''
     if (m.tab === 'animals') {
-      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat, c.genes)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>`
+      const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined
+      // One in its crate may also take the place of another of its kind, or be sold: under the crates, where the hand is.
+      const also = held ? `<div class="r crated">${m.places({ species: held.species, genes: held.genes ?? {}, at: { kind: 'crate', key: held.key } })}<button data-a="sellCrate" data-id="${held.key}">Sell ${esc(held.name)} +$${crateSellsM(held).toFixed(1)}M</button></div>` : ''
+      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat, c.genes)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>${also}`
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.forSale(s))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
@@ -327,11 +330,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
     }
-    const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined
-    // One in its crate may also take the place of another of its kind, or be sold.
-    if (held) body += `<div class="r crated">${m.places({ species: held.species, genes: held.genes ?? {}, at: { kind: 'crate', key: held.key } })}<button data-a="sellCrate" data-id="${held.key}">Sell ${esc(held.name)} +$${crateSellsM(held).toFixed(1)}M</button></div>`
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === 'garden' && m.gardenWanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */

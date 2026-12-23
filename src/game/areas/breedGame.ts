@@ -11,7 +11,7 @@ import type { Asked } from '../../core/data/breeding.ts'
 import { sentM, type AreaAct } from '../../core/areas/acts.ts'
 import { breedOf, breedToName, generationOf, kinOf, ownedOf, type Owned } from '../../core/areas/bred.ts'
 import { nextStep, towards } from '../../core/areas/goal.ts'
-import { mayPair } from '../../core/areas/hatchery.ts'
+import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
 import { isWhom, mayGo } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
@@ -31,7 +31,10 @@ export interface BreedHost {
   readonly active: () => HeartId
   readonly act: (a: AreaAct) => boolean
   readonly say: (who: HeartId | null, text: string, seconds?: number) => void
-  readonly once: (key: string, who: HeartId | null, text: string, seconds?: number) => void
+  /** Says it unless it has been said; true when it was now. */
+  readonly once: (key: string, who: HeartId | null, text: string, seconds?: number) => boolean
+  /** Whether something of `once` has been said. */
+  readonly heard: (key: string) => boolean
   readonly sound: (name: 'ui.click' | 'ui.card' | 'ui.refuse' | 'island.coin' | 'island.crate' | 'island.young' | 'ui.pick' | 'verdict.met', volume?: number) => void
   readonly float: (area: HeartId, text: string, good: boolean) => void
   readonly portraits: Portraits
@@ -54,8 +57,10 @@ export interface BreedGame {
   places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }): string
   /** What the one for sale shows, in a line with how near it comes; nothing for one like any other. */
   forSale(species: SpeciesId, genes: Genes): string
-  /** With nothing else said: that a nursery would have eggs in it. True when it was said. */
+  /** With nothing else said: that a nursery would have eggs in it, or whose looks keep two of a kind from laying. True when it was said. */
   hint(): boolean
+  /** The nurse has asked for a nursery, and none stands: where it is bought is lit. */
+  wants(): boolean
   open(page: Page | null): void
   isOpen(): boolean
   readonly panels: readonly HTMLElement[]
@@ -350,14 +355,19 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       return rows.length ? `<small class="dim" style="display:block;line-height:1.2">${esc(lookSays(species, genes, met()))} ${n}</small>` : ''
     },
     hint() {
-      const i = isle()
-      if (i.areas.some((a) => a.brood) || i.cashM < NURSERY.priceM + 1) return false
-      const a = areaOf(i, on.active())
+      const i = isle(), a = areaOf(i, on.active())
       if (!a) return false
-      for (const p of a.site.pens) { const q = a.site.pens.find((o) => o.id > p.id && o.species === p.species && mayPair(a, p, o)); if (q) { on.once('nursery', NURSE, SAY_BREED.nursery(p.name, q.name), 11); return true } }
-      if (!i.crates.length && a.site.pens.length > 3) { on.once('nursery', NURSE, SAY_BREED.noPair, 11); return true }
-      return false
+      const none = !i.areas.some((x) => x.brood)
+      if (none && i.cashM < NURSERY.priceM + 1) return false
+      const { pens } = a.site, seers = pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species && mayPair(a, p, q)).map((q) => [p, q] as const))
+      const watched = seers.map((pq) => ({ pq, by: pq.map((p) => ({ p, hunter: watcherOf(a, p) })).find((x) => x.hunter !== null) })), free = watched.find((w) => !w.by)
+      if (free) return none && on.once('nursery', NURSE, SAY_BREED.nursery(free.pq[0].name, free.pq[1].name), 11)
+      // Two that like each other, and a hunter looks on: nothing would come of a nursery, and she says so before one is paid for as well as after.
+      const w = none || a.brood?.clutches.length === 0 ? watched[0] : undefined
+      if (w?.by) return on.once(`watched:${w.by.p.id}:${w.by.hunter}`, NURSE, SAY_BREED.watched(w.pq[0].name, w.pq[1].name, penById(a.site, w.by.hunter!)?.name ?? 'The pack on the range', w.by.p.name, none), 13)
+      return none && !i.crates.length && pens.length > 3 && !seers.length && on.once('nursery', NURSE, SAY_BREED.noPair, 11)
     },
+    wants: () => on.heard('nursery') && !isle().areas.some((x) => x.brood),
     open, isOpen: () => page !== null,
     panels: [sheet, strip],
     dispose() { overlay.removeEventListener('click', onClick); for (const el of [style, sheet, strip]) el.remove(); on.portraits.dispose() },

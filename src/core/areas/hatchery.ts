@@ -97,6 +97,9 @@ export function huntersOf(area: Area): { readonly id: number; readonly species: 
 /** Whether two pens of a kind may be put together: whether they see each other. */
 export const mayPair = (area: Area, p: FbPen, q: FbPen): boolean => sees(screens(area), penCells(p), penCells(q))
 
+/** The hunter of another kind that sees this pen, a pen's id or a range's: nobody lays in sight of one. Null where none does. */
+export const watcherOf = (area: Area, p: FbPen): number | null => { const by = screens(area); return huntersOf(area).find((h) => h.species !== p.species && sees(by, h.cells, penCells(p)))?.id ?? null }
+
 /** What a buyer pays for a grown one now, $M: less for each of its kind sold of late, more for a stout one. */
 export const youngPriceM = (brood: Brood, species: SpeciesId, genes?: Genes): number =>
   Math.round(brood.sold.reduce((m, s) => (s.species === species ? m * HATCHERY.sellLess : m), FB_SPECIES[species].priceM * HATCHERY.sellShare[isHunter(species) ? 'hunter' : 'grazer'] * statsOf(species, genes, isHunter(species)).sells) * 10) / 10

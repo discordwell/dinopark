@@ -71,7 +71,7 @@ import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { footOf, mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
 import { ANIMAL_PLURAL, GUESTS_AT_ONCE, REFUSED, SAY, SIGHT_NAME, STAMPED, VIEW_NAME, WISH_MET, WISH_SAYS } from './areasWords.ts'
 import { huntersOf } from '../../core/areas/hatchery.ts'
-import { SAY_BROOD, others, penLines, whoIs } from './broodWords.ts'
+import { SAY_BROOD, others, pairSays, penLines, whoIs } from './broodWords.ts'
 import { nestWashes } from './broodHand.ts'
 import { tipHtml } from './broodUi.ts'
 import { lookoutPiece } from './cliffs.ts'
@@ -232,7 +232,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   /** How a tool is used is not said on once it is out of the hand. */
   const hush = (text: string): void => { if (line$?.text === text) line$ = null; const at = waiting.findIndex((w) => w.text === text); if (at >= 0) waiting.splice(at, 1) }
-  const once = (key: string, who: HeartId | null, text: string, seconds = 7): void => { if (!said.has(key)) { said.add(key); say(who, text, seconds) } }
+  /** Said once: true when it was now. */
+  const once = (key: string, who: HeartId | null, text: string, seconds = 7): boolean => { if (said.has(key)) return false; said.add(key); say(who, text, seconds); return true }
   const wishSaid = new Map<HeartId, number>()
   const sayWish = (h: HeartId): void => { const w = wishNow(r.isle, h); if (w) say(h, WISH_SAYS[w.id], 9, w.id) }
 
@@ -591,7 +592,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     },
   })
   const breed = createBreedGame(overlay, {
-    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, text, seconds) => say(who, text, seconds), once, sound,
+    isle: () => r.isle, active: () => active, act: (a) => doAct(a), say: (who, text, seconds) => say(who, text, seconds), once, heard: (key) => said.has(key), sound,
     float: (id, text, good) => float(localOf(id, yardOf(areaOf(r.isle, id))), text, good), portraits: createPortraits(stage.renderer),
     find(at) {
       if (at.kind === 'pen') find(at.area, at.pen)
@@ -859,7 +860,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       } else if ('nursery' in p.part) {
         const b = read.brood!, was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.brood
         const pairs = b.pairs.filter((q) => q.lays).map((q) => q.pens.map((id) => after!.site.pens.find((o) => o.id === id)!.name).join(' and '))
-        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : '<span class="dim">Two of a kind that see each other would lay</span>')
+        lines.push(money2(t), pairs.length ? `<span class="good">${pairs.join(', ')} would lay</span>` : b.pairs[0] ? tipHtml(pairSays(read, b.pairs[0])) : '<span class="dim">Two of a kind that see each other would lay</span>')
         if (b.watched !== null && was?.watched !== b.watched) lines.push(`<span class="bad">${whoIs(read, b.watched)} could see the yard: young of another kind would hide</span>`)
       } else if ('resort' in p.part) {
         const rs = read.resorts.find((q) => q.resort.id === (p.ignore >= 0 ? p.ignore : area.site.nextId))!
@@ -1241,7 +1242,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: tab === 'garden' && !whole && !looking && areaOf(isle, active) ? garden.shelf() : null, gardenWanted: !whole && !looking && !!areaOf(isle, active) && hedgeAsked(), inspect, wishes, line: line$, watching: watch, under: right,
+      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: tab === 'garden' && !whole && !looking && areaOf(isle, active) ? garden.shelf() : null, wanted: whole || looking || !areaOf(isle, active) ? null : hedgeAsked() ? 'garden' : tab !== 'build' && breed.wants() ? 'build' : null, inspect, wishes, line: line$, watching: watch, under: right,
       tip: planting ? (planting.lines.length && pointer ? { held: around(pointer), clear: panelsNow(), lines: planting.lines, bad: planting.bad } : null)
         : now.lines.length && now.ground && pointer && (!press?.moved || tool?.kind === 'range') ? { held: onPage(...now.ground), clear: panelsNow(), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
@@ -1301,7 +1302,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const h = view.half > WHOLE_FROM ? null : active
     const seen = h && areaOf(isle, h) ? isle.wishes[h] ?? 0 : null
     if (h && seen !== null && wishNow(isle, h) && wishSaid.get(h) !== seen && !(h === 'landing' && isle.crates.length)) { wishSaid.set(h, seen); sayWish(h); return }
-    if (!said.has('nursery') && breed.hint()) return
+    if (breed.hint()) return
     if (read.heldBy === 'beds' && read.wanted > read.rooms + 6 && ofDay(r.tick) > OPEN_TICKS / 3) {
       once('firstBeds', null, SAY.firstBeds(read.rooms), 8)
       if (isle.cashM < resortPriceM(isle) && isle.loanM < loanMostM(isle)) once(`bank:${isle.day}`, null, SAY.bank, 8)

@@ -163,7 +163,13 @@ export function meets(b: Omit<Body, 'is'>, a: Point3, c: Point3): number {
  * The first thing that stands between two points, or null when one sees the other. What an end is inside of does not
  * count: a yard is not hidden by its own walls, nor a cabin by the tower it hangs from.
  */
-export function hides(park: Seen, from: Point3, to: Point3): Hider | null {
+export const hides = (park: Seen, from: Point3, to: Point3): Hider | null => first((cell) => bodiesOn(park, cell), from, to)
+/** The same of the player's own pieces alone: for who looks by another rule over the land itself (areas/sight.ts). */
+export function pieceHides(decor: readonly FbPiece[] | undefined, from: Point3, to: Point3): Hider | null {
+  const { bodies } = laidBy(decor)
+  return bodies.size ? first((cell) => bodies.get(cell) ?? NONE, from, to) : null
+}
+function first(on: (cell: number) => readonly Body[], from: Point3, to: Point3): Hider | null {
   let best: Hider | null = null, near = Infinity
   // The cells the line crosses, in order; a body is found by any cell it stands on.
   let x = Math.floor(from.x / M), y = Math.floor(from.z / M)
@@ -172,7 +178,7 @@ export function hides(park: Seen, from: Point3, to: Point3): Hider | null {
   const sx = dx > 0 ? 1 : -1, sy = dz > 0 ? 1 : -1
   for (let guard = 0; guard <= W + H; guard++) {
     if (x >= 0 && y >= 0 && x < W && y < H) {
-      for (const b of bodiesOn(park, y * W + x)) {
+      for (const b of on(y * W + x)) {
         if (holds(b, from) || holds(b, to)) continue
         const t = meets(b, from, to)
         if (t >= 0 && t < near) { near = t; best = b.is }

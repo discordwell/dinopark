@@ -145,6 +145,8 @@ export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So t
 export const SAY_BREED = {
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} can see each other, and I think they like what they see. Build a nursery here and there will be eggs.`,
+  /** The same two, and a hunter that looks at one of them (R310): what stops them, and the two ways out. */
+  watched: (a: string, b: string, hunter: string, seen: string, build: boolean): string => `${a} and ${b} like what they see. But ${hunter} can see ${seen}, and nobody sits on eggs for that. A row of trees or a hedge between them would do, or another place for one of them.${build ? ' Then a nursery.' : ''}`,
   noPair: 'Nobody here has a mate. Two of a kind that see each other, and a nursery near them, and there will be eggs.',
   /** The first clutch: they differ in size alone. */
   first: (a: string, b: string): string => `${a} and ${b} have laid. Three eggs, and we can raise one of them. Hold them to the lamp and see who is in there.`,
