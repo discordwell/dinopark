@@ -249,5 +249,5 @@ night in this code) is with this session, not in the repository.
 
 One act in `src/core/frontback/actions.ts` serves the zoo and every area. The rope and the cabins occupy no square. A line is a
 sight like the riding loop (`aboard`), then a carrier of people, then a way to ground no path can reach. Scenery and lines reach
-the night through `ParkState`. The traits are one record beside `coat` wherever `coat` goes, and a mixed coat must reach the
-night and the printed map (it is lost there today).
+the night through `ParkState`. The traits are one record beside `coat` wherever `coat` goes. How they are drawn, by day and at
+night, and how a mixed coat reaches the night and the printed map, is in [round-13/bodies.md](round-13/bodies.md).
