@@ -36,7 +36,7 @@ import { townWall } from './townWall.ts'
 import { withFace } from './nightFace.ts'
 import { withStrays } from './strays.ts'
 import { cableTops, withCableways } from './cableways.ts'
-import { railTops, withCoasters } from './coasters.ts'
+import { clearWalks, railTops, withCoasters } from './coasters.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
 /** A thing of the rooms' above ground as its picture has it (view/roomView.ts draws it only near you), on flat ground yet. */
@@ -60,7 +60,7 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly 
     const stood = breachView(roomed, []).entities.filter((e) => /^(station:|building:strongpoint|way:(checkpoint|gate|radio|wreck)|lamp:station:)/.test(e.key))
     // And the lamp posts by the hatches.
     for (const h of (roomed.level.rooms ?? []).flatMap((r) => r.hatches)) if (h.bed !== undefined) stood.push(standing('keeper.bed', h.bed, atan2(h.at.x - h.bed.x, h.at.z - h.bed.z)))
-    const { level: tall, traps } = ownOpened(withHeights(withCoasters(withCableways(his, act.park, [...topsOf(his), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park, act.risk, stood))
+    const { level: tall, traps } = ownOpened(clearWalks(withHeights(withCoasters(withCableways(his, act.park, [...topsOf(his), ...railTops(his, act.park), ...cableTops(act.park, his.cellWorldMetres)]), act.park), act.park, act.risk, stood)))
     return { roomed, tall, traps }
   }
   let { roomed, tall, traps } = lay()

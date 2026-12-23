@@ -26,7 +26,7 @@ import { fitOf, HUNTER, openNear, wayBetween } from '../../ground/ways.ts'
 import { tickOf } from '../../ids.ts'
 import { onRails } from '../coasters.ts'
 import { hatchOfPen, keptPenOf, penGround } from '../roomPlace.ts'
-import { bigStands } from './bigWay.ts'
+import { bigComesTo } from './bigWay.ts'
 import type { KeptPlace } from './holders.ts'
 import { roundOf, yawOf } from './prowlRounds.ts'
 import { speedOf } from './spawn.ts'
@@ -255,18 +255,22 @@ export function bigAnswers(level: BreachLevel, trains: readonly Rumble[] | undef
     const answer = t.moves ? answerOf(level, t, level.bigOne?.pen) : null
     if (answer === null || t.m > answer.to + F.penMetres) continue
     const c = coasterOf(level, t), at = bigStand(level, c, answer)
-    if (at !== null && (distance(from, at) * F.detour) / pace < secondsTo(c, t, answer.to) + 8) return { at, train: { x: t.at.x, z: t.at.z } }
+    if (at !== null && bigComesTo(level, from) !== null && (distance(from, at) * F.detour) / pace < secondsTo(c, t, answer.to) + 8) return { at, train: { x: t.at.x, z: t.at.z } }
   }
   return null
 }
-const stands = new WeakMap<Answer, { readonly of: BreachLevel['geometry']; readonly at: Vec2 | null }>()
-/** Ground as wide as it is beside the rails, where it was at its best by day. */
+const stands = new WeakMap<Answer, { readonly of: BreachLevel['geometry']; readonly at: Vec2 }>()
+/** Ground beside the rails it can come to, where it was at its best by day or as near that as there is any; null: none, or its ways are not worked out yet. */
 function bigStand(level: BreachLevel, c: CoasterWay, answer: Answer): Vec2 | null {
-  let had = stands.get(answer)
-  if (had?.of !== level.geometry) {
-    const { at, aside } = under(level, c, (answer.from + answer.to) / 2)
-    const spots = [1, -1].flatMap((k) => { const p = bigStands(level, add(at, scale(aside, k * F.aside * 1.6)), 9); return p === null ? [] : [p] }).sort((p, q) => distance(p, at) - distance(q, at))
-    stands.set(answer, (had = { of: level.geometry, at: spots[0] ?? null }))
+  const had = stands.get(answer)
+  if (had?.of === level.geometry) return had.at
+  const middle = (answer.from + answer.to) / 2, step = F.aside * 1.6
+  for (let off = 0; off <= (answer.to - answer.from) / 2; off += step) for (const m of off === 0 ? [middle] : [middle - off, middle + off]) {
+    const { at, aside } = under(level, c, m)
+    const spots = [1, -1].flatMap((k) => { const p = bigComesTo(level, add(at, scale(aside, k * step))); return p === null ? [] : [p] }).sort((p, q) => distance(p, at) - distance(q, at))
+    if (spots[0] === undefined) continue
+    stands.set(answer, { of: level.geometry, at: spots[0] })
+    return spots[0]
   }
-  return had.at
+  return null
 }
