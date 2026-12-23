@@ -56,7 +56,7 @@ export const BREED_CSS = `
 .why{font-size:12.5px;color:#45616a;font-weight:600}
 /* the animal he wants */
 .book .in{display:grid;grid-template-columns:320px 1fr;gap:6px 16px}
-.book .pic{height:236px;border-radius:10px;border:2px solid #123849;background:radial-gradient(circle at 50% 66%,#fff 0,#dff3c8 55%,#bfe3a0);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.book .pic{position:relative;height:236px;border-radius:10px;border:2px solid #123849;background:radial-gradient(circle at 50% 66%,#fff 0,#dff3c8 55%,#bfe3a0);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .book .pic img{width:100%}
 .book input{font:700 17px system-ui;width:120px;padding:3px 7px;border:1.5px solid #123849;border-radius:7px;background:#fffaea;color:#123849;text-transform:uppercase}
 .kinds button{padding:1px 4px;width:40px;height:36px}.kinds svg{width:30px;height:30px;display:block}
@@ -66,8 +66,8 @@ export const BREED_CSS = `
 .book .opts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .book .opts button{padding:2px 8px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
 .book .tin{width:24px;height:24px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}.book .tin.on{outline:3px solid #ffb928;outline-offset:1px}.book .tin.no{background:repeating-linear-gradient(45deg,#fffaea 0 4px,#d9cfae 4px 6px)}
-.book .next{grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
-.book .next span{flex:1}.book .next button,.book .idea{flex:none;white-space:nowrap}
+.book .next{position:sticky;bottom:0;background:#fff5d5;grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
 .book{left:50%;top:max(12px,calc(50% - 275px));transform:translateX(-50%);width:760px;height:560px;max-height:calc(100% - 24px);display:flex;flex-direction:column}
@@ -80,10 +80,10 @@ export const BREED_CSS = `
 .note .want{font-weight:800;font-size:15px}.note .pay{font-weight:700}.note .go{margin-top:auto;display:flex;flex-direction:column;gap:5px}
 .note .who{display:flex;align-items:center;gap:7px;text-align:left;width:100%;padding:3px 7px}.note .who svg{width:28px;height:28px;flex:none}.note .who span{flex:1;line-height:1.15}.note .who small{display:block;font-weight:600;color:#123849a6}
 .jars{display:flex;flex-wrap:wrap;gap:8px;background:#6953ce;border:2px solid #123849;border-radius:9px;padding:12px 10px 4px;box-shadow:inset 0 -9px 0 #40347f}
-.jar{width:74px;border:0!important;background:none!important;padding:0!important;display:flex;flex-direction:column;align-items:center;color:#fff!important;font-size:12px!important;line-height:1.15;margin-bottom:12px}
-.jar i{display:block;width:44px;height:52px;border:2px solid #123849;border-radius:7px 7px 12px 12px;background:linear-gradient(#ffffffcc 0 34%,var(--c) 34%);position:relative;box-shadow:inset 6px 0 0 #ffffff55}
-.jar i:before{content:'';position:absolute;left:5px;right:5px;top:-7px;height:8px;background:#ffb928;border:2px solid #123849;border-radius:4px}
-.jar.on i{outline:3px solid #ffb928;outline-offset:2px}.jar span{background:#fff5d5;color:#123849;border-radius:4px;padding:1px 5px;margin-top:4px;font-weight:700}
+.jar{position:relative;width:74px;border:0!important;background:none!important;padding:0!important;display:flex;flex-direction:column;align-items:center;color:#fff!important;font-size:12px!important;line-height:1.15;margin-bottom:12px}
+.jar>i{display:block;width:44px;height:52px;border:2px solid #123849;border-radius:7px 7px 12px 12px;background:linear-gradient(#ffffffcc 0 34%,var(--c) 34%);position:relative;box-shadow:inset 6px 0 0 #ffffff55}
+.jar>i:before{content:'';position:absolute;left:5px;right:5px;top:-7px;height:8px;background:#ffb928;border:2px solid #123849;border-radius:4px}
+.jar.on>i{outline:3px solid #ffb928;outline-offset:2px}.jar>span{background:#fff5d5;color:#123849;border-radius:4px;padding:1px 5px;margin-top:4px;font-weight:700}.jar .toward{position:absolute;right:12px;top:18px}.jar .toward i{width:11px;height:11px}
 .lab2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
 .lab2 .eggs{display:flex;gap:7px;flex-wrap:wrap}.lab2 .e{width:84px;text-align:center;background:#2a1f45;border:2px solid #123849;border-radius:9px;padding:6px 2px;cursor:pointer;color:#fff3d0;font-size:11.5px;font-weight:700}.lab2 .e.on{outline:3px solid #ffb928}.lab2 .e.no{opacity:.5}
 .lab2 .shell{width:58px;height:69px;margin:0 auto 4px;animation:none}
@@ -134,10 +134,10 @@ export const figuresHtml = (rows: readonly Figure[], open: string | null): strin
   `<div class="figs">${rows.map((f) => `<div class="f" data-b="why" data-v="${f.key}" title="${esc(f.why)}"><em class="${f.way === 0 ? '' : f.good ? 'good' : 'bad'}">${ARROW[f.way]}</em>${f.name}</div>`).join('')}</div>${open ? `<div class="why">${esc(rows.find((f) => f.key === open)?.why ?? '')}</div>` : ''}`
 
 /** What an animal was born with, for its card: its traits in words with how many copies, and the five figures. */
-export function bornHtml(species: SpeciesId, genes: Genes, met: readonly Trait[], want: Want | null, open: string | null): string {
+export function bornHtml(species: SpeciesId, genes: Genes, met: readonly Trait[], want: Want | null, open: string | null, breed?: string): string {
   if (!met.length) return ''
   const rows = rowsOf(species, genes, met), t = nearHtml(towards(want, species, genes))
-  return `<div class="born">${rows.map((r) => `<div class="t"><span>${esc(r.text)}</span>${dots(r.n)}</div>`).join('') || `<div class="t dim"><span>Like any other ${esc(animalName(species).toLowerCase())}</span></div>`}${t ? `<div class="t"><span class="dim">Of the one you drew</span>${t}</div>` : ''}${figuresHtml(figuresOf(species, genes, isHunter(species), met), open)}</div>`
+  return `<div class="born">${breed ? `<div class="t" style="font:700 15px Georgia,serif"><span>The ${esc(breed)}</span></div>` : ''}${rows.map((r) => `<div class="t"><span>${esc(r.text)}</span>${dots(r.n)}</div>`).join('') || `<div class="t dim"><span>Like any other ${esc(animalName(species).toLowerCase())}</span></div>`}${t ? `<div class="t"><span class="dim">Of the one you drew</span>${t}</div>` : ''}${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div>`
 }
 
 /** What one copy of each parent makes of a trait, in two or three words. */
@@ -183,9 +183,9 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
   }
   const rows = TRAITS.filter((t) => met.includes(t) || DRAWN.includes(t)).map(row).join('')
   const said = Object.keys(genes).length ? lookSays(species, genes, TRAITS) : ''
-  return `<div class="in"><div><div class="pic">${img(picture(species, genes))}</div>` +
-    `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span><button class="idea" data-b="idea" title="Something nobody thought of">Another idea</button></div>` +
-    `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, FB_SPECIES[species].tags.includes('hunter'), TRAITS), open)}</div></div>` +
+  return `<div class="in"><div><div class="pic">${img(picture(species, genes))}<button class="idea" data-b="idea" title="Something nobody thought of">Another idea</button></div>` +
+    `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span></div>` +
+    `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, isHunter(species)), open)}</div></div>` +
     `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? esc(stepSays(step, species, hall)) : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
 }
 
@@ -233,8 +233,8 @@ export interface LabNow {
 export function labHtml(l: LabNow, met: readonly Trait[], picture: Picture, curled: Picture, want: Want | null): string {
   // What the animal he wants is still without is marked on its jar.
   const asks = (j: Jar): boolean => !!want && copiesOf(want.genes, j.trait).includes(j.copy)
-  const shelf = l.jars.map((j) => `<button class="jar${l.jar?.[1] === j.copy ? ' on' : ''}" data-b="jar" data-t="${j.trait}" data-v="${j.copy}" title="${j.of ? `Of ${esc(j.of)}` : 'Sent to us'}"><i style="--c:${JAR_INK[j.copy] ?? '#fff'}"></i><span>${esc(jarSays(j.trait, j.copy))}</span>${asks(j) ? '<span class="near" style="background:none;margin-top:3px" title="The one you drew has it"><i class="f"></i></span>' : ''}</button>`).join('')
-  const eggs = l.eggs.map((e) => { const g = e.clutch.eggs[e.egg]!, on = l.on?.clutch === e.clutch && l.on.egg === e.egg; return `<div class="e${on ? ' on' : ''}${g.wrote ? ' no' : ''}" ${g.wrote ? 'title="Written in already"' : `data-b="labEgg" data-area="${e.area}" data-clutch="${e.clutch.key}" data-egg="${e.egg}"`}>${shellHtml(e.clutch.species, g.genes, curled)}${esc(rowsOf(e.clutch.species, g.genes, met)[0]?.text ?? 'Like any other')}</div>` }).join('')
+  const shelf = l.jars.map((j) => `<button class="jar${l.jar?.[1] === j.copy ? ' on' : ''}" data-b="jar" data-t="${j.trait}" data-v="${j.copy}" title="${j.of ? `Of ${esc(j.of)}` : 'Sent to us'}"><i style="--c:${JAR_INK[j.copy] ?? '#fff'}"></i><span>${esc(jarSays(j.trait, j.copy))}</span>${asks(j) ? '<b class="toward" title="The one you drew has it"><i class="f"></i></b>' : ''}</button>`).join('')
+  const eggs = l.eggs.map((e) => { const g = e.clutch.eggs[e.egg]!, on = l.on?.clutch === e.clutch && l.on.egg === e.egg; return `<div class="e${on ? ' on' : ''}${g.wrote ? ' no' : ''}" ${g.wrote ? 'title="Written in already"' : `data-b="labEgg" data-area="${e.area}" data-clutch="${e.clutch.key}" data-egg="${e.egg}"`}>${shellHtml(e.clutch.species, g.genes, curled)}${esc(rowsOf(e.clutch.species, g.genes, met).slice(0, 2).map((r) => r.text).join(', ') || 'Like any other')}${nearHtml(towards(want, e.clutch.species, g.genes))}</div>` }).join('')
   const a = l.after, before = l.on ? l.on.clutch.eggs[l.on.egg]!.genes : null
   const turn = !l.jar ? '<div class="dim">Take a jar from the drawer.</div>' : !l.on || !before ? `<div class="dim">${l.eggs.length ? 'Now an egg to write it in.' : SAY_LAB.noEggs}</div>`
     : a ? `<div class="two">${img(picture(l.on.clutch.species, before))}<span>&#9654;</span>${img(picture(l.on.clutch.species, a.genes))}</div><div>${esc(lookSays(l.on.clutch.species, { [l.jar[0]]: copiesOf(a.genes, l.jar[0]) } as Genes, [l.jar[0]]))}. ${a.borrowed ? `${SAY_LAB.borrowed(l.on.clutch.species)} ` : ''}${SAY_LAB.write(a.days)}</div><button class="on" data-b="write" ${a.affordable && l.has ? '' : 'disabled'}>${l.has ? `Write it in, ${money(a.priceM)}` : 'Not without the hatchery'}</button>` : '<div class="dim">It has two of that already.</div>'

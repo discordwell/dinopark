@@ -1,5 +1,5 @@
 /**
- * The nursery on its grass as the island's camera has it (docs/design/round-13/breeding.md): `hand=a|b`, `half` metres of half
+ * The nursery on its grass as the island's camera has it (docs/design/round-13/breeding.md): `half` metres of half
  * height (27 to 250), `x`, `z` the point looked at, `turn` quarter turns; with eggs on both tables, three young ones, a keeper,
  * and beside it a pen's worth of grass, the hatchery's hall and a resort for scale (`alone=1`: none of them).
  */
@@ -9,13 +9,12 @@ import { assetSpec } from '../../contract/asset-names.ts'
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
-import { LAMP_TABLES, drawn } from '../../assets/looks/brochure/areas/nursery/index.ts'
+import { LAMP_TABLES } from '../../assets/looks/brochure/areas/lampHouse.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { flat } from '../../assets/looks/brochure/terrain.ts'
 import { applyIso, createIsoCamera, stepFor } from '../../gfx/rigs/iso.ts'
 
 const q = new URLSearchParams(location.search), num = (k: string, or: number): number => Number(q.get(k) ?? or)
-drawn.by = q.get('hand') === 'a' ? 'a' : 'b'
 const W = num('w', 1200), H = num('h', 760), t = num('t', 0.6)
 const renderer = new T.WebGLRenderer({ antialias: true, stencil: true, preserveDrawingBuffer: true })
 renderer.setPixelRatio(1)

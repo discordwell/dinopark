@@ -78,14 +78,14 @@ const thatSays = (species: SpeciesId, g: Genes): string => { const [is, has] = i
 
 /** The five figures against the usual animal of its kind: which way each points, whether that is good, and why. */
 export interface Figure { readonly key: 'guests' | 'food' | 'temper' | 'pen' | 'eggs'; readonly name: string; readonly way: -1 | 0 | 1; readonly good: boolean; readonly why: string }
-export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean, met: readonly Trait[]): Figure[] {
+export function figuresOf(species: SpeciesId, g: Genes, hunts: boolean): Figure[] {
   const s = statsOf(species, g, hunts), way = (n: number): -1 | 0 | 1 => (n > 1.001 ? 1 : n < 0.999 ? -1 : 0)
   const kind = animalName(species).toLowerCase()
   /** The traits that move it, each by itself. */
   const by = (of: 'guests' | 'food' | 'out'): string => TRAITS.flatMap((t) => {
     if (!g[t]) return []
     const alone = statsOf(species, { [t]: g[t] } as Genes, hunts)[of], w = way(alone)
-    return w === 0 ? [] : [`${w > 0 ? 'more' : 'less'} for ${met.includes(t) ? shown(g, t).map((x) => copySays(species, x.copy, x.n)).join(' and ') : 'something about it'}`]
+    return w === 0 ? [] : [`${w > 0 ? 'more' : 'less'} for ${shown(g, t).map((x) => copySays(species, x.copy, x.n)).join(' and ')}`]
   }).join(', ')
   const said = (lead: string, of: 'guests' | 'food' | 'out'): string => (by(of) ? `${lead}: ${by(of)}.` : `${lead}: as any ${kind}.`)
   return [
@@ -117,12 +117,12 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
       : m.from === 'kind' ? `${none} Ask the dealer for one.` : `No ${kind} ${is} by nature. Raise somebody else who shows it all over, and the laboratory can write it.`
   }
   switch (s.kind) {
-    case 'here': return `${s.who.name} is the one.`
+    case 'here': return s.who.at.kind === 'egg' ? `It is on the lamp: ${s.who.name}.` : `${s.who.name} is the one.`
     case 'two': return `It takes two. Buy a ${kind}.`
     case 'missing': return lacks(s.what)
     case 'pair': {
-      const small = [s.a, s.b].filter((o) => o.at.kind === 'young' && !o.at.grown).map((o) => o.name)
-      const pair = `${s.a.name} with ${s.b.name}${small.length ? `, once ${small.join(' and ')} ${small.length > 1 ? 'are' : 'is'} grown` : ''}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
+      const small = [s.a, s.b].filter((o) => o.wait > 0), one = small[0]
+      const pair = `${s.a.name} with ${s.b.name}${one ? `, once ${small.length > 1 ? 'both are' : one.at.kind === 'egg' ? 'that is hatched and' : `${one.name} is`} grown` : ''}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
       if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${besides}`
       const that = thatSays(species, s.first), to = s.then?.with
       return `First ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
@@ -230,7 +230,7 @@ export const SAY_LAB = {
   /** The first jar, before and after the hatchery is ours. */
   jarFar: (name: string, what: string): string => `${name} shows ${what} as plainly as can be, so I took a swab. There is a laboratory at the hatchery with a drawer for just this. Then it can be written into any egg.`,
   jarHere: (name: string, what: string): string => `${name} shows ${what} as plainly as can be, so I took a swab. It is in the drawer now. Pick an egg, and we can write it in.`,
-  jarSent: (what: string): string => `A jar came with the thank-you letter: ${what}. It shines when the light is off.`,
+  jarSent: (c: Copy): string => (c === 'pale' ? 'A jar came with the thank-you letter. Put the light out and look at it. It can be written into an egg like any other.' : `The falconer found this under the net and would not say how he got it off its owner: ${COPY_NAME[c]}. It is in the drawer.`),
   // Owner's wording, 2026-12-17, kept verbatim (docs/owner-notes.md): what the laboratory says of itself.
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `Now where did that come from? It has ${what} as well. I did not write that.`,
