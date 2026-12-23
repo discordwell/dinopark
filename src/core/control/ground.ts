@@ -109,8 +109,8 @@ export function groundOf(park: FbPark): Ground {
   }
   for (const p of park.pens) {
     const ends = penEnds(p)
-    stub(ends.front, p.corner, sideOf(p.species), true)
-    stub(ends.back, p.corner, sideOf(p.species), false)
+    stub(ends.front, p.corner, sideOf(p), true)
+    stub(ends.back, p.corner, sideOf(p), false)
   }
   for (const b of park.buildings) stub(doorOf(b), b.corner, 2, b.kind === 'visitorCenter' || b.kind === 'shelter')
   // Clumps of trees on open ground with nothing built on it, by the map's seed: never on the way of anything laid.
@@ -348,7 +348,7 @@ export function along(at: Spot, way: Spot[], metres: number): Spot {
 /** The spot outside a pen's keepers' gate where its animal stands as it gets out, and the gate itself. */
 export function gateOf(park: FbPark, penId: number): { readonly out: Spot; readonly gate: Spot; readonly middle: Spot } {
   const p = park.pens.find((q) => q.id === penId)!
-  const side = sideOf(p.species), ends = endsOf(p.corner, side, p.turn)
+  const side = sideOf(p), ends = endsOf(p.corner, side, p.turn)
   const cell = ends.back >= 0 ? ends.back : ends.front
   const middle = { x: (xOf(p.corner) + side / 2) * CELL_WORLD_METRES, y: (yOf(p.corner) + side / 2) * CELL_WORLD_METRES }
   const out = cellMiddle(cell)

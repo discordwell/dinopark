@@ -2,6 +2,8 @@
  * The night's animals, by kind: their lengths, their coats in the dark, and the one mark a player knows each by. The coats
  * are the ground's own darks; a mark is the day's colour gone to what rain and a poor lamp leave of it.
  */
+import { taller } from '../../assets/looks/brochure/bodies/crowns/index.ts'
+import { PART } from '../../assets/looks/brochure/bodies/markings.ts'
 import { BONE, bead, type Build, type Cutter } from './body.ts'
 
 type P = readonly [number, number, number]
@@ -54,19 +56,25 @@ export const RAPTOR: Build = {
   coat: { back: [0.15, 0.17, 0.18], flank: [0.25, 0.28, 0.28], belly: [0.42, 0.37, 0.3] },
   mark: {
     ink: 0x7a1d12,
-    cut(c) {
+    cut(c, _, look) {
+      // Bred for its crest, it has the day's quills, laid back and standing off the ridge.
+      const crest = taller(look, 'crest'), rise = 1 + 0.75 * crest
+      for (let i = 0; i < (crest ? 4 : 0); i++) {
+        const x = [0, 0.028, -0.028, 0][i]!, long = (0.25 + 0.16 * crest) * (1 - 0.13 * i)
+        c.as(PART.grown, () => c.blade([[BONE.head, 1]], [x, 0.4 - 0.012 * i, 1.09 - 0.045 * i], [2.6 * x, 0.4 + long * (0.94 - 0.16 * i), 1.02 - 0.05 * i - long * (0.5 + 0.17 * i)], [0.006, 0.008, 0.052], i % 2 ? [0.11, 0.1, 0.09] : [0.2, 0.17, 0.13], 1))
+      }
       const h = [[BONE.head, 1]] as const
       const n2 = [[BONE.neck2, 0.6], [BONE.head, 0.4]] as const
       const n1 = [[BONE.neck1, 0.3], [BONE.neck2, 0.7]] as const
       const n0 = [[BONE.chest, 0.25], [BONE.neck1, 0.75]] as const
       mane(c, [
         { bones: h, at: [0, 0.405, 1.07], w: 0.012, h: 0.004 },
-        { bones: h, at: [0, 0.408, 1.02], w: 0.03, h: 0.03 },
-        { bones: h, at: [0, 0.4, 0.97], w: 0.034, h: 0.05 },
-        { bones: n2, at: [0, 0.372, 0.93], w: 0.034, h: 0.028 },
-        { bones: n2, at: [0, 0.335, 0.885], w: 0.036, h: 0.052 },
-        { bones: n1, at: [0, 0.29, 0.84], w: 0.036, h: 0.03 },
-        { bones: n1, at: [0, 0.24, 0.79], w: 0.036, h: 0.05 },
+        { bones: h, at: [0, 0.408, 1.02], w: 0.03, h: 0.03 * rise },
+        { bones: h, at: [0, 0.4, 0.97], w: 0.034, h: 0.05 * rise },
+        { bones: n2, at: [0, 0.372, 0.93], w: 0.034, h: 0.028 * rise },
+        { bones: n2, at: [0, 0.335, 0.885], w: 0.036, h: 0.052 * rise },
+        { bones: n1, at: [0, 0.29, 0.84], w: 0.036, h: 0.03 * rise },
+        { bones: n1, at: [0, 0.24, 0.79], w: 0.036, h: 0.05 * rise },
         { bones: n0, at: [0, 0.195, 0.73], w: 0.034, h: 0.026 },
         { bones: n0, at: [0, 0.17, 0.66], w: 0.026, h: 0.034 },
         { bones: n0, at: [0, 0.155, 0.58], w: 0.012, h: 0.004 },

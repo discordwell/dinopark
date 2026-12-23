@@ -4,6 +4,10 @@ import { OPENING } from '../../core/data/opening.ts'
 import { DAY_BED, TUNE } from '../../core/data/sound.ts'
 import { advanceGame, newGame } from '../../core/game.ts'
 import { seedOf } from '../../core/ids.ts'
+import { voiceCents, type Genes } from '../../core/data/genes.ts'
+import { nightOf } from '../../core/frontback/night.ts'
+import { referencePark } from '../../core/testing/referenceParks.ts'
+import { breachView } from '../../core/view/firstPersonView.ts'
 import { scriptedInput } from '../../core/scripted/run.ts'
 import { IDLE_UI, viewOf } from '../../core/view/screen.ts'
 import { soundsFor } from '../../core/view/sounds.ts'
@@ -202,4 +206,18 @@ describe('the big one going home (sound fourteen)', () => {
     const from = { x: 10, z: 20 }
     expect(soundsFor([{ kind: 'bigOneLeaves', from, home: { x: 0, z: 0 } }]).map((c) => [c.sound, c.at])).toEqual([['animal.settle', { x: 10, y: 0, z: 20 }]])
   })
+})
+
+it('hears one that was bred deep as deep at night as in its pen, and one nobody bred as its kind (R307)', () => {
+  const { seed, park } = referencePark('exposed'), genes: Genes = { voice: ['deep', 'deep'] }
+  const night = (bred: boolean) => {
+    const game = nightOf(bred ? { ...park, pens: park.pens.map((p) => ({ ...p, genes })) } : park, seedOf(seed)).act
+    const past = { ...game, breach: { ...game.breach, opening: null } }
+    const scene = sceneOf(past, { screen: 'firstPerson', view: breachView(past, []) })
+    return scene.kind === 'night' ? scene.animals : []
+  }
+  const heard = night(true).flatMap((a) => (a.cents === undefined ? [] : [a.cents]))
+  expect(heard).toContain(voiceCents(genes))
+  expect(night(false).length).toBeGreaterThan(0)
+  expect(night(false).some((a) => a.cents !== undefined)).toBe(false)
 })

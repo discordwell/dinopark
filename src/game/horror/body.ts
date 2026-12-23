@@ -6,6 +6,9 @@
  * Nothing here is a pose; pose.ts places the bones each frame.
  */
 import * as T from 'three'
+import type { Look as Traits } from '../../core/data/genes.ts'
+import { filled, grow, liesOf, type Own } from './own.ts'
+import { PART } from '../../assets/looks/brochure/bodies/markings.ts'
 
 /**
  * How each doing holds the body, over its own hip height: `h` hips, `pitch` the back (nose down), `up` and `ahead` the skull's
@@ -49,11 +52,14 @@ export interface Build {
   readonly holds?: Readonly<Partial<Record<HoldName, Hold>>>
   /** Nothing it eats is you: it feeds as it stands about, watches you come, and its eyes give your light nothing back. */
   readonly gentle?: true
-  readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build) => void }
+  readonly mark: { readonly ink: number; readonly cut: (c: Cutter, b: Build, look?: Traits) => void }
 }
 
 /** The `mark` of what is horn and not hide: a player's coat is not painted over it (hide.ts). */
 export const BARE = -1
+
+/** A night body measured against its kind's day body (markings.ts SPANS): its trunk's half-width, and how far along, in half-widths, a ring of its back and a place on its head are. `limb`: metres of leg to one. */
+export interface Lies { readonly unit: number; readonly limb: number; readonly ring: (i: number) => number; readonly head: (z: number) => number }
 
 /** Collects the skin's triangles. `bones`: up to four of (bone, share). */
 export class Cutter {
@@ -64,14 +70,35 @@ export class Cutter {
   readonly skinIndex: number[] = []
   readonly skinWeight: number[] = []
   readonly index: number[] = []
+  /** Where each corner lies on its own hide with its spine pulled straight, and which part of it this is (brochure/bodies/markings.ts, PART). */
+  readonly pelt: number[] = []
+  part: number = PART.bare
+  /** How the kind is measured for that; none for one nobody breeds. */
+  lies: Lies | null = null
   tone: Tone = [0.1, 0.1, 0.1]
   wet = 1
   marked = 0
+  /** Says where a corner cut already lies on the hide: across and up from its middle line in its own metres, and how far along, in half-widths. */
+  lay(id: number, x: number, y: number, along: number): void {
+    const unit = this.lies?.unit ?? 1
+    this.pelt[4 * id] = x / unit
+    this.pelt[4 * id + 1] = y / unit
+    this.pelt[4 * id + 2] = along
+  }
+  /** Cuts something that is `part` of it. */
+  as<R>(part: number, cut: () => R): R {
+    const was = this.part
+    this.part = part
+    const done = cut()
+    this.part = was
+    return done
+  }
   vertex(p: readonly [number, number, number], bones: readonly (readonly [number, number])[], tone: Tone = this.tone, marked = this.marked): number {
     this.position.push(...p)
     this.normal.push(0, 1, 0)
     this.flesh.push(...tone, this.wet)
     this.mark.push(marked)
+    this.pelt.push(0, 0, 0, this.part)
     for (let i = 0; i < 4; i++) {
       this.skinIndex.push(bones[i]?.[0] ?? 0)
       this.skinWeight.push(bones[i]?.[1] ?? 0)
@@ -100,7 +127,10 @@ export class Cutter {
     const ids = rings.map(([down, forward, w, d], i) =>
       Array.from({ length: corners }, (_, j) => {
         const a = (j / corners) * Math.PI * 2
-        return this.vertex([x + w * Math.sin(a), -down, forward + d * Math.cos(a)], [[bone, 1]], tones?.[i])
+        const id = this.vertex([x + w * Math.sin(a), -down, forward + d * Math.cos(a)], [[bone, 1]], tones?.[i])
+        // To a marking a leg is a thin tail: its bars close round it.
+        if (this.lies) this.lay(id, 0.3 * this.lies.unit * Math.sin(a), 0.3 * this.lies.unit * Math.cos(a), -down / this.lies.limb)
+        return id
       }))
     // Down -Y the corners turn the other way about.
     for (let i = 1; i < rings.length; i++)
@@ -126,7 +156,11 @@ export class Cutter {
   }
   /** A closed form lying along +Z through `rings`, its corners by `section`: a head, a snout, a beak. */
   form(rings: readonly Ring[], bones: readonly (readonly [number, number])[], tone: (i: number, j: number) => Tone, section: Section = SECTION): void {
-    const rows = rings.map(([z, y, w, h], i) => section.map(([sx, sy], j) => this.vertex([w * sx, y + h * sy, z], bones, tone(i, j))))
+    const rows = this.as(PART.head, () => rings.map(([z, y, w, h], i) => section.map(([sx, sy], j) => {
+      const id = this.vertex([w * sx, y + h * sy, z], bones, tone(i, j))
+      if (this.lies) this.lay(id, w * sx, h * sy, this.lies.head(z))
+      return id
+    })))
     this.tube(rows.length, section.length, (i, j) => rows[i]![j]!)
   }
   /** A round thing that tapers along a line of points (x, y, z, half its thickness): a horn, a spike, a stalk. */
@@ -156,6 +190,7 @@ export class Cutter {
     g.setAttribute('position', new T.Float32BufferAttribute(this.position, 3))
     g.setAttribute('flesh', new T.Float32BufferAttribute(this.flesh, 4))
     g.setAttribute('mark', new T.Float32BufferAttribute(this.mark, 1))
+    g.setAttribute('pelt', new T.Float32BufferAttribute(this.pelt, 4))
     g.setAttribute('skinIndex', new T.Uint16BufferAttribute(this.skinIndex, 4))
     g.setAttribute('skinWeight', new T.Float32BufferAttribute(this.skinWeight, 4))
     g.setIndex(this.index)
@@ -206,6 +241,18 @@ export interface Body<B = Build> {
   readonly bind: readonly T.Vector3[]
 }
 
+/** The bones a place by the `i`th ring (may fall between two) of a back moves with; `at`: the ring each of `bones` sits at. */
+export function sharesAt(at: readonly number[], bones: readonly number[], i: number): (readonly [number, number])[] {
+  if (i <= at[0]!) return [[bones[0]!, 1]]
+  for (let k = 1; k < at.length; k++) {
+    if (i > at[k]!) continue
+    const t = (i - at[k - 1]!) / (at[k]! - at[k - 1]!)
+    const s = t * t * (3 - 2 * t)
+    return [[bones[k - 1]!, 1 - s], [bones[k]!, s]]
+  }
+  return [[bones[at.length - 1]!, 1]]
+}
+
 /** The skin along the back: one tube through `spine`, tail's end to nape, each ring shared between the two of `bones` it lies between (`at`: the ring each sits at). */
 export function skinSpine(c: Cutter, spine: readonly Ring[], at: readonly number[], bones: readonly number[], section: Section, tone: (i: number, j: number) => Tone): void {
   const slope = (i: number): [number, number] => {
@@ -215,28 +262,27 @@ export function skinSpine(c: Cutter, spine: readonly Ring[], at: readonly number
     const l = Math.hypot(dz, dy) || 1
     return [dy / l, dz / l]
   }
-  const shares = (i: number): (readonly [number, number])[] => {
-    if (i <= at[0]!) return [[bones[0]!, 1]]
-    for (let k = 1; k < at.length; k++) {
-      if (i > at[k]!) continue
-      const t = (i - at[k - 1]!) / (at[k]! - at[k - 1]!)
-      const s = t * t * (3 - 2 * t)
-      return [[bones[k - 1]!, 1 - s], [bones[k]!, s]]
-    }
-    return [[bones[at.length - 1]!, 1]]
-  }
+  const shares = (i: number) => sharesAt(at, bones, i)
   const rows = spine.map(([z, y, w, h], i) => {
     const [up, along] = slope(i)
-    return section.map(([sx, sy], j) => c.vertex([w * sx, y + h * sy * along, z - h * sy * up], shares(i), tone(i, j)))
+    return c.as(PART.body, () => section.map(([sx, sy], j) => {
+      const id = c.vertex([w * sx, y + h * sy * along, z - h * sy * up], shares(i), tone(i, j))
+      if (c.lies) c.lay(id, w * sx, h * sy, c.lies.ring(i))
+      return id
+    }))
   })
   c.tube(rows.length, section.length, (i, j) => rows[i]![j]!)
 }
 
-export function cutBody(build: Build): Body {
+/** The kind's own body, or, with `own`, one animal's: `measured` lays its markings, and its build and crown are cut in (own.ts). */
+export function cutBody(of: Build, own?: Own): Body {
   const c = new Cutter()
+  const build = own ? filled(of, own.look, own.kind) : of
+  if (own) c.lies = liesOf(own.kind, build, build.eye[2])
   const { coat } = build
   skinSpine(c, build.spine, build.at, SPINE, SECTION, (_, j) => (j === 0 || j === 1 || j === 7 ? coat.back : j === 2 || j === 6 ? coat.flank : coat.belly))
 
+  c.part = PART.limb
   // The legs carry it: a deep haunch, a full calf, an ankle and foot thick enough to hold what is over them at ten paces and
   // 180 rows, three spread toes.
   const { thigh, shin, meta, toes, thick } = build.leg
@@ -245,6 +291,7 @@ export function cutBody(build: Build): Body {
     c.limb(S, [[-0.05 * shin, 0.02, 0.33 * thick, 0.42 * thick], [0.22 * shin, -0.14 * thick, 0.42 * thick, 0.62 * thick], [0.62 * shin, -0.04 * thick, 0.28 * thick, 0.36 * thick], [1.02 * shin, 0, 0.21 * thick, 0.28 * thick]], 0, 6, [coat.back, coat.flank, coat.back, coat.back])
     c.limb(M, [[-0.04 * meta, -0.02, 0.22 * thick, 0.29 * thick], [0.55 * meta, 0, 0.19 * thick, 0.21 * thick], [1.02 * meta, 0, 0.28 * thick, 0.2 * thick]], 0, 6, [coat.back, coat.back, coat.back])
     // The toes lie along +Z of their own bone.
+    c.part = PART.foot
     for (const k of [-1, 0, 1]) {
       const splay = k * 0.42
       const l = toes * (k === 0 ? 1 : 0.8)
@@ -259,6 +306,7 @@ export function cutBody(build: Build): Body {
         c.tri(b[i]!, b[j]!, claw)
       }
     }
+    c.part = PART.limb
   }
   if (build.arm) {
     const { upper, fore, claw } = build.arm
@@ -270,7 +318,9 @@ export function cutBody(build: Build): Body {
         c.blade([[F, 1]], [side * -0.1 * t, -fore, k * 0.3 * t], [side * -0.5 * t, -fore - claw, k * 0.5 * t - claw * 0.35], [0, 0, 0.17 * t], [0.15, 0.13, 0.1])
     }
   }
-  build.mark.cut(c, build)
+  c.part = PART.bare
+  build.mark.cut(c, build, own?.look)
+  if (own) grow(c, own, build, SPINE, BONE.head)
 
   const bind = Array.from({ length: BONES }, () => new T.Vector3())
   SPINE.forEach((bone, i) => {

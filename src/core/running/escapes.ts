@@ -101,6 +101,11 @@ export function caseNow(run: Run): Case | null {
 }
 /** Why the animal of a pen is the one to go. */
 export const restless = (park: FbPark, pen: number): Restless => likelies(park).find((p) => p.pen === pen)?.why ?? 'wire'
+/** Why these are the ones to go, as far as it is so of every one of them; null where nothing is ("They hunt" was said of a triceratops beside a hunter). */
+export function restlessAll(park: FbPark, pens: readonly number[]): Restless | null {
+  const why = new Set(pens.map((p) => restless(park, p)))
+  return why.size === 1 ? [...why][0]! : [...why].every((w) => w === 'hunter' || w === 'wire') ? 'wire' : null
+}
 
 /** It is out: people near its pen run for the gate. */
 export function breakOut(run: Run, c: Case): boolean {

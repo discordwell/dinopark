@@ -65,7 +65,8 @@ export function afterEscape(park: FbPark, r: EscapeResult): FbPark {
     if (i < 0) continue
     // Its statues, if it has any, stay as it was.
     if (draft.decor) draft.decor = remembered(draft, a.pen)
-    const { named: _named, coat: _coat, ...pen } = draft.pens[i]!
+    // Nothing of the lost one stays with its pen: on the island the newcomer is somebody too (areas/escapes.ts).
+    const { named: _named, coat: _coat, zoo: _zoo, genes: _genes, who: _who, ...pen } = draft.pens[i]!
     // Named after everything that stands, itself included, so the lost one's name does not come back.
     draft.pens[i] = { ...pen, name: defaultName({ ...draft, nextId: draft.nextId + a.pen } as FbPark) }
   }

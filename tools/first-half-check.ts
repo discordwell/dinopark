@@ -194,7 +194,7 @@ async function runDay(page: Page, label: string, answers: readonly (readonly [nu
       await read(page, `${label}: the breakout`)
       if (sirens === 0) {
         const pen = await page.evaluate(() => { const fb = window.__fb!; const id = fb.waiting(); return fb.park().pens.find((p) => p.id === id) ?? null })
-        if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen.species))
+        if (pen) await near(page, `${label}-siren`, pen.corner, sideOf(pen))
       }
       const pen = await page.evaluate(() => window.__fb!.waiting())
       // Stranger I (039 to 041): the strip showed the whole day's count under the siren, then fell back after it.
@@ -669,7 +669,7 @@ await driveBuild(3600, async (page, url) => {
   await shot(page, 'r5-morning')
   if (station) await near(page, 'r5-morning-station', station.corner, 2)
   const brokenPen = morning.park.pens.find((p) => morning.park.broken.includes(p.id))
-  if (brokenPen) await near(page, 'r5-morning-broken', brokenPen.corner, sideOf(brokenPen.species))
+  if (brokenPen) await near(page, 'r5-morning-broken', brokenPen.corner, sideOf(brokenPen))
   // A reload on the morning opens the morning (the night's report is in the builder's saved run).
   await page.reload()
   await page.waitForSelector('.card.first', { timeout: 0 })

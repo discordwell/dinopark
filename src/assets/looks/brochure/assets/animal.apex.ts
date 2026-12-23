@@ -21,6 +21,9 @@ import {
   tau,
   tile,
   type Press,
+  plain,
+  allOver,
+  taller,
   define,
   hide,
   loft,
@@ -30,6 +33,10 @@ import {
   warningDisplay,
 } from '../kit.ts'
 import * as T from 'three'
+import { bearing } from '../bodies/bearing.ts'
+import { fillLimb, fillTrunk, girthOf } from '../bodies/build.ts'
+import { grown } from '../bodies/crowns/index.ts'
+import { dress } from '../bodies/markings.ts'
 
 const flankOf = (night: boolean) => night ? '#f27526' : '#ff7014'
 const umber = '#98353b',
@@ -104,14 +111,15 @@ function skull(m: Cut) {
       m.beam(m.night ? umber : gold, [-0.41, 0.11, 0.19], [0.33, 0.48, 0.15], 0.175)
     })
     m.beam(mask, [s * 0.616, 0.21, 1.88], [s * 0.646, 0.28, 1.71], 0.115)
+    const great = 1 + 0.42 * taller(m.press.traits, 'horns')
     for (let i = 0; i < 2; i++) {
       const z = 0.54 - i * 0.59
       m.lathe(
         i ? umber : red,
         [
           [0.52 - i * 0.069, 0.23, 0.31, s * 0.42, z],
-          [1.08 - i * 0.083, 0.15, 0.23, s * 0.53, z - 0.23],
-          [1.19 - i * 0.18, 0.033, 0.024, s * 0.62, z - 0.58],
+          [0.52 + (0.56 - i * 0.083) * great, 0.15 * great, 0.23 * great, s * (0.42 + 0.11 * great), z - 0.23 * great],
+          [0.52 + (0.67 - i * 0.18) * great + 0.3 * (great - 1), 0.033, 0.024, s * (0.42 + 0.2 * great), z - 0.58 * great],
         ],
         6,
       )
@@ -191,7 +199,7 @@ function tyrant(press: Press) {
       i >= 4 && i <= 7
         ? throat
         : j % 2 === 1 && (i < 3 || i > 8)
-          ? mask
+          ? plain(press, 'tail', mask, allOver(press.traits) ? flank : '#c9461c')
           : i === 0 || i === 11
             ? gold
             : i === 3 || i === 8
@@ -217,8 +225,6 @@ function tyrant(press: Press) {
     m.beam(gold, [s * 1.08, 2.67, 1.5], [s * 0.96, 2.77, 2.08], 0.17)
     for (const dx of [-0.11, 0.11]) tooth(m, s * 0.96 + dx, 2.78, 2.11, -0.3, 0.081, ink)
   }
-  const trunk = m.finish()
-  root.add(trunk)
   const tailCut = hide(press)
   loft(
     tailCut,
@@ -234,16 +240,22 @@ function tyrant(press: Press) {
       [-0.63, -0.07, 0.61, 0.71, -0.06],
       [0.22, 0, 0.74, 0.79],
     ],
-    (j, i) => (i === 4 || i === 5 ? throat : j % 2 === 0 && j < 8 ? mask : flank),
+    (j, i) => (i === 4 || i === 5 ? throat : j % 2 === 0 && j < 8 ? plain(press, 'tail', mask, flank) : flank),
     10,
   )
-  const tail = tailCut.finish()
-  tail.position.set(0, 3.26, -1.97)
-  trunk.add(tail)
   const a = hide(press),
     b = hide(press)
   skull(a)
   mandible(b)
+  grown(press, 'tyrannosaurus', { head: a, neck: m, trunk: m, tail: tailCut })
+  const girth = girthOf(press.traits)
+  fillTrunk(m, girth, 3.3, 1.2, 2.7)
+  fillLimb(tailCut, girth, -4)
+  const trunk = m.finish()
+  root.add(trunk)
+  const tail = tailCut.finish()
+  tail.position.set(0, 3.26, -1.97)
+  trunk.add(tail)
   const head = a.finish(),
     jaw = b.finish()
   const display = press.night ? warningDisplay([jaw]) : null
@@ -309,6 +321,13 @@ function tyrant(press: Press) {
     return [thigh, calf, foot]
   }
   const poseLegs = twins(press, root, legParts())
+  if (press.traits) {
+    const legs = root.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh)
+    dress(press.traits, { unit: trunk.geometry.userData.half as number, rump: -1.97, withers: 1.6, eyes: 2.78 + .63 }, [
+      { mesh: trunk, where: 'trunk', from: 0 }, { mesh: tail, where: 'tail', from: -1.97 }, { mesh: head, where: 'head', from: 2.78 },
+      ...legs.map((mesh, i) => ({ mesh, where: i === 2 ? 'foot' as const : 'leg' as const, from: 0, cut: 'limb' as const })),
+    ])
+  }
   function legs(solve: Parameters<typeof poseLegs>[0]) {
     poseLegs((s, chain) => {
       chain[0]!.rotation.set(0, 0, 0, 'XYZ')
@@ -529,6 +548,13 @@ function tyrant(press: Press) {
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
+    const temper = press.traits?.temper ?? 0
+    if (temper && (clip === 'idle' || clip === 'walk')) {
+      // Its trunk turns about the ground: brought back over the hips.
+      bearing(temper, 'tyrannosaurus', { trunk, head, tail }, Math.sin(phase))
+      trunk.position.y += 3.26 * (1 - Math.cos(trunk.rotation.x))
+      trunk.position.z = -3.26 * Math.sin(trunk.rotation.x)
+    }
     const jolt = clip === 'flinch' ? recoil(t) : null
     if (jolt) {
       // This mesh pivots at grade. Re-centre on the hip, feet braced.
