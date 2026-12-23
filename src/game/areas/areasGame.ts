@@ -706,7 +706,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const s = areaSpec(active), p = scene.toScreen(s.x + x, s.z + z, y)
     return p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight ? null : p
   }
-  const over_ = createOverheads(overlay, toPage)
+  const over_ = createOverheads(overlay, toPage, (action) => { if (lines.has(active)) lines.now().shelfDid(action, {}) })
   const setSpeed = (i: number): void => { paused = false; speed = i; sound('ui.click', 0.7) }
   const pause = (): void => { paused = !paused; sound('ui.click', 0.7) }
   const hud = createHud(overlay, {
@@ -1515,7 +1515,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     else over_.tip(said ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
-    over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left)
+    over_.hand(rope?.rows ?? null, rope?.foot ?? null, rope?.at ?? null, rope?.left, null, rope?.asks)
     if (roped) roped.card(control || r.escape ? null : ui.panels[1]!.getBoundingClientRect().bottom + 8)
     else if (lines.has(active)) lines.now().card(null)
     over_.frame(whole ? 99 : seconds, (id) => where.get(id) ?? null, said?.at ?? null, (x, y) => [...hud.panels, ...ui.panels, ...breed.panels].some((el) => { const b = el.getBoundingClientRect(); return b.width > 0 && x > b.left - 14 && x < b.right + 14 && y > b.top - 10 && y < b.bottom + 10 }))

@@ -80,6 +80,31 @@ export function nextPieces(park: FbPark, h: Half, wish: number): readonly Next[]
   return out
 }
 
+/** Whether so many pieces can be laid after the last one, at any height; what comes home needs nothing after it. */
+export function goesOn(park: FbPark, h: Half, pieces = 2): boolean {
+  const from = headOf(h), goal = goalOf(h)
+  return SHAPES[from.way]!.some((shape) => {
+    const flat = endOf(from, shape), closes = flat?.cell === goal.cell
+    if (!flat || (closes && flat.way !== goal.way)) return false
+    const f = fitted(park, h, shape, closes ? goal.up : from.up, closes)
+    return f !== null && !f.fault && (closes || pieces < 2 || goesOn(park, { ...h, before: [...h.before, f.to] }, pieces - 1))
+  })
+}
+/** Why they cannot: what most of the pieces from there, or from where one of them leads, run into, and of two alike what stands straight ahead. */
+export function blockedBy(park: FbPark, h: Half, pieces = 2): Refusal {
+  const from = headOf(h), found = new Map<string, { n: number; why: Refusal }>()
+  for (const shape of [...SHAPES[from.way]!].sort((a, b) => Math.abs(a.by) - Math.abs(b.by))) {
+    const fit = endOf(from, shape) && fitted(park, h, shape, from.up)
+    if (fit && !fit.fault && pieces < 2) continue
+    const why: Refusal = !fit ? { code: 'off-site' } : fit.fault ?? blockedBy(park, { ...h, before: [...h.before, fit.to] }, pieces - 1)
+    // One thing is in the way however many of its squares are.
+    const key = why.code === 'low' || why.code === 'tall' ? `${why.code}${park.owner[why.cell]}` : why.code, was = found.get(key)
+    if (was) was.n++
+    else found.set(key, { n: 1, why })
+  }
+  return [...found.values()].reduce((a, b) => (b.n > a.n ? b : a), { n: 0, why: { code: 'off-site' } as Refusal }).why
+}
+
 /** Squares a piece passes over from where it begins. */
 const feet = new Map<string, readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[]>()
 function footOf(way: Way8, p: PieceShape): readonly { readonly dx: number; readonly dy: number; readonly from: number; readonly to: number }[] {

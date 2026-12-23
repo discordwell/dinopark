@@ -10,7 +10,9 @@ import { CELL_WORLD_METRES as M } from '../data/scale.ts'
 import { isLane, penById, penEnds, xOf, yOf, type FbPark, type FbPiece } from '../frontback/park.ts'
 import { hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
-import { readLines } from '../frontback/line.ts'
+import { readingOf, ridesOf } from '../frontback/rides.ts'
+import type { RideReading } from '../frontback/rideSight.ts'
+import { gardenBy } from '../running/stroll.ts'
 import { alongOf, cellsTo, hiddenBy, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
@@ -131,18 +133,32 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     const pen = penAround(after, put[0].spot), does = COMES_TO[kind as keyof typeof COMES_TO]
     if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
   }
-  said.push(...fromTheLines(park, after))
+  said.push(...fromTheRides(park, after))
   // Something or nothing (zoo-1, zoo-2: "+$0.0M a day" on rocks and trees).
   if (said.length === 1 && gain === 0 && put.length) said.push(line(null, GARDEN_SAYS.looks))
   return said
 }
 
-/** What it does to each open gondola's View: a statue its riders see, a roof over the yard they look down on, trees that hide an animal from a low cabin. */
-function fromTheLines(park: FbPark, after: FbPark): HandLine[] {
-  const was = readLines(park), now = readLines(after)
-  return (after.lines ?? []).flatMap((l) => {
-    const by = Math.round((now.get(l.id)!.view - (was.get(l.id)?.view ?? 0)) * 10) / 10
-    return l.open && by !== 0 ? [line('ride', GARDEN_SAYS.fromLine(l.name, by), by < 0)] : []
+/**
+ * What it does to each open ride: to the View from a gondola or a coaster, by a statue or a bed its riders see, a roof over the yard they look
+ * down on, trees that hide an animal; and to a coaster's Thrill, by what brings an animal to the fence it goes by.
+ */
+function fromTheRides(park: FbPark, after: FbPark): HandLine[] {
+  const known = new Set((park.decor ?? []).map((p) => p.id)), bed = (after.decor ?? []).find((p) => p.kind === 'flowers' && !known.has(p.id))
+  return ridesOf(after).flatMap((l) => {
+    const was = readingOf(park, l.id), now = readingOf(after, l.id)
+    if (!l.open || !was || !now) return []
+    const by = (a: number, b: number): number => Math.round((a - b) * 10) / 10, view = by(now.view, was.view), thrill = l.kind === 'coaster' ? by(now.thrill, was.thrill) : 0
+    const out: HandLine[] = [...(view ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'View', view), view < 0)] : []), ...(thrill ? [line('ride', GARDEN_SAYS.fromRide(l.name, 'Thrill', thrill), thrill < 0)] : [])]
+    // Seen, and a View of nothing still nothing for all the rest it passes; or beds too few yet to be seen as a garden.
+    const laid = new Set((after.decor ?? []).filter((p) => !known.has(p.id)).map((p) => p.id)), sees = (r: RideReading): number => r.marks.filter((m) => m.mark === 'sight' && (m.thing.key === 'garden' || (m.thing.piece !== undefined && laid.has(m.thing.piece)))).length
+    if (!view && laid.size && sees(now) > sees(was)) out.push(line('ride', GARDEN_SAYS.ridersSee(l.name)))
+    else if (!view && bed && !was.marks.some((m) => m.mark === 'sight' && m.thing.key === 'garden')) {
+      const more = readingOf({ ...after, decor: [...after.decor!, ...[1, 2, 3].map((n): FbPiece => ({ ...bed, id: -n, spot: bed.spot + n }))] }, l.id)
+      if (more && sees(more) > sees(now)) out.push(line('ride', GARDEN_SAYS.ridersWould(l.name)))
+    }
+    if (l.stops.some((s) => gardenBy(after, s.door).some((id) => laid.has(id)))) out.push(line('heart', GARDEN_SAYS.afterRide(l.name)))
+    return out
   })
 }
 

@@ -3,7 +3,10 @@
  * their own ground at a glance. Drawn once for a frame of ground and kept; what moves is drawn over it (picture.ts).
  */
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { runFor } from '../../core/frontback/coaster.ts'
+import { postsOf } from '../../core/frontback/coasterAct.ts'
 import { headM, postAt, ropeAt, ropeOf } from '../../core/frontback/line.ts'
+import { boxesOf, joinsOf, kindOn, middleOf } from '../../core/frontback/pieces.ts'
 import { FINE, FH, FW, GROUND, PER_CELL, SITE_X, SITE_Y, cellMiddle, groundOf, type Spot } from '../../core/control/ground.ts'
 import { doorOf, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
@@ -245,6 +248,51 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
         k.beginPath()
         points.forEach((p, i) => { const o = onScreen(v, { x: p.x * M, y: p.y * M }, p.h); if (i) k.lineTo(o.x, o.y); else k.moveTo(o.x, o.y) })
         k.stroke()
+      })
+    }
+  }
+  // His coasters: the track over its posts, a mark at each, and the station; what a whole side of his zoo is made of, and what he knows his ground by.
+  for (const t of park.coasters ?? []) {
+    const M = CELL_WORLD_METRES, run = runFor(t)
+    if (!run) continue
+    const side = 2 * M - 2 * FINE, sx = xOf(t.station.corner) * M + FINE, sy = yOf(t.station.corner) * M + FINE
+    add({ x: sx + side * 0.72, y: sy + side * 0.72 }, square(sx, sy, side), 11, (k) => block(k, v, sx, sy, side, side, 11))
+    for (const cell of postsOf(park, t)) {
+      const s = cellMiddle(cell), near = run.points.reduce((a, p) => (Math.hypot(p.x * M - s.x, p.y * M - s.y) < Math.hypot(a.x * M - s.x, a.y * M - s.y) ? p : a), run.points[0]!), foot = { x: near.x * M, y: near.y * M }
+      add(foot, [foot], near.h, (k) => {
+        const a = onScreen(v, foot), b = onScreen(v, foot, near.h)
+        k.strokeStyle = LOOK.dim
+        k.lineWidth = Math.max(0.8, v.k * 0.4)
+        k.beginPath(); k.moveTo(a.x - 1.6 * v.k, a.y); k.lineTo(b.x, b.y); k.lineTo(a.x + 1.6 * v.k, a.y); k.stroke()
+      })
+    }
+    for (const q of run.pieces) {
+      const points = run.points.slice(q.a, q.b + 1).filter((_, i, all) => i % 3 === 0 || i === all.length - 1), mid = points[points.length >> 1]!
+      add({ x: mid.x * M, y: mid.y * M }, points.map((p) => ({ x: p.x * M, y: p.y * M })), Math.max(...points.map((p) => p.h)), (k) => {
+        k.strokeStyle = LOOK.fence
+        k.lineWidth = Math.max(1, v.k * 0.9)
+        k.beginPath()
+        points.forEach((p, i) => { const o = onScreen(v, { x: p.x * M, y: p.y * M }, p.h); if (i) k.lineTo(o.x, o.y); else k.moveTo(o.x, o.y) })
+        k.stroke()
+      })
+    }
+  }
+  // His garden: beds as dots on the ground; what stands in it by its own shape, as low as it is.
+  const kinds = kindOn(park.decor)
+  c.fillStyle = LOOK.treeLine
+  for (const p of park.decor ?? []) {
+    const at = middleOf(p), s = { x: at.x, y: at.z }
+    if (p.kind === 'flowers') { for (const [dx, dy] of [[-1.7, -1.7], [1.7, -1.5], [0, 0], [-1.6, 1.7], [1.7, 1.7]] as const) { const o = onScreen(v, { x: s.x + dx, y: s.y + dy }); c.fillRect(o.x - 0.7 * v.k, o.y - 0.45 * v.k, 1.4 * v.k, 0.9 * v.k) } continue }
+    if (p.kind === 'trees' || p.kind === 'shade') { const size = p.kind === 'shade' ? 3 : 2.4; add(s, square(s.x - size, s.y - size, size * 2), size * 3.4, (k) => { k.lineWidth = Math.max(0.8, v.k * 0.35); tree(k, v, s, size) }); continue }
+    for (const b of boxesOf(p, joinsOf(p, kinds))) {
+      const box = [{ x: b.x0, y: b.z0 }, { x: b.x1, y: b.z0 }, { x: b.x1, y: b.z1 }, { x: b.x0, y: b.z1 }]
+      add({ x: (b.x0 + b.x1) / 2, y: (b.z0 + b.z1) / 2 }, box, b.to, (k) => {
+        k.lineWidth = Math.max(0.8, v.k * 0.35)
+        k.strokeStyle = p.kind === 'hedge' || p.kind === 'topiary' ? LOOK.treeLine : LOOK.dim
+        k.fillStyle = p.kind === 'hedge' || p.kind === 'topiary' ? LOOK.tree : LOOK.wall
+        // The two sides that are seen, and the top.
+        for (const [i, j] of [[3, 2], [2, 1]] as const) { poly(k, v, [{ ...box[i]!, up: b.from }, { ...box[j]!, up: b.from }, { ...box[j]!, up: b.to }, { ...box[i]!, up: b.to }]); k.fill(); k.stroke() }
+        poly(k, v, box.map((q) => ({ ...q, up: b.to }))); k.fill(); k.stroke()
       })
     }
   }

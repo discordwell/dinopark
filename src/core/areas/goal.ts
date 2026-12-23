@@ -9,6 +9,7 @@ import { CLUTCH, HATCHERY } from '../data/areas.ts'
 import { FB_SPECIES } from '../data/frontBack.ts'
 import type { Asked } from '../data/breeding.ts'
 import { TRAITS, chances, childOf, copiesOf, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
+import { powDyadic } from '../geom/exactMath.ts'
 import { createRng } from '../rng.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
 import { hasJar, hasLab, mayNudge, nudged } from './laboratory.ts'
@@ -212,7 +213,7 @@ export function daysLeft(isle: Isle, want: Want): number | null {
     if (!of) worth.set(a, (of = new Map()))
     let w = of.get(b)
     // What neither of them carries their young can never have: such a pair is not put together while another would bring it.
-    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * (copiesOf(goal, t).some((c) => c !== null && !copiesOf(a, t).includes(c) && !copiesOf(b, t).includes(c)) ? 0.1 : 1) * chances(a, b, t).reduce((m, pair) => m + 3 ** -(lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / 4, 1)))
+    if (w === undefined) of.set(b, (w = named(goal).reduce((n, t) => n * (copiesOf(goal, t).some((c) => c !== null && !copiesOf(a, t).includes(c) && !copiesOf(b, t).includes(c)) ? 0.1 : 1) * chances(a, b, t).reduce((m, pair) => m + 1 / powDyadic(3, lacks(copiesOf(goal, t), pair, t) + (copiesOf(goal, t).some((c) => c !== null && !pair.includes(c)) ? 1.5 : 0)), 0) / 4, 1)))
     return w
   }
   /** The share of a pair's eggs that are the one he wants. */
