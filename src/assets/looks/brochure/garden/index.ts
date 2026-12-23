@@ -6,6 +6,8 @@ import { Group, Mesh } from 'three'
 import type { AssetName } from '../../../../contract/asset-names.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import type { EntityView } from '../../../../contract/view.ts'
+import { coatParts } from '../../../../core/data/coatMix.ts'
+import { lookOf } from '../../../../core/data/genes.ts'
 import { SCENERY, SCENERY_KINDS, type SceneryKind } from '../../../../core/data/scenery.ts'
 import type { FbPiece, Turn } from '../../../../core/frontback/park.ts'
 import { JOIN, joinsOf, middleOf, type StatueOf } from '../../../../core/frontback/pieces.ts'
@@ -38,14 +40,16 @@ const drawn = (name: AssetName, draw: (m: Cut, look: number, col: string, joins:
 export const TOPIARY: readonly SpeciesId[] = ['stegosaurus', 'triceratops', 'gallimimus', 'tyrannosaurus']
 const KINDS: readonly SpeciesId[] = ['gallimimus', 'stegosaurus', 'triceratops', 'diplodocus', 'dilophosaurus', 'velociraptor', 'tyrannosaurus']
 const COATS = Object.keys(coatInk) as Coat[]
-const isCoat = (c: string | undefined): c is Coat => c !== undefined && Object.hasOwn(coatInk, c)
+const dyeOf = (c: string | null): number => 1 + COATS.indexOf(c as Coat)
 
-/** A statue's variant: its plinth, whose it is, its coat and its name. */
-export const statueVariant = (look: number, of: StatueOf): number =>
-  (wreathName(of.name) * 7 + (isCoat(of.coat) ? 1 + COATS.indexOf(of.coat) : 0)) * 21 + KINDS.indexOf(of.species) * 3 + look
-const readStatue = (v: number): { look: number; species: SpeciesId; coat: Coat | null; name: string } => {
-  const dye = Math.floor(v / 21) % 7
-  return { look: v % 3, species: KINDS[Math.floor(v / 3) % 7]!, coat: dye ? COATS[dye - 1]! : null, name: readName(Math.floor(v / 147)) }
+/** A statue's variant: its plinth, whose it is, its coat, body and back, and its name. What it was born with comes with the entity (`traits`). */
+export const statueVariant = (look: number, of: StatueOf): number => {
+  const { body, back } = coatParts(of.coat)
+  return (wreathName(of.name) * 49 + dyeOf(body) * 7 + dyeOf(back)) * 21 + KINDS.indexOf(of.species) * 3 + look
+}
+export const readStatue = (v: number): { look: number; species: SpeciesId; coat: string | null; name: string } => {
+  const tin = (n: number): Coat | '' => (n ? COATS[n - 1]! : ''), body = tin(Math.floor(v / 147) % 7), back = tin(Math.floor(v / 21) % 7)
+  return { look: v % 3, species: KINDS[Math.floor(v / 3) % 7]!, coat: body === back ? body || null : `${body}+${back}`, name: readName(Math.floor(v / 1029)) }
 }
 
 const hex = (c: string): [number, number, number] => { const n = parseInt(c.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255] }
@@ -113,6 +117,6 @@ export function gardenPiece(key: string, p: Pick<FbPiece, 'kind' | 'spot' | 'tur
   const variant = p.kind === 'statue' && of ? statueVariant(p.look, of) : pieceVariant(p.look, p.ink, joins)
   return {
     key: `${key}:${p.kind}:${p.spot}:${p.turn}:${variant}:${yard ? 'y' : ''}`, asset: gardenAsset(p.kind), at: { x, y: yard ? OVER_A_YARD : 0, z }, facing: spec.run ? 0 : FACING[p.turn], variant,
-    clip: null, clipTime: 0, scale: 1, length: null, tint,
+    clip: null, clipTime: 0, scale: 1, length: null, tint, ...(p.kind === 'statue' && of?.genes ? { traits: lookOf(of.species, of.genes) } : {}),
   }
 }

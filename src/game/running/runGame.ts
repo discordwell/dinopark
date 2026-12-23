@@ -13,7 +13,7 @@ import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
 import { resultOf, type EscapeResult } from '../../core/control/result.ts'
 import type { Case, CaseKind } from '../../core/control/state.ts'
-import { TURNS, buildingsOf, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
+import { KIND, TURNS, buildingsOf, isPath, occupiedRoom, penById, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../../core/frontback/park.ts'
 import { weaponsHeld, weaponsNeeded } from '../../core/frontback/rules.ts'
 import { palette } from '../../core/frontback/view.ts'
 import { DAY_TICKS, GATE_FROM, GATE_TO, OPEN_TICKS, hourAt, ofDay } from '../../core/running/clock.ts'
@@ -23,8 +23,8 @@ import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
-import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { animalView, askView, betweenAsks, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
+import { BACK_HOME, CLOSING_LINE, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn } from '../../core/view/bestTurn.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -44,12 +44,12 @@ import { createLineHand } from './lineHand.ts'
 import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { lineClock } from '../../core/running/ride.ts'
-import { CHAIRS_COME, LINE_COMES } from '../../core/view/lineWords.ts'
+import { CHAIRS_COME, LINE_COMES, LINE_FOR_FAR } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
-import { HEDGE_NEED, STATUE_FIRST } from '../../core/view/gardenWords.ts'
+import { HEDGE_NEED, SHED_SAYS, STATUE_FIRST } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
@@ -88,6 +88,14 @@ export interface RunHooks {
   screenAt(cell: number): { x: number; y: number } | null
   /** The view brought to a party, one in a cabin too, `step` near. */
   watch(party: number, step: number): boolean
+  /** The zoo as it stands: as the player sees it now, and the whole of what he built, as pictures; null with nothing drawn. */
+  photo(): ZooPhoto | null
+}
+
+/** Two pictures of the zoo, as data addresses. */
+export interface ZooPhoto {
+  readonly seen: string
+  readonly whole: string
 }
 
 export interface RunGame {
@@ -108,6 +116,8 @@ const ASKED_GAP = 6
 const SHOWER_SECONDS = 14
 /** Seconds a sum the post brought stands beside the purse. */
 const SUM_SECONDS = 7
+/** People turned back from one pen in a day, tired, at which the assistant thinks of a gondola. */
+const FAR_PEOPLE = 8
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 
@@ -368,6 +378,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     tower: (id) => void doAct({ type: 'tower', id }),
     paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
     tab(t) {
+      if (tab === 'garden' && t !== 'garden') garden.left()
       tab = t
       garden.putDown()
       sound?.play('ui.click', 0.6)
@@ -407,8 +418,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const garden = createGardenHand(overlay, {
     park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
   })
-  /** The hedge is named while guests see the works and nothing of the player's hides any yet. */
-  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
+  /** The hedge is named while guests see the works and he has laid none yet, nor a wall. Trees say nothing: a row of blossom by the gate kept it from being named (played by hand, 2026-12-23). */
+  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye' && screenFor(park, p.pen.id)) && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall')
 
   const people = createPeople((line, cabin, k) => gondola.scene.seat(line, cabin, k))
   const animals = createLife()
@@ -478,6 +489,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     sound?.play('ui.click', 0.7)
   }
   const letterAgain = (): void => {
+    if (run.sealed) {
+      if (!take({ tick: run.tick, kind: 'open' })) sound?.play('ui.refuse')
+      return
+    }
     if (!hud.empty() || run.stage !== 'rounds' || run.letterAt !== null || run.park.over) return
     postLetter(run.park.round)
   }
@@ -565,8 +580,23 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         stamped = null
         postLetter(e.round)
         break
+      case 'sealed':
+        stamped = null
+        sound?.play('ui.letter')
+        if (!saidOnce.has('sealed')) { saidOnce.add('sealed'); chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null }) }
+        break
+      case 'shed': {
+        // The closing year's own line speaks of the statue (STATUE_FIRST).
+        const { piece } = e, star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
+        const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '', run.park.lines?.some((l) => l.open) === true)
+        if (text) chat.push({ text, holds: () => !run.park.decor?.some((p) => p.kind === piece) })
+        break
+      }
       case 'party':
+        stamped = null
         sums.push(WITH_THE_POST.party(LETTER[ROUNDS[e.round]!.partyId].from, e.m))
+        // The last of them has paid and nobody writes: said once, before he thinks he has missed something.
+        if (run.letterAt !== null) chat.unshift({ text: NOBODY_ASKS.none, holds: () => betweenAsks(run)?.kind === 'none' })
         sound?.play('ui.cash')
         break
       case 'lanes':
@@ -589,7 +619,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       case 'morning':
         options.onLog?.(logOf())
         // The second month of the closing year: something to leave behind. It waits its turn: a sale is told the same morning.
-        if (run.stage === 'closing' && run.move && run.move.month >= 1 && !hasStatue() && !saidOnce.has('statue')) {
+        if (run.stage === 'closing' && run.move && run.move.month >= 1 && run.park.shed?.includes('statue') !== false && !hasStatue() && !saidOnce.has('statue')) {
           const star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
           if (star) { saidOnce.add('statue'); chat.push({ text: STATUE_FIRST(star.name), holds: () => !hasStatue() }) }
         }
@@ -715,6 +745,13 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !hasStatue() ? 'statue' : null),
   ]
 
+  /** While nobody asks for anything the advisor has no "that should do" to say. */
+  const quietLine = (need: string): string | null => {
+    if (need !== 'open' || run.stage !== 'rounds' || run.park.over || run.park.record.length === 0 || askOf(run) !== null) return null
+    const b = betweenAsks(run)
+    return NOBODY_ASKS[b?.kind === 'sealed' || b?.kind === 'none' ? b.kind : 'met']
+  }
+
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
     const at = screen.hover()
@@ -735,7 +772,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : quietLine(base.need.kind) ?? (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' && screenFor(park, base.need.pen) ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
@@ -775,7 +812,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     const shut = shutOf(park)
     const yesterday = run.past.at(-1)
     hud.frame({
-      ask: askView(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
+      ask: askView(run), between: betweenAsks(run), shut: shut ? shutLine(park, shut) : null, calendar: calendarOf(run), today: Math.min(1, ofDay(run.tick) / DAY_TICKS), hour: hourAt(run.tick),
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
@@ -869,6 +906,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (run.park.round >= CABIN_ROUND.chair && run.park.lines?.some((l) => l.open && l.cabin === 'closed') && !hud.slows()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2)
     // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
     if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && !hud.slows() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2)
+    // And where people turn back from a pen for the walk, which it answers: said on the day it happens, if the line itself was not said in the same breath.
+    if (run.park.round >= LINE.round && saidOnce.has('gondola') && !saidOnce.has('far') && !hud.slows() && !screen.speaks() && chat.length === 0) {
+      const far = [...run.today.pens].find(([id, p]) => p.gaveUp.far >= FAR_PEOPLE && penById(run.park, id) && walkTo(run.park, id) < 0.9)
+      if (far) once('far', LINE_FOR_FAR(penById(run.park, far[0])!.name), FB_VIEW.reactSeconds * 2)
+    }
     if (run.park.day > 0 && ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 1) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
     draw(seconds, paused || !runs(run) ? 0 : (seconds * ticks) / RUN_CLOCK.ticksASecond, news)
     giveEscape()
@@ -899,6 +941,25 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
+    photo() {
+      if (options.headless) return null
+      const { domElement: canvas } = stage.renderer, take = (box: { x: number; y: number; width: number; height: number }): string => {
+        const scale = canvas.width / innerWidth, out = document.createElement('canvas')
+        out.width = Math.round(box.width * scale)
+        out.height = Math.round(box.height * scale)
+        out.getContext('2d')!.drawImage(canvas, box.x * scale, box.y * scale, out.width, out.height, 0, 0, out.width, out.height)
+        return out.toDataURL('image/jpeg', 0.9)
+      }
+      stage.render()
+      const seen = take({ x: 0, y: 0, width: innerWidth, height: innerHeight })
+      // The whole of it: everything that stands, in the plan's own slant (30 degrees down, from the south-east).
+      const cells = [...run.park.kind.keys()].filter((c) => run.park.kind[c] !== KIND.free), xs = cells.map(xOf), ys = cells.map(yOf)
+      const x0 = Math.min(...xs), x1 = Math.max(...xs) + 1, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1
+      const aspect = 1.6, height = Math.min(innerHeight, innerWidth / aspect), box = new DOMRect(0, 0, height * aspect, height)
+      const across = (x1 - x0 + (y1 - y0)) * M * Math.SQRT1_2
+      screen.closeUp({ x: ((x0 + x1) / 2) * M, y: 0, z: ((y0 + y1) / 2) * M, half: Math.max(across / 4 + 14, across / 2 / aspect + 10) }, box)
+      return { seen, whole: take(box) }
+    },
     watch(id, step) {
       const p = people.at().find((x) => x.party.id === id)
       if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)

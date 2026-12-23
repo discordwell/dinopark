@@ -5,9 +5,11 @@
  */
 import { Group, type Object3D } from 'three'
 import type { SoundName } from '../../contract/view.ts'
+import { mayPair, screened } from '../../core/areas/hatchery.ts'
+import { readIsle } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
-import { areaOf, type Isle } from '../../core/areas/state.ts'
-import { SPOT, type SceneryKind } from '../../core/data/scenery.ts'
+import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { SCENERY, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
 import type { HeartId } from '../../core/data/areas.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { reading } from '../../core/frontback/hand.ts'
@@ -20,6 +22,9 @@ import type { Shelf } from '../builder/shelves.ts'
 import type { CellMark } from '../builder/topDownScene.ts'
 import { createGardenHand, type GardenHand } from '../running/gardenHand.ts'
 import { mid } from './areaEntities.ts'
+import { nestWashes } from './broodHand.ts'
+import { tipHtml } from './broodUi.ts'
+import { screenedSays } from './broodWords.ts'
 import type { Held } from './areaStage.ts'
 import type { Wash } from './groundMarks.ts'
 
@@ -97,6 +102,17 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     return [...by.values()].map(({ spots, ...w }) => (spots ? { ...w, metres: SPOT.metres } : w))
   }
 
+  /** What the piece in hand is to those who would lay (R310): who would be out of a hunter's sight, or of each other's; and the ground the hunters see, in red, with its shadow in it. */
+  let nests: { readonly area: Area; readonly decor: FbPark['decor']; readonly lines: readonly string[]; readonly washes: readonly Wash[] } | null = null
+  const nestsBy = (after: FbPark): NonNullable<typeof nests> => {
+    const isle = host.isle(), area = areaOf(isle, host.active())!
+    if (nests?.area === area && nests.decor === after.decor) return nests
+    const kind = hand.holding(), { pens } = area.site
+    if (!kind || kind === 'take' || SCENERY[kind].body?.from !== 0 || !pens.some((p, i) => pens.slice(i + 1).some((q) => q.species === p.species && mayPair(area, p, q)))) return (nests = { area, decor: after.decor, lines: [], washes: [] })
+    const next: Area = { ...area, site: { ...area.site, ...(after.decor ? { decor: after.decor } : {}) } }
+    return (nests = { area, decor: after.decor, lines: screenedSays(area, screened(area, next)).map(tipHtml), washes: nestWashes(readIsle(isle).areas.find((a) => a.area.id === area.id)!, next, null) })
+  }
+
   return {
     hand,
     shelf: () => hand.shelf(wanted() ? 'hedge' : null),
@@ -104,9 +120,10 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     frame(point, mpp) {
       const now = hand.frame(point)
       if (!now) { crosses(park(), [], mpp); return null }
+      const kin = nestsBy(now.after)
       return {
-        held: { entities: now.ghost, pieces: [] }, washes: washesOf(now.marks), bad: now.lines.some((l) => l.bad),
-        lines: now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), three: crosses(now.after, now.crossed, mpp),
+        held: { entities: now.ghost, pieces: [] }, washes: [...kin.washes, ...washesOf(now.marks)], bad: now.lines.some((l) => l.bad),
+        lines: [...now.lines.map((l) => (l.bad ? `<span class="bad">${esc(l.text)}</span>` : esc(l.text))), ...kin.lines], three: crosses(now.after, now.crossed, mpp),
       }
     },
     dispose() { crossed.dispose(); hand.dispose() },

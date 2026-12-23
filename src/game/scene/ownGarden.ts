@@ -6,6 +6,7 @@ import { FACING, gardenAsset, pieceVariant, statueVariant } from '../../assets/l
 import type { AssetName } from '../../contract/asset-names.ts'
 import type { NightPiece, OwnLevel } from '../../contract/ownPark.ts'
 import type { EntityView } from '../../contract/view.ts'
+import { lookOf } from '../../core/data/genes.ts'
 import { SCENERY } from '../../core/data/scenery.ts'
 
 /** What is left of it: an end each side of a gap, or a heap as wide as it stood. */
@@ -20,7 +21,7 @@ function drawn(p: NightPiece): EntityView {
   }
   // A fountain the water has stopped in stands dry (garden/hand.ts).
   const look = p.kind === 'fountain' && p.runs !== true ? p.look + 2 : p.look
-  return { ...base, asset: gardenAsset(p.kind), facing: spec.run ? 0 : FACING[p.turn], variant: p.kind === 'statue' && p.of ? statueVariant(p.look, { pen: -1, ...p.of }) : pieceVariant(look, p.ink, p.joins) }
+  return { ...base, asset: gardenAsset(p.kind), facing: spec.run ? 0 : FACING[p.turn], variant: p.kind === 'statue' && p.of ? statueVariant(p.look, { pen: -1, ...p.of }) : pieceVariant(look, p.ink, p.joins), ...(p.of?.genes ? { traits: lookOf(p.of.species, p.of.genes) } : {}) }
 }
 
 export const ownStills = (own: OwnLevel | undefined): EntityView[] => (own?.pieces ?? []).map(drawn)

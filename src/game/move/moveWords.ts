@@ -53,6 +53,9 @@ export const MOVE_WORDS = {
   // Round twenty-three (stranger Z): `month` is the clock's own count from 0; the card says the calendar's leaf (month + 1),
   // where it said 5 under a calendar lit at 6.
   endMoved: (animals: number, month: number): string => `Moved in month ${Math.min(month + 1, MOVE_CLOCK.months)} with ${animals} ${animals === 1 ? 'animal' : 'animals'}.`,
+  /** The running zoo's last card, under a photograph of it: how long, who came, and who goes with him. */
+  endDays: (open: number, guests: number, best: number): string => `${open} days. ${guests.toLocaleString('en-US')} people came, ${best.toLocaleString('en-US')} of them on the best one.`,
+  endGo: (animals: number): string => (animals === 1 ? 'And one animal goes with us:' : `And ${animals} animals go with us:`),
   /**
    * The last card's sum, done as a sum is (round twenty-three; round twenty-two's two sentences read as a block at
    * 960 px): what the zoo carried, what the island council adds, and what the island starts with. The builder's words.

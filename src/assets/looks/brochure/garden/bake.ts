@@ -7,7 +7,7 @@ import type { AssetInstance } from '../../../../contract/assets.ts'
 import { assetSpec } from '../../../../contract/asset-names.ts'
 import { SPECIES } from '../../../../core/data/species.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
-import { setCoat, type Coat } from '../coats.ts'
+import { setCoat } from '../coats.ts'
 import { tile, type Press } from '../ink.ts'
 import type { LitDef } from '../lights.ts'
 
@@ -24,10 +24,10 @@ export interface Cast {
   readonly count: number
 }
 
-/** The animal posed and made one piece of `long` metres at most, standing at y `up`; `paint` may change each triangle's ink. */
-export function cast(press: Press, defs: ReadonlyMap<string, LitDef>, species: SpeciesId, coat: Coat | null, long: number, tall: number, up: number, paint?: (rgb: readonly [number, number, number], tri: number) => readonly [number, number, number]): Cast {
+/** The animal, as it was born (`press.traits`), posed and made one piece of `long` metres at most, standing at y `up`; `paint` may change each triangle's ink. */
+export function cast(press: Press, defs: ReadonlyMap<string, LitDef>, species: SpeciesId, coat: string | null, long: number, tall: number, up: number, paint?: (rgb: readonly [number, number, number], tri: number) => readonly [number, number, number]): Cast {
   const asset = SPECIES[species].asset
-  const animal: AssetInstance = defs.get(asset)!.make(0, press.night ? 'breach' : 'builder')
+  const animal: AssetInstance = defs.get(asset)!.make(0, press.night ? 'breach' : 'builder', press.traits)
   const [clip, t] = HOLDS[species] ?? ['roar', 0.8]
   const held = animal.clips.includes(clip) ? clip : 'idle'
   animal.setPose(held, t)

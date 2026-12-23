@@ -15,7 +15,7 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
     const spec = SCENERY[p.kind], of = statueOf(park, p), pen = spec.place === 'pen' ? penAround(park, p.spot) : undefined
     return {
       id: p.id, kind: p.kind, ...middleOf(p), turn: p.turn, joins: spec.run ? joinsOf(p, kindOn(park.decor, spec.place === 'works')) : 0, look: p.look, ink: p.ink,
-      ...(of === null ? {} : { of: { species: of.species, name: of.name, ...(of.coat ? { coat: of.coat } : {}) } }), ...(pen === undefined ? {} : { pen: penId(pen.id) }),
+      ...(of === null ? {} : { of: { species: of.species, name: of.name, ...(of.coat ? { coat: of.coat } : {}), ...(of.genes ? { genes: of.genes } : {}) } }), ...(pen === undefined ? {} : { pen: penId(pen.id) }),
     }
   })
   const lines = (park.lines ?? []).map((l): OwnLine => ({

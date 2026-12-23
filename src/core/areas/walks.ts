@@ -4,15 +4,14 @@
  * jeep or a saddle, pay for it there, look at what else is near while their legs last, and are in bed by dark. What an
  * area offers them is worked out here from its reading; how they walk is the zoo's own code (running/guests.ts).
  */
-import { HATCHERY, HEART, ISLE_DAY, type PieceKind } from '../data/areas.ts'
+import { HATCHERY, HEART, ISLE_DAY, PEN, type PieceKind } from '../data/areas.ts'
 import { count } from '../data/genes.ts'
 import { RUN_CLOCK, RUN_GUESTS } from '../data/running.ts'
 import { H, N, W, doorOf, isPath, penEnds } from '../frontback/park.ts'
-import { stepsFrom } from '../frontback/ways.ts'
 import { createRng } from '../rng.ts'
 import { ofDay } from '../running/clock.ts'
 import { enters } from '../running/guests.ts'
-import { BARE, type Sight } from '../running/sights.ts'
+import { BARE, stepsTo, type Sight } from '../running/sights.ts'
 import { emptyDay, pay, type Offers, type Run } from '../running/state.ts'
 import type { AreaReading } from './reading.ts'
 import { resortDoor } from './site.ts'
@@ -34,7 +33,8 @@ export const homesOf = (area: Area): number[] => [
 export function setsOut(area: Area): { readonly steps: Int16Array; readonly door: Int16Array } {
   const steps = new Int16Array(N).fill(-1), door = new Int16Array(N).fill(-1)
   for (const d of homesOf(area)) {
-    const s = stepsFrom(area.site, [d], isPath)
+    // By a gondola's cable as well as on foot.
+    const s = stepsTo(area.site, d)
     for (let c = 0; c < N; c++) if (s[c]! >= 0 && (steps[c]! < 0 || s[c]! < steps[c]!)) { steps[c] = s[c]!; door[c] = d }
   }
   return { steps, door }
@@ -68,7 +68,8 @@ export function offersOf(a: AreaReading): Offers {
   for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_DAY.aboard, ...BARE, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
   for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_DAY.atRail, ...BARE, feeM: HATCHERY.feeM, name: 'the young ones', look: s.look })
   if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, ...BARE, feeM: a.ride.feeM, name: 'the ride', aboard: true })
-  return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes }
+  for (const l of a.lines) if (l.guests > 0 && l.front >= 0) sights.push({ pen: l.id, front: l.front, stars: 3, lack: null, guests: l.guests, nth: 1, tower: null, room: 0, ...BARE, line: true })
+  return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes, fares: PEN.per }
 }
 
 /** An area's own run: nobody about yet, its site as it stands. */
@@ -76,7 +77,7 @@ export function areaRun(isle: Isle, area: Area, tick: number): Run {
   return {
     seed: createRng(isle.seed).fork(`walks:${area.id}`).int(2147483647), endsAt: null, tick, offers: null, park: area.site, flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: isle.day * 1000, owed: 0,
     draw: new Map(), shut: new Map(isle.shut.filter((s) => s.area === area.id).map((s) => [s.pen, s.until])), keepers: [], nextKeeper: 0, today: emptyDay(isle.day + 1), past: [], passed: new Uint16Array(N), used: new Map(),
-    escape: null, met: [], lastOut: -1, lastOver: tick, firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: null, openedOn: 1, cut: false, events: [], told: 0,
+    escape: null, met: [], lastOut: -1, lastOver: tick, firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: null, sealed: null, openedOn: 1, cut: false, events: [], told: 0,
   }
 }
 

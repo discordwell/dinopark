@@ -45,6 +45,7 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   // R288: a gondola's own; the hand has said each in its words before the click (lineWords.ts).
   span: () => 'TOO FAR',
   house: () => 'TOO LOW HERE',
+  tall: () => 'NOT OVER THAT',
   'half-line': () => 'NOT A LINE YET',
   'under-line': () => 'UNDER THE LINE',
   way: () => 'PEOPLE WALK HERE',

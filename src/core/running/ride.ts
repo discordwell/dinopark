@@ -98,7 +98,7 @@ export function rideTick(run: Run): void {
         p.doing = 'ride'
         p.ride = { ...p.ride!, cabin: k, on: run.tick }
         room -= p.size
-        const m = p.size * (readLines(park).get(line.id)?.fareM ?? 0)
+        const m = p.size * (readLines(park).get(line.id)?.fareM ?? 0) * (run.offers?.fares ?? 1)
         if (m > 0) { p.spentM += m; penDay(run.today, line.id).earnedM += m; pay(run, m, doorAt(line, p.ride.from)) }
         if (room <= 0) break
       }

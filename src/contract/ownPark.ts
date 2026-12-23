@@ -3,6 +3,7 @@
  * (R299) and his gondolas (R288), carried from the builder's park as data (`ParkState.own`, src/core/frontback/ownPark.ts), and
  * laid on the one night (`BreachLevel.own`, src/core/breach/ownScenery.ts). Absent, every night is as it was.
  */
+import type { Genes } from '../core/data/genes.ts'
 import type { CabinKind, LineInk } from '../core/data/gondola.ts'
 import type { SceneryKind } from '../core/data/scenery.ts'
 import type { Bounds, Spot, Vec2 } from '../core/geom/vec2.ts'
@@ -25,7 +26,7 @@ export interface OwnPiece {
   readonly look: number
   readonly ink: number
   /** A statue's animal. */
-  readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string }
+  readonly of?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
   /** The pen it stands in. */
   readonly pen?: PenId
 }

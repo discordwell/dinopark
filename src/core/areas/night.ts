@@ -21,6 +21,7 @@ import { H, KIND, TURNS, W, buildingsOf, cellOf, cheb, doorOf, squareCells, type
 import { uncoveredPath } from '../frontback/rules.ts'
 import { newRisk } from '../park/newPark.ts'
 import { cutAt, type Cut } from '../testing/cut.ts'
+import { breedOf } from './bred.ts'
 import { coveredBy } from './net.ts'
 import { LENT_M, pieceCells } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
@@ -113,7 +114,8 @@ export interface AreaNight { readonly heart: HeartId; readonly park: FbPark; rea
 export function areaNight(isle: Isle, heart: HeartId): AreaNight | null {
   const area = areaOf(isle, heart)
   if (!area) return null
-  const park = nightPark(area)
+  const laid = nightPark(area)
+  const park: FbPark = { ...laid, pens: laid.pens.map((p) => { const breed = p.genes && breedOf(isle.bred, p.species, p.genes)?.name; return breed ? { ...p, breed } : p }) }
   // "Oh we had to turn back": what flies on this island met the helicopters, whichever area the night is on (08 section 6.2).
   const aviary = isle.areas.some((a) => a.sky && a.sky.flyers.length > 0)
   return { heart, park, state: { ...parkStateOf(park), stands: standsOf(area), ...(aviary ? { aviary: true as const } : {}) } }

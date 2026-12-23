@@ -4,7 +4,7 @@
  *
  * `rows`: kinds, by commas. `of`: what each column has, by commas; a point joins traits and a name twice is two copies, as in
  * `plain,stripes,stripes.stripes,frill.frill.moss|rust`. `clip`, `t`, `turn` (degrees), `w`, `h`: the square; `zoom`: a glass on it;
- * `young=1`: the nursery's young; `young=egg`: curled as in their shells.
+ * `young=1`: the nursery's young; `young=egg`: curled as in their shells. `shells=1`: the eggs before the lamp, as the page draws them; `shells=young`, `shells=grown`: the pictures on the cards.
  * `aim` and `up`: how far toward its nose and how high the square looks, in its own lengths and heights.
  */
 import * as T from 'three'
@@ -20,6 +20,8 @@ import { SPECIES } from '../../core/data/species.ts'
 import { applyIso, createIsoCamera, halfHeight, stepFor } from '../../gfx/rigs/iso.ts'
 import { nightPress } from './night.ts'
 import { viewOfBody } from '../../game/builder/lived.ts'
+import { BREED_CSS, shellHtml } from '../../game/areas/breedUi.ts'
+import { createPortraits } from '../../game/areas/portrait.ts'
 
 const q = new URLSearchParams(location.search)
 const num = (k: string, or: number): number => Number(q.get(k) ?? or)
@@ -57,7 +59,24 @@ function heads(): void {
   document.body.innerHTML = rows.map((s) => `<div style="display:flex;gap:10px;padding:4px">${columns.map((of) => { const g = genesFrom(of), art = animalHead(s, coatText(g), of === 'plain' ? undefined : g); return `<span style="width:${small}px">${art}</span><span style="width:30px">${art}</span>` }).join('')}</div>`).join('') + `<canvas width="${columns.length * (small + 50) + 20}" height="${rows.length * (small + 8)}" style="display:none"></canvas>`
   Object.assign(window, { __stats: null, __viewerReady: true })
 }
+/** The eggs before the lamp, by the page's own drawing (game/areas/breedUi.ts). */
+function shells(): void {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, stencil: true }), portraits = createPortraits(renderer)
+  document.head.append(Object.assign(document.createElement('style'), { textContent: `${BREED_CSS}.shell{animation:none!important}` }))
+  document.body.style.background = '#2a1f45'
+  const lay = (): boolean => {
+    portraits.frame()
+    let all = true
+    const html = rows.map((s) => `<div style="display:flex;gap:12px;padding:10px">${columns.map((of) => { const g = genesFrom(of), what = q.get('shells'), src = what === '1' ? portraits.curled(s, g) : what === 'young' ? portraits.young(s, g) : portraits.of(s, g); all &&= src !== null; return `<div class="e" style="width:118px;color:#fff3d0;text-align:center">${what === '1' ? shellHtml(s, g, () => src) : `<img style="width:130px;height:140px;object-fit:cover;background:#dff3c8" src="${src}">`}${of}</div>` }).join('')}</div>`).join('')
+    document.body.innerHTML = `${html}<canvas width="${columns.length * 130 + 20}" height="${rows.length * 178}" style="display:none"></canvas>`
+    if (!all) requestAnimationFrame(lay)
+    else setTimeout(() => Object.assign(window, { __stats: null, __viewerReady: true }), 300)
+    return all
+  }
+  lay()
+}
 if (q.get('heads') === '1') heads()
+else if (q.has('shells')) shells()
 else if (q.get('night') === '1') nights()
 else bodies()
 

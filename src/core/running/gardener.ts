@@ -8,7 +8,7 @@ import type { Rng } from '../rng.ts'
 import { act, type Action, type Put } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { N, isPath, penEnds, type FbPark } from '../frontback/park.ts'
-import { SH, SW, cellOfSpot, middleOf, refusedAt, sxOf, syOf, spotAt, walkRuns, cornerSpot } from '../frontback/pieces.ts'
+import { SH, SW, cellOfSpot, hasCome, middleOf, refusedAt, sxOf, syOf, spotAt, walkRuns, cornerSpot } from '../frontback/pieces.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
 import { alongOf, cellsTo, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
@@ -48,7 +48,7 @@ export function gardenNow(park: FbPark, half: 'placed' | 'hedges' | 'garden' = '
     }
   }
   for (const kind of ['topiary', 'arch', 'fountain', 'statue'] as const) {
-    if (SCENERY[kind].round > park.round || has(kind)) continue
+    if (!hasCome(park, kind) || has(kind)) continue
     for (const c of cells.slice(0, 20)) {
       const of = kind === 'statue' ? { of: park.pens[0]!.id } : {}
       const at = kind === 'arch' ? over(park, c) : around(park, c, kind).map((spot) => piece(kind, spot)).find((p) => seenFrom(park, p).includes(c)) ?? null

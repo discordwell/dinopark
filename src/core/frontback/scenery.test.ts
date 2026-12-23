@@ -183,3 +183,20 @@ test('the night is cut on a park with scenery and dressed pens as on the same pa
   const morning = morningAfter(furnished, { ending: 'escape', broken: [furnished.pens[0]!.id], fallen: [] })
   expect(morning.decor).toEqual(decor)
 }, 120_000)
+
+// Played by hand, 2026-12-23: with the second letter the lab laid its lanes through the middle of a flower bed of the day before.
+test('a way that lays itself goes round what the player laid, and costs what it says', () => {
+  const flat: FbPark = { ...newFbPark(1, Array.from({ length: N }, (): Terrain => 'open')), round: 5, cashM: 200, sightlines: true }
+  const pen: Action = { type: 'pen', species: 'triceratops', corner: cellOf(12, 10), turn: 'south', fence: 'wire' }
+  const laid = (park: FbPark): { cells: number[]; m: number } => {
+    const out = act(park, pen)
+    if (!out.ok) throw new Error(out.refusal.code)
+    return { cells: [...out.laid.path, ...out.laid.lane], m: out.priceM - out.laid.pathM - out.laid.laneM }
+  }
+  const bare = laid(flat), over = bare.cells.find((c) => act(flat, lay(put('flowers', cornerSpot(c)))).ok && c !== bare.cells[0] && !isLane(flat.kind[c]!))!
+  const garden = done(flat, lay(...[0, 1, 2, 3].map((i) => put('flowers', cornerSpot(over) + i))))
+  const round = laid(garden)
+  expect(round.cells).not.toContain(over)
+  expect(round.m).toBeCloseTo(bare.m, 9)
+  expect(done(garden, pen).decor).toHaveLength(4)
+})

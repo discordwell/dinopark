@@ -44,6 +44,9 @@ export interface LineHost {
   covered(x: number, y: number): boolean
   /** The most a line carried to one place yesterday: guests, and the pen's name (none: home); null when it carried nobody. */
   carried(line: number): { readonly guests: number; readonly pen: string } | null
+  /** On the island: how many of the zoo's guests one of its own stands for, in number and in what he pays; and its own account of what a line would do. */
+  readonly per?: number
+  does?(action: Action): LineDoes
 }
 
 export interface LineHand {
@@ -117,7 +120,10 @@ export function createLineHand(host: LineHost): LineHand {
   host.overlay.append(style)
   const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
   const under = host.overlay.querySelector('.fb-marks')
+  // Over the land's own marks and under what the hand says.
+  const says = host.overlay.querySelector('.run-over')
   if (under) under.after(layer)
+  else if (says) says.before(layer)
   else host.overlay.append(layer)
   const scene = createGondolaScene()
 
@@ -129,6 +135,8 @@ export function createLineHand(host: LineHost): LineHand {
   let card: number | 'drawn' | null = null
   /** A line's card has just come up: the line is brought out from under it. */
   let bring = false
+  /** He has dragged a post or gone on with a line: the card need not say how. */
+  let knows = false
   /** The post last picked on the open line. */
   let picked: number | null = null
   let drag: Drag | null = null
@@ -224,7 +232,7 @@ export function createLineHand(host: LineHost): LineHand {
   let doesKept: { of: FbPark; key: string; does: LineDoes } | null = null
   const does = (park: FbPark, posts: readonly LinePost[], ring: boolean): LineDoes => {
     const key = `${ring}${JSON.stringify(posts)}`
-    if (doesKept?.of !== park || doesKept.key !== key) doesKept = { of: park, key, does: lineDoes(park, posts, ring, draft.of) }
+    if (doesKept?.of !== park || doesKept.key !== key) doesKept = { of: park, key, does: host.does?.({ type: 'line', do: 'lay', id: draft.of?.id ?? null, posts, ring, set: { open: true } }) ?? lineDoes(park, posts, ring, draft.of) }
     return doesKept.does
   }
 
@@ -286,7 +294,7 @@ export function createLineHand(host: LineHost): LineHand {
         layer.append(e)
         boards.set(l.id, e)
       }
-      const html = `${esc(l.name)}<b>${l.best.toFixed(1)}</b>`
+      const html = `${esc(l.name)}<b>${Math.max(l.best, read(l.posts, l.ring, l)?.view ?? 0).toFixed(1)}</b>`
       if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html
       e.style.transform = `translate(${on.x.toFixed(0)}px, ${on.y.toFixed(0)}px) translate(-50%, -100%)`
     }
@@ -328,6 +336,7 @@ export function createLineHand(host: LineHost): LineHand {
   }
   /** A standing line gone on with from an end of it. */
   const goOn = (line: FbLine, from: number): void => {
+    knows = true
     if (!draft.of) aside = draft
     draft = { posts: from === 0 ? [...line.posts].reverse() : line.posts, next: 'low', closed: null, of: line }
     aimKey = ''
@@ -413,13 +422,13 @@ export function createLineHand(host: LineHost): LineHand {
     const tower = line && picked !== null && line.posts[picked]?.what === 'mast' ? (line.posts[picked] as Extract<LinePost, { what: 'mast' }>) : null
     const theme = r.themes[0]
     return {
-      line, reading: r, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
+      line, reading: r, per: host.per ?? 1, sentence: rideSentence(park, s, r), says: r.marks.map((m) => markSays(park, m)), riding, told: riding === null && !inHand,
       before: since(key, r), crowd: r.thrill <= 3.6 ? LINE_CARD.families : r.thrill >= 5.4 ? LINE_CARD.bold : LINE_CARD.between,
       build: line || !draft.closed ? null : { priceM: drawnPriceM(park, s.posts, s.ring), paid: drawnPriceM(park, s.posts, s.ring) <= host.cashM() + 1e-9 },
       backM: park.lineBack && line && park.lineBack.id === line.id && (!line.open || backUntil > clock) ? park.lineBack.priceM : null,
       sellM: !line || (!line.open && park.lineBack?.id === line.id && park.lineBack.was === null) ? null : soldM(line), cabinsMost: line ? cabinsMost(line, r.long) : 0, cabinM: line && line.cabins >= cabinsFirst(r.long) ? LINE_CABINS.priceM : 0, kinds: kinds(), kindM: (k) => (line?.cabins ?? 0) * LINE_CABINS.kindM[k],
       theme: line?.open && theme ? { tag: theme, label: line.theme ? THEME_LINE[line.theme] : LINE_CARD.theme(SCENE_NAME[theme]), on: line.theme !== undefined } : null,
-      cashM: host.cashM(), onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null,
+      cashM: host.cashM(), hint: !knows, onward: line !== null && !line.ring && riding === null && picked !== null && (picked === 0 || picked === line.posts.length - 1), tower: tower ? { n: picked!, high: tower.high, raiseM: LINE.priceM.high - LINE.priceM.low } : null,
       carries: ((c) => c && LINE_CARD.carries(c.guests, c.pen))(line && host.carried(line.id)),
     }
   }
@@ -504,6 +513,7 @@ export function createLineHand(host: LineHost): LineHand {
       const end = drag
       drag = null
       if (!moved) return
+      knows = true
       if (line) { if (host.act({ type: 'line', do: 'lay', id: line.id, posts: end.posts, ring: line.ring })) { picked = null; host.play('line.tower', 1, { count: end.at }) } }
       else { draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('line.tower', 1, { count: end.at }) }
     },

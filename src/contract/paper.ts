@@ -38,6 +38,8 @@ export interface PaperPen {
   readonly coat?: string
   /** What it was born with; absent: a plain one. */
   readonly genes?: Genes
+  /** The breed it is one of, by the name the player gave that. */
+  readonly breed?: string
   readonly fence: PaperFence
   /** Its public front: the viewing deck's middle, and the way from it to the pen. `tower`: raised to a themed tower. Null: nobody built it. */
   readonly front: { readonly at: Vec2; readonly to: Vec2; readonly tower: boolean } | null

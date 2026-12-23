@@ -4,6 +4,7 @@
  * known before the click because the hand runs the same function on a copy.
  */
 import { LAY } from '../data/frontBack.ts'
+import { cellOfSpot, laidOn } from './pieces.ts'
 import { H, KIND, N, W, doorOf, inParcel, isLane, isPath, isSolid, penEnds, xOf, yOf, type Draft, type FbPark, type ParcelOf } from './park.ts'
 
 export type Mode = 'path' | 'lane'
@@ -31,10 +32,24 @@ export function enterCost(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mod
   return t === 'water' ? prices.water : t === 'forest' ? prices.forest : prices.open
 }
 
+/**
+ * What a way goes round rather than through a square where the player laid scenery: as if it cost so much more, though it
+ * does not. (The lab's own lanes went through the middle of a flower bed laid the day before, by nobody's click.)
+ */
+const GOES_ROUND_M = 0.6
+function gardened(decor: FbPark['decor']): Uint8Array | null {
+  if (!decor?.length) return null
+  const out = new Uint8Array(N)
+  for (const spot of laidOn(decor).keys()) out[cellOfSpot(spot)] = 1
+  return out
+}
+
 /** Cheapest routes from every cell of the set `mode` to every cell (Dijkstra, four neighbours). */
-export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode: Mode): Field {
+export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain' | 'decor'> & ParcelOf, mode: Mode): Field {
   const dist = new Float64Array(N).fill(Infinity)
   const prev = new Int32Array(N).fill(-1)
+  // What a route is chosen by: its price, and what it would tear up. The same as `dist` where nothing is laid.
+  const garden = gardened(park.decor), rank = garden ? new Float64Array(N).fill(Infinity) : dist
   let n = 0
   const push = (d: number, i: number): void => {
     let k = n++
@@ -48,7 +63,7 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode:
     }
   }
   const own = mode === 'path' ? isPath : isLane
-  for (let i = 0; i < N; i++) if (own(park.kind[i]!)) { dist[i] = 0; push(0, i) }
+  for (let i = 0; i < N; i++) if (own(park.kind[i]!)) { rank[i] = dist[i] = 0; push(0, i) }
   while (n > 0) {
     const d = heapD[0]!, i = heapI[0]!
     n--
@@ -63,7 +78,7 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode:
       heapD[k] = heapD[c]!; heapI[k] = heapI[c]!; heapD[c] = td; heapI[c] = ti
       k = c
     }
-    if (d > dist[i]!) continue
+    if (d > rank[i]!) continue
     const x = xOf(i), y = yOf(i)
     for (let s = 0; s < 4; s++) {
       const nx = s === 0 ? x + 1 : s === 1 ? x - 1 : x
@@ -72,8 +87,8 @@ export function fieldOf(park: Pick<FbPark, 'kind' | 'terrain'> & ParcelOf, mode:
       const j = ny * W + nx
       const cost = enterCost(park, mode, j)
       if (cost === Infinity) continue
-      const nd = d + cost
-      if (nd < dist[j]! - 1e-9) { dist[j] = nd; prev[j] = i; push(nd, j) }
+      const nd = d + cost + (garden?.[j] ? GOES_ROUND_M : 0)
+      if (nd < rank[j]! - 1e-9) { rank[j] = nd; dist[j] = dist[i]! + cost; prev[j] = i; push(nd, j) }
     }
   }
   return { dist, prev }

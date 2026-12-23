@@ -14,8 +14,9 @@ const piece = (kind: SceneryKind, spot: number, turn: Turn = 'south', more: Part
 /** The park with one more thing, or as it was where it does not go. */
 function laid(park: FbPark, put: Put): FbPark {
   if (put.spot < 0 || refusedAt(park, put) !== null) return park
-  const out = act({ ...park, cashM: 1e4, round: Math.max(park.round, SCENERY[put.kind].round) }, { type: 'decor', put: [put], take: [] })
-  return out.ok ? { ...out.park, cashM: park.cashM, round: park.round } : park
+  // All of the garden is there, though in the zoo its kinds come one a morning (R309).
+  const { shed, ...all } = park, out = act({ ...all, cashM: 1e4 }, { type: 'decor', put: [put], take: [] })
+  return out.ok ? { ...out.park, cashM: park.cashM, ...(shed === undefined ? {} : { shed }) } : park
 }
 
 export function furnished(given: FbPark): FbPark {

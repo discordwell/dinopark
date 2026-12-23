@@ -33,7 +33,7 @@ import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab } from './brood
 import { SAY_BROOD } from './broodWords.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
-export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young' | 'garden'
+export type Tab = 'animals' | 'build' | 'range' | 'loop' | 'net' | 'young' | 'garden' | 'rides'
 export type Tool =
   | { readonly kind: 'crate'; readonly key: number }
   | { readonly kind: 'pen'; readonly species: SpeciesId }
@@ -61,7 +61,7 @@ export interface UiModel {
   /** The garden's tiles, while its tab is open (areaGarden.ts). */
   readonly garden: Shelf | null
   /** The assistant has asked for a hedge here, and the garden's tab is shut: it is ringed. */
-  readonly gardenWanted: boolean
+  readonly wanted: Tab | null
   readonly inspect: Inspect | null
   readonly wishes: readonly Wish[]
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
@@ -78,6 +78,8 @@ export interface UiModel {
   /** What an animal for sale shows, and what one was born with (breedGame.ts). */
   readonly forSale: (species: SpeciesId) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
+  /** A young one's picture, or null until it is drawn. */
+  readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
   readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }) => string
 }
 
@@ -117,7 +119,8 @@ const CSS = `
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 /* Longer than the window it scrolls: its rows shrank instead, and their lines lay over each other (five eggs, isle-3). */
 .ar .tools>*{flex-shrink:0}
-.ar .tabs{display:flex;flex-wrap:wrap;gap:4px 3px}
+/* Two rows from the first: a tab that comes moves no crate from under the pointer. */
+.ar .tabs{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:27px;min-height:58px;align-content:start;gap:4px 3px}
 .ar .tabs button{flex:1 1 auto;padding:4px 1px;font-size:12px;letter-spacing:-.3px}
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
@@ -128,6 +131,7 @@ const CSS = `
 .ar .tile.on .pr{color:var(--ink)}
 .ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
 .ar .tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold)}
+.ar .rd{display:flex;flex-direction:column;gap:5px}.ar .rd .dp-tile{display:flex;align-items:center;gap:8px;text-align:left;padding:3px 7px 3px 4px;min-height:40px}.ar .rd .dp-tile.on{background:var(--gold);border-color:var(--ink)}.ar .rd .dp-tile svg{width:32px;height:32px;flex:none}.ar .rd .nm{flex:1}.ar .rd .nm b{display:block}.ar .rd .pr{font-size:12.5px;font-weight:600;color:#123849a6}
 .ar .gd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .ar .gd>i{grid-column:1/-1;font:700 12px system-ui;color:#136372;margin-top:2px}
 .ar .gd .dp-tile{min-height:0;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
@@ -291,18 +295,24 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let slots: readonly (number | null)[] = []
   const crateSlots = (isle: Isle): (Isle['crates'][number] | null)[] => {
     slots = placesKept(slots, isle.crates.map((c) => c.key))
-    return slots.map((k) => isle.crates.find((c) => c.key === k) ?? null)
+    // No row of empty places below the last that is there.
+    const last = slots.findLastIndex((k) => k !== null)
+    return slots.slice(0, last + 1 + ((last + 1) % 2)).map((k) => isle.crates.find((c) => c.key === k) ?? null)
   }
   const drawTools = (m: UiModel): void => {
-    if (!m.isle.crates.length) slots = []
+    // They keep their places while they are being set down one after another, and close up while another tab is open.
+    if (!m.isle.crates.length || m.tab !== 'animals') slots = []
     hidden(tools, m.whole || m.looking !== null)
     if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
     if (!a) return hidden(tools, true)
-    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : []), ...(a.area.site.pens.length ? [['garden', 'Garden'] as [Tab, string]] : [])]
+    const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : []), ...(a.area.site.pens.length ? [['garden', 'Garden'] as [Tab, string]] : []), ...(a.area.site.pens.length > 2 || a.area.site.lines?.length ? [['rides', 'Rides'] as [Tab, string]] : [])]
     let body = ''
     if (m.tab === 'animals') {
-      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat, c.genes)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>`
+      const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined
+      // One in its crate may also take the place of another of its kind, or be sold: under the crates, where the hand is.
+      const also = held ? `<div class="r crated">${m.places({ species: held.species, genes: held.genes ?? {}, at: { kind: 'crate', key: held.key } })}<button data-a="sellCrate" data-id="${held.key}">Sell ${esc(held.name)} +$${crateSellsM(held).toFixed(1)}M</button></div>` : ''
+      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat, c.genes)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>${also}`
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s, bornCoat(forSale(m.isle, s)), forSale(m.isle, s)), names(s), animalPriceM(m.isle, s), m, '', m.forSale(s))).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
@@ -319,6 +329,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       }
     } else if (m.tab === 'net' && a.sky) {
       body = netTools(m, a)
+    } else if (m.tab === 'rides') {
+      if (m.garden) body = `<div class="rd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
     } else if (m.tab === 'garden') {
       if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
     } else if (m.tab === 'young') {
@@ -327,11 +339,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
     }
-    const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined
-    // One in its crate may also take the place of another of its kind, or be sold.
-    if (held) body += `<div class="r crated">${m.places({ species: held.species, genes: held.genes ?? {}, at: { kind: 'crate', key: held.key } })}<button data-a="sellCrate" data-id="${held.key}">Sell ${esc(held.name)} +$${crateSellsM(held).toFixed(1)}M</button></div>`
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
-    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === 'garden' && m.gardenWanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+    set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : v === m.wanted ? 'wanted' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
 
   /** A lot of one kind for a range, and why it would do badly there. */
@@ -479,7 +488,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
-        html = y ? youngCard(a, i.id, x, m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
+        html = y ? youngCard(a, i.id, x, m.picture(y.species, y.genes, y.coat), m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
       } else if (i.kind === 'nursery' && a.area.nursery) {
         const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
         place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30))

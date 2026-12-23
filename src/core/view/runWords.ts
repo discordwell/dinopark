@@ -33,6 +33,7 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   gone: (p) => `${p} is gone`,
   far: (p) => `${p} is too far to walk to`,
   full: (p) => `No room to see ${p}`,
+  cabins: (p) => `${p} is full: it wants more cabins`,
   shut: (p) => `${p}’s pen was shut`,
   hurt: (p) => `They talk about ${p} and the hurt`,
   calm: (p) => `${p} is in the papers`,
@@ -207,11 +208,13 @@ export const RUN_NEED: Readonly<Partial<Record<Need['kind'], string>>> = {
   'no-room': 'No room left here. Move a pen, or buy land.',
 }
 
-/** The advisor, with a pen in hand where few could walk to it: the share who would turn back. */
-export const LONG_WALK = (turnBack: number): string => (turnBack > 0.85 ? 'Hardly anyone would walk that far.' : `A long walk: 1 in ${Math.max(2, Math.round(1 / turnBack))} would turn back before it.`)
+/** The advisor, with a pen in hand where few could walk to it: the share who would turn back, and what answers it once there is one (`ride`: gondolas have come). */
+export const LONG_WALK = (turnBack: number, ride = false): string => `${turnBack > 0.85 ? 'Hardly anyone would walk that far.' : `A long walk: 1 in ${Math.max(2, Math.round(1 / turnBack))} would turn back before it.`}${ride ? ' A gondola would carry them.' : ''}`
 
 /** The advisor when the ask is not in reach and no click he knows would bring it: the draw, and the one pen that loses most. */
 export const SHORT_DRAW = (draws: number, ask: number, why: string): string => `We draw ${draws} a day of the ${ask} they ask.${why ? ` ${why}.` : ''}`
+/** The same past noon, where the pens promise enough and the day does not keep it: what tonight's count will be, and why. */
+export const SHORT_TODAY = (by: number, ask: number, why: string, shut: boolean): string => `${shut ? `${by} came today` : `About ${by} will have come by tonight`}. They ask ${ask}.${why ? ` ${why}.` : ''}`
 /** After it, the animal that would make it up (running/advice.ts). */
 export const WOULD_BRING = (kind: string, gain: number): string => `A ${kind} would bring ${gain} more`
 
@@ -278,6 +281,26 @@ export const SALE_FULL = (landForSale: boolean): string => `DinoTopia is selling
 export const NO_DICE_MEANS = 'The lobbyists lost, so the zoo still has to close.'
 /** The town told goodbye, once the island is named: the button, and what it does. */
 export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
+
+/** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */
+export const SEALED = {
+  says: 'A letter. Open it when you are ready.',
+  open: 'Open',
+  first: 'Another letter. It asks for nothing until you open it, so take your time.',
+} as const
+/** A morning that brings no letter, once the zoo's last ask is met: the strip, with the best day there has been. */
+export const NO_LETTER = {
+  from: 'No letter today',
+  best: (guests: number): string => `Our best day: ${guests} guests.`,
+} as const
+/** The strip while the closure's news is read out. */
+export const NEWS = 'News with the post.'
+/** The advisor while nobody asks for anything: on the evening an ask was met, while a letter lies there, and on a day without one. */
+export const NOBODY_ASKS = {
+  met: 'They have what they asked for.',
+  sealed: 'The letter can wait. What else would you like here?',
+  none: 'Nobody wants anything today. Build what you like.',
+} as const
 
 /** The strip while no party asks. */
 export const RUN_STRIP = {

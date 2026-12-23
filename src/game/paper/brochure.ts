@@ -295,7 +295,7 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
   const { ctx } = c
   const of = { asset: ANIMAL[p.species], turn: 90, pitch: 0, clip: 'idle' as const, ...(p.coat === undefined ? {} : { coat: p.coat }), ...(p.genes === undefined ? {} : { traits: lookOf(p.species, p.genes) }) }
   const tall = shapeOf(c, of)
-  const kinds = p.kind === 'ground' ? [`${p.head} ${SPECIES[p.species].name.toLowerCase()}s`] : [SPECIES[p.species].name]
+  const kinds = p.kind === 'ground' ? [`${p.head} ${SPECIES[p.species].name.toLowerCase()}s`] : [p.breed === undefined ? SPECIES[p.species].name : `${p.breed} ${SPECIES[p.species].name.toLowerCase()}`]
   const cells = p.cells.map((q) => cellBox(c, q))
   const edge = p.fence === 'moat' ? MOAT + 3 : 4.2
   // The fence's own line, along every side of a cell that is the pen's edge.
