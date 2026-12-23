@@ -4,6 +4,8 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { HATCHERY } from '../../core/data/areas.ts'
 import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import type { Genes } from '../../core/data/genes.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money } from '../builder/panels.ts'
 import { YARD_SAYS, cap, pairSays, when, whoIs, youngSays, type Line } from './broodWords.ts'
@@ -23,7 +25,13 @@ export const BROOD_CSS = `
 `
 const bar = (share: number): string => `<div class="grow"><i style="width:${Math.round(share * 25) * 4}%"></i></div>`
 
-export function youngTab(a: AreaReading): string {
+/** What breeding makes of the young in a yard (breedGame.ts): how near one comes to the animal he wants, and which grown ones nobody has a use for. */
+export interface YoungUse {
+  readonly near: (species: SpeciesId, genes: Genes) => string
+  readonly spare: (a: AreaReading) => readonly number[]
+}
+
+export function youngTab(a: AreaReading, use: YoungUse): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], s = pairSays(a, p)
@@ -33,7 +41,10 @@ export function youngTab(a: AreaReading): string {
     const n = c.eggs.length, todo = !c.settled
     return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : warm >= 1 ? (b.first && c.species !== b.first && b.room > 0 ? `The room left is kept for a ${animalName(b.first).toLowerCase()}` : 'Waiting for room in the yard') : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
-  const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
+  const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)} ${use.near(y.young.species, y.young.genes)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
+  // A clutch every other day is a buyer every other day: those nobody has a use for go with one click.
+  const spare = use.spare(a).flatMap((k) => b.young.find((y) => y.young.key === k) ?? []), names = spare.map((y) => y.young.name)
+  const sell = spare.length < 2 ? '' : `<button class="tile" data-a="sellSpare"><span>Sell ${esc(spare.length > 3 ? `all ${spare.length} grown` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)}</span><span class="pr n good">+${money(spare.reduce((n, y) => n + y.sellsM, 0))}</span></button>`
   // Two of a kind that have nobody because they cannot see each other: said once for the two.
   const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
     const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
@@ -42,7 +53,7 @@ export function youngTab(a: AreaReading): string {
   const laying = b.pairs.filter((p) => p.lays).length
   return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}` +
     (eggs.length ? `<div class="sub">On the lamp</div>${eggs.join('')}` : '') +
-    `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}`
+    `<div class="sub">In the yard, ${b.young.length} of ${b.holds.room}</div>${young.join('') || '<div class="dim">Nobody yet.</div>'}${sell}`
 }
 
 /** `picture`: it as it stands in the yard; `born`: its traits and figures (breedUi.ts bornHtml); `places`: whose pens it may take over. */

@@ -20,6 +20,7 @@ import { penById, sideOf } from '../../core/frontback/park.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD, pairSays, when } from './broodWords.ts'
 import { COPY_NAME, ORDER_FROM, SAY_BREED, SAY_BREEDS, SAY_LAB, SAY_ORDER, WAY_SAYS, calledBy, copySays, lookSays, rowsOf } from './breedWords.ts'
+import type { YoungUse } from './broodUi.ts'
 import { BREED_CSS, bookHtml, bornHtml, clicked, familyHtml, labHtml, lampHtml, matchHtml, nearHtml, ordersHtml, pairsNow, stripHtml, tinned, wantHtml, type Tab } from './breedUi.ts'
 import type { Portraits } from './portrait.ts'
 
@@ -62,6 +63,7 @@ export interface BreedGame {
   young(species: SpeciesId, genes: Genes, coat: string | undefined): string | null
   /** For one grown or in its crate: whose place it may take, a button each. */
   places(who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }): string
+  readonly use: YoungUse
   /** What one for sale or in its crate shows, in a line with the breed it is one of and how near it comes; nothing for one like any other. */
   shows(species: SpeciesId, genes: Genes): string
   /** With nothing else said: that a nursery would have eggs in it, or whose looks keep two of a kind from laying. True when it was said. */
@@ -401,6 +403,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       // Over the whole island the asks fill the right side: it stands at the left, where an area's tools would be.
       strip.style.left = whole ? '8px' : ''
       strip.style.right = whole ? '' : '8px'
+      // Over the island's names when all of it is in view, and under a card and the hand's words in an area.
+      strip.style.zIndex = whole ? '2' : ''
       const top = whole ? 62 : Math.round(right + 10)
       strip.style.top = `${top}px`
       // Under a letter there is less room for it: it ends over the sound's buttons.
@@ -413,6 +417,13 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     places(who) {
       const area = who.at.kind === 'young' ? who.at.area : on.active(), rows = places(area, { ...who, name: '', who: undefined, coat: undefined })
       return rows.map((p) => `<button data-b="swap" data-pen="${p.pen}" data-at='${JSON.stringify(who.at)}' title="${esc(SAY_BREED.swap(p.name))}">In ${esc(p.name)}'s place</button>`).join('')
+    },
+    use: {
+      near: (species, genes) => nearHtml(towards(bred().want, species, genes)),
+      spare(a) {
+        const wanted = new Set(bred().orders.flatMap((o) => mayGo(isle(), o).flatMap(({ who }) => (who.at.kind === 'young' && who.at.area === a.area.id ? [who.at.key] : []))))
+        return a.brood!.young.filter(({ grown, young: y }) => grown && !wanted.has(y.key) && !towards(bred().want, y.species, y.genes)?.has && !breedOf(bred(), y.species, y.genes)).map((y) => y.young.key)
+      },
     },
     shows(species, genes) {
       const rows = rowsOf(species, genes, met()), family = breedOf(bred(), species, genes)?.name, n = nearHtml(towards(bred().want, species, genes))

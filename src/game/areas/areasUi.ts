@@ -29,7 +29,7 @@ import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { shelfTiles, type Shelf } from '../builder/shelves.ts'
 import { headsOf } from './isleView.ts'
-import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab } from './broodUi.ts'
+import { BROOD_CSS, EGG, lampChip, yardChip, youngCard, youngTab, type YoungUse } from './broodUi.ts'
 import { SAY_BROOD } from './broodWords.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
@@ -78,6 +78,7 @@ export interface UiModel {
   /** What an animal for sale or in its crate shows, in a line; and what one was born with, for its card (breedGame.ts). */
   readonly shows: (species: SpeciesId, genes: Genes) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
+  readonly young: YoungUse
   /** A young one's picture, or null until it is drawn. */
   readonly picture: (species: SpeciesId, genes: Genes, coat: string | undefined) => string | null
   readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }) => string
@@ -334,7 +335,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     } else if (m.tab === 'garden') {
       if (m.garden) body = `<div class="gd">${shelfTiles(m.garden)}</div>${m.garden.under ?? ''}`
     } else if (m.tab === 'young') {
-      if (a.brood) body = youngTab(a)
+      if (a.brood) body = youngTab(a, m.young)
     } else {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
