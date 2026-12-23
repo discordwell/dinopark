@@ -12,7 +12,8 @@ import { act, type Action } from '../frontback/actions.ts'
 import { SW, refusedAt, spotAt, sxOf, syOf } from '../frontback/pieces.ts'
 import { huntersOf, yardCells } from './hatchery.ts'
 import type { AreaReading } from './reading.ts'
-import { clearLine, screens } from './sight.ts'
+import type { SpeciesId } from '../../contract/park.ts'
+import { clearLine, screens, sees } from './sight.ts'
 import { lent } from './site.ts'
 import type { Area } from './state.ts'
 
@@ -21,13 +22,14 @@ export interface Watched { readonly hunter: number; readonly of: number | null; 
 export function watchedNow(a: AreaReading): Watched[] {
   const { brood, area } = a
   if (!brood) return []
-  const hunters = huntersOf(area), cells = (id: number): readonly number[] => hunters.find((h) => h.id === id)?.cells ?? []
-  const seen = brood.pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens).flatMap((id): Watched[] => {
-    const by = brood.parents.find((q) => q.pen === id)?.hunter ?? null, pen = area.site.pens.find((q) => q.id === id)
-    return by === null || !pen ? [] : [{ hunter: by, of: id, from: cells(by), to: squareCells(pen.corner, sideOf(pen)) ?? [] }]
-  })
-  const yard = brood.watched !== null && brood.young.some((y) => y.hides !== null) ? [{ hunter: brood.watched, of: null, from: cells(brood.watched), to: yardCells(area) }] : []
-  return [...seen, ...yard]
+  // Every one that looks on, and not the first alone: with that one shut out the next would still be seen looking (played on 2026-12-23).
+  const hunters = huntersOf(area), by = screens(area)
+  const watch = (of: number | null, to: readonly number[], own: (species: SpeciesId) => boolean): Watched[] => hunters.filter((h) => !own(h.species) && sees(by, h.cells, to)).map((h) => ({ hunter: h.id, of, from: h.cells, to }))
+  const seen = brood.pairs.filter((p) => p.why === 'hunter').flatMap((p) => p.pens.flatMap((id) => {
+    const pen = area.site.pens.find((q) => q.id === id)
+    return pen ? watch(id, squareCells(pen.corner, sideOf(pen)) ?? [], (s) => s === p.species) : []
+  }))
+  return [...seen, ...(brood.young.some((y) => y.hides !== null) ? watch(null, yardCells(area), (s) => brood.young.every((y) => y.young.species === s)) : [])]
 }
 
 /** One look nothing stops: from a square of the hunter's ground to one of theirs. */
@@ -64,6 +66,23 @@ export function rowAgainst(area: Area, w: Watched, kind: Extract<SceneryKind, 'h
     if (row.length) return row
   }
   return []
+}
+/** A row for each who looks on, tried all together: where two rows meet a hedge turns another way, and a look may slip between them. */
+export function rowsAgainst(area: Area, who: readonly Watched[], kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>): readonly (readonly number[])[] {
+  const rows = who.map((w) => [...rowAgainst(area, w, kind)]), union = (): number[] => [...new Set(rows.flat())], twos = twosOf(area)
+  for (let i = 0; i < 4; i++) {
+    const all = union(), now = all.length ? laid(area, all, kind) : null
+    if (!now) break
+    let whole = true
+    who.forEach((w, k) => {
+      const slips = rows[k]!.length ? openLooks(now, w) : []
+      if (!slips.length) return
+      whole = false
+      rows[k]!.push(...rowFor(area, slips, kind, union(), twos.flatMap((looks) => looks.filter((l) => clearLine(screens(now), l.from, l.to)).slice(0, 1))))
+    })
+    if (whole) break
+  }
+  return rows
 }
 function rowKeeping(area: Area, w: Watched, kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>, keep: readonly Look[]): readonly number[] {
   let row: readonly number[] = [], looks = openLooks(area, w)

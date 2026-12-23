@@ -6,7 +6,7 @@
 import { Group, type Object3D } from 'three'
 import type { SoundName } from '../../contract/view.ts'
 import { mayPair, screened } from '../../core/areas/hatchery.ts'
-import { openLooks, rowAgainst, rowLaid, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
+import { openLooks, rowLaid, rowsAgainst, watchedNow, type Watched } from '../../core/areas/hideFrom.ts'
 import { readIsle } from '../../core/areas/reading.ts'
 import { lent } from '../../core/areas/site.ts'
 import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
@@ -130,7 +130,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
   const rowNow = (area: Area, kind: HidesKind): NonNullable<typeof row> => {
     if (row?.area === area && row.kind === kind) return row
     const who = watchedNow(readIsle(host.isle()).areas.find((a) => a.area.id === area.id)!)
-    return (row = { area, kind, who, rows: who.map((w) => rowAgainst(area, w, kind)) })
+    return (row = { area, kind, who, rows: rowsAgainst(area, who, kind) })
   }
   const gapsBy = (area: Area, who: readonly Watched[], after: FbPark, mpp: number): NonNullable<typeof gaps> => {
     if (gaps?.area === area && gaps.decor === after.decor) return gaps
@@ -144,7 +144,8 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     })
     return (gaps = {
       area, decor: after.decor, root: made.length ? new Group().add(...made.map((x) => x.root)) : null, dispose: () => { for (const x of made) x.dispose() },
-      lines: [...seen.map(({ w, looks }) => tipHtml(gapSays(area, w.hunter, w.of, looks.length > 0, row !== null && !row.rows[who.indexOf(w)]?.length))), ...(seen.some(({ looks }) => looks.length) && row?.rows.some((r) => r.length) ? [tipHtml(ON_THE_VIOLET)] : [])],
+      // Those that look on still first; more than four of them would be a list to read.
+      lines: [...[...seen].sort((p, q) => Number(q.looks.length > 0) - Number(p.looks.length > 0)).slice(0, 4).map(({ w, looks }) => tipHtml(gapSays(area, w.hunter, w.of, looks.length > 0, row !== null && !row.rows[who.indexOf(w)]?.length))), ...(seen.some(({ looks }) => looks.length) && row?.rows.some((r) => r.length) ? [tipHtml(ON_THE_VIOLET)] : [])],
     })
   }
 
