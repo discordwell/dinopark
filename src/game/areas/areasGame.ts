@@ -1400,6 +1400,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const minds = h && !looking && areaOf(isle, h) ? garden.wanted() : null
     if (minds) once('hedge', null, HEDGE_FIRST(minds), 9)
     const site = h && !looking ? areaOf(isle, h)?.site : undefined
+    const drawn = isle.drawings?.at(-1)
+    if (drawn && site && site.pens.length > 2 && isle.cashM > 16 && !isle.areas.some((a) => a.site.coasters?.length) && once('drawing', null, SAY.drawing(drawn.name), 10)) return
     if (site && site.pens.length > 2 && isle.day >= 2 && isle.cashM > 14 && !isle.areas.some((a) => a.site.lines?.length) && once('gondola', null, isle.gondola ? SAY.gondolaCrate(isle.gondola.name) : SAY.gondola, 10)) return
     const next = nextArea(isle)
     if (next && isle.cashM > next.priceM + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)

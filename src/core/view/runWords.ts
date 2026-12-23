@@ -48,6 +48,8 @@ export const LEAVING = 'They hear we are leaving'
 export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
 /** The same with a gondola standing (R288). */
 export const CLOSING_LINE_TOO = 'The animals, the money and the gondola’s cabins go with us. The pens stay.'
+/** The same with a coaster (R325): it is not lost. */
+export const CLOSING_LINE_DRAWN = (coaster: string): string => `The animals and the money go with us, and ${coaster} on paper: over there we can build it again.`
 
 /** What a guest thinks. */
 export const GUEST_SAYS = {
