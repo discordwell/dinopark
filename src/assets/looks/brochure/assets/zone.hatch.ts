@@ -1,6 +1,49 @@
 import { Cut, PI, arc, clamp, define, ink, instance, paper, sides, tile, type V } from '../kit.ts'
 import { downGlass, porthole, hatchSight } from '../porthole.ts'
 
+/**
+ * 2026-12-23: a hatch is found from every side of its pen. Three players of four walked round one, or into it, in the dark: its glow
+ * faced its gate alone and its back was a black box. So its block wears the keepers' yellow and black all round, the map's own
+ * mark for a hatch on the sides you could not tell it from, and a caged lamp on a stalk that is seen from anywhere (roomView.ts roomLamps).
+ */
+function byItsLamp(m: Cut) {
+  const [wide, front, back] = [2.005, -1.1, -1.8]
+  const band = (from: V, to: V): void => {
+    const long = Math.hypot(to[0] - from[0], to[2] - from[2])
+    const n = Math.round(long / 0.24)
+    const p = (k: number, up: number): V => {
+      const t = Math.max(0, Math.min(1, (k + (up ? 0.7 : 0)) / n))
+      return [from[0] + (to[0] - from[0]) * t, up ? 1.4 : 1.12, from[2] + (to[2] - from[2]) * t]
+    }
+    for (let k = -1; k < n; k++) m.quad(k % 2 ? ink : '#e8ab33', p(k, 0), p(k + 1, 0), p(k + 1, 1), p(k, 1))
+  }
+  band([wide, 0, back], [-wide, 0, back])
+  band([-wide, 0, back], [-wide, 0, front])
+  band([wide, 0, front], [wide, 0, back])
+  const lid = (x: number, z: number, yaw: number): void => m.at([x, 0.6, z], yaw, () => {
+    m.at([0, 0, 0], 0, () => {
+      m.disc(ink, 0, 0, 0, 0.45, 0.45, 14)
+      m.disc('#dfe4cf', 0, 0.004, 0, 0.36, 0.36, 14)
+      m.disc(ink, 0, 0.008, 0, 0.21, 0.21, 12)
+      m.disc('#dfe4cf', 0, 0.012, 0, 0.13, 0.13, 10)
+    }, 1, 0, PI / 2)
+    for (const a of [0, (2 * PI) / 3, (4 * PI) / 3]) m.at([0, 0, 0.016], 0, () => m.panel(ink, 0, 0.09, 0, 0.055, 0.18), 1, a)
+  })
+  lid(0, back - 0.006, PI)
+  for (const s of sides) lid(wide * s, -1.45, (s * PI) / 2)
+  // The lamp: a stalk off the coping, a glass in a cage, a small hat. Nothing of it hides the glass from where a person stands.
+  m.post('#364e54', 0, 1.8, -1.45, 0.045, 0.6, 0.04, 6)
+  m.post('#364e54', 0, 2.1, -1.45, 0.13, 0.06, 0.13, 8)
+  m.surface = tile.interlock
+  m.lathe('#fbfff2', [[2.12, 0.1, 0.1, 0, -1.45], [2.2, 0.13, 0.13, 0, -1.45], [2.34, 0.12, 0.12, 0, -1.45], [2.4, 0.06, 0.06, 0, -1.45]], 8)
+  m.surface = tile.enamel
+  for (let i = 0; i < 4; i++) {
+    const [x, z] = arc(i * 2 + 1, 8)
+    m.beam('#364e54', [x * 0.15, 2.1, z * 0.15 - 1.45], [x * 0.15, 2.42, z * 0.15 - 1.45], 0.022)
+  }
+  m.lathe('#4d6266', [[2.41, 0.2, 0.2, 0, -1.45], [2.5, 0.03, 0.03, 0, -1.45]], 8)
+}
+
 // The raised back of the manhole gives the porthole a solid angle even
 // at fence height. Pivot on the high tangent. The wheel rides the leaf.
 export default define(
@@ -20,6 +63,7 @@ export default define(
       bed.box(iron, 1.65 * sign, 0.72, -1.09, 0.042, 1.44, 0.045)
       for (const y of [0.31, 1.16]) bed.box(ink, sign * 1.33, y, -1.093, 0.06, 0.06, 0.04)
     }
+    if (variant < 1 || variant > 4) byItsLamp(bed)
     const top = (i: number, r: number, y: number): V => {
       const [x, z] = arc(i, 14)
       return [x * r, 0.8 - s * z * r + c * y, c * z * r + s * y]

@@ -104,6 +104,15 @@ export const ROOM_LOOK = {
   /** home/rooms: the heat lamp over a pen's bed: its height, and its warm light. */
   bedLampMetres: 2.3,
   bedLampColour: 0xffa25a,
+  bedLampPower: 1.6,
+  /**
+   * 2026-12-23: the lamp on a hatch's block (zone.hatch), so high over the pen's ground and so far behind the lid: the brightest thing in a
+   * pen, and white where the bed's is a dull ember, for a player told "There. The hatch" went to the lit bed. It hangs under your chin and lights
+   * the steel, the ground and your hands: no animal sees you the farther for it (wayLamps.ts has it not).
+   */
+  hatchLampMetres: 2.25,
+  hatchLampBack: 1.45,
+  hatchLampPower: 3.4,
   lampColour: 0xf4f8ff,
 } as const
 
@@ -207,9 +216,10 @@ export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
- * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight.
+ * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
+ * within `degrees` of its own of the middle of your look and nearer to it than any lit bed.
  */
-export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1 } } as const
+export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
 
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

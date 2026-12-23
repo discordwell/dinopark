@@ -14,7 +14,7 @@ import { watched } from '../breach/room.ts'
 import { moveShare } from '../breach/rooms.ts'
 import type { RoomUsable } from '../breach/usable.ts'
 import { furnitureOf } from '../breach/roomFurniture.ts'
-import { depthUnder, hatchAt, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
+import { depthUnder, hatchAt, hatchesOf, hatchOfPen, inTheRoom, machineAt, zoneBelow } from '../breach/roomPlace.ts'
 import { groundAt } from '../ground/world.ts'
 import { PLAYER } from '../data/breach.ts'
 import { ALL_CLEAR, HATCH_PEEK, KEEPER_GATE, ROOM, ROOM_LOOK } from '../data/room.ts'
@@ -190,11 +190,22 @@ function boltsOf(b: Pick<BreachState, 'rooms'>, own: number): number {
 
 const at3 = (p: Vec2, y: number): Vec3 => v3(p.x, y, p.z)
 
-/** home/rooms: the heat lamps over the pens' beds; signalled, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
+/** home/rooms: the lamp on each hatch's block and the heat lamp over each bed; signalled, a zone's mast lamp burns white over it, as the park's do by day. Below, each lamp is its own piece's light (roomPieces.ts). */
 export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'rooms' | 'tick'>): LampView[] {
   if (level.rooms === undefined || belowRoom(level, b)) return []
-  const beds = level.rooms.flatMap((r, z) => r.hatches.flatMap((h, i): LampView[] => (h.bed === undefined || distance(h.bed, b.player.at) > ROOM_LOOK.seenMetres ? [] : [{ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: groundAt(level, h.bed) + ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true }])))
-  return beds.concat(level.rooms.flatMap((r, z) => (b.rooms?.zones[z]?.thrownAt === undefined ? [] : [{ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, groundAt(level, r.mast.at) + ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true }])))
+  const near = (p: Vec2): boolean => distance(p, b.player.at) <= ROOM_LOOK.seenMetres
+  return level.rooms.flatMap((r, z) => {
+    const out: LampView[] = []
+    r.hatches.forEach((h, i) => {
+      if (near(h.at)) {
+        const at = turned(h.at, hatchFacing(h), 0, -ROOM_LOOK.hatchLampBack)
+        out.push({ key: `lamp:hatch:${z}:${i}`, at: v3(at.x, 0, at.z), lightY: groundAt(level, h.at) + ROOM_LOOK.hatchLampMetres, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower } })
+      }
+      if (h.bed !== undefined && near(h.bed)) out.push({ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: groundAt(level, h.bed) + ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true, light: { power: ROOM_LOOK.bedLampPower, pool: 'ember' } })
+    })
+    if (b.rooms?.zones[z]?.thrownAt !== undefined) out.push({ key: `lamp:mast:${z}`, at: v3(r.mast.at.x, groundAt(level, r.mast.at) + ROOM_LOOK.mastLampMetres, r.mast.at.z), colour: ROOM_LOOK.lampColour, on: true })
+    return out
+  })
 }
 
 /** The frame's `room`: below or not, in the room, each hatch's turn, hand's width and glass, the all-clear: of the zone you are under, or the one whose room is nearest. */
@@ -266,9 +277,7 @@ export function roomHoldShare(level: BreachLevel, b: BreachState): number | null
  * monitor's beat and the breath of the animal asleep in it. Moments, once a key (firstPersonView.ts).
  */
 export function roomMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
-  if (!belowRoom(level, b)) return []
-  const room = zoneBelow(level, b.player)
-  if (room === undefined) return []
+  if (level.rooms === undefined) return []
   const p = b.player.at
   const out: OpeningMoment[] = []
   const every = (key: string, period: number, offset: number, cue: (n: number) => OpeningMoment['cue'] | null): void => {
@@ -278,6 +287,13 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
     if (c !== null) out.push({ key: `${key}:${n}`, cue: c })
   }
   const K = KEEPER_SOUND
+  if (!belowRoom(level, b)) {
+    // 2026-12-23: above, the rain rings on a hatch's hollow lid, and nothing else in a pen does: found by ear when the dark has it.
+    for (const { h, zone, hatch } of hatchesOf(level)) if (distance(h.at, p) <= K.rain.metres) every(`hatch:rain:${zone}:${hatch}`, K.rain.everySeconds, zone * 0.31 + hatch * 0.17, () => ({ sound: 'hatch.rain', at: at3(h.at, groundAt(level, h.at) + 0.8), volume: 1 }))
+    return out
+  }
+  const room = zoneBelow(level, b.player)
+  if (room === undefined) return []
   if (!inTheRoom(room, p)) {
     // One drop in three falls a beat late, and each from a side of its own.
     every('room:drip', K.drip.everySeconds, 0, (n) => {

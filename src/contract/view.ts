@@ -77,7 +77,7 @@ export interface LampView {
    * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
    * below 0 red) and the shape of its pool. Absent: as its key says.
    */
-  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' }
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' }
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */
@@ -663,8 +663,6 @@ export interface GatePost {
  * The still parts of a level: ground tiles, fences, buildings, trees. Built once per level by
  * `breachScenery(level, park)`, so a renderer adds them once and only diffs FirstPersonView.entities.
  */
-export interface SceneryView {
-  readonly key: string
 /** A signpost: its foot, the way its plinth faces, and its boards from the top down, each with the words on it and the way it points (as an entity's facing: 0 is +Z). */
 export interface SignpostView {
   readonly at: Vec3
@@ -672,6 +670,8 @@ export interface SignpostView {
   readonly boards: readonly { readonly text: string; readonly to: number }[]
 }
 
+export interface SceneryView {
+  readonly key: string
   readonly entities: readonly EntityView[]
   readonly bounds: { readonly min: Vec3; readonly max: Vec3 }
   /** The park as the builder draws it by day, for the picture on the breach's map (R42, R56). */
@@ -703,10 +703,10 @@ export interface SignpostView {
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
   readonly paper?: ParkPaper
-  /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
-  readonly horror?: true
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
+  /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */
+  readonly horror?: true
 }
 
 // ---------------------------------------------------------------- the builder
