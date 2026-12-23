@@ -139,7 +139,18 @@ follows three hills, its trestle has feet. This session's set is gone. The heads
 
 ## 6. Played
 
-PLAYED
+By its builder, with the mouse on the page, in seven zoos and islands from the first station to people with their hands up. What that changed:
+
+- The wheel first set the height of one piece, and every hill was a count of clicks. It sets the height he wishes the track at, and the pieces go there.
+- The track shut people off from its own station and from pens beyond it: the station and its path are laid first, and the track clears them.
+- A raptor ran so far inside its fence that it was a small thing in a big pen. It runs at the fence, on the side of the train.
+- The card covered half the zoo; its colours lie behind a button now.
+- The last train left at five, and people stood in line until they gave up and said so. It leaves when the gate shuts, and nobody sets out for one that will have gone.
+- *Join it up* said no without a reason where a drawing's far half began against a house. It gives up a piece or two, says how many, and if need be the
+  far half: of 1,380 places in an island's area where a station can stand and a train can come home, none is left without a way.
+- A quarter of the places where a station could stand were a trap: its home side shut in by a fence too high to come down over, found out twenty
+  pieces later. The hand says so before the station is set: "No train could come home here. It wants more room."
+- The hand's own lines covered the piece being laid, and a drawing's covered the drawing. They stand under it.
 
 ## 7. Not here yet
 
