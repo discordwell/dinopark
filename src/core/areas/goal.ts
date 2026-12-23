@@ -6,6 +6,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import { CLUTCH, HATCHERY } from '../data/areas.ts'
+import { FB_SPECIES } from '../data/frontBack.ts'
 import type { Asked } from '../data/breeding.ts'
 import { TRAITS, chances, copiesOf, givesOf, lacks, lacksOf, ofItsKind, shareMet, type Copy, type Genes, type Pair, type Trait } from '../data/genes.ts'
 import { forSale, ownedOf, type Owned } from './bred.ts'
@@ -36,7 +37,19 @@ export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { 
  * A copy nobody of the kind here has, and where one is to be had: the one for sale has it; the dealer has sent for one; the
  * laboratory has a sample; it is of this kind by nature, and the dealer can be asked; or it is another kind's, and wants a sample first.
  */
-export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'sent' | 'jar' | 'kind' | 'other' }
+export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'sent' | 'jar' | 'kind' | 'other'; /** For 'other': whose sample it would be. */ readonly donor: Donor | null }
+/** A kind that has by nature what he wants on another: those of it here that carry it, and where one more is to be had. A young one of theirs that shows it all over leaves the laboratory its sample. */
+export interface Donor { readonly species: SpeciesId; readonly have: readonly string[]; readonly from: 'sale' | 'sent' | 'kind' }
+const KINDS = Object.keys(FB_SPECIES) as SpeciesId[]
+/** Of the kinds that have it by nature the one he has most carriers of, then most animals. */
+function donorOf(isle: Isle, trait: Trait, copy: Copy): Donor | null {
+  const own = ownedOf(isle, HATCHERY.growDays), asked = isle.bred.asked
+  const rows = KINDS.filter((s) => ofItsKind(s, trait).includes(copy)).map((species) => {
+    const of = own.filter((o) => o.species === species)
+    return { species, n: of.length, have: of.filter((o) => copiesOf(givesOf(o), trait).includes(copy)).map((o) => o.name), from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' as const : asked?.species === species && asked.what[1] === copy ? 'sent' as const : 'kind' as const }
+  }).sort((x, y) => y.have.length - x.have.length || y.n - x.n)
+  return rows[0] ? { species: rows[0].species, have: rows[0].have, from: rows[0].from } : null
+}
 /** What is nearest to hand first; the laboratory's before the dealer's once the hatchery is ours. */
 const EASE = (lab: boolean): readonly Missing['from'][] => (lab ? ['sale', 'sent', 'jar', 'kind', 'other'] : ['sale', 'sent', 'kind', 'jar', 'other'])
 /** One the plan counts on: an animal of his, or an egg he has kept, which has no name yet but whose it is; and the days until it can lay. */
@@ -106,11 +119,17 @@ export function nextStep(isle: Isle, want: Want): Step {
   if (!s || s.kind === 'missing') m.set(want, (s = worked(isle, want, planned(isle, want.species))))
   return s
 }
+/** Where a copy nobody of the kind has is to be had. */
+function whence(isle: Isle, species: SpeciesId, trait: Trait, copy: Copy): Missing {
+  const { asked } = isle.bred
+  const from = copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : asked?.species === species && asked.what[1] === copy ? 'sent' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other'
+  return { trait, copy, from, donor: from === 'other' ? donorOf(isle, trait, copy) : null }
+}
 function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Planned[]): Step {
   const it = own.find((o) => lacksOf(whole, o.genes) === 0)
   if (it) return { kind: 'here', who: it }
   const ease = EASE(hasLab(isle)), missing = named(whole).flatMap((trait) => copiesOf(whole, trait).flatMap((copy): Missing[] => (copy === null || own.some((o) => copiesOf(o.gives, trait).includes(copy)) ? []
-    : [{ trait, copy, from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : isle.bred.asked?.species === species && isle.bred.asked.what[1] === copy ? 'sent' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other' }])))
+    : [whence(isle, species, trait, copy)])))
     .sort((x, y) => ease.indexOf(x.from) - ease.indexOf(y.from))
   // What one click brings comes first; else the rest of it is bred meanwhile.
   const gap = missing[0] ?? null, want = Object.fromEntries(Object.entries(whole).filter(([t]) => !missing.some((m) => m.trait === t))) as Genes

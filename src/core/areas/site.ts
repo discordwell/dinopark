@@ -12,9 +12,10 @@ import type { Terrain } from '../../contract/park.ts'
 import { HEART, MORE_NAMES, NURSERY, RESORT, type HeartId } from '../data/areas.ts'
 import { ANIMAL_NAMES, BUILDING_SIDE, NAME_MAX, ROUNDS } from '../data/frontBack.ts'
 import { act, type Action, type Laid, type Refusal } from '../frontback/actions.ts'
-import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
+import { KIND, N, cellOf, doorOf, draftOf, endsOf, squareCells, xOf, yOf, type About, type Draft, type FbBuilding, type FbGround, type FbPark, type Turn } from '../frontback/park.ts'
 import { fieldOf, layRoute, prune, routeTo } from '../frontback/ways.ts'
 import { areaLand } from './land.ts'
+import { coveredBy } from './net.ts'
 import { NO_BROOD, type Area, type Nursery, type Resort } from './state.ts'
 
 /** The ids heart pieces stand under in a site's `owner`: far above any the player's things take. */
@@ -78,10 +79,32 @@ export function gateCells(area: Pick<Area, 'id' | 'ride' | 'site'>): readonly nu
 }
 
 /** The site as the zoo's rules act on it: rich, a gate's cells as rock no way crosses, the loop's as water one crosses at a bridge's price. */
-export function lent(area: Pick<Area, 'id' | 'ride' | 'site'>, day = area.site.day, cashM = LENT_M): FbPark {
+export function lent(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>, day = area.site.day, cashM = LENT_M): FbPark {
   const ride = new Set(area.ride ?? []), gates = new Set(gateCells(area))
-  return { ...area.site, day, cashM, terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
+  return { ...area.site, day, cashM, about: aboutOf(area), terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
 }
+/** Metres of a heart's house from which no cable clears it: a low one never does, a high one hangs at 27 and sags. */
+const TALL = 10
+const abouts = new WeakMap<object, About>()
+/** What a gondola has to know of an area besides its site (R310): where no post stands, what no cable goes over, and the herds under it. */
+function aboutOf(area: Pick<Area, 'id' | 'ride' | 'site'> & Partial<Area>): About {
+  let out = abouts.get(area)
+  if (out) return out
+  const { nursery, resorts = [], ranges = [], sky } = area
+  const yard = nursery && nurseryCells(nursery)
+  out = {
+    kept: new Set([...(area.ride ?? []), ...gateCells(area)]),
+    tall: new Set([
+      ...HEART[area.id].pieces.filter((p) => p.highM >= TALL || p.what === 'strip').flatMap(pieceCells), ...resorts.flatMap((r) => squareCells(r.corner, r.side) ?? []),
+      ...(yard ? yard.room : []), ...(sky ? coveredBy(sky.masts) : []),
+    ]),
+    herds: ranges.flatMap((r) => { const lives = r.prey ?? r.pack, ground = area.site.grounds.find((g) => g.id === r.id); return lives && ground ? [{ id: r.id, species: lives.kind, cells: ground.cells }] : [] }),
+  }
+  abouts.set(area, out)
+  return out
+}
+/** A site as it is kept: nothing of what it was lent with. */
+const kept = ({ about: _about, ...site }: FbPark): FbPark => site
 
 export type SiteOutcome =
   | { readonly ok: true; readonly area: Area; readonly priceM: number; readonly laid: Laid }
@@ -97,7 +120,7 @@ export function onSite(area: Area, action: Action, day: number): SiteOutcome {
     return { ok: false, refusal: r }
   }
   // The project of the zoo's last round is no part of an area.
-  return { ok: true, area: { ...area, site: { ...out.park, cashM: 0, terrain: area.site.terrain, project: false, letter: null } }, priceM: out.priceM, laid: out.laid }
+  return { ok: true, area: { ...area, site: { ...kept(out.park), cashM: 0, terrain: area.site.terrain, project: false, letter: null } }, priceM: out.priceM, laid: out.laid }
 }
 
 const NO_LAID: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
@@ -105,7 +128,7 @@ export const noneLaid = NO_LAID
 
 /** A draft of the site for the area's own acts (a resort, a range), the loop's cells as water while a way is laid. */
 export const siteDraft = (area: Area): Draft => draftOf(lent(area))
-export const fromDraft = (area: Area, draft: Draft): FbPark => ({ ...draft, cashM: 0, terrain: area.site.terrain, project: false, letter: null })
+export const fromDraft = (area: Area, draft: Draft): FbPark => ({ ...kept(draft), cashM: 0, terrain: area.site.terrain, project: false, letter: null })
 
 /** Lays the path to `target` on the draft; null when none can reach it. */
 export function layPath(draft: Draft, target: number): { cells: number[]; priceM: number } | null {

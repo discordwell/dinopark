@@ -16,7 +16,7 @@ import { herdLook } from './range.ts'
 import { readIsle } from './reading.ts'
 import { decodeIsle, encodeIsle } from './save.ts'
 import { newArea } from './site.ts'
-import { areaOf, type Isle } from './state.ts'
+import { areaOf, type Isle, type Want } from './state.ts'
 
 const flat = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
 const done = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${JSON.stringify(out.refusal)}`); return { ...out.isle, cashM: 900 } }
@@ -158,6 +158,14 @@ describe('the animal he wants', () => {
     expect(none).toMatchObject({ kind: 'pair', besides: { trait: 'marking', copy: 'spots' } })
     expect(nextStep(pairOn('triceratops', want.genes, {}), want)).toMatchObject({ kind: 'here' })
   })
+  // Played by hand (isle-of-breeds, day 6): a raptor with a frill, and the page said 'raise somebody else who shows it', not whom.
+  it("says whose a thing is that his kind has not by nature, and how one comes to lend it", () => {
+    const wants: Want = { species: 'velociraptor', name: 'Bandit', genes: { crown: ['frill', 'frill'] } }
+    const raptors = pairOn('velociraptor', {}, {}), step = nextStep(raptors, wants)
+    expect(step).toMatchObject({ kind: 'missing', what: { from: 'other', donor: { species: 'triceratops', have: [] } } })
+    const with_ = { ...raptors, crates: [{ key: 9, species: 'triceratops' as const, name: 'Quill', genes: { crown: ['frill', null] } as Genes, who: 99 }] }
+    expect(nextStep(with_, { ...wants })).toMatchObject({ what: { donor: { species: 'triceratops', have: ['Quill'] } } })
+  })
   // Played by hand, day 9: 'one egg in 32', which is a month of eggs, while two others were one in eight of coming nearer.
   it('never sends him after one egg in thirty while a nearer step is there', () => {
     const who: Record<string, Genes> = { Fig: { marking: ['spots', null], coat: [null, 'moss'] }, Egg: { size: ['small', null], marking: ['spots', null] }, Tumble: { size: ['small', null] }, Hazel: { marking: ['spots', null] }, Tansy: { crown: ['plates', null] } }
@@ -297,8 +305,8 @@ describe('the laboratory', () => {
 })
 
 describe('a breed', () => {
-  it('may be named once three of a kind share four things, and whoever shows them is one', () => {
-    const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null], voice: ['deep', null] }
+  it('may be named once enough of a kind share enough, and whoever shows it is one', () => {
+    const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null] }
     let isle = settled(pairOn('triceratops', genes, genes))
     expect(breedToName(isle, HATCHERY.growDays)).toBeNull()
     isle = outBeside({ ...isle, crates: [{ key: 9, species: 'triceratops', name: 'Cas', genes: { ...genes, build: ['lean', null] }, who: 99 }] }, 9)
@@ -307,6 +315,15 @@ describe('a breed', () => {
     isle = done(isle, { do: 'breed', species: b.species, shows: b.shows, name: 'Titan' })
     expect(isle.bred.breeds[0]!.name).toBe('Titan')
     expect(breedToName(isle, HATCHERY.growDays)).toBeNull()
+  })
+  // R311: before it, whoever bred toward a goal ended the hour with fewer guests than one who never bred.
+  it('is something people come for: named, the second of it draws as the first', () => {
+    const genes: Genes = { size: ['big', null], marking: ['spots', null], temper: ['gentle', null] }
+    const isle = settled(pairOn('triceratops', genes, genes)), guests = (i: Isle): number[] => readIsle(i).areas[0]!.pens.map((p) => p.guests)
+    const [first, second] = guests(isle), named = done(isle, { do: 'breed', species: 'triceratops', shows: [['size', 'big'], ['marking', 'spots'], ['temper', 'gentle']], name: 'Titan' })
+    expect(second).toBeLessThan(first! * 0.7)
+    expect(guests(named)[0]).toBeCloseTo(first!)
+    expect(guests(named)[1]! / second!).toBeCloseTo(2)
   })
 })
 

@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 4
+export const RUN_EDITION = 5
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */
@@ -178,4 +178,12 @@ export const RUN_MISSED = { nextGrantShare: 0.3 } as const
 export const RUN_LETTERS = {
   /** Ticks into a morning before the post: the first letter, and the one after each stamp, comes with the next dawn. */
   postTicks: 10,
+  /**
+   * R308: a letter lies unopened till the player opens it, and asks for nothing till then; on the morning so many days on it
+   * opens itself. The owner: "players will want to take some time to plan". [the session's; tools/play/pace.ts]
+   */
+  waits: 3,
+  /** After the zoo's last ask so many mornings bring no letter at all; then the Ministry's, which waits longer: the zoo is at its best, and what it has just been given is not yet built. */
+  quietDays: 2,
+  lastWaits: 4,
 } as const

@@ -81,20 +81,10 @@ const escapeOf = (start: RunDayStart): CaseKind | 'none' | undefined => (start.e
 
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
   const theNight = await cutNight()
-  if (start.played) {
-    const { playRunning } = await import('../../core/running/play.ts')
-    const play = (days: number): ReturnType<typeof playRunning> => playRunning(start.seed, start.played as Builder, { days, leaves: true, ...(start.lines === 'good' || start.lines === 'careless' ? { lines: start.lines } : {}), ...(start.gardens === 'none' ? { gardens: 'none' as const } : {}) })
-    let game = play(start.days ?? 8)
-    // He has left by then: his last day but one.
-    if (game.run.stage === 'moved') game = play(Math.max(1, Math.floor(game.run.tick / DAY_TICKS) - 1))
-    const { run, entries } = game
-    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, escape: escapeOf(start) }).hooks
-    return
-  }
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
-  let works = start.save && named === null && start.at !== 'move'
+  let works = start.save && named === null && start.at !== 'move' && !start.played
   const write = (key: string, text: string | null): void => {
     if (!works) return
     try {
@@ -166,10 +156,12 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
   const isle = (): Promise<[typeof import('../areas/isleDay.ts'), typeof import('../areas/startAreas.ts')]> => Promise.all([import('../areas/isleDay.ts'), import('../areas/startAreas.ts')])
   const toIsland = async (run: Run): Promise<void> => {
     const [{ openMove }, [{ playIsleDay }, { isleKeeper }]] = await Promise.all([import('../move/moveScreen.ts'), isle()])
+    const photo = game?.hooks.photo() ?? null
     leave()
     const keeps = works ? isleKeeper(ISLAND, start.tellNoSave) : undefined
     openMove(document.body, stage, {
-      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless,
+      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless, photo,
+      days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
       onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps, towerTold: run.park.nearSpot !== null }),
     })
   }
@@ -177,6 +169,14 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
   if (start.at === 'move') {
     const { playRunning } = await import('../../core/running/play.ts')
     return toIsland(playRunning(start.seed, 'careful', { leaves: true }).run)
+  }
+  if (start.played) {
+    const { playRunning } = await import('../../core/running/play.ts')
+    const played = (days: number): ReturnType<typeof playRunning> => playRunning(start.seed, start.played as Builder, { days, leaves: true, ...(start.lines === 'good' || start.lines === 'careless' ? { lines: start.lines } : {}), ...(start.gardens === 'none' ? { gardens: 'none' as const } : {}) })
+    let last = played(start.days ?? 8)
+    // He has left by then: his last day but one.
+    if (last.run.stage === 'moved') last = played(Math.max(1, Math.floor(last.run.tick / DAY_TICKS) - 1))
+    return play(rules, { seed: start.seed, endsAt: 3, entries: last.entries, tick: last.run.tick })
   }
   const found = works ? savedLog() : null
   if (found === 'other') {

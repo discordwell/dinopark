@@ -8,12 +8,17 @@ import { pressOf, setCoat } from '../../assets/looks/brochure/index.ts'
 import { getAsset } from '../../assets/registry.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { SIZE_DRAWN, bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
+import { SIZE_DRAWN, along, bornCoat, drawnScale, lookKey, lookOf, type Genes } from '../../core/data/genes.ts'
 import { SPECIES } from '../../core/data/species.ts'
 
 const W = 360, H = 270
 /** Where it is looked at from: its right side, a little before it and above. */
 const FROM = new Vector3(-0.86, 0.26, 0.5).normalize()
+/** How a young one's size is told in its shell and in its picture: more than on the ground, where others stand beside it. */
+const SIZE_SMALL = 0.12
+/** The room a young one has in its picture, metres: wide, high, long. */
+const ROOM = { young: [0.66, 0.74, 0.84], shell: [0.68, 1.04, 0.68] } as const
+type As = 'grown' | keyof typeof ROOM
 /** Pictures drawn in one frame at most. */
 const A_FRAME = 2
 
@@ -22,6 +27,8 @@ export interface Portraits {
   frame(): void
   /** The picture's address, or null until it is drawn. `coat`: what it wears, else what it was born with. */
   of(species: SpeciesId, genes: Genes, coat?: string | null): string | null
+  /** The young one, as it stands in the yard. */
+  young(species: SpeciesId, genes: Genes, coat?: string | null): string | null
   /** The one in an egg, as the lamp shows it through the shell: the young one it will be, curled. */
   curled(species: SpeciesId, genes: Genes): string | null
   dispose(): void
@@ -31,15 +38,16 @@ export function createPortraits(renderer: WebGLRenderer): Portraits {
   const scene = new Scene(), lens = new OrthographicCamera(), kept = new Map<string, string>()
   scene.add(new HemisphereLight('#ffffff', '#c4d6e3', Math.PI))
   let left = A_FRAME
-  const draw = (species: SpeciesId, genes: Genes, coat: string | null, inShell = false): string => {
+  const draw = (species: SpeciesId, genes: Genes, coat: string | null, as: As = 'grown'): string => {
     const spec = assetSpec(SPECIES[species].asset), look = lookOf(species, genes)
-    const body = inShell ? curl(hatchling(pressOf('builder', look), species)) : getAsset(SPECIES[species].asset, spec.size, 0, 'builder', look)
+    const body = as === 'grown' ? getAsset(SPECIES[species].asset, spec.size, 0, 'builder', look) : hatchling(pressOf('builder', look), species)
     setCoat(body, coat)
-    if (!inShell) body.setPose('idle', 0.4)
-    body.root.scale.setScalar(drawnScale(genes))
+    if (as === 'shell') curl(body)
+    else body.setPose('idle', 0.4)
+    body.root.scale.setScalar(as === 'grown' ? drawnScale(genes) : 1 + SIZE_SMALL * along(genes, 'size'))
     scene.add(body.root)
     // One frame for all sizes of a kind, so that a big one is seen to be big.
-    const [wide, high, long] = inShell ? [0.5, 0.82, 0.5] : spec.size, most = 1 + 2 * SIZE_DRAWN
+    const [wide, high, long] = as === 'grown' ? spec.size : ROOM[as], most = as === 'grown' ? 1 + 2 * SIZE_DRAWN : 1
     const box = new Box3(new Vector3(-wide / 2, 0, -long / 2), new Vector3(wide / 2, high, long / 2)), mid = box.getCenter(new Vector3())
     lens.position.copy(mid).addScaledVector(FROM, 200)
     lens.lookAt(mid)
@@ -72,25 +80,19 @@ export function createPortraits(renderer: WebGLRenderer): Portraits {
     pen.putImageData(sheet, 0, 0)
     return canvas.toDataURL('image/png')
   }
+  const once = (as: As, species: SpeciesId, genes: Genes, coat: string | null): string | null => {
+    const key = `${as}|${species}|${coat ?? ''}|${lookKey(genes)}`, had = kept.get(key)
+    if (had || left <= 0) return had ?? null
+    left--
+    const url = draw(species, genes, coat, as)
+    kept.set(key, url)
+    return url
+  }
   return {
     frame() { left = A_FRAME },
-    of(species, genes, coat = bornCoat(genes) ?? null) {
-      const key = `${species}|${coat ?? ''}|${lookKey(genes)}`
-      const had = kept.get(key)
-      if (had || left <= 0) return had ?? null
-      left--
-      const url = draw(species, genes, coat)
-      kept.set(key, url)
-      return url
-    },
-    curled(species, genes) {
-      const key = `egg|${species}|${bornCoat(genes) ?? ''}|${lookKey(genes)}`, had = kept.get(key)
-      if (had || left <= 0) return had ?? null
-      left--
-      const url = draw(species, genes, bornCoat(genes) ?? null, true)
-      kept.set(key, url)
-      return url
-    },
+    of: (species, genes, coat = bornCoat(genes) ?? null) => once('grown', species, genes, coat),
+    young: (species, genes, coat = bornCoat(genes) ?? null) => once('young', species, genes, coat),
+    curled: (species, genes) => once('shell', species, genes, bornCoat(genes) ?? null),
     dispose() { kept.clear() },
   }
 }

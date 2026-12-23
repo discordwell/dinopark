@@ -17,7 +17,7 @@ export const NURSERY = { side: 3, priceM: 7, upkeepM: 0.35, nests: 2, lamps: 2, 
 
 export const EGGS = {
   /** What another park gives for an egg not kept, of its kind's price. */
-  soldShare: 0.07,
+  soldShare: 0.045,
   /** The island's first pair has been courting since the zoo: its first clutch comes this many days after the two are settled. */
   firstDays: 0.5,
   /** The share of eggs with a copy that neither parent has, of its own kind: so a clutch is seldom three alike. */
@@ -79,7 +79,7 @@ export const ORDERS_MORE: readonly OrderForm[] = [
  * The board (R292). `open`: orders on it at most; `after`: clutches laid before the first comes. What one pays over what any
  * buyer gives, $M, for one thing, two and three shown fully, half of it for a little; more for a hunter.
  */
-export const BOARD = { open: 3, after: 2, paysM: [6, 14, 30], hunter: 1.4 } as const
+export const BOARD = { open: 3, after: 2, paysM: [7, 18, 36], hunter: 1.4 } as const
 
 /**
  * The laboratory (R293), in the hatchery's hall. $M and days, both seen before the click. `extra`: the share of written eggs
@@ -88,5 +88,8 @@ export const BOARD = { open: 3, after: 2, paysM: [6, 14, 30], hunter: 1.4 } as c
 export const LAB = { nudgeM: 2, writeM: 6, borrowM: 10, writeDays: 1, extra: 0.2, twinShare: 1.5, twinDays: 3 } as const
 /** A sample that comes with a wish done, and from nowhere else as early: the falconer finds one under the net. */
 export const WISH_GIVES: Readonly<Record<string, Asked>> = { flock: ['crown', 'crest'] }
-/** Animals of one kind that share so many traits make a breed, once so many of them live here. */
-export const BREED = { animals: 3, traits: 4 } as const
+/**
+ * Animals of one kind that share so many traits make a breed, once so many of them live here. Named, it is a thing people come
+ * for (R311): each of it draws as the first of its kind does, so many of them in one area; without a name the second draws half.
+ */
+export const BREED = { animals: 3, traits: 3, most: 4 } as const

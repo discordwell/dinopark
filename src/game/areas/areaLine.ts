@@ -1,0 +1,93 @@
+/**
+ * The gondola on the island (R288, R310): the zoo's own hand (running/lineHand.ts) over the site of an area, its acts done
+ * as every act on a site is. Each area has a hand of its own, so that what is half drawn over one waits there while another
+ * is looked at. Here is only what an area's screen has to answer it.
+ */
+import type { SoundName } from '../../contract/view.ts'
+import { tryAct } from '../../core/areas/acts.ts'
+import { lent } from '../../core/areas/site.ts'
+import { areaOf, type Area, type Isle } from '../../core/areas/state.ts'
+import { PEN, type HeartId } from '../../core/data/areas.ts'
+import type { Action } from '../../core/frontback/actions.ts'
+import { lineById } from '../../core/frontback/line.ts'
+import { penById, type FbPark } from '../../core/frontback/park.ts'
+import { lineClock } from '../../core/running/ride.ts'
+import type { Run } from '../../core/running/state.ts'
+import { createLineHand, type LineHand } from '../running/lineHand.ts'
+
+export interface AreaLineHost {
+  isle(): Isle
+  active(): HeartId
+  /** An act on this area's site. */
+  act(area: HeartId, action: Action): boolean
+  run(area: HeartId): Run | undefined
+  /** `at`: in the area's own metres. */
+  play(area: HeartId, sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
+  /** Of the area in view, from its own metres. */
+  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+  point(): { x: number; z: number } | null
+  pointer(): { readonly x: number; readonly y: number; readonly plan: boolean }
+  look(x: number, z: number): void
+  clear(cells: readonly number[], edge: number): void
+  opened(): void
+  covered(x: number, y: number): boolean
+}
+
+export interface AreaLines {
+  /** The hand of the area in view. */
+  now(): LineHand
+  /** The view has gone to another area: what the hand of the last one held is put down. */
+  left(area: HeartId): void
+  /** Whether this area has one that stands, or somebody has begun to draw there. */
+  has(area: HeartId): boolean
+  frame(seconds: number, half: number, mpp: number, runs: boolean, tick: number): ReturnType<LineHand['frame']> | null
+  seat(area: HeartId, line: number, cabin: number, k: number): { x: number; y: number; z: number; facing: number } | null
+  dispose(): void
+}
+
+export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaLines {
+  const hands = new Map<HeartId, LineHand>()
+  const make = (id: HeartId): LineHand => {
+    /** The site as the line reads it: one value while the area stands as it is, since every reading is kept by it. */
+    let kept: { readonly area: Area; readonly day: number; readonly park: FbPark } | null = null
+    const park = (): FbPark => {
+      const { day } = host.isle(), area = areaOf(host.isle(), id)!
+      if (kept?.area !== area || kept.day !== day) kept = { area, day, park: lent(area, day) }
+      return kept.park
+    }
+    const here = (): boolean => host.active() === id
+    return createLineHand({
+      overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
+      screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
+      look: host.look, clear: host.clear, opened: host.opened, covered: host.covered,
+      // The island's own account of the click: its beds, its roads and what people say count here.
+      does(action) {
+        const t = tryAct({ ...host.isle(), cashM: 1e6 }, { do: 'site', area: id, action })
+        if (!t.ok) return { guests: 0, loses: [] }
+        const stars = new Map(t.before.areas.find((a) => a.area.id === id)!.site.pens.map((p) => [p.pen.id, p.stars]))
+        return { guests: Math.round(t.wanted), loses: t.after.areas.find((a) => a.area.id === id)!.site.pens.filter((p) => p.stars < (stars.get(p.pen.id) ?? 0)).map((p) => p.pen.name) }
+      },
+      carried(line) {
+        const run = host.run(id), to = run && [...(run.past.at(-1)?.carried?.get(line) ?? [])].sort((a, b) => b[1] - a[1])[0]
+        return run && to ? { guests: to[1], pen: penById(run.park, to[0])?.name ?? lineById(run.park, to[0])?.name ?? '' } : null
+      },
+    })
+  }
+  const of = (id: HeartId): LineHand => { let h = hands.get(id); if (!h) hands.set(id, (h = make(id))); return h }
+  const has = (id: HeartId): boolean => hands.has(id) || !!areaOf(host.isle(), id)?.site.lines?.length
+
+  return {
+    now: () => of(host.active()),
+    left(id) {
+      const h = hands.get(id)
+      if (!h) return
+      h.putDown()
+      h.close()
+      h.card(null)
+    },
+    has,
+    frame: (seconds, half, mpp, runs, tick) => (areaOf(host.isle(), host.active()) && has(host.active()) ? of(host.active()).frame(tick, seconds, half, mpp, runs && lineClock(tick) > lineClock(tick - 1)) : null),
+    seat: (id, line, cabin, k) => hands.get(id)?.scene.seat(line, cabin, k) ?? null,
+    dispose() { for (const h of hands.values()) h.dispose() },
+  }
+}

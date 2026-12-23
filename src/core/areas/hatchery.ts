@@ -97,6 +97,17 @@ export function huntersOf(area: Area): { readonly id: number; readonly species: 
 /** Whether two pens of a kind may be put together: whether they see each other. */
 export const mayPair = (area: Area, p: FbPen, q: FbPen): boolean => sees(screens(area), penCells(p), penCells(q))
 
+/** The hunter of another kind that sees this pen, a pen's id or a range's: nobody lays in sight of one. Null where none does. */
+export const watcherOf = (area: Area, p: FbPen): number | null => { const by = screens(area); return huntersOf(area).find((h) => h.species !== p.species && sees(by, h.cells, penCells(p)))?.id ?? null }
+
+/** Those of its two of a kind that a piece laid between them and others would hide from a hunter, or from each other (R310). */
+export function screened(was: Area, now: Area): { readonly hid: readonly { readonly pen: number; readonly hunter: number }[]; readonly parted: readonly (readonly [number, number])[] } {
+  const { pens } = was.site
+  const twos = pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species && mayPair(was, p, q)).map((q) => [p, q] as const))
+  const hid = [...new Set(twos.flat())].flatMap((p) => { const hunter = watcherOf(was, p); return hunter !== null && watcherOf(now, p) === null ? [{ pen: p.id, hunter }] : [] })
+  return { hid, parted: twos.filter(([p, q]) => !mayPair(now, p, q)).map(([p, q]) => [p.id, q.id] as const) }
+}
+
 /** What a buyer pays for a grown one now, $M: less for each of its kind sold of late, more for a stout one. */
 export const youngPriceM = (brood: Brood, species: SpeciesId, genes?: Genes): number =>
   Math.round(brood.sold.reduce((m, s) => (s.species === species ? m * HATCHERY.sellLess : m), FB_SPECIES[species].priceM * HATCHERY.sellShare[isHunter(species) ? 'hunter' : 'grazer'] * statsOf(species, genes, isHunter(species)).sells) * 10) / 10
@@ -281,8 +292,10 @@ export function broodStep(area: Area, read: BroodReading, tally: Tally): Area {
 export function coatShare(area: Area, pen: Pick<FbPen, 'id' | 'species' | 'coat'>, nth: number): number {
   if (nth < 2 || !isMixed(pen.coat)) return 1
   if (area.site.pens.some((p) => p.id !== pen.id && p.species === pen.species && p.coat === pen.coat && p.id < pen.id)) return 1
-  return 1 / NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
+  return asFirst(nth)
 }
+/** What makes the so-manieth of its kind draw as the first of them. */
+export const asFirst = (nth: number): number => 1 / NOVELTY[Math.min(nth, NOVELTY.length) - 1]!
 
 /** What a player does with a young one, by its key; null where it cannot be done. */
 export function withYoung(area: Area, key: number, change: (y: Young) => Young | null): Area | null {

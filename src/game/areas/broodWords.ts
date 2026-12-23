@@ -2,8 +2,9 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, NURSERY } from '../../core/data/areas.ts'
 import { coatParts, isMixed } from '../../core/data/coatMix.ts'
-import { isHunter, type BroodReading, type PairReading, type YoungReading } from '../../core/areas/hatchery.ts'
+import { isHunter, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { Area } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
@@ -36,7 +37,8 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   const now = after.brood!, was = before.brood!, me = now.parents.find((p) => p.pen === id)!, species = kindOf(after, id)!
   const out: Line[] = []
   const pair = now.pairs.find((p) => p.pens.includes(id))
-  if (me.hunter !== null) out.push(bad(`${whoIs(after, me.hunter)} can see it: it would lay nothing here`))
+  // Whom a hunter sees matters only to one that has somebody to lay with.
+  if (me.hunter !== null && (pair || me.unseen !== null)) out.push(bad(`${whoIs(after, me.hunter)} can see it: it would lay nothing here`))
   if (pair) {
     const mate = whoIs(after, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])
     if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} days`))
@@ -46,7 +48,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
-  else if (me.hunter === null) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
+  else if (!now.pairs.length) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('It sees the yard, and calls to its young'))
   if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('It looks into the yard: the young hide') : now.young.length ? dim('It looks into the yard') : dim('It looks into the yard: other young would hide'))
@@ -68,6 +70,12 @@ export function others(before: AreaReading, after: AreaReading, id = -1): Line[]
   if (id < 0) for (const p of now.pairs) if (p.lays && !was.pairs.some((x) => same(x, p))) out.push(good(`${both(after, p)} would lay`))
   if (id < 0 && was.watched !== null && now.watched === null) out.push(good('Nothing that hunts could see the yard'))
   return out
+}
+
+/** What a hedge, a wall or trees in the hand would be to those who would lay (R310). */
+export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] => {
+  const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the hunters on the range'
+  return [...s.hid.map((h) => good(`Hides ${name(h.pen)} from ${name(h.hunter)}`)), ...s.parted.map(([p, q]) => bad(`${name(p)} and ${name(q)} could not see each other`))]
 }
 
 /** A pair in the young's tab: how long until its egg, or what stops it. */

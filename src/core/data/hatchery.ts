@@ -38,7 +38,7 @@ export const HATCHERY = {
    * a hunter while only the hatchery had nests; since a nursery stands anywhere from the first morning (R291) a pair of raptors
    * would pay for the island by itself, and what an animal is worth over its price is in what it shows (orders.ts).
    */
-  sellShare: { hunter: 0.7, grazer: 0.6 },
+  sellShare: { hunter: 0.6, grazer: 0.5 },
   sellLess: 0.75,
   sellDays: 8,
 } as const

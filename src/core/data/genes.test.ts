@@ -58,9 +58,12 @@ describe('what two parents of two coats give', () => {
 })
 
 describe('an animal against the usual one', () => {
-  it('has figures within a quarter, half of them for one copy, and none for two that pull apart', () => {
+  it('has figures within a quarter, less than half of them for one copy, and none for two that pull apart', () => {
     const two = statsOf('triceratops', { size: ['big', 'big'] }, false), one = statsOf('triceratops', { size: ['big', null] }, false)
-    expect(one.guests - 1).toBeCloseTo((two.guests - 1) / 2, 9)
+    // What it eats goes by half; whom it draws by less, for people come for what they can see (R311).
+    expect(one.food - 1).toBeCloseTo((two.food - 1) / 2, 9)
+    expect(one.guests).toBeGreaterThan(1)
+    expect(one.guests - 1).toBeLessThan((two.guests - 1) / 2)
     expect(statsOf('triceratops', { size: ['big', 'small'] }, false)).toEqual(statsOf('triceratops', {}, false))
     expect(statsOf('triceratops', { size: ['small', 'small'] }, false).pen).toBe(1)
     expect(statsOf('velociraptor', { temper: ['fierce', 'fierce'] }, true).guests).toBeGreaterThan(statsOf('triceratops', { temper: ['fierce', 'fierce'] }, false).guests)

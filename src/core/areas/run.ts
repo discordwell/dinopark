@@ -17,6 +17,7 @@ import { mendTurns } from '../frontback/rules.ts'
 import { reading as readSite } from '../frontback/hand.ts'
 import { DAY_TICKS, OPEN_TICKS, ofDay, tickAt } from '../running/clock.ts'
 import { walkTick } from '../running/guests.ts'
+import { linesChanged, rideTick } from '../running/ride.ts'
 import { keepersTick } from '../running/keepers.ts'
 import { doorOf } from '../frontback/park.ts'
 import { emptyDay, spend, type Run } from '../running/state.ts'
@@ -81,8 +82,9 @@ function walked(r: IsleRun): void {
   for (const a of readIsle(r.isle).areas) {
     const w = r.walks.get(a.area.id)
     if (w?.of === a.area) continue
-    const run = w?.run ?? areaRun(r.isle, a.area, r.tick)
+    const run = w?.run ?? areaRun(r.isle, a.area, r.tick), was = run.park
     run.park = a.area.site
+    if (was.lines !== run.park.lines) linesChanged(run, was)
     run.offers = offersOf(a)
     if (w) w.of = a.area
     else r.walks.set(a.area.id, { run, of: a.area })
@@ -128,6 +130,7 @@ export function tickIsle(r: IsleRun): void {
     run.tick = r.tick
     for (const [pen, until] of run.shut) if (r.tick >= until) run.shut.delete(pen)
     setOut(run, hereFor(r.isle, read, a), read.roomM)
+    rideTick(run)
     walkTick(run)
     keepersTick(run)
     if (due) spend(run, a.costsM * due, doorOf(a.area.site.buildings.find((b) => b.kind === 'lab')!))
@@ -166,7 +169,9 @@ function dusk(r: IsleRun): void {
 
 /** Dawn: a day more; the herds as the night left them, a broken pen mended, and the big one's day settled once there is cause. */
 function dawn(r: IsleRun): void {
-  r.isle = { ...r.isle, day: r.isle.day + 1, shut: r.isle.shut.filter((s) => s.until > r.tick) }
+  // A gondola's news grows old by its site's own day (frontback/line.ts).
+  const day = r.isle.day + 1, areas = r.isle.areas.map((a) => (a.site.lines?.length ? { ...a, site: { ...a.site, day } } : a))
+  r.isle = { ...r.isle, areas, day, shut: r.isle.shut.filter((s) => s.until > r.tick) }
   r.inM = r.outM = 0
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })
   take(r, night(r.isle))

@@ -6,6 +6,7 @@ import { LINE, type CabinKind, type LineTune } from '../data/gondola.ts'
 import type { BuildingKind, Tag } from '../data/frontBack.ts'
 import type { Refusal } from '../frontback/actions.ts'
 import type { SightKind } from '../frontback/line.ts'
+import type { SceneryKind } from '../data/scenery.ts'
 
 const sum = (m: number): string => `$${m.toFixed(1)}M`
 /** $M a ride, as a board prints it: "$6K". */
@@ -17,12 +18,15 @@ export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 /** The assistant, once, with the second letter's first quiet moment. */
 export const LINE_COMES = 'If you have a minute: we could hang a gondola over all this. I put it under Rides.'
 
+/** The same where a pen stands further than people's legs last: the line answers what turned them back. */
+export const LINE_FOR_FAR = (pen: string): string => `${pen} is a long walk, and some turn back. A gondola would carry them there. It is under Rides.`
+
 /** The same, once, with the third letter, where a line is open: its other cabins. */
 export const CHAIRS_COME = 'The investors sent open chairs for the gondola. Wilder than cabins. They are on its card.'
 
 export const LINE_TILES = {
   start: 'Gondola',
-  more: 'Another gondola',
+  more: 'One more line',
   go: 'Go on drawing',
   build: 'Build it',
   shows: (view: number): string => `View ${view.toFixed(1)}`,
@@ -61,10 +65,12 @@ export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = 
   'no-path': 'No way for a path to its stairs.',
   span: `Too far: a cable reaches ${LINE.reach} squares.`,
   house: 'Too low to pass over that roof. A high tower would clear it.',
+  tall: 'No cable goes over that. Go round it.',
   'half-line': 'It has to go from a station to a station.',
 }
 
 export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
+export const HERD_CALLED = 'the herd'
 export const STATUE_CALLED = (name: string): string => `the statue of ${name}`
 export const WORKS_CALLED: Readonly<Record<BuildingKind | 'lane', string>> = {
   lane: 'the keepers’ lane', yard: 'the keeper yard', lab: 'the back of the lab', station: 'the guard station', control: 'the control room', shelter: 'the shelter', visitorCenter: 'the gate',
@@ -86,6 +92,11 @@ export const RIDE_SAYS = {
   after: (what: string, n: number): string => `${what} after the ${nth(n)} tower`,
   leaving: (what: string): string => `${what} on the way out of the station`,
 } as const
+
+/** Where the player's own things have it, as the cabin passes. */
+export const BROUGHT_TO: Readonly<Partial<Record<SceneryKind, (name: string) => string>>> = {
+  rack: (n) => `${n} at its rack`, pool: (n) => `${n} at its pool`, shade: (n) => `${n} under its tree`, post: (n) => `${n} at its post`,
+}
 
 const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 /** A mark of the strip, pointed at. */

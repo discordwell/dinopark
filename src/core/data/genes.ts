@@ -246,12 +246,17 @@ function metShare(want: Pair, a: Genes, b: Genes, t: Trait): number {
 
 // ---------------------------------------------------------------- what the traits do
 
-/** What two copies of each do to an animal, of the usual one's 1; one copy does half. His: "slightly different stats". */
+/** What one copy brings in guests, of what two do (R311): people cross the sea for stripes all over, not for a tail tip, and only breeding gives the one. */
+const LITTLE = 0.3
+/**
+ * What two copies of each do to an animal, of the usual one's 1; one copy does half, but for the guests it draws (LITTLE).
+ * His: "slightly different stats". [tuned: tools/areas/breeding.ts]
+ */
 export const TRAIT_DOES = {
-  size: { big: { guests: 0.15, food: 0.25, out: 0.1 }, small: { guests: -0.1, food: -0.15 } },
+  size: { big: { guests: 0.2, food: 0.25, out: 0.1 }, small: { guests: -0.1, food: -0.15 } },
   /** Lost behind a moat: a marking is seen from the rail. */
-  marking: { guests: 0.12 },
-  crown: { guests: 0.12, out: 0.15 },
+  marking: { guests: 0.2 },
+  crown: { guests: 0.2, out: 0.15 },
   /** A fierce one draws more only where it hunts. */
   temper: { gentle: { guests: -0.08, out: -0.4 }, fierce: { guests: 0.2, out: 0.4 } },
   build: { stout: { food: 0.2, sells: 0.25 }, lean: { food: -0.15, sells: -0.15 } },
@@ -280,15 +285,16 @@ export interface Stats {
 export const CLUTCH = { eggs: 3, keep: 1 } as const
 
 export function statsOf(species: SpeciesId, g: Genes | undefined, hunts: boolean): Stats {
-  const half = (n: number): number => Math.abs(n) / 2
+  const half = (n: number): number => Math.abs(n) / 2, seen = (n: number): number => (Math.abs(n) === 1 ? LITTLE : half(n))
   const size = along(g, 'size'), temper = along(g, 'temper'), build = along(g, 'build')
   const S = size > 0 ? TRAIT_DOES.size.big : { ...TRAIT_DOES.size.small, out: 0 }
   const T = temper > 0 ? { ...TRAIT_DOES.temper.fierce, ...(hunts ? {} : { guests: 0 }) } : TRAIT_DOES.temper.gentle
   const B = build > 0 ? TRAIT_DOES.build.stout : TRAIT_DOES.build.lean
-  const crown = shown(g, 'crown').reduce((n, s) => n + s.n, 0) / 2, marking = shown(g, 'marking').reduce((n, s) => n + s.n, 0) / 2
-  const throat = count(g, 'brood', 'red'), glow = count(g, 'glow', 'pale') / 2
+  const crown = shown(g, 'crown').reduce((n, s) => n + s.n, 0) / 2
+  const looks = (t: 'crown' | 'marking'): number => shown(g, t).reduce((n, s) => n + seen(s.n), 0), marking = looks('marking')
+  const throat = count(g, 'brood', 'red'), glow = seen(count(g, 'glow', 'pale'))
   return {
-    guests: 1 + S.guests * half(size) + TRAIT_DOES.marking.guests * marking + TRAIT_DOES.crown.guests * crown + T.guests * half(temper) + TRAIT_DOES.glow.guests * glow,
+    guests: 1 + S.guests * seen(size) + TRAIT_DOES.marking.guests * marking + TRAIT_DOES.crown.guests * looks('crown') + T.guests * seen(temper) + TRAIT_DOES.glow.guests * glow,
     marking: TRAIT_DOES.marking.guests * marking,
     food: 1 + S.food * half(size) + B.food * half(build) + (TRAIT_DOES.brood.food * throat) / 2,
     out: Math.max(0.2, 1 + S.out * half(size) + TRAIT_DOES.crown.out * crown + T.out * half(temper)),

@@ -10,6 +10,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../d
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
 import { KIND, inParcel, isSolid, sideOf, squareCells, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
+import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
 import type { Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
 import { hasJar, hasLab, mayNudge, twinM, writeEgg, writeM, written } from './laboratory.ts'
@@ -20,7 +21,7 @@ import { coveredBy, givenMasts, roomOf, ropeTo, shadeOf, stairOf, takesMast } fr
 import { RANGE_FENCE, atJeepGate, fenceSides, rectCells, reshaped, touching } from './range.ts'
 import { readIsle, type IsleReading } from './reading.ts'
 import { isLoop, rideGates } from './ride.ts'
-import { dropGround, freeName, fromDraft, groundOf, layPath, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
+import { dropGround, freeName, fromDraft, groundOf, layPath, lent, newArea, noneLaid, onSite, resortDoor, gateCells, siteDraft } from './site.ts'
 import { NO_BROOD, areaOf, areaPriceM, withArea, type Area, type Crate, type Flyer, type Isle, type Jar, type Nursery, type Order, type Range, type Resort, type Want, type ZooLeft } from './state.ts'
 
 export type AreaAct =
@@ -217,10 +218,16 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   }
   const area = areaOf(isle, a.area)
   if (!area) return no({ code: 'not-ours' })
-  const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => pay(withArea(isle, next), priceM, laid)
+  const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => {
+    // A house of the area's own under a standing gondola, as one of the zoo's (lineAct.ts linesClear).
+    const struck = next.site.lines?.length ? linesClear(lent(next)) : null
+    return struck ? no(struck) : pay(withArea(isle, next), priceM, laid)
+  }
   switch (a.do) {
     case 'site': {
-      const { action } = a
+      // The first gondola on the island hangs the cabins that came over from the zoo, in their colours, by their name (R288).
+      const crate = isle.gondola, first = crate && a.action.type === 'line' && a.action.do === 'lay' && a.action.id === null && !isle.areas.some((q) => q.site.lines?.length)
+      const action = first ? { ...a.action, set: { ...fromCrate(crate), ...(a.action as Extract<LineAction, { do: 'lay' }>).set } } as LineAction : a.action
       // The next of its kind for sale is somebody already (bred.ts): it brings what it was born with, and its pen is as large as it needs.
       const genes = action.type === 'pen' ? forSale(isle, action.species) : undefined
       const out = onSite(area, action.type === 'pen' ? { ...action, genes: genes! } : action, isle.day)
@@ -234,6 +241,8 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
         const next = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name, who: k.who, ...(coat ? { coat } : {}) } : p)) } }
         return pay({ ...withArea(isle, next), bred }, out.priceM + animalPriceM(isle, action.species) - FB_SPECIES[action.species].priceM, out.laid)
       }
+      // Open, they are hung for good.
+      if (crate && action.type === 'line' && action.do === 'set' && action.set.open) { const { gondola: _hung, ...rest } = isle; return pay({ ...withArea(rest, out.area) }, out.priceM, out.laid) }
       const was = 'id' in action ? area.site.pens.find((p) => p.id === action.id) : undefined
       if (action.type === 'rename' && was) return pay({ ...withArea(isle, out.area), bred: renamed(isle.bred, was.who, action.name.trim()) }, 0)
       // A stout one sells for more.

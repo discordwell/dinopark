@@ -115,6 +115,15 @@ export const TRAIT_FOR: Readonly<Record<Trait, string>> = {
 const NUMBER = ['', 'every egg', 'one egg in two', 'one egg in three', 'one egg in four', 'one egg in five', 'one egg in six', 'one egg in seven', 'one egg in eight', 'one egg in nine', 'one egg in ten']
 export const oneIn = (n: number): string => NUMBER[n] ?? `one egg in ${n < 40 ? n : Math.round(n / 10) * 10}`
 
+/** What is another kind's by nature: whose, and how one of them comes to show it all over, which is what the laboratory's jar is filled from. */
+function lends(kind: string, { copy, donor }: Missing, species: SpeciesId): string {
+  const lead = `No ${kind} ${does(species, copy, 2)} by nature.`
+  if (!donor) return `${lead} Only a jar somebody sends us has that.`
+  const other = animalName(donor.species).toLowerCase(), [a, b] = donor.have, then = 'one egg in four shows it all over, and its sample is ours.'
+  return a && b ? `${lead} ${a} with ${b}: ${then}`
+    : a ? `${lead} ${a} has a little of it. With another ${other} like it, ${then}`
+      : `${lead} A ${other} can have it. With two that show a little, ${then}`
+}
 /** The next step toward the animal he wants, in a line; `short`: that step alone, without the one after it. `lab`: the hatchery is ours, and the laboratory in it. */
 export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = false): string {
   const kind = animalName(species).toLowerCase()
@@ -122,7 +131,7 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
     const is = m.trait === 'coat' ? `has any ${COPY_NAME[m.copy]} on it` : does(species, m.copy, 1), none = `Nobody here ${is} yet.`
     return m.from === 'sale' ? `The ${kind} for sale ${is}. Buy it.` : m.from === 'jar' ? `${none} The laboratory can write it${lab ? '' : ', once the hatchery is ours'}.`
       : m.from === 'sent' ? `The dealer has found a ${kind} that ${is}. It is here tomorrow.`
-      : m.from === 'kind' ? `${none} Ask the dealer for one.` : `No ${kind} ${is} by nature. Raise somebody else who shows it all over, and the laboratory can write it.`
+      : m.from === 'kind' ? `${none} Ask the dealer for one.` : lends(kind, m, species)
   }
   switch (s.kind) {
     case 'here': return s.who.at.kind === 'egg' ? `It is on the lamp: ${s.who.name}.` : `${s.who.name} is the one.`
@@ -130,11 +139,14 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
     case 'missing': return lacks(s.what)
     case 'pair': {
       const small = [s.a, s.b].filter((o) => o.wait > 0), one = small[0]
-      const pair = `${s.a.name} with ${s.b.name}${one ? `, once ${small.length > 1 ? 'both are' : one.at.kind === 'egg' ? 'that is hatched and' : `${one.name} is`} grown` : ''}`, besides = s.besides && !short ? ` ${lacks(s.besides)}` : ''
+      const pair = `${s.a.name} with ${s.b.name}${one ? `, once ${small.length > 1 ? 'both are' : one.at.kind === 'egg' ? 'that is hatched and' : `${one.name} is`} grown` : ''}`
+      // What nobody here has is said first, for one click brings it; the pair is what goes on meanwhile. On the strip there is room for one of the two.
+      if (s.besides && short && (s.besides.from === 'sale' || s.besides.from === 'kind')) return lacks(s.besides)
+      const first = s.besides && !short ? `${lacks(s.besides)} Meanwhile, ` : ''
       const help = s.help && !short ? ` The laboratory can make that ${oneIn(s.help.oneIn)}.` : ''
-      if (!s.first) return `${s.besides ? 'For the rest of it, ' : ''}${pair}: ${oneIn(s.oneIn)}.${help}${besides}`
+      if (!s.first) return `${first}${pair}: ${oneIn(s.oneIn)}.${help}`
       const that = thatSays(species, s.first), to = s.then?.with
-      return `First ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}${besides}`
+      return `${first}${first ? 'first' : 'First'} ${s.then && !to ? `two like this: one that ${that}` : `one that ${that}`}. ${pair}, ${oneIn(s.oneIn)}.${help}${s.then && !short ? ` Then ${to ? to.name === s.a.name || to.name === s.b.name ? `back with ${to.name}` : `with ${to.name}` : 'those two together'}: ${oneIn(s.then.oneIn)}.` : ''}`
     }
   }
 }
@@ -142,9 +154,21 @@ export function stepSays(s: Step, species: SpeciesId, lab: boolean, short = fals
 /** What a guest at the rail says of one of a breed. */
 export const BREED_QUOTE: readonly ((breed: string) => string)[] = [(b) => `So that is a ${b}.`, (b) => `Nobody else has a ${b}. I asked.`, (b) => `My cousin said the ${b} first, and lunch after.`]
 
+/** Under the next step, what it wants of him now: where the two stand to each other. `tonight`: they lay already. */
+export const WAY_SAYS = {
+  laying: (when: string): string => `They are at it. Eggs ${when}.`,
+  together: 'Put them together',
+  apart: (a: string, b: string): string => `${a} cannot see ${b} from there. Move one of them.`,
+  watched: (hunter: string, who: string): string => `${hunter} can see ${who}. Trees or a hedge between them.`,
+  house: 'There is no nursery where they are.',
+  stand: (name: string): string => `${name} wants a pen in sight of the other.`,
+} as const
+
 export const SAY_BREED = {
   /** Two of a kind stand in sight of each other, and there is nowhere for an egg. */
   nursery: (a: string, b: string): string => `${a} and ${b} can see each other, and I think they like what they see. Build a nursery here and there will be eggs.`,
+  /** The same two, and a hunter that looks at one of them (R310): what stops them, and the two ways out. */
+  watched: (a: string, b: string, hunter: string, seen: string, build: boolean): string => `${a} and ${b} like what they see. But ${hunter} can see ${seen}, and nobody sits on eggs for that. A row of trees or a hedge between them would do, or another place for one of them.${build ? ' Then a nursery.' : ''}`,
   noPair: 'Nobody here has a mate. Two of a kind that see each other, and a nursery near them, and there will be eggs.',
   /** The first clutch: they differ in size alone. */
   first: (a: string, b: string): string => `${a} and ${b} have laid. Three eggs, and we can raise one of them. Hold them to the lamp and see who is in there.`,
@@ -162,6 +186,7 @@ export const SAY_BREED = {
   lamp: { title: (a: string, b: string): string => `${a} and ${b}'s`, keep: 'Keep this one', others: (paid: string, n: number): string => (n === 1 ? `The other goes to another park, for ${paid}.` : `The others go to other parks, ${paid} each.`), twice: 'Two of these may stay.', waits: 'Choose any time today, or I shall.' },
   swap: (name: string): string => `It takes ${name}'s pen and ${name}'s mate. ${name} goes into a crate.`,
   nurse: (n: number, paid: string): string => `You were busy, so I chose. ${n === 1 ? 'The other went' : 'The others went'} to another park for ${paid}.`,
+  nearest: (name: string, called: string, looks: string): string => `${name} is out. ${looks}: the nearest we have been to ${called}.`,
   got: (name: string, called: string): string => `Here it is. ${name} is the ${called} you drew. I have put it on the wall.`,
 } as const
 
@@ -232,6 +257,7 @@ export const WHOM_SAYS = (w: Whom): string => (w === 'any' ? 'Any kind' : w === 
 export const SAY_ORDER = {
   first: (from: string): string => `There is a letter for us that is not from the council. ${from} would like to buy an animal, and says which.`,
   sent: (name: string): string => `${name} is packed, with a label and a blanket.`,
+  fits: (name: string, from: string): string => `${name} is grown, and just what ${from.charAt(0).toLowerCase()}${from.slice(1)} wrote for. The letter is on the board.`,
   none: 'Nobody here shows that yet.',
   over: (m: string): string => `${m} over its price`,
   empty: 'Nobody has written today. There is post in the morning.',
@@ -245,8 +271,11 @@ export const SAY_LAB = {
   dart: 'What, you thought we could clone dinosaurs with zero idea of what we’re doing? Oh, no no no. They say biology is like throwing darts blindfolded but we know at least something!',
   extra: (what: string): string => `Now where did that come from? It has ${what} as well. I did not write that.`,
   far: 'The laboratory is in the hatchery, with a drawer for each of these.',
+  /** The hatchery is ours, and an egg is on a lamp. */
+  open: 'That long table in my hall is the laboratory. Six colours in jars, and more as ours show them. Take a jar and an egg, and it is written in before it hatches.',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
+  done: (days: number): string => `That is written in. ${days === 1 ? 'Tomorrow' : `In ${days} days`} we shall see it.`,
   borrowed: (species: SpeciesId): string => `No ${animalName(species).toLowerCase()} has it by nature. It costs more.`,
   twin: (name: string, days: number): string => `Another ${name}, the same to the last scale. ${days} days on the lamp.`,
   /** Paid for: the pair's next clutch, all of it. */
