@@ -7,8 +7,6 @@
 import * as T from 'three'
 import { lookStock } from '../../assets/looks/brochure/index.ts'
 import type { SignpostView } from '../../contract/view.ts'
-import { FONT } from '../paper/fonts/faces.ts'
-import { loadFaces } from '../paper/sheet.ts'
 import { wetGLSL } from './wetSkin.ts'
 
 /** Metres: the letters' height, a board's own and the step from one to the next, the longest line of letters, the pale before and after it, the point; the post. */
@@ -138,7 +136,8 @@ export function signposts(posts: readonly SignpostView[]): { readonly object: T.
     made.push(geometry, names, material)
     object.add(mesh)
   }
-  void loadFaces([{ family: FACE, url: FONT.url('LilitaOne') }]).then(build)
+  // The map's own type, fetched as the map is: only by a night that has one (src/game/app/plainAddress.test.ts).
+  void Promise.all([import('../paper/sheet.ts'), import('../paper/fonts/faces.ts')]).then(([{ loadFaces }, { FONT }]) => loadFaces([{ family: FACE, url: FONT.url('LilitaOne') }])).then(build)
   return {
     object,
     dispose() {
