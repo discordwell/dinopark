@@ -14,6 +14,8 @@ export const ROOM_ART = {
    * `lane`, so it does not stir as you walk along the wall. It is heard to start, and to come home, at `stirs` open.
    */
   door: { open: 2.4, shut: 4.2, aside: 2.5, lane: 0.8, stirs: 0.02 },
+  /** The leaf of that door as it stands open along the tunnel's wall (keeper.door), wheel and dogs with it: from `from` out of the mouth to `to`, no nearer the tunnel's middle than `off`, on the side of its hinge. */
+  leaf: { from: 0.3, to: 2.75, off: 0.93 },
   /** The all-clear stands this far out from its wall by its own origin (keeper.clear: its back at Z -0.70). */
   clearBack: 0.7,
   /**

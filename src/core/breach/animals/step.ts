@@ -1688,7 +1688,7 @@ function clearOf(t: Tick, spot: Vec2): Vec2 {
   const { tall, radius } = HEIGHTS.fits.small
   const dir = scale(sub(spot, t.player.at), 1 / gap)
   // On the ground plan: a bank between is walked over, a wall is not.
-  const reach = lineReach(t.level, { x: t.player.at.x, z: t.player.at.z, y: feet + HEIGHTS.step + 0.1 }, dir, 0, gap, (c) => !c.id.startsWith('edge:') && inTheWay(c, feet, tall), false)
+  const reach = lineReach(t.level, { x: t.player.at.x, z: t.player.at.z, y: feet + HEIGHTS.step + 0.1 }, dir, 0, gap, (c) => !c.id.startsWith('edge:') && c.lets !== 'animal' && inTheWay(c, feet, tall), false)
   return reach >= gap - EPSILON ? spot : add(t.player.at, scale(dir, Math.max(0, reach - radius)))
 }
 

@@ -24,6 +24,8 @@ export const ROOM = {
   hatchInsetMetres: 7,
   /** home/rooms: the block the hatch stands on stops a walk this far round its middle; the mast's foot likewise. [guess] Undo: 0. */
   hatchBodyMetres: 0.9,
+  /** [art] The concrete block behind a hatch, its lid's rest: how far behind the middle, how wide and how deep. */
+  hatchBlock: { behindMetres: 1.45, wideMetres: 4, deepMetres: 0.7 },
   /** A ladder's rungs stand this far behind the middle of its shaft (keeper.shaft). */
   rungsMetres: 0.8,
   mastBodyMetres: 0.6,

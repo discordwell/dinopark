@@ -16,7 +16,7 @@ import { shapeBounds, signedDistance, type Collider } from '../geom/shapes.ts'
 import { distance, type Bounds, type Spot, type Vec2 } from '../geom/vec2.ts'
 import { crossingAt, isThick, onCrossing, sampleAt } from '../land/ground.ts'
 import { heightOn } from '../../level/built.ts'
-import { floorAt, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
+import { floorAt, goesPast, inTheWay, isBore, isEdge, landed, roofAt, stopsAt, worldOf, type World } from './world.ts'
 import { moveCircle } from '../geom/move.ts'
 
 export type Fit = keyof typeof HEIGHTS.fits
@@ -140,7 +140,7 @@ function build(level: BreachLevel, w: World): Net {
         const mine = own(n, k)
         if (bore ? mine === null || !c.id.startsWith(mine) : mine !== null && (edge || mine.startsWith('pipe:'))) continue
         for (const f of FITS) {
-          if (edge ? f !== 'person' : c.lets === 'person' && f === 'person') continue
+          if (edge ? f !== 'person' : goesPast(c, f !== 'person')) continue
           const body = HEIGHTS.fits[f]
           if (gap < body.radius && (open[n]! & BIT[f]) !== 0 && (bore || inTheWay(c, y[n]!, body.tall))) open[n]! &= ~BIT[f]
         }
@@ -281,7 +281,7 @@ export function nodeNear(net: Net, fit: Fit, at: Spot, reach = 2, off = NEAR_FLO
 function openAlong(net: Net, g: Gait, a: Vec2, b: Vec2, y: number, radius: number): boolean {
   const steps = Math.max(1, Math.ceil(distance(a, b) / (S / 2)))
   const { tall } = HEIGHTS.fits[g.fit]
-  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !(c.lets === 'person' && !g.bounds) && inTheWay(c, y, tall)
+  const stands = (c: Collider): boolean => !isEdge(c) && !isBore(c) && !goesPast(c, g.bounds) && inTheWay(c, y, tall)
   for (let i = 1; i <= steps; i++) {
     const p = { x: a.x + ((b.x - a.x) * i) / steps, z: a.z + ((b.z - a.z) * i) / steps }
     if (collidersIn(net.world.set, { min: { x: p.x - radius, z: p.z - radius }, max: { x: p.x + radius, z: p.z + radius } }, stands).some((c) => signedDistance(c.shape, p).distance < radius)) return false
