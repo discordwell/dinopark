@@ -598,7 +598,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       else {
         const { card } = s
         // The notice says why the year is worth playing, too (play-run-2: "Keep earning for what?").
-        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${CLOSING_LINE}` : card.text), seconds: 14, slows: true, shown: () => {
+        hud.post({ html: newsNote(card.print, run.move?.month ?? 0, card.head, card.id === 'clock' ? `${card.text} ${closingLine(run.park)}` : card.text), seconds: 14, slows: true, shown: () => {
           sound?.play(card.id === 'goodNews' ? 'move.good' : card.id === 'badNews' ? 'move.bad' : card.id === 'resorts' ? 'move.island' : 'move.clock')
           if (card.id !== 'clock') return
           closingShown = true
