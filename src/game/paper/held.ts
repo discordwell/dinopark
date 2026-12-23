@@ -339,8 +339,8 @@ export function createHeldPaper(night: HTMLCanvasElement, made: { readonly canva
       marked = key
       const units = marks.canvas.width / W
       marks.setTransform(units, 0, 0, units, 0, 0)
-      drawMarks(marks, shape, made.printed, night2)
-      if (taught !== null) drawLesson(marks, shape, made.printed, taught, LESSON.margin)
+      const names = drawMarks(marks, shape, made.printed, night2)
+      if (taught !== null) drawLesson(marks, shape, { ...made.printed, words: [...made.printed.words, ...names.map((box) => ({ text: '', of: 'pen', box }))] }, taught, LESSON.margin)
       marksTexture.needsUpdate = true
     }
     if (guessNow) {

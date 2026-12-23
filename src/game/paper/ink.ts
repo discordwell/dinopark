@@ -118,8 +118,8 @@ export function marksKey(night: MapNightView): string {
   return JSON.stringify([night.rings.map((r) => [r.kind, r.x, r.y, r.crossed, drawn(r.since).toFixed(2)]), night.points])
 }
 
-/** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. */
-export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: MapNightView): void {
+/** Every lasting mark, on a white ground the sheet's size; `ctx`'s unit is the sheet's. Gives back where he has written names. */
+export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: MapNightView): readonly Box[] {
   const cell = shape.map.w / 30
   const at = (p: Cell): Point => [shape.map.x + p.x * cell, shape.map.y + p.y * cell]
   ctx.fillStyle = '#fff'
@@ -201,6 +201,7 @@ export function drawMarks(ctx: Ctx, shape: SheetShape, printed: Printed, night: 
     const box = noted.get(String(i))!.box
     rounds(ctx, box.x + 0.5, box.y + box.h, p.emptied)
   })
+  return [...places.values()].map((p) => p.box)
 }
 
 /** A station that keeps rounds, as he notes it: three of them stood in a row, their feet on `foot`; struck through once he has emptied it. */
