@@ -14,12 +14,12 @@ import type { SpeciesId } from '../../contract/park.ts'
 import { AREAS, DEARER, HEARTS, LOAN, LOTS, NET, NURSERY, PLANES, RANGE, RESORT, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { FB_BUILDING, FB_PLAYERS, FB_SPECIES } from '../../core/data/frontBack.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../../core/data/island.ts'
-import { animalPriceM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
+import { animalPriceM, crateSellsM, flyerPriceM, loanMostM, lotPriceM, resortPriceM } from '../../core/areas/acts.ts'
 import { givenMasts } from '../../core/areas/net.ts'
 import { herdNight, starvesIn } from '../../core/areas/range.ts'
 import { readIsle, type AreaReading, type IsleReading, type RangeReading } from '../../core/areas/reading.ts'
 import { areaPriceM, type Isle } from '../../core/areas/state.ts'
-import { forSale } from '../../core/areas/bred.ts'
+import { forSale, type Owned } from '../../core/areas/bred.ts'
 import { bornCoat } from '../../core/data/genes.ts'
 import type { Genes } from '../../core/data/genes.ts'
 import type { FbPen } from '../../core/frontback/park.ts'
@@ -71,6 +71,7 @@ export interface UiModel {
   /** What an animal for sale shows, and what one was born with (breedGame.ts). */
   readonly forSale: (species: SpeciesId) => string
   readonly born: (species: SpeciesId, genes: Genes) => string
+  readonly places: (who: { readonly species: SpeciesId; readonly genes: Genes; readonly at: Exclude<Owned['at'], { readonly kind: 'pen' }> }) => string
 }
 
 export interface UiHandlers {
@@ -109,6 +110,7 @@ const CSS = `
 .ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
 .ar .tile span{flex:1;min-width:0}
+.ar .crated{display:flex;flex-wrap:wrap;gap:4px}.ar .crated button{font-size:12.5px;padding:3px 7px}
 .ar .tile.turn{position:sticky;bottom:0;z-index:1;flex:none}
 .ar .tile .pr{flex:none;font-weight:600;color:#123849a6;font-size:13px}
 .ar .tile.on .pr{color:var(--ink)}
@@ -276,6 +278,9 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'loop' }, LOOP, a.ride ? 'Draw it again' : 'Draw a loop', null, m)
       if (a.ride) body += rideRows(a)
     }
+    const held = m.tool?.kind === 'crate' ? m.isle.crates.find((c) => c.key === (m.tool as { key: number }).key) : undefined
+    // One in its crate may also take the place of another of its kind, or be sold.
+    if (held) body += `<div class="r crated">${m.places({ species: held.species, genes: held.genes ?? {}, at: { kind: 'crate', key: held.key } })}<button data-a="sellCrate" data-id="${held.key}">Sell ${esc(held.name)} +$${crateSellsM(held).toFixed(1)}M</button></div>`
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'nursery', 'move', 'lookout'].includes(m.tool.kind)
     set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
   }
@@ -425,7 +430,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       if (i.kind === 'young' && a.brood) {
         const n = a.area.nursery, y = a.area.brood!.young.find((q) => q.key === i.id)
         if (n) place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30)); else place(17, 7)
-        html = y ? youngCard(a, i.id, x, m.born(y.species, y.genes)) : ''
+        html = y ? youngCard(a, i.id, x, m.born(y.species, y.genes), m.places({ species: y.species, genes: y.genes, at: { kind: 'young', area: a.area.id, key: y.key, grown: true } })) : ''
       } else if (i.kind === 'nursery' && a.area.nursery) {
         const n = a.area.nursery, empty = !a.area.brood!.clutches.length && !a.area.brood!.young.length
         place((n.corner % 30) + NURSERY.side, Math.floor(n.corner / 30))

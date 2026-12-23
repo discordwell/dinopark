@@ -27,8 +27,11 @@ export const EGGS = {
 /** The order in which clutches show a trait nobody has named yet, one a clutch; glow is the laboratory's. */
 export const MEETS: readonly Trait[] = ['size', 'marking', 'crown', 'coat', 'temper', 'voice', 'brood', 'build']
 
-/** Animals for sale: the next of each kind is somebody, and there is another in its place every so many days. */
-export const MARKET = { days: 2 } as const
+/**
+ * Animals for sale: the next of each kind is somebody, and there is another in its place every so many days. For a fee the
+ * dealer finds one that shows a thing its kind has by nature (R304): it is the one for sale so many days later, until it is bought.
+ */
+export const MARKET = { days: 2, askM: 2, askDays: 1 } as const
 
 /** One thing an order asks to be seen or heard. */
 export type Asked = readonly [Trait, Copy]

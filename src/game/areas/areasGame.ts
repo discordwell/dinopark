@@ -479,6 +479,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
           sound('island.crate')
           break
         }
+        case 'sellCrate': if (doAct({ do: 'sellCrate', crate: id })) { sound('island.coin'); putDown() } break
         case 'move': lift(id); break
         case 'moveResort': { tool = { kind: 'resort', moving: id }; const s = areaOf(r.isle, area)?.resorts.find((q) => q.id === id); if (s) turn = s.turn; inspect = null; sound('ui.pick'); break }
         case 'moveNursery': { tool = { kind: 'nursery', moving: id }; const n = areaOf(r.isle, area)?.nursery; if (n) turn = n.turn; inspect = null; sound('ui.pick'); break }
@@ -1149,7 +1150,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
-      toScreen: scene.toScreen, forSale: (species) => breed.forSale(species, forSaleNow(isle, species)), born: breed.born,
+      toScreen: scene.toScreen, forSale: (species) => breed.forSale(species, forSaleNow(isle, species)), born: breed.born, places: breed.places,
     }
     ui.draw(model)
     const asked_ = ui.panels[2]!.getBoundingClientRect()

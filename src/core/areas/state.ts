@@ -100,6 +100,8 @@ export interface Bred {
   /** Those he wanted and got: which it was, and the day. */
   readonly got: readonly { readonly want: Want; readonly who: number; readonly day: number }[]
   readonly kin: readonly Kin[]
+  /** What the dealer was asked to find, and the day it is there. */
+  readonly asked: { readonly species: SpeciesId; readonly what: Asked; readonly on: number } | null
   readonly orders: readonly Order[]
   /** Orders filled, and the last one's key. */
   readonly filled: number

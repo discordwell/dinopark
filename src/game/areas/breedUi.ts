@@ -7,6 +7,7 @@ import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, chances, copiesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { MARKET } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import type { Owned } from '../../core/areas/bred.ts'
 import { towards, type Step } from '../../core/areas/goal.ts'
@@ -58,6 +59,7 @@ export const BREED_CSS = `
 .book .pic{height:236px;border-radius:10px;border:2px solid #123849;background:radial-gradient(circle at 50% 66%,#fff 0,#dff3c8 55%,#bfe3a0);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .book .pic img{width:100%}
 .book input{font:700 17px system-ui;width:120px;padding:3px 7px;border:1.5px solid #123849;border-radius:7px;background:#fffaea;color:#123849;text-transform:uppercase}
+.kinds button{padding:1px 4px;width:40px;height:36px}.kinds svg{width:30px;height:30px;display:block}
 .book .kinds{display:flex;gap:4px;flex-wrap:wrap}.book .kinds button{padding:1px 4px;width:40px;height:36px}.book .kinds svg{width:30px;height:30px;display:block}
 .book .row{display:grid;grid-template-columns:74px 1fr;gap:2px 8px;align-items:center;padding:5px 0;border-bottom:1.5px solid #1238491c}
 .book .row b{font:700 15px Georgia,serif}.book .row small{grid-column:2;color:#123849a6;font-weight:600;font-size:12px}
@@ -155,8 +157,13 @@ export function matchHtml(a: Owned, b: Owned, mates: readonly { readonly o: Owne
     `<div class="go">${paired ? '<span class="good">These two are a pair.</span>' : `<button class="on" data-b="pairUp">Put them together</button><span class="dim">Each leaves the mate it has.</span>`}</div>`
 }
 
+/** What is still missing and is of its kind by nature: the dealer looks for one. */
+const askButton = (species: SpeciesId, s: Step | null, cashM: number): string => {
+  const m = s?.kind === 'missing' ? s.what : s?.kind === 'pair' ? s.besides : null
+  return m?.from === 'kind' ? `<button data-b="ask" data-s="${species}" data-t="${m.trait}" data-v="${m.copy}" ${cashM >= MARKET.askM ? '' : 'disabled'} title="It is for sale tomorrow">Ask the dealer, ${money(MARKET.askM)}</button>` : ''
+}
 /** The page of the animal he wants: click its traits and it is drawn as it would be. `lab`: it may have what only the laboratory gives; `hall`: that is ours. */
-export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, hall: boolean): string {
+export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinned: boolean, step: Step | null, kinds: readonly SpeciesId[], open: string | null, lab: boolean, hall: boolean, hand: number): string {
   const { species, genes } = d
   const button = (t: Trait, copy: Copy, n: 0 | 1 | 2): string => {
     const own = ofItsKind(species, t).includes(copy) || t === 'coat'
@@ -177,13 +184,15 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
   return `<div class="in"><div><div class="pic">${img(picture(species, genes))}</div>` +
     `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span><button class="idea" data-b="idea" title="Something nobody thought of">Another idea</button></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, FB_SPECIES[species].tags.includes('hunter'), TRAITS), open)}</div></div>` +
-    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? esc(stepSays(step, species, met, hall)) : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
+    `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? esc(stepSays(step, species, met, hall)) : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${askButton(species, step, hand)}${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
 }
 
 /** The strip at the window's edge: the animal he wants and the next step to it, and under it the book's other pages. */
-export const stripHtml = (w: Want | null, step: Step | null, met: readonly Trait[], picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean): string =>
-  `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div><div class="tx"><b>${esc(w.name)}</b>${esc(stepSays(step, w.species, met, hall, true))}</div>` : `<div class="tx"><b>${TAB.want}</b>Draw it, and the nurse says who to put with whom.</div>`}</div>` +
+export const stripHtml = (w: Want | null, step: Step | null, met: readonly Trait[], picture: Picture, tabs: readonly { readonly tab: Tab; readonly n: number }[], hall: boolean, hand: number): string => {
+  const ask = w ? askButton(w.species, step, hand) : ''
+  return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div><div class="tx"><b>${esc(w.name)}</b>${esc(stepSays(step, w.species, met, hall, true))}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}</div>` : `<div class="tx"><b>${TAB.want}</b>Draw it, and the nurse says who to put with whom.</div>`}</div>` +
   (tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : '')
+}
 
 /** One click on a copy: all of it, then a little, then none. */
 export function clicked(g: Genes, t: Trait, copy: Copy): Genes {
@@ -229,7 +238,7 @@ export function labHtml(l: LabNow, met: readonly Trait[], picture: Picture, curl
 }
 
 /** The wall of portraits: a row for each generation, a line from each to its parents. */
-export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number; readonly now: Owned | undefined }[], ready: { readonly names: readonly string[]; readonly says: string } | null, breeds: readonly { readonly breed: Breed; readonly n: number }[], naming: string, picture: Picture): string {
+export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number; readonly now: Owned | undefined }[], ready: { readonly names: readonly string[]; readonly says: string } | null, breeds: readonly { readonly breed: Breed; readonly n: number }[], naming: string, picture: Picture, kinds: readonly SpeciesId[], kind: SpeciesId): string {
   const W1 = 96, H1 = 112, rows = Math.max(0, ...kin.map((x) => x.row)) + 1
   const place = new Map<number, { x: number; y: number }>()
   let wide = 0
@@ -241,7 +250,7 @@ export function familyHtml(kin: readonly { readonly k: Kin; readonly row: number
   }
   const lines = kin.flatMap(({ k }) => (k.of ?? []).flatMap((w) => { const a = place.get(w), b = place.get(k.who)!; return a ? [`<path d="M${a.x + 44} ${a.y + 84}C${a.x + 44} ${a.y + 104} ${b.x + 44} ${b.y - 20} ${b.x + 44} ${b.y}" fill="none" stroke="#12384966" stroke-width="2.4"/>`] : [] }))
   const cards = kin.map(({ k, now }) => { const p = place.get(k.who)!, src = picture(k.species, k.genes, now?.coat ?? null); return `<button class="kin${now ? '' : ' gone'}" style="left:${p.x}px;top:${p.y}px" ${now ? `data-b="fly" data-at='${JSON.stringify(now.at)}'` : 'disabled'} title="${now ? '' : 'Gone to another park'}">${src ? img(src) : `<div class="ic">${animalHead(k.species)}</div>`}${esc(k.name)}</button>` })
-  return (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="8" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
+  return (kinds.length > 1 ? `<div class="kinds" style="display:flex;gap:4px;margin-bottom:9px">${kinds.map((s) => `<button data-b="familyOf" data-v="${s}" class="${s === kind ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div>` : '') + (ready ? `<div class="name3"><span style="flex:1">${esc(ready.says)}</span><input data-b="breedName" maxlength="8" value="${esc(naming)}" aria-label="The breed's name" spellcheck="false"><button class="on" data-b="nameBreed">Name them</button></div>` : '') +
     (breeds.length ? `<div style="font-weight:700;margin-bottom:8px">${breeds.map((b) => `The ${esc(b.breed.name)} <span class="dim">${b.n} ${esc(animalName(b.breed.species).toLowerCase())}, ${esc(askedSays(b.breed.species, b.breed.shows))}</span>`).join('<br>')}</div>` : '') +
     `<div class="tree" style="width:${wide}px;height:${rows * H1}px"><svg class="lines" width="${wide}" height="${rows * H1}">${lines.join('')}</svg>${cards.join('')}</div>`
 }

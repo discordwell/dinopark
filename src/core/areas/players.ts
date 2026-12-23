@@ -223,10 +223,11 @@ function forWish(isle: Isle, area: Area, wish: WishId, rng: Rng, tries: number):
  * lend in their hand, borrow for what they chose, and pay back when money lies idle.
  */
 export function nextClick(isle: Isle, player: IslePlayer, breeds: Breeds = 'none'): AreaAct | null {
-  // What the nursery wants comes before anything else a click could do.
+  // What the nursery wants comes before anything else a click could do, with what the bank would lend in hand as for the rest.
   if (breeds !== 'none') {
-    const act = breederClick(isle, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player])
-    if (act && areaAct(isle, act).ok) return act
+    const act = breederClick({ ...isle, cashM: isle.cashM + loanMostM(isle) - isle.loanM }, breeds, createRng(isle.seed).fork(`breeds:${isle.day}:${isle.bred.clutches}:${isle.bred.kin.length}:${Math.round(isle.cashM)}`), TRIES[player])
+    const out = act && areaAct(isle, act)
+    if (act && out && (out.ok || out.refusal.code === 'cash')) return out.ok ? act : { do: 'loan', take: true }
   }
   if (player === 'zookeeper') {
     // He borrows for beds alone, as the assistant says.

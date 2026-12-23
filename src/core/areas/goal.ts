@@ -32,11 +32,11 @@ export const towards = (want: Want | null, species: SpeciesId, genes: Genes): { 
   (!want || want.species !== species ? null : { ...carries(want.genes, genes), it: lacksOf(want.genes, genes) === 0 })
 
 /**
- * A copy nobody of the kind here has, and where one is to be had: the one for sale has it; the laboratory has a sample; bought
- * ones of this kind may bring it; or it is another kind's, and wants a sample first.
+ * A copy nobody of the kind here has, and where one is to be had: the one for sale has it; the dealer has sent for one; the
+ * laboratory has a sample; it is of this kind by nature, and the dealer can be asked; or it is another kind's, and wants a sample first.
  */
-export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'jar' | 'kind' | 'other' }
-const EASE: readonly Missing['from'][] = ['sale', 'jar', 'kind', 'other']
+export interface Missing { readonly trait: Trait; readonly copy: Copy; readonly from: 'sale' | 'sent' | 'jar' | 'kind' | 'other' }
+const EASE: readonly Missing['from'][] = ['sale', 'sent', 'jar', 'kind', 'other']
 export type Step =
   | { readonly kind: 'here'; readonly who: Owned }
   /** Fewer than two of the kind. */
@@ -79,7 +79,7 @@ function worked(isle: Isle, { species, genes: whole }: Want, own: readonly Owned
   const it = own.find((o) => lacksOf(whole, o.genes) === 0)
   if (it) return { kind: 'here', who: it }
   const missing = named(whole).flatMap((trait) => copiesOf(whole, trait).flatMap((copy): Missing[] => (copy === null || own.some((o) => copiesOf(o.genes, trait).includes(copy)) ? []
-    : [{ trait, copy, from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other' }])))
+    : [{ trait, copy, from: copiesOf(forSale(isle, species), trait).includes(copy) ? 'sale' : isle.bred.asked?.species === species && isle.bred.asked.what[1] === copy ? 'sent' : hasJar(isle.bred, [trait, copy]) ? 'jar' : ofItsKind(species, trait).includes(copy) ? 'kind' : 'other' }])))
     .sort((x, y) => EASE.indexOf(x.from) - EASE.indexOf(y.from))
   // What one click brings comes first; else the rest of it is bred meanwhile.
   const gap = missing[0] ?? null, want = Object.fromEntries(Object.entries(whole).filter(([t]) => !missing.some((m) => m.trait === t))) as Genes
