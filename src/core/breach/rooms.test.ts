@@ -22,6 +22,7 @@ import { REFERENCE_PARK_NAMES, referencePark, type ReferenceParkName } from '../
 import { roundLater } from './animals/prowl.ts'
 import { HUNTER, isReached, PERSON, reached } from '../ground/ways.ts'
 import { groundAt } from '../ground/world.ts'
+import { fromGateFrame } from './gateLeave.ts'
 import { waitsAt } from './rooms.ts'
 import { withWay } from './mapNight.ts'
 import { withOneNight } from './oneNight.ts'
@@ -328,10 +329,13 @@ describe('the all-clear (R236)', () => {
     let p = placed(night(compact, h), room.lever.at, h)
     p = { ...p, act: { ...p.act, breach: { ...p.act.breach, relaysOn: p.act.breach.relaysOn.map((_, i) => i !== z) } } }
     p = hold(p, ALL_CLEAR.seconds + 0.2, { use: true })
+    // R335: its bolts are drawn far off, it opens as you come to it, and you walk out over its line on your own feet.
+    expect(eventsOf(p, 'gateUnlocks').length).toBe(1)
+    expect(eventsOf(p, 'gateOpens')).toEqual([])
+    const way = compact.level.way!
+    p = walkTo(placed(p, fromGateFrame(way, 0, 12)), fromGateFrame(way, 0, -3), { straight: true, within: 0.5, seconds: 12 })
     expect(eventsOf(p, 'gateOpens').length).toBe(1)
-    const town = compact.level.way!.town.at
-    // The gate opens, and shuts behind you by itself (R222).
-    p = hold(walkTo(placed(p, town), compact.level.way!.town.gate.at, { straight: true, within: 0.5, seconds: 12 }), 6)
+    p = hold(p, 16)
     expect(p.ended).toBe('ended')
   })
 })
