@@ -3,9 +3,9 @@ import { Cut, ink, instance, paper, type V } from '../ink.ts'
 import type { CoasterHand } from './seam.ts'
 
 const tyre = '#192d3b', cushion = '#274c5b', chrome = '#bde6eb'
-const rows = [0.08, -1.42]
+const rows = [-0.04, -1.44]
 export const seats: V[] = rows.flatMap(z => [-0.68, 0.68].map((x): V => [x, 0.53, z]))
-export const nose: V = [0, 1.58, 0.18]
+export const nose: V = [0, 1.53, 0.18]
 
 function wheel(m: Cut, side: number, z: number, trim: string) {
   const hex = (i: number, x: number, r: number): V => {
@@ -83,12 +83,17 @@ export const car: CoasterHand['car'] = (press, front, { train, rails }) => {
     m.tri(rails, [s * 1.5, 1.28, -2.04], [s * 1.47, 1.66, -2.04], [s * 1.5, 1.18, 0.38])
   }
   if (front) {
-    // The flared socket wears a star when the train goes out without a figurehead.
-    m.lathe(rails, [[1.37, 1.04, 0.64, 0, 1.76], [1.96, 0.93, 0.63, 0, 1.76]], 8)
+    // A rising lip catches the jaw even on heads whose plumes reach far behind the skull.
+    // When the train goes out bare the same socket carries the star from the marquee.
+    m.at([0, 1.96, 1.76], 0, () => {
+      m.lathe(rails, [[-0.7, 1.04, 0.61, 0, -0.16], [0, 0.93, 0.63]], 8)
+      for (const s of [-1, 1]) {
+        m.tri(star, [-0.23, 0.02, 0], [0.23, 0.02, 0], [0, 0.02, s * 0.51])
+        m.tri(star, [0, 0.03, -0.15], [0, 0.03, 0.15], [s * 0.78, 0.03, 0])
+      }
+    }, 1, 0, -0.23)
     for (const s of [-1, 1]) {
-      m.tri(star, [-0.23, 1.98, 1.76], [0.23, 1.98, 1.76], [0, 1.98, 1.76 + s * 0.43])
-      m.tri(star, [0, 1.99, 1.61], [0, 1.99, 1.91], [s * 0.75, 1.99, 1.76])
-      m.at([s * 0.89, 1.30, 2.335], s * 0.26, () => {
+      m.at([s * 0.89, 1.30, 2.329], s * 0.26, () => {
         m.panel(ink, 0, 0, 0, 0.43, 0.31)
         m.panel(paper, 0, 0, 0.02, 0.33, 0.21)
       })

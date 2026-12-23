@@ -64,6 +64,9 @@ function awning(m: Cut, c: CoasterInks) {
   for (const s of sides) {
     const x = s * 23
     m.quad(c.rails, [x, 12.9, back], [x, 12.9, front], [x, 14.7, front], [x, 14.7, back])
+    m.at([x + s * 0.04, 13.8, (back + front) / 2], s * Math.PI / 2, () => {
+      for (let i = 0; i < 8; i++) m.panel(lamp, (i - 3.5) * 2.8, 0, 0, 0.61, 0.61)
+    })
     pennant(m, s * 17, 18.6, c)
   }
   pennant(m, 0, 22.5, c)
@@ -80,9 +83,9 @@ function stairs(m: Cut, c: CoasterInks) {
   for (const s of sides) {
     const x = 6.5 * s
     m.tri(wood, [x, 0, 12], [x, deck, 12], [x, 0, 24])
-    m.beam(c.posts, [x, deck - 0.16, 12], [x, 0.04, 23.8], 0.62)
-    m.beam(c.rails, [x, deck + 1.68, 12], [x, 1.92, 23.8], 0.42)
-    for (const t of [0, 0.5, 1]) m.box(ink, x, deck * (1 - t) + 0.78, 12 + 11.8 * t, 0.52, 2.12, 0.52)
+    m.beam(c.posts, [x, deck - 0.13, 12], [x, 0.3, 23.7], 0.62)
+    m.beam(c.rails, [x, deck + 1.68, 12], [x, 1.85, 23.7], 0.42)
+    for (const t of [0, 0.5, 1]) m.box(ink, x, deck * (1 - t) + 0.93, 12 + 11.7 * t, 0.52, 1.86, 0.52)
   }
 }
 
