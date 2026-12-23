@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { CARD_CSS } from '../running/animalCard.ts'
+import { isFull } from '../builder/panels.ts'
+import { CARD_CSS, isArmed } from '../running/animalCard.ts'
 import { placesKept } from './areasUi.ts'
 import { BREED_CSS } from './breedUi.ts'
 
@@ -36,6 +37,41 @@ it('leaves every crate where it was in the list as others are emptied', () => {
   const two = placesKept(three, [2, 3])
   expect(two).toEqual([null, 2, 3])
   expect(placesKept(two, [2, 3, 9])).toEqual([9, 2, 3])
+})
+
+// breeds-3: "$3M for an electric fence nobody wanted": the card opened with the button where the last click was. zoo's own card too.
+it('does nothing that costs money until the pointer has gone somewhere since the card opened', () => {
+  const at = { x: 640, y: 400 }
+  for (const costs of ['fence', 'unfence', 'mend', 'tower', 'crate', 'move', 'sell']) {
+    expect(isArmed(costs, at, at)).toBe(false)
+    expect(isArmed(costs, at, { x: 642, y: 401 })).toBe(false)
+    expect(isArmed(costs, at, { x: 640, y: 410 })).toBe(true)
+    expect(isArmed(costs, null, at)).toBe(true)
+  }
+  expect(isArmed('x', at, at)).toBe(true)
+})
+
+// breeds-2: SUPERGRAPE became SUPERGRA without a word.
+it('knows a name box that takes no more letters', () => {
+  const box = (value: string, from = value.length, to = from) => ({ value, maxLength: 8, selectionStart: from, selectionEnd: to })
+  expect(isFull(box('SUPERGR'), 'A')).toBe(false)
+  expect(isFull(box('SUPERGRA'), 'P')).toBe(true)
+  // Typed over what is marked it fits.
+  expect(isFull(box('SUPERGRA', 0, 8), 'P')).toBe(false)
+  expect(isFull({ ...box('any length'), maxLength: -1 }, 'x')).toBe(false)
+})
+
+// breeds-1: a click on "1 young, 8 guests" while a loop was being drawn opened a list and threw the half-drawn loop away.
+it('lets no sign over the ground take a click while something is in hand', () => {
+  const css = at('src/game/areas/areasUi.ts')
+  expect(css.match(/\n\.ar \.chips\.busy \.chip\{([^}]*)\}/)?.[1]).toContain('pointer-events:none')
+  expect(css).toContain("chips.classList.toggle('busy', m.tool !== null || m.busy)")
+})
+
+// breeds-1: the view slid away under the pointer when the wheel turned: the second notch of a frame asked the ground of a view already left.
+it('shows the scene the view after every notch of the wheel', () => {
+  const code = at('src/game/areas/areasGame.ts'), zoom = code.slice(code.indexOf('const zoom = ('), code.indexOf('const onDown = '))
+  expect(zoom.indexOf('scene.look(view)')).toBeGreaterThan(zoom.indexOf('view = clampView('))
 })
 
 // isle-1, 444-the-room.jpg: on the monitor the landing's sign hung over the hatchery, the panels being drawn after its picture was taken.

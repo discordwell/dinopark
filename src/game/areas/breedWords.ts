@@ -283,6 +283,8 @@ export const SAY_LAB = {
   far: 'The laboratory is in the hatchery, with a drawer for each of these.',
   /** The hatchery is ours, and an egg is on a lamp. */
   open: 'That long table in my hall is the laboratory. Six colours in jars, and more as ours show them. Take a jar and an egg, and it is written in before it hatches.',
+  /** Before it is paid for (breeds-2: "$10M for a shining belly: did it work?"). */
+  oneGlow: 'By itself that is only pale. Of two that have it, one egg in four shines at dusk.',
   noEggs: 'No egg is on a lamp. The next clutch can be written in.',
   write: (days: number): string => `It lies a day longer: ${days} in all.`,
   done: (days: number): string => `That is written in. ${days === 1 ? 'Tomorrow' : `In ${days} days`} we shall see it.`,

@@ -92,8 +92,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
   let sure: string | null = null, jar: Asked | null = null, egg: EggAt | null = null, wrote: EggAt | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
-  /** Traits named to him: those met, and those of the animal he wants. */
-  const met = (): readonly Trait[] => { const { met: m, want } = bred(); return want ? TRAITS.filter((t) => m.includes(t) || want.genes[t] !== undefined) : m }
+  /** Traits named to him: those met, those of the animal he wants, and those there is a jar of (breeds-2 paid $10M for a belly that shines, and the hatched one's card did not list it). */
+  const met = (): readonly Trait[] => { const { met: m, want, jars } = bred(); return TRAITS.filter((t) => m.includes(t) || want?.genes[t] !== undefined || jars.some((j) => j.trait === t)) }
   const picture = on.portraits.of
 
   const kindsHere = (): SpeciesId[] => { const have = new Set(ownedOf(isle(), HATCHERY.growDays).map((o) => o.species)); return (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => have.has(s)) }

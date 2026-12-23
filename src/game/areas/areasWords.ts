@@ -158,7 +158,14 @@ export const WISH_SHORT: Readonly<Record<WishId, string>> = {
 
 export const HELD_BY = (r: IsleReading): string => {
   const want = Math.round(r.wanted)
-  if (r.heldBy === 'beds') return r.rooms < r.beds ? `${want} want to come: ${r.rooms} rooms let, of ${r.beds}` : `${want} want to come, for ${r.rooms} rooms`
+  if (r.heldBy === 'beds') {
+    if (r.rooms >= r.beds) return `${want} want to come, for ${r.rooms} rooms`
+    // Why the rest are not let: breeds-2 read "180 rooms let, of 200", took it for the planes' seats and paid $28M for larger ones.
+    const empty = new Map<string, number>()
+    for (const a of r.areas) for (const h of a.resorts) if (h.rooms < h.beds) { const why = !h.joined ? 'no path to the door' : h.loud === 'strip' ? 'the planes are too loud' : h.loud === 'guns' ? 'the guns are too loud' : `${a.area.site.pens.find((p) => p.id === h.bellows)?.name ?? 'somebody'} is too loud`; empty.set(why, (empty.get(why) ?? 0) + h.beds - h.rooms) }
+    const why = [...empty].sort((p, q) => q[1] - p[1])[0]?.[0]
+    return `${want} want to come, for ${r.rooms} rooms. ${r.beds - r.rooms} more stand empty${why ? `: ${why}` : ''}`
+  }
   if (r.heldBy === 'seats') return `${want} want to come: the planes seat ${r.seats}`
   return `${want} want to come, and we have ${r.rooms} rooms`
 }
