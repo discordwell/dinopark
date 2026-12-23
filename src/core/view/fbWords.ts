@@ -35,6 +35,7 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   same: () => 'NO CHANGE',
   name: () => '8 LETTERS MAX',
   over: () => 'BUILD IS OVER',
+  out: () => 'IT IS OUT',
   // Core (round eight, R136 (2)): a mend refused; the words are the builder's to change.
   'not-broken': () => 'NOT BROKEN',
   lacks: (r) => (r.code === 'lacks' && r.lack === 'path' ? 'NO WAY THERE' : 'NOT FED'),

@@ -225,6 +225,7 @@ export const REFUSED = (r: AreaRefusal, area?: Area, anyWay = false): string => 
     case 'small': return `${r.have} of ${r.least} squares`
     case 'most': return 'No more here'
     case 'bank': return 'The bank says no'
+    case 'out': return 'It is out: first it comes home'
     case 'other': return `${animalName(r.kind)} live here`
     case 'open-loop': return 'Bring it home to the blue arch'
     case 'no-jeeps': return 'Only at the jeep gate'

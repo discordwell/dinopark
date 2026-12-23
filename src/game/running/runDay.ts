@@ -77,7 +77,7 @@ const keeperIn = (save: GameSave): IsleKeeper => ({
 /** What the title says of a zoo. */
 const saysOf = (run: Run): Says => {
   const animals = run.park.pens.length, yesterday = run.past.at(-1)?.guests
-  return { where: run.move ? WHERE_RUN.closing(run.move.month, animals) : WHERE_RUN.zoo(run.park.day + 1, animals), ...(yesterday ? { guests: WHERE_RUN.guests(yesterday) } : {}) }
+  return { where: run.move ? WHERE_RUN.closing(run.move.month + 1, animals) : WHERE_RUN.zoo(run.park.day + 1, animals), ...(yesterday ? { guests: WHERE_RUN.guests(yesterday) } : {}) }
 }
 
 type Zoo = (from: RunStart, left?: ZooAsLeft) => void

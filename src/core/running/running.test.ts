@@ -6,6 +6,7 @@ import { RUN_CLOCK, RUN_ESCAPE, RUN_ROUNDS, RUN_START_M } from '../data/running.
 import { reading } from '../frontback/hand.ts'
 import type { Action } from '../frontback/actions.ts'
 import { newFbPark, penEnds } from '../frontback/park.ts'
+import { startEscape } from '../control/escape.ts'
 import { best, penSpots } from '../testing/runningSpots.ts'
 import { DAY_TICKS, OPEN_TICKS, tickAt } from './clock.ts'
 import { breakOut, caseNow, dueEscape, threatNow } from './escapes.ts'
@@ -165,6 +166,15 @@ describe('an escape', () => {
     expect(breakOut(run, caseNow(run)!)).toBe(true)
     return run
   }
+
+  // Sold in that moment, or with the clock stopped in it, there was no pen for the men to go to: the page stood still for good (a crawler, 2026-12-23).
+  it('keeps what is out from being sold until it is home', () => {
+    const run = outAtNoon(), { id } = run.park.pens[0]!, sell = { tick: run.tick, kind: 'act', action: { type: 'sell', id } } as const
+    expect(enter(run, sell)).toBe(false)
+    expect(startEscape(run.park, run.escape!.case).beasts).toHaveLength(1)
+    expect(enter(run, { tick: run.tick, kind: 'result', result: led(id, run.park.pens[0]!.name) })).toBe(true)
+    expect(enter(run, sell)).toBe(true)
+  })
 
   it('lets people run for a moment, stops the clock till a result is handed back, takes its bill, and leaves the pen shut a while', () => {
     const run = outAtNoon()

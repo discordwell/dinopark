@@ -334,7 +334,7 @@ export function createTurn(host: HTMLElement, builder: HTMLElement, control: HTM
       show(renderer, seconds)
     },
     sit(renderer, back, seconds) {
-      const near = facing(BUILDER, 0), seat = facing(BUILDER, 0.66), k = back * back * (3 - 2 * back)
+      const near = facing(BUILDER, 0), seat = facing(BUILDER, 0.52), k = back * back * (3 - 2 * back)
       camera.position.copy(near.at.lerp(seat.at, k))
       // Somebody sits there: a breath, and the weight on one arm or the other.
       camera.position.y += k * (0.045 + 0.004 * Math.sin(seconds * 1.3) * COMFORT.shake)

@@ -13,7 +13,7 @@ const CSS = `
 .mon{position:absolute;inset:0;overflow:hidden;background:#0c1d1b}
 .mon .pic{position:absolute;inset:0;background:#24423c center/cover;filter:saturate(.75) brightness(.8)}
 .mon .lines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgb(4 14 12 / .3) 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 50%,transparent 52%,rgb(0 0 0 / .55) 100%)}
-.mon .plate{pointer-events:auto;animation:none}
+.mon .plate{pointer-events:auto;animation:none;width:min(820px,calc(94cqh * 560 / 520))}
 .mon-room{position:fixed;inset:0;z-index:20;overflow:hidden}
 `
 /** Seconds he takes to lean in. */

@@ -184,7 +184,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   let rain = 0, dryAt = -1
   let acted = false
   /** The game's picture is to be taken again with the next frame. */
-  let pictured = false
+  let pictured = options.left !== undefined
   let over = false
   /** The zoo has been on this page. */
   let drawn = false
