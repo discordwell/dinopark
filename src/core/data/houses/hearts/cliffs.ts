@@ -63,7 +63,7 @@ const gorge: Plan = {
     // South of it: where the guests looked in.
     prop('spyglass', 62, 60), prop('spyglass', 70, 60), prop('spyglass', 134, 62), prop('spyglass', 142, 62), prop('bench', 66, 62.4, PI), prop('bench', 138, 64.4, PI), prop('stall', 84, 64, PI), prop('tableOver', 90, 60.6, 0.6), prop('table', 88, 67), prop('bin', 95, 58), ...bed(22, 62, 34, 65), ...bed(60, 65.4, 74, 68), ...bed(112, 56, 122, 58.6), ...bed(126, 66, 138, 69), ...bed(172, 63, 182, 66), hay(108, 62, 111, 65), ...fold(36, 61, 44, 68, 0), ...fold(148.4, 63.6, 155, 68, 0), rock(160, 67.6, 4, 3, 1.3, 0), rock(118, 66, 4.4, 3.4, 1.3, 0), prop('barrier', 104, 57, 0.2), prop('barrier', 96, 66, 1.2),
   ],
-  movers: [{ what: 'flyer', at: { x: 110.6, z: 14.95 }, turn: 1.1, base: L + 0.62 }],
+  movers: [{ what: 'flyer', at: { x: 110.6, z: 15.02 }, turn: 1.1, base: L + 1.15 }],
   lamps: [bulb(81, 22.4, D + 2.9), lantern(129.6, 11.6, 3.6), bulb(138, 11.4, 2.7, false), redLamp(100, 12.8, 1.4), lantern(100, 54.6, 3.8, false)],
 }
 

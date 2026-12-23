@@ -6,7 +6,6 @@
 import type { DressName, PropName } from '../../../../contract/houses.ts'
 import type { SpeciesId } from '../../../../contract/park.ts'
 import { ink, random, tile, type Cut, type V } from '../ink.ts'
-import { bill } from '../areas/cliffs/flyer.ts'
 import { mast } from '../areas/cliffs/lookout.ts'
 import { stack } from '../areas/cliffs/rock.ts'
 import { badge, egg, shell } from '../areas/hatchery.ts'
@@ -139,6 +138,10 @@ export const PLACE_DRESS: Pick<Readonly<Record<DressName, (m: Cut, seed: number,
   chick(m, _seed, size) {
     m.at([0, -CHICK.foot * CHICK.scale * size, 0], 0, () => {
       shell(m)
+      // What the day sees from above the night sees against the sky: its bill open past the shell's edge, its crest up.
+      m.beam('#a8602c', [0, 36.4, 9], [0, 34.6, 21.5], 6, 2.6)
+      m.beam('#8a4c22', [0, 33, 9], [0, 29.8, 19.5], 5, 1.8)
+      for (const [x, z, h] of [[0, -1, 14], [-2.4, -4.6, 10.6], [2.2, -7.6, 8.4]] as const) m.beam('#9a4a26', [x * 0.4, 42, z], [x, 43 + h, z - 4.4], 2.6, 1.6)
       // Its eyes take the light as a live one's do, from anywhere.
       const was = m.surface
       if (m.night) m.surface = tile.lens
@@ -198,8 +201,8 @@ export function netBlock(m: Cut, w: number, h: number, d: number, seed: number):
       const c = weed[(i * 2 + j + seed) % 3]!
       m.quad(c, p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), p(i, j))
       m.quad(c, p(i, j, 0.06), p(i + 1, j, 0.06), p(i + 1, j + 1, 0.06), p(i, j + 1, 0.06))
-      m.beam(cord, p(i, j), p(i + 1, j + 1), 0.035)
-      m.beam(cord, p(i + 1, j), p(i, j + 1), 0.035)
+      m.beam(cord, p(i, j), p(i + 1, j + 1), 0.055)
+      m.beam(cord, p(i + 1, j), p(i, j + 1), 0.055)
     }
     return
   }
@@ -241,5 +244,46 @@ export function ledgeBlock(m: Cut, w: number, h: number, d: number, seed: number
   })
 }
 
-/** The head of what hangs asleep, on its neck: its front +Z. */
-export const flyerHead = (m: Cut): void => m.at([0, 0, 0], 0, () => bill(m, FLYER_DARK), 0.42)
+/** An eye that takes the light as a live one's does. */
+function eye(m: Cut, x: number, y: number, z: number, r: number): void {
+  m.box('#0b0b09', x, y, z, r * 1.5, r * 1.9, r * 1.9)
+  const was = m.surface
+  if (m.night) m.surface = tile.lens
+  m.box('#8d7a40', x + Math.sign(x) * r * 0.6, y + r * 0.2, z + r * 0.24, r * 0.6, r * 0.8, r * 0.8)
+  m.surface = was
+}
+
+/** The head of what hangs asleep, on its neck: a bill as long as an arm, a crest as long behind; its front +Z. */
+export function flyerHead(m: Cut): void {
+  m.beam(FLYER_DARK, [0, 0.26, -0.14], [0, 0.02, 0.1], 0.14, 0.18)
+  m.box(FLYER_DARK, 0, 0.04, 0.2, 0.17, 0.2, 0.32)
+  m.box('#b9ad8c', 0, -0.03, 0.2, 0.18, 0.08, 0.28)
+  for (const s of [-1, 1]) {
+    const [root, brow, tip]: [V, V, V] = [[s * 0.05, -0.02, 0.06], [s * 0.06, 0.15, 0.24], [0, 0.44, -0.46]]
+    if (s > 0) m.tri('#a5315f', root, brow, tip)
+    else m.tri('#a5315f', brow, root, tip)
+    eye(m, s * 0.085, 0.07, 0.25, 0.05)
+  }
+  m.beam('#a5762c', [0, 0.02, 0.32], [0, -0.1, 0.72], 0.1, 0.09)
+  m.beam('#a5762c', [0, -0.1, 0.7], [0, -0.19, 1.04], 0.055, 0.05)
+  m.beam('#7c5520', [0, -0.05, 0.32], [0, -0.17, 0.84], 0.07, 0.04)
+}
+
+/** What sleeps in the hut: no higher than a knee, most of it head. Its front +Z. */
+export function young(m: Cut): void {
+  const [skin, pale, belly, plate] = ['#56644c', '#6b7a5e', '#8a8568', '#7d4a34'] as const
+  m.lathe((i) => (i % 9 < 3 ? belly : skin), [[0.04, 0.12, 0.2, 0, -0.12], [0.18, 0.21, 0.33, 0, -0.12], [0.34, 0.19, 0.3, 0, -0.12], [0.44, 0.08, 0.14, 0, -0.12]], 10)
+  m.beam(skin, [0, 0.2, -0.36], [0.12, 0.06, -0.8], 0.12)
+  for (const s of [-1, 1]) for (const [z, r] of [[-0.28, 0.075], [0.1, 0.065]] as const) m.lathe(skin, [[0, r, r * 1.3, s * 0.16, z + 0.03], [0.1, r * 0.9, r, s * 0.16, z], [0.24, r * 0.7, r * 0.8, s * 0.14, z]], 6)
+  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
+    const [z, h, x] = [-0.36 + k * 0.12, [0.09, 0.15, 0.2, 0.16, 0.09][k]!, 0.035 * (k % 2 ? 1 : -1)]
+    const [a, b, t]: [V, V, V] = [[x, 0.4, z - 0.07], [x, 0.4, z + 0.07], [x * 2, 0.44 + h, z - 0.03]]
+    if (s > 0) m.tri(plate, a, b, t)
+    else m.tri(plate, b, a, t)
+  }
+  // Its head up on a short neck, round at the back, its muzzle short and blunt, its eyes too large for it.
+  m.beam(skin, [0, 0.3, 0.06], [0, 0.46, 0.26], 0.15)
+  m.lathe((i, j) => (j > 1 ? pale : skin), [[0.36, 0.07, 0.08, 0, 0.3], [0.44, 0.125, 0.14, 0, 0.3], [0.54, 0.135, 0.15, 0, 0.29], [0.63, 0.09, 0.1, 0, 0.28], [0.67, 0.02, 0.03, 0, 0.27]], 9)
+  m.lathe(belly, [[0.385, 0.05, 0.05, 0, 0.44], [0.42, 0.075, 0.085, 0, 0.43], [0.49, 0.07, 0.08, 0, 0.42], [0.52, 0.03, 0.04, 0, 0.41]], 7)
+  for (const s of [-1, 1]) m.at([s * 0.088, 0.535, 0.395], s * 0.5, () => eye(m, s * 0.004, 0, 0, 0.034))
+}

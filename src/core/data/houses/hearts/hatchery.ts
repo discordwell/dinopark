@@ -107,13 +107,14 @@ const silo: Plan = {
     ground(0, 0, 48, 48, 'dirt'), ground(14, 14, 34, 34, 'concrete'),
     wx(33, 20.27, 27.73, 'steel', { to: 10, open: [crawl(24, 1.7)] }), wx(15, 20.27, 27.73, 'steel', { to: 10, open: [door(24, 1.6, 'open', 2.2)] }), wz(15, 20.27, 27.73, 'steel', { to: 10 }), wz(33, 20.27, 27.73, 'steel', { to: 10, open: [{ at: 24, width: 1.8, from: G, to: G + 2.3, fill: 'open' }] }),
     ...([[20.27, 15, 15, 20.27], [27.73, 15, 33, 20.27], [33, 27.73, 27.73, 33], [20.27, 33, 15, 27.73]] as const).map(([a, b, c, d]) => wall(a, b, c, d, 'steel', { to: 10 })),
-    dress('chick', 24, 24, 0.25 - PI / 2, 10, 1),
+    dress('chick', 24, 24, 0.6 - PI / 2, 10, 1.15), post(10.2, 32.4, 0, 13.4, 0.14),
     ...holed(18, 18, 30, 30, G, [[19, 20, 22, 24]]), deck(30, 22.4, 33.2, 25.6, G), rail(22, 20, 22, 24, G), post(18.3, 18.3, 0, G - 0.24), post(29.7, 18.3, 0, G - 0.24), post(18.3, 29.7, 0, G - 0.24), post(29.7, 29.7, 0, G - 0.24), hay(24, 26, 28, 28.6, 1, G), box(24, 18.6, 27, 20.6, G + 1.3, 'crates', { from: G }), dress('strawHeap', 20.6, 22, 0.4), dress('strawHeap', 24, 29, 1.4), dress('strawHeap', 22, 26, 2.4, G),
     hay(26.6, 18.6, 29, 22, 2), box(18.8, 26.6, 21, 29.2, 1.3, 'crates'),
     deck(33.3, 21.8, 36.6, 26.2, G), stair(34.2, 26.2, 36.4, 35.6, 'n', G), rail(33.3, 21.8, 36.6, 21.8, G), rail(36.6, 21.8, 36.6, 26.2, G), rail(33.3, 26.2, 34.2, 26.2, G), post(36.4, 22, 0, G - 0.24), post(33.6, 26, 0, G - 0.24),
     box(8, 36, 14, 38.4, 1.7, 'crates'), box(38, 8, 42, 12, 2.3, 'skip'), hay(6, 10, 10, 13, 2), prop('cart', 18, 38, 0.5), prop('rack', 11.4, 24, PI / 2), hay(27, 38, 31, 40.4), box(20, 6, 25, 8.4, 1.3, 'crates'), prop('cart', 40.4, 30, 1.2), prop('bin', 13.4, 31), dress('smear', 24, 35.4, 0.1), dress('claws', 22, 33.2, 0, 0.4), dress('leaves', 24, 42),
   ],
-  lamps: [bulb(24, 34.2, 3), bulb(24, 24, 3.2, false), redLamp(35, 21.9, G + 2)],
+  // The yard's flood lamp, left on: what it shows is the face over the silo, and it lights nobody on the ground.
+  lamps: [{ ...lantern(10.2, 32.4, 14.6), reach: 0 }, bulb(24, 34.2, 3), bulb(24, 24, 3.2, false), redLamp(35, 21.9, G + 2)],
 }
 
 export const HATCHERY_PLANS = { nestHouse: nests(false), motherHouse: nests(true), incubator, nursery, silo }
