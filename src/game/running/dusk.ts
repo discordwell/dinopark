@@ -120,7 +120,7 @@ void main(){vec3 w=pow(wash,vec3(1./2.2));float s=wet>0.?(strokes(gl_FragCoord.x
     if (!own.visible) return
     shining.forEach((l, i) => own!.setMatrixAt(i, m.makeScale(l.r, 1, l.r).setPosition(l.x, 0.6, l.z)))
     own.instanceMatrix.needsUpdate = true
-    cold.opacity = lit * 0.55
+    cold.opacity = lit * 0.75
   }
 
   return {

@@ -42,7 +42,7 @@ export const SPANS: Readonly<Record<SpeciesId, Span & { readonly tip: number }>>
 /** Where each thing is worn, in half-widths along and shares up a side: by day a facet at a time (`wears`), at night a point (`wornGLSL`). */
 const PLACE = {
   /** The throat and the shining belly: below this share of a side, for one copy and for two; and how far behind the shoulders the throat begins. */
-  throat: [-0.62, -0.3], chest: [-0.1, 0.55], belly: [-0.72, -0.42],
+  throat: [-0.62, -0.3], chest: [-0.1, 0.55], belly: [-0.66, -0.28],
   /** A dark back that is only at the tail runs up on to the hips. */
   hips: 0.9,
   /** The second of two markings is over the shoulders, so far to each side of them. */
