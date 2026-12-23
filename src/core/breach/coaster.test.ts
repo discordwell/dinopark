@@ -20,6 +20,8 @@ import { eyesOn, reachOf } from './animals/prowl.ts'
 import { pensOfPacks } from './animals/alongside.ts'
 import { roundOf } from './animals/prowlRounds.ts'
 import { onRails } from './coasters.ts'
+import { bigComesTo } from './animals/bigWay.ts'
+import { wayOutWhole } from './animals/bigOneNight.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint } from './opening.ts'
@@ -150,7 +152,10 @@ test('a large animal of a pen that answered comes to its fence for the train', (
 
 test('the night\'s big one, if its pen answered, goes to where it stood by day and roars at the train', () => {
   const answer = c.of.answers.find((a) => a.pen === pensOfPacks(level).get(ran))!, his: BreachAct = { ...night, level: { ...level, bigOne: { ...level.bigOne!, pen: answer.pen } } }
-  const mid = onRails(c, (answer.from + answer.to) / 2), start = atBrake(alone).act.breach, from = openNear(level, 'big', on(add(mid, { x: -mid.way.z * 45, z: mid.way.x * 45 })), 20)!
+  const mid = onRails(c, (answer.from + answer.to) / 2), start = atBrake(alone).act.breach
+  // Put down well off it, on ground it can walk from.
+  wayOutWhole(his.level)
+  const from = [45, -45, 60, -60].map((off) => bigComesTo(his.level, add(mid, { x: -mid.way.z * off, z: mid.way.x * off }))).find((q) => q !== null)!
   let p = letOff({ act: { ...his, breach: { ...start, phase: 'crossing', headline: { ...start.headline, phase: 'called', at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'about', since: start.tick, sensors: 0, crossed: 0 } } } }, events: [], ended: null })
   const legs = new Set<string>()
   while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); legs.add(p.act.breach.headline.hunt?.leg ?? '') }
@@ -158,6 +163,12 @@ test('the night\'s big one, if its pen answered, goes to where it stood by day a
   expect(eventsOf(p, 'bigOneCalls')).toHaveLength(1)
   // The train gone, it is about again.
   expect(p.act.breach.headline.hunt?.leg).not.toBe('train')
+
+  // With one room left and his way to it crossed, it goes to stand before him there (R335), train or no train.
+  const one = { ...start, phase: 'crossing' as const, relaysOn: start.relaysOn.map((_, k) => k > 0), headline: { ...start.headline, phase: 'called' as const, at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'train' as const, since: start.tick, sensors: 2, crossed: 2 } } }
+  let q = letOff({ act: { ...his, breach: one }, events: [], ended: null })
+  for (let k = 0; k < 3 * TICK_HZ; k++) q = tick(q, IDLE_INPUT)
+  expect([train(q).phase, q.act.breach.headline.hunt?.leg]).toEqual(['runs', 'cuts'])
 }, 240_000)
 
 test('up on the climb he is seen from much farther, and sees and hears farther; on its platform not', () => {

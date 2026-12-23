@@ -334,7 +334,7 @@ export function coasterFloors(c: CoasterWay): OwnFloor[] {
 /** How high the rails lie over a place, for a gondola's cabin to clear where it can (cableways.ts): a box about each length of them that lies low enough to be gone over. */
 export const railTops = (level: BreachLevel, park: ParkState): { readonly box: Bounds; readonly top: number }[] => coastersIn(level, park).flatMap((of) => planOf(of, level, park).path.flatMap((p) => (p.y > 11 ? [] : [{ box: { min: { x: p.x - 2, z: p.z - 2 }, max: { x: p.x + 2, z: p.z + 2 } }, top: p.y + K.car.high + 0.6 }])))
 
-/** What stands on the ground under a walk and says no height of its own (a post, a lamp, a deck's legs) ends under it: he goes over it, and is not stopped in the air by it. */
+/** What stands on the ground under a walk, and still says no height of its own (a post, a lamp, a deck's legs), ends under it. */
 function endsUnder(level: BreachLevel, floors: readonly OwnFloor[], c: Collider): Collider {
   if (c.band !== undefined || !c.blocksMove) return c
   let to = Infinity
@@ -354,8 +354,14 @@ export function withCoasters(level: BreachLevel, park: ParkState): BreachLevel {
   const own = coastersIn(level, park)
   if (own.length === 0) return level
   const bare: BreachLevel = { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.filter((c) => !isCoasters(c)) } }
-  const coasters = own.map((of) => coasterWayOf(of, bare, park)), floors = coasters.flatMap(coasterFloors), on: OwnLevel = { ...level.own!, coasters, floors: [...(level.own!.floors ?? []), ...floors] }
-  return { ...bare, own: on, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders.map((c) => endsUnder(bare, floors, c)), ...coasters.flatMap(coasterSolids)] } }
+  const coasters = own.map((of) => coasterWayOf(of, bare, park)), on: OwnLevel = { ...level.own!, coasters, floors: [...(level.own!.floors ?? []), ...coasters.flatMap(coasterFloors)] }
+  return { ...bare, own: on, geometry: { ...bare.geometry, colliders: [...bare.geometry.colliders, ...coasters.flatMap(coasterSolids)] } }
+}
+
+/** The night with its heights given (heights.ts): he goes over what stands under his coasters' stairs, and is not stopped in the air by it. */
+export function clearWalks(level: BreachLevel): BreachLevel {
+  const floors = level.own?.coasters?.flatMap(coasterFloors)
+  return floors === undefined ? level : { ...level, geometry: { ...level.geometry, colliders: level.geometry.colliders.map((c) => endsUnder(level, floors, c)) } }
 }
 
 /** His feet's height over the ground while he stands on a coaster's platform, its walk or a ladder of its; 0 anywhere else. */
