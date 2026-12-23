@@ -19,7 +19,9 @@ import { withOneNight } from '../../src/core/breach/oneNight.ts'
 import { TICK_HZ } from '../../src/core/data/scale.ts'
 import { legOver } from '../../src/core/journey/clock.ts'
 import { cutJourney, headedFor, layingOf, nextLeg } from '../../src/core/journey/legs.ts'
-import { distance } from '../../src/core/geom/vec2.ts'
+import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
+import { cellCentreWorld } from '../../src/core/ids.ts'
+import type { BreachLevel } from '../../src/contract/level.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
 import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
@@ -36,7 +38,7 @@ export interface LegRow {
   readonly drove?: number
   /** Megabytes the process holds as it ends. */
   readonly holds: number
-  /** The longest he went with nothing near and nothing said, seconds. */
+  /** The longest he went with nothing near, nothing heard and nothing new to see (a wreck, a hut, a crossing, the fork, one who lies there), seconds. */
   readonly quiet: number
 }
 export interface JourneyRow {
@@ -55,8 +57,15 @@ export interface JourneyRow {
 /** What the process holds: after a collection, where node was asked for one (--expose-gc). */
 const held = (): number => { (globalThis as { gc?: () => void }).gc?.(); return Math.round(process.memoryUsage().rss / 1e6) }
 
-/** Something is near within this many metres. */
-const NEAR = 45
+/** Something is near within this many metres; a thing by the way is come to within so many. */
+const NEAR = 45, COMES_BY = 24
+
+/** What there is to come by on a leg. */
+function things(l: BreachLevel): readonly Vec2[] {
+  const { land, road } = l
+  return [...(land?.things ?? []).filter((t) => t.asset === 'prop.jeep').map((t) => t.at), ...(land?.crossings ?? []).map((c) => c.a), ...(l.lie ?? []).map((d) => d.at), ...l.stations.map((s) => cellCentreWorld(s.cell, l.cellWorldMetres)),
+    ...(road === undefined ? [] : [...road.jeeps.map((j) => j.at), ...road.blocks.map((b) => b.at), ...(road.fork === null ? [] : [road.fork])])]
+}
 
 function isleOf(seed: number, days: number, keep: string | undefined): Isle {
   const file = keep === undefined ? null : `${keep}/isle-${seed}-${days}.json`
@@ -73,6 +82,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
   let laid = Date.now() - t0, sneak = FRESH_SNEAK, driver: DriverMind = FRESH_DRIVER, ticks = 0, slowest = 0
   let leg = { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }
+  let by = new Set(things(act.level))
   const legs: LegRow[] = [], order: string[] = ['landing']
   const nameOf = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : `road to ${l.road.to.join('/')}` }
   const done = (): void => {
@@ -92,7 +102,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     for (const e of next.events) {
       if (e.kind === 'hurt') { leg.hurts++; told = true }
       if (e.kind === 'reloaded') { leg.again++; say(`   begun again at ${Math.round(leg.ticks / TICK_HZ)} s, he was at ${act.breach.player.at.x.toFixed(0)},${act.breach.player.at.z.toFixed(0)}`) }
-      if (e.kind === 'prowl' || e.kind === 'jeep' || e.kind === 'jobPulled' || e.kind === 'roomEntered' || e.kind === 'gatePassed') told = true
+      if (e.kind === 'nightStirs' || e.kind === 'prowl' || e.kind === 'jeep' || e.kind === 'jobPulled' || e.kind === 'roomEntered' || e.kind === 'gatePassed') told = true
       if (e.kind === 'jeep' && e.what !== 'struck' && e.what !== 'turns') say(`   ${Math.round(leg.ticks / TICK_HZ)} s jeep ${e.what}`)
     }
     if (next.state.act !== 'breach') { done(); return row(next.state.act === 'ending' ? (next.state.card.out ?? next.state.card.ending) : next.state.act) }
@@ -101,6 +111,8 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     const { breach: b } = act
     const n = b.jeeps?.[0], w = was.breach.jeeps?.[0]
     if (n !== undefined && w !== undefined && b.player.jeep !== undefined) leg.drove += distance(n.at, w.at)
+    // A thing by the way counts as he first comes to it.
+    if (ticks % 15 === 0) for (const p of by) if (distance(p, b.player.at) < COMES_BY) { by.delete(p); told = true }
     leg.quiet = told || b.actors.some((a) => a.mode !== 'dead' && distance(a.at, b.player.at) < NEAR) || b.player.underground !== null ? 0 : leg.quiet + 1
     leg.longest = Math.max(leg.longest, leg.quiet)
     if (leg.headed < 0 && ticks % 15 === 0 && headedFor(act) !== null) leg.headed = leg.ticks
@@ -111,6 +123,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     act = nextLeg(isle, act)
     laid = Date.now() - t0
     if (act.journey!.leg.kind === 'area') order.push(act.journey!.leg.area)
+    by = new Set(things(act.level))
     ;[sneak, driver, leg] = [FRESH_SNEAK, FRESH_DRIVER, { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }]
   }
   const { at } = act.breach.player

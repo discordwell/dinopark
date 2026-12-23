@@ -35,10 +35,13 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
     return [
       entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
       entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
-      ...(lies ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'prop.radio', v3(wants.at.x, groundAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { scale: 0.7 })] : []),
+      ...(lies ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'jeep.part', v3(wants.at.x, groundAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { variant: wants.what === 'wheel' ? 1 : 0, facing: along(wants.at) })] : []),
     ]
   })
 }
+
+/** A turn of its own for a thing that lies somewhere. */
+const along = (p: Vec2): number => (p.x * 1.7 + p.z * 2.3) % (2 * Math.PI)
 
 /** Where the wheel's hub sits and how it leans (src/assets/looks/brochure/journey/seam.ts WHEEL). */
 const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52, rim: 0.2 } as const
