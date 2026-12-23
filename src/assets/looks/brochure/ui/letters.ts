@@ -84,13 +84,33 @@ export const cruiseSeal = (): string =>
       dot('#bd3744', 29, 38, 1.8) + dot('#bd3744', 38, 38, 1.8) + dot('#bd3744', 47, 38, 1.8) +
       line(cream, 2.5, 'M16 61Q22 57 28 61T40 61T52 61T64 61'),
   )
+/** The Sunday paper's: a folded front page with its picture. */
+export const paperSeal = (): string =>
+  wax(
+    '#438342',
+    path(cream, 'M18 22H58V60H18Z') +
+      path(gold, 'M23 38H39V54H23Z') +
+      line('#438342', 4, 'M23 29H53') +
+      line('#438342', 2, 'M43 39H53M43 45H53M43 51H53') +
+      path('#438342', 'M25 52L30 43 33 48 35 45 38 52Z'),
+  )
+/** The television people's: a set with its aerial. */
+export const televisionSeal = (): string =>
+  wax(
+    '#007d83',
+    line(cream, 3, 'M30 16L40 27L52 15') +
+      path(cream, 'M16 27H64V58H16Z') +
+      path('#007d83', 'M21 32H51V53H21Z') +
+      path(gold, 'M31 36L43 42.500 31 49Z') +
+      dot('#007d83', 58, 37, 2.6) + dot('#007d83', 58, 46, 2.6),
+  )
 /** The Book of Records': an open book under a star. */
 export const recordSeal = (): string =>
   wax(
-    '#438342',
+    '#ac561c',
     path(gold, 'M40 12L43.5 20 52 20.8 45.600 26.4 47.500 34.800 40 30.400 32.500 34.800 34.400 26.4 28 20.800 36.500 20Z') +
       path(cream, 'M38 42Q28 36 15 39V60Q28 57 38 63ZM42 42Q52 36 65 39V60Q52 57 42 63Z') +
-      line('#438342', 1.8, 'M20 45Q27 43 33 46M20 51Q27 49 33 52M60 45Q53 43 47 46M60 51Q53 49 47 52'),
+      line('#ac561c', 1.8, 'M20 45Q27 43 33 46M20 51Q27 49 33 52M60 45Q53 43 47 46M60 51Q53 49 47 52'),
   )
 
 export function wax(color: string, mark: string) {

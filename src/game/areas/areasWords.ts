@@ -10,7 +10,7 @@ import { KIND, isPath, type FbPark } from '../../core/frontback/park.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { money } from '../builder/panels.ts'
 
-export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', investors: 'The investors', airline: 'The airline', cruise: 'The cruise line', record: 'The Book of Records' }
+export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
 /** The first screen's Continue card for an island. */
 export const WHERE_ISLE = (log: IsleLog): string => {
@@ -22,8 +22,10 @@ export const WHERE_ISLE = (log: IsleLog): string => {
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {
   council: 'Show us the island can fill its beds.',
   tourism: 'People need a reason to come this far.',
+  paper: 'Is it worth the flight? We are sending somebody.',
   investors: 'We were told this would be big.',
   airline: 'Fill our planes and we send larger ones.',
+  television: 'We go live from your island. Look busy.',
   cruise: 'Our ship is two days out. Is there anybody there?',
   record: 'No park on earth has had this many at once.',
 }
