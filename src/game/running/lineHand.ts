@@ -15,7 +15,7 @@ import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, rop
 import { linePrice, type LineSet } from '../../core/frontback/lineAct.ts'
 import { xOf, yOf, type FbLine, type FbPark, type LinePost } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/ride.ts'
-import { NOTHING_HELD, aimAt, drawnPriceM, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingAt, settingsFor, sightName, withPost, type Aim, type HandRow, type Hold, type Setting } from '../../core/view/lineView.ts'
+import { NOTHING_HELD, aimAt, bringTo, drawnPriceM, lineGain, lineSays, litFor, markSays, readDrawn, rideSentence, settingsFor, sightName, type Aim, type HandRow, type Hold, type Setting } from '../../core/view/lineView.ts'
 import { LINE_CARD, LINE_HAND, LINE_TILES, POST_SAYS, THEME_LINE, WORKS_CALLED } from '../../core/view/lineWords.ts'
 import { SCENE_NAME } from '../../core/view/fbWords.ts'
 import { createGondolaScene, type DrawnLine, type GondolaScene } from '../builder/gondolaScene.ts'
@@ -104,7 +104,7 @@ interface Draft extends Hold {
   /** Whole, and waiting for the money. */
   readonly closed: 'station' | 'ring' | null
 }
-interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[] }
+interface Drag { readonly line: number | null; readonly i: number; readonly fresh: boolean; readonly high: boolean; readonly posts: readonly LinePost[]; /** Its place among `posts`. */ readonly at: number; readonly settings: readonly Setting[]; /** Where the pointer was when this was worked out. */ readonly key: string }
 
 export function createLineHand(host: LineHost): LineHand {
   const style = document.createElement('style')
@@ -313,15 +313,16 @@ export function createLineHand(host: LineHost): LineHand {
   /** A post taken up: every place it could stand worked out once, for the plan to light and the post to go to. */
   const take = (line: FbLine | null, i: number, fresh: boolean, high: boolean): void => {
     const ring = line ? line.ring : draft.closed === 'ring'
-    drag = { line: line?.id ?? null, i, fresh, high, posts: dragFrom, at: i, settings: settingsFor(host.park(), { posts: dragFrom, ring }, line?.id ?? -1, i, fresh, high) }
+    drag = { line: line?.id ?? null, i, fresh, high, posts: dragFrom, at: i, key: '', settings: settingsFor(host.park(), { posts: dragFrom, ring }, line?.id ?? -1, i, fresh, high) }
   }
   /** It goes to the place nearest the pointer. */
   const set = (p: { x: number; y: number }): void => {
-    const to = drag && settingAt(host.park(), drag.settings, p)
-    if (!drag || !to) return
-    const posts = withPost(dragFrom, drag.i, to.post, drag.fresh)
-    if (JSON.stringify(posts) !== JSON.stringify(drag.posts)) { if (moved) host.play('hand.ok', 0.4); moved = true }
-    drag = { ...drag, posts, at: drag.fresh ? drag.i + 1 : drag.i }
+    const key = `${Math.floor(p.x * 2)},${Math.floor(p.y * 2)}`
+    if (!drag || drag.key === key) return
+    const line = drag.line === null ? null : lineById(host.park(), drag.line) ?? null
+    const to = bringTo(host.park(), { posts: dragFrom, ring: line ? line.ring : draft.closed === 'ring' }, drag.line ?? -1, drag.i, drag.fresh, drag.high, drag.settings, p)
+    if (to && JSON.stringify(to.posts) !== JSON.stringify(drag.posts)) moved = true
+    drag = { ...drag, key, ...(to ?? {}) }
   }
   /** A station's tune, from where the station stands. */
   const playTune = (l: FbLine, volume: number): void => {
@@ -498,7 +499,7 @@ export function createLineHand(host: LineHost): LineHand {
       }
       if (drag) {
         const post = drag.posts[drag.at]!, line = drag.line === null ? null : lineById(park, drag.line) ?? null
-        const rows: HandRow[] = [{ icon: 'money', text: line ? LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM) : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring')), bad: false }]
+        const rows: HandRow[] = [{ icon: 'money', text: line ? `${LINE_HAND.moves(linePrice(park, drag.posts, line.ring, line).priceM)}${drag.posts.length > dragFrom.length + (drag.fresh ? 1 : 0) ? `, ${LINE_HAND.more(drag.posts.length - dragFrom.length - (drag.fresh ? 1 : 0))}` : ''}` : LINE_HAND.soFar(drawnPriceM(park, drag.posts, draft.closed === 'ring')), bad: false }]
         return { rows, ...spot(post, drag.posts[drag.at - 1] ?? drag.posts[drag.at + 1]) }
       }
       if (!inHand) return null

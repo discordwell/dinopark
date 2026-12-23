@@ -209,16 +209,42 @@ export function settingsFor(park: FbPark, line: Shape, own: number, i: number, f
   }
   return out
 }
-/** The setting nearest a point of the plan, a station's by the path it needs too. */
-export function settingAt(park: FbPark, settings: readonly Setting[], at: { readonly x: number; readonly y: number }): Setting | null {
+/** The setting nearest a point of the plan. */
+function nearestSetting(settings: readonly Setting[], at: { readonly x: number; readonly y: number }): Setting | null {
   let best: Setting | null = null, rank = Infinity
   for (const s of settings) {
-    const d = (s.x - at.x) * (s.x - at.x) + (s.y - at.y) * (s.y - at.y) + (s.post.what === 'station' ? 2 * doorPathM(park, s.post) : 0)
+    const d = (s.x - at.x) * (s.x - at.x) + (s.y - at.y) * (s.y - at.y)
     if (d < rank - 1e-9) { rank = d; best = s }
   }
   return best
 }
-export const withPost = (posts: readonly LinePost[], i: number, post: LinePost, fresh: boolean): readonly LinePost[] => (fresh ? [...posts.slice(0, i + 1), post, ...posts.slice(i + 1)] : posts.map((p, k) => (k === i ? post : p)))
+
+/**
+ * The line with post `i` (or a new tower after it, `fresh`) brought to `at`. Where a cable would no longer reach, towers
+ * come in between by themselves, as they do while a line is drawn; where none can, it stays at the nearest place it may
+ * stand. `at` in the answer is the post's own place in the line.
+ */
+export function bringTo(park: FbPark, line: Shape, own: number, i: number, fresh: boolean, high: boolean, settings: readonly Setting[], at: { readonly x: number; readonly y: number }): { readonly posts: readonly LinePost[]; readonly at: number } | null {
+  const n = line.posts.length, rest = line.posts.filter((_, k) => fresh || k !== i)
+  const before = fresh ? line.posts.slice(0, i + 1) : line.posts.slice(0, i), after = line.posts.slice(i + 1)
+  const prev = before.at(-1) ?? (line.ring ? line.posts[n - 1] : undefined), next = after[0] ?? (line.ring ? line.posts[0] : undefined)
+  const whole = (post: LinePost): { posts: readonly LinePost[]; at: number } | null => {
+    const one = prev ? towersToward(park, prev, post, high, own, rest) : [], two = one && next ? towersToward(park, post, next, high, own, [...rest, ...one]) : one ? [] : null
+    if (!one || !two) return null
+    // The first post keeps its place at the head of a ring: what comes before it goes to the end.
+    return before.length ? { posts: [...before, ...one, post, ...two, ...after], at: before.length + one.length } : { posts: [post, ...two, ...after, ...one], at: 0 }
+  }
+  if (!fresh && line.posts[i]!.what === 'station') {
+    const s = stationNear(park, at, own, rest), out = s && !s.fault ? whole(s.post) : null
+    if (out) return out
+  } else {
+    const free = nearest(Array.from({ length: W * H }, (_, c) => c).filter((c) => { const dx = xOf(c) + 0.5 - at.x, dy = yOf(c) + 0.5 - at.y; return dx * dx + dy * dy < SNAP * SNAP && !postFault(park, { what: 'mast', cell: c, high }, own, rest) }), at)
+    const out = free && whole({ what: 'mast', cell: free.cell, high })
+    if (out) return out
+  }
+  const s = nearestSetting(settings, at)
+  return s && whole(s.post)
+}
 
 /** A standing line by its id with its reading as it stands. */
 export const lineRead = (park: FbPark, id: number): { readonly line: FbLine; readonly reading: LineReading } | null => {

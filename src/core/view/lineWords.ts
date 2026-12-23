@@ -44,7 +44,8 @@ export const LINE_HAND = {
   inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
   short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
   back: 'Right click takes the last one back.',
-  moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'Free: it is not open yet'),
+  moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'It costs nothing here'),
+  more: (n: number): string => `with ${n} more ${n === 1 ? 'tower' : 'towers'}`,
   hides: (names: string): string => `Trees or roofs hide ${names}`,
   dull: 'Nothing new for a while',
 } as const
