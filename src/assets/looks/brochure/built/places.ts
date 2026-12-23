@@ -269,21 +269,32 @@ export function flyerHead(m: Cut): void {
   m.beam('#7c5520', [0, -0.05, 0.32], [0, -0.17, 0.84], 0.07, 0.04)
 }
 
-/** What sleeps in the hut: no higher than a knee, most of it head. Its front +Z. */
+/** What sleeps in the hut: no higher than a knee, most of it head, its eyes too large for it. Its front +Z. */
 export function young(m: Cut): void {
-  const [skin, pale, belly, plate] = ['#56644c', '#6b7a5e', '#8a8568', '#7d4a34'] as const
-  m.lathe((i) => (i % 9 < 3 ? belly : skin), [[0.04, 0.12, 0.2, 0, -0.12], [0.18, 0.21, 0.33, 0, -0.12], [0.34, 0.19, 0.3, 0, -0.12], [0.44, 0.08, 0.14, 0, -0.12]], 10)
-  m.beam(skin, [0, 0.2, -0.36], [0.12, 0.06, -0.8], 0.12)
-  for (const s of [-1, 1]) for (const [z, r] of [[-0.28, 0.075], [0.1, 0.065]] as const) m.lathe(skin, [[0, r, r * 1.3, s * 0.16, z + 0.03], [0.1, r * 0.9, r, s * 0.16, z], [0.24, r * 0.7, r * 0.8, s * 0.14, z]], 6)
-  for (let k = 0; k < 5; k++) for (const s of [-1, 1]) {
-    const [z, h, x] = [-0.36 + k * 0.12, [0.09, 0.15, 0.2, 0.16, 0.09][k]!, 0.035 * (k % 2 ? 1 : -1)]
-    const [a, b, t]: [V, V, V] = [[x, 0.4, z - 0.07], [x, 0.4, z + 0.07], [x * 2, 0.44 + h, z - 0.03]]
+  const [skin, pale, belly, plate] = ['#4f7a45', '#6c9257', '#b3a873', '#b8562f'] as const
+  m.lathe((i) => (i % 9 < 3 ? belly : skin), [[0.04, 0.12, 0.2, 0, -0.14], [0.18, 0.2, 0.32, 0, -0.14], [0.32, 0.18, 0.28, 0, -0.14], [0.42, 0.08, 0.14, 0, -0.14]], 10)
+  m.beam(skin, [0, 0.2, -0.38], [0.12, 0.06, -0.8], 0.12)
+  for (const s of [-1, 1]) for (const [z, r] of [[-0.3, 0.075], [0.08, 0.06]] as const) m.lathe(skin, [[0, r, r * 1.3, s * 0.15, z + 0.03], [0.1, r * 0.9, r, s * 0.15, z], [0.22, r * 0.7, r * 0.8, s * 0.13, z]], 6)
+  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) {
+    const [z, h, x] = [-0.4 + k * 0.105, [0.08, 0.14, 0.19, 0.2, 0.15, 0.1][k]!, 0.03 * (k % 2 ? 1 : -1)]
+    const [a, b, t]: [V, V, V] = [[x, 0.38, z - 0.065], [x, 0.38, z + 0.065], [x * 2.2, 0.42 + h, z - 0.03]]
     if (s > 0) m.tri(plate, a, b, t)
     else m.tri(plate, b, a, t)
   }
-  // Its head up on a short neck, round at the back, its muzzle short and blunt, its eyes too large for it.
-  m.beam(skin, [0, 0.3, 0.06], [0, 0.46, 0.26], 0.15)
-  m.lathe((i, j) => (j > 1 ? pale : skin), [[0.36, 0.07, 0.08, 0, 0.3], [0.44, 0.125, 0.14, 0, 0.3], [0.54, 0.135, 0.15, 0, 0.29], [0.63, 0.09, 0.1, 0, 0.28], [0.67, 0.02, 0.03, 0, 0.27]], 9)
-  m.lathe(belly, [[0.385, 0.05, 0.05, 0, 0.44], [0.42, 0.075, 0.085, 0, 0.43], [0.49, 0.07, 0.08, 0, 0.42], [0.52, 0.03, 0.04, 0, 0.41]], 7)
-  for (const s of [-1, 1]) m.at([s * 0.088, 0.535, 0.395], s * 0.5, () => eye(m, s * 0.004, 0, 0, 0.034))
+  m.beam(skin, [0, 0.28, 0.04], [0, 0.44, 0.2], 0.14)
+  m.lathe((i, j) => (j > 1 ? pale : skin), [[0.35, 0.06, 0.07, 0, 0.25], [0.41, 0.125, 0.13, 0, 0.25], [0.5, 0.15, 0.15, 0, 0.24], [0.59, 0.12, 0.12, 0, 0.23], [0.65, 0.03, 0.03, 0, 0.21]], 10)
+  // Its muzzle, short and blunt: a mouth drawn along it, two nostrils.
+  m.lathe(pale, [[0.37, 0.05, 0.05, 0, 0.4], [0.41, 0.08, 0.09, 0, 0.4], [0.47, 0.075, 0.085, 0, 0.39], [0.5, 0.03, 0.03, 0, 0.37]], 9)
+  m.box('#2a2f20', 0, 0.408, 0.41, 0.166, 0.008, 0.168)
+  for (const s of [-1, 1]) {
+    m.box('#1c2016', s * 0.028, 0.47, 0.47, 0.014, 0.014, 0.014)
+    m.at([s * 0.098, 0.535, 0.315], s * 0.55, () => {
+      m.lathe('#0a0a08', [[-0.052, 0.012, 0.01], [-0.034, 0.042, 0.03], [0, 0.056, 0.04], [0.034, 0.042, 0.03], [0.052, 0.012, 0.01]], 9)
+      m.beam(skin, [-0.06, 0.05, 0], [0.06, 0.05, 0], 0.024, 0.06)
+      const was = m.surface
+      if (m.night) m.surface = tile.lens
+      m.box('#e8d9a0', -s * 0.012, 0.016, 0.04, 0.02, 0.022, 0.01)
+      m.surface = was
+    })
+  }
 }
