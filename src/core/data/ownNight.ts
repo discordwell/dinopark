@@ -1,6 +1,6 @@
 /**
  * Every number of what the player built for pleasure as he meets it at night (R287, R294; docs/design/round-13/night-uses.md):
- * his scenery (src/core/breach/ownScenery.ts) and his gondolas (src/core/breach/cable.ts). Metres and seconds; each a [guess]
+ * his scenery (src/core/breach/ownScenery.ts) and his gondolas (src/core/breach/cableways.ts, ride.ts). Metres and seconds; each a [guess]
  * tried by playing, unless it is measured from the art's own meshes (src/assets/looks/brochure/garden/hand.ts).
  */
 import type { SceneryKind } from './scenery.ts'
@@ -128,8 +128,8 @@ export const FALL_HURTS = 3.9
 export const CABLE_HEARD = { hum: 45, horn: 80, waits: 26 } as const
 
 /**
- * R294: what goes along below. The nearest calm pair that hears the motor walks along under the cabin, so far behind it and quick enough to
- * keep up; it calls every so often, stands still when the cabin does, and waits by the stair where it comes in. Seen in it, he is
+ * R294: what goes along below. The nearest calm pair that hears the motor walks along on the ground, one of the two on each side of the cabin and quick
+ * enough to keep up; it calls every so often, stands still when the cabin does, and waits by the stair where it comes in. Seen in it, he is
  * waited for longer, and a second pair goes to the stair.
  */
 export const FOLLOWS = {
