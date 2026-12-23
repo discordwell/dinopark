@@ -35,16 +35,19 @@ The park's one idea is that a pen has a front for guests and a back for keepers.
 to thread a line over a park that is already full, with towers only on free squares, so that riders pass many different
 animals and few keeper yards.
 
-**Laying it.** Tab *Rides*, *Gondola*. Click a path to stand a station (2 by 2, its door on the path); then towers, each on
-one free square (trees go, a ridge is allowed; never a pen, a path or a lane); then another station, or the first again to
-close a ring. The cable crosses anything. A span reaches at most eight squares, enough to clear the largest pen. The hand
-shows the hanging cable, what this span sees, what it spoils and the price before the click; squares in reach are lit; right
-click takes the last tower back; a line half drawn is kept. The hand can propose towers from station to station, as paths lay
-themselves, and the player drags them. Any tower can be moved later for a small fee, a line can be sold for half, and the
-last piece bought comes back whole for a few seconds.
+Built (R296 to R298): [`round-13/gondola.md`](round-13/gondola.md).
 
-**Two heights**, chosen at each tower. *Low* passes close: two squares to each side, more thrill, and it cannot cross a tall
-house. *High* sees five squares to each side, and sees every yard and lane that the ground had hidden.
+**Laying it.** Tab *Rides*, *Gondola*. Click by a path to stand a station (2 by 2, its door on the path, or on one that lays
+itself); then towers, each on one free square (trees go, a ridge or water is allowed; never a pen, a path or a lane); then
+another station, or the first again to close a ring. The cable crosses anything but a tall house from low. A span reaches at
+most eight squares, enough to clear the largest pen. The hand shows the hanging cable, what this span sees, what it spoils and
+the price before the click; squares in reach are lit; right click takes the last tower back. Pointed further than a cable
+reaches, the hand sets the towers between itself, and the player drags them. **It is chalk until the last click**: a line half
+drawn is kept and costs nothing, and the whole of it is paid when it arrives. Until it opens a change is at cost, later any
+tower is moved for a small fee, a line is sold for half, and the last thing done is undone whole for a few seconds.
+
+**Two heights**, chosen at each tower. *Low* passes close: two squares to each side, more thrill, and it cannot cross a
+house. *High* crosses anything, sees five squares to each side, and sees every yard and lane that the ground had hidden.
 
 **Three numbers and no more:**
 
@@ -74,7 +77,7 @@ what they saw, by the animals' names. The best View it ever had stands on its st
 **What starts the next one.** Thoughts such as "Too tame for me"; sights another line already sells count half; a changed line
 is news for some days; and cabins of other kinds, which come one at a time from letters and wishes and change what counts:
 open chairs (thrill, shut in rain), closed cabins (run in rain, families), a glass floor (what is straight below counts as
-close, yards too).
+close, yards too). Chairs come with the third letter and glass on the island; it does not rain yet.
 
 **When.** In the zoo, with the second letter, at about $8M for a first short line (station $3M, tower $0.5M low and $1M high,
 cable $0.1M a square). When the zoo closes, the pens stay; the cabins, colours, name and tune come along in a crate, and the
