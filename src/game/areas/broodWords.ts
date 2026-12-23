@@ -2,8 +2,9 @@
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, NURSERY } from '../../core/data/areas.ts'
 import { coatParts, isMixed } from '../../core/data/coatMix.ts'
-import { isHunter, type BroodReading, type PairReading, type YoungReading } from '../../core/areas/hatchery.ts'
+import { isHunter, type BroodReading, type PairReading, type YoungReading, type screened } from '../../core/areas/hatchery.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { Area } from '../../core/areas/state.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 
 export const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1)
@@ -68,6 +69,12 @@ export function others(before: AreaReading, after: AreaReading, id = -1): Line[]
   if (id < 0) for (const p of now.pairs) if (p.lays && !was.pairs.some((x) => same(x, p))) out.push(good(`${both(after, p)} would lay`))
   if (id < 0 && was.watched !== null && now.watched === null) out.push(good('Nothing that hunts could see the yard'))
   return out
+}
+
+/** What a hedge, a wall or trees in the hand would be to those who would lay (R310). */
+export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] => {
+  const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the hunters on the range'
+  return [...s.hid.map((h) => good(`Hides ${name(h.pen)} from ${name(h.hunter)}`)), ...s.parted.map(([p, q]) => bad(`${name(p)} and ${name(q)} could not see each other`))]
 }
 
 /** A pair in the young's tab: how long until its egg, or what stops it. */

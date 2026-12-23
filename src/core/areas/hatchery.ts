@@ -100,6 +100,14 @@ export const mayPair = (area: Area, p: FbPen, q: FbPen): boolean => sees(screens
 /** The hunter of another kind that sees this pen, a pen's id or a range's: nobody lays in sight of one. Null where none does. */
 export const watcherOf = (area: Area, p: FbPen): number | null => { const by = screens(area); return huntersOf(area).find((h) => h.species !== p.species && sees(by, h.cells, penCells(p)))?.id ?? null }
 
+/** Those of its two of a kind that a piece laid between them and others would hide from a hunter, or from each other (R310). */
+export function screened(was: Area, now: Area): { readonly hid: readonly { readonly pen: number; readonly hunter: number }[]; readonly parted: readonly (readonly [number, number])[] } {
+  const { pens } = was.site
+  const twos = pens.flatMap((p) => pens.filter((q) => q.id > p.id && q.species === p.species && mayPair(was, p, q)).map((q) => [p, q] as const))
+  const hid = [...new Set(twos.flat())].flatMap((p) => { const hunter = watcherOf(was, p); return hunter !== null && watcherOf(now, p) === null ? [{ pen: p.id, hunter }] : [] })
+  return { hid, parted: twos.filter(([p, q]) => !mayPair(now, p, q)).map(([p, q]) => [p.id, q.id] as const) }
+}
+
 /** What a buyer pays for a grown one now, $M: less for each of its kind sold of late, more for a stout one. */
 export const youngPriceM = (brood: Brood, species: SpeciesId, genes?: Genes): number =>
   Math.round(brood.sold.reduce((m, s) => (s.species === species ? m * HATCHERY.sellLess : m), FB_SPECIES[species].priceM * HATCHERY.sellShare[isHunter(species) ? 'hunter' : 'grazer'] * statsOf(species, genes, isHunter(species)).sells) * 10) / 10
