@@ -10,7 +10,7 @@ import { nightOf } from '../frontback/night.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
 import { animalSeesYou } from '../ground/sight.ts'
 import { playRunning } from '../running/play.ts'
-import { encodeSave } from '../save.ts'
+import { encodeNight, openNight } from '../keep/nightKeep.ts'
 import { eventsOf, tick, type Played } from '../scripted/roomBot.ts'
 import { leverFront, nextFrom, onDeck, rideStep, type Ride } from '../scripted/rideBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
@@ -18,7 +18,7 @@ import { carriedEye } from '../view/cableView.ts'
 import { intoCabin, outOfCabin } from './cabin.ts'
 import { cabinSpot } from './cableways.ts'
 import { atTheDoorAgain } from './hits.ts'
-import { nightLeft, withOneNight } from './oneNight.ts'
+import { withOneNight } from './oneNight.ts'
 import { usableOf } from './usable.ts'
 
 const night = withOneNight(atTheDoor(nightOf(playRunning(11, 'careful', { days: 12, leaves: true, lines: 'good' }).run.park, 11 as Seed).act))
@@ -126,7 +126,7 @@ test('a step off a deck into nothing is a fall that hurts', () => {
 
 test('a night kept aboard and laid again goes on aboard, as if it had not been', () => {
   const p = rides(atLever(LONG, alone), LONG, true, (q) => cable(q, LONG).phase === 'stuck').p
-  const back = nightLeft(encodeSave(p.act, 0))!
+  const back = openNight(encodeNight(p.act, 0), p.act)!
   const on = (act: BreachAct): BreachState => { let q: Played = { act, events: [], ended: null }; for (let k = 0; k < 40 * TICK_HZ; k++) q = tick(q, { ...IDLE_INPUT, crouch: true }); return q.act.breach }
   const [a, b] = [on(p.act), on(back)]
   expect(a.player.up?.on).toBe('cabin')

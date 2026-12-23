@@ -15,7 +15,7 @@ import { packEventsOf, preyOf, stepPackAnimals } from '../breach/animals/pack.ts
 import { stepQuiet } from '../breach/animals/quiet.ts'
 import { bigOneBody } from '../breach/animals/spawn.ts'
 import { droppedMetres, prowls, soundsOf } from '../breach/animals/prowl.ts'
-import { stooped } from '../breach/player.ts'
+import { stooped } from '../breach/stoop.ts'
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'

@@ -1,12 +1,11 @@
 /**
- * A run as text, for the browser's save (src/game/app/saving.ts). The state is plain JSON, so the
- * text is the state with a stamp: the save format and the rules the run was played under. A save
+ * An act of the older game as text: a moment to open by hand (src/game/app/devStates.ts), and what its tests are written with. What a
+ * player's game is kept as is src/core/keep's. The state is plain JSON, so the text is the state with a stamp: the save format and the rules the run was played under. A save
  * with another stamp is refused whole, never half-loaded. Pure: the shell passes the clock in.
  * save.test.ts proves a decoded save plays on to the same ending as the run it was taken from.
  */
 import { isLaidBody, withBodies, withoutBodies } from './breach/bodies.ts'
 import type { BreachAct, EndingAct, GameEvent, GameState } from '../contract/game.ts'
-import type { MapSource } from '../contract/paper.ts'
 import { RULES_VERSION } from './data/rules.ts'
 import * as RULES from './data/rules.ts'
 import { advanceGame, legalInputs } from './game.ts'
@@ -20,7 +19,7 @@ import { ratePark } from './ratings/rate.ts'
 export const SAVE_FORMAT = 5
 
 /** FNV-1a, 32 bits, as hex. */
-function fnv1a(text: string): string {
+export function fnv1a(text: string): string {
   let hash = 0x811c9dc5
   for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
   return (hash >>> 0).toString(16).padStart(8, '0')
@@ -65,8 +64,8 @@ export type DecodedSave =
  * down an axis is -0): -0 is written as this one-key object and read back as -0.
  */
 const NEGATIVE_ZERO = '-0'
-const keepNegativeZero = (_key: string, value: unknown): unknown => (Object.is(value, -0) ? { [NEGATIVE_ZERO]: true } : value)
-const restoreNegativeZero = (_key: string, value: unknown): unknown =>
+export const keepNegativeZero = (_key: string, value: unknown): unknown => (Object.is(value, -0) ? { [NEGATIVE_ZERO]: true } : value)
+export const restoreNegativeZero = (_key: string, value: unknown): unknown =>
   value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === 1 && (value as Record<string, unknown>)[NEGATIVE_ZERO] === true ? -0 : value
 
 /**
@@ -83,23 +82,10 @@ function bodiesLeftOut(game: LiveGame): { readonly state: LiveGame; readonly bod
   return { state: { ...game, level: withoutBodies(game.level) }, bodies: true }
 }
 
-/**
- * The one night (R267): its ground, houses, rounds and map are worked out from the level it was laid on and the builder's park
- * (`BreachAct.laidOn`), so a save has those in their place: written whole a night was 3.2 MB, and a browser keeps about 5.
- */
-function oneNightLeftOut(game: LiveGame): { readonly state: LiveGame; readonly one?: { readonly built?: MapSource } } {
-  if (game.act !== 'breach' || game.laidOn === undefined) return { state: game }
-  const { laidOn, ...night } = game
-  return { state: { ...night, level: laidOn.level }, one: laidOn.built === undefined ? {} : { built: laidOn.built } }
-}
-/** Lays the one night again on a night that was saved without it (src/core/breach/oneNight.ts oneNightAgain). Handed in, for only a page that opens that night loads it. */
-export type LayAgain = (saved: BreachAct, built?: MapSource) => BreachAct
-
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
-  const { state: night, one } = oneNightLeftOut(game)
-  const { state, bodies } = bodiesLeftOut(night)
-  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), ...(one === undefined ? {} : { one }), state }, keepNegativeZero)
+  const { state, bodies } = bodiesLeftOut(game)
+  return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), state }, keepNegativeZero)
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -108,9 +94,9 @@ const refused = (reason: SaveRefusal): DecodedSave => ({ ok: false, reason })
 /**
  * Parses a save. Text that `encodeSave` wrote under this format and these rules is a GameState by
  * construction, so past the stamp the check is only that the run is live and takes one advance.
- * Never throws. `lay`: for a page that opens the one night; without it a save of one is refused.
+ * Never throws.
  */
-export function decodeSave(text: string, lay?: LayAgain): DecodedSave {
+export function decodeSave(text: string): DecodedSave {
   let file: unknown
   try {
     file = JSON.parse(text, restoreNegativeZero)
@@ -125,10 +111,6 @@ export function decodeSave(text: string, lay?: LayAgain): DecodedSave {
   let game = state as unknown as LiveGame
   try {
     if (file.bodies === true && game.act === 'breach') game = { ...game, level: withBodies(game.level, game.park, game.risk) }
-    if (isRecord(file.one)) {
-      if (lay === undefined || game.act !== 'breach') return refused('otherRules')
-      game = lay(game, file.one.built as MapSource | undefined)
-    }
     const legal = legalInputs(game)
     if (legal.ended) return refused('broken')
     advanceGame(game, legal.inputs[0])

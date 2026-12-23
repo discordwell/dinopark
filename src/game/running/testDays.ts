@@ -7,6 +7,7 @@
 import { ORDER } from '../../core/control/cases.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { playRunning, type Builder } from '../../core/running/play.ts'
+import { zooOf } from '../../core/keep/zooKeep.ts'
 import type { RunLog } from '../../core/running/step.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { playZoo, toIsland, ZOO_ENDS_AT } from './runDay.ts'
@@ -21,7 +22,7 @@ export function openTestDay(stage: Stage, params: URLSearchParams, seed: number,
   const builder = params.get('played')
 
   const play = (log?: RunLog): void => {
-    const game = playZoo(stage, { start, log, headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game) })
+    const game = playZoo(stage, { start, ...(log ? { left: zooOf(log, start) } : {}), headless, ...(escape ? { escape } : {}), onMoved: (run) => void toIsland(stage, run, headless, undefined, game) })
   }
   const from = ({ entries, run }: ReturnType<typeof playRunning>): void => play({ ...start, entries, tick: run.tick })
   if (params.get('at') === 'move') return from(playRunning(seed, 'careful', { leaves: true }))

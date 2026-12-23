@@ -1,0 +1,73 @@
+/** The shapes (shape.ts) of the zoo's clock as it is kept, with everybody on their feet; the island's areas walk by the same. How to change one: keep.ts. */
+import type { Aim, Case, CaseKind, Order, TimedOrder } from '../control/state.ts'
+import type { Fight } from '../control/escape.ts'
+import type { EscapeResult } from '../control/result.ts'
+import type { MoveLineId } from '../data/theMove.ts'
+import { SCENERY_DOES } from '../data/scenery.ts'
+import type { Carried, MoveState } from '../frontback/move.ts'
+import { N } from '../frontback/park.ts'
+import type { DayTally, Draw, GaveUp, Keeper, Offer, Party, PartyRide, PenDay, Run, Sealed, Stage, Talk, Thought } from '../running/state.ts'
+import type { Stroll } from '../running/stroll.ts'
+import { parkShape, species } from './parkShape.ts'
+import { bool, cellsOf, counts, either, flag, later, list, mapOf, maybe, namesOf, notKept, num, oneOf, orNull, recordOf, str, thing, whole, type Shape } from './shape.ts'
+
+const thought = namesOf<Thought>({ lovely: 1, hungry: 1, works: 1, same: 1, far: 1, full: 1, shut: 1, scared: 1, rode: 1, tame: 1, wild: 1, dear: 1, pretty: 1, home: 1 })
+
+export const caseKind = namesOf<CaseKind>({ first: 1, hunter: 1, runner: 1, pair: 1, large: 1, rain: 1, two: 1 })
+export const caseShape: Shape<Case> = thing<Case>({ kind: caseKind, pens: whole(num), rain: bool, seed: num, road: maybe(num) })
+const spot = thing<{ readonly x: number; readonly y: number }>({ x: num, y: num })
+const aim: Shape<Aim> = {
+  is: 'animal or spot',
+  read: (raw, on) => (typeof raw === 'object' && raw !== null && 'beast' in raw ? { beast: num.read(raw.beast, on) } : { spot: spot.read((raw as { spot?: unknown } | null)?.spot, on) }),
+  write: (a) => a,
+}
+const order: Shape<Order> = either<'kind', Order>('kind', {
+  send: thing<Extract<Order, { kind: 'send' }>>({ kind: oneOf('send'), unit: num, aim }),
+  arms: thing<Extract<Order, { kind: 'arms' }>>({ kind: oneOf('arms'), arms: oneOf('stun', 'lethal') }),
+  evacuate: thing<Extract<Order, { kind: 'evacuate' }>>({ kind: oneOf('evacuate') }),
+})
+export const fightShape: Shape<Fight> = thing<Fight>({ orders: list(thing<TimedOrder>({ tick: num, order })), tick: num })
+export const resultShape: Shape<EscapeResult> = thing<EscapeResult>({
+  pen: num, billM: num, rounds: oneOf('stun', 'lethal'), team: num, hurt: num, kind: caseKind, rain: bool, seconds: num, menHurt: num, sentHome: num,
+  animals: list(thing<EscapeResult['animals'][number]>({ pen: num, name: str, fate: oneOf('home', 'carried', 'shot', 'dead', 'gone'), hurt: bool })),
+})
+
+const ride = thing<PartyRide>({ line: num, from: num, to: num, cabin: num, tour: bool, on: num, done: flag })
+const party = thing<Party>({
+  id: num, size: num, home: num, at: num, to: num, step: num, of: num, doing: oneOf('walk', 'look', 'wait', 'rest', 'ride'), until: num, slot: num, pen: num, came: num, theirs: maybe(num), answered: bool, seen: list(num), used: list(num), trod: list(num), wants: num, legs: num, since: num,
+  pretty: list(oneOf(...SCENERY_DOES.worth)), piece: num, seat: num, bought: bool, spentM: num, thought: later(orNull(thought), null), thoughtAt: num, ride: maybe(ride), walksTill: maybe(num), missed: maybe(num), about: maybe(num), stroll: maybe(thing<Stroll>({ from: num, pieces: list(num) })),
+})
+const keeper = thing<Keeper>({ id: num, yard: num, route: whole(thing<Keeper['route'][number]>({ cell: num, feeds: num })), i: num, step: num, feedUntil: num })
+const penDay = thing<PenDay>({
+  looked: num, gaveUp: thing<Record<GaveUp, number>>({ far: num, full: num, shut: num }), earnedM: num, promised: num, stars: oneOf(0, 1, 2, 3), lack: later(orNull(oneOf('path', 'bowl', 'eye')), null), tower: later(orNull(oneOf(3, 5)), null),
+})
+const tally = thing<DayTally>({
+  day: num, guests: num, counted: num, byHalf: counts, takenM: num, keptM: num, escapesM: num, pens: mapOf(num, penDay), thoughts: recordOf(thought, num) as Shape<DayTally['thoughts']>, carried: maybe(mapOf(num, mapOf(num, num))),
+})
+export const talk = thing<Talk>({ share: num, from: num, ticks: num, pen: num, name: str })
+const offer = thing<Offer>({ kind: namesOf<Offer['kind']>({ buyer: 1, company: 1, sign: 1, film: 1, class: 1, museum: 1, camp: 1 }), month: num, until: num, pen: num, species, m: num, nth: num })
+const sealed = thing<Sealed>({ round: num, opensOn: num })
+
+const moveLine = namesOf<MoveLineId>({ goodNews: 1, badNews: 1, clock: 1, noDice: 1, nothingGreat: 1, lease: 1, resorts: 1 })
+/** The year the zoo has to close, without the zoo: that is the run's own (keep.ts puts it back). */
+export type YearLeft = Omit<MoveState, 'park'>
+const year = thing<YearLeft>({
+  month: num, said: list(moveLine), paid: orNull(num), moved: orNull(thing<Carried>({ month: num, forced: bool, cashM: num, animals: list(species), waited: num, heard: list(moveLine) })),
+})
+
+/** What of a zoo's clock is kept. What has happened is not: the screen has shown it, and no rule reads it. */
+export type RunKept = Omit<Run, 'move' | 'offers' | 'events' | 'told'> & { readonly year: YearLeft | null }
+
+const walking = {
+  seed: num, tick: num, flowM: num, endsAt: orNull(num), parties: list(party), nextParty: num, owed: num, draw: mapOf(num, thing<Draw>({ now: num, word: num })), shut: mapOf(num, num), keepers: list(keeper), nextKeeper: num,
+  today: tally, past: list(tally), passed: cellsOf(Uint16Array, N), used: mapOf(num, num), escape: orNull(thing<NonNullable<Run['escape']>>({ case: caseShape, tick: num })), talk: later(orNull(talk), null),
+}
+export const runShape: Shape<RunKept> = thing<RunKept>({
+  ...walking, park: parkShape, stage: namesOf<Stage>({ rounds: 1, closing: 1, moved: 1 }), year: orNull(year),
+  met: list(caseKind), lastOut: num, lastOver: num, firstEscapeOn: orNull(num), offer: later(orNull(offer), null), offered: list(offer),
+  sales: list(species), fame: mapOf(num, thing<{ readonly share: number; readonly from: number }>({ share: num, from: num })), campers: num, goodbye: orNull(num), letterAt: orNull(num), sealed: orNull(sealed), coaster: maybe(num), openedOn: num, cut: bool,
+})
+
+/** One area's guests and keepers on their feet; the rest of its run is the island's to say. */
+export type WalkKept = Pick<Run, keyof typeof walking>
+export const walkShape: Shape<WalkKept> = thing<WalkKept>(walking)
