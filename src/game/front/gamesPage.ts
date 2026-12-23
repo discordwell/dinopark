@@ -35,6 +35,8 @@ const CSS = `
 `
 /** `playing`: the game behind the page, which is only gone back to. `full`: opened for a new zoo that found no place. */
 export function openGamesPage(games: Games, playing: Slot | null, full = false): void {
+  // The one behind it is written down as it stands now, as it is when the page is left: it may be taken out as a file.
+  window.dispatchEvent(new Event('pagehide'))
   const goOn = stop(), layer = Object.assign(document.createElement('div'), { className: 'overlay front' }), back = Object.assign(document.createElement('div'), { className: 'gm-back' }), page = Object.assign(document.createElement('section'), { className: 'gm' })
   layer.style.zIndex = '55'
   page.setAttribute('role', 'dialog')

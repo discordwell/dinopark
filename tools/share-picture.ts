@@ -14,7 +14,7 @@ import { driveBuild } from './drive.ts'
 type Win = Window & { __run?: RunHooks }
 const [out = '.'] = process.argv.slice(2)
 /** Where the wheel is turned over the zoo as it is first seen, and how often. */
-const VIEWS = [[540, 235, 3], [600, 280, 3], [500, 260, 4], [640, 300, 4]] as const
+const VIEWS = [[540, 60, 2], [500, 110, 2], [600, 30, 2], [540, 60, 3], [480, 110, 3], [560, 160, 3]] as const
 const WIDE = 1200, HIGH = 630
 const SEED = 5
 const zoo = playRunning(SEED, 'careful', { leaves: false, days: 14 })
@@ -30,13 +30,13 @@ await driveBuild(1500, async (page, url) => {
   await page.waitForFunction(() => (window as Win).__run !== undefined)
   // The middle of a day, when the paths are full.
   await page.evaluate(() => { for (let i = 0; i < 380; i++) (window as Win).__run!.step(0.1) })
-  await page.addStyleTag({ content: `body>*:not(canvas):not(#share){visibility:hidden!important}body>*:not(#share) *{visibility:hidden!important}canvas{visibility:visible!important}#share{position:fixed;z-index:99;left:50%;bottom:20px;width:430px;translate:-50% 0;filter:drop-shadow(0 8px 0 rgb(3 38 51/.25))}#share svg{display:block;width:100%;height:auto}` })
+  await page.addStyleTag({ content: `body>*:not(canvas):not(#share){visibility:hidden!important}body>*:not(#share) *{visibility:hidden!important}canvas{visibility:visible!important}#share{position:fixed;z-index:99;left:50%;top:14px;width:430px;translate:-50% 0;filter:drop-shadow(0 8px 0 rgb(3 38 51/.25))}#share svg{display:block;width:100%;height:auto}` })
   await page.evaluate((svg) => document.body.append(Object.assign(document.createElement('div'), { id: 'share', innerHTML: svg })), name)
-  const on = (): Promise<void> => page.evaluate(() => { for (let k = 0; k < 8; k++) (window as Win).__run!.step(0.1) })
+  const on = (): Promise<void> => page.evaluate(() => { for (let k = 0; k < 15; k++) (window as Win).__run!.step(0.1) })
   for (const [i, [x, y, times]] of VIEWS.entries()) {
     await page.mouse.move(x, y)
-    for (let k = 0; k < times; k++) { await page.mouse.wheel(0, -120); await on() }
+    for (let k = 0; k < times; k++) { await page.mouse.wheel(0, -120); await page.waitForTimeout(400); await on() }
     writeFileSync(join(out, `share-${i}.jpg`), await page.screenshot({ type: 'jpeg', quality: 82 }))
-    for (let k = 0; k < times; k++) { await page.mouse.wheel(0, 120); await on() }
+    for (let k = 0; k < times; k++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(400); await on() }
   }
 })
