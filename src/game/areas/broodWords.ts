@@ -81,7 +81,8 @@ export function parentSays(a: AreaReading, id: number): Line[] {
   const out: Line[] = []
   if (pair) { const s = pairSays(a, pair); out.push({ ...s, text: `With ${whoIs(a, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])}. ${s.text}.` }, dim('Their young wear the colours of both.')) }
   else if (me.unseen !== null) out.push(bad(`${whoIs(a, me.unseen)} is here, and the two cannot see each other.`))
-  else out.push(dim('No other of its kind here.'))
+  // Those it could pair with have mates: two stood two pens off a newcomer whose card said there were none (isle-3).
+  else out.push(dim(b.parents.some((p) => p.pen !== id && kindOf(a, p.pen) === kindOf(a, id)) ? 'The others of its kind here are paired already.' : 'No other of its kind here.'))
   if (b.young.some((y) => y.calls === id)) out.push(good('It calls to the young in the yard.'))
   return out
 }
