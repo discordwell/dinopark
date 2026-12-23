@@ -3,7 +3,7 @@
  * the last of it taken back. The hand asks these same functions before the click, so nothing is refused that it has not
  * said: where a post can stand (`postFault`), how far the next can be (`reaches`), what the cable clears (`cableFault`).
  */
-import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
+import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
 import { NAME_MAX, type Tag } from '../data/frontBack.ts'
 import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
@@ -218,6 +218,7 @@ export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools
       const was = lineById(park, action.id)
       if (!was) return refuse({ code: 'unknown', id: action.id })
       const { set } = action
+      if (set.cabin !== undefined && park.round < CABIN_ROUND[set.cabin]) return refuse({ code: 'not-yet', round: CABIN_ROUND[set.cabin] })
       const plain = dressed(was, set)
       if (!plain) return refuse({ code: 'name' })
       const opens = plain.open && !was.open
@@ -263,6 +264,16 @@ function dressed(l: FbLine, set: LineSet): FbLine | null {
   else if (set.theme !== undefined) out.theme = set.theme
   return out
 }
+
+/** What of a line comes along when the zoo is left: its name, its colours, its tune and its cabins, not what stands on the ground (11 section 2). */
+export type LineCrate = Pick<FbLine, 'name' | 'named' | 'ink' | 'tune' | 'cabin' | 'cabins' | 'best'>
+export function crateOf(park: Pick<FbPark, 'lines'>): LineCrate | null {
+  // Of several, the one that showed the most.
+  const l = (park.lines ?? []).filter((x) => x.open).reduce<FbLine | null>((a, b) => (!a || b.best > a.best ? b : a), null)
+  return l && { name: l.name, ...(l.named ? { named: true as const } : {}), ink: l.ink, tune: l.tune, cabin: l.cabin, cabins: l.cabins, best: l.best }
+}
+/** The first line laid where it was carried to opens with them: handed to the act `line` as its `set`. */
+export const fromCrate = (c: LineCrate): LineSet => ({ name: c.name, ink: c.ink, tune: c.tune, cabin: c.cabin, open: true })
 
 /** A line sold: half of what went into it, its ground free, the path only it used taken up. */
 export function sellLine(park: FbPark, id: number, finish: Tools['finish']): Outcome {

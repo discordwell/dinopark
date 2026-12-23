@@ -17,6 +17,8 @@ export type LineBuilder = 'good' | 'careless'
 
 const priceOf = (park: FbPark, posts: readonly LinePost[]): number => linePrice(park, posts, false, null).priceM + posts.reduce((n, p) => n + doorPathM(park, p), 0)
 const far = (a: LinePost, b: LinePost): number => { const p = postAt(a), q = postAt(b); return Math.sqrt((p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y)) }
+/** Guests a day for each $M below which he keeps his money. */
+const WORTH = 6
 const lay = (posts: readonly LinePost[]): Action => ({ type: 'line', do: 'lay', id: null, posts, ring: false, set: { open: true } })
 
 /** Stations worth trying: near a path, spread about the park. */
@@ -64,8 +66,9 @@ export function goodLine(park: FbPark, rng: Rng, mostM: number): Action | null {
     }
     if (!moved) break
   }
-  const action = lay(best.posts)
-  return act({ ...park, cashM: 1e6 }, action).ok ? action : null
+  // One worth having: a third line over what two show already is money for nothing.
+  const action = lay(best.posts), gain = gainOf(park, action)
+  return gain && gain.guests >= WORTH * gain.priceM ? action : null
 }
 
 /** Two stations somewhere and the first towers that will do. */

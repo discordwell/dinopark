@@ -29,7 +29,7 @@ export interface RunHeard {
 export interface RunSound {
   frame(now: RunHeard): void
   /** One sound of the page's own (a refusal, a button). */
-  play(sound: SoundName, volume?: number): void
+  play(sound: SoundName, volume?: number, more?: Pick<SoundCue, 'count'> & { readonly at?: { x: number; z: number } }): void
   /** An animal calls to the people at its rail, from where it is. */
   call(species: SpeciesId, x: number, z: number): void
   dispose(): void
@@ -93,7 +93,7 @@ export function createRunSound(headless: boolean): RunSound | null {
       const scene = fbSceneOf({ park: n.park, dayShare: n.open ? 1 : null, card: false, morning: false, framed })
       player.play(cues, null, { ...scene, guests: n.paused ? 0 : Math.round(n.inside / FB_SOUND.perWalker) })
     },
-    play: (sound, volume = 1) => void asked.push(cue(sound, volume)),
+    play: (sound, volume = 1, more) => void asked.push({ ...cue(sound, volume), ...(more?.count === undefined ? {} : { count: more.count }), ...(more?.at ? { at: { x: more.at.x, y: 4, z: more.at.z } } : {}) }),
     call(by, x, z) {
       const now = performance.now() / 1000
       if (now - calledAt < CALL_SECONDS) return

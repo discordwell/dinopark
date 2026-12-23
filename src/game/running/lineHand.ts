@@ -6,7 +6,9 @@
  */
 import type { Object3D } from 'three'
 import { lineInk } from '../../assets/looks/brochure/gondola/index.ts'
-import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, type CabinKind } from '../../core/data/gondola.ts'
+import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_TUNES, type CabinKind } from '../../core/data/gondola.ts'
+import { LINE_SOUND } from '../../core/data/lineSound.ts'
+import { tuneSeconds } from '../sound/lineVoices.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { Action } from '../../core/frontback/actions.ts'
 import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, ropeAt, ropeOf, type LineReading, type Mark } from '../../core/frontback/line.ts'
@@ -28,7 +30,7 @@ export interface LineHost {
   park(): FbPark
   cashM(): number
   act(action: Action): boolean
-  play(sound: SoundName, volume?: number): void
+  play(sound: SoundName, volume?: number, more?: { readonly count?: number; readonly at?: { x: number; z: number } }): void
   screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
   /** The ground under the pointer, metres; null off the site. */
   point(): { x: number; z: number } | null
@@ -63,7 +65,7 @@ export interface LineHand {
   hand(): { readonly rows: readonly HandRow[]; readonly at: { x: number; y: number } | null; readonly left: boolean } | null
   marks(): readonly { readonly cell: number; readonly colour: string; readonly opacity: number }[]
   /** Lays the lines for this frame: `tick` the run's with its fraction. */
-  frame(tick: number, seconds: number, half: number, mpp: number): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
+  frame(tick: number, seconds: number, half: number, mpp: number, runs: boolean): { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } }
   /** After the plan is drawn: the card, under `top` on the page; null while an escape has the screen (it is there again after). */
   card(top: number | null): void
   /** The window on the test cabin: where on the page and what it looks at. */
@@ -79,6 +81,9 @@ const CSS = `
 .line-mark.bad{color:#c0341f;background:#ffe9e2}
 .line-mark svg{width:17px;height:17px}
 .line-mark.new{animation:line-mark .3s cubic-bezier(.3,1.7,.5,1)}
+.line-board{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:800 12px system-ui,sans-serif;color:#fff5d5;background:#136372;border:2px solid #123849;border-radius:5px;padding:1px 3px 1px 7px;box-shadow:1px 2px 0 #03263355,inset 0 0 0 1px #fff5d555;white-space:nowrap}
+.line-board b{background:#fff5d5;color:#123849;border-radius:3px;padding:0 5px;font-variant-numeric:tabular-nums}
+.line-board:hover{outline:2px solid #ffb928}
 @keyframes line-mark{from{scale:.3}to{scale:1}}
 .fb-line-next{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:2px}
 .fb-line-next button{padding:4px 2px;font-size:12px;line-height:1.15}
@@ -90,6 +95,8 @@ const iconOf = (l: FbLine): string => TILE_ICON.replace('#ed4034', lineInk[l.ink
 
 /** Squares a second the test cabin rides, at least and at most, so that a ride takes about so many seconds; and metres of half height its window shows. */
 const RIDE = { squares: [0.9, 1.7], seconds: 19, half: 28 }
+/** Half the view's height, in metres, from which the stations' boards can be read. */
+const BOARDS_WITHIN = 240
 /** Pixels off a tower or a cable a press still takes it. */
 const GRAB = { post: 13, cable: 7 }
 
@@ -251,6 +258,31 @@ export function createLineHand(host: LineHost): LineHand {
     for (const [key, e] of marksUp) if (!wanted.has(key)) { e.remove(); marksUp.delete(key) }
   }
 
+  // ---------------------------------------------------------------- the stations' boards
+
+  /** Each open line's name and the best View it ever had, over its first station; a click on it opens its card. */
+  const boards = new Map<number, HTMLButtonElement>()
+  const drawBoards = (half: number): void => {
+    const wanted = new Set<number>()
+    if (!inHand && !test) for (const l of lines()) {
+      if (!l.open || half > BOARDS_WITHIN) continue
+      const p = postAt(l.posts[0]!), on = host.screenOf(p.x * M, p.y * M, 25)
+      if (!on || host.covered(on.x, on.y)) continue
+      wanted.add(l.id)
+      let e = boards.get(l.id)
+      if (!e) {
+        e = Object.assign(document.createElement('button'), { className: 'line-board' })
+        e.addEventListener('click', () => tool.open(l.id))
+        layer.append(e)
+        boards.set(l.id, e)
+      }
+      const html = `${esc(l.name)}<b>${l.best.toFixed(1)}</b>`
+      if (e.dataset.html !== html) e.innerHTML = e.dataset.html = html
+      e.style.transform = `translate(${on.x.toFixed(0)}px, ${on.y.toFixed(0)}px) translate(-50%, -100%)`
+    }
+    for (const [id, e] of boards) if (!wanted.has(id)) { e.remove(); boards.delete(id) }
+  }
+
   // ---------------------------------------------------------------- what is clicked
 
   const place = (): void => {
@@ -259,7 +291,8 @@ export function createLineHand(host: LineHost): LineHand {
     const posts = [...draft.posts, ...a.add]
     draft = { ...draft, posts, closed: a.closes, next: a.closes ? 'low' : draft.next === 'station' ? 'low' : draft.next }
     aimKey = ''
-    host.play(a.station ? 'build.station' : 'ui.place')
+    if (a.closes || a.station) host.play('build.station')
+    host.play('line.tower', 1, { count: posts.length })
     if (!a.closes) return
     inHand = false
     const priceM = drawnPriceM(host.park(), posts, a.closes === 'ring')
@@ -277,6 +310,13 @@ export function createLineHand(host: LineHost): LineHand {
     host.play('ui.pick')
   }
   const NEXT = ['low', 'high', 'station'] as const
+  /** A station's tune, from where the station stands. */
+  const playTune = (l: FbLine, volume: number): void => {
+    const first = postAt(l.posts[0]!)
+    host.play('line.tune', volume, { count: LINE_TUNES.indexOf(l.tune), at: { x: first.x * M, z: first.y * M } })
+    tuneAt = clock + LINE_SOUND.tune.everySeconds + tuneSeconds(LINE_TUNES.indexOf(l.tune))
+  }
+  let tuneAt = 3
 
   const lineCard = createLineCard(host.overlay, {
     rename: (name) => void setLine({ name }),
@@ -290,7 +330,7 @@ export function createLineHand(host: LineHost): LineHand {
           break
         case 'ride': return ride()
         case 'skip': test = null; break
-        case 'open': if (setLine({ open: true })) host.play('build.station'); break
+        case 'open': if (setLine({ open: true })) host.play('line.open'); break
         case 'build': return build()
         case 'mark': {
           const m = r?.marks[Number(data.i)], p = m && placeOf(host.park(), m)
@@ -300,7 +340,9 @@ export function createLineHand(host: LineHost): LineHand {
         case 'fare': if (r) setLine({ fareM: Math.max(0, r.fareM + Number(data.by) * LINE_DRAW.fareStepM) }); break
         case 'cabins': if (line) setLine({ cabins: line.cabins + Number(data.by) }); break
         case 'ink': setLine({ ink: { [data.part!]: data.ink } }); break
-        case 'set': setLine({ [data.set!]: data.value }); break
+        case 'set':
+          if (setLine({ [data.set!]: data.value }) && data.set === 'tune' && line) playTune({ ...line, tune: data.value as FbLine['tune'] }, 1)
+          break
         case 'theme': if (line && r?.themes[0]) setLine(line.theme ? { theme: null } : { theme: r.themes[0], ...(line.named ? {} : { name: THEME_LINE[r.themes[0]] }) }); break
         case 'back': if (host.act({ type: 'line', do: 'back' })) { if (!openLine()) card = null; test = null; picked = null } break
         case 'sell': if (line && host.act({ type: 'sell', id: line.id })) { card = null; test = null; host.play('ui.cash') } break
@@ -313,7 +355,7 @@ export function createLineHand(host: LineHost): LineHand {
       }
     },
   })
-  const kinds = (): readonly CabinKind[] => CABIN_KINDS.slice(0, 1)
+  const kinds = (): readonly CabinKind[] => CABIN_KINDS.filter((k) => host.park().round >= CABIN_ROUND[k])
 
   const cardView = (): LineCardView | null => {
     const s = shape()
@@ -340,10 +382,10 @@ export function createLineHand(host: LineHost): LineHand {
     return r ? soFar(r, r.marks.map((m) => markSays(host.park(), m))) : ''
   }
   /** What was last done can be taken back for so many seconds. */
-  let clock = 0, backUntil = 0, backOf: unknown = null
+  let halfNow = 0, clock = 0, backUntil = 0, backOf: unknown = null
   const BACK_SECONDS = 12
 
-  return {
+  const tool: LineHand = {
     scene, el: lineCard.el,
     holding: () => inHand,
     showing: () => card !== null,
@@ -362,7 +404,7 @@ export function createLineHand(host: LineHost): LineHand {
       const { id = '' } = data
       if (id === 'lay') { if (inHand) { inHand = false; host.play('ui.click', 0.6) } else takeUp() }
       else if (id === 'build') build()
-      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) card = null; else this.open(n) }
+      else if (id.startsWith('line:')) { const n = Number(id.slice(5)); if (card === n) card = null; else tool.open(n) }
     },
     pick() {
       // A press on a post that went nowhere is a click on it.
@@ -418,8 +460,8 @@ export function createLineHand(host: LineHost): LineHand {
       drag = null
       if (!moved) return
       if (end.fault !== null) return host.play('ui.refuse')
-      if (line) { if (host.act({ type: 'line', do: 'lay', id: line.id, posts: end.posts, ring: line.ring })) { picked = null; host.play('ui.place') } }
-      else { draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('ui.place') }
+      if (line) { if (host.act({ type: 'line', do: 'lay', id: line.id, posts: end.posts, ring: line.ring })) { picked = null; host.play('line.tower', 1, { count: end.at }) } }
+      else { draft = { ...draft, posts: end.posts }; aimKey = ''; host.play('line.tower', 1, { count: end.at }) }
     },
     open(id) {
       if (!lineById(host.park(), id)) return
@@ -456,8 +498,9 @@ export function createLineHand(host: LineHost): LineHand {
       if (!inHand || drag) return []
       return litFor(host.park(), draft).map((cell) => ({ cell, colour: '#fff8e0', opacity: 0.3 }))
     },
-    frame(tick, seconds, half, mpp) {
+    frame(tick, seconds, half, mpp, runs) {
       clock += seconds
+      halfNow = half
       const park = host.park()
       if (park.lineBack !== backOf) { backOf = park.lineBack; backUntil = clock + BACK_SECONDS }
       if (typeof card === 'number' && !openLine()) { card = null; test = null; picked = null }
@@ -480,10 +523,16 @@ export function createLineHand(host: LineHost): LineHand {
             if (m.mark === 'finale') continue
             const name = m.mark === 'sight' ? sightName(park, m) : m.mark === 'works' ? WORKS_CALLED[m.what] : LINE_HAND.dull
             lineCard.pop(name, m.worth, inWindow(m))
-            host.play(m.worth >= 0 ? 'ui.pick' : 'ui.refuse', 0.8)
+            host.play(m.worth >= 0 ? 'line.sight' : 'line.spoil', 0.8, { count: r.marks.slice(0, test.seen).filter((x) => x.mark === 'sight').length })
           }
-          if (test.s >= r.long + 0.6) { test = null; host.play('verdict.met', 0.5) }
+          if (test.s >= r.long + 0.6) { test = null; host.play('ui.card', 0.8) }
         }
+      }
+      // Near one of its stations, one hears what it plays.
+      if (clock >= tuneAt && half < LINE_SOUND.tune.fromHalfM && !test && runs) {
+        const near = lines().flatMap((l) => { const p = postAt(l.posts[0]!), on = host.screenOf(p.x * M, p.y * M, 8); return l.open && l.tune !== 'none' && on ? [{ l, d: Math.hypot(on.x - innerWidth / 2, on.y - innerHeight / 2) }] : [] }).sort((x, y) => x.d - y.d)[0]
+        if (near) playTune(near.l, 0.75 * (1 - half / LINE_SOUND.tune.fromHalfM) + 0.1)
+        else tuneAt = clock + 1.5
       }
       const shown = lines().filter((l) => l.id !== dragged)
       const keys = scene.frame({ park, lines: shown, drawn, clock: lineClock(tick), test: test ? { line: test.line, s: Math.min(test.s, 1e6), way: 1 } : null, resting: new Set(lines().filter((l) => !l.open).map((l) => l.id)), half, mpp }, seconds)
@@ -492,10 +541,12 @@ export function createLineHand(host: LineHost): LineHand {
     card(topRoom) {
       if (topRoom === null) {
         for (const [key, e] of marksUp) { e.remove(); marksUp.delete(key) }
+        for (const [id, e] of boards) { e.remove(); boards.delete(id) }
         return lineCard.frame(null, 0, false)
       }
       lineCard.frame(cardView(), topRoom, card !== null && test !== null)
       drawMarks()
+      drawBoards(halfNow)
     },
     window() {
       const box = lineCard.window(), p = scene.testAt()
@@ -508,6 +559,7 @@ export function createLineHand(host: LineHost): LineHand {
       style.remove()
     },
   }
+  return tool
 
   /** Where in the test cabin's window a mark is, 0 to 1 each way: the one angle the view ever has. */
   function inWindow(m: Mark): { x: number; y: number } {

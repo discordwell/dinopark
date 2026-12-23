@@ -24,7 +24,7 @@ import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type R
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
 import { animalView, askView, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
+import { BACK_HOME, CLOSING_LINE, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LONG_WALK, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, asName, namesOf } from '../../core/view/runWords.ts'
 import { FB_IDLE, fbFrame, heldAction, heldCorner, letterNote as noteOf, penClickedThrough, saleSign, screenAdvice, sectionsOpening, shutOf, towerCard, towerTurn, type FbFrame, type Held } from '../../core/view/fbView.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { LETTER, MENDED_NOW, STAR_EARNED, animalName, nearMissNeeds } from '../../core/view/fbWords.ts'
@@ -40,9 +40,10 @@ import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
 import { createLineHand } from './lineHand.ts'
-import { LINE } from '../../core/data/gondola.ts'
+import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
 import { lineById } from '../../core/frontback/line.ts'
-import { LINE_COMES } from '../../core/view/lineWords.ts'
+import { lineClock } from '../../core/running/ride.ts'
+import { CHAIRS_COME, LINE_COMES } from '../../core/view/lineWords.ts'
 import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
@@ -79,8 +80,8 @@ export interface RunHooks {
   control(): ControlView | null
   speed(i: number): void
   screenAt(cell: number): { x: number; y: number } | null
-  /** Where a party is on the page, one in a cabin too. */
-  riderAt(party: number): { x: number; y: number } | null
+  /** The view brought to a party, one in a cabin too, `step` near. */
+  watch(party: number, step: number): boolean
 }
 
 export interface RunGame {
@@ -226,7 +227,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const guestAt = (): number | null => {
     let best: number | null = null, near = GUEST_PICK
     for (const p of people.at()) {
-      const at = screen.screenOf(p.x, p.z, 2)
+      const at = screen.screenOf(p.x, p.z, p.y + 2)
       const d = at ? Math.hypot(at.x - pointer.x, at.y - pointer.y) : Infinity
       if (d < near) { near = d; best = p.party.id }
     }
@@ -399,7 +400,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const dusk = createDusk(stage.scene)
   const over_ = createOverheads(overlay, screen.screenOf)
   const gondola = createLineHand({
-    overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v) => sound?.play(s, v),
+    overlay, park: () => parkNow(), cashM: () => cashOf(run), act: (action) => doAct(action), play: (s, v, more) => sound?.play(s, v, more),
     screenOf: screen.screenOf, point: screen.point, pointer: () => pointer, look: (x, z) => screen.look(x, z),
     opened() {
       held = null
@@ -664,7 +665,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? (run.park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE) : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
@@ -675,7 +676,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     if (!free) gondola.putDown()
-    const also = gondola.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel())
+    const also = gondola.frame(run.tick + (runs(run) && !paused ? Math.min(1, owed) : 0), seconds, screen.half(), screen.metresPerPixel(), !paused && lineClock(run.tick) > lineClock(run.tick - 1))
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
@@ -790,6 +791,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       screen.react(saying.text, CHAT_SECONDS)
     }
     if (run.tick % DAY_TICKS > GATE_FROM && run.park.pens.length === 1 && run.parties.length > 0) once('gate', RUN_FIRST.gate, FB_VIEW.reactSeconds)
+    if (run.park.round >= CABIN_ROUND.chair && run.park.lines?.some((l) => l.open && l.cabin === 'closed') && !hud.slows()) once('chairs', CHAIRS_COME, FB_VIEW.reactSeconds * 2)
     // 11 section 7: with the second letter, once a second pen stands and there is something in the purse.
     if (run.park.round >= LINE.round && run.park.pens.length > 1 && !run.park.lines && !hud.slows() && cashOf(run) > LINE.priceM.station && ofDay(run.tick) > OPEN_TICKS / 4) once('gondola', LINE_COMES, FB_VIEW.reactSeconds * 2)
     if (run.park.day > 0 && ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 1) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
@@ -822,7 +824,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     control: () => control,
     speed: setSpeed,
     screenAt: screen.screenAt,
-    riderAt(id) { const p = people.at().find((x) => x.party.id === id); return p ? screen.screenOf(p.x, p.z, p.y) : null },
+    watch(id, step) {
+      const p = people.at().find((x) => x.party.id === id)
+      if (p) screen.look(p.x - p.y * Math.sqrt(1.5), p.z - p.y * Math.sqrt(1.5), step)
+      return p !== undefined
+    },
   }
   return {
     hooks,

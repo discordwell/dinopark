@@ -45,6 +45,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
 export const LEAVING = 'They hear we are leaving'
 /** Why the closing year is worth playing: on its notice, and the advisor's line in it when he has nothing to ask for. */
 export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
+/** The same with a gondola standing (R288). */
+export const CLOSING_LINE_TOO = 'The animals, the money and the gondola’s cabins go with us. The pens stay.'
 
 /** What a guest thinks. */
 export const GUEST_SAYS = {
@@ -261,7 +263,7 @@ export const RUN_STRIP = {
   between: 'More post in the morning.',
   /** The closing year: whose strip it is, and what the year is for (two players of 2026-12-22 asked "Keep earning for what?"). */
   closed: 'Closing within the year',
-  closing: (animals: number): string => (animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
+  closing: (animals: number, gondola = false): string => (gondola ? `${animals ? `${count(animals, 'animal')}, ` : ''}the cabins and the money go with us.` : animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
 } as const
 
 /** A stamp's few words under it, on the note that comes with it. */

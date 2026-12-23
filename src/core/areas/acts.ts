@@ -93,7 +93,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [newArea(seed, 'landing', 0)],
     crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, zoo: true, ...(c.coat ? { coat: c.coat } : {}), ...(c.care ? { care: c.care } : {}) })),
-    nextCrate: zoo.crates.length + 1,
+    nextCrate: zoo.crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null,
   }

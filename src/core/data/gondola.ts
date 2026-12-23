@@ -14,6 +14,8 @@ export type LineTune = (typeof LINE_TUNES)[number]
 /** Closed cabins come with the line; the others one at a time, by letter (LINE_CABINS). */
 export const CABIN_KINDS = ['closed', 'chair', 'glass'] as const
 export type CabinKind = (typeof CABIN_KINDS)[number]
+/** The round whose letter brings each kind (frontBack.ts ROUNDS): the closed ones with the line, the chairs with the investors, the glass floors only on the island. */
+export const CABIN_ROUND: Readonly<Record<CabinKind, number>> = { closed: 1, chair: 2, glass: 3 }
 
 export const LINE = {
   /** It comes with the second letter. [11] */
@@ -63,7 +65,7 @@ export const RIDE_SEES = {
   /** A sight an older line already shows. [11] */
   sold: 0.5,
   /** Keepers' works under a cabin: squares off the line they show at, close and from above; what a house of them takes away, and a lane by the square. */
-  works: { near: 0.4, far: 1.4, house: 0.9, lane: 0.2, laneMost: 0.8 },
+  works: { near: 0.4, far: 1.4, house: 0.9, lane: 0.2, laneMost: 0.8, throughGlass: 1.5 },
   /** Squares with nothing new before it is dull, and what each one more takes away. [11: five] */
   dullAfter: 5,
   dull: 0.18,

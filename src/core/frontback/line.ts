@@ -175,18 +175,20 @@ const land = (k: SightKind): k is 'water' | 'woods' | 'rocks' => k === 'water' |
 const round2 = (n: number): number => Math.round(n * 100) / 100
 
 /** The sights of a ride, each once where it is seen best, in the order the line comes to them, before they are weighed against each other. */
-function looks(park: FbPark, samples: readonly Sample[]): { seen: Omit<SightMark, 'nth' | 'sold'>[]; hidden: { pen: number; at: number }[] } {
+function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen: Omit<SightMark, 'nth' | 'sold'>[]; hidden: { pen: number; at: number }[] } {
   const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], hidden: { pen: number; at: number }[] = []
   for (const thing of thingsOf(park)) {
     let top: { sample: Sample; gap: number; close: boolean; rank: number } | null = null
     let behind: Sample | null = null
     for (const sample of samples) {
-      const up = upOf(sample.h), close = isClose(sample.h)
+      const up = upOf(sample.h)
       const near = land(thing.kind) ? RIDE_SEES.land.near : RIDE_SEES.near, far = land(thing.kind) ? RIDE_SEES.land.far : RIDE_SEES.far
       const reach = near + (far - near) * up
       let gap = Infinity, box = thing.boxes[0]!
       for (const b of thing.boxes) { const g = gapTo(sample, b); if (g < gap) { gap = g; box = b } }
       if (gap > reach) continue
+      // Through a glass floor what lies straight below is close, however high.
+      const close = isClose(sample.h) || (glass && gap === 0)
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
       // Close before far, over it before beside it, and over its middle before its edge.
       const rank = (close ? 0 : 100) + gap * 4 + 0.1 * apart(sample, middle)
@@ -218,7 +220,7 @@ function worksOf(park: FbPark): readonly { readonly cell: number; readonly what:
 }
 
 /** The keepers' works a ride shows: each house once, where it is nearest; each stretch of lane by its length. */
-function spoils(park: FbPark, samples: readonly Sample[]): WorksMark[] {
+function spoils(park: FbPark, samples: readonly Sample[], glass: boolean): WorksMark[] {
   const houses = new Map<number, { at: number; gap: number; cell: number; what: BuildingKind; from: number; to: number }>()
   const lanes: { from: number; to: number; cell: number }[] = []
   let open: { from: number; to: number; cell: number } | null = null
@@ -239,10 +241,10 @@ function spoils(park: FbPark, samples: readonly Sample[]): WorksMark[] {
     if (open) open.to = p.s
     else lanes.push((open = { from: p.s, to: p.s, cell: lane }))
   }
-  const w = RIDE_SEES.works
+  const w = RIDE_SEES.works, more = glass ? w.throughGlass : 1
   return [
-    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -w.house, cell: h.cell, what: h.what })),
-    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from))), cell: l.cell, what: 'lane' })),
+    ...[...houses.values()].map((h): WorksMark => ({ mark: 'works', at: h.at, from: h.from, to: h.to, worth: -round2(w.house * more), cell: h.cell, what: h.what })),
+    ...lanes.map((l): WorksMark => ({ mark: 'works', at: (l.from + l.to) / 2, from: l.from, to: l.to, worth: -round2(Math.min(w.laneMost, w.lane * Math.max(1, l.to - l.from)) * more), cell: l.cell, what: 'lane' })),
   ].sort((a, b) => a.at - b.at)
 }
 
@@ -290,7 +292,7 @@ export const asDrawn = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[
 export function readLine(park: FbPark, line: Drawn): LineReading {
   const rope = ropeOf(park, line)
   const samples = samplesOf(rope)
-  const { seen, hidden } = looks(park, samples)
+  const { seen, hidden } = looks(park, samples, line.cabin === 'glass')
   // What the lines that stood before it show already.
   const older = new Set<string>()
   for (const l of park.lines ?? []) if (l.id < (line.id ?? Infinity)) for (const m of readLines(park).get(l.id)!.marks) if (m.mark === 'sight') older.add(m.thing.key)
@@ -300,7 +302,7 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
     count.set(m.thing.sort, nth)
     return { ...m, nth, sold, worth: round2(m.worth * RIDE_SEES.again[Math.min(nth, RIDE_SEES.again.length) - 1]! * (sold ? RIDE_SEES.sold : 1)) }
   })
-  const marks: Mark[] = [...sights, ...spoils(park, samples)]
+  const marks: Mark[] = [...sights, ...spoils(park, samples, line.cabin === 'glass')]
   // Nothing new for a while: between the stations, whatever is seen again.
   const fresh = [0, ...sights.map((m) => m.at), rope.long]
   for (let i = 1; i < fresh.length; i++) {
@@ -337,7 +339,7 @@ export function readLine(park: FbPark, line: Drawn): LineReading {
   const themes = TAGS.filter((t) => [...species].filter((s) => FB_SPECIES[s].tags.includes(t)).length >= 3)
   const riders = ridersAnHour(line, rope.long, HOUR_TICKS)
   const worthM = view * LINE_DRAW.worthM.view + thrill * LINE_DRAW.worthM.thrill
-  const fareM = line.fareM ?? Math.max(0, Math.round(worthM / LINE_DRAW.fareStepM)) * LINE_DRAW.fareStepM
+  const fareM = line.fareM ?? Math.floor(worthM / LINE_DRAW.fareStepM + 1e-6) * LINE_DRAW.fareStepM
   const taste = tasteOf(thrill)
   const news = line.news !== undefined && park.day - line.news < LINE_DRAW.newsDays ? 1 + LINE_DRAW.news : 1
   const theme = line.theme && themes.includes(line.theme) ? 1 + LINE_DRAW.theme : 1

@@ -3,6 +3,7 @@
  * their own ground at a glance. Drawn once for a frame of ground and kept; what moves is drawn over it (picture.ts).
  */
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { headM, postAt, ropeAt, ropeOf } from '../../core/frontback/line.ts'
 import { FINE, FH, FW, GROUND, PER_CELL, SITE_X, SITE_Y, cellMiddle, groundOf, type Spot } from '../../core/control/ground.ts'
 import { doorOf, penEnds, sideOf, squareCells, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
 import { createRng } from '../../core/rng.ts'
@@ -222,6 +223,30 @@ export function drawMap(park: FbPark, v: Lens, width: number, height: number, ra
       k.fillStyle = LOOK.line
       k.fillRect(e.x - 2.5 * v.k, e.y - 4 * v.k, 5 * v.k, 4 * v.k)
     })
+  }
+  // The gondolas: a deck for each station, a stroke for each tower, and the cable over them.
+  for (const l of park.lines ?? []) {
+    const M = CELL_WORLD_METRES, rope = ropeOf(park, l)
+    for (const p of l.posts) {
+      const at = postAt(p), s = { x: at.x * M, y: at.y * M }, head = headM(park, p)
+      if (p.what === 'station') { const x = s.x - M + FINE, y = s.y - M + FINE, side = 2 * M - 2 * FINE; add({ x: x + side * 0.72, y: y + side * 0.72 }, square(x, y, side), 9, (k) => block(k, v, x, y, side, side, 9)); continue }
+      add(s, [s], head, (k) => {
+        const a = onScreen(v, s), b = onScreen(v, s, head)
+        k.strokeStyle = LOOK.fence
+        k.lineWidth = Math.max(1, v.k * 0.9)
+        k.beginPath(); k.moveTo(a.x, a.y); k.lineTo(b.x, b.y); k.moveTo(b.x - 4 * v.k, b.y); k.lineTo(b.x + 4 * v.k, b.y); k.stroke()
+      })
+    }
+    for (const q of rope.spans) {
+      const points = Array.from({ length: 9 }, (_, i) => ropeAt(rope, q.s + (q.long * i) / 8)), mid = points[4]!
+      add({ x: mid.x * M, y: mid.y * M }, points.map((p) => ({ x: p.x * M, y: p.y * M })), Math.max(q.ha, q.hb), (k) => {
+        k.strokeStyle = LOOK.dim
+        k.lineWidth = Math.max(1, v.k * 0.3)
+        k.beginPath()
+        points.forEach((p, i) => { const o = onScreen(v, { x: p.x * M, y: p.y * M }, p.h); if (i) k.lineTo(o.x, o.y); else k.moveTo(o.x, o.y) })
+        k.stroke()
+      })
+    }
   }
   // The island's own: a heart's houses and the resorts stand up, a yard has its rail, a runway lies.
   for (const p of park.stands ?? []) {

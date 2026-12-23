@@ -4,7 +4,7 @@
  *   node tools/play/runningEye.ts <outDir> '<query>' step:8 near:cabin shot:riders click:640,400 js:'__run.run().parties.length' ...
  *
  * step:<seconds> of the page; tick:<n> the clock alone; shot:<name>; click, right and move at <x>,<y>; wheel:<dy>,<x>,<y>;
- * key:<key>; drag:<x>,<y>,<x>,<y>; js:<expression> printed; near:cabin zooms in to a cabin with people in it.
+ * key:<key>; drag:<x>,<y>,<x>,<y>; js:<expression> printed; near:<step> brings the view to a cabin with people in it, that zoom step near (0 the nearest).
  */
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -39,10 +39,7 @@ await driveBuild(3100 + (process.pid % 300), async (page, url) => {
     else if (verb === 'js') console.log(rest, '=', JSON.stringify(await page.evaluate(rest)))
     else if (verb === 'near') {
       // A cabin with people in it, brought to the middle and gone in on.
-      const at = await page.evaluate(() => { const r = window.__run!.run(), p = r.parties.find((x) => x.doing === 'ride'); return p ? window.__run!.riderAt(p.id) : null })
-      console.log('near', JSON.stringify(at))
-      if (!at) continue
-      for (let k = 0; k < p || k < 3; k++) { const now = await page.evaluate(() => { const r = window.__run!.run(), x = r.parties.find((y) => y.doing === 'ride'); return x ? window.__run!.riderAt(x.id) : null }) ?? at; await page.mouse.move(now.x, now.y); await page.mouse.wheel(0, -100); await step(0.05) }
+      for (let k = 0; k < 14; k++) { console.log('near', await page.evaluate((near) => { const r = window.__run!.run(), of = r.parties.filter((x) => x.doing === 'ride'), p = of[Math.floor(of.length / 2)]; return p ? window.__run!.watch(p.id, near) : false }, p)); await step(0.1) }
     }
   }
 })

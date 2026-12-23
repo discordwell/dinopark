@@ -1,15 +1,16 @@
 /**
  * What the zoo hands the island at the move (R273): its money, its animals in crates by name and coat with what the player
- * had done with each, and the kinds of escape it had met. And, for looking at the island by itself, the zoo a scripted
+ * had done with each, its gondola's cabins, colours, name and tune (R288), and the kinds of escape it had met. And, for looking at the island by itself, the zoo a scripted
  * player leaves: one played on the same running clock, through its closing year, so that it lands with what a player lands with.
  */
 import type { CaseKind } from '../control/state.ts'
 import type { FbPark } from '../frontback/park.ts'
+import { crateOf } from '../frontback/lineAct.ts'
 import { playRunning, type Builder } from '../running/play.ts'
 import type { ZooLeft } from './state.ts'
 
 export const zooLeft = (park: FbPark, cashM: number, met: readonly CaseKind[] = []): ZooLeft => ({
-  cashM, met,
+  cashM, met, ...((c) => (c ? { gondola: c } : {}))(crateOf(park)),
   crates: park.pens.map((p) => ({ species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(park.attention[p.id] ? { care: park.attention[p.id]! } : {}) })),
 })
 

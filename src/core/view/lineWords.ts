@@ -17,6 +17,9 @@ export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
 /** The assistant, once, with the second letter's first quiet moment. */
 export const LINE_COMES = 'If you have a minute: we could hang a gondola over all this. I put it under Rides.'
 
+/** The same, once, with the third letter, where a line is open: its other cabins. */
+export const CHAIRS_COME = 'The investors sent open chairs for the gondola. Wilder than cabins. They are on its card.'
+
 export const LINE_TILES = {
   start: 'Gondola',
   more: 'Another gondola',

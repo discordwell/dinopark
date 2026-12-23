@@ -18,6 +18,7 @@ import { caseNow, restless, threatNow } from '../running/escapes.ts'
 import { askOf } from '../running/rounds.ts'
 import { drawsOf, gateOf, sightsIn, sightsOf, stepsTo, walkTo, wordShare } from '../running/sights.ts'
 import { lineById, readLines, type SightMark } from '../frontback/line.ts'
+import { crateOf } from '../frontback/lineAct.ts'
 import { cabinAt, roundFor } from '../frontback/cabins.ts'
 import type { FbLine } from '../frontback/park.ts'
 import { lineClock } from '../running/ride.ts'
@@ -320,6 +321,8 @@ export function offerView(run: Run): OfferView | null {
 export interface ClosingView {
   /** Animals that go with the player as the zoo stands. */
   readonly animals: number
+  /** The gondola's cabins go too. */
+  readonly gondola: boolean
   /** The town can be told goodbye. */
   readonly canSayGoodbye: boolean
   readonly monthsLeft: number
@@ -331,6 +334,7 @@ export function closingView(run: Run): ClosingView | null {
   const stage = stageOf(run.move)
   return {
     animals: run.park.pens.length,
+    gondola: crateOf(run.park) !== null,
     canSayGoodbye: stage === 'located' && run.goodbye === null,
     monthsLeft: monthsLeft(run.move),
     lobby: run.move.paid === null && stage === 'clock' ? { priceM: MOVE_CLOCK.lobbyM, affordable: cashOf(run) >= MOVE_CLOCK.lobbyM } : null,

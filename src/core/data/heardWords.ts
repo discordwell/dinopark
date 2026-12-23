@@ -20,6 +20,12 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'dart.pop': 'a pop of air',
   'gates.shut': 'a gate rolling shut',
   'gates.open': 'a gate rolling open',
+  // The gondola (R288).
+  'line.tower': 'a thud, a ring of steel and a cable pulled tight',
+  'line.sight': 'a bright bell',
+  'line.spoil': 'a dull knock, twice',
+  'line.open': 'a run of bells and a motor starting',
+  'line.tune': 'a music box',
   // The cliffs by day (R275).
   'sky.cry': 'a harsh cry of a large bird',
   'sky.plunge': 'something diving into water',
