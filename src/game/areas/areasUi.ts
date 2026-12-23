@@ -24,6 +24,7 @@ import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
 import { besideHand, type Rect } from '../builder/boxPlace.ts'
+import { headsOf } from './isleView.ts'
 import { BROOD_CSS, yardChip, youngCard, youngTab } from './broodUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
@@ -127,7 +128,8 @@ const CSS = `
 .ar .wish .w small{display:block;font:700 12px Georgia,serif;color:#136372}
 .ar .wish .w em{font-style:normal;font-weight:800;color:var(--good);white-space:nowrap}
 .ar .ours{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:200px;pointer-events:auto}
-.ar .ours button{display:block;width:26px;height:24px;padding:1px 2px;background:#fff5d5;border:1.5px solid var(--ink);border-radius:6px;box-shadow:none}
+.ar .ours button{display:flex;align-items:center;gap:2px;height:24px;font-size:12px;padding:1px 2px;background:#fff5d5;border:1.5px solid var(--ink);border-radius:6px;box-shadow:none}
+.ar .ours button svg{width:20px;height:20px}
 .isle-foot{display:flex;flex-direction:column;gap:5px;border-top:1.5px solid #12384929;padding-top:6px}
 .isle-foot .net{font-size:13px;width:100%}.isle-foot .net.good{color:#007b4f}.isle-foot .net.bad{color:#b3261e}
 .isle-foot .loan{display:flex;align-items:center;gap:4px;font-size:12.5px}.isle-foot .loan span{flex:1}.isle-foot .loan button{padding:1px 9px;font-weight:800}
@@ -368,7 +370,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const net = ours ? ours.takesM - ours.costsM : 0
         const text = ours ? `<small class="n">${Math.round(ours.guests * Math.min(1, m.isle.guests / Math.max(1, m.reading.guests)))} guests <span class="${net < 0 ? 'bad' : 'good'}">${moneyDelta(net)}</span></small>${over ? `<small class="dim">${esc(roadSays(ours))}</small>` : ''}` : ''
         const about = sale && over ? `<div class="nm about">${esc(HEART_SAYS[a.id as HeartId])}${AREAS.some((o) => o.id !== a.id && areaPriceM(m.isle, o.id) !== null) ? `<span class="dim">${esc(SAY.dearer(DEARER.areaM))}</span>` : ''}</div>` : ''
-        pin(`area:${a.id}`, `area${sale ? ' sale' : ours ? '' : ' wild'}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS] ?? ''}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>${about}` : ''}${ours ? `<div class="ours">${ours.area.site.pens.filter((p) => p.zoo).map((p) => `<button data-a="find" data-area="${a.id}" data-id="${p.id}" title="${esc(p.name)}">${head(p.species, p.coat)}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale ? -32 : ours ? 30 : 13) })
+        pin(`area:${a.id}`, `area${sale ? ' sale' : ours ? '' : ' wild'}`, `<div class="nm" data-a="enter" data-v="${a.id}" title="${ours || sale ? '' : WILD_SAYS[a.id as keyof typeof WILD_SAYS] ?? ''}">${esc(a.name)}${text}</div>${sale ? `<button data-a="buy" data-v="${a.id}" ${priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${priceM}M</button>${about}` : ''}${ours ? `<div class="ours">${headsOf(ours.area).map((h) => `<button ${h.pen === null ? `data-a="enter" data-v="${a.id}"` : `data-a="find" data-area="${a.id}" data-id="${h.pen}"`} title="${esc(h.name)}">${h.species === 'pteranodon' ? flyerHead(h.coat) : head(h.species, h.coat)}${h.n > 1 ? `<b>${h.n}</b>` : ''}</button>`).join('')}</div>` : ''}`, { x: at.x, y: at.y + (sale ? -32 : ours ? 30 : 13) })
       }
       const at = m.toScreen(TOWN.x, TOWN.z)
       pin('town', `area${m.isle.town ? '' : ' wild'}`, `<div class="nm">${m.isle.town ? 'Our town' : 'The town'}</div>${m.isle.town ? '' : `<button data-a="town" ${TOWN.priceM > m.isle.cashM ? 'disabled' : ''}>Buy it, $${TOWN.priceM}M</button>`}`, { x: at.x, y: at.y + (m.isle.town ? 47 : 64) })
