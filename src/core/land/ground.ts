@@ -477,17 +477,28 @@ function underDeck(g: Shape, c: LandCrossing): Collider[] {
   const under = c.upper - LAND.deckThick
   const wall = (id: string, a: Vec2, b: Vec2): Collider => ({ id: `under:${c.id}:${id}`, shape: { kind: 'wall', a, b, thickness: 0.1 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: c.upper } })
   const legs = trestlesOf(c).flatMap((t, i) => [-1, 1].map((s): Collider => ({ id: `under:${c.id}:leg:${i}${s < 0 ? 'a' : 'b'}`, shape: { kind: 'circle', center: on(t, s * (c.half + 0.18)), radius: 0.16 }, blocksMove: true, blocksSight: false, band: { from: c.lower - 1, to: under } })))
-  const n = max(1, Math.ceil(l / 0.4))
-  const low = (i: number): boolean => [-0.9, 0, 0.9].some((s) => { const p = on((i + 0.5) / n, s * c.half); return under - surfaceAt(g, p.x, p.z) < HEIGHTS.you.crouch })
+  // By squares of its floor below: a wall between one that leaves room and one beside it, on ground that goes on into it, that leaves none (where a cut's edge stands, it stops you).
+  const [n, m] = [max(1, Math.ceil(l / 0.4)), max(2, Math.ceil((2 * c.half) / 0.5))]
+  const [dt, ds] = [1 / n, (2 * c.half) / m]
+  const ground = (i: number, k: number): number => { const p = on((i + 0.5) * dt, -c.half + (k + 0.5) * ds); return surfaceAt(g, p.x, p.z) }
+  const roomy = (y: number): boolean => under - y >= HEIGHTS.you.crouch
+  const shut = (a: number, b: number): boolean => roomy(a) !== roomy(b) && Math.abs(a - b) < LAND.stepUp
   const out = [...legs]
-  for (let i = 0, from = -1; i <= n; i++) {
-    const shut = i < n && low(i)
-    if (shut && from === -1) from = i
-    if (shut || from === -1) continue
-    const [p, q] = [from / n, i / n]
-    for (const s of [-1, 1]) out.push(wall(`${from}:${s}`, on(p, s * c.half), on(q, s * c.half)))
-    if (from > 0) out.push(wall(`${from}:a`, on(p, -c.half), on(p, c.half)))
-    if (i < n) out.push(wall(`${from}:b`, on(q, -c.half), on(q, c.half)))
+  for (let k = 0; k <= m; k++) for (let i = 0, from = -1; i <= n; i++) {
+    // Beside it, from the bank: what is too low to creep into is met at its planks' edge, but by one high enough to step on.
+    const [a, b] = i === n ? [0, 0] : [ground(i, k - 1), ground(i, k)]
+    const side = k === 0 ? b : a
+    const wants = i < n && (k === 0 || k === m ? !roomy(side) && Math.abs(a - b) < LAND.stepUp : shut(a, b))
+    if (wants && from === -1) from = i
+    if (wants || from === -1) continue
+    out.push(wall(`s${k}:${from}`, on(from * dt, -c.half + k * ds), on(i * dt, -c.half + k * ds)))
+    from = -1
+  }
+  for (let i = 1; i < n; i++) for (let k = 0, from = -1; k <= m; k++) {
+    const wants = k < m && shut(ground(i - 1, k), ground(i, k))
+    if (wants && from === -1) from = k
+    if (wants || from === -1) continue
+    out.push(wall(`t${i}:${from}`, on(i * dt, -c.half + from * ds), on(i * dt, -c.half + k * ds)))
     from = -1
   }
   return out
@@ -499,7 +510,12 @@ function railsUp(g: Shape, w: LandWay): Collider[] {
   const long = sqrt(square(head[0] - foot[0]) + square(head[1] - foot[1]))
   const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
   const n = max(2, Math.round(long / 1.9))
-  return [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i): Collider => {
+  // Down its two sides, where they stand out a step from its foot.
+  const inner = (s: number): Collider => {
+    const at = (t: number): Vec2 => ({ x: foot[0] + ux * t - uz * s * (w.half - 0.1), z: foot[1] + uz * t + ux * s * (w.half - 0.1) })
+    return { id: `rails:${w.id}:${s}:foot`, shape: { kind: 'wall', a: at(-0.55), b: at(0), thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: foot[2] - 0.3, to: foot[2] + LAND.up.rail } }
+  }
+  return [-1, 1].flatMap((s) => [inner(s), ...Array.from({ length: n }, (_, i): Collider => {
     const at = (k: number, more = 0): Vec2 => {
       const t = 0.15 + (k * (long - 0.15)) / n
       const o = s * (w.half + 0.16 + more)
@@ -507,7 +523,7 @@ function railsUp(g: Shape, w: LandWay): Collider[] {
     }
     const heights = [0, 1].map((k) => { const p = at(i + k, 0.4); return surfaceAt(g, p.x, p.z) })
     return { id: `rails:${w.id}:${s}:${i}`, shape: { kind: 'wall', a: at(i), b: at(i + 1), thickness: 0.08 }, blocksMove: true, blocksSight: false, lets: 'animal', band: { from: min(...heights) + 0.1, to: max(...heights) + LAND.up.rail } }
-  }))
+  })])
 }
 
 /** The line where `out` is 0, cell by cell, with the ground's height on each side of it; only where the wall is more than a step. */
