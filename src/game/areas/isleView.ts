@@ -71,19 +71,6 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   }
 }
 
-export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string }
-export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
-  if (!r.isle.areas.some((a) => a.site.pens.length)) return null
-  const next = nextOut(r.isle, r.tick)
-  if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]) }
-  const { site } = areaOf(r.isle, next.area)!, [pen] = next.case.pens as [number]
-  const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
-  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restlessAll(site, next.case.pens) ?? 'both'](next.case.pens.map((id) => penById(site, id)!.name)) }
-}
-
-/** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
-export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says: string; readonly guests: number } | null {
-  const out = tryAct({ ...isle, cashM: TOWER.priceM[1] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
 /** One of the heads over an area on the whole island: an animal of the player's to be found there (`pen`), or so many of a kind. */
 export interface Head { readonly species: SpeciesId | 'pteranodon'; readonly coat: string | undefined; readonly name: string; readonly pen: number | null; readonly n: number }
 /** The most heads over one area, each an animal by itself; with more, one for each kind. */
@@ -97,6 +84,19 @@ export function headsOf(a: Area): Head[] {
   return [...(pens.length > HEADS ? kinds : pens), ...(flyers.length ? [{ species: 'pteranodon' as const, coat: flyers[0]!.coat, name: flyers.map((f) => f.name).join(', '), pen: null, n: flyers.length }] : []), ...herds]
 }
 
+export interface IsleThreat { readonly needle: number; readonly at: { readonly area: HeartId; readonly pen: number } | null; readonly says: string }
+export function threatOf(r: IsleRun, quiet: number): IsleThreat | null {
+  if (!r.isle.areas.some((a) => a.site.pens.length)) return null
+  const next = nextOut(r.isle, r.tick)
+  if (!next) return { needle: 0, at: null, says: THREAT_SAYS.none([]) }
+  const { site } = areaOf(r.isle, next.area)!, [pen] = next.case.pens as [number]
+  const rest = quiet < RUN_ESCAPE.restSeconds * 0.5 && r.isle.outs > 0
+  return { needle: threatOn(r.isle, quiet), at: { area: next.area, pen }, says: THREAT_SAYS[rest ? 'rest' : restlessAll(site, next.case.pens) ?? 'both'](next.case.pens.map((id) => penById(site, id)!.name)) }
+}
+
+/** What a tower at this pen's front would see on the island, and the guests that brings; null where it would see no three. */
+export function towerAt(isle: Isle, area: HeartId, id: number): { readonly says: string; readonly guests: number } | null {
+  const out = tryAct({ ...isle, cashM: TOWER.priceM[1] + 1 }, { do: 'site', area, action: { type: 'tower', id } })
   if (!out.ok) return null
   const t = out.after.areas.find((a) => a.area.id === area)!.site.towers.find((q) => q.pen === id)
   return t?.tag ? { says: KIND_SEEN[t.tag], guests: Math.round(out.wanted) } : null
