@@ -29,9 +29,11 @@ long nothing is worth doing. `node tools/play/escapes.ts` plays them at a person
 escapes come before the move, how far apart, and whether THREAT had named the animal that got out.
 `node tools/play/scenery.ts` plays each zoo with no scenery, with hedges and a garden where they do something, and with the
 same things strewn about, and prints what that brings in guests and money.
-`node tools/play/lines.ts` sets a good player's gondola and a careless one's against the best animal the same money buys, in
-every scripted zoo at every day's end; `--whole` plays the zoos to the boat with and without lines, `--alone` spends
-everything on lines. `node tools/play/runningEye.ts <dir> '<query>' step:8 near:0 shot:riders` looks at that zoo without a
+`node tools/play/pace.ts` plays whole zoos by one who opens each letter as it comes and one who lets it lie, and prints when the
+closing notice comes, when he leaves, what the garden has by which day and what is in the purse each noon.
+`node tools/play/lines.ts` sets a good player's gondola, a careless one's, a garden and hedges against the best animal the same
+money buys, in every scripted zoo at every noon; `--whole` plays the zoos to the boat with neither, each and both, `--alone`
+spends everything on one of them. `node tools/play/runningEye.ts <dir> '<query>' step:8 near:0 shot:riders` looks at that zoo without a
 window: it steps, clicks, drags and shoots in the order given (`near:` brings the view to a cabin with people in it).
 
 ## The night

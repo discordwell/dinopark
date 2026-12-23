@@ -96,7 +96,8 @@ dinosaur coloring!"
 
 Pieces stand on spots of six metres inside a square (sixteen to a square), turned as the player likes, placed one by one or
 drawn in a row. They cost little, sell for all they cost on the day they are laid and half later, and never block a guest or a keeper.
-Built (R299 to R301): [`round-13/scenery.md`](round-13/scenery.md).
+Built (R299 to R301): [`round-13/scenery.md`](round-13/scenery.md); the kinds come one a morning (R309,
+[`round-13/zoo-to-build.md`](round-13/zoo-to-build.md)).
 
 **Hiding.** Guests lose a star where they can see the works, and nobody could do anything about it but move the pen. Now a hedge,
 a tree row or a painted wall between the platform and the lane hides it, and a planted roof over a yard is the only thing that
@@ -211,15 +212,19 @@ has learned, so what he knows still holds.
 
 ## 7. In what order a player meets it
 
-One new thing at a time, each when it first matters, by the assistant in his own voice and once.
+One new thing at a time, each when it first matters, by the assistant in his own voice and once. A letter waits until the
+player opens it, and a morning without one is his own (R308); the zoo's rows are as built
+([`round-13/zoo-to-build.md`](round-13/zoo-to-build.md)).
 
 | When | What | Why then |
 |---|---|---|
-| the first animal stands | the Garden tab: flowers, hedges, trees, a bench | the first day has quiet minutes too; nobody is told |
+| the first animal stands | the Garden tab: flowers, hedges, trees, a bench; a pool, a shade tree, a post for the pen | the first day has quiet minutes too; nobody is told |
+| each morning after | one kind more for the garden: lamps, a rack once there are keepers, a fountain, a stall, a wall, a roof once a gondola shows the works, a statue, an arch, topiary | there is a reason to see tomorrow |
 | the first time guests see the works | a hedge, by the assistant | it answers the complaint on the screen |
 | the second letter | the gondola | a second pen stands, and money comes in |
 | a pen too far to walk to | the line carries people | it answers it |
-| the news and the closing year | statues, lamps, the pens' own look | money without a use; and it is goodbye |
+| the zoo's last ask is met | two days without a letter, and the best day so far to beat | the zoo is at its best, and the news can wait |
+| the closing year | a statue of the one he cared for most; at the move, a photograph of all of it | money without a use; and it is goodbye |
 | the island's first morning | a nursery; the first clutch differs in size alone | animals come out of their crates |
 | the second clutch | a tail tip, and the rule in one sentence | it is there to be seen |
 | the first order, the first jar | the laboratory's door | there is something to write |
@@ -249,7 +254,7 @@ night in this code) is with this session, not in the repository.
 | scenery | main | `src/core/frontback/scenery.ts`, the act `decor`, the pens' look, furniture in pens | `src/core/frontback/hides.ts`: does anything stand between two points at two heights |
 | breeding | home/one-isle | `src/core/data/genes.ts`, `src/core/areas/hatchery.ts` and `broods.ts`, nursery, eggs, card, pinned animal, orders, laboratory | `genes.ts`: the record of section 4 |
 | bodies | home/one-isle | how traits are drawn by day, on the card, in the egg, on the map; then at night | |
-| the zoo with both | gondola, scenery | when each comes, money, letters, scripted players | |
+| the zoo with both (built) | gondola, scenery | when each comes, money, letters, scripted players | |
 | the night uses it | the joined night | section 6 | |
 
 One act in `src/core/frontback/actions.ts` serves the zoo and every area. The rope and the cabins occupy no square. A line is a
