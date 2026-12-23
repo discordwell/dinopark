@@ -17,6 +17,9 @@ export const daysAt = (tick: number): number => Math.floor(tick / DAY_TICKS)
 /** The tick within its day. */
 export const ofDay = (tick: number): number => tick % DAY_TICKS
 
+/** The day a clock on the wall would name, from 1: the next one from midnight on, though the gate opens only at dawn (breeds-1: "Day 8, 3 am" the night after day 8). */
+export const dayNamed = (tick: number): number => Math.floor(tick / DAY_TICKS) + 1 + (ofDay(tick) >= OPEN_TICKS && hourAt(tick) < RUN_CLOCK.dawn ? 1 : 0)
+
 /** The hour on the zoo's clock, 0 to 24, at a tick (fractions allowed, for the screen between ticks). */
 export function hourAt(tick: number): number {
   const t = tick % DAY_TICKS

@@ -115,6 +115,8 @@ function decide(ctx: ParkRead, pen: PenState): LevelAnimal | 'roll' {
   const night = ctx.park.penNights?.find((n) => n.pen === pen.id)?.state
   if (pen.id === ctx.headline.pen) return { ...base, ...(night === undefined ? {} : { night }), state: 'headline', cause: { kind: 'headline' } }
   if (night !== undefined) return { ...base, night, state: night === 'held' ? 'held' : 'loose', cause: { kind: 'fence', pen: pen.id } }
+  // R331: one that got away by day is out, whatever its fence.
+  if (pen.strayed) return { ...base, state: 'loose', cause: { kind: 'fence', pen: pen.id } }
   const strength = breachStrength(ctx, pen)
   const ties = FENCES[pen.tier].ties
   const stun = ctx.park.operations.events.find((e) => e.pen === pen.id && e.rounds === 'stun')

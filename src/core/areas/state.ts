@@ -8,8 +8,9 @@
 import type { LineCrate } from '../frontback/lineAct.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type SpotId, type WishId } from '../data/areas.ts'
 import type { Asked, Whom } from '../data/breeding.ts'
+import type { FenceKind } from '../data/frontBack.ts'
 import type { Copy, Genes, Trait } from '../data/genes.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Attention, Drawing, FbPark, PenLook, Turn } from '../frontback/park.ts'
@@ -107,6 +108,8 @@ export interface Bred {
   /** Orders filled, and the last one's key. */
   readonly filled: number
   readonly lastOrder: number
+  /** Who wrote last, the latest last, so that nobody writes the same twice in a week. */
+  readonly wrote?: readonly string[]
   readonly jars: readonly Jar[]
   readonly breeds: readonly Breed[]
   /** Animals of each kind bought here so far: who is for sale next turns on it. */
@@ -157,6 +160,27 @@ export interface Crate {
   readonly at?: HeartId
   /** The hatchery raised it. */
   readonly raised?: true
+  /** The fence that was paid for round its last pen: it comes along, and stands round the next. */
+  readonly fence?: FenceKind
+}
+
+/**
+ * One of the island's own that got away through a gate (R331). `animal` is who it is, as in a crate. Its pen stands empty
+ * (empty.ts); some days later somebody has seen it (lost.ts), and from then on it can be fetched, or left.
+ */
+export interface Lost {
+  readonly key: number
+  readonly animal: Omit<Crate, 'key' | 'at'>
+  /** The pen it left, and the day it left it, or got away from those sent for it. */
+  readonly from: { readonly area: HeartId; readonly pen: number }
+  readonly day: number
+  /** The day somebody has seen it by. */
+  readonly due: number
+  readonly seen: { readonly at: SpotId; readonly day: number } | null
+  /** Men are out for it, and are back on this day; null: nobody was sent. */
+  readonly sent: number | null
+  /** Times it was sent for before, and got away again. */
+  readonly tries: number
 }
 
 export interface LetterOutcome { readonly id: LetterId; readonly day: number; readonly how: 'met' | 'late' | 'missed' }
@@ -215,8 +239,11 @@ export interface Isle {
   readonly big: { readonly on: number; readonly came: number | null } | null
   /** What has been bred, and what is wanted (R290 to R293). */
   readonly bred: Bred
-  /** The names of animals sold, lost or dead, the latest last: no newcomer is given one for a long while (names.ts). */
+  /** The names of animals sold or dead, the latest last: no newcomer is given one for a long while (names.ts). */
   readonly gone?: readonly string[]
+  /** Those of ours that got away and are out there (R331), the longest gone first, absent while there is none; and the last one's key. */
+  readonly lost?: readonly Lost[]
+  readonly lostKeys?: number
 }
 
 /** Something that happened as the clock ran, for the screen to say where it happened. */
@@ -237,7 +264,10 @@ export type Happened =
   | { readonly kind: 'out'; readonly area: HeartId; readonly pens: readonly number[] }
   | { readonly kind: 'back'; readonly area: HeartId; readonly result: EscapeResult }
   | { readonly kind: 'big' }
-  | { readonly kind: 'letter'; readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
+  /** Somebody has seen one of the lost; and those sent for one are back, with it or without (R331). */
+  | { readonly kind: 'seen'; readonly key: number; readonly name: string; readonly at: SpotId }
+  | { readonly kind: 'fetched'; readonly key: number; readonly name: string; readonly home: boolean; readonly area: HeartId; /** Its own pen stood empty, and it is in it. */ readonly pen: number | null }
+  | { readonly kind: 'letter';readonly id: LetterId; readonly how: LetterOutcome['how'] | 'more'; readonly paidM: number }
   /** A clutch lies on the lamp; `met`: a trait nobody had named till now shows in one of its shells. */
   | { readonly kind: 'laid'; readonly area: HeartId; readonly key: number; readonly species: SpeciesId; readonly parents: readonly [string, string]; readonly met?: Trait }
   /** Nobody chose, and the nurse did: so many went to other parks. */

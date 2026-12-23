@@ -141,12 +141,15 @@ gone on tomorrow, and this is what had annoyed them.
 - **Money (R327).** The lab's first lanes are paid out of the letter that brings the keepers, and the letter says how much. The next
   bill stands under the clock with its hour; so does a loan that is wanted back, and the fee of a day late (`billRows`).
 - **The assistant (R328).** What he says in passing is asked again at every frame it stands (`src/game/running/voice.ts`): THREAT's
-  line changes its name when a fence is bought, and says whose turn it would be then. What the purse alone brings (an animal, land, a
+  line changes its name when a fence is bought, and says whose turn it would be then. Who goes next is said aloud once, with what
+  would hold it, and counts as said only when it has stood to be read (R332): 72 of 77 escapes in 24 scripted zoos are told of so, half of
+  them two minutes ahead, and the other five were behind electric fences already. The dial pointed at says the same. What the purse alone brings (an animal, land, a
   tower) is said once and not again for three days (`src/core/view/voice.ts`). "More room" is said only when no animal fits.
 - **The themed tower** is spoken of only while some ground makes one, with whose platform, what it sees and what is missing, and
-  that ground lit (`src/core/view/towerSays.ts`). A pen he says to turn stays turned that way in the hand.
+  that ground lit, and only where the pen and its tower together bring more guests than there are (`src/core/view/towerSays.ts`). A pen he says to turn stays turned that way in the hand.
 - **The hand shows where.** A gold square is the best place for the animal in hand that keepers reach, with a mark at the window's
-  edge while it is out of sight; where there is none, "Another keeper yard first." Hedges are drawn on to their gold spots. A lamp
+  edge while it is out of sight, which is pressed to go there; where there is none, "Another keeper yard first." Hedges are drawn on to
+  their gold spots, from high up as well, and the gold shows through a platform's roof. What the hand says keeps off the gold. A lamp
   shows which squares of the walk are dark. A fountain says what stands between it and the walk.
 - **What is said before the click is what comes after it.** A gondola in the hand is read in the park as the click would leave it: 7
   of 32 had read otherwise, by up to 1.6. A new one waits on its card for *Build it* however much money there is.
@@ -177,7 +180,6 @@ One who leaves in the second month may do so before his second escape (R284 brou
 
 - No fresh player has met the mended zoo, or left before the island was named.
 - The scripted players lay no roofs and set no racks under a cable, so what those add over a whole zoo is not measured.
-- The assistant's line about a pen people turn back from has not been seen on the screen: no pen of the played zoos was that far.
 - In the closing year the money still grows once the land is full; what is left to want is for the crossing (R329).
 - The photograph is taken in the light of the hour the button is pressed, which is often dawn.
 - The island has no Rides tab yet; the crate with the cabins arrives and waits.

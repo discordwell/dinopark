@@ -31,7 +31,8 @@ export interface EscapeResult {
 export function resultOf(e: Escape): EscapeResult {
   let billM = e.billM + e.guestsHurt * BILL.guestHurt + e.menHurt * BILL.manHurt
   for (const b of e.beasts) {
-    if (b.fate === 'dead' || b.fate === 'gone') billM += FB_SPECIES[b.species].priceM * BILL.lost + (b.fate === 'gone' ? BILL.away : 0)
+    // On the island nobody new comes for a lost one, and nobody is paid for (R331).
+    if (b.fate === 'dead' || b.fate === 'gone') billM += (e.park.stands ? 0 : FB_SPECIES[b.species].priceM * BILL.lost) + (b.fate === 'gone' ? BILL.away : 0)
     else if (b.rounds > 0) billM += b.wild.vetM * (b.fate === 'shot' ? 1 : 0.5)
   }
   const first = e.orders.find((o) => o.order.kind === 'send')

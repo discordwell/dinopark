@@ -106,7 +106,7 @@ function shownDead(card: EndingCard): EndingCard['fates'] {
 }
 
 const speciesOf = (park: ParkState, pen: number): string => {
-  const found = park.pens.find((p) => p.id === pen)
+  const found = park.pens.find((p) => p.id === pen) ?? park.strays?.find((s) => s.pen === pen)
   return found ? SPECIES[found.species].name.toLowerCase() : 'an animal'
 }
 

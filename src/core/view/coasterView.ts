@@ -18,6 +18,7 @@ import type { Mark } from '../frontback/rideSight.ts'
 import { drawsOf, gateOf, reachShare, stepsTo } from '../running/sights.ts'
 import { COASTER_HAND, COASTER_REFUSED, COASTER_SAYS, DOES_SAY, THRILL_SAYS, WILL_NOT, WILL_SAY } from './coasterWords.ts'
 import { markSays, sightName, type HandRow, type LineDoes } from './lineView.ts'
+import { coasterUpkeepM } from '../frontback/rides.ts'
 import { LINE_HAND, WORKS_CALLED } from './lineWords.ts'
 import { LONG_WALK, namesOf } from './runWords.ts'
 
@@ -194,6 +195,7 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   const track = wholeOf(halfOf(hold, on), aim.add) ?? [...hold.before, ...aim.add], priceM = laidPriceM(park, hold, on, track)
   if (hold.of) { if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.change(priceM) : COASTER_HAND.tooDear(priceM, cashM), priceM > cashM + 1e-9)) } else if (aim.closes) out.push(row('money', priceM <= cashM + 1e-9 ? COASTER_HAND.inAll(priceM, does.guests) : COASTER_HAND.short(priceM, cashM)))
   else out.push(row('money', COASTER_HAND.soFar(priceM)))
+  if (aim.closes && !hold.of) out.push(row(null, LINE_HAND.runs(coasterUpkeepM(1))))
   if (does.loses.length) out.push(row('eye', LINE_HAND.loses(namesOf(does.loses)), true))
   return out
 }

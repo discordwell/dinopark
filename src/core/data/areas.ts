@@ -30,7 +30,7 @@ export const MORE_NAMES: readonly string[] = [
 ]
 
 /** The edition of the rules in src/core/areas: one more whenever a rule's code changes what a save plays. */
-export const AREAS_EDITION = 7
+export const AREAS_EDITION = 8
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
 /** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
@@ -510,6 +510,20 @@ export const ISLE_ESCAPE = {
   fullThreat: 0.4,
   /** Seconds the nearest team drives for each road between its station and an area that has none, before it is at the halt. */
   roadSeconds: 24,
+} as const
+
+/** Places on the wild ground between the areas where one that got away is seen (R331), metres. Nobody owns them. */
+export type SpotId = 'lake' | 'road' | 'beach' | 'rocks' | 'woods' | 'town'
+export const SPOTS: readonly { readonly id: SpotId; readonly x: number; readonly z: number }[] = [
+  { id: 'lake', x: 1180, z: 1700 }, { id: 'road', x: 1000, z: 1160 }, { id: 'beach', x: 100, z: 1120 }, { id: 'rocks', x: 1025, z: 300 }, { id: 'woods', x: 2600, z: 480 }, { id: 'town', x: 2700, z: 1010 },
+]
+/**
+ * One of the island's own that got away through a gate (R331): days until somebody sees it, the hour they write at, and what
+ * fetching it costs ($M, and a share of its kind's price). `comes`: how often it is brought home, by its nature; oftener by
+ * `learns` for each time it was tried before. The men are back the morning after. [guess]
+ */
+export const LOST = {
+  seenAfter: [2, 3], hour: 9.5, fetchM: 2, fetchShare: 0.1, comes: { grazer: 0.8, runner: 0.7, hunter: 0.65, tyrant: 0.5 }, learns: 0.15,
 } as const
 
 /**

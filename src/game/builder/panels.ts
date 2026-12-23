@@ -218,6 +218,7 @@ export const PANEL_CSS = `
 .dp-beat .dp-panel{opacity:.2}
 .dp-beat .dp-tip,.dp-beat .dp-labels{opacity:0}
 .dp-beat .dp-advisor{opacity:0;transition:opacity .3s}
+.dp-full{position:fixed;z-index:9;background:#123849;color:#fff5d5;border-radius:7px;padding:4px 9px;font:600 12.5px/1.3 system-ui,sans-serif;pointer-events:none}.dp-full[hidden]{display:none}
 .dp-turn{display:none}
 @media (orientation:portrait) and (max-width:600px){
   .dp-turn{display:flex;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;text-align:center;background:var(--ink);color:var(--stock);font:700 18px/1.4 system-ui,sans-serif;pointer-events:auto}
@@ -272,11 +273,37 @@ export function createPanel(overlay: HTMLElement, className: string, onAction: (
   }
 }
 
+/** Whether what is typed would run past the end of a name box. */
+export const isFull = (box: { readonly value: string; readonly maxLength: number; readonly selectionStart: number | null; readonly selectionEnd: number | null }, typed: string): boolean =>
+  box.maxLength > 0 && box.value.length - ((box.selectionEnd ?? 0) - (box.selectionStart ?? 0)) + typed.length > box.maxLength
+/** Under a name box that takes no more letters, why: SUPERGRAPE came out as SUPERGRA without a word (breeds-2, and the zoo's gondola board). */
+function tellsFull(overlay: HTMLElement): () => void {
+  const note = Object.assign(document.createElement('div'), { className: 'dp-full', hidden: true })
+  overlay.append(note)
+  let gone = 0
+  const hide = (): void => { note.hidden = true }
+  const onInput = (e: InputEvent): void => {
+    const box = e.target
+    if (!(box instanceof HTMLInputElement) || !e.data || !isFull(box, e.data)) return
+    const at = box.getBoundingClientRect()
+    note.textContent = `The board takes ${box.maxLength} letters.`
+    note.style.left = `${Math.round(at.left)}px`
+    note.style.top = `${Math.round(at.bottom + 4)}px`
+    note.hidden = false
+    clearTimeout(gone)
+    gone = window.setTimeout(hide, 3500)
+  }
+  overlay.addEventListener('beforeinput', onInput)
+  overlay.addEventListener('focusout', hide)
+  return () => { clearTimeout(gone); overlay.removeEventListener('beforeinput', onInput); overlay.removeEventListener('focusout', hide); note.remove() }
+}
+
 /** Takes the overlay's pointer events off the canvas while a screen is up; panels take them back. */
 export function mountOverlay(overlay: HTMLElement) {
   const style = document.createElement('style')
   style.textContent = PANEL_CSS
   overlay.append(style)
+  const quiet = tellsFull(overlay)
   // A phone held upright is too narrow for the park: it asks to be turned (the screen works sideways).
   const turn = document.createElement('div')
   turn.className = 'dp-turn'
@@ -285,6 +312,7 @@ export function mountOverlay(overlay: HTMLElement) {
   const before = overlay.style.pointerEvents
   overlay.style.pointerEvents = 'none'
   return () => {
+    quiet()
     style.remove()
     turn.remove()
     overlay.style.pointerEvents = before

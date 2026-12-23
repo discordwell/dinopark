@@ -24,7 +24,7 @@ export const namesOf = (names: readonly string[]): string =>
   names.length <= 1 ? (names[0] ?? '') : names.length === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names.length - 2} more`
 
 /** The one thing that made today what it is, beside the sign of better or worse. */
-export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
+export const WHY_LINE: Readonly<Record<WhyKind, (pen: string, squares?: number) => string>> = {
   new: (p) => `${p} is new`,
   fed: (p) => `${p} is fed`,
   clear: (p) => `${p}’s view is clear`,
@@ -33,7 +33,8 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   works: (p) => `Lanes in ${p}’s view`,
   gone: (p) => `${p} is gone`,
   again: (p) => `${p} can be seen again`,
-  far: (p) => `${p} is too far to walk to`,
+  /** The way, not the pen: she may stand beside the gate with the walk going round (co-new-2). */
+  far: (p, squares) => `The way round to ${p} is ${squares ? `${squares} squares` : 'long'}: some turn back`,
   full: (p) => `No room to see ${p}`,
   cabins: (p) => `${p} is full: it wants more cabins`,
   trains: (p) => `${p} is full: it wants one more train`,
@@ -52,7 +53,7 @@ const listed = (all: readonly string[]): string => all.join(', ').replace(/, ([^
 const besides = (gondola: string | null, drawings: readonly string[]): string[] => [...(gondola ? [`the cabins of ${gondola}`] : []), ...(drawings.length ? [`${listed(drawings)} on paper`] : [])]
 /** Why the closing year is worth playing: on its notice, and the advisor's line through its first month. */
 export const CLOSING_LINE = (gondola: string | null, drawings: readonly string[]): string =>
-  `The animals and the money go with us, and what you made for them: how their pens look, and their statues.${besides(gondola, drawings).length ? ` ${listed(besides(gondola, drawings)).replace(/^t/, 'T')} too.` : ''} Only the ground stays.`
+  `The animals and the money go with us, and what you made for them: how their pens look, and their statues.${besides(gondola, drawings).length ? ` ${listed(besides(gondola, drawings)).replace(/^t/, 'T')} too.` : ''} The houses, the walks and the rest of the garden stay.`
 /** The closing year after that, when nothing presses: something that can still be made for the crossing, and then that all is ready. */
 export const PACK_SAYS = {
   plain: (name: string): string => `${name}’s pen is as it came. What you choose for it now goes up again on the island, and costs nothing.`,
@@ -65,7 +66,7 @@ export const PACK_WORDS = {
   title: 'What goes with us',
   plain: 'a pen as it came',
   noStatue: 'no statue',
-  rest: (gondola: string | null, drawings: readonly string[]): string => `${besides(gondola, drawings).length ? `Besides: ${listed(besides(gondola, drawings))}. ` : ''}How a pen looks goes up again with its animal’s first pen on the island. A statue waits in the Garden there.`,
+  rest: (gondola: string | null, drawings: readonly string[]): string => `${besides(gondola, drawings).length ? `Besides: ${listed(besides(gondola, drawings))}. ` : ''}How a pen looks goes up again with its animal’s first pen on the island. From then on its statue waits in the Garden there.`,
 } as const
 
 /** What a guest thinks. */
@@ -166,6 +167,11 @@ export const CARD_WORDS = {
   towerDoes: (guests: number): string => (guests > 0 ? `${guests} more guests a day.` : 'No more guests for it.'),
   crate: 'Crate it up',
   crateDoes: 'To stand in another area.',
+  /** With an electric fence round it (breeds-2: $3M gone without a word). */
+  crateFenced: 'To another area, its fence with it.',
+  unfence: 'Take it down?',
+  /** Under the price of an animal whose fence was paid for. */
+  withFence: 'With its fence',
 } as const
 
 /**
@@ -271,9 +277,9 @@ const both = (names: readonly string[]): string => names.join(' and ')
 export const IS_OUT = (names: readonly string[]): string => `${both(names)} ${names.length > 1 ? 'are' : 'is'} out!`
 /**
  * The advisor as the chair turns back: what became of each animal, who was hurt and what it cost (three strangers looked
- * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now.
+ * for a stun's price in the day's sum). `newcomer`: the name of the animal that has a lost one's pen now; null on the island, where it stands empty (R331).
  */
-export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): string => {
+export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string | null): string => {
   const of = (fates: readonly Fate[]): string[] => r.animals.filter((a) => fates.includes(a.fate)).map((a) => a.name)
   const are = (names: readonly string[]): string => (names.length > 1 ? 'are' : 'is')
   const home = of(['home', 'carried']), shot = of(['shot'])
@@ -281,7 +287,7 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
   return [
     ...(home.length ? [`${both(home)} ${are(home)} home${hurt ? '.' : ', and nobody was hurt.'}`] : []),
     ...(shot.length ? [`${both(shot)} ${are(shot)} home, with a bullet in it.`] : []),
-    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${newcomer(a.pen)} has the pen now.`),
+    ...r.animals.filter((a) => a.fate === 'dead' || a.fate === 'gone').map((a) => { const now = newcomer(a.pen); return `${a.name} ${a.fate === 'dead' ? 'is dead' : 'got away'}. ${now === null ? 'Its pen stands empty.' : `${now} has the pen now.`}` }),
     ...(r.hurt ? [`${count(r.hurt, 'guest was', 'guests were')} hurt.`] : []),
     ...(r.menHurt ? [`${count(r.menHurt, 'of ours was', 'of ours were')} hurt.`] : []),
     `That cost ${sum(r.billM)}.`,
@@ -293,13 +299,14 @@ export const BACK_HOME = (r: EscapeResult, newcomer: (pen: number) => string): s
  * needle is how near that is (R259, R268: four players could not say what it promised; R283: two more were told one
  * animal and met another).
  */
-export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: (next: string | null) => string } = {
+export const THREAT_SAYS: Readonly<Record<Restless | 'none' | 'rest' | 'both', (pens: readonly string[]) => string>> & { readonly fenced: (next: string | null) => string; readonly fencedTwo: string } = {
   /** After an animal behind wire: what an electric fence round it would change (zoo-3 wired Clover and met Juniper; zoo-2: "what did the electric fence do for me?"). */
   fenced: (next) => (next === null ? ' An electric one would make that half as likely.' : ` Behind an electric one it would be ${next}’s turn.`),
+  fencedTwo: ' Electric fences would make that half as likely.',
   hungry: (p) => `Next to try the fence: ${both(p)}. Hungry ones do: a keeper yard in reach would settle ${p.length > 1 ? 'them' : 'it'}.`,
   stirred: (p) => `Next to try the fence: ${both(p)}. The trains have ${p.length > 1 ? 'them' : 'it'} all stirred up.`,
-  hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
-  wire: (p) => `Next to try the fence: ${both(p)}. Only wire holds ${p.length > 1 ? 'them' : 'it'}.`,
+  hunter: (p) => `Next to try the fence: ${both(p)}. ${p.length > 1 ? 'They hunt' : 'It hunts'}, and plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
+  wire: (p) => `Next to try the fence: ${both(p)}. Plain wire is all that holds ${p.length > 1 ? 'them' : 'it'}.`,
   strong: (p) => `Next to try the fence: ${both(p)}. Electric fences halve the chance. None takes it away.`,
   rest: (p) => `Nothing will try the fence for a while. ${both(p)} would be the first.`,
   /** Two that go for two reasons. */
@@ -376,9 +383,9 @@ export const RUN_STRIP = {
 
 /** The next of the day's bills, under the clock before it goes (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
 export const BILL_NEXT = {
-  is: (hour: number): string => `${String(hour).padStart(2, '0')}:00 food, wages`,
+  is: (hour: number, rides: boolean): string => `${String(hour).padStart(2, '0')}:00 food, wages${rides ? ', rides' : ''}`,
   m: (m: number): string => `−${sum(m)}`,
-  why: 'The keepers’ yards, the food, the vet for any animal no keeper feeds, and the gondolas’ men.',
+  why: 'The keepers’ yards, the food, the vet for any animal no keeper feeds, and once a day what each gondola and coaster costs to run.',
   /** While an ask runs on money lent, or on a day late: what goes, and when. */
   loan: (day: number): string => `Loan, if missed on day ${day}`,
   late: 'For the day late, if met',
