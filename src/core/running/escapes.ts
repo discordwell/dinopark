@@ -65,8 +65,8 @@ const owed = (run: Pick<Run, 'met' | 'stage'>): boolean => run.stage === 'closin
  * What the THREAT needle says, 0 to 1: how near the next one is. The pens' chances added up, high while one is sure to come
  * (the first two), and nothing just after an escape, when none can.
  */
-export function threatNow(run: Resting & Pick<Run, 'buses'>, quiet: number): number {
-  const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.buses ? RUN_OFFERS.busesThreat : 0)
+export function threatNow(run: Resting & Pick<Run, 'campers'>, quiet: number): number {
+  const sum = likelies(run.park).reduce((n, p) => n + p.chance, 0) / RUN_ESCAPE.fullThreat + (run.tick < run.campers ? RUN_OFFERS.campThreat : 0)
   const sure = run.met.length === 0 || owed(run)
   return Math.min(1, Math.max(sum, sure ? RUN_ESCAPE.dueThreat : 0)) * rested(run, quiet)
 }

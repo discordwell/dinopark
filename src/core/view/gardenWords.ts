@@ -82,8 +82,6 @@ export const HEDGE_NEED = (pen: string): string => `Guests at ${pen}’s rail ca
 /** The pen's own look, on its animal's card (R301). */
 export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', plants: 'Plants', sign: 'Sign' } as const
 
-/** The assistant in the closing year, once, while there is no statue yet: money without a use, and goodbye. */
-export const STATUE_FIRST = (name: string): string => `We will not be here long. A statue of ${name} would be, and they would come to see it.`
 
 /** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. `animal`: the one he has cared for most; `line`: a gondola goes over the park. */
 export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, line: boolean) => string>>> = {
@@ -97,6 +95,8 @@ export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string, li
   arch: () => 'An arch came, to go over the walk. They will all want a picture under it.',
   topiary: () => 'The gardener has been at the hedges. One of them is a stegosaurus now.',
 }
+/** In place of a statue's price on the island, while one that came over with its animal has not been stood up (R329). */
+export const CAME_ALONG = 'came along'
 /** On a tile that came this morning. */
 export const NEW = 'New'
 

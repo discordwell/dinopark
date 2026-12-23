@@ -22,8 +22,8 @@ import { askOf } from '../../core/running/rounds.ts'
 import { enter, replay, runs, startRun, tickRun, type Entry, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { cashOf, type Run, type RunEvent, type Timed } from '../../core/running/state.ts'
 import { drawsOf, gateOf, walkTo } from '../../core/running/sights.ts'
-import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
-import { BACK_HOME, BILL_NEXT, CLOSING_LINE, CLOSING_LINE_DRAWN, CLOSING_LINE_TOO, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
+import { animalView, askView, betweenAsks, billRows, byNow, calendarOf, closingView, crossedOut, packSays, gateSays, guestSays, handSays, offerView, pathSays, shortOf, threatView, whyToday, type Says } from '../../core/view/runView.ts'
+import { BACK_HOME, BILL_NEXT, CLOSING_LINE, FIRST_STAR_IS, IS_OUT, LANES_PAID, LONG_WALK, NOBODY_ASKS, NO_DICE_MEANS, POINTED, RUN_FIRST, RUN_NEED, SALE_FIRST, SALE_FULL, SEALED, SALE_SAYS, STAMP_UNDER, THREAT_IS, WITH_THE_POST, YARD_FIRST, asName, namesOf } from '../../core/view/runWords.ts'
 import { bestTurn, litFor } from '../../core/view/bestTurn.ts'
 import { goodSpot } from '../../core/view/goodSpot.ts'
 import { towerNeed, towerNote } from '../../core/view/towerSays.ts'
@@ -43,6 +43,8 @@ import type { ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { createPackCard } from './packCard.ts'
+import { packingOf } from '../../core/frontback/packing.ts'
 import { photograph, pictureIn } from './picture.ts'
 import { createRideHand } from './rideHand.ts'
 import { CABIN_ROUND, LINE } from '../../core/data/gondola.ts'
@@ -54,7 +56,7 @@ import { createHud, letterNote, newsNote, partySends, stampNote } from './hud.ts
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
-import { HEDGE_NEED, SHED_SAYS, STATUE_FIRST } from '../../core/view/gardenWords.ts'
+import { HEDGE_NEED, SHED_SAYS } from '../../core/view/gardenWords.ts'
 import { createGardenHand } from './gardenHand.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
@@ -128,11 +130,8 @@ const FAR_PEOPLE = 8
 /** Seconds a line of the assistant's chat stands before the next. */
 const CHAT_SECONDS = 7
 
-/** What goes along when the zoo is left, as it stands. */
-const closingLine = (park: FbPark): string => {
-  const coaster = park.coasters?.find((c) => c.open !== undefined)
-  return coaster ? CLOSING_LINE_DRAWN(coaster.name) : park.lines?.some((l) => l.open) ? CLOSING_LINE_TOO : CLOSING_LINE
-}
+/** What goes along when the zoo is left, as it stands: read from the packing list, as the crates are (R329). */
+const closingLine = (park: FbPark): string => { const { gondola, drawings } = packingOf(park); return CLOSING_LINE(gondola, drawings) }
 
 export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const run = options.log ? replay(options.log, options.start) : startRun(options.start)
@@ -513,6 +512,11 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     sound?.play('ui.click', 0.7)
   }
   const letterAgain = (): void => {
+    if (closingShown && run.stage === 'closing') {
+      pack.toggle()
+      sound?.play('ui.card', 0.7)
+      return
+    }
     if (run.sealed) {
       if (!take({ tick: run.tick, kind: 'open' })) sound?.play('ui.refuse')
       return
@@ -520,6 +524,16 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (!hud.empty() || run.stage !== 'rounds' || run.letterAt !== null || run.park.over) return
     postLetter(run.park.round)
   }
+  /** The closing year's list: a click on an animal goes to it, where its pen can be dressed. */
+  const pack = createPackCard(overlay, (pen) => {
+    const p = penById(run.park, pen)
+    if (!p || !building()) return
+    held = null
+    inspecting = pen
+    asked = null
+    look(pen)
+    screen.look((xOf(p.corner) + sideOf(p) / 2) * M, (yOf(p.corner) + sideOf(p) / 2) * M)
+  })
   const hud = createHud(overlay, {
     pause,
     speed: setSpeed,
@@ -547,14 +561,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     offer(yes) {
       const o = run.offer
       if (!o) return
-      // DinoTopia's animal goes into the hand: it is taken where it is put.
-      if (yes && o.kind === 'sale') {
-        const tile = palette(parkNow()).find((p) => p.part.type === 'pen' && p.part.species === o.species)
-        if (tile) held = { kind: 'part', part: tile.part }
-        inspecting = null
-        sound?.play('ui.pick')
-        return
-      }
+
       if (take({ tick: run.tick, kind: 'offer', take: yes })) sound?.play(yes ? 'ui.cash' : 'ui.click')
       else sound?.play('ui.refuse')
     },
@@ -612,7 +619,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         if (!saidOnce.has('sealed')) { saidOnce.add('sealed'); chat.unshift({ text: SEALED.first, holds: () => run.sealed !== null }) }
         break
       case 'shed': {
-        // The closing year's own line speaks of the statue (STATUE_FIRST).
+          // The closing year's own line speaks of the statue (packSays).
         const { piece } = e, star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
         const text = piece === 'statue' && run.stage === 'closing' ? null : SHED_SAYS[piece]?.(star?.name ?? '', run.park.lines?.some((l) => l.open) === true)
         const { day } = run.park
@@ -634,8 +641,8 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         lanesPaid = { round: run.park.round, text: LANES_PAID(namesOf(e.pens.map((id) => penById(run.park, id)?.name ?? '')), e.m, RUN_ROUNDS[run.park.round]!.grantM) }
         break
       case 'sale':
-        // That there is no room is said once, and again only after something was for sale.
-        if (e.species || !noRoomSaid) chat.push({ text: e.species ? SALE_SAYS(animalName(e.species).toLowerCase()) : SALE_FULL(saleSign(run.park) !== null), holds: () => (run.park.sale?.species ?? null) === e.species })
+        // That there is no room is said once, and again only after something was for sale. The first is told, and the one that comes as another is bought; what a month's turn brings stands in the list (R328).
+        if (e.species ? e.why !== 'month' : !noRoomSaid) chat.push({ text: e.species ? (e.why === 'first' ? SALE_FIRST : SALE_SAYS)(animalName(e.species).toLowerCase()) : SALE_FULL(saleSign(run.park) !== null), holds: () => (run.park.sale?.species ?? null) === e.species })
         noRoomSaid = e.species === null
         break
       case 'stamp': {
@@ -649,11 +656,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'morning':
         options.onLog?.(logOf())
-        // The second month of the closing year: something to leave behind. It waits its turn: a sale is told the same morning.
-        if (run.stage === 'closing' && run.move && run.move.month >= 1 && run.park.shed?.includes('statue') !== false && !hasStatue() && !saidOnce.has('statue')) {
-          const star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
-          if (star) { saidOnce.add('statue'); chat.push({ text: STATUE_FIRST(star.name), holds: () => !hasStatue() }) }
-        }
+
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
       case 'pay':
@@ -780,7 +783,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
   const shelvesNow = (park: FbPark): readonly Shelf[] => [
     ...(run.park.round >= LINE.round ? [rides.shelf()] : []),
-    garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !hasStatue() ? 'statue' : null),
+    garden.shelf(hedgeWanted(park) ? 'hedge' : run.stage === 'closing' && (run.move?.month ?? 0) > 0 && !hasStatue() ? 'statue' : null),
   ]
 
   /** While nobody asks for anything the advisor has no "that should do" to say. */
@@ -826,7 +829,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }),
       ...(kind ? { suggested: gold?.fed ? squareCells(gold.corner, sideOf(kind)) ?? [] : [] } : {}),
       line: unfed ? YARD_FIRST(animalName(kind!).toLowerCase(), FB_SPECIES[kind!].reach) : walk < 0.9 ? LONG_WALK(1 - walk, run.park.round >= LINE.round)
-        : closingShown && run.stage === 'closing' && (need.kind === 'open' || need.kind === 'land' || need.kind === 'save') ? closingLine(run.park) : needSays(),
+        : closingShown && run.stage === 'closing' && (need.kind === 'open' || need.kind === 'land' || need.kind === 'save') ? packSays(run) : needSays(),
     }
     const ghost = free && held && frame.hand && hover !== null ? { hand: handKey(held, turn), corner: frame.hand.corner, cell: hover } : null
     const t = ofDay(run.tick)
@@ -871,8 +874,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       byNow: yesterday ? byNow(yesterday, run.tick) : null, why: whyToday(run), counted: run.stage === 'rounds' ? run.today.counted : run.today.guests,
       cashM: cashOf(run), bills: billRows(run), inM: run.today.takenM, outM: run.today.keptM + run.today.escapesM, threat: run.park.pens.length ? threatNow(run, quiet) : null, day: run.park.day + 1, month: closing && run.move ? run.move.month + 1 : null, speed: paused ? -1 : hud.slows() ? 0 : speed,
       // The question waits while something is in hand: it lay over the ground being built on (play-run-3).
-      closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? MOVE_WORDS.moveDoes(landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM) : null, stampedNow: stamped,
+      closing, offer: closing && !held ? offerView(run) : null, came: sums[0] ?? null, landing: closing?.canMove ? (closing.early ? MOVE_WORDS.leaveDoes(landingOf(cashOf(run)).startM) : MOVE_WORDS.moveDoes(landingOf(cashOf(run)).councilM, landingOf(cashOf(run)).startM)) : null, stampedNow: stamped,
     }, seconds)
+    pack.frame(closing && free && !held && inspecting === null ? closing.packing : null, hud.panels[0]!.getBoundingClientRect().bottom + 6)
     for (const p of people.at()) if (p.party.thought && p.party.thought !== 'home' && run.tick - p.party.thoughtAt < 3 && !thought.has(p.party.id * 100 + p.party.seen.length)) {
       thought.add(p.party.id * 100 + p.party.seen.length)
       over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z })
@@ -1041,6 +1045,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       rides.dispose()
       garden.dispose()
       hud.dispose()
+      pack.dispose()
       screen.dispose()
       overlay.remove()
     },

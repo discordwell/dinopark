@@ -4,6 +4,7 @@
  * its pen looks and the statues of it. Three fresh players left what they had painted and minded it most.
  */
 import type { SpeciesId } from '../../contract/park.ts'
+import { drawingsLeft } from './coasterAct.ts'
 import { crateOf } from './lineAct.ts'
 import type { FbPark, FbPen, PenLook } from './park.ts'
 
@@ -21,6 +22,8 @@ export interface Packing {
   readonly animals: readonly Packed[]
   /** The gondola whose cabins come along, by its name; null with none open. */
   readonly gondola: string | null
+  /** The coasters that come along on paper (R325), by name. */
+  readonly drawings: readonly string[]
 }
 
 /** Whether a pen looks other than as pens come. */
@@ -36,6 +39,7 @@ export function packingOf(park: FbPark): Packing {
         casts: (park.decor ?? []).filter((d) => d.kind === 'statue' && d.of?.pen === p.id).map((d) => d.look),
       })),
       gondola: crateOf(park)?.name ?? null,
+      drawings: drawingsLeft(park).map((d) => d.name),
     }
     kept.set(park, out)
   }

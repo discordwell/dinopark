@@ -9,7 +9,7 @@ import { FB_SPECIES, MOVE, NAME_MAX } from '../data/frontBack.ts'
 import { bornCoat, genesOf, givesOf, ofItsKind, statsOf, type Genes } from '../data/genes.ts'
 import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../data/island.ts'
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
-import { KIND, inParcel, isSolid, sideOf, squareCells, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
+import { KIND, inParcel, isSolid, sideOf, squareCells, type FbGround, type FbPen, type PenLook, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
 import { coastersClear } from '../frontback/coasterAct.ts'
 import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
@@ -131,13 +131,16 @@ export type AreaOutcome =
 
 const no = (refusal: AreaRefusal): AreaOutcome => ({ ok: false, refusal })
 
+/** What was made for an animal, which goes where it goes (R329): how its pen looks, and the statues of it nobody has stood up yet. */
+const theirs = (x: { readonly look?: PenLook | undefined; readonly casts?: readonly number[] | undefined }): { readonly look?: PenLook; readonly casts?: readonly number[] } => ({ ...(x.look ? { look: x.look } : {}), ...(x.casts?.length ? { casts: x.casts } : {}) })
+
 /** The landing: the island as the player finds it, the zoo's animals in crates by the plane. */
 export function landIsle(seed: number, zoo: ZooLeft): Isle {
   let bred = NO_BRED
   const crates = zoo.crates.map((c, i) => {
     const genes = genesOf(c, seed, c.name), k = enrolled(bred, { name: c.name, species: c.species, genes, of: null, born: 0 })
     bred = k.bred
-    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}) }
+    return { key: i + 1, species: c.species, name: c.name, zoo: true as const, ...(c.coat ? { coat: c.coat } : {}), genes, who: k.who, ...(c.care ? { care: c.care } : {}), ...theirs(c) }
   })
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
@@ -260,7 +263,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence: 'wire', ...(crate.genes ? { genes: crate.genes } : {}) }, isle.day)
       if (!out.ok) return no(out.refusal)
       const id = area.site.nextId
-      const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.who === undefined ? {} : { who: crate.who }), ...(crate.zoo ? { zoo: true as const } : {}) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
+      const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.who === undefined ? {} : { who: crate.who }), ...(crate.zoo ? { zoo: true as const } : {}), ...theirs(crate) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
       // Its animal is ours already: only the pen's ways and the crate's opening are paid for.
       const priceM = out.priceM - FB_SPECIES[crate.species].priceM + MOVE_IN.crateM
       // The hatchery keeps count of those it raised that stand in another area.
@@ -273,7 +276,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if (!pen) return no({ code: 'unknown', id: a.pen })
       const out = onSite(area, { type: 'sell', id: pen.id }, isle.day)
       if (!out.ok) return no(out.refusal)
-      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...(pen.who === undefined ? {} : { who: pen.who }), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
+      const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.genes ? { genes: pen.genes } : {}), ...(pen.who === undefined ? {} : { who: pen.who }), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}), ...theirs(pen), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'swap': {
@@ -283,12 +286,12 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
       if ('days' in y && !isGrown(y)) return no({ code: 'young' })
       // A pen is as large as its animal needs: one smaller all over, or no longer so, wants a pen of its own.
       if (sideOf({ species: y.species, ...(y.genes ? { genes: y.genes } : {}) }) !== sideOf(was)) return no({ code: 'other-size' })
-      const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, ...pen } = was, { [was.id]: care, ...attention } = area.site.attention
-      const now: FbPen = { ...pen, name: y.name, ...(y.coat ? { coat: y.coat } : {}), ...(y.genes ? { genes: y.genes } : {}), ...(y.who === undefined ? {} : { who: y.who }), ...('zoo' in y && y.zoo ? { zoo: true as const } : {}) }
+      const { coat: _c, genes: _g, who: _w, zoo: _z, named: _n, casts: _s, ...pen } = was, { [was.id]: care, ...attention } = area.site.attention
+      const now: FbPen = { ...pen, name: y.name, ...(y.coat ? { coat: y.coat } : {}), ...(y.genes ? { genes: y.genes } : {}), ...(y.who === undefined ? {} : { who: y.who }), ...('zoo' in y && y.zoo ? { zoo: true as const } : {}), ...('species' in y && 'key' in y ? theirs(y as Pick<Crate, 'look' | 'casts'>) : {}) }
       const mine = 'care' in y ? y.care : undefined
       const next = withArea(isle, { ...area, site: { ...area.site, attention: mine ? { ...attention, [was.id]: mine } : attention, pens: area.site.pens.map((p) => (p === was ? now : p)) } })
       const left = from.kind === 'young' ? withArea(next, { ...areaOf(next, from.area)!, brood: { ...areaOf(next, from.area)!.brood!, young: areaOf(next, from.area)!.brood!.young.filter((q) => q.key !== from.key) } }) : next
-      const crate: Crate = { key: isle.nextCrate, species: was.species, name: was.name, ...(was.coat ? { coat: was.coat } : {}), ...(was.genes ? { genes: was.genes } : {}), ...(was.who === undefined ? {} : { who: was.who }), ...(was.zoo ? { zoo: true as const } : {}), ...(care ? { care } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
+      const crate: Crate = { key: isle.nextCrate, species: was.species, name: was.name, ...(was.coat ? { coat: was.coat } : {}), ...(was.genes ? { genes: was.genes } : {}), ...(was.who === undefined ? {} : { who: was.who }), ...(was.zoo ? { zoo: true as const } : {}), ...(care ? { care } : {}), ...theirs(was), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...left, crates: [...left.crates.filter((q) => from.kind !== 'crate' || q.key !== from.key), crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)
     }
     case 'young': {

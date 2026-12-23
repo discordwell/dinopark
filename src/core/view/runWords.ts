@@ -40,18 +40,32 @@ export const WHY_LINE: Readonly<Record<WhyKind, (pen: string) => string>> = {
   hurt: (p) => `They talk about ${p} and the hurt`,
   calm: (p) => `${p} is in the papers`,
   star: (p) => `They come for ${p}, from the films`,
-  buses: () => 'Buses from the city',
   goodbye: () => 'They come to say goodbye',
 }
 
 /** Why fewer come each month, once the island is named and the zoo stays on. */
 export const LEAVING = 'They hear we are leaving'
-/** Why the closing year is worth playing: on its notice, and the advisor's line in it when he has nothing to ask for. */
-export const CLOSING_LINE = 'The animals and the money go with us. The pens stay.'
-/** The same with a gondola standing (R288). */
-export const CLOSING_LINE_TOO = 'The animals, the money and the gondola’s cabins go with us. The pens stay.'
-/** The same with a coaster (R325): it is not lost. */
-export const CLOSING_LINE_DRAWN = (coaster: string): string => `The animals and the money go with us, and ${coaster} on paper: over there we can build it again.`
+/** "a", "a and b", "a, b and c". */
+const listed = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
+/** What comes along beside the animals, by the packing list (R329): the cabins of a gondola, coasters on paper (R325). */
+const besides = (gondola: string | null, drawings: readonly string[]): string[] => [...(gondola ? [`the cabins of ${gondola}`] : []), ...(drawings.length ? [`${listed(drawings)} on paper`] : [])]
+/** Why the closing year is worth playing: on its notice, and the advisor's line through its first month. */
+export const CLOSING_LINE = (gondola: string | null, drawings: readonly string[]): string =>
+  `The animals and the money go with us, and what you made for them: how their pens look, and their statues.${besides(gondola, drawings).length ? ` ${listed(besides(gondola, drawings)).replace(/^t/, 'T')} too.` : ''} Only the ground stays.`
+/** The closing year after that, when nothing presses: something that can still be made for the crossing, and then that all is ready. */
+export const PACK_SAYS = {
+  plain: (name: string): string => `${name}’s pen is as it came. What you choose for it now goes up again on the island, and costs nothing.`,
+  statue: (name: string): string => `${name} has no statue. One would come along in its crate.`,
+  ready: 'Everybody has something of their own to take. We can go whenever you say.',
+} as const
+/** The packing list, opened from the strip. */
+export const PACK_WORDS = {
+  open: 'List',
+  title: 'What goes with us',
+  plain: 'a pen as it came',
+  noStatue: 'no statue',
+  rest: (gondola: string | null, drawings: readonly string[]): string => `${besides(gondola, drawings).length ? `Besides: ${listed(besides(gondola, drawings))}. ` : ''}How a pen looks goes up again with its animal’s first pen on the island. A statue waits in the Garden there.`,
+} as const
 
 /** What a guest thinks. */
 export const GUEST_SAYS = {
@@ -297,15 +311,27 @@ export const THREAT_IS = 'THREAT is how near the next animal is to getting out. 
 const signed = (m: number): string => `${m < 0 ? '−' : '+'}$${Math.abs(m).toFixed(1)}M`
 
 /**
- * What the closing year offers each month (R269): one line of the assistant's, what taking it does, and the two buttons.
- * `who`: the pen's name; `animal`: the kind for sale; `sure`: what the first button asks before it does it.
+ * What the closing year asks each month (R269, R329): who asks for what of an animal and why, what taking it does, and the two
+ * buttons. `who`: its name; `animal`: its kind; `nth`: how many of this kind asked before, so that it is somebody else the
+ * second time; `sure`: what the first button asks before it does what cannot be undone.
  */
-export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly animal: string; readonly m: number }) => { readonly says: string; readonly yes: string; readonly sure?: string; readonly no: string }>> = {
-  sale: ({ animal, m }) => ({ says: `DinoTopia is selling its animals. A ${animal}, half price, this month. It would go with us.`, yes: `Take it $${Math.abs(m).toFixed(1)}M`, no: 'No' }),
-  buyer: ({ who, m }) => ({ says: `A ranch wants to buy ${who}, for more than we paid.`, yes: `Sell ${who} ${signed(m)}`, sure: `Sell ${who}?`, no: `${who} stays` }),
-  film: ({ who, m }) => ({ says: `A film crew wants ${who}’s platform this month. After it, more will come to see the star.`, yes: `Let them ${signed(m)}`, no: 'No' }),
-  buses: ({ m }) => ({ says: 'Buses from the city, all month: a third more guests. Crowds make animals restless.', yes: `Send buses ${signed(m)}`, no: 'No' }),
+export const OFFER_SAYS: Readonly<Record<Offer['kind'], (o: { readonly who: string; readonly animal: string; readonly m: number; readonly nth: number }) => { readonly says: string; readonly yes: string; readonly sure?: string; readonly no: string }>> = {
+  buyer: ({ who, m, nth }) => ({
+    says: nth ? `A shipping man has a garden by the sea with nobody in it. He asks for ${who}, and pays more than we did.` : `A rancher up north lost his whole herd to the winter. He asks for ${who}, and pays more than we did.`,
+    yes: `Sell ${who} ${signed(m)}`, sure: `Sell ${who}?`, no: `${who} comes with us`,
+  }),
+  company: ({ who, animal, m, nth }) => ({
+    says: nth ? `Twins with a farm park bought a ${animal} by post, and it will not eat. They ask for ${who}, to show it how.` : `A small zoo upstate has one ${animal}, and it sits by itself all day. They ask for ${who}, to keep it company.`,
+    yes: `Let ${who} go ${signed(m)}`, sure: `${who} goes?`, no: `${who} comes with us`,
+  }),
+  sign: ({ who, m }) => ({ says: `Two people got engaged at ${who}’s rail. They ask for the sign on its pen, to hang over their door. ${who} would have a plain one.`, yes: `It is theirs ${signed(m)}`, sure: 'Give it away?', no: 'It comes with us' }),
+  museum: ({ who, m }) => ({ says: `The town museum asks for the statue of ${who}, for its hall, so that somebody remembers us.`, yes: `It stays here ${signed(m)}`, sure: 'Leave it here?', no: 'It comes with us' }),
+  film: ({ who, m, nth }) => ({ says: `${nth ? `A band wants ${who} behind them on the cover of their record.` : `A film crew wants ${who} for the lead.`} The rail is theirs all month, and after it more come to see the star.`, yes: `Let them ${signed(m)}`, no: 'No' }),
+  class: ({ who, nth }) => ({ says: `${nth ? `An old couple came to see ${who} every day we were open.` : `Class 3b has drawn ${who} every Friday.`} They ask for the rail to themselves this month, to say goodbye. They have nothing to pay with. The town would hear of it, and more come to ${who} after.`, yes: 'It is theirs', no: 'No' }),
+  camp: ({ who, m, nth }) => ({ says: `${nth ? 'A choir wants to practise' : 'Forty people with tents want to sleep'} by ${who}’s fence, every night this month. Singing makes every animal here restless.`, yes: `Let them ${signed(m)}`, no: 'No' }),
 }
+/** The advisor, at the first of DinoTopia's animals. */
+export const SALE_FIRST = (animal: string): string => `DinoTopia is selling its animals. A ${animal}, half price, this month, and it would go with us. It is in the list.`
 /** The advisor, at each of DinoTopia's animals after the first: the one that goes for half its price now. */
 export const SALE_SAYS = (animal: string): string => `DinoTopia has a ${animal} left. Half price, this month only, and it would go with us.`
 /** The same when none of them has room on our land, and what would make some: the land next door while it is for sale, else one of ours sold. */
@@ -341,7 +367,7 @@ export const RUN_STRIP = {
   between: 'More post in the morning.',
   /** The closing year: whose strip it is, and what the year is for (two players of 2026-12-22 asked "Keep earning for what?"). */
   closed: 'Closing within the year',
-  closing: (animals: number, gondola = false): string => (gondola ? `${animals ? `${count(animals, 'animal')}, ` : ''}the cabins and the money go with us.` : animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')} and the money go with us.`),
+  closing: (animals: number): string => (animals === 0 ? 'The money goes with us.' : `${count(animals, 'animal')}, all that is theirs, and the money go with us.`),
 } as const
 
 /** The next of the day's bills, under the clock before it goes (R327; zoo-3: "every morning at 08:00 -$200k, I think it is food. No one said"). */
