@@ -107,7 +107,7 @@ const CSS = `
 .ar .tools{top:62px;left:8px;width:214px;padding:7px;display:flex;flex-direction:column;gap:5px;max-height:calc(100% - 150px);overflow:auto;scrollbar-width:thin}
 .ar .tabs{display:flex;gap:4px}
 .ar .tabs button{flex:1 1 auto;padding:4px 3px;font-size:12px;letter-spacing:-.3px}
-.ar .tile{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
+.ar .tile{flex:none;display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:3px 7px 3px 4px;min-height:34px}
 .ar .tile .ic{width:28px;height:28px;flex:none}
 .ar .tile span{flex:1;min-width:0}
 .ar .crated{display:flex;flex-wrap:wrap;gap:4px}.ar .crated button{font-size:12.5px;padding:3px 7px}
