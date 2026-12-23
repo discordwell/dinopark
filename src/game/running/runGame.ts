@@ -546,6 +546,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       }
     }
   }
+  const hasStatue = (): boolean => !!run.park.decor?.some((p) => p.kind === 'statue')
   const hear = (e: Timed<RunEvent>): void => {
     switch (e.kind) {
       case 'letter':
@@ -575,10 +576,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         break
       case 'morning':
         options.onLog?.(logOf())
-        // The second month of the closing year: something to leave behind.
-        if (run.stage === 'closing' && run.move && run.move.month >= 1 && !run.park.decor?.some((p) => p.kind === 'statue')) {
+        // The second month of the closing year: something to leave behind. It waits its turn: a sale is told the same morning.
+        if (run.stage === 'closing' && run.move && run.move.month >= 1 && !hasStatue() && !saidOnce.has('statue')) {
           const star = penById(run.park, attentionOrder(run.park)[0]?.pen ?? -1)
-          if (star) once('statue', STATUE_FIRST(star.name), FB_VIEW.reactSeconds * 2)
+          if (star) { saidOnce.add('statue'); chat.push({ text: STATUE_FIRST(star.name), holds: () => !hasStatue() }) }
         }
         if (e.day === 2) once('click', RUN_FIRST.click, FB_VIEW.reactSeconds * 2)
         break
@@ -699,7 +700,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
   const shelvesNow = (park: FbPark): readonly Shelf[] => [
     ...(run.park.round >= LINE.round ? [gondola.shelf()] : []),
-    garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !park.decor?.some((p) => p.kind === 'statue') ? 'statue' : null),
+    garden.shelf(hedgeWanted(park) ? 'hedge' : saidOnce.has('statue') && !hasStatue() ? 'statue' : null),
   ]
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
