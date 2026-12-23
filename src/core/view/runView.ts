@@ -397,10 +397,12 @@ export interface ClosingView {
 export function packSays(run: Run): string {
   const p = packingOf(run.park), month = run.move?.month ?? 0
   if (month === 0) return CLOSING_LINE(p.gondola, p.drawings)
-  const cared = attentionOrder(run.park).map((a) => p.animals.find((x) => x.pen === a.pen)!)
-  const plain = cared.find((a) => !a.look), bare = hasCome(run.park, 'statue') ? cared.find((a) => !a.casts.length) : undefined
-  if (bare && (month % 2 === 1 || !plain)) return PACK_SAYS.statue(bare.name)
-  return plain ? PACK_SAYS.plain(plain.name) : PACK_SAYS.ready
+  const cared = attentionOrder(run.park).map((a) => p.animals.find((x) => x.pen === a.pen)!), statues = hasCome(run.park, 'statue')
+  if (cared.every((a) => a.look && (a.casts.length || !statues))) return PACK_SAYS.ready
+  // Down the list, a pair of months to each, so that nobody is named twice for the same thing (R328).
+  const on = cared.slice(Math.floor((month - 1) / 2)), plain = on.find((a) => !a.look), bare = statues ? on.find((a) => !a.casts.length) : undefined
+  const says = [bare && PACK_SAYS.statue(bare.name), plain && PACK_SAYS.plain(plain.name)]
+  return says[(month + 1) % 2] ?? ''
 }
 export function closingView(run: Run): ClosingView | null {
   if (run.stage !== 'closing' || !run.move) return null

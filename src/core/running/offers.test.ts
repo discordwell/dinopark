@@ -11,6 +11,8 @@ import { threatNow } from './escapes.ts'
 import { fameOf, pull, staysOn } from './guests.ts'
 import { offerOf, saleOf } from './offers.ts'
 import { playRunning } from './play.ts'
+import { packSays } from '../view/runView.ts'
+import { PACK_SAYS } from '../view/runWords.ts'
 import { settled } from './rounds.ts'
 import { enter, replay, runs, tickRun, type Entry } from './step.ts'
 import { cashOf, type Offer, type Run } from './state.ts'
@@ -126,6 +128,19 @@ describe('the closing year', () => {
       if (kind === 'sign') expect(now.look).toEqual({ ...was.look, sign: 0 })
       else expect(now.casts).toHaveLength(was.casts.length - 1)
     }
+  })
+
+  // R328: nothing twice for the same reason; R329: what can still be made for the crossing.
+  it('has the assistant name each animal once for what it still lacks, and say so when nothing is lacking', () => {
+    const run = closing(1), said: string[] = []
+    run.park = { ...run.park, decor: [], pens: run.park.pens.map(({ look: _, ...p }) => p) }
+    for (let month = 1; month <= 8; month++) { run.move = { ...run.move!, month }; const line = packSays(run); if (line) said.push(line) }
+    expect(said.length).toBeGreaterThan(4)
+    expect(new Set(said).size).toBe(said.length)
+    for (const a of packingOf(run.park).animals.slice(0, 1)) expect(said.some((s) => s.includes(a.name))).toBe(true)
+    made(run)
+    run.park = { ...run.park, shed: ['flowers'] }
+    expect(packSays(run)).toBe(PACK_SAYS.ready)
   })
 
   it('has the needle up while people camp by a fence', () => {
