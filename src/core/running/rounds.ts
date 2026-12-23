@@ -15,15 +15,16 @@ import { readLines } from '../frontback/line.ts'
 import { moveStart, stepMove, type MoveState } from '../frontback/move.ts'
 import type { FbPark, RoundRecord } from '../frontback/park.ts'
 import { STAR_ROUND, mendTurns } from '../frontback/rules.ts'
-import { DAY_TICKS, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
+import { DAY_TICKS, GATE_TO, OPEN_TICKS, daysAt, ofDay } from './clock.ts'
 import { offerComes, roomMade, saleComes } from './offers.ts'
 import { linesChanged } from './ride.ts'
+import { shedBrings } from './shed.ts'
 import { cashOf, emptyDay, tell, type Run } from './state.ts'
 
 /** The round's ask: the guests its party counts in one day; on a day late, what will do. Null when no party asks. */
-export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt'>): number | null {
+export function askOf(run: Pick<Run, 'park' | 'stage' | 'letterAt' | 'sealed'>): number | null {
   const spec = ROUNDS[run.park.round]
-  if (run.stage !== 'rounds' || !spec || run.park.over || run.letterAt !== null) return null
+  if (run.stage !== 'rounds' || !spec || run.park.over || run.letterAt !== null || run.sealed) return null
   return run.park.late ? Math.ceil(spec.guests * (1 - NEAR_MISS.share)) : spec.guests
 }
 
@@ -42,23 +43,41 @@ const record = (run: Run, met: boolean, counted: number): RoundRecord => ({
 /** What the party of the round pays, all of it or the share a bridge or a miss left (RUN_ROUNDS). */
 const paysM = (park: Pick<FbPark, 'round' | 'grantShare'>): number => RUN_ROUNDS[park.round]!.grantM * park.grantShare
 
-/** The first letter, or the one a stamp was waiting for: what the last party owes, and the next party's or the year the zoo has to close. */
-function letterComes(run: Run): void {
+/**
+ * The post a stamp was waiting for: what the last party owes, once, and the next letter, which lies there unopened (R308).
+ * After the zoo's last ask some mornings bring none. The first letter of all is opened as it comes: nothing is built yet.
+ */
+function postComes(run: Run): void {
   run.letterAt = null
   if (run.tick <= RUN_LETTERS.postTicks) return void tell(run, { kind: 'letter', round: 0, grantM: RUN_ROUNDS[0]!.grantM })
-  const paid = paysM(run.park), round = run.park.round + 1
+  const paid = paysM(run.park), round = run.park.round + 1, last = run.endsAt !== null && round >= run.endsAt
   if (paid > 0) {
     tell(run, { kind: 'party', round: run.park.round, m: paid })
-    setPark(run, settled(run, { cashM: cashOf(run) + paid }))
+    setPark(run, settled(run, { cashM: cashOf(run) + paid, grantShare: 0 }))
   }
+  if (last && run.park.day + 1 - run.park.record.at(-1)!.day <= RUN_LETTERS.quietDays) {
+    run.letterAt = run.tick + DAY_TICKS
+    return
+  }
+  if (!last && !RUN_ROUNDS[round]) return
+  run.sealed = { round, opensOn: run.park.day + 1 + (last ? RUN_LETTERS.lastWaits : RUN_LETTERS.waits) }
+  tell(run, { kind: 'sealed', round })
+}
+
+/** The letter that lies there, opened by the player or on its own morning: the next party's ask, or the year the zoo has to close. */
+export function openLetter(run: Run): boolean {
+  if (!run.sealed || run.escape || run.cut) return false
+  const { round } = run.sealed
+  run.sealed = null
   if (run.endsAt !== null && round >= run.endsAt) {
     run.stage = 'closing'
     run.move = moveStart(run.park)
-    return void tell(run, { kind: 'news', news: 'closure' })
+    tell(run, { kind: 'news', news: 'closure' })
+    return true
   }
-  const spec = RUN_ROUNDS[round]
-  if (!spec) return
-  const opening = settled(run, { round, deadline: run.park.day + spec.days, bridged: false, late: false, grantShare: 1 })
+  const spec = RUN_ROUNDS[round]!
+  // Its day is counted, unless the gate has shut on it.
+  const opening = settled(run, { round, deadline: run.park.day + spec.days + (ofDay(run.tick) >= GATE_TO ? 1 : 0), bridged: false, late: false, grantShare: 1 })
   const opened: FbPark = { ...opening, ...projectOf(opening) }
   const laid = round === STAR_ROUND.kept ? layLanesForStandingPens(opened) : opened
   if (laid.cashM < opened.cashM) tell(run, { kind: 'lanes', pens: opened.pens.map((p) => p.id), m: opened.cashM - laid.cashM })
@@ -66,6 +85,7 @@ function letterComes(run: Run): void {
   run.openedOn = run.park.day + 1
   if (round === DAY.firstSirenRound) run.firstEscapeOn = run.openedOn + RUN_ESCAPE.firstDay - 1
   tell(run, { kind: 'letter', round, grantM: spec.grantM })
+  return true
 }
 
 function stamp(run: Run, kind: 'met' | 'late' | 'bridge' | 'missed', counted: number, demand: number): void {
@@ -123,13 +143,15 @@ function dawn(run: Run): void {
   const best = !park.best || run.today.guests > park.best.guests ? { day, guests: run.today.guests } : park.best
   // What a new pen under a gondola adds goes on its station's board.
   const lines = park.lines?.map((l) => { const { view } = readLines(park).get(l.id)!; return l.open && view > l.best ? { ...l, best: view } : l })
-  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
+  const piece = shedBrings(park)
+  const next = settled(run, { day, best, ...(lines ? { lines } : {}), ...(piece ? { shed: [...park.shed!, piece] } : {}), ...(mended.length ? { broken: park.broken.filter((id) => !mended.includes(id)) } : {}) })
   setPark(run, landed ? land(next, day) : next)
   run.past.push(run.today)
   run.today = emptyDay(day + 1)
   run.passed.fill(0)
   run.used.clear()
   tell(run, { kind: 'morning', day: day + 1 })
+  if (piece) tell(run, { kind: 'shed', piece })
   if (run.stage === 'closing' && run.move) month(run)
 }
 
@@ -171,7 +193,8 @@ export function datesTick(run: Run): void {
     tell(run, { kind: 'night', day: run.park.day + 1 })
     judge(run)
   }
-  if (run.letterAt !== null && run.tick >= run.letterAt) letterComes(run)
+  if (run.letterAt !== null && run.tick >= run.letterAt) postComes(run)
+  if (run.sealed && t === RUN_LETTERS.postTicks && run.park.day + 1 >= run.sealed.opensOn) openLetter(run)
 }
 
 // ---------------------------------------------------------------- the player's acts

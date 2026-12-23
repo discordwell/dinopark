@@ -9,10 +9,11 @@ import { CABIN_KINDS, LINE, LINE_CABINS, LINE_DRAW, RIDE_SEES, RIDE_TASTE, RIDE_
 import { FB_BUILDING, FB_SPECIES, TAGS, type BuildingKind, type Tag } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
-import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type Worth } from '../data/scenery.ts'
+import { LOOKS, SCENERY, SCENERY_DOES, SPOT, type SceneryKind, type Worth } from '../data/scenery.ts'
 import { hides, worksSeen, type Point3 } from './hides.ts'
 import { H, KIND, W, buildingById, isLane, sideOf, xOf, yOf, type FbLine, type FbPark, type LinePost } from './park.ts'
 import { middleOf, spanOf as groundOf, sxOf, syOf } from './pieces.ts'
+import { furnitureOf } from './scenery.ts'
 
 // ------------------------------------------------------------------ the cable
 
@@ -164,6 +165,8 @@ export interface SightMark {
   readonly close: boolean
   /** Straight over it. */
   readonly over: boolean
+  /** What the player set in its pen that brings it under the cable there, or null. */
+  readonly brought: SceneryKind | null
   /** Which of its sort it is on this ride, from 1; and whether an older line shows it already. */
   readonly nth: number
   readonly sold: boolean
@@ -221,7 +224,8 @@ const round2 = (n: number): number => Math.round(n * 100) / 100
 function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen: Omit<SightMark, 'nth' | 'sold'>[]; behind: { pen: number; at: number }[] } {
   const seen: Omit<SightMark, 'nth' | 'sold'>[] = [], behind: { pen: number; at: number }[] = []
   for (const thing of thingsOf(park)) {
-    let top: { sample: Sample; gap: number; close: boolean; rank: number } | null = null
+    let top: { sample: Sample; gap: number; close: boolean; rank: number; brought: SceneryKind | null } | null = null
+    const own = thing.kind === 'animal' ? furnitureOf(park, thing.pen!).map((p) => ({ kind: p.kind, x: middleOf(p).x / CELL_WORLD_METRES, y: middleOf(p).z / CELL_WORLD_METRES })) : []
     let first: Sample | null = null
     for (const sample of samples) {
       const up = upOf(sample.h)
@@ -233,15 +237,16 @@ function looks(park: FbPark, samples: readonly Sample[], glass: boolean): { seen
       // Through a glass floor what lies straight below is close, however high.
       const close = isClose(sample.h) || (glass && gap === 0)
       const middle = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
-      // Close before far, over it before beside it, and over its middle before its edge.
-      const rank = (close ? 0 : 100) + gap * 4 + 0.1 * apart(sample, middle)
+      const at = close ? own.reduce<{ kind: SceneryKind; d: number } | null>((a, p) => { const d = apart(sample, p); return d <= RIDE_SEES.brought.squares && (!a || d < a.d) ? { kind: p.kind, d } : a }, null) : null
+      // Close before far; where something of its own brings it, there; over it before beside it, and over its middle before its edge.
+      const rank = (close ? 0 : 100) + (at ? at.d * 0.1 - 20 : gap * 4 + 0.1 * apart(sample, middle))
       if (top && rank >= top.rank) continue
       if (hidden(park, eyeAt(sample), thing, box)) { first ??= sample; continue }
-      top = { sample, gap, close, rank }
+      top = { sample, gap, close, rank, brought: at?.kind ?? null }
     }
     if (!top) { if (first && thing.pen !== null) behind.push({ pen: thing.pen, at: first.s }); continue }
     const each = RIDE_SEES.worth[thing.kind]
-    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: top.close ? each.close : each.far, close: top.close, over: top.gap === 0 })
+    seen.push({ mark: 'sight', thing, at: top.sample.s, worth: (top.close ? each.close : each.far) + (top.brought ? RIDE_SEES.brought.worth : 0), close: top.close, over: top.gap === 0, brought: top.brought })
   }
   return { seen: seen.sort((a, b) => a.at - b.at || (a.thing.key < b.thing.key ? -1 : 1)), behind }
 }

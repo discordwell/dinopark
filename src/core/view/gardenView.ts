@@ -7,8 +7,9 @@ import { hypot2 } from '../geom/exactMath.ts'
 import type { Action, Outcome } from '../frontback/actions.ts'
 import { reading } from '../frontback/hand.ts'
 import { penById, penEnds, type FbPark, type FbPiece } from '../frontback/park.ts'
-import { laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
+import { hasCome, laidOn, middleOf, penAround, statueOf } from '../frontback/pieces.ts'
 import { act } from '../frontback/actions.ts'
+import { readLines } from '../frontback/line.ts'
 import { alongOf, cellsTo, nearRail, railOf, reaches, seenFrom } from '../frontback/scenery.ts'
 import { screenFor } from '../frontback/screen.ts'
 import { STAR_ROUND, seenCells } from '../frontback/rules.ts'
@@ -57,9 +58,10 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
       const near = saw.reduce((a, b) => (far(b) < far(a) ? b : a))
       if (far(near) < NEAR_M && !screenFor(park, near.pen.id)) said.push(line('eye', GARDEN_SAYS.nothingWould(near.pen.name), true))
       else if (kind === 'hedge') {
-        // As high as a wall it would have done: say so, and not that the place is wrong.
-        const high = act({ ...park, round: Math.max(park.round, SCENERY.wall.round), cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: 'wall' as const })) })
-        if (high.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow, true))
+        // As high as a wall it would have done, or as trees before there are walls: say so, and not that the place is wrong.
+        const wall = hasCome(park, 'wall')
+        const high = act({ ...park, cashM: 1e6 }, { ...action, put: put.map((p) => ({ ...p, kind: wall ? ('wall' as const) : ('trees' as const) })) })
+        if (high.ok && reading(high.park).pens.some((p) => p.spoiledBy.length < was.get(p.pen.id)!.spoiledBy.length)) said.push(line('eye', GARDEN_SAYS.tooLow(wall), true))
       }
     }
   }
@@ -100,7 +102,17 @@ export function plantSays(park: FbPark, kind: SceneryKind, action: Decor, out: O
     const pen = penAround(after, put[0].spot), does = COMES_TO[kind as keyof typeof COMES_TO]
     if (pen && does) said.push(nearRail(pen, middleOf(put[0])) ? line('heart', GARDEN_SAYS.closeBy(pen.name, does)) : line(null, GARDEN_SAYS.farOff(pen.name, does)))
   }
+  said.push(...fromTheLines(park, after))
   return said
+}
+
+/** What it does to each open gondola's View: a statue its riders see, a roof over the yard they look down on, trees that hide an animal from a low cabin. */
+function fromTheLines(park: FbPark, after: FbPark): HandLine[] {
+  const was = readLines(park), now = readLines(after)
+  return (after.lines ?? []).flatMap((l) => {
+    const by = Math.round((now.get(l.id)!.view - (was.get(l.id)?.view ?? 0)) * 10) / 10
+    return l.open && by !== 0 ? [line('ride', GARDEN_SAYS.fromLine(l.name, by), by < 0)] : []
+  })
 }
 
 /** The piece at a point of the ground as it is seen from above: the nearest whose own height the line to the eye meets. */

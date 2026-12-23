@@ -57,6 +57,11 @@ export const RIDE_SEES = {
     animal: { close: 1.2, far: 0.8 }, herd: { close: 1.6, far: 1.2 }, water: { close: 0.5, far: 0.3 }, woods: { close: 0.3, far: 0.2 }, rocks: { close: 0.3, far: 0.2 },
     fountain: { close: 0.3, far: 0.2 }, arch: { close: 0.3, far: 0.2 }, topiary: { close: 0.3, far: 0.2 }, statue: { close: 0.4, far: 0.3 }, garden: { close: 0.3, far: 0.2 },
   },
+  /**
+   * An animal that has a rack, a pool, a shade tree or a post of its own within so many squares of a low cable is looked at
+   * there, at its food or its bath, and is worth so much more. Once a pen. [11 section 3: "or under the cable at feeding time"]
+   */
+  brought: { squares: 1, worth: 0.3 },
   /** The second of a kind, and the rest. [11: "a second of a kind counts half"] */
   again: [1, 0.5, 0.25],
   /** A sight an older line already shows. [11] */

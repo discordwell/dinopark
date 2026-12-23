@@ -11,13 +11,13 @@ import { act, type Action, type Outcome, type Put } from '../../core/frontback/a
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
 import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
-import { SH, SW, cellOfSpot, cornerSpot, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
+import { SH, SW, cellOfSpot, cornerSpot, hasCome, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import { railOf } from '../../core/frontback/scenery.ts'
 import { screenFor } from '../../core/frontback/screen.ts'
 import type { Run } from '../../core/running/state.ts'
 import { pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
-import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NEW, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
 import type { HandLine } from '../../core/view/runView.ts'
 import { drawTo } from '../builder/isoPointer.ts'
 import { createPanel, esc } from '../builder/panels.ts'
@@ -54,6 +54,8 @@ export interface GardenNow {
 export interface GardenHand {
   /** The tab's tiles; nothing before the first animal. `wanted`: the piece the assistant has just named. */
   shelf(wanted: SceneryKind | null): Shelf
+  /** The tab was left: what stood in it as new has been seen. */
+  left(): void
   holding(): Held | null
   /** A click in the tab. */
   pressed(action: string, data: DOMStringMap): void
@@ -115,13 +117,15 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   /** What the last click laid, and when, for the one step back. */
   let last: { readonly ids: readonly number[] } | null = null
   let looked: number | null = null
+  /** The kinds he has seen in the tab, so that one that came since stands there as new; those of a zoo gone on with are none of them new. */
+  let known: Set<SceneryKind> | null = null
 
   const lookOf = (k: SceneryKind): number => Math.min(look.get(k) ?? 0, SCENERY[k].looks - 1)
   const inkOf = (k: SceneryKind): number => Math.min(colour.get(k) ?? 0, SCENERY[k].inks - 1)
   /** Whose statue it is: the one chosen, else the animal the player has cared for most. */
   const shown = (park: FbPark): number | null => (whose !== null && park.pens.some((p) => p.id === whose) ? whose : attentionOrder(park)[0]?.pen ?? null)
 
-  const ready = (park: FbPark): SceneryKind[] => (park.pens.length ? SCENERY_KINDS.filter((k) => SCENERY[k].round <= park.round) : [])
+  const ready = (park: FbPark): SceneryKind[] => (park.pens.length ? SCENERY_KINDS.filter((k) => hasCome(park, k)) : [])
 
   // ---------------------------------------------------------------- where it would stand
 
@@ -316,7 +320,8 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
   return {
     shelf(wanted) {
       const park = host.park(), kinds = ready(park)
-      const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(shut ? { shut: true } : {}) })
+      const seen = (known ??= new Set(park.shed ?? SCENERY_KINDS))
+      const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(id !== 'take' && !seen.has(id) ? { fresh: NEW } : {}), ...(shut ? { shut: true } : {}) })
       const all = kinds.map((k) => tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9))
       const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
       const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: IN_A_PEN }))]
@@ -347,8 +352,10 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
       looked = null
       lifting = new Set()
       turned = false
+      if (kind && kind !== 'take') known?.add(kind)
       if (kind) host.play('ui.pick')
     },
+    left() { for (const k of ready(host.park())) known?.add(k) },
     turn() {
       if (!held || held === 'take') return
       turn = TURNS[(TURNS.indexOf(plan?.action.put[0]?.turn ?? turn) + (SCENERY[held].place === 'walk' ? 2 : 1)) % 4]!

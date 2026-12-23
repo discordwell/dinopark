@@ -29,6 +29,9 @@ export type Placed = Pick<FbPiece, 'kind' | 'spot' | 'turn'>
 
 const lengthwise = (turn: Turn): boolean => turn === 'east' || turn === 'west'
 /** Spots a piece covers from west to east and from north to south, as it is turned. */
+/** Whether a kind is there to be laid (R309): in the zoo they come one a morning; everywhere else all of them are. */
+export const hasCome = (park: Pick<FbPark, 'shed'>, kind: SceneryKind): boolean => !park.shed || park.shed.includes(kind)
+
 export const spanOf = (kind: SceneryKind, turn: Turn): readonly [number, number] => {
   const [w, d] = SCENERY[kind].spots
   return lengthwise(turn) ? [d, w] : [w, d]

@@ -4,13 +4,13 @@
  * a letter or a stamp that comes in at the side, slows the game while it is read, and goes by itself. It draws what
  * src/core/view/runView.ts reads and decides nothing.
  */
-import { councilSeal, cruiseSeal, dater, guestsMark, paperSeal, recordSeal, seal, stationery, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
+import { councilSeal, cruiseSeal, dater, envelope, guestsMark, paperSeal, recordSeal, seal, stationery, televisionSeal, type Party as Seal } from '../../assets/looks/brochure/ui/letters.ts'
 import { lobbyIcon, movePicture, type MovePrint } from '../../assets/looks/brochure/ui/move.ts'
 import { threatMeter } from '../../assets/looks/brochure/ui/zoo.ts'
 import { SECTIONS, type SectionId } from '../../core/data/frontBack.ts'
-import { CLOCK_WORDS, GOODBYE, PAYS, RUN_STRIP, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
+import { CLOCK_WORDS, GOODBYE, NO_LETTER, PAYS, RUN_STRIP, SEALED, THREAT_IS, TODAY_MONEY } from '../../core/view/runWords.ts'
 import { LETTER, PER_DAY, STAMP, THREAT_NAME } from '../../core/view/fbWords.ts'
-import type { AskView, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
+import type { AskView, Between, CalendarDay, ClosingView, OfferView, Why } from '../../core/view/runView.ts'
 import { MOVE_WORDS } from '../move/moveWords.ts'
 import { glyph } from '../../assets/looks/brochure/ui/icons.ts'
 import { esc, money } from '../builder/panels.ts'
@@ -37,6 +37,11 @@ const CSS = `
 .run-ask .date span{position:absolute;left:0;right:0;top:19px;text-align:center;font:800 21px Georgia,serif}
 .run-ask .stamped{right:74px;top:6px;padding:0 8px;border:3px solid currentColor;border-radius:5px;font:900 24px Georgia,serif;letter-spacing:.08em;transform:rotate(-9deg);background:#fff5d5cc;animation:run-stamp .35s ease-in both}
 .run-ask .stamped.met{color:#148363}.run-ask .stamped.missed{color:#ed4034;font-size:17px;top:10px}.run-ask .stamped.bridge,.run-ask .stamped.late{color:#c86a00;font-size:12px;top:3px;right:69px;padding:0 5px;border-width:2px;letter-spacing:.03em}
+.run-ask .sealed{left:444px;top:3px;width:65px;height:46px;animation:run-nod 3.2s ease-in-out infinite}
+.run-ask .sealed svg{width:100%;height:100%;display:block}
+.run-ask button.open{left:516px;top:11px;height:30px;padding:0 9px;font:800 14px system-ui,sans-serif;color:#123849;background:#ffb928;border:2px solid #123849;border-radius:8px;cursor:pointer}
+.run-ask button.open:hover{background:#ffcf5e}
+@keyframes run-nod{0%,86%,100%{transform:none}90%{transform:rotate(-5deg)}95%{transform:rotate(4deg)}}
 @keyframes run-stamp{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 .run-cal{display:block;width:586px;height:76px;margin-top:3px;filter:drop-shadow(1px 3px 0 #03263355);pointer-events:auto}
 .run-why{display:flex;justify-content:center;margin-top:3px}
@@ -127,6 +132,8 @@ export const sealOf = (party: string): string => (party === 'council' ? councilS
 
 export interface HudView {
   readonly ask: Pick<AskView, 'party' | 'ask' | 'byDay'> | null
+  /** A letter that lies there unopened, or a morning without one (R308). */
+  readonly between?: Between | null
   /** The island's letter, in place of the zoo's party. */
   readonly strip?: Strip
   /** The island's own rows under the clock. */
@@ -165,7 +172,7 @@ export interface HudHandlers {
   why(pen: number): void
   /** The THREAT needle clicked: which animal it means. */
   threat(): void
-  /** The ask's strip clicked: its letter again. */
+  /** The ask's strip clicked: its letter again; a letter not opened yet, opened. */
   letter(): void
   lobby(): void
   move(): void
@@ -219,6 +226,8 @@ function calendarSvg(v: HudView): string {
     parts.push(`<text x="${mid.toFixed(1)}" y="${CAL_H - 6}" text-anchor="middle" font-size="11" font-weight="${today ? 800 : 600}" fill-opacity="${today ? 1 : 0.65}">${today && v.month === null ? 'Today' : v.month !== null && v.month + d.day - v.day >= 1 ? CLOCK_WORDS.monthOf(v.month + d.day - v.day) : `Day ${d.day}`}</text>`)
     const mark = d.stamp?.party ?? d.due
     if (mark) parts.push(sealOf(mark).replace('<svg', `<svg x="${(x + w - 27).toFixed(1)}" y="5" width="25" height="25"`))
+    // The morning the letter that lies there opens itself.
+    if (d.opens) parts.push(envelope(d.opens).replace('<svg', `<svg x="${(x + 5).toFixed(1)}" y="6" width="29" height="21"`))
     if (d.stamp) parts.push(d.stamp.met ? `<path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#fff5d5" stroke-width="6"/><path d="M${(x + w - 20).toFixed(1)} 17l5 5l9 -11" fill="none" stroke="#148363" stroke-width="3.4"/>` : `<path d="M${(x + w - 21).toFixed(1)} 10l13 13M${(x + w - 8).toFixed(1)} 10l-13 13" stroke="#ed4034" stroke-width="3.4"/>`)
   })
   // The ask, a line from now to the day it falls due.
@@ -340,9 +349,10 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     panels: [ask, cash, post, offer],
     right: [cash, offer, post],
     frame(v, seconds) {
-      const party = v.closing ? 'ministry' : v.ask?.party ?? null
-      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals, v.closing.gondola) } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
-      const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
+      const between = v.between ?? null, sealed = between?.kind === 'sealed' ? between : null
+      const party = v.closing ? 'ministry' : v.ask?.party ?? sealed?.party ?? null
+      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals, v.closing.gondola) } : sealed ? { from: LETTER[sealed.party].from, says: SEALED.says } : between?.kind === 'none' ? { from: NO_LETTER.from, says: NO_LETTER.best(between.best) } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : sealed ? `<div class="sealed">${envelope(sealed.party)}</div><button class="open">${esc(SEALED.open)}</button>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }
       set(mark, stamped)

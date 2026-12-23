@@ -8,7 +8,7 @@ import { statueOf } from '../frontback/pieces.ts'
 import { PRETTY_SAYS, RESTING, STATUE_SAYS } from './gardenWords.ts'
 import { FB_FENCE, FB_SPECIES, MOVE, NOVELTY, ROUNDS, type PartyId } from '../data/frontBack.ts'
 import { MOVE_CLOCK } from '../data/theMove.ts'
-import { RUN_CLOCK, RUN_OFFERS } from '../data/running.ts'
+import { RUN_CLOCK, RUN_LETTERS, RUN_OFFERS } from '../data/running.ts'
 import { act } from '../frontback/actions.ts'
 import { isPath, penById, type FbPark, type PenLook } from '../frontback/park.ts'
 import { reading } from '../frontback/hand.ts'
@@ -78,6 +78,15 @@ export function askView(run: Run): AskView | null {
   return { party: ROUNDS[run.park.round]!.partyId, counted: run.today.counted, ask, expected: shut ? run.today.counted : expected(run), byDay: run.park.deadline, late: run.park.late, bridged: run.park.bridged }
 }
 
+/** What lies between two asks (R308): a letter not opened yet and the day it opens itself, or no letter this morning and the zoo's best day so far. Null while a party asks, and on the evening one was met. */
+export type Between = { readonly kind: 'sealed'; readonly party: PartyId; readonly opensOn: number } | { readonly kind: 'none'; readonly best: number }
+export function betweenAsks(run: Run): Between | null {
+  if (run.stage !== 'rounds' || run.park.over) return null
+  if (run.sealed) return { kind: 'sealed', party: ROUNDS[run.sealed.round]!.partyId, opensOn: run.sealed.opensOn }
+  // The stamp's own day is the party's still.
+  return run.letterAt !== null && run.park.round >= 0 && (run.park.record.at(-1)?.day ?? run.park.day + 1) <= run.park.day && ofDay(run.tick) > RUN_LETTERS.postTicks ? { kind: 'none', best: Math.max(run.today.guests, run.park.best?.guests ?? 0) } : null
+}
+
 /** One day on the calendar: gone, today, or to come. */
 export interface CalendarDay {
   readonly day: number
@@ -89,6 +98,8 @@ export interface CalendarDay {
   readonly stamp: { readonly party: string; readonly met: boolean } | null
   /** The ask falls due at this day's end. */
   readonly due: string | null
+  /** The letter that lies there opens itself this morning. */
+  readonly opens: PartyId | null
 }
 
 /** The days the calendar shows: a few behind, today, and on to the date asked for. */
@@ -108,6 +119,7 @@ export function calendarOf(run: Run, behind = 3, ahead = 3): CalendarDay[] {
       expected: day === today ? expected(run) : null,
       stamp: r ? { party: ROUNDS[r.round]!.partyId, met: r.met } : null,
       due: ask !== null && day === run.park.deadline ? ROUNDS[run.park.round]!.partyId : null,
+      opens: run.sealed && day === run.sealed.opensOn ? ROUNDS[run.sealed.round]!.partyId : null,
     })
   }
   return out
@@ -455,7 +467,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | 'flower' | 'ride' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean

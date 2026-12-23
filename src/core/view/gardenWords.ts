@@ -11,7 +11,7 @@ export const PIECE_NAME: Readonly<Record<SceneryKind, string>> = {
 export const LOOK_NAME: Readonly<Partial<Record<SceneryKind, readonly string[]>>> = {
   trees: ['Poplars', 'Palms', 'Blossom', 'Copper'], wall: ['Boards', 'Jungle', 'Beasts'], stall: ['Ices', 'Toys', 'Drinks'], fountain: ['Tiers', 'Beast'],
   arch: ['Bones', 'Flowers'], topiary: ['Stego', 'Trike', 'Galli', 'T. rex'], statue: ['Stone', 'Gold', 'Painted'], pool: ['Reeds', 'Rocks'],
-  shade: ['Broad', 'Tall', 'Broad', 'Copper'], post: ['Trunk', 'Rock'],
+  shade: ['Broad', 'Tall', 'Copper'], post: ['Trunk', 'Rock'],
 }
 export const INK_NAME = ['White', 'Gold', 'Red', 'Pink', 'Violet', 'Blue'] as const
 
@@ -28,7 +28,7 @@ export const FIELD_HINT = 'Drag to fill a field.'
 export const GARDEN_SAYS = {
   hides: (names: string): string => `Hides the works from the guests at ${names}.`,
   hidesSome: (names: string): string => `The guests at ${names} see less of the works. Go on.`,
-  tooLow: 'Too low for this. A painted wall or trees would do.',
+  tooLow: (wall: boolean): string => `Too low for this. ${wall ? 'A painted wall or trees' : 'Trees'} would do.`,
   nothingWould: (name: string): string => `Nothing will hide the works from ${name}’s rail. Its pen has to move.`,
   seen: (names: string): string => `People see it on the way to ${names}.`,
   seenAlready: (what: string): string => `This walk has ${what} already.`,
@@ -43,6 +43,7 @@ export const GARDEN_SAYS = {
   lamps: (n: number, name: string): string => `${count(n, 'more lamp')} would light the walk to ${name}.`,
   closeBy: (name: string, does: string): string => `${name} will ${does} here, right at the rail.`,
   farOff: (name: string, does: string): string => `${name} will ${does} here, a long way from the rail.`,
+  fromLine: (line: string, by: number): string => `From ${line}: View ${by > 0 ? '+' : '−'}${Math.abs(by).toFixed(1)}`,
 } as const
 /** What its animal does at each piece in a pen. */
 export const COMES_TO = { rack: 'eat', pool: 'drink', shade: 'rest', post: 'scratch' } as const
@@ -73,6 +74,21 @@ export const PEN_WORDS = { open: 'Its pen', fence: 'Fence', ground: 'Ground', pl
 
 /** The assistant in the closing year, once, while there is no statue yet: money without a use, and goodbye. */
 export const STATUE_FIRST = (name: string): string => `We will not be here long. A statue of ${name} would be, and they would come to see it.`
+
+/** The assistant, once each, on the morning a new kind comes to the garden (R309): what it is, and what it does here. */
+export const SHED_SAYS: Readonly<Partial<Record<SceneryKind, (animal: string) => string>>> = {
+  lamp: () => 'Lamps came this morning. People stay later where the walk is lit. They are in the Garden.',
+  rack: () => 'A rack came, to stand in a pen. Where it stands is where the animal eats.',
+  fountain: () => 'Somebody sent us a fountain. People like a walk better that goes by one.',
+  stall: () => 'We can put stalls by the walks now. They sit down, and they pay.',
+  wall: () => 'Painted walls came. Those are high enough to hide a yard.',
+  roof: () => 'From the gondola they look right into our yards. A roof with a garden on it came, to go over them.',
+  statue: (animal) => `There is a mason in town. He would do us a statue of ${animal}.`,
+  arch: () => 'An arch came, to go over the walk. They will all want a picture under it.',
+  topiary: () => 'The gardener has been at the hedges. One of them is a stegosaurus now.',
+}
+/** On a tile that came this morning. */
+export const NEW = 'New'
 
 /** What a guest says of something by the walk. */
 export const PRETTY_SAYS: Readonly<Record<'fountain' | 'arch' | 'topiary' | 'garden', string>> = {

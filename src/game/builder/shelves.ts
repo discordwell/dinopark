@@ -22,6 +22,8 @@ export interface ShelfTile {
   readonly on?: boolean
   /** Ringed gold: the assistant just named it. */
   readonly wanted?: boolean
+  /** It came this morning, and the player has not had it in hand. */
+  readonly fresh?: string
   /** The tooltip, when it says more than the name. */
   readonly title?: string
   /** How much of its price the purse holds, 0 to 1, while it is shut for money: the tile fills as the money comes in. */
@@ -55,18 +57,22 @@ export const tabRow = (shelves: readonly Shelf[], open: PaletteTab, animalsWante
   const tabs = tabsShown(shelves)
   if (!tabs.length) return ''
   const wanted = (t: PaletteTab): boolean => (t === 'animals' ? animalsWanted : shelves.some((s) => s.tab === t && s.tiles.some((x) => x.wanted && !x.on)))
-  return `<div class="fb-tabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === open}" data-action="tab" data-tab="${t}" class="${t === open ? 'on' : wanted(t) ? 'wanted' : ''}">${esc(TAB_NAME[t])}</button>`).join('')}</div>`
+  const fresh = (t: PaletteTab): boolean => t !== open && shelves.some((s) => s.tab === t && s.tiles.some((x) => x.fresh))
+  return `<div class="fb-tabs" role="tablist">${tabs.map((t) => `<button role="tab" aria-selected="${t === open}" data-action="tab" data-tab="${t}" class="${t === open ? 'on' : wanted(t) ? 'wanted' : ''}">${esc(TAB_NAME[t])}${fresh(t) ? '<s></s>' : ''}</button>`).join('')}</div>`
 }
 
 export const shelfTiles = (shelf: Shelf): string =>
   shelf.tiles.map((t) => {
     const fills = t.shut && t.has !== undefined ? ` style="--has:${Math.floor(Math.max(0, Math.min(1, t.has)) * 50) * 2}%"` : ''
-    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut ? 'disabled' : ''} title="${esc(t.title ?? t.name)}">${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
+    return `${t.under ? `<i>${esc(t.under)}</i>` : ''}<button class="dp-tile${t.on ? ' on' : t.wanted ? ' wanted' : ''}${fills ? ' saving' : ''}"${fills} data-action="shelf" data-id="${esc(t.id)}" ${t.shut ? 'disabled' : ''} title="${esc(t.title ?? t.name)}">${t.fresh ? `<em>${esc(t.fresh)}</em>` : ''}${t.icon}<span class="nm"><b>${esc(t.name)}</b><span class="sub"><span class="pr">${esc(t.price)}</span></span></span></button>`
   }).join('')
 
 export const SHELF_CSS = `
-.fb-tabs{display:flex;gap:4px}
-.fb-tabs button{flex:1 1 auto;padding:5px 3px;font-size:13px}
+.fb-tabs{display:flex;gap:3px}
+.fb-tabs button{position:relative;flex:1 1 0;min-width:0;padding:5px 0;font-size:12.5px;letter-spacing:-.01em}
+.fb-tabs button s{position:absolute;right:-3px;top:-4px;width:11px;height:11px;border-radius:50%;background:#ed4034;border:2px solid var(--ink)}
+.fb-pal .dp-tile{position:relative}
+.fb-pal .dp-tile em{position:absolute;right:-3px;top:-5px;padding:0 5px;border-radius:7px;background:#ed4034;color:#fff8e0;border:1.5px solid var(--ink);font:800 10px/14px system-ui,sans-serif}
 .fb-tabs button.wanted{box-shadow:inset 0 0 0 3px var(--gold);animation:fb-want 1.6s ease-in-out infinite}
 .fb-pal .dp-tile svg{width:36px;height:36px;flex:none}
 .fb-pal .dp-tiles.small{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}

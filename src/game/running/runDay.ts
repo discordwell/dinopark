@@ -166,10 +166,12 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
   const isle = (): Promise<[typeof import('../areas/isleDay.ts'), typeof import('../areas/startAreas.ts')]> => Promise.all([import('../areas/isleDay.ts'), import('../areas/startAreas.ts')])
   const toIsland = async (run: Run): Promise<void> => {
     const [{ openMove }, [{ playIsleDay }, { isleKeeper }]] = await Promise.all([import('../move/moveScreen.ts'), isle()])
+    const photo = game?.hooks.photo() ?? null
     leave()
     const keeps = works ? isleKeeper(ISLAND, start.tellNoSave) : undefined
     openMove(document.body, stage, {
-      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless,
+      seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless, photo,
+      days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
       onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps }),
     })
   }

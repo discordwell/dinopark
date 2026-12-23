@@ -260,6 +260,24 @@ export const NO_DICE_MEANS = 'The lobbyists lost, so the zoo still has to close.
 /** The town told goodbye, once the island is named: the button, and what it does. */
 export const GOODBYE = { button: 'Say goodbye to the town', does: 'Everyone comes once more this month, and few after.' } as const
 
+/** A letter that lies there, not opened (R308): on the strip, and the assistant's words as the first one comes. */
+export const SEALED = {
+  says: 'A letter. Open it when you are ready.',
+  open: 'Open',
+  first: 'Another letter. It asks for nothing until you open it, so take your time.',
+} as const
+/** A morning that brings no letter, once the zoo's last ask is met: the strip, with the best day there has been. */
+export const NO_LETTER = {
+  from: 'No letter today',
+  best: (guests: number): string => `Our best day: ${guests} guests.`,
+} as const
+/** The advisor while nobody asks for anything: on the evening an ask was met, while a letter lies there, and on a day without one. */
+export const NOBODY_ASKS = {
+  met: 'They have what they asked for.',
+  sealed: 'The letter can wait. What else would you like here?',
+  none: 'Nobody wants anything today. Build what you like.',
+} as const
+
 /** The strip while no party asks. */
 export const RUN_STRIP = {
   today: 'today',
