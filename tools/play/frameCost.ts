@@ -2,8 +2,8 @@
  * What a frame of the running zoo costs: node tools/play/frameCost.ts '<query>' ['<query>' ...]   on a machine with a browser and a build
  *
  * Each query is a zoo of the test page ('day=run&seed=5&played=careful&days=12&escape=none&coasters=good'), run to about noon:
- * the draw calls and triangles of one frame, and the page's own milliseconds a frame with nothing drawn, four times over; and the
- * same with its coasters sold. A graphics card's work is not in them.
+ * the draw calls and triangles of one frame, and the page's own milliseconds a frame with nothing drawn, the least and the median
+ * of twenty-four stretches; and the same with its coasters sold. A graphics card's work is not in them.
  */
 import type { RunHooks } from '../../src/game/running/runGame.ts'
 import { driveBuild } from '../drive.ts'
@@ -33,7 +33,9 @@ await driveBuild(3400 + (process.pid % 300), async (page, url) => {
       const measure = () => {
         n.mute = true
         for (let i = 0; i < 10; i++) run.step(1 / 60)
-        const own = [0, 1, 2, 3].map(() => { const from = performance.now(); for (let i = 0; i < 90; i++) run.step(1 / 60); return +((performance.now() - from) / 90).toFixed(2) })
+        // A shared machine only ever adds: the least of many short stretches is the page's own.
+        const stretches = Array.from({ length: 24 }, () => { const from = performance.now(); for (let i = 0; i < 20; i++) run.step(1 / 60); return (performance.now() - from) / 20 }).sort((a, b) => a - b)
+        const own = { least: +stretches[0]!.toFixed(2), median: +stretches[12]!.toFixed(2) }
         n.mute = false
         n.calls = n.tris = 0
         run.step(1 / 60)

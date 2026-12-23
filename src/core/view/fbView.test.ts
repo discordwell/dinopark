@@ -9,7 +9,7 @@ import { BOWL_MOVE, BUTTON, LETTER, MEND_PATH, SHUT_LINE, TOWER_MOVE, TOWER_TURN
 import { advice } from '../frontback/players.ts'
 import { gateSigns, iceAge, placing } from '../frontback/view.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
-import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash } from './fbView.ts'
+import { FB_IDLE, armouryOutOfReachM, lostLines, cornerAt, fenceShown, sectionsOpening, fbFrame, fitCorners, fitsKept, fitsOf, fitsTurned, handFrame, heldCorner, ownerMoment, saleSign, shownGain, shownPalette, shutOf, stationSpots, towerCard, towersOpened, towerSpots, towerTurn, towerWay, towerGain, gateRound, screenAdvice, viewsSpoiled, heldPaid, heldPriceM, repeatKind, penClickedThrough, shortOfCash } from './fbView.ts'
 import { threatOf } from '../frontback/threat.ts'
 import { parkAtTheCut } from '../testing/referenceParks.ts'
 import { nextPart } from '../frontback/iceAge.ts'
@@ -199,7 +199,7 @@ describe('the letter that opens the towers', () => {
   it('is the round towers open in, and says what makes one and where it is made', () => {
     const species = Object.keys(FB_SPECIES).filter((s) => FB_SPECIES[s as keyof typeof FB_SPECIES].round <= TOWER.round), notes = Object.keys(TOWER_MARK_COLOUR).flatMap((t) => [...species.map((s) => TOWER_WORDS.note(`a ${s}`, t as Tag)), TOWER_WORDS.noteUp('Daisybel')])
     for (const note of notes) {
-      expect(note).toMatch(/three of a kind can be a themed tower/)
+      expect(note).toMatch(/three of a kind can be a tower/)
       // Round twenty-one: art's tall sheet has three lines under its rule; at 156 characters it ran off the sheet's foot.
       expect(note.length, note).toBeLessThanOrEqual(FB_VIEW.tallNoteChars)
     }
@@ -235,7 +235,8 @@ describe('the letter that opens the towers', () => {
           // The same corners as trying the hand at every corner the pen fits.
           const every = fitCorners(park, { kind: 'part', part }, turn).filter((c) => {
             const pr = preview(park, placing(part, c, turn))
-            return pr.ok && towersOpened(park, pr).length > 0
+            // And the pen with its tower brings more than there is now (zoo-1 to zoo-3: he had sent people after towers that lost guests).
+            return pr.ok && towersOpened(park, pr).length > 0 && towerGain(park, pr, towersOpened(park, pr)[0]!) > 0
           })
           expect(towerSpots(park, { kind: 'part', part }, turn).map((t) => t.corner)).toEqual(every)
         }
@@ -266,7 +267,7 @@ describe('the letter that opens the towers', () => {
     for (const seed of [2, 4, 5]) {
       const park = parkAtRound(seed, 'follower', TOWER.round)
       const f = fbFrame(park, FB_IDLE)
-      expect(towerNote(park)).toMatch(/themed tower/)
+      expect(towerNote(park)).toMatch(/can be a tower/)
       if (f.towerMove === null) continue
       moves++
       const name = gateSigns(park).find((x) => x.pen === f.needPen)!.name

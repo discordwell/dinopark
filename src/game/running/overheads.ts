@@ -27,7 +27,11 @@ const CSS = `
 .run-hand div{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .run-hand .bad{color:#c0341f}
 .run-hand svg{width:19px;height:19px;flex:none}
+<<<<<<< HEAD
 .run-tip{position:absolute;left:0;top:0;z-index:7;max-width:230px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+=======
+.run-tip{position:absolute;left:0;top:0;z-index:5;max-width:250px;background:#123849;color:#fff8e0;border-radius:9px;padding:6px 10px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:2px 3px 0 #03263355;pointer-events:none}
+>>>>>>> origin/main
 .run-tip[hidden]{display:none}
 /* A guest's camera: small, white and over their heads. Large and edged with gold it was taken for something in the grass to be clicked (zoo-2, five times). */
 .run-flash{position:absolute;left:0;top:0;width:16px;height:16px;margin:-22px -8px 0;animation:run-flash .26s ease-out both}
@@ -96,7 +100,7 @@ export interface Overheads {
   /** The thought drawn at a point of the page, or null. */
   thoughtAt(x: number, y: number): Thought | null
   /** What the thing pointed at means, beside the pointer; null: nothing is. */
-  tip(text: string | null, x: number, y: number, /** Its right side here, beside a panel at the window's right, and not at the pointer. */ right?: number): void
+  tip(text: string | null, x: number, y: number): void
   /** Somebody takes a picture (world metres). */
   flash(x: number, z: number): void
   say(line: { readonly icon: SaysIcon; readonly text: string } | null): void
@@ -176,12 +180,17 @@ export function createOverheads(overlay: HTMLElement, toScreen: (x: number, z: n
       const t = thoughts.findLast(({ at }) => at !== null && Math.abs(at.x - x) <= BUBBLE.half && y >= at.y - BUBBLE.height && y <= at.y)
       return t?.thought ?? null
     },
-    tip(text, x, y, right) {
+    tip(text, x, y) {
       tipEl.hidden = text === null
       if (text === null) return
       if (tipEl.textContent !== text) tipEl.textContent = text
       const w = tipEl.offsetWidth, h = tipEl.offsetHeight
-      tipEl.style.transform = `translate(${(right === undefined ? Math.min(innerWidth - w - 8, x + 16) : right - w).toFixed(0)}px, ${(y + 18 + h < innerHeight - 1.6 * ADVISOR ? y + 18 : y - h - 12).toFixed(0)}px)`
+      const top = y + 18 + h < innerHeight - 1.6 * ADVISOR ? y + 18 : y - h - 12
+      let left = Math.min(innerWidth - w - 8, x + 16)
+      // Beside the money and the clock, never under or over them: what is said of the dial is read with the dial (candidate 104: half of it lay behind the panel).
+      for (const r of [...overlay.querySelectorAll('.run-money, .run-offer')].map((e) => e.getBoundingClientRect())) if (r.width > 0 && left + w > r.left && left < r.right && top < r.bottom && top + h > r.top) left = r.left - w - 8
+      tipEl.style.transform = `translate(${Math.max(8, left).toFixed(0)}px, ${top.toFixed(0)}px)`
+>>>>>>> origin/main
     },
     flash(x, z) {
       const p = toScreen(x, z, 4)

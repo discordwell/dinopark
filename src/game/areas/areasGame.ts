@@ -1510,7 +1510,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     over_.say(said?.says ?? null)
     // The dial, pointed at: who goes next and what would hold it (R332).
     const dial = overlay.querySelector('.threat:hover')?.getBoundingClientRect()
-    if (dial && threat) over_.tip(threat.says, 0, dial.top - 18, hud.right[0]!.getBoundingClientRect().left - 6)
+    if (dial && threat) over_.tip(threat.says, dial.left, dial.top - 18)
     else over_.tip(said ? null : pointedAt(), pointer?.x ?? 0, pointer?.y ?? 0)
     const where = new Map((folk?.at() ?? []).map((p) => [p.party.id, p]))
     const rope = r.escape || control ? null : roped?.hand() ?? null
@@ -1560,7 +1560,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (minds) once('hedge', null, HEDGE_FIRST(minds), 9)
     const site = h && !looking ? areaOf(isle, h)?.site : undefined
     const drawn = isle.drawings?.at(-1)
-    if (drawn && site && site.pens.length > 2 && isle.cashM > 16 && !isle.areas.some((a) => a.site.coasters?.length) && once('drawing', null, SAY.drawing(drawn.name), 10)) return
+    if (drawn && site && site.pens.length > 2 && isle.cashM > 16 && !isle.areas.some((a) => a.site.coasters?.length || a.site.chalk) && once('drawing', null, SAY.drawing(drawn.name), 10)) return
     if (site && site.pens.length > 2 && isle.day >= 2 && isle.cashM > 14 && !isle.areas.some((a) => a.site.lines?.length) && once('gondola', null, isle.gondola ? SAY.gondolaCrate(isle.gondola.name) : SAY.gondola, 10)) return
     const next = nextArea(isle)
     if (next && isle.cashM > next.priceM + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)

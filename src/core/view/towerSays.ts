@@ -11,7 +11,7 @@ import { TURNS, cheb, penById, penEnds, sideOf, squareCells, type FbPark, type T
 import type { Need } from '../frontback/players.ts'
 import { palette } from '../frontback/view.ts'
 import { sceneCount } from '../frontback/rules.ts'
-import { fenceShown, towerSpots, towerWay, towersOpened, type HandFrame, type Held } from './fbView.ts'
+import { fenceShown, towerGain, towerSpots, towerWay, towersOpened, type HandFrame, type Held } from './fbView.ts'
 import { animalName } from './fbWords.ts'
 import { TOWER_WORDS } from './runWords.ts'
 
@@ -32,12 +32,12 @@ const madeOf = (park: FbPark, front: number): Tag | null => (['grazer', 'hunter'
 export function towerHere(park: FbPark, hand: HandFrame): string | null {
   const { preview: pr, held } = hand
   const [opened] = pr.ok ? towersOpened(park, pr) : []
-  const at = opened === undefined || !pr.ok ? undefined : penById(pr.after, opened)
-  if (!at || !pr.ok) return null
+  const at = opened === undefined || !pr.ok ? undefined : penById(pr.after, opened), gain = at && pr.ok ? towerGain(park, pr, at.id) : 0
+  if (!at || !pr.ok || gain <= 0) return null
   const mine = held.kind === 'moving' ? held.id : park.nextId, { front } = penEnds(at), tag = madeOf(pr.after, front)
   if (!tag) return null
   const others = seenFrom(pr.after, front, tag, mine).map((p) => p.name)
-  return TOWER_WORDS.here(at.id === mine ? null : at.name, [...others.slice(0, others.length >= SCENE_SPECIES ? SCENE_SPECIES : others.length), ...(others.length >= SCENE_SPECIES ? [] : [held.kind === 'moving' ? at.id === mine ? at.name : penById(park, mine)?.name ?? '' : ''])], tag)
+  return TOWER_WORDS.here(at.id === mine ? null : at.name, [...others.slice(0, others.length >= SCENE_SPECIES ? SCENE_SPECIES : others.length), ...(others.length >= SCENE_SPECIES ? [] : [held.kind === 'moving' ? at.id === mine ? at.name : penById(park, mine)?.name ?? '' : ''])], tag, gain)
 }
 
 /** The ground lit for it, while what is in hand stands elsewhere; null where none is lit. */
@@ -75,7 +75,7 @@ export function towerNeed(park: FbPark, need: Need, click: Action | null): { rea
   const pr = preview(park, click), { tag } = need.scene
   if (!pr.ok) return null
   const mine = click.type === 'move' ? click.id : park.nextId, [opened] = towersOpened(park, pr), at = opened === undefined ? undefined : penById(pr.after, opened)
-  if (!at) return null
+  if (!at || towerGain(park, pr, at.id) <= 0) return null
   const who = penById(park, mine), side = click.type === 'pen' ? sideOf(click.species) : who ? sideOf(who) : BUILDING_SIDE, whose = at.id === mine ? null : at.name
   return {
     text: click.type === 'pen' ? TOWER_WORDS.need(animalName(click.species).toLowerCase(), whose, tag) : TOWER_WORDS.moved(who?.name ?? '', whose, tag, who?.corner === click.corner),

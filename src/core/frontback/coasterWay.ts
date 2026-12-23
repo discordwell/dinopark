@@ -7,8 +7,8 @@
 import { COASTER, COASTER_CLEAR } from '../data/coaster.ts'
 import type { Refusal } from './actions.ts'
 import { SHAPES, endOf, endsOfStation, lineOf, longOf, runFor, sameEnd, shapeOf, type PieceShape } from './coaster.ts'
-import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, type Crossed } from './coasterAct.ts'
-import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type FbPark, type TrackNode, type Way8 } from './park.ts'
+import { crossedBy, groundOf, needsAt, overFault, overOf, stationCells, stepsOf, stood, type Crossed } from './coasterAct.ts'
+import { H, KIND, W, xOf, yOf, cellOf, type Chalk, type CoasterStation, type FbPark, type TrackNode, type Way8 } from './park.ts'
 
 /** What is laid from the station on, what it is to come to, and the standing coaster it is a change of. */
 export type Half = Pick<Chalk, 'station' | 'before' | 'after' | 'of'>
@@ -99,7 +99,7 @@ interface Step { readonly at: TrackNode; readonly cost: number; readonly bare: n
  * The plainest way from where the track ends to `to`: a square, or an end with its way and height. `cruise`: the height it
  * goes at between. Null where there is none.
  */
-function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode }, cruise: number, wish: number): TrackNode[] | null {
+function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly end?: TrackNode }, cruise: number, wish: number, most = 9000): TrackNode[] | null {
   const own = h.of ?? -1, crossed = crossedIn(park, h), start = headOf(h), goal = goalOf(h), ends = new Set(stationCells(h.station)), S = COASTER.stepM
   const best = new Map<number, Step>(), heap: Step[] = []
   const push = (s: Step): void => {
@@ -118,7 +118,7 @@ function searched(park: FbPark, h: Half, to: { readonly cell: number; readonly e
   const need = (c: number): number => { let m = needs.get(c); if (m === undefined) { const n = needsAt(park, c, own); needs.set(c, (m = 'code' in n ? Infinity : n.m)) } return m }
   const heur = (c: number): number => { const dx = Math.abs(xOf(c) - xOf(to.cell)), dy = Math.abs(yOf(c) - yOf(to.cell)); return Math.max(dx, dy) }
   push({ at: start, cost: heur(start.cell), bare: 0, was: null, done: false })
-  for (let guard = 0; guard < 9000; guard++) {
+  for (let guard = 0; guard < most; guard++) {
     const s = pop()
     if (!s) return null
     if (s.done) continue
@@ -189,11 +189,43 @@ export function wayTo(park: FbPark, h: Half, cell: number, wish: number): readon
   return null
 }
 /** *Bring it home*: the pieces that take it to the station, or to the rest of a standing one; the lowest that clears everything. */
-export function wayHome(park: FbPark, h: Half): readonly TrackNode[] | null {
+export function wayHome(park: FbPark, h: Half, cruises: readonly number[] = [2, 1, 3, 4, 5, 6, 8], most?: number): readonly TrackNode[] | null {
   const end = goalOf(h)
-  for (const cruise of [2, 1, 3, 4, 5, 6, 8]) {
-    const way = searched(park, h, { cell: end.cell, end }, cruise, end.up)
+  for (const cruise of cruises) {
+    const way = searched(park, h, { cell: end.cell, end }, cruise, end.up, most)
     if (way && stands(park, h, way)) return way
   }
+  return null
+}
+const homes = new WeakMap<FbPark, Map<string, boolean>>()
+/**
+ * Whether a train that leaves a station could come home to it at all: a fence too high to come down over shuts some places in, a quarter of
+ * them. Asked before it is set, as the pointer moves: a short search, which says no to two in a hundred where a longer one finds a way.
+ */
+export function comesHome(park: FbPark, station: CoasterStation): boolean {
+  let of = homes.get(park)
+  if (!of) homes.set(park, (of = new Map()))
+  const key = `${station.corner},${station.turn},${station.door},${station.flip}`
+  let out = of.get(key)
+  if (out === undefined) {
+    const on = stood(park, station)
+    of.set(key, (out = !('code' in on) && wayHome(on.park, { station, before: [], after: [], of: on.id }, [2, 5], 700) !== null))
+  }
+  return out
+}
+/**
+ * What *Bring it home* starts from: the track as it lies; or, where nothing leads home from its last piece, with up to three pieces given
+ * up on either side of the gap; or without the far half, and as few of the near one gone as that takes. So it hardly ever says no to
+ * somebody who cannot see why. Null where even that leads nowhere.
+ */
+export function homeward(park: FbPark, h: Half): { readonly before: readonly TrackNode[]; readonly after: readonly TrackNode[]; readonly lost: number } | null {
+  if (wayHome(park, h)) return { before: h.before, after: h.after, lost: 0 }
+  const farMost = Math.max(0, h.after.length - 1), tried = (near: number, far: number, most: number): ReturnType<typeof homeward> => {
+    if (near > h.before.length || far > farMost) return null
+    const less = { before: h.before.slice(0, h.before.length - near), after: h.after.slice(far) }
+    return wayHome(park, { ...h, ...less }, [2, 5], most) ? { ...less, lost: near + far } : null
+  }
+  for (let lost = 1; lost <= 3; lost++) for (let near = 0; near <= lost; near++) { const found = tried(near, lost - near, 1200); if (found) return found }
+  for (let near = 0; near <= h.before.length; near++) { const found = tried(near, farMost, 3000); if (found) return found }
   return null
 }
