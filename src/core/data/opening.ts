@@ -174,8 +174,8 @@ export const OPENING_HUNT = {
    * In the room it comes before your face and nowhere else: round you, `beforeMetres` off along your look; there it rears for `rearsSeconds` in your
    * frame, and then it has you.
    */
-  beforeMetres: 1.9,
-  rearsSeconds: 0.6,
+  beforeMetres: 2.5,
+  rearsSeconds: 0.75,
   /**
    * It has you: a blow that throws you on your back in `seconds`, as far as leaves `roomMetres` of open floor before your eyes for what comes then
    * (`metres`, the least and the most), and keeps you down until `upAfter` from the shot.

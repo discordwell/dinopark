@@ -190,8 +190,8 @@ function nextErrand(level: BreachLevel & { readonly way: WayLevel }, b: BreachSt
   const you = b.player.at
   const last = socketsDone(level, b.relaysOn) >= socketsOf(level)
   const there = h.goal === undefined || distance(h.at, h.goal) <= ARRIVED || (hunt.by !== undefined && tick >= hunt.by)
-  // R335: from when you are down in the last of the rooms, so that it is there before you.
-  if (bigByNet(level) && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands')))) return theLastWalk(level, b, h, hunt, events, last)
+  // R335: from when you are down in the last of the rooms, or it has crossed your way to it, so that it is there before you.
+  if (bigByNet(level) && (last || (jobsLeft(level, b.relaysOn).length === 1 && (b.player.underground !== null || hunt.leg === 'cuts' || hunt.leg === 'stands' || (hunt.leg === 'about' && hunt.crossed >= hunt.sensors))))) return theLastWalk(level, b, h, hunt, events, last)
   const stands = (leg: HuntLeg, seconds: number, facing: number): HeadlineState => ({ ...h, facing, hunt: { ...kept(hunt), leg, since: b.tick, until: tickOf(tick + ticks(seconds)), ...(hunt.you === undefined ? {} : { you: hunt.you }) } })
   switch (hunt.leg) {
     case 'leaves':
@@ -397,9 +397,9 @@ function wayOutFrom(level: BreachLevel, p: Vec2, out: Vec2): ReturnType<typeof w
   return gate === null ? null : wayDown(level, spot(gate), spot(out))
 }
 
-/** Of the hatches of the room you are in, the one with the shortest walk out: ahead of that one it is ahead of them all. */
+/** Of the hatches of the room you go to last, or are in, the one with the shortest walk out: ahead of that one it is ahead of them all. */
 function comesUpAt(level: BreachLevel, b: BreachState, out: Vec2): Vec2 | null {
-  const zone = level.rooms?.find((r) => r.job !== undefined && distance(r.room.at, b.player.at) < 60) ?? level.rooms?.reduce((x, y) => (distance(y.room.at, b.player.at) < distance(x.room.at, b.player.at) ? y : x))
+  const zone = level.rooms?.find((r) => b.relaysOn[r.job] !== true) ?? level.rooms?.reduce((x, y) => (distance(y.room.at, b.player.at) < distance(x.room.at, b.player.at) ? y : x))
   if (zone === undefined) return null
   let best: { readonly at: Vec2; readonly metres: number } | null = null
   for (const x of zone.hatches) {

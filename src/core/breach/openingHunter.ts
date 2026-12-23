@@ -100,9 +100,12 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   // His killer's mate: in once you are at the door, down the tunnel behind you, and shut out by it.
   if (o.fallen !== undefined) {
     const { fallen } = o
+    // Seen as they lie, he is down (Hit.seenAt), and is not held fighting for you to turn to.
+    const hits = b.hits.some((x) => x.takenBy === fallen.member && x.seenAt === undefined && b.tick >= x.downAt! && inTheFrame(level, t.now, x.fell!.at)) ? b.hits.map((x) => (x.takenBy === fallen.member ? { ...x, seenAt: b.tick } : x)) : null
+    const lost = hits === null ? null : { hits, dead: b.dead, waiting: b.waiting }
     const { thrown } = o
-    if (o.raptor === null) return { o: { ...(thrown === undefined ? {} : { thrown }), raptor: t.doorAt !== undefined && t.sinceCut >= Math.max(t.doorAt, fallen.at + H.mateSeconds) ? dropsIn() : null, fallen }, lost: null }
-    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? o.raptor : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost: null }
+    if (o.raptor === null) return { o: { ...(thrown === undefined ? {} : { thrown }), raptor: t.doorAt !== undefined && t.sinceCut >= Math.max(t.doorAt, fallen.at + H.mateSeconds) ? dropsIn() : null, fallen }, lost }
+    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? o.raptor : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost }
   }
   if (o.raptor === null) return { o: { raptor: t.sinceCut >= t.dropAt - EPSILON ? dropsIn() : null, ...(t.sinceCut >= t.dropAt - EPSILON ? { hunter: { does: 'sniffs', since: t.sinceCut, sure: 0, place: -1, still: 0 } } : {}) }, lost: null }
   const hunter = o.hunter!
@@ -128,7 +131,7 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
     return { o: { raptor: { ...o.raptor, at: lerp(o.raptor.at, over, 0.15), facing: yawTo(o.raptor.at, t.now.at), clip: 'attack', clipSeconds: t.sinceCut - o.thrown.at }, hunter, thrown: o.thrown, ...framed }, lost: null }
   }
   const before = inRoom
-    ? raptor.clip === 'warn' && raptor.clipSeconds >= H.rearsSeconds && !barks
+    ? raptor.clip === 'idle' && raptor.clipSeconds >= H.rearsSeconds && !barks
     : distance(raptor.at, prey) <= OPENING.raptorReachMetres + EPSILON && (framed.raptorFramed ?? 0) >= STRIKE_WARNING.framedSeconds - EPSILON
   const has = member !== undefined && !t.shutting && before && inTheFrame(level, t.now, raptor.at)
   if (!has) return { o: { raptor, hunter, ...framed }, lost: null }
@@ -137,7 +140,7 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   return { o: { raptor, hunter, thrown: { from: t.now.at, to: thrownBack(level, t.now), at: t.sinceCut }, ...framed }, lost: null }
 }
 
-/** In the room: to the spot before your face, round you where you stand between, and there up on its toes over you. */
+/** In the room: to the spot before your face, round you where you stand between, and there it feints at you (view/opening.ts `waiting`). */
 function comesBefore(level: BreachLevel, a: SceneAnimal, you: PlayerState): SceneAnimal {
   const look = forward(you.yaw)
   let spot = you.at
@@ -149,10 +152,10 @@ function comesBefore(level: BreachLevel, a: SceneAnimal, you: PlayerState): Scen
   if (spot === you.at) spot = add(you.at, scale(sub(a.at, you.at), H.asideMetres / Math.max(EPSILON, distance(a.at, you.at))))
   const gap = distance(a.at, spot)
   // Reared, it goes from side to side with you.
-  const rears = gap <= (a.clip === 'warn' ? H.beforeMetres : 0.35)
-  if (gap <= EPSILON) return turned(a, yawTo(a.at, you.at), H.turn.quick * 2, 'warn')
+  const rears = gap <= (a.clip === 'idle' ? H.beforeMetres : 0.35)
+  if (gap <= EPSILON) return turned(a, yawTo(a.at, you.at), H.turn.quick * 2, 'idle')
   const at = roundYou(level, a.at, add(a.at, scale(sub(spot, a.at), Math.min(gap, OPENING.raptorSpeed * TICK_SECONDS) / gap)), you.at)
-  return rears ? { ...turned(a, yawTo(at, you.at), H.turn.quick * 2, 'warn'), at } : { ...turned(a, yawTo(a.at, at), H.turn.quick * 3, 'run'), at }
+  return rears ? { ...turned(a, yawTo(at, you.at), H.turn.quick * 2, 'idle'), at } : { ...turned(a, yawTo(a.at, at), H.turn.quick * 3, 'run'), at }
 }
 
 /** A step from `from` to `to`, kept off you: round you, never through you. */
@@ -322,7 +325,7 @@ function guardRunsIn(level: BreachLevel, b: BreachState, raptor: SceneAnimal, t:
     clear, downInSeconds: down, sceneSeconds: guardSceneSeconds(scene), striker: { at: raptor.at, bearingDegrees: (wrapAngle(you.yaw - yawTo(you.at, raptor.at)) * 180) / Math.PI },
   })
   return {
-    o: { raptor: null, fallen: { raptor: { ...raptor, at: laid.animal.at, facing: laid.animal.facing, clip: 'death', clipSeconds: 0 }, at: t.sinceCut + guardSceneSeconds(scene), member } },
+    o: { raptor: null, fallen: { raptor: { ...raptor, at: laid.animal.at, facing: laid.animal.facing, clip: scene.clip, clipSeconds: 0 }, at: t.sinceCut + guardSceneSeconds(scene), member } },
     lost: { hits: [...b.hits, hit], dead: [...b.dead, member], waiting: b.waiting.map((w) => ({ ...w, members: w.members.filter((m) => m !== member) })) },
   }
 }

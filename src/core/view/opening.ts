@@ -339,7 +339,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
     out.push(dropping ? sceneAnimal(key, r, y, 'leap') : r.clip === 'idle' ? { ...waiting(r), key } : sceneAnimal(key, held, y, held.clip))
   }
   // R334: the one a guard's shot brought down with him, his scene's until both lie.
-  if (o.fallen !== undefined) out.push({ ...sceneAnimal('opening:raptor', o.fallen.raptor), clipTime: Math.max(0, o.sinceCut - o.fallen.at + 2) })
+  if (o.fallen !== undefined) out.push({ ...sceneAnimal('opening:raptor', o.fallen.raptor), ...(o.sinceCut < o.fallen.at ? {} : { clip: 'death' as const, clipTime: 2 + o.sinceCut - o.fallen.at }) })
   const pair = stagedPair(level, o)
   if (pair) {
     // The rules' facing goes: the kit turns both across your view about the mark.
