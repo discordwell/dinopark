@@ -187,6 +187,15 @@ const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
 const GARDEN: ReadonlySet<string> = new Set(GARDEN_INSTANCED)
 const isGarden = (e: EntityView): boolean => e.asset.startsWith('garden.')
+/**
+ * What stands alone in a garden grows as the view goes out, as the animals and the guests beside it do: at life size a
+ * statue among them was a speck. What joins its neighbours keeps to its spot. The size is in the key: instances are laid by it.
+ */
+const ALONE: ReadonlySet<string> = new Set(['garden.statue', 'garden.topiary', 'garden.fountain', 'garden.arch', 'garden.lamp', 'garden.stall', 'garden.bench', 'garden.shade', 'garden.rack', 'garden.post'])
+function fromAfar(e: EntityView, half: number): EntityView {
+  const by = ALONE.has(e.asset) ? Math.min(1.75, Math.max(1, 1 + (half - 60) / 150)) : 1
+  return by === 1 ? e : { ...e, scale: e.scale * by, key: `${e.key}:${by.toFixed(2)}` }
+}
 /** Seconds a piece of scenery takes to spring up where it was laid. */
 const SPROUT = 0.32
 
@@ -239,7 +248,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       grown.set(key, age)
       if (age >= SPROUT) { still.push(e); continue }
       const t = age / SPROUT
-      young.push({ ...e, key: `young:${e.key}`, scale: 0.35 + 0.65 * (1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2) })
+      young.push({ ...e, key: `young:${e.key}`, scale: e.scale * (0.35 + 0.65 * (1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)) })
     }
     for (const key of grown.keys()) if (!here.has(key)) grown.delete(key)
     gardenSeen = true
@@ -598,7 +607,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const half = halfHeight(pointer.view().step)
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
       const { still: all, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
-      const own = spring(all.filter(isGarden), seconds), still = all.filter((e) => !isGarden(e))
+      const own = spring(all.filter(isGarden).map((e) => fromAfar(e, half)), seconds), still = all.filter((e) => !isGarden(e))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
@@ -613,7 +622,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       island.sync(day.island)
       coats = painted ?? new Map()
       movers.sync(moving)
-      ghostLayer.sync(ghost)
+      ghostLayer.sync(ghost.map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       garden.sync(own.still)
       sprouts.sync(own.young)
       const gardenKey = own.still.map((e) => e.key).join('|')
