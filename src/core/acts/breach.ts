@@ -18,7 +18,7 @@ import { droppedMetres, prowls, soundsOf, stooped } from '../breach/animals/prow
 import { bigOneLeavesTheDoor, bigOneStirs, huntsTheNight, stepBigOne, warmHome } from '../breach/animals/bigOneNight.ts'
 import { endingCard } from '../breach/ending.ts'
 import { followScene, landingNow, lastBiteOf, sceneOf, seeTheFallen, mend, mindedNow, nightLost, playerDied, resolveHits, shielded, spellNow } from '../breach/hits.ts'
-import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
+import { doorOpen, holdSecondsOf, jobsLeft, wayOut, packsInEarshot, rackAt, rackInReach, rackPoint, refugeDark, relayInReach, relayOnInReach, socketsDone, socketsOf } from '../breach/power.ts'
 import { insideOf, movePlayer, stopAtBodies, stoppedShort } from '../breach/player.ts'
 import { aloft } from '../breach/aloft.ts'
 import { cableHolds, fallen, hornHeard, humsOf, inCabinLight, stepCables, upStep } from '../breach/ride.ts'
@@ -38,8 +38,10 @@ import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, ta
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { bodyMeets, groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
-import { eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
-import { feetOf } from '../ground/world.ts'
+import { clear, eyeHeightOf, lineReach, topOfYou, yourEye, youSee } from '../ground/sight.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
+import { ARM } from '../data/ownHands.ts'
+import { assetSpec } from '../../contract/asset-names.ts'
 import { HEIGHTS } from '../data/ground.ts'
 import { AMMO, DOOR, HELI_BOARD, HOLDS, JOB, MAP, PLAYER, RACK, WAKE } from '../data/breach.ts'
 import { BIG_ONE_NIGHT, FODDER, TRUCE } from '../data/animals.ts'
@@ -436,8 +438,15 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   if (at === null) return b
   if (refugeDark(level, b.relaysOn, at)) events.push({ kind: 'stationDead', station: at, relay: null })
   // lane/no-screen (R237): with your own hands only a hand on an empty rack says it is empty, not a hand on nothing.
-  else if (inside !== null && (b.hands === undefined || rackAt(level, b, inside) === 0)) events.push({ kind: 'rackEmpty', station: inside })
+  // And only at it: pressed at a jeep's door or through the hut's wall it said so too (two-1, 355; two-4, 1856).
+  else if (inside !== null && (b.hands === undefined || (rackAt(level, b, inside) === 0 && atTheRack(level, b, inside)))) events.push({ kind: 'rackEmpty', station: inside })
   return b
+}
+
+/** Whether your hand is at a station's locker: within its reach, and nothing between. */
+function atTheRack(level: BreachLevel, b: BreachState, station: SiteCell): boolean {
+  const p = rackPoint(level, station)
+  return distance(p, b.player.at) <= ARM.metres.rack + 0.3 && (level.heights === undefined || clear(level, yourEye(level, b.player), { x: p.x, z: p.z, y: groundAt(level, p) + assetSpec('station.ammo').size[1] }))
 }
 
 /**
