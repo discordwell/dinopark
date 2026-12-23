@@ -23,15 +23,11 @@ export async function openTestDay(stage: Stage, params: URLSearchParams, seed: n
   const play = (log?: RunLog): void => {
     const game = playZoo(stage, {
       start, log, headless, ...(escape ? { escape } : {}),
-      onCut: (run) => {
-        const at = game.hooks.log()
-        endZoo(game)
-        void toNight(at, run)
-      },
+      onCut: (run) => void toNight(game.hooks.log(), run, () => endZoo(game)),
       onMoved: (run) => void toIsland(stage, run, headless, undefined, () => endZoo(game)),
     })
   }
-  const toNight = async (log: RunLog, { park }: Run): Promise<void> => {
+  const toNight = async (log: RunLog, { park }: Run, leave: () => void): Promise<void> => {
     if (!headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
     const { layOneNight, nightReportOf, playNight, whileItIsLaid } = await import('../app/nightPage.ts')
     whileItIsLaid(layOneNight(nightOf(park, log.seed as Seed).act, park), (night) => {
@@ -51,6 +47,7 @@ export async function openTestDay(stage: Stage, params: URLSearchParams, seed: n
         },
       })
     })
+    leave()
   }
   play()
 }

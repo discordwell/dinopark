@@ -30,9 +30,11 @@ export const layNightLeft = (saved: string): Promise<BreachAct | null> => offThe
 const GOES = 0.9
 
 /**
- * The builder's last picture fuzzes, tears and goes dark while `night` is being laid, and `start` is given it. The page's canvas stays as it was last drawn under it.
+ * The builder's last picture fuzzes, tears and goes dark while `night` is being laid, and `start` is given it. It covers the page from the
+ * call on, so what stood there is taken off after it and never before: the page's bare ground was seen between the two for a second.
+ * `gone`: the picture has gone already (the control screen's glass is black, or there was none), and nothing shows through from the first frame.
  */
-export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void): void {
+export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void, gone = false): void {
   const over = document.createElement('canvas')
   over.width = 240
   over.height = 150
@@ -43,7 +45,7 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void): vo
   const from = performance.now()
   let frame = 0
   const draw = (): void => {
-    const t = Math.min(1, (performance.now() - from) / 1000 / GOES)
+    const t = gone ? 1 : Math.min(1, (performance.now() - from) / 1000 / GOES)
     const { data, width } = picture
     // Bars that roll down it, snow in them, and the dark coming up behind.
     const roll = ((performance.now() - from) / 1000) * 1.7
@@ -55,7 +57,7 @@ export function whileItIsLaid<T>(night: Promise<T>, start: (act: T) => void): vo
       data[k] = 150 * lit
       data[k + 1] = 178 * lit
       data[k + 2] = 186 * lit
-      data[k + 3] = 255 * Math.min(1, t * (0.55 + 0.45 * bar) + t * t * 0.6)
+      data[k + 3] = gone ? 255 : 255 * Math.min(1, t * (0.55 + 0.45 * bar) + t * t * 0.6)
     }
     ctx.putImageData(picture, 0, 0)
     frame = requestAnimationFrame(draw)

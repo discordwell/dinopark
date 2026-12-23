@@ -57,11 +57,12 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   }
   const toNight = (r: IsleRun, log: IsleLog): void => {
     if (!start.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+    const { act, park } = cutArea(r.isle, chairIn(r.isle))!
+    // The glass of the control screen is black by now.
+    whileItIsLaid(layOneNight(act, park), (night) => playTheNight(log, night, () => park, !start.headless), true)
     game?.dispose()
     game = null
     window.__areas = undefined
-    const { act, park } = cutArea(r.isle, chairIn(r.isle))!
-    whileItIsLaid(layOneNight(act, park), (night) => playTheNight(log, night, () => park, !start.headless))
   }
   /** The night cut from the island as `log` leaves it, new or as it was left, on the area's `park`, and the morning after it. */
   const playTheNight = (log: IsleLog, night: BreachAct, park: () => FbPark, byClick: boolean): void => {
@@ -93,5 +94,5 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     const { isle } = replayIsle(log)
     return cutArea(isle, chairIn(isle))!.park
   }
-  whileItIsLaid(layNightLeft(night), (left) => (left ? playTheNight(log, left, parkOf, false) : play(start)))
+  whileItIsLaid(layNightLeft(night), (left) => (left ? playTheNight(log, left, parkOf, false) : play(start)), true)
 }

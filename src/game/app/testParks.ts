@@ -66,13 +66,13 @@ export async function openTestPark(stage: Stage, params: URLSearchParams, seed: 
   const toNight = (cut: Flow, atDoor: boolean, byClick: boolean): void => {
     // The cut's click holds the mouse, and the night starts at once.
     if (byClick && !headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
+    const act = door.cut(cut.park, cut.seed, atDoor)
+    const laid = act instanceof Promise
+    if (laid) whileItIsLaid(act, (night) => mount(night, cut, byClick))
     game?.dispose()
     game = null
     window.__fb = undefined
-    const act = door.cut(cut.park, cut.seed, atDoor)
-    const start = (laid: BreachAct): void => mount(laid, cut, byClick)
-    if (act instanceof Promise) whileItIsLaid(act, start)
-    else start(act)
+    if (!laid) mount(act, cut, byClick)
   }
 
   if (door.night) mount(door.night, door.cutFlow, false)
