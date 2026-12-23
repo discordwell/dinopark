@@ -25,6 +25,7 @@ import { fitOf, footingOf, HUNTER, openNear, rings, wayBetween } from '../../gro
 import { inArea } from '../../../level/built.ts'
 import { isUp, layAt, penSquare, within } from '../roomPlace.ts'
 import { coveredByWater } from '../ownScenery.ts'
+import { aloft } from '../aloft.ts'
 import { nearestAlong, paceOf, roundOf, slotOf, startAlong, wayMetres, yawOf } from './prowlRounds.ts'
 import { feedingSpot, indexInPack } from './spawn.ts'
 
@@ -227,7 +228,7 @@ function stepMind(level: BreachLevel, input: AnimalTickInput, m: PairMind, pair:
   const round = roundOf(level, m.pack)!
   // What is kept in a pen comes at nobody outside it: it watches him from its side of the wall.
   const pen = penOf(level, round)
-  const beyond = pen !== null && !within(player.at, pen)
+  const beyond = pen !== null && (!within(player.at, pen) || aloft(level, player))
   const asleepIn = round.pen !== undefined && round.habit !== 'rounds' && m.up !== true
   const here = spotOf(level, player)
   const spot = (p: Vec2): Spot => inside(level, pen, { ...p, y: distance(p, player.at) < 3 ? here.y : groundAt(level, p) })

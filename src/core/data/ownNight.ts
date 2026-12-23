@@ -64,3 +64,6 @@ export const OWN_SHUTS = 24
 
 /** A fountain whose water still runs: how many of them do, how near it covers what you do, and to how much of its reach. */
 export const FOUNTAIN_COVERS = { share: 0.7, metres: 11, leaves: 0.25 } as const
+
+/** Over the ground (src/core/breach/aloft.ts): farther than this he is out of what is done on it; and the share of its height an animal's jaws come up to. */
+export const ALOFT = { metres: 3.2, jaws: 0.86 } as const

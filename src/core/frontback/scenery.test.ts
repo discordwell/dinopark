@@ -168,16 +168,18 @@ test('the assistant finds the row that hides the works from a pen, and it does',
   expect(seen(out.park, front)).toEqual([])
 })
 
-test('the night is cut on a park with scenery and dressed pens as on the same park without, and the morning keeps them', () => {
+test('the night is cut on a park with scenery and dressed pens as on the same park without, but for his scenery with it, and the morning keeps them', () => {
   const { park, seed } = referencePark('compact')
   const own = Array.from({ length: N * 16 }, (_, spot) => put(spot % 3 ? 'hedge' : 'trees', spot)).filter((p) => !unfit(park, p)).filter((_, i) => i % 7 === 0).slice(0, 200)
   const decor: FbPiece[] = own.map(({ of: _, ...p }, i) => ({ ...p, id: i + 1, day: 0 }))
   const furnished: FbPark = { ...park, decor, nextPiece: 201, pens: park.pens.map((p) => ({ ...p, look: { fence: 1, ground: 2, plants: 3, sign: 1 } })) }
   expect(decor.length).toBeGreaterThan(100)
-  expect(parkStateOf(furnished)).toEqual(parkStateOf(park))
+  const { own: stands, ...rest } = parkStateOf(furnished)
+  expect(rest).toEqual(parkStateOf(park))
+  expect(stands!.pieces.map((p) => p.id)).toEqual(decor.map((p) => p.id))
   const cut = nightOf(furnished, seed as Seed).act
   if (cut.act !== 'breach') throw new Error('no breach')
-  expect(cut).toEqual(nightOf(park, seed as Seed).act)
+  expect({ ...cut, park: { ...cut.park, own: undefined } }).toEqual(nightOf(park, seed as Seed).act)
   const morning = morningAfter(furnished, { ending: 'escape', broken: [furnished.pens[0]!.id], fallen: [] })
   expect(morning.decor).toEqual(decor)
 }, 120_000)

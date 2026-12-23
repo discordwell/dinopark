@@ -21,6 +21,7 @@ import type { Vec2 } from '../geom/vec2.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { crankAt, gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { aloft } from './aloft.ts'
 import * as exact from '../geom/exactMath.ts'
 import { rackAt, rackPoint, refugeDark } from './power.ts'
 
@@ -121,7 +122,7 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
-  if (b.player.underground !== null) return best()
+  if (b.player.underground !== null || aloft(level, b.player)) return best()
   const add = (u: Usable, metres: number): void => {
     const d = gap(at, u.at)
     const off = d < 0.35 ? 0 : offLook(at, yaw, u.at)
