@@ -6,6 +6,7 @@ import { reading } from './hand.ts'
 import { KIND, N, cellOf, isLane, penEnds, xOf, yOf, type FbPark, type Turn } from './park.ts'
 import { boxesOf, cellOfSpot, cornerSpot, joinsOf, kindOn, spotAt, sxOf, syOf } from './pieces.ts'
 import { newFbPark } from './park.ts'
+import { screenFor } from './screen.ts'
 import { worksInView, worksMask } from './rules.ts'
 
 const done = (park: FbPark, a: Action): FbPark => {
@@ -129,4 +130,16 @@ describe('what a walk gives', () => {
     expect(reading(done(park, lay(put('rack', spotAt(6 * 4 + 0, 10 * 4 - 2))))).pens[0]!.guests).toBeGreaterThan(base)
     expect(reading(done(park, lay(put('rack', spotAt(4 * 4, 6 * 4 + 1))))).pens[0]!.guests).toBe(base)
   })
+})
+
+test('the assistant finds the row that hides the works from a pen, and it does', () => {
+  const { park, pen, front } = zoo()
+  const row = screenFor(park, pen)
+  expect(row).not.toBeNull()
+  const out = act(park, row!)
+  if (!out.ok) throw new Error(out.refusal.code)
+  expect(reading(park).pens[0]!.spoiledBy.length).toBeGreaterThan(0)
+  expect(reading(out.park).pens[0]!.spoiledBy).toEqual([])
+  expect(row!.put.length).toBeLessThan(16)
+  expect(seen(out.park, front)).toEqual([])
 })

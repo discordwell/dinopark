@@ -40,6 +40,8 @@ import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createDusk, type Light } from './dusk.ts'
 import { createAnimalCard } from './animalCard.ts'
 import { createLife } from './life.ts'
+import { HEDGE_NEED } from '../../core/view/gardenWords.ts'
+import { createGardenHand } from './gardenHand.ts'
 import { createHud, letterNote, newsNote, stampNote } from './hud.ts'
 import { createOverheads } from './overheads.ts'
 import { createPeople } from './people.ts'
@@ -197,7 +199,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
    */
   const parkNow = (): FbPark => {
     const cash = cashOf(run)
-    const key = `${prices(run.park).filter((p) => p <= cash).length}:${held ? Math.floor(cash) : ''}`
+    const key = `${prices(run.park).filter((p) => p <= cash).length}:${garden.holding() ? Math.floor(cash * 20) : held ? Math.floor(cash) : ''}`
     if (!read || read.of !== run.park || read.key !== key) read = { of: run.park, key, park: { ...run.park, cashM: cash } }
     return read.park
   }
@@ -232,6 +234,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   const screen = mountFbScreen({ stage, overlay }, {
     pick(cell) {
       if (!building()) return
+      if (garden.holding()) return void garden.click(screen.pointer())
       if (!held) {
         naming = null
         asked = null
@@ -240,6 +243,10 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
           asked = { kind: 'guest', id: guest }
           inspecting = null
           sound?.play('ui.click', 0.6)
+          return
+        }
+        if (garden.click(screen.pointer())) {
+          inspecting = null
           return
         }
         const { park } = run
@@ -275,6 +282,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     hold(tile) {
       inspecting = null
       asked = null
+      garden.putDown()
       const same = held?.kind === 'part' && JSON.stringify(held.part) === JSON.stringify(tile.part)
       if (!same && lift()) return
       held = same ? null : { kind: 'part', part: tile.part }
@@ -293,10 +301,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     },
     turn() {
       if (control) return
+      if (garden.holding()) return garden.turn()
       turn = TURNS[(TURNS.indexOf(turn) + 1) % 4]!
     },
     putDown() {
       if (control) return
+      garden.putDown()
       held = null
       inspecting = null
       asked = null
@@ -328,14 +338,30 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     paint: (id, coat) => void doAct({ type: 'paint', id, coat }),
     tab(t) {
       tab = t
+      garden.putDown()
       sound?.play('ui.click', 0.6)
     },
+    shelf(of, action, data) {
+      if (of !== 'garden' || !building()) return
+      held = null
+      inspecting = null
+      asked = null
+      garden.pressed(action, data)
+    },
+    draws: () => building() && garden.holding() !== null,
+    drawn: (done) => garden.drawn(building() ? screen.pointer() : null, done),
     // whole-2: a click on the sale sign with a pen in hand dropped the pen there.
     buy() {
       held = null
       doAct({ type: 'land' })
     },
   })
+
+  const garden = createGardenHand(overlay, {
+    park: () => parkNow(), run: () => run, act: doAct, play: (s, v) => sound?.play(s, v), screenOf: (x, z, y) => screen.screenOf(x, z, y),
+  })
+  /** The hedge is named while guests see the works and nothing of the player's hides any yet. */
+  const hedgeWanted = (park: FbPark): boolean => reading(park).pens.some((p) => p.lack === 'eye') && !park.decor?.some((p) => p.kind === 'hedge' || p.kind === 'wall' || p.kind === 'trees')
 
   const people = createPeople()
   const animals = createLife()
@@ -439,6 +465,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     if (e.code === 'Space') { e.preventDefault(); pause() }
     const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
     if (i >= 0) setSpeed(i)
+    if (e.code === 'KeyZ' && building()) garden.undo()
   }
   window.addEventListener('keydown', onKey)
 
@@ -612,7 +639,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
   }
 
   /** What stands on the palette's own tabs now: each tab's owner adds his shelf here and answers its clicks in the screen's `shelf`. */
-  const shelvesNow = (): readonly Shelf[] => []
+  const shelvesNow = (park: FbPark): readonly Shelf[] => [garden.shelf(hedgeWanted(park) ? 'hedge' : null)]
 
   const draw = (seconds: number, life: number, news: readonly Timed<RunEvent>[]): void => {
     const free = building()
@@ -633,7 +660,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
         return hinted === p.hinted ? p : { ...p, hinted }
       }),
       ...(named ? { suggested: named } : {}),
-      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : null) ?? RUN_NEED[base.need.kind] ?? base.line,
+      line: walk < 0.9 ? LONG_WALK(1 - walk) : closingShown && run.stage === 'closing' && (base.need.kind === 'open' || base.need.kind === 'land' || base.need.kind === 'save') ? CLOSING_LINE : (base.need.kind === 'open' ? shortOf(run, more) : base.need.kind === 'eye' ? HEDGE_NEED(penById(park, base.need.pen)?.name ?? '') : null) ?? RUN_NEED[base.need.kind] ?? base.line,
     }
     const ghost = free && held && frame.hand ? { hand: handKey(held, turn), corner: frame.hand.corner } : null
     const t = ofDay(run.tick)
@@ -644,10 +671,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // It calls to the people at its rail, heard while it is on the screen.
     for (const c of called) if (screen.screenOf(c.x, c.z)) sound?.call(penById(park, c.pen)!.species, c.x, c.z)
     const crossed = free && !held ? crossedOut(park, inspecting, base.need) : []
+    const planting = free ? garden.frame(screen.pointer()) : null
+    garden.card()
     const phase: FbPhase = run.escape ? { kind: 'out', pens: run.escape.case.pens } : run.cut ? { kind: 'end' } : park.over ? { kind: 'build', open: true } : { kind: 'build' }
     screen.draw({
       park, frame, phase, inspecting, guests: seen.guests, held: free ? held : null, turn, naming: inspecting === null ? null : naming, morning: false,
-      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(), tab, gain: (before, after) => drawsOf(after) - drawsOf(before) },
+      running: { panels: hud.panels, keepers: seen.keepers, life, arriving: t > GATE_FROM - 40 && t < GATE_TO, poses, cashM: cashOf(run), crossed, shelves: shelvesNow(park), tab, garden: planting, gain: (before, after) => drawsOf(after) - drawsOf(before) },
     }, seconds)
     // The clicked pen's animal: its card, and the window in it (drawn after the frame).
     const shownPen = free && !held && inspecting !== null ? penById(park, inspecting) : undefined
@@ -657,7 +686,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // What the click would do, under the ground it would do it to.
     const inHand = free && frame.hand ? frame.hand : null
     const cornerAt = (i: number, j: number): { x: number; y: number } | null => (inHand ? screen.screenOf((xOf(inHand.corner) + i * inHand.side) * M, (yOf(inHand.corner) + j * inHand.side) * M) : null)
-    over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
+    const foot = planting?.foot
+    if (planting) over_.hand(planting.lines, foot ? screen.screenOf(foot.x1, foot.z1) : null, foot ? screen.screenOf(foot.x1, foot.z0) : null)
+    else over_.hand(inHand ? handSays(run, park, inHand) : null, cornerAt(1, 1), cornerAt(1, 0))
     if (stamped && clock > stamped.until) stamped = null
     const closing = closingShown ? closingView(run) : null
     const shut = shutOf(park)
@@ -796,6 +827,7 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       dusk.dispose()
       over_.dispose()
       card.dispose()
+      garden.dispose()
       hud.dispose()
       screen.dispose()
       overlay.remove()

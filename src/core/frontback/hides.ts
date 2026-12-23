@@ -144,8 +144,8 @@ function landOn(park: Seen, cell: number): readonly Body[] {
 
 const holds = (b: Body, p: Point3): boolean => p.x >= b.x0 && p.x <= b.x1 && p.z >= b.z0 && p.z <= b.z1 && p.y >= b.from && p.y <= b.to
 
-/** How far along the line from `a` to `b` (0 to 1) it goes into the body, or -1 when it misses it. */
-function meets(b: Body, a: Point3, c: Point3): number {
+/** How far along the line from `a` to `c` (0 to 1) it goes into the body, or -1 when it misses it. */
+export function meets(b: Omit<Body, 'is'>, a: Point3, c: Point3): number {
   let lo = 0, hi = 1
   const slab = (from: number, to: number, p: number, d: number): boolean => {
     if (d === 0) return p >= from && p <= to
@@ -194,12 +194,18 @@ export function eyesAt(spot: number, turn?: Turn): readonly Point3[] {
   return [{ x, y, z }, { x: x - along[0], y, z: z - along[1] }, { x: x + along[0], y, z: z + along[1] }]
 }
 
-/** How much of the works on a cell these eyes see, 0 to 1: of the looks from each eye at four places on it, those nothing stops. */
-export function worksSeen(park: Seen, eyes: readonly Point3[], cell: number): number {
+/** The four places on a cell of works that are looked at, as high as they are seen. */
+export function lookedAt(park: Seen, cell: number): Point3[] {
   const b = isLane(park.kind[cell]!) ? undefined : park.buildings.find((x) => x.id === park.owner[cell])
   const y = b ? LOOKS.building[b.kind] : LOOKS.lane
   const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, s = LOOKS.spread
+  return ([[-s, -s], [s, -s], [-s, s], [s, s]] as const).map(([i, j]) => ({ x: x + i, y, z: z + j }))
+}
+
+/** How much of the works on a cell these eyes see, 0 to 1: of the looks from each eye at four places on it, those nothing stops. */
+export function worksSeen(park: Seen, eyes: readonly Point3[], cell: number): number {
+  const at = lookedAt(park, cell)
   let seen = 0
-  for (const eye of eyes) for (const [i, j] of [[-s, -s], [s, -s], [-s, s], [s, s]] as const) if (!hides(park, eye, { x: x + i, y, z: z + j })) seen++
-  return seen / (eyes.length * 4)
+  for (const eye of eyes) for (const p of at) if (!hides(park, eye, p)) seen++
+  return seen / (eyes.length * at.length)
 }

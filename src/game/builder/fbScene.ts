@@ -9,7 +9,7 @@ import type { AssetName } from '../../contract/asset-names.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { FenceTier, SpeciesId } from '../../contract/park.ts'
-import type { EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
+import type { Disc, EntityView, ExhibitRecord, GroundOutline, MeadowView, PenPlan, Vec3, WalkRun } from '../../contract/view.ts'
 import { lanePieces, penEnds as artEnds, yardPieces } from '../../assets/looks/brochure/front-back.ts'
 import { brokenSign, gateSign, type Stars } from '../../assets/looks/brochure/signs.ts'
 import { steppeFence, steppeHerd, steppePieces } from '../../assets/looks/brochure/mammoth.ts'
@@ -30,6 +30,11 @@ import { createRng } from '../../core/rng.ts'
 import { enterCost } from '../../core/frontback/ways.ts'
 import { mendTurns, type Lack } from '../../core/frontback/rules.ts'
 import { checkpointOf } from '../../core/frontback/checkpoint.ts'
+import { gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
+import { SCENERY, SPOT } from '../../core/data/scenery.ts'
+import { treesStanding } from '../../core/frontback/hides.ts'
+import { cellOfSpot, kindOn, spotsOf, statueOf, sxOf, syOf } from '../../core/frontback/pieces.ts'
+import { clearOf } from './walkLife.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -384,6 +389,20 @@ export function pathMasks(park: FbPark): Map<number, number> {
   return out
 }
 
+/** The ground the player's own scenery takes, as discs a spot across: what the look lays by itself steps aside for it. */
+function laidGround(park: FbPark): Disc[] {
+  return (park.decor ?? []).filter((p) => SCENERY[p.kind].place !== 'works').flatMap((p) => (spotsOf(p) ?? []).map((s) => ({ x: (sxOf(s) + 0.5) * SPOT.metres, z: (syOf(s) + 0.5) * SPOT.metres, r: SPOT.metres / 2 })))
+}
+
+/** The player's own scenery where it stands (R299), the pieces in `lifted` left out. */
+export function gardenEntities(park: FbPark, lifted: ReadonlySet<number> = NONE_LIFTED): EntityView[] {
+  const decor = park.decor?.filter((p) => !lifted.has(p.id))
+  if (!decor?.length) return []
+  const under = kindOn(decor), over = kindOn(decor, true)
+  return decor.map((p) => gardenPiece('garden', p, SCENERY[p.kind].place === 'works' ? over : under, statueOf(park, p), park.kind[cellOfSpot(p.spot)] === KIND.building))
+}
+const NONE_LIFTED: ReadonlySet<number> = new Set()
+
 /** What the look plants along a straight run of path: a lamp, flowers at the paving's edge. */
 function pathDressing(park: FbPark, masks: ReadonlyMap<number, number>): EntityView[] {
   const out: EntityView[] = []
@@ -452,7 +471,8 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     const pen = pens.get(c)
     if (!pen) out.push(entity(`terrain:${c}`, 'ground.forest', v3(w.x, LAYER.terrain, w.z)))
     const trees = forestTrees(park.mapSeed, c as SiteCell, 'none', pen ? PLAN_LOOK.treesPerPenForestCell : PLAN_LOOK.treesPerForestCell)
-    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : trees))
+    const stand = park.decor?.length && !pen ? new Set(treesStanding(park, c).map((t) => `${t.x},${t.z}`)) : null
+    out.push(...(pen ? trees.filter((e) => e.at.z - yOf(pen.corner) * M > sideOf(pen.species) * M * PLAN_LOOK.pondReach) : stand ? trees.filter((e) => stand.has(`${e.at.x},${e.at.z}`)) : trees))
   })
 
   const read = new Map(reading(park).pens.map((r) => [r.pen.id, r]))
@@ -476,7 +496,9 @@ export function fbEntities(park: FbPark, skip = -1, laneShown: (cell: number) =>
     const w = centre(c)
     out.push(entity(`walk:${c}`, 'ground.path', v3(w.x, LAYER.path, w.z), { variant: mask }))
   }
-  out.push(...pathDressing(park, masks))
+  const own = laidGround(park)
+  out.push(...(own.length ? clearOf(pathDressing(park, masks), own) : pathDressing(park, masks)))
+  out.push(...gardenEntities(park))
 
   const lane: { x: number; z: number }[] = [], walks: { x: number; z: number }[] = []
   for (let c = 0; c < park.kind.length; c++) {
@@ -586,14 +608,20 @@ export function forSale(park: Pick<FbPark, 'round' | 'bought'>, c: number): bool
   return sale !== null && xOf(c) >= sale.x && xOf(c) < sale.x + sale.columns
 }
 
+const meadows = new WeakMap<FbPark, MeadowView>()
 export function fbMeadow(park: FbPark): MeadowView {
+  const known = meadows.get(park)
+  if (known) return known
   const taken = builtCells(park)
-  return {
+  const out: MeadowView = {
     seed: park.mapSeed,
     clear: park.terrain.flatMap((t, i) => (t === 'open' && !taken.has(i) && !forSale(park, i) ? [i as SiteCell] : [])),
     walks: pathRuns(park),
     keepFree: [],
+    ...(park.decor?.length ? { over: laidGround(park) } : {}),
   }
+  meadows.set(park, out)
+  return out
 }
 
 /** The ground the watched zoo opens on: everything built and nothing round it, as a convex outline. */

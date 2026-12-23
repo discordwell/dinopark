@@ -925,6 +925,8 @@ export interface GroundBox {
 
 /** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
 export interface MeadowView {
+  /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
+  readonly over?: readonly Disc[]
   readonly seed: number
   readonly clear: readonly SiteCell[]
   /**

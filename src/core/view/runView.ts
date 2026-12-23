@@ -407,7 +407,7 @@ export function animalView(run: Run, pen: number, doing: { readonly what: Doing;
 const A_GUEST_M = 0.0155
 
 export interface HandLine {
-  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | null
+  readonly icon: 'bowl' | 'eye' | 'view' | 'same' | 'money' | 'walk' | 'heart' | null
   readonly text: string
   /** It would be better otherwise. */
   readonly bad: boolean

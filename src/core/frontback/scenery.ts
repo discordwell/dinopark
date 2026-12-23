@@ -103,12 +103,16 @@ export interface Walk {
 }
 export const BARE_WALK: Walk = { worth: [], rests: 0, lit: false }
 
+/** The stretches of walk from the gate to a cell, in the order they are walked. `home`: path steps from the gate to every cell. */
+export function cellsTo(home: Int16Array, front: number): number[] {
+  const way: number[] = []
+  if (front >= 0 && home[front]! >= 0) for (let c = front; c >= 0; c = nextCell(home, c, 0)) way.push(c)
+  return way.reverse()
+}
 /** The walk from the gate to a platform. `home`: path steps from the gate to every cell. */
 export function walkOf(park: FbPark, home: Int16Array, front: number): Walk {
   if (!park.decor?.length || front < 0 || home[front]! < 0) return BARE_WALK
-  const along = alongOf(park), way: number[] = []
-  for (let c = front; c >= 0; c = nextCell(home, c, 0)) way.push(c)
-  way.reverse()
+  const along = alongOf(park), way = cellsTo(home, front)
   let mask = 0, rests = 0, since = 0, lamps = 0
   for (const c of way) {
     mask |= along.worth[c]!
