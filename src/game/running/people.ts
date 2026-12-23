@@ -10,6 +10,7 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
 import { lineById } from '../../core/frontback/line.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
+import { LINE_CABINS } from '../../core/data/gondola.ts'
 import { middleOf } from '../../core/frontback/pieces.ts'
 import { nextCell } from '../../core/frontback/ways.ts'
 import { sightsIn, stepsTo } from '../../core/running/sights.ts'
@@ -195,8 +196,8 @@ export function createPeople(seat: (line: number, cabin: number, k: number) => {
         d.figures.forEach((f, k) => {
           if (away) return
           const to = aim(run, p, k, frac)
-          // In a cabin they go with it; else they close on their place.
-          const near = p.doing === 'ride' && Math.hypot(to.x - f.x, to.z - f.z) < M * 0.7 ? 1 : close
+          // In a cabin they go with it, from when they are in it or it leaves, at any speed of the clock; else they close on their place.
+          const near = p.doing === 'ride' && (Math.hypot(to.x - f.x, to.z - f.z) < M * 0.2 || run.tick - p.ride!.on >= LINE_CABINS.standTicks - 5) ? 1 : close
           const dx = (to.x - f.x) * near, dz = (to.z - f.z) * near
           f.x += dx
           f.y += (to.y - f.y) * near
