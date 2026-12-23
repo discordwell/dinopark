@@ -143,7 +143,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   document.body.append(overlay)
   const unmount = mountOverlay(overlay)
   overlay.append(Object.assign(document.createElement('style'), { textContent: LETTER_CSS }))
-  const scene = createAreasScene(stage)
+  const scene = createAreasScene(stage, r.isle.seed)
   const marks = createGroundMarks(scene.over3d)
   const player = start.headless ? null : createSoundPlayer(rememberedMute())
   const mute = player ? mountMute(player) : null
@@ -1096,7 +1096,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const called = lived?.called() ?? []
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen))) : { guests: [], keepers: [] }
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, plane: flight(), open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, level: tool !== null, plane: flight(), open, crates: isle.crates,
       about: run && !looking ? { ...seen, poses, out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
     })
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.

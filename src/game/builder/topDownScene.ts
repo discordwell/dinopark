@@ -5,6 +5,7 @@
  * ambling in their pens and the guests walking the walk; flat cell marks (the ghost, the
  * regulation, alarms) and labels pinned to the ground.
  */
+import type { DayGround } from './dayGround.ts'
 import { labelsShown } from './groundLabels.ts'
 import { Box3, Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3, type BufferGeometry, type Light, type Material, type Object3D } from 'three'
 import { arrivals, batchWays, commandGlow, commandReach, guestOutfits, guestScale, lookStock, penDisplay, setCoat, seatedFace, shadowPass, spaceSigns, stationReach, type Coat } from '../../assets/looks/brochure/index.ts'
@@ -111,7 +112,7 @@ export interface PlanFrame {
    * seconds behind the pointer on a software GPU (stranger N, 139, 175 to 177).
    */
   readonly ghost?: readonly EntityView[]
-  /** R263 (the test page's `&night=one` only): the park's ground with height, laid by rule from what stands in it; the day draws its banks, cuts, walls and water. Absent: flat, as ever. */
+  /** R315: the ground with height that a night on this park would have, its banks and its pens' drops. Absent: level, as in the zoo, which has no night. */
   readonly land?: DayGround | null
   /** R150, round twenty: the painted coats, by the animal's entity key; round twenty-one: worn through art's setCoat. */
   readonly coats?: ReadonlyMap<string, Coat>
@@ -119,16 +120,7 @@ export interface PlanFrame {
   readonly poses?: ReadonlyMap<string, AnimalPose>
 }
 
-/** The park's ground with height as the day draws it (src/game/builder/dayLand.ts, loaded behind the test page's switch only). */
-export interface DayGround {
-  readonly group: Object3D
-  /** The day's scenery on it: what it draws itself left out, the rest at its height. The same views give the same answer. */
-  on(views: readonly EntityView[]): readonly EntityView[]
-  /** What it lays that is an asset of its own: its trees, lamps, the walk's pieces. */
-  readonly pieces: readonly EntityView[]
-}
-
-/** The land of the park being built (dayLand.ts). */
+/** The ground of the park being built (dayGround.ts). */
 export interface DayLand {
   /** The ground to draw now: the last one laid. Called each frame with the park as it stands. */
   of(park: FbPark): DayGround | null
@@ -595,7 +587,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       }
       const lies = land ?? null
       stand(lies)
-      layer.sync(lies === null ? day.park : [...lies.on(day.park), ...lies.pieces])
+      layer.sync(lies === null ? day.park : lies.on(day.park))
       island.sync(lies === null ? day.island : lies.on(day.island))
       coats = painted ?? new Map()
       movers.sync(lies === null ? moving : lies.on(moving))

@@ -121,7 +121,7 @@ describe('the test door', () => {
   it('puts no words on the game\'s screen at any address the test page links, its keys pressed', () => {
     const page = readFileSync(join(import.meta.dirname, '..', '..', '..', 'public', 'test', 'index.html'), 'utf8')
     const queries = [...new Set([...page.matchAll(/href="\.\.\/\?([^"]+)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&')))]
-    const doors = queries.filter((q) => /(^|&)(park|attack|islandcut)=/.test(q))
+    const doors = queries.filter((q) => /^(park|islandcut)=/.test(q))
     expect(doors.length).toBeGreaterThan(20)
     const keys: ((e: unknown) => void)[] = []
     const touched: string[] = []

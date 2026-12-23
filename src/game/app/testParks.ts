@@ -23,7 +23,11 @@ declare global {
 export async function openTestPark(stage: Stage, params: URLSearchParams, seed: number, headless: boolean): Promise<void> {
   const door = openTestDoor(params)
   // R263: with the one night in the address, the day shows that night's ground.
-  const dayLand = params.get('night') === 'one' ? (await import('../builder/dayLand.ts')).createDayLand : undefined
+  const grounds = params.get('night') === 'one' ? await import('../builder/dayGround.ts') : undefined
+  const groundFor = (of: number): FbOptions['land'] => {
+    const laid = grounds?.createDayGrounds()
+    return laid && { of: (park) => laid.of('park', grounds!.shapeOf(park), () => ({ seed: of, park })), dispose: laid.dispose }
+  }
   let game: FbGame | null = null
   let night: App | null = null
 
@@ -32,7 +36,7 @@ export async function openTestPark(stage: Stage, params: URLSearchParams, seed: 
     const started = startFbGame(stage, of, {
       ...options,
       headless,
-      ...(dayLand ? { land: dayLand(of) } : {}),
+      land: groundFor(of),
       onCut: () => toNight(started.flow(), false, true),
     })
     game = started

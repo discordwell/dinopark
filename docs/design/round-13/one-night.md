@@ -11,16 +11,9 @@ they are the session's and reversible.
 
 ## Which lines choose it
 
-The game's own cut plays this night since 2026-12-23. One line chooses it:
-
-- `src/game/app/cutNight.ts`: `ONE_NIGHT_AT_THE_CUT`. While it is `true`, the zoo's cut (`src/game/main.ts`, `toNight`), the running zoo's
-  (`src/game/running/runDay.ts`), the island's (`src/game/areas/isleDay.ts`) and a night saved in the browser are the one night, laid in a
-  worker while the builder's picture fails. `src/game/app/plainAddress.test.ts` ("cuts to the one night") holds the line and is changed with it.
-- With it on, the day's ground is still the old one: the banks and cuts the night will have are drawn by day behind `&night=one` only
-  (`src/game/builder/dayLand.ts`, asked for in `src/game/main.ts`). They should come on together.
-
-What the older nights leave behind once the line has stood for a while: `src/core/breach/mapNight.ts` without its rooms, the open map in `src/game/fp/mapFace.ts`,
-the boxes' key caps, the arrow and the day's hands. None of it is touched here.
+The game's cut plays this night and no other since 2026-12-23: the island's (`src/game/areas/isleDay.ts`), a test park's
+(`src/game/running/testDays.ts`), and a night left in the browser, which goes on as it was left (R313). It is laid in a worker while the
+builder's picture fails (`src/game/app/cutNight.ts`). The banks and the drops it has are drawn by day on the island (R315).
 
 ## What was solved twice, and which was kept
 

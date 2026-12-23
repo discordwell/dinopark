@@ -12,6 +12,7 @@
  */
 import type { BreachState } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
+import type { LandLevel } from '../../contract/land.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { flatKept, landColliders, landOf } from '../land/lay.ts'
 import { decodeSave } from '../save.ts'
@@ -26,13 +27,20 @@ import { heartOf, housesOf, layHouses } from './houses.ts'
 import { withWay } from './mapNight.ts'
 import { withFace } from './nightFace.ts'
 
-/** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
-export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
+/** What the one night lays first: the map's night with its rooms, the heart's houses, and the ground they stand in. */
+function under(act: BreachAct, heart: ReturnType<typeof heartOf>): { readonly roomed: BreachAct; readonly housed: BreachLevel; readonly land: LandLevel | null } {
   const begun: BreachAct = { ...act, level: { ...act.level, heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
   const roomed = withWay(begun, 'map', { rooms: true })
   // The heart's houses, and the walk's bodies laid again round them.
   const housed = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
-  const land = landOf(housed, act.park)
+  return { roomed, housed, land: landOf(housed, act.park) }
+}
+/** The ground alone of the one night on a cut, for the day to show (view/dayRelief.ts). */
+export const landUnder = (act: BreachAct): LandLevel | null => under(act, heartOf(act.level, act.park)).land
+
+/** `built`: the builder's park the night was cut from, for the names and coats on the printed map. `heart`: what of a ready-built heart stands (null: a night without, for the tools and tests). */
+export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level, act.park) }: { readonly built?: MapSource | undefined; readonly heart?: ReturnType<typeof heartOf> } = {}): BreachAct {
+  const { roomed, housed, land } = under(act, heart)
   const grounded: BreachLevel = land === null ? housed : { ...housed, land, geometry: { ...housed.geometry, colliders: [...housed.geometry.colliders.filter((c) => flatKept(housed, land, c)), ...landColliders(housed, land)] } }
   const tall = withHeights(grounded, act.park, act.risk)
   const level: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }

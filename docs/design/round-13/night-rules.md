@@ -112,7 +112,7 @@ with two men dead, four of those minutes stood at a fence by the steering tool's
   third of that). One tick in ten thousand takes some 100 ms there: a pair finding a way across half the park.
 - **Laying the night:** 8 to 12 s there, 4.5 s for the flat night: about 4 s and 1.5 s on an idle laptop. A third is the land, a third the rounds
   and the net, the rest what the flat night does too. It is done once, when the night is cut, so it wants a moment that hides it or a worker
-  before the break (the day's land is laid in one: `src/game/builder/dayLand.ts`).
+  before the break (the day's land is laid in one: `src/game/builder/dayGround.ts`).
 - **A frame:** 1.45 times the flat night's, 1.31 times its triangles (31,000 to 24,000), over 24 places on three parks, drawn without a GPU
   (the joined night's: [`one-night.md`](one-night.md)).
 - **A saved night** would be 3.2 MB as JSON, and a browser keeps about 5: before this night is played outside the test door, a save should keep

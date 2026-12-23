@@ -16,9 +16,11 @@ import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
+import type { Area } from '../../core/areas/state.ts'
 import type { Crate } from '../../core/areas/state.ts'
 import { createIsoCamera, isoGroundAt, isoPictureCamera, isoScreenAt } from '../../gfx/rigs/iso.ts'
 import type { Stage } from '../../gfx/stage.ts'
+import { createDayGrounds, shapeOf } from '../builder/dayGround.ts'
 import { drawWindow } from '../builder/lived.ts'
 import { cratesAt } from './areaEntities.ts'
 import { createAreaStage, type About, type AreaStage, type Held } from './areaStage.ts'
@@ -48,6 +50,9 @@ export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: AREA
 /** Seconds a plane is seen before its wheels touch, and after. */
 export const PLANE = { comes: 7, goes: 18 } as const
 
+/** What of an area shapes its ground: its site, and what stands in it that the zoo has not. */
+const groundShape = (a: Area): string => `${shapeOf(a.site)}|${a.resorts.map((r) => `${r.id}:${r.corner}:${r.turn}`).join()}|${a.sky ? `${a.sky.masts.join()}:${a.sky.lookouts.map((l) => l.corner).join()}` : ''}`
+
 export interface IslandView { readonly x: number; readonly z: number; readonly half: number }
 
 export interface AreasScene {
@@ -62,6 +67,8 @@ export interface AreasScene {
     readonly full: boolean
     readonly skip: number
     readonly held: Held | null
+    /** Something is in the hand. */
+    readonly level: boolean
     /** Seconds of the first speed since the nearest landing, or before it (below nothing); null: no plane about. */
     readonly plane: number | null
     /** By day the jeeps drive and the riders ride. */
@@ -103,7 +110,8 @@ const pictureShader = (): ShaderMaterial => new ShaderMaterial({
   depthTest: false, depthWrite: false, side: DoubleSide,
 })
 
-export function createAreasScene(stage: Stage): AreasScene {
+/** `seed`: the island's, which its night's ground is laid by. */
+export function createAreasScene(stage: Stage, seed: number): AreasScene {
   const { renderer, scene } = stage
   const root = new Group(), island = new Group(), over3d = new Group()
   root.add(island, over3d)
@@ -157,7 +165,8 @@ export function createAreasScene(stage: Stage): AreasScene {
 
   // ---------------------------------------------------------------- the areas: one whole, the rest their pictures
   const stages = new Map<HeartId, AreaStage>()
-  const pictures = new Map<HeartId, { of: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
+  const grounds = createDayGrounds()
+  const pictures = new Map<HeartId, { of: unknown; ground: unknown; crates: string; full: boolean; mesh: Mesh; target: WebGLRenderTarget }>()
   const studio = new Scene()
   /** A picture's sheet: `rough`, the large plate it is taken on with its edges smoothed; else the plain one it is kept on. */
   const sheet = (rough: boolean): WebGLRenderTarget => new WebGLRenderTarget(PICTURE_WIDTH, PICTURE_HEIGHT, { depthBuffer: rough, stencilBuffer: rough, samples: rough ? 4 : 0, minFilter: LinearFilter, magFilter: LinearFilter, generateMipmaps: false })
@@ -168,7 +177,7 @@ export function createAreasScene(stage: Stage): AreasScene {
   /** An area's stage. Only the one in view hangs in the scene: one merely unseen has every object of it placed again each frame, 3 ms of 17 with eight areas. */
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
-    if (!s) { s = createAreaStage(id); stages.set(id, s) }
+    if (!s) { s = createAreaStage(id, (a) => grounds.of(id, groundShape(a.area), () => ({ seed, area: a.area }))); stages.set(id, s) }
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */
@@ -186,7 +195,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       // Over the island's ground and its woods; of two pictures, the nearer over the farther.
       mesh.renderOrder = 6 + (spec.x + spec.z) / 10000
       island.add(mesh)
-      p = { of: null, crates: '', full, mesh, target }
+      p = { of: null, ground: null, crates: '', full, mesh, target }
       pictures.set(id, p)
     }
     const was = { home: s.root.parent, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
@@ -211,6 +220,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     if (was.home) was.home.add(s.root)
     else s.root.removeFromParent()
     p.of = a.area
+    p.ground = s.ground(a)
     p.crates = cratesAt(id, crates).map((c) => c.key).join()
     p.full = full
   }
@@ -320,7 +330,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       drawWindow(stage, lens, a, box)
       for (const o of hidden) o.visible = true
     },
-    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, open, life, crates, about }) {
+    frame({ seconds, areas, forSale, active, full, skip, held, plane: flight, open, life, crates, about, level }) {
       clock += seconds
       lived += life
       shownNow = active
@@ -333,7 +343,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       for (const a of shown) {
         if (a.area.id === active) continue
         const p = pictures.get(a.area.id)
-        if (p && p.of === a.area && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
+        if (p && p.of === a.area && p.ground === stageFor(a.area.id).ground(a) && (p.full === full || !a.area.resorts.length) && p.crates === cratesAt(a.area.id, crates).map((c) => c.key).join()) continue
         photograph(a, full, crates)
         break
       }
@@ -349,7 +359,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       fly(flight)
       drive(areas, open)
       haul(life)
-      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open })
+      st.draw(now, life, view.half, renderer.domElement.clientHeight || innerHeight, { full, skip, held, occupied: areas.some((a) => a.area.id === 'landing'), crates, about, open, level })
       place()
       stage.render()
       last = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }
@@ -403,6 +413,7 @@ export function createAreasScene(stage: Stage): AreasScene {
     cost: () => ({ ...last, pictures: pictures.size, pictureMB: [...pictures.values()].reduce((n, p) => n + (p.target.width * p.target.height * 4) / 1048576, 0) }),
     dispose() {
       for (const s of stages.values()) s.dispose()
+      grounds.dispose()
       for (const p of pictures.values()) { p.mesh.removeFromParent(); p.mesh.geometry.dispose(); (p.mesh.material as ShaderMaterial).dispose(); p.target.dispose() }
       negative.geometry.dispose()
       ;(negative.material as ShaderMaterial).dispose()

@@ -128,11 +128,15 @@ ground too (they alone were 15,000 triangles a frame). No graphics card has been
 
 ## 7. The day
 
-The builder on this address draws the same land by day: `dayPieces(land)` and `dayOnLand(land, entities)` in
-`src/core/view/landView.ts` are the data (what to draw, where, how high), and `src/game/builder/dayLand.ts` draws them with the
-day's colours. A pen placed is a pen sunk, a path laid is a path between banks. The land is laid in a worker, two to three
-seconds after the last thing was placed; till then the old ground stands. The whole park is one picture of about 1.2 million
-triangles, which is for one test park and not for release: seen from that far the ferns and the 1 m ground are wasted.
+The island shows the same ground by day (R315): in every area the banks stand between what the player placed, marked with lines at
+their heights, and a sunk pen has the wall's drop and no fence on the sides guests look in from. The land is laid by the same rule in a
+worker, a second or two after what stands last changed, and read as heights every four metres (`src/core/view/dayRelief.ts`); one mesh of 48
+thousand triangles in one draw call draws it (`src/game/builder/dayRelief.ts`). While something is in the hand the ground is shown
+level, as it will be built on. The first form of this drew the night's own ground by day, the paving, the planting and every wall: 1.2
+million triangles, and the pens' own looks were lost under it. It is deleted.
+
+Left out by day, on purpose: the keepers' sunk yards and roads. A lane or a yard in sight costs a pen its star, and the day may not show
+one that counts for nothing (R283). The zoo before the move stays level, for no night is played on it.
 
 ## 8. Joined with `home/night-rules`
 

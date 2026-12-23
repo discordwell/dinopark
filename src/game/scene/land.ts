@@ -3,12 +3,11 @@
  * stands where the eye says it does. A patch every PATCH metres: the turf and its banks, the paving, the gravel and mud of the
  * cuts, a coursed stone wall with its coping along every edge, the water; and what stands on it (landPieces.ts too): boulders,
  * bales, crates, hedges, the footbridges, the culverts, the steps. A whole park is laid, and only the patches near the eye are
- * made (`follow`): those at once when it is put down, then one at a time well before it could see them. Drawn with the look's
- * stock, so the night lights and inks it as it does its own assets, and the day prints it as its own.
+ * made (`follow`): those at once when it is put down, then one at a time well before it could see them. Drawn with the
+ * look's stock, so the night lights and inks it as it does its own assets. The day draws banks of its own (builder/dayRelief.ts).
  */
 import * as T from 'three'
 import { Cut, lookStock, random, tile, type V } from '../../assets/looks/brochure/index.ts'
-import type { Look } from '../../contract/assets.ts'
 import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../../contract/land.ts'
 import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
@@ -28,7 +27,6 @@ const INK = {
   mud: '#7d6748',
   gravel: '#b3ac9a',
   bed: '#5a5a48',
-  scree: '#8d7a60',
   rock: ['#a08a6c', '#8c775c', '#b59d7a', '#7b6a55'],
   moss: '#5f7a45',
   wall: ['#9c8f7a', '#8a7e6b', '#a89a83', '#94876f'],
@@ -77,15 +75,12 @@ export interface LandPicture {
   readonly group: T.Group
   /** Called each frame with the eye's place: cuts a little at the nearest patch still missing, or, at `once`, makes every one within reach. */
   follow(x: number, z: number, once?: boolean): void
-  /** Every patch of the park, for a picture of all of it (the day's). */
-  whole(): T.Group
   dispose(): void
 }
 
-export function createLand(land: Ground['land'], look: Look = 'breach'): LandPicture {
+export function createLand(land: Ground['land']): LandPicture {
   const g = groundOf(land)
-  const press = lookStock(look)
-  const night = look === 'breach'
+  const press = lookStock('breach')
   const group = new T.Group()
   group.name = 'look.land'
   const { min } = land.bounds
@@ -112,14 +107,10 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     if (w.kind === 'stream') for (let k = 0; k + 1 < w.at.length; k++) put(w.at[k]![0], w.at[k]![1], (m) => water(m, w, k))
     if (w.kind === 'steps') put(w.at[0]![0], w.at[0]![1], (m) => steps(m, w))
   }
-  /**
-   * Whether two metres square of ground is as good drawn whole: one kind of ground, and so near a plane that its neighbours' edges
-   * meet it. From above (the day's picture, all of a park at once) it always is.
-   */
+  /** Whether two metres square of ground is as good drawn whole: one kind of ground, and so near a plane that its neighbours' edges meet it. */
   const kinds = [g.out, fields.pave, fields.earth, fields.gravel, fields.bed]
   const whole2 = (i: number, j: number): boolean => {
     if (i + 2 >= g.cols || j + 2 >= g.rows) return false
-    if (look === 'builder') return true
     const k = j * g.cols + i
     const at = [k, k + 1, k + 2, k + g.cols, k + g.cols + 1, k + g.cols + 2, k + 2 * g.cols, k + 2 * g.cols + 1, k + 2 * g.cols + 2]
     for (const f of kinds) for (const q of at) if (f[q]! < 0 !== f[k]! < 0) return false
@@ -140,8 +131,8 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
     const [from, to] = [pj * n, Math.min(g.rows - 1, (pj + 1) * n)]
     for (let j = from + 2 * cutting.strips; j < to; j += 2) {
       for (let i = pi * n; i < Math.min(g.cols - 1, (pi + 1) * n); i += 2) {
-        if (whole2(i, j)) square(m, g, fields, i, j, 2, night)
-        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1, night)
+        if (whole2(i, j)) square(m, g, fields, i, j, 2)
+        else for (const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) square(m, g, fields, i + di, j + dj, 1)
       }
       cutting.strips++
       if (enough()) return
@@ -185,10 +176,6 @@ export function createLand(land: Ground['land'], look: Look = 'breach'): LandPic
         made.delete(k)
       }
     },
-    whole() {
-      for (let k = 0; k < cols * rows; k++) make(k)
-      return group
-    },
     dispose() {
       group.removeFromParent()
       for (const mesh of made.values()) mesh.geometry.dispose()
@@ -230,15 +217,8 @@ function surfaceFields(g: Ground): { readonly pave: Float32Array; readonly earth
   return fields
 }
 
-const steep = (a: V, b: V, c: V): number => {
-  const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
-  const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]
-  const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
-  return Math.abs(ny) / Math.max(1e-9, Math.hypot(nx, ny, nz))
-}
-
 /** One square of ground, `wide` metres of it, cut along the edge and along each surface's own line. */
-function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number, night: boolean): void {
+function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: number, j: number, wide: number): void {
   const { min } = g.land.bounds
   const corner = (di: number, dj: number): Corner => {
     const k = (j + dj) * g.cols + i + di
@@ -246,7 +226,6 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
   }
   // Wound so a face looks up.
   const whole = [corner(0, 0), corner(0, wide), corner(wide, wide), corner(wide, 0)]
-  const jitter = noise(i * 0.71 + 5, j * 0.83)
   const lay = (piece: readonly Corner[], layer: number, surface: number, ink: string): void => {
     if (piece.length < 3) return
     m.surface = surface
@@ -261,21 +240,15 @@ function square(m: Cut, g: Ground, f: ReturnType<typeof surfaceFields>, i: numbe
     lay(trod, TOP, tile.land, INK.earth)
     const [bed, dry] = split(wild, BED)
     lay(bed, TOP, tile.land, INK.bed)
-    if (dry.length > 0) {
-      const [a, b, c] = dry.map((q): V => [q[0], q[TOP], q[1]]) as [V, V, V]
-      const up = steep(a, b, c)
-      // By night the soil is the look's own over all of it (horror/earth.ts), and a square of another colour in it is a black tile on a bank.
-      if (up > 0.8 || night) lay(dry, TOP, tile.lawn, INK.turf)
-      else if (up > 0.68) lay(dry, TOP, tile.land, jitter > 0.5 ? INK.moss : INK.scree)
-      else lay(dry, TOP, tile.land, INK.rock[Math.floor(jitter * 4) % 4]!)
-    }
+    // The soil is the look's own over all of it (horror/earth.ts): a square of another colour in it is a black tile on a bank.
+    if (dry.length > 0) lay(dry, TOP, tile.lawn, INK.turf)
   }
   if (cut.length > 0) {
     const [bed, dry] = split(cut, BED)
     lay(bed, FLOOR, tile.land, INK.bed)
     const [road, floor] = split(dry, GRAVEL)
     lay(road, FLOOR, tile.land, INK.gravel)
-    lay(floor, FLOOR, tile.land, jitter > 0.72 && !night ? INK.moss : INK.mud)
+    lay(floor, FLOOR, tile.land, INK.mud)
   }
 }
 

@@ -82,7 +82,7 @@ export interface FbOptions {
   readonly watch?: boolean
   /** While watched: the pixels at the window's left and top the page over it keeps (the move's chat; its bar and captions); the zoo is framed beside and below them. */
   readonly watchRoom?: () => WatchRoom
-  /** R263: the park's ground with height, on the test page's `&night=one` only (builder/dayLand.ts). */
+  /** R263: the park's ground with height, on the test page's `&night=one` only (builder/dayGround.ts). */
   readonly land?: DayLand
 }
 
