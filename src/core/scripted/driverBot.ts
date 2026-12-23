@@ -1,12 +1,15 @@
 /**
  * Unit `scripted`. The player who sneaks (sneakBot.ts) and, on a road of the journey, takes the jeep that runs (R340), for measuring what one is
- * worth (tools/play/journey.ts, `--policy=driver`): he goes to what it wants and to its door, turns the key, drives to where the road stops it,
+ * worth (tools/play/journey.ts, `--policy=driver`; `sneak` is the same player who lets jeeps be): he goes to what it wants and to its door, turns the key, drives to where the road stops it,
  * gets down, and is off the road and down before anything comes to it.
  */
 import { IDLE_INPUT, type FirstPersonInput } from '../../contract/breach.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import { wrapAngle } from '../breach/player.ts'
+import { PROWLERS } from '../data/prowl.ts'
+import { seenShare } from '../ground/sight.ts'
+import { feetOf, groundAt } from '../ground/world.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
@@ -19,6 +22,8 @@ import { FRESH_SNEAK, nextSneakStep, type SneakMind } from './sneakBot.ts'
 export const DRIVER = {
   /** Not at the wheel after so long, he lets it be; how far off the road he hides, and for how long, seconds and metres. */
   tries: 240, hides: 24, hidden: 26,
+  /** He hears the big one from this far, and gets off its way, out of its sight and down, no farther off than this; and goes on once it is past so far. */
+  big: { hears: 46, off: 20, clear: 38, waits: 60, goes: 40 },
 } as const
 
 export interface DriverMind {
@@ -27,6 +32,10 @@ export interface DriverMind {
   readonly since?: number
   readonly down?: { readonly at: number; readonly to: Vec2 }
   readonly over?: true
+  /** Out of the big one's way: where, and since when. */
+  readonly low?: { readonly at: Vec2; readonly since: number }
+  /** Till when he goes on whatever it does, unless it is at him. */
+  readonly bold?: number
 }
 export const FRESH_DRIVER: DriverMind = { sneak: FRESH_SNEAK }
 
@@ -38,10 +47,43 @@ function walks(level: BreachLevel, act: BreachAct, to: Vec2): FirstPersonInput {
   return { ...IDLE_INPUT, moveZ: 1, crouch: on.low, yawDelta: wrapAngle(yawTo(b.player.at, distance(b.player.at, to) < 2 ? to : on.at) - b.player.yaw) }
 }
 
-export function nextDriverStep(act: BreachAct, skill: number, mind: DriverMind): { readonly input: FirstPersonInput; readonly mind: DriverMind } {
+/** Where to be while the big one goes by: the nearest place off its way that it cannot see into. Null: nowhere near. */
+function outOfItsWay(act: BreachAct): Vec2 | null {
+  const { level, breach: b } = act, big = b.headline, you = b.player.at, feet = feetOf(level, b.player)
+  const eye = { ...big.at, y: groundAt(level, big.at) + 3.2 }, along = { x: you.x - big.at.x, z: you.z - big.at.z }, l = Math.hypot(along.x, along.z) || 1
+  let best: { at: Vec2; cost: number } | null = null
+  for (let k = 0; k < 20; k++) for (const metres of [5, 9, 14, DRIVER.big.off]) {
+    const a = (k * Math.PI) / 10, at = { x: you.x + exact.cos(a) * metres, z: you.z + exact.sin(a) * metres }
+    const off = Math.abs(((at.x - big.at.x) * along.z - (at.z - big.at.z) * along.x) / l)
+    if (off < 5 || distance(at, big.at) < 16 || !openAhead(level, b, at)) continue
+    const cost = metres + (seenShare(level, eye, { ...at, y: feet + PROWLERS.eyes.you.crouch }, PROWLERS.eyes.halfWidth) > 0 ? 30 : 0) - Math.min(off, 16) * 0.6
+    if (best === null || cost < best.cost) best = { at, cost }
+  }
+  return best?.at ?? null
+}
+
+/** What he does about the big one that comes to meet him: gets out of its way, stays down till it is past, and goes on. Null: it is no matter now. */
+function liesLow(act: BreachAct, mind: DriverMind): { readonly input: FirstPersonInput; readonly mind: DriverMind } | null {
+  const { level, breach: b } = act, h = b.headline, tick = b.tick as number, L = DRIVER.big
+  if (level.bigOne === undefined || b.opening !== null || b.player.underground !== null || b.player.inside !== null || b.player.jeep !== undefined) return null
+  const gap = distance(h.at, b.player.at), about = h.phase === 'called' && h.hunt !== undefined
+  const { low, ...rest } = mind
+  if (low === undefined) {
+    if (!about || gap > (tick < (mind.bold ?? 0) ? 17 : L.hears)) return null
+    const at = outOfItsWay(act)
+    return at === null ? null : liesLow(act, { ...rest, low: { at, since: tick } })
+  }
+  if (!about || gap > L.hears + 8 || (tick - low.since > 12 * TICK_HZ && gap > L.clear) || tick - low.since > L.waits * TICK_HZ) return null
+  return { input: distance(b.player.at, low.at) < 1.4 ? { ...IDLE_INPUT, crouch: true } : { ...walks(level, act, low.at), crouch: true }, mind }
+}
+
+export function nextDriverStep(act: BreachAct, skill: number, given: DriverMind, drives = true): { readonly input: FirstPersonInput; readonly mind: DriverMind } {
+  const down = liesLow(act, given)
+  if (down !== null) return down
+  const { low, ...up } = given, mind: DriverMind = low === undefined ? up : { ...up, bold: (act.breach.tick as number) + DRIVER.big.goes * TICK_HZ }
   const { level, breach: b } = act, { road } = level, tick = b.tick as number
   const sneaks = (m: DriverMind, way?: FirstPersonInput): { input: FirstPersonInput; mind: DriverMind } => { const s = nextSneakStep(act, skill, m.sneak, way); return { input: s.input, mind: { ...m, sneak: s.mind } } }
-  if (road === undefined || b.jeeps === undefined || b.jeeps.length === 0 || mind.over === true) return sneaks(mind)
+  if (road === undefined || b.jeeps === undefined || b.jeeps.length === 0 || mind.over === true || !drives) return sneaks(mind)
   const n = b.jeeps[0]!, sits = b.player.jeep, over: DriverMind = { sneak: mind.sneak, over: true }
   if (sits !== undefined) {
     if (sits.leaves !== undefined) return { input: IDLE_INPUT, mind }

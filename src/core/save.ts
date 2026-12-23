@@ -100,7 +100,8 @@ export type LaidWith = Omit<NonNullable<BreachAct['laidOn']>, 'level'>
 /** `savedAt` is the shell's clock, in milliseconds; the first screen says how long ago that was. */
 export function encodeSave(game: LiveGame, savedAt: number): string {
   const { state: night, one } = oneNightLeftOut(game)
-  const { state, bodies } = bodiesLeftOut(night)
+  // A road of the journey is laid again from its spec alone (core/journey/road.ts): there is no level to leave anything out of.
+  const { state, bodies } = one?.road === undefined ? bodiesLeftOut(night) : { state: night, bodies: false }
   return JSON.stringify({ format: SAVE_FORMAT, rules: SAVE_RULES, savedAt, ...(bodies ? { bodies } : {}), ...(one === undefined ? {} : { one }), state }, keepNegativeZero)
 }
 

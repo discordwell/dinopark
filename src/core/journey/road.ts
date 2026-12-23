@@ -14,7 +14,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import { buildGeometry } from '../../level/geometry.ts'
 import { withHeights } from '../breach/heights.ts'
 import { spawnActors, startHeadline } from '../breach/animals/spawn.ts'
-import { bigStands } from '../breach/animals/bigWay.ts'
+import { putDown } from '../breach/animals/bigOneNight.ts'
 import { startMinds } from '../breach/animals/prowl.ts'
 import { prowlLevelOf } from '../breach/animals/prowlRounds.ts'
 import { IGNORING } from '../breach/animals/step.ts'
@@ -196,7 +196,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
 
 /** It is about from the first: it has heard the last siren, and is between him and the town. */
 function outOnTheRoad(level: BreachLevel, tick: Tick): HeadlineState {
-  const home = startHeadline(level), at = bigStands(level, home.at, 24) ?? home.at
+  // Where it can walk from: on one road it stood all night in a pocket between two banks (2026-12-23).
+  const home = startHeadline(level), at = putDown(level, home.at, level.spawn.at)
   return { ...home, at, facing: level.spawn.yaw, phase: 'called', goal: at, hunt: { leg: 'about', sensors: 0, crossed: 0, since: tick } }
 }
 

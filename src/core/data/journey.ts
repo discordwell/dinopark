@@ -94,7 +94,7 @@ export const ROAD_LIFE = {
   /** The large one that has the road: its ground is so many squares round a place at this share of an arm. */
   wild: { at: 0.5, squares: 2, aside: 26 },
   /** R335: on the road to the town the opening's animal stands at this share of it as he comes out of the last gate. Turned, or having bitten, it is back after so long while the gate is still so far off. */
-  big: { at: 0.55, backSeconds: 45, whileMetres: 150 },
+  big: { at: 0.5, backSeconds: 45, whileMetres: 150, /** It stands and waits until he is so near, then comes to meet him; having found nobody, it stands next so far short of the gate. */ comesFrom: 75, gateMetres: 45 },
   /** Its huts: one an arm at about this share of its length, and the rounds in each, by how late it is; nothing: a dark hut. */
   hut: { at: [0.46, 0.62], rounds: [4, 3, 2, 0] },
 } as const

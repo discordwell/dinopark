@@ -85,7 +85,7 @@ export function bigOneLeavesTheDoor(level: BreachLevel, tick: Tick): HeadlineSta
 }
 
 /** R335: the place nearest `past`, off the door, that it can walk out of to the town's gate and so to anywhere: on exposed it was put down in a pocket and never left it. */
-function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
+export function putDown(level: BreachLevel, past: Vec2, door: Vec2): Vec2 {
   const out = wayOut(level)
   // Worked out while the opening plays (warmHome); what is left of it here.
   warmWay(level, { x: out.x, z: out.z, y: groundAt(level, out) }, Infinity, BIG_BODY)
@@ -332,7 +332,8 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
     const down = way(p)
     if (down === null) return null
     const long = down[down.length - 1]!.metres
-    const most = Math.min(L.ahead[1]!, long - L.gateMetres)
+    // R339: on the long road to the town the next place it stands is by the gate, and it waits there.
+    const most = level.road !== undefined ? long - ROAD_LIFE.big.gateMetres : Math.min(L.ahead[1]!, long - L.gateMetres)
     for (const w of [...down].reverse()) {
       if (w.metres > most || w.metres < Math.min(L.ahead[0]!, most) - 1) continue
       const at = bigComesTo(level, w.at)
@@ -378,7 +379,7 @@ function theLastWalk(level: BreachLevel & { readonly way: WayLevel }, b: BreachS
     case 'cuts':
       return there ? stands('stands', L.standSeconds, yawTo(h.at, hunt.you ?? you)) : h
     case 'stands':
-      return tick < (hunt.until as number) ? h : comes()
+      return tick < (hunt.until as number) || (level.road !== undefined && distance(h.at, you) > ROAD_LIFE.big.comesFrom) ? h : comes()
     case 'comes': {
       // Near you as the crow flies and half the park round by any way it has: it looks from here.
       if (!there && bigGoesRound(h)) return stands('looks', L.lookSeconds, yawTo(h.at, hunt.heard ?? you))

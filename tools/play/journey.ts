@@ -23,7 +23,6 @@ import { distance, type Vec2 } from '../../src/core/geom/vec2.ts'
 import { cellCentreWorld } from '../../src/core/ids.ts'
 import type { BreachLevel } from '../../src/contract/level.ts'
 import { FRESH_DRIVER, nextDriverStep, type DriverMind } from '../../src/core/scripted/driverBot.ts'
-import { FRESH_SNEAK, nextSneakStep } from '../../src/core/scripted/sneakBot.ts'
 import { atTheDoor } from '../../src/core/testing/cut.ts'
 
 export interface LegRow {
@@ -80,7 +79,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   if (cut === null) return { seed, days, policy, areas: [], legs: [], minutes: 0, hurts: 0, again: 0, slowest: 0, ended: 'no night' }
   let t0 = Date.now()
   let act: BreachAct = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
-  let laid = Date.now() - t0, sneak = FRESH_SNEAK, driver: DriverMind = FRESH_DRIVER, ticks = 0, slowest = 0
+  let laid = Date.now() - t0, mind: DriverMind = FRESH_DRIVER, ticks = 0, slowest = 0
   let leg = { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }
   let by = new Set(things(act.level))
   const legs: LegRow[] = [], order: string[] = ['landing']
@@ -93,7 +92,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   say(`seed ${seed} days ${days}: ${cut.act.journey!.areas.join(', ')}`)
   for (; ticks < most * 60 * TICK_HZ; ticks++) {
     let input
-    if (policy === 'driver') { const s = nextDriverStep(act, 0.7, driver); driver = s.mind; input = s.input } else { const s = nextSneakStep(act, 0.7, sneak); sneak = s.mind; input = s.input }
+    { const s = nextDriverStep(act, 0.7, mind, policy === 'driver'); mind = s.mind; input = s.input }
     const t = performance.now(), next = advanceBreach(act, input)
     slowest = Math.max(slowest, performance.now() - t)
     if (!next.ok) throw new Error('the rules refused a step')
@@ -124,7 +123,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
     laid = Date.now() - t0
     if (act.journey!.leg.kind === 'area') order.push(act.journey!.leg.area)
     by = new Set(things(act.level))
-    ;[sneak, driver, leg] = [FRESH_SNEAK, FRESH_DRIVER, { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }]
+    ;[mind, leg] = [FRESH_DRIVER, { ticks: 0, hurts: 0, again: 0, quiet: 0, longest: 0, headed: -1, drove: 0 }]
   }
   const { at } = act.breach.player
   say(`   not out: at ${at.x.toFixed(0)},${at.z.toFixed(0)} ${act.breach.player.underground === null ? '' : 'below'} on ${nameOf(act)}`)
