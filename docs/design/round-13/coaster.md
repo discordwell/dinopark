@@ -123,12 +123,13 @@ With no coaster in a park nothing changes: sixteen scripted zoos played to the b
 
 `node tools/play/frameCost.ts 'day=run&seed=5&played=careful&days=11&escape=none&coasters=good'`, one frame of a whole zoo by day:
 
-| | draw calls | triangles |
-|---|---|---|
-| with its coaster, two trains and the people in them | 385 | 505,535 |
-| the same zoo with it sold | 382 | 473,639 |
+| | draw calls | triangles | the page's own work, ms, three runs |
+|---|---|---|---|
+| with its coaster, two trains and the people in them | 402 | 518,200 | 18.0, 18.0, 18.1 |
+| the same zoo with it sold | 399 | 491,760 | 15.3, 21.0, 19.7 |
 
-A track is one mesh with its posts, a train another. The page's own work a frame did not differ by more than one run of it did from the next.
+A track is one mesh with its posts, a train another. What it adds to the page's own work is less than one run differs from the next (the least of
+twenty-four stretches each, on a rented machine slower than a player's). It was more at first: the ride was read anew for each train in every frame.
 What a graphics card needs for it could not be measured: the machines here have none. In the hand a pointer's move over the ground
 asks for the next pieces in 1 to 2 ms; the way to a far square takes 1.5 ms at the median, 11 at the 90th in a hundred.
 
