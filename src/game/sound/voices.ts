@@ -1946,6 +1946,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'pistol.lock': (s) => pistolOf(into(s, VOICES.pistol.level), true),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),
+  'clear.bolt': (s) => jobDone(into(s, KEEPER_SOUND.bolt.level), null),
   'big.call': bigCall,
   'night.siren': (s) => nightSiren(into(s, VOICES.siren.level), null),
   'rack.take': (s) => rackTake(into(s, VOICES.rackTake.level), null),

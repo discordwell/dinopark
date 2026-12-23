@@ -79,6 +79,8 @@ export const SPEECH = {
   /** Finding the wreck, a job pulled, the last one, a dry gun: after the moment. */
   wreckAfter: 0.5,
   jobAfter: 1.1,
+  /** An all-clear given: "That's one." this long after the bolt has dropped on the machine (ALL_CLEAR.answerSeconds), so that what was heard is what is counted. */
+  boltAfter: 0.7,
   dryAfter: 0.9,
   /** The radio's line after its squelch opens. */
   radioAfter: 0.55,

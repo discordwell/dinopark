@@ -157,6 +157,8 @@ export type SoundName =
   | 'clear.siren' | 'clear.steady' | 'animal.sleep' | 'animal.sigh'
   // Branch home/room-art: a tunnel's pressure door, water falling in a tunnel, the bay's monitor.
   | 'bulkhead.open' | 'bulkhead.shut' | 'room.drip' | 'room.monitor'
+  // 2026-12-23: the town's gate's bolt dropping on the all-clear's own little gate; rain on a hatch's steel lid; stones your boots send over an edge.
+  | 'clear.bolt' | 'hatch.rain' | 'edge.stones'
   | 'chair.roll' | 'truck.arrive' | 'rotor.pass' | 'gates.shut' | 'gates.open'
   // R222: the town's gate shutting behind you: its leaves rolling, meeting, and what was after you against them: a large animal, a pack.
   | 'gate.roll' | 'gate.slam' | 'gate.hit' | 'gate.claws'

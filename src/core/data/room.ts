@@ -180,8 +180,8 @@ export const KEEPER_EARS = {
  * `seconds` it holds the steady note by itself for `holdsSeconds`, which is what an all-clear is; let go before that it runs
  * down `fallsShare` as fast as it climbed. It is heard over the room from `heardFromSeconds` of winding on: every
  * `callSeconds` it calls the nearest pair within `earshotMetres` of the mast to the mast (as a horn calls, RELAY_SEARCH), and
- * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. The town's gate
- * answers `answerSeconds` after the steady note begins. [mine] all.
+ * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. `answerSeconds` after the steady
+ * note begins the bolt of the town's gate that this room held drops on the machine's own little gate, seen and heard there. [mine] all.
  */
 export const ALL_CLEAR = {
   seconds: 10,
@@ -191,9 +191,8 @@ export const ALL_CLEAR = {
   earshotMetres: 96,
   holdsSeconds: 6,
   hatchSeconds: 22,
-  answerSeconds: 3,
-  /** ... and is heard from its own side, as far off as this at most: its bolts are heavy, and the night is quiet for them. */
-  answerFromMetres: 34,
+  /** 2026-12-23: soon enough that you still stand before the machine whose little gate drops the bolt (it was 3, and from the town). */
+  answerSeconds: 1.5,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
