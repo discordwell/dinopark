@@ -553,7 +553,7 @@ function stepFodder(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
   // Round twenty-four: a waiting other's `waits` is set each tick it waits (stalk's last return) and dropped otherwise.
   // A flare it sees burning draws it, or holds it off (FLARE.effect), before anything else it would do.
   const flared = flaring(t, withWaits(given, undefined))
-  let next = givingWay(t, flared ?? fodderStep(t, withWaits(given, undefined), alerted))
+  let next = restless(t, given, givingWay(t, flared ?? fodderStep(t, withWaits(given, undefined), alerted)))
   const hunting = HUNTING_MODES.includes(next.mode)
   if (!hunting && next.shown !== undefined) {
     const { shown: _gone, ...rest } = next
@@ -674,8 +674,11 @@ function fodderStep(t: Tick, given: Actor, alerted: readonly PackId[]): Actor {
       if (t.packSafe) return { ...sensed, shown, timer: unseen }
       if (t.growls && !seen && sensed.sensedAt !== undefined) {
         // Out of its senses it goes to where it last had you and stands there, looking, until it forgets (forgetSeconds).
-        const there = distance(a.at, sensed.sensedAt) <= ARRIVED ? sensed : walkTo(t, sensed, sensed.sensedAt, speedOf(a.kind))
-        return { ...there, shown, timer: unseen }
+        const last = sensed.sensedAt
+        // There, or as near as it gets, one of a prowling pair casts to either side and does not stand.
+        const casts = paces && (distance(a.at, last) <= PROWLERS.hunt.sidleMetres || (distance(a.at, last) <= FODDER.circleMetres && !comesTo(t.level, HUNTER(a.kind), spotOf(t.level, a), { ...last, y: groundAt(t.level, last) })))
+        const there = casts ? sidling(t, sensed, a.at, PROWLERS.hunt.sidlePace) : distance(a.at, last) <= ARRIVED ? sensed : walkTo(t, sensed, last, speedOf(a.kind))
+        return { ...there, ...(paces ? { facing: yawTo(there.at, t.player.at) } : {}), shown, timer: unseen }
       }
       // R154: a hunter does not run at your rifle across open ground: farther than `circleMetres` it comes by the edge
       // of your frame; its pack's others close there; the striker, that near, cuts into your frame and comes. R182 (1):
@@ -768,6 +771,14 @@ function sidling(t: Tick, a: Actor, about: Vec2, pace: number): Actor {
   const side = turn % 2 === 0 ? 1 : -1
   const moved = walkTo(t, a, to(side), pace)
   return distance(moved.at, a.at) >= pace * TICK_SECONDS * 0.3 ? moved : walkTo(t, a, to(-side), pace)
+}
+
+/** One of a prowling pair that hunts you near by and has no room to step in: its head goes from side to side. */
+function restless(t: Tick, was: Actor, a: Actor): Actor {
+  if (a.mode !== 'stalk' || t.level.heights === undefined || t.packSafe || a.pack === null || t.prowl?.byPack.get(a.pack)?.knows !== 'coming') return a
+  if (distance(was.at, a.at) > 1e-3 || distance(a.at, t.player.at) > FODDER.circleMetres) return a
+  const swing = 0.5 * exact.sin((2 * Math.PI * ((t.input.tick as number) / TICK_HZ + (a.id as number) * 0.4)) / PROWLERS.hunt.sidleSeconds / 2)
+  return { ...a, facing: yawTo(a.at, t.player.at) + swing }
 }
 
 /** Coiled, one of a prowling pair creeps from side to side and does not stand like a stone. */
@@ -1061,7 +1072,26 @@ function stepFlock(t: Tick, a: Actor): Actor {
     return { ...wander(t, a, new Set(pen)), mode: 'wander' }
   }
   const away = { x: a.at.x + ((a.at.x - t.player.at.x) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres, z: a.at.z + ((a.at.z - t.player.at.z) / gap) * FLOCK.fleeCells * t.level.cellWorldMetres }
+  if (t.level.heights !== undefined) {
+    const open = openAway(t, a.at)
+    return open === null ? { ...a, mode: 'flee', facing: yawTo(a.at, away) } : { ...walkTo(t, a, open, speedOf(a.kind)), mode: 'flee' }
+  }
   return { ...walkTo(t, a, away, speedOf(a.kind)), mode: 'flee' }
+}
+
+/**
+ * 2026-12-23 (scripted nights: a gallimimus in its pen's corner turned about every tick for as long as he stood by it): away from you over ground it can run
+ * straight across, as near to straight away as there is any; null in a corner, where it stands.
+ */
+function openAway(t: Tick, at: Vec2): Vec2 | null {
+  const out = scale(sub(at, t.player.at), 1 / distance(at, t.player.at))
+  const nav = levelNav(t.level)
+  for (const degrees of [0, 25, -25, 50, -50, 75, -75, 95, -95]) {
+    const [c, s] = [exact.cos((degrees * Math.PI) / 180), exact.sin((degrees * Math.PI) / 180)]
+    const to = add(at, scale({ x: out.x * c - out.z * s, z: out.x * s + out.z * c }, FLOCK.runsMetres))
+    if (clearLine(nav, at, to)) return to
+  }
+  return null
 }
 
 /**

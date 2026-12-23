@@ -10,7 +10,8 @@
 // - empty: the longest stretch above ground, seconds, in which nothing was heard that was not you or the rain, nothing alive was seen and nothing was
 //   said; how many lasted over 30 seconds; and the share of the night in them.
 // - seen: hunters that stood in view (within the frame, SEEN metres, nothing between, lit or against the sky) for half a second, before the
-//   first all-clear and in all; `calm`: of those in all, the ones that knew nothing of you as you saw them.
+//   first all-clear and in all; `calm`: of those in all, the ones that knew nothing of you as you saw them. `there`: the same whichever way he looked:
+//   what one who turned toward what he heard would have seen.
 // --say prints each as it happens.
 import { spawn } from 'node:child_process'
 import { availableParallelism } from 'node:os'
@@ -48,6 +49,8 @@ export interface SpellRow {
   readonly seenFirst: number
   readonly seenAll: number
   readonly seenCalm: number
+  readonly thereFirst: number
+  readonly thereAll: number
 }
 
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -61,6 +64,7 @@ export function watcher(say: (line: string) => void) {
   const trails = new Map<string, Trail>()
   const inView = new Map<number, number>()
   const seen = new Map<number, { first: boolean; calm: boolean }>()
+  const there = new Map<number, { ticks: number; first: boolean; long: boolean }>()
   let [flips, treads, stands, longest, times, empty, emptyMost, emptyTimes, emptySum, out, first] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
   const clock = (tick: number): string => `${(tick / TICK_HZ).toFixed(1)} s`
   const body = (key: string, a: { at: Vec2; facing: number }, near: boolean, walks: boolean, stalls: string | null, tick: number, what: () => string): void => {
@@ -94,10 +98,11 @@ export function watcher(say: (line: string) => void) {
     was.at = a.at
     was.facing = a.facing
   }
+  const ahead = (b: BreachState, a: Actor): boolean => degrees(Math.atan2(-(a.at.x - b.player.at.x), -(a.at.z - b.player.at.z)) - b.player.yaw) <= SPELL.frame
   const shown = (state: Extract<GameState, { act: 'breach' }>, a: Actor): boolean => {
     const { level, breach: b, park } = state
     const d = distance(a.at, b.player.at)
-    if (d > SPELL.seen || degrees(Math.atan2(-(a.at.x - b.player.at.x), -(a.at.z - b.player.at.z)) - b.player.yaw) > SPELL.frame) return false
+    if (d > SPELL.seen) return false
     const eye = yourEye(level, b.player)
     const top: Spot = { ...eyeOf(level, a), y: feetOf(level, a) + 1.2 }
     if (!clear(level, eye, top)) return false
@@ -124,6 +129,7 @@ export function watcher(say: (line: string) => void) {
       if (state.act !== 'breach' || state.breach.opening !== null || state.breach.leaving !== undefined) return
       const { breach: b, level } = state
       const p = b.player
+      const h0 = b.headline
       const drew = events.some((e) => e.kind === 'nightStirs' && (e.what === 'stall' || e.what === 'bin'))
       for (const m of b.prowl ?? []) {
         const v = m.visits
@@ -136,7 +142,7 @@ export function watcher(say: (line: string) => void) {
       }
       for (const e of events) if (e.kind === 'hurt' || e.kind === 'guardSaves') {
         const pack = typeof e.by === 'number' ? b.actors[e.by]?.pack : null
-        say(`${clock(tick)} HURT by ${pack ?? 'the big one'}: ${pack === null || pack === undefined ? '' : (sent.get(pack as number) ?? 'its own round')}`)
+        say(`${clock(tick)} HURT by ${pack ?? 'the big one'}: ${pack === null || pack === undefined ? `${h0.phase} ${h0.hunt?.leg ?? ''}, he ${p.stance}` : (sent.get(pack as number) ?? 'its own round')}`)
       }
       const above = p.underground === null && p.inside === null
       const h = b.headline
@@ -151,7 +157,10 @@ export function watcher(say: (line: string) => void) {
         const comes = mind?.knows === 'coming' && above && d <= SPELL.reach && level2 && a.busy === undefined && a.mode !== 'leap'
         body(String(a.id), a, above && d <= SPELL.near, walks, comes ? `${d.toFixed(1)} m off, ${(feetOf(level, a) - feetOf(level, p)).toFixed(1)} over you, ${a.mode}` : null, tick, () => `${a.kind} ${a.prowl?.does ?? a.mode}`)
         if (!huntsBySight(a.kind) || tick % 3 !== 0 || !above) continue
-        if (shown(state, a)) {
+        const visible = shown(state, a)
+        const t = there.get(a.id) ?? { ticks: 0, first: !b.relaysOn.some(Boolean), long: false }
+        there.set(a.id, { ...t, ticks: visible ? t.ticks + 3 : 0, long: t.long || (visible && t.ticks + 3 >= TICK_HZ / 2) , first: t.long ? t.first : !b.relaysOn.some(Boolean) })
+        if (visible && ahead(b, a)) {
           something = `sees ${a.id}`
           const n = (inView.get(a.id) ?? 0) + 3
           inView.set(a.id, n)
@@ -182,12 +191,13 @@ export function watcher(say: (line: string) => void) {
         flips, treads: r1(treads / TICK_HZ), stands: r1(stands / TICK_HZ), longestStand: r1(longest / TICK_HZ), timesStood: times,
         empty: r1(emptyMost / TICK_HZ), emptyTimes, emptyShare: Math.round((100 * emptySum) / Math.max(1, out)) / 100,
         seenFirst: all.filter((s) => s.first).length, seenAll: all.length, seenCalm: all.filter((s) => s.calm).length,
+        thereFirst: [...there.values()].filter((t) => t.long && t.first).length, thereAll: [...there.values()].filter((t) => t.long).length,
       }
     },
   }
 }
 
-const COLUMNS = ['minutes', 'hurts', 'nightsLost', 'shots', 'flips', 'treads', 'stands', 'longestStand', 'timesStood', 'empty', 'emptyTimes', 'emptyShare', 'seenFirst', 'seenAll', 'seenCalm'] as const
+const COLUMNS = ['minutes', 'hurts', 'nightsLost', 'shots', 'flips', 'treads', 'stands', 'longestStand', 'timesStood', 'empty', 'emptyTimes', 'emptyShare', 'seenFirst', 'seenAll', 'seenCalm', 'thereFirst', 'thereAll'] as const
 
 export function spellTable(rows: readonly SpellRow[]): string {
   const lines = [`place | nights | out | ${COLUMNS.join(' | ')}`]

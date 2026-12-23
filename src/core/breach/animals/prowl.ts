@@ -503,7 +503,12 @@ export function passesBy(level: BreachLevel, b: BreachState, walk: Vec2, lit: (a
   const eye = { x: you.x, z: you.z, y: groundAt(level, you) + PLAYER.eyeHeight }
   const heading = pace < 0.3 ? { x: -exact.sin(b.player.yaw), z: -exact.cos(b.player.yaw) } : scale(walk, 1 / pace)
   const [least, most] = PASSES.metres
-  const seen = seenPlaces(level).flatMap((p) => {
+  // Where such a thing stands, and failing one any open ground before him, so that he sees a shape cross it.
+  const open = [-50, -30, -12, 12, 30, 50].flatMap((degrees) => [16, 20].map((metres): Vec2 => {
+    const [c, s] = [exact.cos(degrees * DEGREES), exact.sin(degrees * DEGREES)]
+    return add(you, scale({ x: heading.x * c - heading.z * s, z: heading.x * s + heading.z * c }, metres))
+  }))
+  const seen = [...seenPlaces(level).map((p) => ({ p, by: 0 })), ...open.map((p) => ({ p, by: 20 }))].flatMap(({ p, by }) => {
     const d = distance(p, you)
     if (d < least || d > most) return []
     const off = exact.atan2(heading.x * (p.z - you.z) - heading.z * (p.x - you.x), heading.x * (p.x - you.x) + heading.z * (p.z - you.z))
@@ -515,9 +520,9 @@ export function passesBy(level: BreachLevel, b: BreachState, walk: Vec2, lit: (a
     const past = 1 + 30 / d
     const light = lit(top)
     const sky = !light && clear(level, eye, { x: eye.x + (top.x - eye.x) * past, y: eye.y + (top.y - eye.y) * past, z: eye.z + (top.z - eye.z) * past })
-    return light || sky ? [{ spot, score: d + (light ? 0 : 12) }] : []
+    return light || sky ? [{ spot, score: by + d + (light ? 0 : 12) }] : []
   }).sort((x, y) => x.score - y.score || x.spot.x - y.spot.x)
-  for (const { spot } of seen.slice(0, 2)) {
+  for (const { spot } of seen.slice(0, 3)) {
     const sent = sentBy(level, b, pair.m, pair.first, spot, { at: you, metres: least - 3 })
     if (sent !== null) return b.prowl!.map((x) => (x.pack === pair.m.pack ? sent : x))
   }

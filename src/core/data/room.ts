@@ -115,12 +115,13 @@ export const ROOM_LOOK = {
   bedLampPower: 1.6,
   /**
    * 2026-12-23: the lamp on a hatch's block (zone.hatch), so high over the pen's ground and so far behind the lid: the brightest thing in a
-   * pen, and white where the bed's is a dull ember, for a player told "There. The hatch" went to the lit bed. No animal sees you the
-   * farther for it: a hatch is where you must stand, and what comes there comes for the noise (wayLamps.ts has it not).
+   * pen, and white where the bed's is a dull ember, for a player told "There. The hatch" went to the lit bed. It lights you within
+   * `hatchLitMetres`, for the animals as for the picture (wayLamps.ts).
    */
   hatchLampMetres: 2.4,
   hatchLampBack: 1.05,
   hatchLampPower: 4.6,
+  hatchLitMetres: 3,
   lampColour: 0xf4f8ff,
 } as const
 
