@@ -25,6 +25,12 @@ export class Tiles {
     this.clear = new Float32Array(this.cols * this.rows).fill(12)
     this.laid = new Float32Array(this.cols * this.rows).fill(1)
   }
+  copy(): Tiles {
+    const c = new Tiles({ min: this.origin, max: { x: this.origin.x + this.cols * TILE, z: this.origin.z + this.rows * TILE } })
+    c.clear.set(this.clear)
+    c.laid.set(this.laid)
+    return c
+  }
   at(p: Vec2): number {
     const i = min(this.cols - 1, max(0, floor((p.x - this.origin.x) / TILE)))
     const j = min(this.rows - 1, max(0, floor((p.z - this.origin.z) / TILE)))

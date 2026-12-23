@@ -3,7 +3,7 @@
  * pens' gates, and the ways up out of all of it. Nothing dug is without a way out: a pen's keepers' gate, the ramp behind its
  * big gate where that hangs open, a stretch of wall that fell; a yard's ramp and its steps.
  */
-import type { LandLevel, LandPit, LandPoint, LandRamp, LandSide, LandWay } from '../../../contract/land.ts'
+import type { LandCrossing, LandLevel, LandPit, LandPoint, LandRamp, LandSide, LandWay } from '../../../contract/land.ts'
 import { LAND, PEN_DEPTH } from '../../data/land.ts'
 import { add, distance, scale, type Bounds, type Vec2 } from '../../geom/vec2.ts'
 import { cellAt } from '../../ids.ts'
@@ -208,6 +208,17 @@ function lane(site: Site, tiles: Tiles, cuts: Cuts, z: number, p: SitePen): void
 }
 /** A court before a keepers' gate: half as wide as it is, and how far out it goes. */
 const COURT = { wide: 3.4, deep: 6 } as const
+
+/** Pens whose court has a bridge over its steps: there is no room to stand up where they come up, and they lead nowhere (the landing, seed 3; the stables, seed 14). */
+export function bridgedOver(cuts: Pick<Cuts, 'ways'>, crossings: readonly LandCrossing[]): SitePen['id'][] {
+  return cuts.ways.flatMap((w) => {
+    const court = /^steps:court:(\d+)$/.exec(w.id)
+    if (court === null) return []
+    const [, foot, head] = w.at as readonly [LandPoint, LandPoint, LandPoint]
+    const up = [0, 0.25, 0.5, 0.75, 1, 1.2].map((t) => ({ x: foot[0] + (head[0] - foot[0]) * t, z: foot[1] + (head[1] - foot[1]) * t }))
+    return crossings.some((c) => c.kind === 'deck' && up.some((p) => fromSegment([c.a.x, c.a.z], [c.b.x, c.b.z], p) < c.half + w.half)) ? [Number(court[1]) as SitePen['id']] : []
+  })
+}
 
 /** How a yard is left: a ramp a truck takes, toward a walk or a road, and steps well away from it; steps out of a long road too. */
 function waysUp(site: Site, tiles: Tiles, cuts: Cuts, z: number): void {

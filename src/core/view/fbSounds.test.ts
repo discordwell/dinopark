@@ -4,7 +4,7 @@ import { act } from '../frontback/actions.ts'
 import type { FbPark } from '../frontback/park.ts'
 import { parkAtRound, playGame } from '../frontback/play.ts'
 import type { SoundCue, SoundName } from '../../contract/view.ts'
-import { builtSounds, fbHandSounds, starSounds, type FbHand } from './sounds.ts'
+import { builtSounds, fbHandSounds, starSounds, type FbHand } from './daySounds.ts'
 
 /** What a scripted player's clicks sound from the first morning to the cut on `seed`. */
 function heardCues(seed: number, player: 'follower' | 'careful' = 'follower'): SoundCue[] {

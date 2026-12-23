@@ -149,6 +149,8 @@ land leaves their ground level and brings walks to their doors.
 
 - **Banks alone do not hide you.** As in the hand-laid zone, a thing at hand every few metres does. Step 8 exists because the ways a player really
   takes had bare stretches the general rule missed.
+- **A walk's bridge stood over the steps of a keepers' gate's court** (the landing of island 3, the stables of island 14), so the gate could
+  not be walked to. Walks keep off a court now; where one still bridges its steps, that pen stands level and the ground is laid again.
 - **Wide open pens held players.** A corner with a tree in it, a slope steeper than a step, a court without room for steps. The
   land is searched from the guards' post for places with no way back, and each found was fixed in the rule that made it.
 - **Keepers' roads were empty.** Everything meant for them was tried where the wall left it no room. One ran 50 m bare. Then one
