@@ -96,8 +96,8 @@ export const RIDE_TASTE = {
 } as const
 
 export const LINE_DRAW = {
-  /** Guests a day for each point of View. [11: about 20] */
-  aPoint: 20,
+  /** Guests a day for each point of View. [11: about 20; measured by tools/play/lines.ts against the best animal of the same money] */
+  aPoint: 22,
   /** What fewer or more come at a fare: free, at half its worth and under, at its worth, and at twice it (none). [11] */
   free: 1.2,
   good: 1.1,
