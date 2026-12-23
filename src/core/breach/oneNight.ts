@@ -34,6 +34,7 @@ import type { LaidWith } from '../save.ts'
 import { roadNight } from '../journey/road.ts'
 import { GATE_NAMES } from '../data/journey.ts'
 import { byRoad } from '../journey/byRoad.ts'
+import { darkened, deadOf } from '../journey/worse.ts'
 import { cableTops, withCableways } from './cableways.ts'
 import { ownAbout, ownLamps, ownOpened, ownStands, topsOf, withOwnPieces } from './ownScenery.ts'
 
@@ -42,8 +43,9 @@ function laidOut(act: BreachAct, heart: ReturnType<typeof heartOf>, how?: Laying
   const cleared = new Set<number>()
   const lay = (): { readonly roomed: BreachAct; readonly tall: BreachLevel; readonly traps: readonly Spot[] } => {
     const begun: BreachAct = { ...act, level: { ...withOwnPieces(act.level, act.park, cleared), heights: true, ...(heart === null ? {} : { houses: housesOf(heart) }) } }
-    const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls }) })
-    const roomed = how === undefined || how.chair === true ? all : { ...all, level: byRoad(all.level, act.park) }
+    const all = withWay(begun, 'map', { rooms: true, ...(how === undefined ? {} : { halls: how.halls, late: how.late }) })
+    // R339, R341: an area he comes to by road has no chair of his; the later he comes the fewer of its lamps burn.
+    const roomed = how === undefined ? all : { ...all, level: darkened(how.chair === true ? all.level : byRoad(all.level, act.park), how.late) }
     // The heart's houses, and the walk's bodies laid again round them.
     const housed = heart === null ? roomed.level : withBodies(layHouses(roomed.level, heart), act.park, act.risk)
     const laid = landOf(housed, act.park)
@@ -73,7 +75,7 @@ export function withOneNight(act: BreachAct, { built, heart = heartOf(act.level,
   const { roomed, tall } = laidOut(act, heart, how)
   // Those that got away by day are out in it too (R331), once the ground and the rounds of the rest are laid; on the journey they are on its roads (R343).
   const walked: BreachLevel = { ...tall, ...prowlLevelOf(tall, act.park) }
-  const level = how === undefined ? withStrays(walked, act.park) : { ...walked, way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: GATE_NAMES.road } : s)) } }
+  const level: BreachLevel = how === undefined ? withStrays(walked, act.park) : { ...walked, lie: deadOf(walked, how.late), way: { ...walked.way!, signs: (walked.way!.signs ?? []).map((s) => (s.place === 'town' ? { ...s, name: GATE_NAMES.road } : s)) } }
   const actors = spawnActors(level)
   const fresh = { actors, attention: actors.map(() => IGNORING), headline: startHeadline(level) }
   const { breach: b } = roomed

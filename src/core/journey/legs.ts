@@ -21,7 +21,8 @@ import { TICK_HZ } from '../data/scale.ts'
 import { add, forward, scale } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import type { HeartId } from '../data/areas.ts'
-import { lateness, roadFrom, startJourney } from './areas.ts'
+import { roadFrom, startJourney } from './areas.ts'
+import { gone, worsened } from './worse.ts'
 import { roadNight } from './road.ts'
 import { offLine } from './roadLies.ts'
 
@@ -33,7 +34,7 @@ export function cutJourney(isle: Isle): { readonly act: BreachAct; readonly buil
 }
 
 /** How an area is laid on the journey, by how many he saw to before it. */
-export const layingOf = (j: Journey): Laying => ({ halls: 1, late: lateness(j), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
+export const layingOf = (isle: Pick<Isle, 'areas'>, j: Journey): Laying => ({ halls: 1, late: gone(isle, j.seen.at(-1)!, j.seen.length - 1), ...(j.seen.length === 1 ? { chair: true as const } : {}) })
 
 /** The journey as the leg after this one begins: `to` the goal of the road's end he went in at, or the road out of the area he left. */
 export function legAfter(isle: Pick<Isle, 'seed' | 'areas' | 'lost' | 'day'>, j: Journey, to: Goal | 'road'): Journey {
@@ -52,7 +53,8 @@ export function layLeg(isle: Cuttable, j: Journey, from: Pick<BreachAct, 'versio
   // The men are the night's, not this area's cut's: nobody waits at its huts, and it takes nobody.
   const { level } = cut.act
   const act: BreachAct = { ...cut.act, seed: from.seed, level: { ...level, detail: { injured: [], culled: [], inRoom: null, scattered: [] }, stations: level.stations.map((s) => ({ ...s, waiting: [] })) } }
-  return { ...withOneNight({ ...act, level: awayFrom(act) }, { built: cut.park, how: layingOf(j) }), journey: j }
+  const how = layingOf(isle, j)
+  return { ...withOneNight({ ...act, level: worsened(awayFrom(act), act.park, how.late) }, { built: cut.park, how }), journey: j }
 }
 
 /** Those of its own that got away by day are on the roads tonight (R343): their pens stand open, and neither they nor the pair one of them leads walk here. */

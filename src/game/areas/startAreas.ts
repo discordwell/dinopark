@@ -77,7 +77,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
       const { act, built: park } = far, { journey } = act
       // `&leg=N`: the first N legs taken as walked, by the first arm of each road: 1 is the road out of the landing, 2 the area after it.
       const legs = Number(params.get('leg') ?? 0)
-      const laid = layOneNight(params.get('attack') === 'door' || legs > 0 ? atTheDoor(act) : act, park, layingOf(journey!)).then((night) => (legs === 0 ? night : onToLeg(isle, night, legs)))
+      const laid = layOneNight(params.get('attack') === 'door' || legs > 0 ? atTheDoor(act) : act, park, layingOf(isle, journey!)).then((night) => (legs === 0 ? night : onToLeg(isle, night, legs)))
       return whileItIsLaid(laid, (night) => void playNight(stage, night, { headless: page.headless, byClick: false, legs: legsOf(isle) }), true)
     }
     const night = cutArea(now, cut)

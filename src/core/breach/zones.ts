@@ -13,7 +13,7 @@ import type { WayLevel } from '../../contract/way.ts'
 import type { HeartGate, HeartStall } from '../../contract/houses.ts'
 import { HEART_ZONE, KEEPER_GATE, PEN_WAYS, ROOM, ZONES } from '../data/room.ts'
 import { SPECIES } from '../data/species.ts'
-import { HALL } from '../data/journey.ts'
+import { HALL, WORSE } from '../data/journey.ts'
 import { TOWN_GATE } from '../data/mapNight.ts'
 import { createRng } from '../rng.ts'
 import { add, distance, scale, sub, type Bounds, type Vec2 } from '../geom/vec2.ts'
@@ -144,7 +144,7 @@ function nightsOf(p: PenChoice): readonly PenHold[] {
  * open to anyone (and that only where this night's draw says the zone has one), something on its round, and the fewest
  * packs brought in from outside; what is left equal, the seed decides.
  */
-function holdsOf(pens: readonly PenChoice[], seed: number, zone: number): readonly PenHold[] {
+function holdsOf(pens: readonly PenChoice[], seed: number, zone: number, late: number): readonly PenHold[] {
   const rng = createRng(seed).fork(`rooms:${zone}`)
   const wantsOpen = rng.fork('open').next() < PEN_WAYS.openShare
   const taste = pens.map((p) => new Map(nightsOf(p).map((h) => [h, rng.fork(`${p.animal.pen}:${h}`).next() * 6] as const)))
@@ -153,8 +153,8 @@ function holdsOf(pens: readonly PenChoice[], seed: number, zone: number): readon
     const opens = holds.filter(open).length
     const held = holds.filter((h) => h === 'held').length
     return (
-      (kinds.size < 2 && held === 0 ? 200 : 0) + (opens === holds.length ? 120 : 0) + Math.max(0, opens - 1) * 60 +
-      (wantsOpen ? (opens === 0 ? 10 : 0) : opens * 40) + (held === 0 ? 15 : (held - 1) * 8) - kinds.size * 6 +
+      (kinds.size < 2 && held === 0 ? 200 : 0) + (opens === holds.length ? 120 : 0) + Math.max(0, opens - WORSE.ways[late]!) * 60 +
+      (late > 0 ? Math.max(0, WORSE.ways[late]! - opens) * 25 : wantsOpen ? (opens === 0 ? 10 : 0) : opens * 40) + (held === 0 ? 15 : (held - 1) * 8) - kinds.size * 6 +
       holds.reduce((s, h, i) => s + (h === 'feeding' ? 8 : 0) + taste[i]!.get(h)!, 0)
     )
   }
@@ -353,7 +353,7 @@ export interface LaidZones {
  *
  * `halls` 1 (R339): one zone, its hall in the middle of the area, with a tunnel to every pen near enough (HALL) and to the heart's stalls.
  */
-export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1): (BreachLevel & { readonly way: WayLevel }) | null {
+export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { readonly way: WayLevel }, halls?: 1, late = 0): (BreachLevel & { readonly way: WayLevel }) | null {
   const { park } = act
   const m = given.cellWorldMetres
   if (given.animals.length === 0) return null
@@ -461,7 +461,7 @@ export function layZones(act: Pick<BreachAct, 'park'>, given: BreachLevel & { re
     masts.add(mast.cell)
     const roomBox: Bounds = { min: sub(mast.at, ROOM.half), max: add(mast.at, ROOM.half) }
     const choices = group.map(choiceOf)
-    const holds = holdsOf(choices, given.seed, z)
+    const holds = holdsOf(choices, given.seed, z, late)
     const hatches = group.map((i, k): ZoneHatch => {
       const c = choices[k]!
       const hold = holds[k]!

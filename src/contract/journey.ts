@@ -70,6 +70,8 @@ export interface RoadSpec {
   readonly to: readonly Goal[]
   /** How many areas he has seen to by now: what is left of the night's order out here (R341). */
   readonly late: number
+  /** How bad each place its arms go to is by now, 0 to 3 (R341): the smoke over it. */
+  readonly bad: readonly number[]
   /** The kinds that live wild between the areas and are large: one of them has this road (R343). */
   readonly wild: SpeciesId
   /** The kinds of the island's own that hunt out here (R141). */

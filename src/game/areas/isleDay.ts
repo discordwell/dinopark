@@ -63,7 +63,7 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     const far = journeyOn() ? cutJourney(r.isle) : null
     const { act, park } = far === null ? cutArea(r.isle, chairIn(r.isle))! : { act: far.act, park: far.built }
     // The glass of the control screen is black by now.
-    const laid = layOneNight(act, park, far === null ? undefined : layingOf(far.act.journey!))
+    const laid = layOneNight(act, park, far === null ? undefined : layingOf(r.isle, far.act.journey!))
     whileItIsLaid(laid, (night) => playTheNight(log, night, () => park, !start.headless), true)
     game?.dispose()
     game = null

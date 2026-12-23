@@ -68,6 +68,22 @@ export const ROAD_LIES = {
   over: { every: 6.2, out: 88, share: 0.62 },
 } as const
 
+/** R341: what an area has lost by the time he comes to it, as it was, hurt, lost, theirs. */
+export const WORSE = {
+  /** By day rated under this it falls a step sooner than its turn; from this on a step later. */
+  unsafe: 3,
+  safe: 7.5,
+  /** The share of its pens that held on the landing and stand open here; of its huts with nothing in them; of its lamps that burn. */
+  open: [0, 0.3, 0.65, 0.9],
+  dry: [0, 0.25, 0.55, 0.8],
+  burns: [1, 0.72, 0.45, 0.22],
+  /** How many lie about, and how far apart. */
+  dead: [0, 3, 7, 12],
+  apart: 22,
+  /** The most pens that may stand open to anyone among a hall's, in place of one. */
+  ways: [1, 2, 3, 4],
+} as const
+
 /** Who is out on it (R343). */
 export const ROAD_LIFE = {
   /** Pairs of hunters: one for so many metres of it, and as many more by how late it is; the least and the most. */

@@ -582,6 +582,8 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
     }
   }
 
+  // R341: those who did not get away.
+  level.lie?.forEach((d, i) => out.push(entity(`lie:${i}`, d.who === 'keeper' ? 'person.keeper' : 'person.guest', on(d.at), { facing: d.facing, clip: 'death', clipTime: 60, variant: i })))
   for (const pen of park.pens) {
     // An electric fence changes with its relay, so it is drawn with the breach's moving parts.
     out.push(...keeperGaps(level, penEntities(pen, gateInside(park, pen), penHold(level, pen), m).filter((e) => e.asset !== 'fence.electric')))
