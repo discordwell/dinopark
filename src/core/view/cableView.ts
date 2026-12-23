@@ -14,6 +14,7 @@ import { WARNING } from '../data/look.ts'
 import { TICK_HZ } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
 import { distance, forward } from '../geom/vec2.ts'
+import { hash } from '../land/ground.ts'
 import { intoCabin, outOfCabin } from '../breach/cabin.ts'
 import { cabinSpot } from '../breach/cableways.ts'
 import { overTheGround } from '../breach/aloft.ts'
@@ -90,9 +91,12 @@ export function carriedEye(b: BreachState, eye: Vec3): Vec3 {
 export function ownMoments(level: BreachLevel, b: BreachState, seconds: number): OpeningMoment[] {
   if (level.own === undefined || b.player.underground !== null) return []
   const out: OpeningMoment[] = [], S = OWN_SOUND
-  const beat = (every: number, key: string, sound: SoundCue['sound'], at: Vec3, volume: number, off = 0): void => {
-    const t = seconds + off, k = Math.floor(t / every)
-    if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `own:${key}:${k}`, cue: { sound, at, volume } })
+  /** `loose` (whose it is): not on the beat, and not every time. */
+  const beat = (every: number, key: string, sound: SoundCue['sound'], at: Vec3, volume: number, loose?: number): void => {
+    const k = Math.floor(seconds / every), luck = loose === undefined ? 0 : hash(k, loose)
+    if (luck > 0.75) return
+    const t = seconds - k * every - luck * every
+    if (t >= 0 && t < Math.min(WARNING.momentWindow, every)) out.push({ key: `own:${key}:${k}`, cue: { sound, at, volume } })
   }
   const you = b.player.at
   linesOf(level).forEach((c, i) => {
@@ -101,7 +105,7 @@ export function ownMoments(level: BreachLevel, b: BreachState, seconds: number):
     for (let k = 0; k < c.line.cabins; k++) {
       const at = cabinSpot(c, n.run, k), d = distance(at, you), mine = b.player.up?.on === 'cabin' && b.player.up.line === i && b.player.up.cabin === k
       if (motorRuns(n) && k === n.cabin && d < CABLE_HEARD.hum + 15) beat(S.hum.every, `hum:${i}`, n.phase === 'waits' ? 'cable.idles' : 'cable.hum', v3(at.x, at.y, at.z), mine ? S.hum.aboard : S.hum.near)
-      else if (d < S.creak.metres) beat(S.creak.every + (k % 3) * 1.7, `creak:${i}:${k}`, 'cable.creak', v3(at.x, at.y, at.z), mine ? S.creak.aboard : S.creak.near, k * 2.3)
+      else if (d < S.creak.metres) beat(S.creak.every + (k % 3) * 1.7, `creak:${i}:${k}`, 'cable.creak', v3(at.x, at.y, at.z), mine ? S.creak.aboard : S.creak.near, i * 16 + k)
     }
     // The motor itself, under the deck it was started from.
     if (motorRuns(n)) for (const s of c.stations) if (distance(s.at, you) < 40) beat(S.hum.every, `motor:${i}:${s.post}`, 'cable.motor', v3(s.at.x, s.y + 1, s.at.z), S.hum.motor)

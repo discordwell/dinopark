@@ -11,7 +11,7 @@
 //
 // R287, R294: `--places=own` is scripted builders' zoos with gondolas and all of the garden in them, `bare` the same zoos with none of it: what the
 // night takes of what he built. `--policy=rider` is the sneaker who rides once where it saves him enough of the way, `rides` one who rides at the
-// first station near.
+// first station near. `--without=lamp,lines` leaves those out of `own`.
 //
 //   node tools/play/one-night.ts --policy=sneak [--places=compact,sprawling,exposed,built] [--seeds=1-10]
 //        [--minutes=40] [--jobs=6] [--json] [--trace]
@@ -116,12 +116,16 @@ function runner(): NightPolicy {
   }
 }
 
+/** `--without=lamp,lines`: kinds of piece, or the gondolas, left out of `own`. */
+const LEFT_OUT: readonly string[] = (process.argv.find((a) => a.startsWith('--without='))?.slice(10) ?? '').split(',')
+
 function startOf(place: string, seed: number | undefined): { readonly act: BreachAct; readonly seed: number } | null {
   if (place === 'own' || place === 'bare') {
     const n = seed ?? 1, [who, days] = ([['careful', 9], ['optimiser', 12], ['follower', 14]] as const)[n % 3]!
     const { park } = playRunning(n, who, { days, leaves: true, lines: 'good' }).run
     if ((park.lines ?? []).length === 0) return null
-    return { act: withOneNight(atTheDoor(nightOf(place === 'own' ? furnished(park) : withoutLines({ ...park, decor: [] }), n as Seed).act)), seed: n }
+    const full = furnished(park), without = LEFT_OUT, his = { ...full, decor: (full.decor ?? []).filter((p) => !without.includes(p.kind)) }
+    return { act: withOneNight(atTheDoor(nightOf(place === 'bare' ? withoutLines({ ...park, decor: [] }) : without.includes('lines') ? withoutLines(his) : his, n as Seed).act)), seed: n }
   }
   if (place !== 'built') return nightAtTheDoor(place, seed, { way: 'map', night: 'one' })
   const park = seed === undefined ? null : builtWayPark(seed)
@@ -300,7 +304,7 @@ if (process.argv[1]?.endsWith('/one-night.ts')) {
         const k = next++
         const n = nights[k]!
         rows[k] = await new Promise<NightRow | null>((done) => {
-          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`, ...(set === undefined ? [] : [`--set=${set}`])], { stdio: ['ignore', 'pipe', 'inherit'] })
+          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--policy=${policy}`, `--minutes=${minutes}`, `--places=${n.place}`, `--seeds=${n.seed ?? '-'}`, ...(set === undefined ? [] : [`--set=${set}`]), `--without=${LEFT_OUT.join(',')}`], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
           // A night whose process was killed (a machine out of memory) is said, not left out of the table in silence.
