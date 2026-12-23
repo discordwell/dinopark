@@ -33,8 +33,9 @@ import {
   warningDisplay,
 } from '../kit.ts'
 import * as T from 'three'
+import { bearing } from '../bodies/bearing.ts'
 import { fillLimb, fillTrunk, girthOf } from '../bodies/build.ts'
-import { crowns } from '../bodies/crowns/index.ts'
+import { grown } from '../bodies/crowns/index.ts'
 import { dress } from '../bodies/markings.ts'
 
 const flankOf = (night: boolean) => night ? '#f27526' : '#ff7014'
@@ -246,7 +247,7 @@ function tyrant(press: Press) {
     b = hide(press)
   skull(a)
   mandible(b)
-  crowns(press, 'tyrannosaurus', { head: a, neck: m, trunk: m, tail: tailCut })
+  grown(press, 'tyrannosaurus', { head: a, neck: m, trunk: m, tail: tailCut })
   const girth = girthOf(press.traits)
   fillTrunk(m, girth, 3.3, 1.2, 2.7)
   fillLimb(tailCut, girth, -4)
@@ -547,6 +548,13 @@ function tyrant(press: Press) {
     head.rotation.x = (press.night ? 0.4 : 0.015) + 0.055 * Math.cos(phase) - roar * 0.18 + strike * 0.55
     jaw.rotation.x = (press.night ? 0.21 : 0.072) + 0.06 * Math.sin(phase) + roar * 0.53
     head.position.z = 2.78 + strike * 0.48
+    const temper = press.traits?.temper ?? 0
+    if (temper && (clip === 'idle' || clip === 'walk')) {
+      // Its trunk turns about the ground: brought back over the hips.
+      bearing(temper, 'tyrannosaurus', { trunk, head, tail }, Math.sin(phase))
+      trunk.position.y += 3.26 * (1 - Math.cos(trunk.rotation.x))
+      trunk.position.z = -3.26 * Math.sin(trunk.rotation.x)
+    }
     const jolt = clip === 'flinch' ? recoil(t) : null
     if (jolt) {
       // This mesh pivots at grade. Re-centre on the hip, feet braced.

@@ -5,8 +5,9 @@ import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
+import { bearing } from './bodies/bearing.ts'
 import { fillLimb, fillTrunk, girthOf, legWide } from './bodies/build.ts'
-import { crowns, taller } from './bodies/crowns/index.ts'
+import { grown, taller } from './bodies/crowns/index.ts'
 import { dress } from './bodies/markings.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
 import { proneInk } from './living.ts'
@@ -453,7 +454,7 @@ export function runner(press: Press, d: Runner) {
   face(skull, chin, d)
   m.endShadow()
   // The arms are cut last into the trunk: what moves them counts from there.
-  if (d.kind) crowns(press, d.kind, { head: skull, neck: m, trunk: m, tail: tailCut })
+  if (d.kind) grown(press, d.kind, { head: skull, neck: m, trunk: m, tail: tailCut })
   const girth = girthOf(press.traits)
   fillTrunk(m, girth, 0, .36, .8)
   fillLimb(tailCut, girth, -.9)
@@ -1012,6 +1013,11 @@ export function runner(press: Press, d: Runner) {
       head.rotation.x += (-trunk.rotation.x + (rear ? -0.055 : 0.055) - head.rotation.x) * rearing
       jaw.rotation.x += ((rear ? 0.99 : 0.77) - jaw.rotation.x) * rearing
       tail.rotation.x += ((rear ? 1.04 : 0.47) - tail.rotation.x) * rearing
+    }
+    const temper = press.traits?.temper ?? 0
+    if (temper && d.kind && (clip === 'idle' || clip === 'walk')) {
+      bearing(temper, d.kind, { trunk, head, tail }, swing)
+      jaw.rotation.x += Math.max(0, temper) * .07
     }
     if (press.night && (warn || clip === 'idle' || clip === 'eat')) {
       // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its

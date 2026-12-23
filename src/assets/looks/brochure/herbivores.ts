@@ -6,8 +6,9 @@ import { stunLengths } from './stun.ts'
 import { kneel, type Kneel } from './kneel.ts'
 import { refresh } from './batches.ts'
 import { LIFE } from '../../../core/data/look.ts'
+import { bearing } from './bodies/bearing.ts'
 import { fillLimb, fillTrunk, girthOf, legApart, legWide } from './bodies/build.ts'
-import { crowns } from './bodies/crowns/index.ts'
+import { grown } from './bodies/crowns/index.ts'
 import { dress, type Piece } from './bodies/markings.ts'
 import type { SpeciesId } from '../../../contract/park.ts'
 import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
@@ -202,7 +203,7 @@ export function animal(press: Press, spec: Animal) {
   const root = new T.Group(),
     stance = new T.Group(),
     trunk = new T.Group()
-  crowns(press, spec.kind, spec)
+  grown(press, spec.kind, spec)
   const girth = girthOf(press.traits), bent = !spec.front
   if (girth !== 1) {
     fillTrunk(spec.trunk, girth)
@@ -341,6 +342,8 @@ export function animal(press: Press, spec: Animal) {
       tail,
       head,
     })
+    const temper = press.traits?.temper ?? 0
+    if (temper && (clip === 'idle' || clip === 'walk')) bearing(temper, spec.kind, { trunk, neck, head, tail }, wave)
     if (press.night && (clip === 'idle' || clip === 'eat' || clip === 'warn')) {
       // Lane/actors round four (LIFE): a large one standing shifts its weight, swings its tail and turns
       // and lifts its head, slower and smaller than a runner. Leave the neck free while browsing.

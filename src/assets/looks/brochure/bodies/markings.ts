@@ -67,18 +67,19 @@ export function dress(traits: Traits, span: Span, pieces: readonly Piece[]): voi
     if (!raw) continue
     delete geometry.userData.pelt
     const n = raw.length / 3, out = new Float32Array(n * 4)
-    for (let f = 0; f < n; f += 3) {
-      let c = 0, s = 0, hide = true
-      const at = [0, 1, 2].map((j) => {
+    const onHide = (i: number): boolean => i < n && (raw[3 * i] !== 0 || raw[3 * i + 1] !== 0 || raw[3 * i + 2] !== 0)
+    // Two facets at a time: hide is cut in squares, and what is worn changes at a square's edge and not across it.
+    for (let f = 0; f < n; f += onHide(f) ? 6 : 3) {
+      if (!onHide(f)) continue
+      let c = 0, s = 0
+      const at = [0, 1, 2, 3, 4, 5].map((j) => {
         const [x, y, along] = [raw[3 * (f + j)]!, raw[3 * (f + j) + 1]!, raw[3 * (f + j) + 2]!]
         const up = cut === 'along' ? y : -y, r = Math.hypot(x, up)
-        if (r === 0 && along === 0) hide = false
-        c += up / (r || 1) / 3
-        s += (along + from) / 3
+        c += up / (r || 1) / 6
+        s += (along + from) / 6
         const thin = cut === 'limb' ? (0.3 * span.unit) / (r || 1) : 1
         return [x * thin, up * thin, along * metres + from] as const
       })
-      if (!hide) continue
       const w = wears(traits, piece, span, c, s)
       at.forEach((p, j) => { for (let k = 0; k < 3; k++) out[4 * (f + j) + k] = p[k]! / span.unit; out[4 * (f + j) + 3] = w })
     }
