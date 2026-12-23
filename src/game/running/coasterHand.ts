@@ -12,7 +12,7 @@ import type { Answer } from '../../core/frontback/answers.ts'
 import { pointAt, pointAtTick, runFor, trainAt, trainsMost, type TrackRun } from '../../core/frontback/coaster.ts'
 import { coasterSoldM, drawingOf, stationCells, stood, type CoasterSet } from '../../core/frontback/coasterAct.ts'
 import { coasterById, readCoaster, stirs, type CoasterReading } from '../../core/frontback/coasterRead.ts'
-import { goalOf, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
+import { goalOf, homeward, wayHome, wholeOf } from '../../core/frontback/coasterWay.ts'
 import { TURNS, penById, sideOf, xOf, yOf, type FbCoaster, type FbPark, type TrackNode } from '../../core/frontback/park.ts'
 import { lineClock } from '../../core/running/clock.ts'
 import { NO_COASTER, aimCoaster, cameraAt, coasterDoes, coasterSays, coasterSentence, groundOf, halfOf, laidPriceM, lifted, litForCoaster, readLaid, rideNotes, type CoasterAim, type CoasterHold, type RideNote } from '../../core/view/coasterView.ts'
@@ -77,6 +77,8 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   /** What was half laid before a standing one was changed: there again after. */
   let aside: { hold: CoasterHold; whole: readonly TrackNode[] | null } | null = null
   let inHand = false, homing = false
+  /** What he held before *Bring it home* gave pieces up for a way: there again if he thinks better of it. */
+  let asLaid: CoasterHold | null = null
   let card: number | 'drawn' | null = null
   let picked: number | null = null
   let bring = false, knows = false, dressing = false
@@ -136,8 +138,17 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const { chalk } = host.park(), next = hold.station && !hold.of && hold.before.length ? { station: hold.station, before: hold.before, after: hold.after, ...(hold.paper ? { paper: hold.paper.id } : {}) } : null
     if (JSON.stringify(chalk ?? null) !== JSON.stringify(next)) host.act({ type: 'coaster', do: 'chalk', chalk: next })
   }
+  /** *Bring it home* pressed, or put off. */
+  const goHome = (on: boolean): void => {
+    homing = on
+    aimKey = ''
+    if (asLaid) { hold = asLaid; asLaid = null }
+    const at = on ? groundOf(host.park(), hold) : null, way = at && homeward(at.park, halfOf(hold, at))
+    if (way?.lost) { asLaid = hold; hold = { ...hold, before: way.before, after: way.after } }
+  }
   const leave = (): void => {
     if (!inHand) return
+    if (homing) goHome(false)
     inHand = homing = pulling = false
     if (hold.of) { hold = aside?.hold ?? NO_COASTER; whole = aside?.whole ?? null; aside = null } else keep()
     aimKey = ''
@@ -163,6 +174,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (!station) return false
     if (!host.act({ type: 'coaster', do: 'lay', id: of?.id ?? null, station, track, ...(paper ? { paper: paper.id } : {}) })) return false
     host.play('ui.cash')
+    asLaid = null
     if (of) { hold = aside?.hold ?? NO_COASTER; whole = aside?.whole ?? null; aside = null } else { hold = NO_COASTER; whole = null }
     inHand = homing = pulling = false
     aimKey = ''
@@ -195,6 +207,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     if (hold.of) { if (!paid || !build(all)) host.play('ui.refuse'); return }
     if (paid && build(all)) return
     whole = all
+    asLaid = null
     inHand = homing = false
     card = 'drawn'
     keep()
@@ -453,7 +466,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       switch (action) {
         case 'co-up': return wish(1)
         case 'co-down': return wish(-1)
-        case 'co-home': homing = !homing; aimKey = ''; host.play('ui.click', 0.6); return
+        case 'co-home': goHome(!homing); host.play('ui.click', 0.6); return
         case 'co-more': setHold({ after: hold.after.slice(1) }); host.play('ui.click', 0.6); return
         case 'shelf': break
         default: return
@@ -484,12 +497,12 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     },
     back() {
       if (!inHand) return false
-      if (homing) { homing = false; aimKey = ''; return true }
+      if (homing) { goHome(false); return true }
       if (hold.before.length) { setHold({ before: hold.before.slice(0, -1) }); test = null; host.play('ui.click', 0.7) } else if (hold.station && !hold.of) { setHold({ station: null }); host.play('ui.click', 0.7) } else leave()
       return true
     },
     putDown() {
-      if (homing) { homing = false; aimKey = ''; return true }
+      if (homing) { goHome(false); return true }
       if (!inHand) return false
       leave()
       return true
@@ -540,6 +553,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       const on = groundOf(park, hold), all = on && hold.station ? wholeOf(halfOf(hold, on), a.add) : null, track = on && hold.station && a.add.length ? all ?? withAdd(hold.before, a.add) : null
       const now = on && track ? read(on, track) : null, was = on && hold.before.length ? read(on, hold.before) : null
       const rows: HandRow[] = coasterSays(park, hold, a, on, now, was, does(park, a, all), host.cashM())
+      if (homing && asLaid && !a.fault) rows.splice(1, 0, { icon: null, text: COASTER_HAND.goes(asLaid.before.length + asLaid.after.length - hold.before.length - hold.after.length), bad: false })
       // Out of the way he is going: under the ring where the track runs across the window, beside it where it runs up or down.
       const run = now?.run, i = run ? run.pieces[hold.before.length + a.add.length - 1]?.b : undefined, end = run && i !== undefined ? run.points[i]! : null
       if (end) {
