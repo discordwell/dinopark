@@ -415,6 +415,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (without !== undefined) {
         for (const [name, group] of [['scenery', sceneryGroup], ['moving', movingGroup], ['held', eyeGroup]] as const) group.visible = !without.includes(name)
         if (land !== null && without.includes('land')) land.group.visible = false
+        if (without.includes('coasters')) for (const piece of coasters.pieces) piece.visible = false
       }
       if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
         object.visible = false

@@ -1,5 +1,6 @@
 // His coaster at night (R326) as one meets it on foot, photographed on the built page: its station, the train and whose head it wears, the brake let off, the climb, what one
 // sees from its head, and the train as it comes by with what runs beside it.
+// Each picture's line says what the frame costs, and what it would without what stands of the coaster.
 //   node tools/look/own-coaster.ts <out dir> ['query'] [--lit] [--only station,brake,climb,by] [--by M,ASIDE,SECONDS;...]
 // `query`: whose zoo (src/game/running/ownNightPage.ts), without its `cut`. `--by`: stood ASIDE metres to the right of the rails (left: less than nothing) M metres along them as the brake is let off, a picture
 // every second from SECONDS on. The page is built first unless DRIVE_NO_BUILD=1.
@@ -48,7 +49,11 @@ await driveBuild(1500, async (page, url) => {
   const shot = async (name: string): Promise<void> => {
     const file = `${String(n++).padStart(2, '0')}-${name}.png`
     await writeFile(join(out, file), await page.locator('canvas').first().screenshot())
-    console.log(file, `at ${now.you.at.x.toFixed(1)},${now.you.at.z.toFixed(1)},${(now.you.feet ?? 0).toFixed(1)}`, now.near.map((a) => `${a.does} ${Math.hypot(a.x - now.you.at.x, a.z - now.you.at.z).toFixed(0)}`).join(' '))
+    const cost = await page.evaluate(() => {
+      const w = window as unknown as { __fpWithout?: readonly string[]; __fpCost?: () => { calls: number; triangles: number }; __dino: DinoHooks }
+      return [[], ['coasters']].map((without) => { w.__fpWithout = without; w.__dino.step(0); return w.__fpCost?.() ?? { calls: 0, triangles: 0 } })
+    })
+    console.log(file, `${cost[0]!.calls} calls ${cost[0]!.triangles} triangles, without the coaster ${cost[1]!.calls} and ${cost[1]!.triangles}; at ${now.you.at.x.toFixed(1)},${now.you.at.z.toFixed(1)},${(now.you.feet ?? 0).toFixed(1)}`, now.near.map((a) => `${a.does} ${Math.hypot(a.x - now.you.at.x, a.z - now.you.at.z).toFixed(0)}`).join(' '))
   }
   /** Turns the eye to a place, and lets it settle so many ticks. */
   const at = async (p: P3, ticks = 4, use = false): Promise<void> => {
