@@ -22,7 +22,7 @@ import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
-import { fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
+import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
 import { loudCells, readIsle, viewCells, type AreaReading } from '../../core/areas/reading.ts'
 import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
@@ -736,7 +736,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const fk = `${JSON.stringify(p)}:${turns.join()}:${area.site.nextId}:${area.site.pens.length}:${area.resorts.length}:${area.ranges.map((r) => groundOf(area, r.id)!.cells.length).join()}:${area.ride?.length}`
     if (fits?.key !== fk) {
       const at = new Map(turns.map((t) => [t, fitCorners(area, p.part, t, p.ignore)])), corners = [...new Set([...at.values()].flat())]
-      fits = { key: fk, at, corners, lit: 'pen' in p.part ? litGround(area.site, side, FB_SPECIES[p.part.pen].reach, (t) => at.get(t)!, turns) : { near: fitCells(corners, side), far: [] } }
+      fits = { key: fk, at, corners, lit: 'pen' in p.part ? litGround(area.site, side, FB_SPECIES[p.part.pen].reach, corners, (cell) => { const c = cornerUnder(corners, side, cell); return turns.filter((t) => at.get(t)!.includes(c)).map((t) => [c, t]) }) : { near: fitCells(corners, side), far: [] } }
     }
     // Light where it would be fed, dark where it fits and no keeper walks so far with its food.
     washes.push({ cells: fits.lit.near, colour: '#fff7c9', opacity: 0.36 }, { cells: fits.lit.far, colour: '#0c3f52', opacity: 0.24 })
@@ -745,14 +745,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const heldPen = (after: Area | null, cells: readonly number[]) => ('pen' in p.part ? { species: p.part.pen, id: p.ignore >= 0 ? p.ignore : after ? area.site.nextId : -1, cells } : null)
     if (hover === null && nests) washes.push(...nestWashes(nests, null, heldPen(null, [])))
     if (hover === null) return done({})
-    // The part's middle under the pointer; near a place it fits, that place.
-    const want = { x: xOf(hover) - ((side - 1) >> 1), y: yOf(hover) - ((side - 1) >> 1) }
-    const clamp = (v: number, most: number): number => Math.max(0, Math.min(most, v))
-    let corner = cellOf(clamp(want.x, W - side), clamp(want.y, H - side))
-    if (!fits.corners.includes(corner)) {
-      let top = 2.6
-      for (const c of fits.corners) { const d = Math.max(Math.abs(xOf(c) - want.x), Math.abs(yOf(c) - want.y)) + 0.01 * (Math.abs(xOf(c) - want.x) + Math.abs(yOf(c) - want.y)); if (d < top) { top = d; corner = c } }
-    }
+    const corner = cornerUnder(fits.corners, side, hover)
     const ownId = p.ignore >= 0 ? p.ignore : area.site.nextId, held_ = tool
     const waysOf = (turns: readonly Turn[]): IsleWay[] => waysAt(r.isle, active, ownId, (t) => actOf(held_, corner, t)!, turns)
     if (turnsItself) turn = bestWay(waysOf(turns.filter((t) => fits!.at.get(t)!.includes(corner))), turn)?.turn ?? turn

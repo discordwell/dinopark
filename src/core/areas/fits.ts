@@ -2,7 +2,7 @@
 import { NET, RESORT } from '../data/areas.ts'
 import { BUILDING_SIDE, FB_SPECIES } from '../data/frontBack.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { KIND, N, endsOf, groundTakes, isSolid, ringOf, squareCells, type Turn } from '../frontback/park.ts'
+import { H, KIND, N, W, cellOf, endsOf, groundTakes, isSolid, ringOf, squareCells, xOf, yOf, type Turn } from '../frontback/park.ts'
 import { shadeOf } from './net.ts'
 import { gateCells } from './site.ts'
 import type { Area } from './state.ts'
@@ -29,6 +29,19 @@ export function fitCorners(area: Area, part: Part, turn: Turn, ignore = -1): num
     out.push(corner)
   }
   return out
+}
+
+/** Squares off the pointer a place may be for the hand to go to it. */
+const SNAP = 2.6
+/** The corner the hand stands a thing at with the pointer on `cell`: its middle under the pointer, or the nearest place it fits at close by. */
+export function cornerUnder(corners: readonly number[], side: number, cell: number): number {
+  const want = { x: xOf(cell) - ((side - 1) >> 1), y: yOf(cell) - ((side - 1) >> 1) }
+  const clamp = (v: number, most: number): number => Math.max(0, Math.min(most, v))
+  let corner = cellOf(clamp(want.x, W - side), clamp(want.y, H - side))
+  if (corners.includes(corner)) return corner
+  let top = SNAP
+  for (const c of corners) { const d = Math.max(Math.abs(xOf(c) - want.x), Math.abs(yOf(c) - want.y)) + 0.01 * (Math.abs(xOf(c) - want.x) + Math.abs(yOf(c) - want.y)); if (d < top) { top = d; corner = c } }
+  return corner
 }
 
 /** Every cell some place it fits at covers. */

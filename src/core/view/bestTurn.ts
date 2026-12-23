@@ -1,8 +1,8 @@
 /** Which way round what is in hand stands in the zoo (R312): the way that works best at the spot under the pointer, and the ground to light for it. */
 import { FB_SPECIES } from '../data/frontBack.ts'
 import { preview } from '../frontback/hand.ts'
-import { bestWay, litGround, type Lit, type Way } from '../frontback/facing.ts'
-import { TURNS, penById, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { bestWay, litGround, type Lit, type Stand, type Way } from '../frontback/facing.ts'
+import { TURNS, penById, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
 import { STAR_ROUND } from '../frontback/rules.ts'
 import { cornerAt, fitCorners, heldAction, heldCorner, sideOfHeld, towersOpened, viewsSpoiled, type Held } from './fbView.ts'
 
@@ -14,15 +14,17 @@ function richOf(park: FbPark): FbPark {
   return last.rich
 }
 
-/** Every way round the held thing can stand at the spot nearest `cell` where it fits some way, as the hand would place it. */
+/** How the hand would stand it with the pointer on `cell`, each of these ways round that fits as near to it as any. */
+function standsAt(rich: FbPark, held: Held, cell: number, turns: readonly Turn[] = TURNS): Stand[] {
+  const want = cornerAt(cell, sideOfHeld(rich, held))
+  const at = turns.map((turn) => [heldCorner(rich, held, cell, turn), turn] as const).filter(([corner, turn]) => fitCorners(rich, held, turn).includes(corner))
+  const off = (corner: number): number => Math.max(Math.abs(xOf(corner) - xOf(want)), Math.abs(yOf(corner) - yOf(want))), near = Math.min(...at.map(([c]) => off(c)))
+  return at.filter(([c]) => off(c) === near)
+}
+/** What each of them comes to. */
 export function waysHere(park: FbPark, held: Held, cell: number, gain: (before: FbPark, after: FbPark) => number): Way[] {
-  const rich = richOf(park), want = cornerAt(cell, sideOfHeld(rich, held))
-  const at = TURNS.flatMap((turn) => {
-    const corner = heldCorner(rich, held, cell, turn)
-    return fitCorners(rich, held, turn).includes(corner) ? [{ turn, corner, off: Math.max(Math.abs(xOf(corner) - xOf(want)), Math.abs(yOf(corner) - yOf(want))) }] : []
-  })
-  const near = Math.min(...at.map((a) => a.off)), id = held.kind === 'moving' ? held.id : park.nextId
-  return at.filter((a) => a.off === near).flatMap(({ turn, corner }): Way[] => {
+  const rich = richOf(park), id = held.kind === 'moving' ? held.id : park.nextId
+  return standsAt(rich, held, cell).flatMap(([corner, turn]): Way[] => {
     const pr = preview(rich, heldAction(held, corner, turn))
     if (!pr.ok) return []
     const mine = pr.reading.pens.find((p) => p.pen.id === id)
@@ -45,10 +47,9 @@ export function litFor(park: FbPark, held: Held, turns: readonly Turn[]): Lit {
   let lit = of.get(key)
   if (!lit) {
     const species = held.kind === 'part' ? (held.part.type === 'pen' ? held.part.species : null) : held.kind === 'moving' ? penById(park, held.id)?.species ?? null : null
-    const reach = species && park.round >= STAR_ROUND.kept ? FB_SPECIES[species].reach : Infinity
-    lit = litGround(rich, sideOfHeld(rich, held), reach, (t) => fitCorners(rich, held, t), turns)
-    // What is not fed by keepers has no far ground.
-    if (reach === Infinity) lit = { near: [...lit.near, ...lit.far], far: [] }
+    const fits = turns.flatMap((t) => fitCorners(rich, held, t)), side = sideOfHeld(rich, held)
+    // What keepers do not feed has no dark ground.
+    lit = species && park.round >= STAR_ROUND.kept ? litGround(rich, side, FB_SPECIES[species].reach, fits, (cell) => standsAt(rich, held, cell, turns)) : { near: [...new Set(fits.flatMap((c) => squareCells(c, side) ?? []))], far: [] }
     of.set(key, lit)
   }
   return lit

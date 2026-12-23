@@ -3,7 +3,7 @@
  * himself. One rule for the zoo and the island: it is fed, its guests see no works, it spoils nothing that stands, it
  * brings most, it costs least, in that order. And how far keepers carry an animal's food, as ground to light.
  */
-import { N, TURNS, endsOf, squareCells, type FbPark, type Turn } from './park.ts'
+import { N, endsOf, squareCells, type FbPark, type Turn } from './park.ts'
 import { keeperSteps } from './rules.ts'
 import { cachedField } from './actions.ts'
 
@@ -60,12 +60,18 @@ export function stepsWithFood(park: FbPark): Int16Array {
 }
 
 export interface Lit { readonly near: readonly number[]; readonly far: readonly number[] }
-/** The ground a pen of this size would cover at the corners it fits, `fits` for each way round: where keepers bring it food within `reach` squares, and the rest. */
-export function litGround(park: FbPark, side: number, reach: number, fits: (turn: Turn) => readonly number[], turns: readonly Turn[] = TURNS): Lit {
-  const walk = stepsWithFood(park), near = new Set<number>(), far = new Set<number>()
-  for (const turn of turns) for (const corner of fits(turn)) {
-    const { back } = endsOf(corner, side, turn), n = back >= 0 ? walk[back]! : -1, into = n >= 0 && n <= reach ? near : far
-    for (const c of squareCells(corner, side) ?? []) into.add(c)
+/** A thing at a corner, turned a way. */
+export type Stand = readonly [corner: number, turn: Turn]
+/**
+ * The ground a pen of this size covers wherever it fits, square by square: `near` where the hand, pointed at that square,
+ * stands it so that keepers bring its food within `reach` squares; `far` where it does not. `at`: how the hand would stand
+ * it, pointed at a square, every way round it may choose from there.
+ */
+export function litGround(park: FbPark, side: number, reach: number, corners: Iterable<number>, at: (cell: number) => readonly Stand[]): Lit {
+  const walk = stepsWithFood(park), near: number[] = [], far: number[] = []
+  for (const c of new Set([...corners].flatMap((corner) => squareCells(corner, side) ?? []))) {
+    const fed = at(c).some(([corner, turn]) => { const { back } = endsOf(corner, side, turn), n = back >= 0 ? walk[back]! : -1; return n >= 0 && n <= reach })
+    ;(fed ? near : far).push(c)
   }
-  return { near: [...near], far: [...far].filter((c) => !near.has(c)) }
+  return { near, far }
 }
