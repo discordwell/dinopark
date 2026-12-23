@@ -66,7 +66,7 @@ export const BREED_CSS = `
 .book .opts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .book .opts button{padding:2px 8px;font-size:13px;display:inline-flex;align-items:center;gap:5px}
 .book .tin{width:24px;height:24px;padding:0!important;border-radius:50%!important;border:2px solid #123849!important}.book .tin.on{outline:3px solid #ffb928;outline-offset:1px}.book .tin.no{background:repeating-linear-gradient(45deg,#fffaea 0 4px,#d9cfae 4px 6px)}
-.book .next{position:sticky;bottom:0;background:#fff5d5;grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
+.book .next{position:sticky;bottom:-14px;margin-bottom:-14px;padding-bottom:14px;background:#fff5d5;grid-column:1/3;min-height:62px;box-sizing:border-box;border-top:2px solid #123849;padding-top:9px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:15px}
 .book .next span{flex:1}.book .next button{flex:none;white-space:nowrap}.book .idea{position:absolute;right:8px;bottom:8px}
 /* the book: its four pages under one row of tabs */
 .breed .tabs{display:flex;gap:5px;padding:10px 14px 2px;align-items:center}.breed .tabs button{padding:5px 12px;font-size:14px}.breed .tabs em{font-style:normal;background:#1fae5d;color:#fff;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}
