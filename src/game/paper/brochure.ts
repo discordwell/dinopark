@@ -12,9 +12,9 @@ import { SPECIES } from '../../core/data/species.ts'
 import { FONT } from './fonts/faces.ts'
 import { around, between, boxesOf, grown, overlap, placeWords, plainly, roomsIn, type Ground, type Wish } from './labels.ts'
 import type { Box, SheetDrawing, PrintedThing, PrintedWord, SheetContext } from './sheet.ts'
-import { INK, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
+import { INK, LEAST_TYPE, TYPE, linesOf, say, sizeOf, type Set as Setting } from './brochure/ink.ts'
 import { drawGround, WAY } from './brochure/ground.ts'
-import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stand } from './brochure/marks.ts'
+import { cross, deck, fence, gate, hatch, MOAT, outline, shapeOf, stairs, stand } from './brochure/marks.ts'
 import { drawPanel, frame } from './brochure/panel.ts'
 import { wear } from './brochure/wear.ts'
 
@@ -106,6 +106,14 @@ export const brochure: SheetDrawing = {
       }
     }
 
+    // The ways up out of the keepers' cuts, each at the wall it goes up from.
+    paper.lines.forEach((l, i) => {
+      if (l.kind !== 'steps') return
+      const [foot, head] = [at(l.at[0]!), at(l.at[l.at.length - 1]!)]
+      const long = Math.hypot(head[0] - foot[0], head[1] - foot[1])
+      thing(`up:${i}`, 'stairs', stairs(ctx, foot, [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]))
+    })
+
     // What stands on the ground, from the north down so that the nearer covers the farther.
     interface Standing { readonly key: string; readonly y: number; draw(): Box }
     const standing: Standing[] = [
@@ -164,8 +172,8 @@ export const brochure: SheetDrawing = {
       ...paper.rock.map((q) => ({ box: cellBox(c, q), cost: 0.02 })),
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
-      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 11 } : { text: PLACE[p.kind], font: TYPE.name, size: 12, ink: INK.cream } })),
-      ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: 6.4 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 11 : 9 } })),
+      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 12.5 } : { text: PLACE[p.kind], font: TYPE.name, size: 14.5, ink: INK.cream } })),
+      ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: LEAST_TYPE } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 12.5 : 11 } })),
     ]
     const wishes = names.map(({ id, of, set, plate }): Wish => {
       const m = sizeOf(ctx, set)
@@ -278,9 +286,6 @@ function drawTrees(c: SheetContext): void {
   }
 }
 
-/** The size kinds of animal are set in, the smallest type in a pen. */
-const KIND = 6.4
-
 /**
  * An animal and its name in its pen: the largest picture and the largest name its free ground holds, the words under the
  * animal, or beside it where the ground is long and low; in a ground of odd shape, each in the best room of its own.
@@ -303,7 +308,7 @@ function fillPen(c: SheetContext, p: PaperPen, near: readonly Box[]): { readonly
   /** The words as set at `size` on `lines`, their box's size and each line's place in it. */
   interface Block { readonly w: number; readonly h: number; readonly size: number; readonly rows: readonly { readonly set: Setting; readonly x: number; readonly y: number }[] }
   const block = (size: number, lines: readonly string[]): Block => {
-    const sets: Setting[] = [...lines.map((text) => ({ text, font: TYPE.name, size })), ...kinds.map((text) => ({ text, font: TYPE.slant, size: KIND }))]
+    const sets: Setting[] = [...lines.map((text) => ({ text, font: TYPE.name, size })), ...kinds.map((text) => ({ text, font: TYPE.label, size: LEAST_TYPE }))]
     const sizes = sets.map((s) => sizeOf(ctx, s))
     const w = Math.max(...sizes.map((s) => s.w))
     let y = 0

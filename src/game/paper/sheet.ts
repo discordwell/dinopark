@@ -53,7 +53,7 @@ export interface PrintedWord {
 /** A thing drawn on the map's field that no word may lie over. */
 export interface PrintedThing {
   readonly key: string
-  readonly what: 'animal' | 'building' | 'gate' | 'front' | 'hatch' | 'place' | 'line'
+  readonly what: 'animal' | 'building' | 'gate' | 'front' | 'hatch' | 'stairs' | 'place' | 'line'
   readonly box: Box
 }
 
