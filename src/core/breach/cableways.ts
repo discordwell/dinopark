@@ -212,13 +212,13 @@ export function linePads(level: Pick<BreachLevel, 'own'>, park: ParkState): { re
 export const lineSpots = (level: Pick<BreachLevel, 'own'>, park: ParkState): { readonly at: Vec2; readonly radius: number; readonly keep: number }[] =>
   level.own === undefined ? [] : (park.own?.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? [] : [{ at: { x: p.x, z: p.z }, radius: C.levelM, keep: 2.6 }])))
 
-/** The blocks of a stair, each a little under its tread (a foot takes 0.45 m, and the block ahead of it is two treads up), and its rails. */
-function stairSolids(id: string, s: CableStation): Collider[] {
-  const o = OUT[s.turn], u = alongEdge(s.turn), n = Math.ceil(C.stair.run / 0.4), out: Collider[] = []
+/** The blocks of a stair out along `turn`, each a little under its tread (a foot takes 0.45 m, and the block ahead of it is two treads up), and its rails. */
+export function stairSolids(id: string, s: Pick<CableStation, 'turn' | 'stair' | 'y' | 'deck'>, { half, run }: { readonly half: number; readonly run: number } = C.stair): Collider[] {
+  const o = OUT[s.turn], u = alongEdge(s.turn), n = Math.ceil(run / 0.4), out: Collider[] = []
   for (let i = 0; i < n; i++) {
-    const [a, b] = [i / n, (i + 1) / n].map((t) => add(s.stair.head, scale(o, C.stair.run * t))) as [Vec2, Vec2]
+    const [a, b] = [i / n, (i + 1) / n].map((t) => add(s.stair.head, scale(o, run * t))) as [Vec2, Vec2]
     const top = s.y + (s.deck - s.y) * (1 - i / n)
-    const w = scale(u, C.stair.half)
+    const w = scale(u, half)
     out.push({ id: `${id}:stair#${i}`, shape: box(add(a, w), add(b, scale(w, -1))), blocksMove: true, blocksSight: true, band: { from: s.y - 0.5, to: top - 0.14 } })
     if (top - s.y > HEIGHTS.step) for (const k of [1, -1]) out.push({ id: `${id}:rail#${i}${k > 0 ? 'a' : 'b'}`, shape: { kind: 'wall', a: add(a, scale(w, k)), b: add(b, scale(w, k)), thickness: 0.1 }, blocksMove: true, blocksSight: false, band: { from: s.y - 0.5, to: top + 1 } })
   }

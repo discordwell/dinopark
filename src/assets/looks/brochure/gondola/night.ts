@@ -177,7 +177,7 @@ export function nightStation(m: Cut, s: CableStation, c: LineInks, name: string)
 }
 
 /** A ladder's two rails from `a` to `b`, and its rungs. */
-function rungs(m: Cut, a: V, b: V): void {
+export function rungs(m: Cut, a: V, b: V): void {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.round(l / 0.32), flat = Math.hypot(b[0] - a[0], b[2] - a[2])
   const u = flat < 0.02 ? [1, 0] : [-(b[2] - a[2]) / flat, (b[0] - a[0]) / flat]
   for (const s of [-0.24, 0.24]) m.beam(STEEL, [a[0] + u[0]! * s, a[1], a[2] + u[1]! * s], [b[0] + u[0]! * s, b[1], b[2] + u[1]! * s], 0.06)

@@ -76,7 +76,10 @@ import { cutYet, cutsOf } from './cuts.ts'
 import { cutOff, nightFacts } from '../breach/ending.ts'
 import { containStakes } from '../ratings/stakes.ts'
 import * as exact from '../geom/exactMath.ts'
-import { cableEntities, cableLamps, carriedEye, overTheMist, ownMoments } from './cableView.ts'
+import { cableEntities, cableLamps, carriedEye, ownMoments } from './cableView.ts'
+import { coasterEntities, coasterLamps, coasterMoments, heardFromHigh, lampsFromHigh, seesOver } from './trainView.ts'
+import { hearsFar } from '../breach/train.ts'
+import { pensOfPacks } from '../breach/animals/alongside.ts'
 import { houseLamps, houseMoments, houseMovers, houseOutlines, houses, roofsOf, staysByHouses, underRoof } from './builtView.ts'
 import { inArea } from '../../level/built.ts'
 import { paceOf, roundOf } from '../breach/animals/prowlRounds.ts'
@@ -739,6 +742,7 @@ const PENNED_CLIPS: Readonly<Record<NonNullable<Actor['penned']>, readonly ClipN
   walks: ['walk'],
   listens: ['listen', 'idle'],
   guards: ['guardHatch', 'sniff', 'idle'],
+  runs: ['run', 'charge', 'walk'],
 }
 /** Modes whose clip plays once from the mode's start, so the clip time is the mode's timer. Others loop on the tick. */
 const ONCE: ReadonlySet<ActorMode> = new Set(['crouch', 'leap', 'dead', 'charge', 'swing'])
@@ -900,7 +904,8 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
   if (b.prowl === undefined || b.player.underground !== null) return []
   const out: OpeningMoment[] = []
   const minds = new Map(b.prowl.map((m) => [m.pack, m]))
-  const S = PROWLERS.stepsHeardMetres
+  // R326: from up on the climb of his coaster farther still.
+  const far = b.coasters === undefined ? 1 : hearsFar(level, b.player), S = { walks: PROWLERS.stepsHeardMetres.walks * far, goes: PROWLERS.stepsHeardMetres.goes * far }
   const V = PROWL_VOICES.volume
   for (const a of b.actors) {
     const mind = a.pack === null || a.mode === 'dead' ? undefined : minds.get(a.pack)
@@ -909,7 +914,7 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
     const beat = (every: number, key: string, sound: OpeningMoment['cue']['sound'], volume: number): void => {
       const t = seconds + a.id * 0.13
       const k = Math.floor(t / every)
-      if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at, feetOf(level, a)), volume } })
+      if (t - k * every < Math.min(WARNING.momentWindow, every)) out.push({ key: `${key}:actor:${a.id}:${k}`, cue: { sound, at: on(a.at, feetOf(level, a)), volume: volume * far } })
     }
     if (mind.knows === 'coming') {
       if (a.mode === 'stalk' && metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
@@ -919,6 +924,8 @@ function prowlHeard(level: BreachLevel, b: BreachState, seconds: number): Openin
       if (metres <= S.walks) beat(PROWL_LOOK.stepMetres.walks / paceOf(roundOf(level, mind.pack)!), 'step', 'animal.step', V.step.walks)
     } else if (a.prowl?.does === 'goes') {
       if (metres <= S.goes) beat(PROWL_LOOK.stepMetres.goes / (mind.knows === 'curious' ? PROWLERS.curious.pace : PROWLERS.search.pace), 'step', 'animal.step', V.step.goes)
+    } else if (a.prowl?.does === 'runs') {
+      if (metres <= S.goes + 8) beat(PROWL_LOOK.stepMetres.runs / speedOf(a.kind), 'step', 'animal.step', V.step.runs)
     }
   }
   return out
@@ -1625,7 +1632,7 @@ const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
   // home/rooms: every zone's rooms' own.
   clearSiren: true, clearFalls: true, allClear: true, firstTime: true, stirs: true, wakes: true, roomDoor: true, watches: true,
   // home/prowl: what a pair does that is seen and heard.
-  prowl: true, cable: true, fell: true,
+  prowl: true, cable: true, coaster: true, fell: true,
   // R334: the opening's.
   deskAsks: true, domeHunter: true, domeBlow: true, landed: true,
 }
@@ -2131,6 +2138,10 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     entities.push(...cableEntities(level, b))
     lamps.push(...cableLamps(level, b))
   }
+  if (b.coasters !== undefined && b.player.underground === null) {
+    entities.push(...coasterEntities(level, b))
+    lamps.push(...coasterLamps(level, b))
+  }
   // The houses' lamps hang in them, no post of their own; below ground none of them shows.
   if (level.houses !== undefined && !belowRoom(level, b)) {
     lamps.push(...houseLamps(level, b.tick))
@@ -2185,14 +2196,14 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // Round nineteen (05 rule 3, art/stun): hurt, the hands and the rifle wear the kit's blood (HURT_HELD.variant).
     // Look round twenty-nine: the pistol's hands hurt are their own variant on from the pistol's (art/checkpoint: 4, hurt 6).
     entities: hurt.hurt ? entities.map((e) => (e.key === 'held:hands' || e.key === 'held:rifle' ? { ...e, variant: (e.variant === PISTOL_HELD.hands ? PISTOL_HELD.hands : 0) + HURT_HELD.variant } : e)) : entities,
-    lamps,
+    lamps: b.coasters === undefined ? lamps : lampsFromHigh(level, b, lamps),
     lighting: 'breachNight',
     rain: !belowRoom(level, b) && !underRoof(level, b),
     ...(!belowRoom(level, b) && underRoof(level, b) ? { roofed: true as const } : {}),
     hud,
-    sounds: sounds(events, b, level),
-    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds)],
-    ...(b.cables === undefined || b.player.underground !== null ? {} : { over: overTheMist(level, b) }),
+    sounds: b.coasters === undefined ? sounds(events, b, level) : heardFromHigh(level, b, sounds(events, b, level)),
+    moments: [...truceMoments(b), ...footfalls(b, entities, b.player.at, seconds), ...prowlHeard(level, b, seconds), ...roomMoments(level, b, seconds), ...(level.houses === undefined || belowRoom(level, b) ? [] : houseMoments(level, b)), ...ownMoments(level, b, seconds), ...coasterMoments(level, b, seconds)],
+    ...((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null ? {} : { over: seesOver(level, b) }),
     glints,
     opening: null,
     ...(happened.some(nightLost) ? { again: true as const } : {}),
@@ -2305,19 +2316,12 @@ function coatsOf(act: BreachAct): Pick<FirstPersonView, 'coats'> {
 
 /**
  * Every animal out of a pen whose animal was bred (R307), and whether it is that animal or one of the pack it leads. A pack
- * is led by its pen's own; the packs strewn over the park (their cause names no pen) are of the pens of their kind, turn about,
- * so that a hunter the player bred is met as often as his grazers are.
+ * is led by its pen's own, and each pack strewn over the park is of one of the pens of its kind (alongside.ts pensOfPacks).
  */
 function kinOf({ level, breach: b }: BreachAct): ReadonlyMap<number, { readonly pen: PenId; readonly itself: boolean }> {
   const bred = level.animals.filter((x) => x.genes), out = new Map<number, { pen: PenId; itself: boolean }>()
   if (!bred.length) return out
-  const strewn = new Map<string, number>(), packs = new Map(level.packs.map((p) => {
-    if (p.cause.kind === 'fence') return [p.id, p.cause.pen] as const
-    const of = p.cause.kind === 'scatter' ? bred.filter((x) => x.species === p.species) : [], n = strewn.get(p.species) ?? 0
-    strewn.set(p.species, n + 1)
-    return [p.id, of.length ? of[n % of.length]!.pen : null] as const
-  }))
-  const led = new Set<number>()
+  const packs = pensOfPacks(level), led = new Set<number>()
   for (const a of b.actors) {
     const pen = a.pen ?? (a.pack === null ? null : packs.get(a.pack) ?? null)
     if (pen === null || !bred.some((x) => x.pen === pen)) continue

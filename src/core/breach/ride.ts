@@ -26,6 +26,7 @@ import { cabinSpot } from './cableways.ts'
 import { pulledBy, sprungBack } from './ownHands.ts'
 import { movePlayer, stride, wrapAngle } from './player.ts'
 import { droppedMetres } from './animals/prowl.ts'
+import { stepCoasters } from './train.ts'
 import { usableOf, type UsableFrom } from './usable.ts'
 
 const ticks = (seconds: number): number => Math.round(seconds * TICK_HZ)
@@ -140,24 +141,24 @@ function diesAt(level: BreachLevel, c: Cableway, n: CableNight, towers: readonly
 
 // ---------------------------------------------------------------- what his hands do up there
 
-/** The two hands on a lever, on rungs or on the cable: no gun. */
+/** The two hands on a lever or a brake, on rungs or on the cable: no gun. */
 export const cableHolds = (level: BreachLevel, b: UsableFrom, use: boolean): boolean =>
-  b.cables !== undefined && (b.player.up?.on === 'climb' || (use && usableOf(level, b)?.kind === 'cable'))
+  (b.cables !== undefined || b.coasters !== undefined) && (b.player.up?.on === 'climb' || (use && ['cable', 'brake'].includes(usableOf(level, b)?.kind ?? '')))
 
 const climb = (b: BreachState, how: Extract<Aloft, { on: 'climb' }>['how'], line: number, from: Spot, to: Spot, mast: number | null): Aloft => {
   const metres = exact.hypot2(distance(from, to), to.y - from.y)
   return { on: 'climb', how, line, from, to, since: b.tick, ticks: Math.max(1, ticks(metres / CLIMBS[how])), mast }
 }
 
-/** One tick of his gondolas, and of him on them, before he moves. */
+/** One tick of his gondolas, of him on them or on a ladder, and of his coasters, before he moves. */
 export function stepCables(level: BreachLevel, given: BreachState, input: Pick<FirstPersonInput, 'use'>, events: GameEvent[]): BreachState {
-  if (given.cables === undefined) return given
+  if (given.cables === undefined && given.coasters === undefined) return given
   let b = given
   const lines = linesOf(level), pressed = input.use && !b.useHeld
 
   // ---- the levers
   const works = b.player.up?.on === 'climb' || !input.use ? null : usableOf(level, b)
-  let cables = given.cables.map((n, i): CableNight => {
+  let cables = (given.cables ?? []).map((n, i): CableNight => {
     const mine = works?.kind === 'cable' && works.line === i ? works.station : null
     if (n.phase !== 'still') return n.pull === undefined ? n : without(n, 'pull')
     if (mine === null) {
@@ -197,7 +198,7 @@ export function stepCables(level: BreachLevel, given: BreachState, input: Pick<F
   } else if (pressed && (works?.kind === 'rungs' || works?.kind === 'rope')) {
     b = { ...b, player: { ...b.player, up: climb(b, works.kind === 'rope' ? 'along' : works.up ? 'up' : 'down', works.line, { ...b.player.at, y: b.player.feet ?? groundAt(level, b.player.at) }, works.to, works.mast) } }
   }
-  return { ...b, cables }
+  return stepCoasters(level, given.cables === undefined ? b : { ...b, cables }, works, events)
 }
 /** A hand on the next rung. */
 const RUNG_TICKS = 12
@@ -206,7 +207,7 @@ const RUNG_TICKS = 12
 
 /** His step this tick where the ground's walk is not the whole of it; null where it is. */
 export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInput, dt: number): ReturnType<typeof movePlayer> | null {
-  if (b.cables === undefined || b.player.underground !== null) return null
+  if ((b.cables === undefined && b.coasters === undefined) || b.player.underground !== null) return null
   const { player } = b, { up } = player
   const lines = linesOf(level)
   if (up?.on === 'climb' || up?.on === 'tower') {
@@ -221,7 +222,7 @@ export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInp
     return { player: { ...looks, stance: input.crouch ? 'crouch' : 'walk', at, feet: board.y, walkedMetres: player.walkedMetres + distance(at, player.at) }, walkedCells: 0 }
   }
   if (up?.on === 'cabin') {
-    const pose: Pose = { ...up.at, facing: up.facing }, n = b.cables[up.line]!, open = doorOpenOf(n, up.cabin)
+    const pose: Pose = { ...up.at, facing: up.facing }, n = b.cables![up.line]!, open = doorOpenOf(n, up.cabin)
     const { yaw, pitch, dir, stance, sprintLeft, winded, metres } = stride(player, { ...input, sprint: false }, dt)
     const at = besideCabin(pose, player.at, add(player.at, scale(dir, metres)), open)
     const { winded: _w, fell: _f, up: _u, ...rest } = player
@@ -234,7 +235,7 @@ export function upStep(level: BreachLevel, b: BreachState, input: FirstPersonInp
   const walked = movePlayer(level, player, input, dt)
   let next = walked.player
   for (const { line, k, pose } of near) {
-    const at = besideCabin(pose, player.at, next.at, doorOpenOf(b.cables[line]!, k))
+    const at = besideCabin(pose, player.at, next.at, doorOpenOf(b.cables![line]!, k))
     if (at.x === next.at.x && at.z === next.at.z) { if (!isInCabin(pose, at, next.feet ?? 0)) continue } else next = { ...next, at }
     if (isInCabin(pose, at, next.feet ?? 0)) { const { fell: _f, ...on } = next; next = { ...on, feet: pose.y, inside: null, up: { on: 'cabin', line, cabin: k, at: { x: pose.x, z: pose.z, y: pose.y }, facing: pose.facing } } }
   }
@@ -246,7 +247,7 @@ const BOARD = { x: CABLE.board.across - 0.3, z: CABLE.board.along - 0.2 }
 
 /** A drop that hurts, landed this tick: he is hurt as by a bite, and nobody can take it for him; hurt already, he is no worse. */
 export function fallen(before: PlayerState, b: BreachState, events: GameEvent[]): BreachState {
-  if (b.cables === undefined || droppedMetres(before, b.player) < FALL_HURTS) return b
+  if ((b.cables === undefined && b.coasters === undefined) || droppedMetres(before, b.player) < FALL_HURTS) return b
   events.push({ kind: 'fell', at: b.player.at, metres: droppedMetres(before, b.player) })
   return { ...b, hurt: { at: b.tick, by: 'fall' } }
 }
