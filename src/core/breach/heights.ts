@@ -84,7 +84,7 @@ function tornBay(e: EntityView): Collider[] {
   }))
 }
 
-/** The bodies of `SEEN`'s own that were laid before anybody measured what is drawn, and are as large as a cell or a square: the picture's own take their place. */
+/** The three large buildings' bodies, laid as squares before anybody measured what is drawn (the unseen wall before the lit restaurant, two-3, 1887): what is drawn of each takes their place. */
 const ROUGH = /^(strongpoint|lab|visitorCenter):/
 const ROUGH_DRAWN = /^building:(strongpoint|lab|visitorCenter)/
 
