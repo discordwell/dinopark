@@ -25,8 +25,8 @@ export function ownParkOf(park: FbPark): OwnPark | undefined {
   return pieces.length === 0 && lines.length === 0 ? undefined : { pieces, ...(lines.length === 0 ? {} : { lines }), cells: [...ownCells(park)].sort((a, b) => a - b) as SiteCell[] }
 }
 
-/** The cells something of his stands on: what the night adds to a park goes elsewhere. */
+/** The cells his gondolas and his largest things (a statue, a fountain, an arch) stand on: what the night adds to a park goes elsewhere. A hedge gives way to it (ownScenery.ts `ownStands`). */
 export const ownCells = (park: FbPark): Set<number> => new Set([
-  ...(park.decor ?? []).flatMap((p) => (spotsOf(p) ?? []).map(cellOfSpot)),
+  ...(park.decor ?? []).flatMap((p) => (Math.max(...SCENERY[p.kind].spots) > 1 ? (spotsOf(p) ?? []).map(cellOfSpot) : [])),
   ...(park.lines ?? []).flatMap((l) => l.posts.flatMap((p) => (p.what === 'station' ? squareCells(p.corner, LINE.side)! : [p.cell]))),
 ])
