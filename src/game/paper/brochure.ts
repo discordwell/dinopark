@@ -186,7 +186,7 @@ export const brochure: SheetDrawing = {
       ...paper.rock.map((q) => ({ box: cellBox(c, q), cost: 0.02 })),
     ]
     const names: { readonly id: string; readonly of: string; readonly set: Setting; readonly plate: boolean }[] = [
-      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: PLACE[p.kind], font: TYPE.name, size: 12.5 } : { text: PLACE[p.kind], font: TYPE.name, size: 14.5, ink: INK.cream } })),
+      ...paper.places.map((p) => ({ id: p.kind, of: p.kind, plate: p.kind !== 'guardPost', set: p.kind === 'guardPost' ? { text: p.name ?? PLACE[p.kind], font: TYPE.name, size: 12.5 } : { text: p.name ?? PLACE[p.kind], font: TYPE.name, size: 14.5, ink: INK.cream } })),
       ...paper.buildings.map((b) => ({ id: b.key, of: b.key, plate: false, set: b.kind === 'station' ? { text: BUILDING.station.name, font: TYPE.label, size: LEAST_TYPE } : b.heart !== undefined ? { text: b.heart.name, font: TYPE.name, size: 11 } : { text: BUILDING[b.kind].name, font: TYPE.name, size: b.kind === 'controlRoom' ? 12.5 : 11 } })),
       ...rides.map((s) => ({ id: s.key, of: s.key, plate: false, set: { text: s.name, font: TYPE.name, size: LEAST_TYPE } })),
     ]

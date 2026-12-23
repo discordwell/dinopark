@@ -14,7 +14,7 @@ import { encodeSave } from '../../core/save.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
 import { registerAssets } from '../../assets/registry.ts'
 import type { Stage } from '../../gfx/stage.ts'
-import { keptBy, layNightLeft, layOneNight, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import { cutJourney, journeyOn, keptBy, layingOf, layNightLeft, layOneNight, legsOf, morningsOf, nightReportOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import { openAreas, type AreasHooks } from './areasGame.ts'
 
 declare global {
@@ -59,9 +59,12 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
   }
   const toNight = (r: IsleRun, log: IsleLog): void => {
     if (!start.headless) void Promise.resolve(stage.renderer.domElement.requestPointerLock()).catch(() => {})
-    const { act, park } = cutArea(r.isle, chairIn(r.isle))!
+    // R339: across the island, or the landing alone.
+    const far = journeyOn() ? cutJourney(r.isle) : null
+    const { act, park } = far === null ? cutArea(r.isle, chairIn(r.isle))! : { act: far.act, park: far.built }
     // The glass of the control screen is black by now.
-    whileItIsLaid(layOneNight(act, park), (night) => playTheNight(log, night, () => park, !start.headless), true)
+    const laid = layOneNight(act, park, far === null ? undefined : layingOf(far.act.journey!))
+    whileItIsLaid(laid, (night) => playTheNight(log, night, () => park, !start.headless), true)
     game?.dispose()
     game = null
     window.__areas = undefined
@@ -73,10 +76,12 @@ export function playIsleDay(stage: Stage, start: IsleDayStart): void {
     const app = playNight(stage, night, {
       headless: start.headless,
       byClick,
+      ...(night.journey === undefined ? {} : { legs: legsOf(replayIsle(log).isle) }),
       saving: keep && keptBy((act) => keep.night(isle, encodeSave(act, Date.now())), keep.works),
       morning: {
-        ended(level, card) {
-          const over: IsleEntry = { tick: log.tick, kind: 'morning', report: nightReportOf(park(), level, card) }
+        ended(level, card, journey) {
+          const [first, ...others] = journey === undefined ? [] : morningsOf(replayIsle(log).isle, journey, card)
+          const over: IsleEntry = { tick: log.tick, kind: 'morning', ...(first === undefined ? { report: nightReportOf(park(), level, card) } : { report: first.report, others }) }
           after = { ...log, entries: [...log.entries, over] }
           keep?.island(textOf(after))
           return []

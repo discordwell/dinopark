@@ -86,23 +86,14 @@ export function bigComes(r: IsleRun): boolean {
  * The morning after: the next dawn on the same island. The pens the night broke stand open until the keepers mend them, the
  * dead are named where they fell, most guests have gone home, and the letter waits.
  */
-export function morningAfterBig(r: IsleRun, report: NightReport): boolean {
+export function morningAfterBig(r: IsleRun, report: NightReport, others: readonly { readonly area: HeartId; readonly report: NightReport }[] = []): boolean {
   if (!r.cut) return false
-  const area = areaOf(r.isle, chairIn(r.isle))!, { site } = area
-  const homes = new Set(site.pens.map((p) => p.id))
-  const broken = [...new Set([...site.broken, ...report.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
-  const room = buildingsOf(site, 'control')[0]!.id
-  const fallen = [...site.fallen, ...report.fallen.map((f) => ({ name: f.name, building: site.buildings.some((b) => b.id === f.building) ? f.building : room, ...(f.cut ? { cut: true as const } : {}) }))]
-  const leader = site.pens.find((p) => p.id === report.broken[0]) ?? site.pens[0]
-  // A range's dead are gone from its pack or its herd; a pen's animal is one, stunned and brought home (R141).
-  const dead = (id: number): number => (report.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
-  const ranges = area.ranges.map((g): Range => {
-    const gone = dead(g.id)
-    if (!gone) return g
-    return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
-  })
+  const chair = chairIn(r.isle), leader = ((site) => site.pens.find((p) => p.id === report.broken[0]) ?? site.pens[0])(areaOf(r.isle, chair)!.site)
+  let isle = r.isle
+  // R339: every area the night went through has a morning of its own.
+  for (const m of [{ area: chair, report }, ...others]) isle = withArea(isle, wokenTo(areaOf(isle, m.area)!, m.report))
   r.isle = {
-    ...withArea(r.isle, { ...area, ranges, site: { ...site, broken, fallen } }),
+    ...isle,
     guests: Math.round(r.isle.guests * MORNING.guests), letter: { ...r.isle.letter, by: r.isle.letter.by + MORNING.days },
     talk: { share: MORNING.talk, from: (r.isle.day + 1) * DAY_TICKS, ticks: MORNING.talkDays * DAY_TICKS, pen: leader?.id ?? -1, name: leader?.name ?? '' },
     lastOver: (r.isle.day + 1) * DAY_TICKS,
@@ -112,4 +103,21 @@ export function morningAfterBig(r: IsleRun, report: NightReport): boolean {
   // The night the player had was this day's.
   r.tick = (r.isle.day + 1) * DAY_TICKS - 1
   return true
+}
+
+/** An area the morning after: its broken pens open, its dead named where they fell, its ranges with those the night left them. */
+function wokenTo(area: Area, report: NightReport): Area {
+  const { site } = area
+  const homes = new Set(site.pens.map((p) => p.id))
+  const broken = [...new Set([...site.broken, ...report.broken.filter((id) => homes.has(id))])].sort((a, b) => a - b)
+  const room = (buildingsOf(site, 'control')[0] ?? site.buildings[0]!).id
+  const fallen = [...site.fallen, ...report.fallen.map((f) => ({ name: f.name, building: site.buildings.some((b) => b.id === f.building) ? f.building : room, ...(f.cut ? { cut: true as const } : {}) }))]
+  // A range's dead are gone from its pack or its herd; a pen's animal is one, stunned and brought home (R141).
+  const dead = (id: number): number => (report.dead ?? []).filter((d) => d.home === id).reduce((n, d) => n + d.count, 0)
+  const ranges = area.ranges.map((g): Range => {
+    const gone = dead(g.id)
+    if (!gone) return g
+    return g.pack ? { ...g, pack: gone < g.pack.n ? { ...g.pack, n: g.pack.n - gone } : null } : { ...g, prey: g.prey && gone < g.prey.n ? { ...g.prey, n: g.prey.n - gone } : null }
+  })
+  return { ...area, ranges, site: { ...site, broken, fallen } }
 }

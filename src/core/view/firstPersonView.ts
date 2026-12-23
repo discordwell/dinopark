@@ -39,6 +39,7 @@ import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
 import { landFrame, landScenery } from './landView.ts'
+import { leavesOf, roadGates, shutLeaves } from './roadView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
 import { smallOnes } from '../breach/stirs.ts'
@@ -119,6 +120,8 @@ export const LOOK = {
 // ---------------------------------------------------------------- small builders
 
 const v3 = (x: number, y: number, z: number): Vec3 => ({ x, y, z })
+/** R339: he comes to this level by road, or it is one: no control room, guard post or airfield of its own to draw. */
+const comesByRoad = (level: BreachLevel): boolean => level.road !== undefined || level.byRoad === true
 const on = (p: Vec2, y = 0): Vec3 => ({ x: p.x, y, z: p.z })
 
 function entity(key: string, asset: AssetName, at: Vec3, more: Partial<Omit<EntityView, 'key' | 'asset' | 'at'>> = {}): EntityView {
@@ -593,8 +596,9 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
 
   const building = (key: string, asset: AssetName, cells: readonly SiteCell[], more: Partial<EntityView> = {}) =>
     out.push(entity(key, asset, on(cellsCentre(cells, m)), more))
-  if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
-  building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
+  if (level.road !== undefined) out.push(...roadGates(level.road))
+  else if (park.visitorCenter !== null) building('building:visitorCenter', 'building.visitor-center', buildingCells('visitorCenter', park.visitorCenter))
+  if (level.road === undefined) building('building:lab', 'building.lab', park.lab !== null ? buildingCells('lab', park.lab) : [level.lab])
   // home/areas (R253): an area's heart and its resorts, each by its place in HEART_PIECES, its front to the side it faced by day.
   // What it has no piece for (the cliffs' net, R275) is told to whoever raises the hearts, and not drawn.
   const stands = (park.stands ?? []).filter((s) => HEART_PIECES.includes(s.what)).map((s) => entity(`stand:${s.key}`, 'building.heart', v3((s.x + s.w / 2) * m, 0, (s.y + s.d / 2) * m), { facing: standFacing(s), variant: HEART_PIECES.indexOf(s.what) }))
@@ -630,7 +634,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Round eleven (src/contract/houses.ts): the zone's houses, and none of the night's own dressing on the ground they take.
   out.push(...houses(level))
   // R213: a rail that stops no walk does not stand as one that does (WALK_RAIL).
-  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && staysByHouses(level, e)), level, park)).map(lowered), ...openingScenery(level)]
+  const kept = [...walkRails(level, tornRails(out.filter((e) => !standsOnTheSet(level, e) && staysByHouses(level, e)), level, park)).map(lowered), ...(comesByRoad(level) ? [] : openingScenery(level))]
   // R42, R56: the map in your hands is the builder's picture of this park.
   // The builder's meadow (art/land) and walk runs, so the map and the night lay the day's flowers and walk life.
   const plan = risk && { site: { width: SITE.width, height: SITE.height, cellWorldMetres: m }, entities: [...[...parkEntities(park, risk), ...stands].filter((e) => staysByHouses(level, e)), ...houses(level)], meadow: meadowOf(park) }
@@ -1922,7 +1926,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   const allOn = level.relays.length > 0 && doorOpen(level, b.relaysOn)
   const sp = centreOf(level.strongpoint, m)
   const spDoor = centreOf(doorwayOf(level, 'strongpoint', level.strongpoint), m)
-  entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
+  if (!comesByRoad(level)) entities.push(entity('building:strongpoint', 'building.strongpoint', on(sp), {
     clip: allOn ? 'open' : 'closed',
     // Round sixteen: the kit's sockets on the door (shelterVariant); its lamps only where a job's shape is not the kit's.
     // Look round twenty-nine (08 section 2.1): under the map's night the door counts nothing (its sockets are the corner sign's count): a plain door.
@@ -1939,25 +1943,24 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   // The booth at the tunnel's door (its staffed lamp is the asset's own fixture), the two wrecks on the airstrip's
   // apron (variant 0 rolled, 1 nose down), and the town's gate across the road, its static pose shut until it is open.
   const way = wayViewOf(act)
-  if (way !== undefined) {
-    entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
+  const { road } = level
+  if (way !== undefined && road !== undefined && !road.ends.some((e) => e.to === 'town')) entities.push(...shutLeaves(road, way))
+  else if (way !== undefined) {
+    if (!comesByRoad(level)) entities.push(entity('way:checkpoint', 'station.checkpoint', on(way.checkpoint.at), { facing: facingOfYaw(way.checkpoint.facing) }))
     way.wrecks.forEach((w, i) => entities.push(entity(`way:wreck:${i}`, 'vehicle.helicopter-wreck', on(w.at), { facing: facingOfYaw(w.facing), variant: i % 2 })))
     // Look round thirty-two (R194, ruling A): the names the paper prints stand at the places, lit: the airfield's on its
     // board on two posts (prop.sign.place), the town's on its gate's lintel; the name goes to the art as the variant.
     const named = (place: 'airfield' | 'town') => way.signs.find((s) => s.place === place)
     const town = named('town')
     // R222: at a large one's blow the lamps under its lintel go out for an instant with its closed pose.
-    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 && way.leaving?.dark !== true ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
+    entities.push(entity('way:gate', 'gate.containment', on(way.gate.at), { facing: facingOfYaw(way.gate.facing), clip: way.gate.open >= 1 && way.leaving?.dark !== true && way.shutting?.open !== 0 ? 'open' : 'closed', ...(town ? { variant: placeVariant(town.name) } : {}) }))
     // R222 (GATE_LEAVE): out through it, its two leaves slide shut behind you and give at the blow: each its own entity, for the art's
     // two poses stand still. The gate keeps its open pose, whose lamps under the lintel light them.
     if (way.leaving !== undefined && level.way !== undefined) {
-      const half = TOWN_GATE.gap.half
-      for (const side of [-1, 1] as const) {
-        // The art's +X is the gate frame's minus.
-        const at = fromGateFrame(level.way, -side * (half / 2 + (half + 0.25) * way.leaving.open), -way.leaving.give)
-        entities.push(entity(`way:gate:leaf:${side}`, 'gate.containment', on(at), { facing: facingOfYaw(way.gate.facing), clip: 'closed', variant: GATE_LEAF[side] }))
-      }
+      entities.push(...leavesOf('way:gate', level.way.town.gate, way.leaving.open, way.leaving.give))
     }
+    // R339: an area's gate on the journey, as its leaves come together behind him.
+    if (way.shutting !== undefined && way.shutting.open > 0 && level.way !== undefined) entities.push(...leavesOf('way:gate', level.way.town.gate, way.shutting.open))
     const airfield = named('airfield')
     if (airfield) entities.push(entity('way:sign:airfield', 'prop.sign.place', on(airfield.at), { facing: facingOfYaw(airfield.facing), variant: placeVariant(airfield.name, { beside: airfield.beside === true }) }))
     // Map night round three (R202, ruling I): each sensor's name on the airfield's board and letters, rising from its box
@@ -1970,7 +1973,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     // so its key has a thing to stand on (keycaps.ts).
     // Look round thirty-one, step 5: on a crate (WAY_RADIO.crate), so it reads as a set on a box and not a gun held up.
     const crate = assetSpec('prop.crate').size[1] * WAY_RADIO.crate
-    entities.push(entity('way:radio:crate', 'prop.crate', on(way.radio), { scale: WAY_RADIO.crate }), entity('way:radio', 'prop.radio', on(way.radio, crate), { scale: WAY_RADIO.scale }))
+    if (!comesByRoad(level)) entities.push(entity('way:radio:crate', 'prop.crate', on(way.radio), { scale: WAY_RADIO.crate }), entity('way:radio', 'prop.radio', on(way.radio, crate), { scale: WAY_RADIO.scale }))
   }
 
   const { guardSave: save } = guardSaveOf(act, happened)

@@ -11,6 +11,7 @@
  */
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, RelayId, SiteCell, Tick } from './ids.ts'
+import type { Goal } from './journey.ts'
 
 /** The night's way of finding the way out. 'map': the held map's night; absent: today's (the lead, the marks, the sign). */
 export type Way = 'map'
@@ -81,6 +82,8 @@ export interface WayLevel {
 /** A place's name where it stands (WayLevel.signs): a board on two posts (the airfield's, each sensor's) or the town's gate's lintel. */
 export interface WaySign {
   readonly place: 'airfield' | 'town' | 'sensor'
+  /** Its words, where they are not the place's own (PLACE_SIGNS.names): the gate of an area on the journey leads to a road, not to the town (R339). */
+  readonly name?: string
   readonly at: Vec2
   /** The way its front face looks, as PlayerState.yaw. */
   readonly yaw: number
@@ -268,6 +271,8 @@ export interface WayView {
    * shut, `open` 1 in the piers to 0 meeting, and `give` metres pushed toward the town by what hit them; `dark`, the
    * lamps under its lintel out for an instant at a large one's blow. Absent before.
    */
+  /** R339: through a gate on the journey, `to` where, its leaves coming together behind you, `open` 1 in the piers to 0. Absent: no. */
+  readonly shutting?: { readonly to: Goal | 'road'; readonly open: number }
   readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean }
   /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts

@@ -7,7 +7,7 @@
 import type { Stage } from '../../gfx/stage.ts'
 import { offerRun } from '../app/continue.ts'
 import { islandKept } from '../app/gameSave.ts'
-import { layOneNight, playNight, whileItIsLaid } from '../app/nightPage.ts'
+import { cutJourney, journeyOn, layingOf, layOneNight, legsOf, playNight, whileItIsLaid } from '../app/nightPage.ts'
 import { landingZoo } from '../../core/areas/zoo.ts'
 import { DAY_TICKS } from '../../core/running/clock.ts'
 import { heartAssets } from '../../assets/looks/brochure/areas/nightHeart.ts'
@@ -70,6 +70,13 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     const kept = params.get('seed') === null ? opened(islandKept()) ?? isleKept() : null
     let now = built ?? (kept ? replayIsle(kept.log).isle : undefined) ?? landIsle(seed, zoo)
     if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
+    // `&journey=1`: the night across the island from its first area on (R339), whichever `cut` names.
+    const isle = now, far = journeyOn(params) ? cutJourney(isle) : null
+    if (far) {
+      const { act, built: park } = far, { journey } = act
+      const laid = layOneNight(params.get('attack') === 'door' ? atTheDoor(act) : act, park, layingOf(journey!)).then((night) => ({ ...night, journey: journey! }))
+      return whileItIsLaid(laid, (night) => void playNight(stage, night, { headless: page.headless, byClick: false, legs: legsOf(isle) }), true)
+    }
     const night = cutArea(now, cut)
     if (night) {
       // R260: the one night a player sneaks through, its heart's houses standing on the pieces of the day (R279).

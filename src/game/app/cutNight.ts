@@ -5,7 +5,13 @@
  */
 import type { BreachAct } from '../../contract/game.ts'
 import type { MapSource } from '../../contract/paper.ts'
+import type { Journey, Laying } from '../../contract/journey.ts'
+import type { Cuttable } from '../../core/areas/night.ts'
 import type { LayAsk } from './oneNight.worker.ts'
+
+/** Whether the game's own big night goes across the island (R339), or stays on the landing: `&journey=1` in the address turns it on, `&journey=0` off, until this does. */
+const JOURNEY_AT_THE_CUT = false
+export const journeyOn = (params: URLSearchParams = new URLSearchParams(location.search)): boolean => (params.has('journey') ? params.get('journey') !== '0' : JOURNEY_AT_THE_CUT)
 
 /** Asked of the worker; on the page itself where no worker starts. */
 function offThePage<T>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
@@ -18,9 +24,15 @@ function offThePage<T>(ask: LayAsk, here: () => Promise<T>): Promise<T> {
 }
 
 /** The one night laid on a cut. */
-export function layOneNight(cut: BreachAct, built?: MapSource): Promise<BreachAct> {
+export function layOneNight(cut: BreachAct, built?: MapSource, how?: Laying): Promise<BreachAct> {
   const plain = built === undefined ? undefined : { pens: built.pens, grounds: built.grounds, terrain: built.terrain, kind: Array.from(built.kind) }
-  return offThePage({ cut, ...(plain === undefined ? {} : { built: plain }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built }))
+  return offThePage({ cut, ...(plain === undefined ? {} : { built: plain }), ...(how === undefined ? {} : { how }) }, async () => (await import('../../core/breach/oneNight.ts')).withOneNight(cut, { built, how }))
+}
+
+/** A leg of the journey laid while he is still on the one before (R339). `from`: that one. */
+export function layNextLeg(isle: Cuttable, journey: Journey, { version, seed, park, risk }: BreachAct): Promise<BreachAct> {
+  const from = { version, seed, park, risk }, { seed: isleSeed, areas, bred, lost, day } = isle
+  return offThePage({ isle: { seed: isleSeed, areas, bred, ...(lost === undefined ? {} : { lost }), ...(day === undefined ? {} : { day }) }, journey, from }, async () => (await import('../../core/journey/legs.ts')).layLeg(isle, journey, from))
 }
 
 /** A night left in this browser (`encodeSave`'s text), laid again as it stood (R313); null where this build cannot open it. */

@@ -335,4 +335,6 @@ export interface BreachLevel {
   readonly loose?: readonly LooseRounds[]
   /** R340 (src/contract/journey.ts): this level is a road between two of the night's areas, with no pen, hall or job on it. Absent: an area, or any park. */
   readonly road?: RoadLevel
+  /** R339 (src/core/journey/byRoad.ts): an area he comes to by road: no control room, guard post or airfield is on it. Absent: they are. */
+  readonly byRoad?: true
 }

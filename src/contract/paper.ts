@@ -74,6 +74,8 @@ export interface PaperBuilding {
 /** A place that is more than a building: where it stands and the way its front looks (a unit step). */
 export interface PaperPlace {
   readonly kind: 'townGate' | 'airfield' | 'guardPost'
+  /** Its name, where that is not the kind's own (WaySign.name). */
+  readonly name?: string
   readonly at: Vec2
   readonly front: Vec2
 }

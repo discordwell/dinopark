@@ -18,8 +18,8 @@ import type { BreachProfile } from '../data/bot.ts'
 import { BEARINGS, MAP_LIE, MAP_READERS, WAY_MEASURE, type MapReader } from '../data/mapNight.ts'
 import { MAP, PLAYER } from '../data/breach.ts'
 import { TICK_HZ } from '../data/scale.ts'
-import { distance, sub, add, type Vec2 } from '../geom/vec2.ts'
-import { cellCentreWorld } from '../ids.ts'
+import { distance, forward, sub, add, type Vec2 } from '../geom/vec2.ts'
+import { cellCentreWorld, cellOfWorld } from '../ids.ts'
 import { drawnBearings } from '../breach/mapNight.ts'
 import { wrapAngle } from '../breach/player.ts'
 import { costTo, inSight } from './feet.ts'
@@ -91,6 +91,9 @@ export function wayGoal(level: BreachLevel, b: BreachState, mind: WayMind | unde
   const way = level.way
   if (night === undefined || way === undefined) return null
   const from = believed(b, mind).player.at
+  // R339: on a road, the end of the arm it was told to take, or the first; and through its gate.
+  const end = level.road?.ends.find((e) => e.to !== null)
+  if (end !== undefined && end.to !== 'town') return { at: { x: end.at.x - forward(end.yaw).x * 3, z: end.at.z - forward(end.yaw).z * 3 }, cell: cellOfWorld(end.at, level.cellWorldMetres)!, why: 'gate' }
   if (night.gateOpens !== undefined) return { at: way.town.at, cell: way.town.cell, why: 'gate' }
   if (night.lockdown !== undefined) {
     let best: { goal: WayGoal; cost: number } | null = null

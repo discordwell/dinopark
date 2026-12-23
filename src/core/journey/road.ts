@@ -19,7 +19,7 @@ import { IGNORING } from '../breach/animals/step.ts'
 import { startMapNight } from '../breach/mapNight.ts'
 import { startRooms } from '../breach/rooms.ts'
 import { startBreach } from '../breach/start.ts'
-import { onThing } from '../breach/wayBodies.ts'
+import { onThing, wayColliders } from '../breach/wayBodies.ts'
 import { ROAD_LIFE, ROAD_LIES } from '../data/journey.ts'
 import { WAY_BODIES } from '../data/mapNight.ts'
 import { RULES_VERSION } from '../data/rules.ts'
@@ -32,11 +32,10 @@ import { landColliders } from '../land/lay.ts'
 import { createRng } from '../rng.ts'
 import { withFace } from '../breach/nightFace.ts'
 import { withStrays } from '../breach/strays.ts'
+import { NOWHERE } from './byRoad.ts'
 import { metresOf, offLine, pointAlong, ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
 import { countryOf, roadLand, type Kept } from './roadLand.ts'
 
-/** Where what a road has not would stand: far off its ground, where nobody comes and nothing is drawn. */
-const NOWHERE: Vec2 = { x: -600, z: -600 }
 const cell = (x: number, y: number): SiteCell => cellAt(x, y)!
 
 /** The park the road's rules read: the night's own men and books, and nothing built. */
@@ -95,8 +94,8 @@ function pairsOf(spec: RoadSpec, lies: Lies, huts: readonly SiteCell[]): LevelPa
   })
 }
 
-/** What stops a walk at the road's gates: the art's own walls (WAY_BODIES.gate), each shut. */
-export const gateColliders = (e: RoadEnd, i: number): Collider[] => WAY_BODIES.gate.map((w, k): Collider => ({ id: `road:gate:${i}:${k}`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: w.thickness }, blocksMove: true, blocksSight: true }))
+/** What stops a walk at the road's gates: the art's own walls (WAY_BODIES.gate); the leaves only where he came from, and at the town's. */
+export const gateColliders = (e: RoadEnd, i: number): Collider[] => WAY_BODIES.gate.flatMap((w, k): Collider[] => (k === 0 && e.to !== null && e.to !== 'town' ? [] : [{ id: `road:gate:${i}:${k}`, shape: { kind: 'wall', a: onThing(e.at, e.yaw, w.a), b: onThing(e.at, e.yaw, w.b), thickness: w.thickness }, blocksMove: true, blocksSight: true }]))
 
 /** The edges of its ground, in place of the site's. */
 function edges(): Collider[] {
@@ -149,7 +148,7 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     detail: { injured: [], culled: [], inRoom: null, scattered: [] }, rollCall: [], start: { rounds: 6 },
     estimate: { minutes: 3, tourCells: 0, packs: packs.length, relays: 0 }, coverage: { publicCells: 0, touredPublicCells: 0, share: 1 },
     ending: { containOffered: false, headlineGate: door },
-    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.flatMap(gateColliders)], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
+    geometry: { ...flat, bounds: ROAD_GROUND, colliders: [...edges(), ...flat.colliders.filter((c) => /^(stationBody|signBoard:station)/.test(c.id)), ...lies.ends.filter((e) => e.to !== 'town').flatMap(gateColliders), ...(town === undefined ? [] : wayColliders({ checkpoint: { desk: NOWHERE, facing: 0, back: null }, airfield: { cell: park.strongpoint, at: NOWHERE, wrecks: [], radio: NOWHERE }, town: way.town, signs: [] }).filter((c) => c.id.startsWith('way:gate')))], safeZones: flat.safeZones.filter((z) => z.kind === 'station') },
     spawn: { at: start.at, yaw: start.yaw },
     opening: { door: NOWHERE, outward: 0, pairCell: door, pair: { large: 'tyrannosaurus', small: 'gallimimus' } },
     way, rooms: [], heights: true, land, road,

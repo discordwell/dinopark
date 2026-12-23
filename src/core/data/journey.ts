@@ -3,6 +3,8 @@
  * under `BreachAct.journey`. Every number a [guess] until a tool or a player has tried it. Metres and seconds.
  */
 
+import type { Goal } from '../../contract/journey.ts'
+
 export const JOURNEY = {
   /** How many areas the night goes through at most, the landing among them ("up to four areas"). */
   areas: 4,
@@ -16,6 +18,11 @@ export const HALL = {
   reachMetres: 330,
 } as const
 
+/** What stands on a gate's lintel, by where it leads, nine letters at the most (view/placeName.ts), and `road` on an area's own from inside. The paper has the same words. */
+export const GATE_NAMES: Readonly<Record<Goal | 'road', string>> = {
+  road: 'The road', town: 'Town gate', landing: 'Landing', stables: 'Stables', safari: 'Range', aviary: 'Cliffs', hatchery: 'Hatchery', high: 'High land', woods: 'Old woods', townroad: 'Town road',
+}
+
 /** A gate between a leg and the next (the area's gate on its road, and the road's own ends). */
 export const LEG_GATE = {
   /** He is through it this far past its line. */
@@ -24,6 +31,11 @@ export const LEG_GATE = {
   shutSeconds: 2.6,
   /** Where he stands as the next leg begins, metres before its gate's line. */
   inMetres: 2.6,
+  /** Between them it goes dark before his eyes from and to these seconds after he is through, and clears from and to these of the next leg. */
+  darkens: [1.1, 2.3],
+  clears: [0.5, 2.2],
+  /** Past a road's fork by this much, the area at the end of that arm is laid. */
+  armMetres: 26,
 } as const
 
 /** A road between two areas: how it lies. */

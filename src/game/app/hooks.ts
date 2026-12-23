@@ -34,6 +34,9 @@ import { pauseKeys } from '../fp/pauseKeys.ts'
 import { writtenLinesControl } from '../fp/writtenLines.ts'
 import type { Saving } from './saving.ts'
 import { createSession } from './session.ts'
+import type { BreachAct } from '../../contract/game.ts'
+import type { Journey } from '../../contract/journey.ts'
+import { legOver, veilOf } from '../../core/journey/clock.ts'
 
 // ---------------------------------------------------------------- the app: screens, loop, sound, window.__dino
 
@@ -56,8 +59,16 @@ export interface MorningHook {
    * Non-null when there is a morning to go to (the card's button then leads there): the morning's line for
    * each of the lost, where they stood, which the card says as the morning's map does (R137).
    */
-  ended(level: BreachLevel, card: EndingCard): readonly string[] | null
+  ended(level: BreachLevel, card: EndingCard, journey?: Journey): readonly string[] | null
   go(): void
+}
+
+/** The night across the island (R339): whoever knows the island lays its legs for the page that plays them (app/journeyLegs.ts). */
+export interface LegsHook {
+  /** Told a few times a second how the night stands, so that the next leg is laid off the page while he is on his way to it. */
+  ahead(act: BreachAct): void
+  /** He is through the gate: the next leg, stepped into; null while it is still being laid. */
+  next(act: BreachAct): BreachAct | null
 }
 
 /** A mounted screen behind one type: it draws the view it was mounted for, or a placeholder panel. */
@@ -80,7 +91,9 @@ function attempt<T>(build: () => T, missing: string[]): T | null {
 
 /** Remount when this changes: another screen or another act. */
 function mountKey(game: GameState, ui: ScreenUi): string {
-  return `${screenOf(game, ui)}:${game.act}`
+  // Each leg of the journey is a level of its own.
+  const leg = game.act === 'breach' && game.journey !== undefined ? `:${game.journey.seen.length}${game.journey.leg.kind}` : ''
+  return `${screenOf(game, ui)}:${game.act}${leg}`
 }
 
 /** A screen for views of `kind`; the key changes with the screen, so a view of another kind never reaches it. */
@@ -232,7 +245,7 @@ function soundsOf(view: ScreenView | null, events: readonly GameEvent[]): readon
  * `saving` saves the run after each discrete input, at SAVE_EVENTS, every SAVES_EVERY seconds and when the page is hidden or
  * left. A night that cannot be saved asks before it is left.
  */
-export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; readonly morning?: MorningHook }): App {
+export function createApp(stage: Stage, options: { readonly headless: boolean; readonly start: GameState; readonly saving?: Saving; readonly ui?: Partial<ScreenUi>; readonly cutByClick?: boolean; readonly morning?: MorningHook; readonly legs?: LegsHook }): App {
   /** The page cut to the night from the player's own click (the zoo's last stake), which holds the mouse: the night does not wait for another. */
   let cutByClick = options.cutByClick ?? false
   // The zoo is built on its own screen (running/runGame.ts); this app plays the night it is handed.
@@ -241,6 +254,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const { saving, morning } = options
   /** The night's level, kept from the last breach state for the hand-back (the ending's state carries none). */
   let level: BreachLevel | null = options.start.act === 'breach' ? options.start.level : null
+  let journey: Journey | undefined
   /** The ending has been told to `morning`, and it has a morning to go to. */
   let told = false
   let toMorning = false
@@ -304,6 +318,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   written.hidden = keys.hidden = true
   sign.append(signLine, keys, lookSpeed, soundMarks, written)
   document.body.append(sign)
+  // R339: the dark between two legs of the night.
+  const veil = document.createElement('div')
+  Object.assign(veil.style, { position: 'fixed', inset: '0', background: '#020304', opacity: '0', pointerEvents: 'none', zIndex: '3' })
+  document.body.append(veil)
   let away = false
   // Look round twenty-five (stranger T: "Click the view to look around." was never seen at the door, the pause's box
   // stood in its place): one box, one thing. Until the view has first held the mouse it says how to look around; only
@@ -343,10 +361,10 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
   const draw = (alpha: number, frameSeconds: number): void => {
     if (stopped) return
     const game = session.game
-    if (game.act === 'breach') level = game.level
+    if (game.act === 'breach') ({ level, journey } = game)
     if (game.act === 'ending' && morning && level && !told) {
       told = true
-      const lost = morning.ended(level, game.card)
+      const lost = morning.ended(level, game.card, journey)
       toMorning = lost !== null
       // The card's view then tells only how the night ended (cardView's nightCard), and its dead as the morning names them.
       if (lost) session.setUi({ morning: true, lost })
@@ -363,16 +381,22 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     const key = mountKey(game, ui) + (view ? '' : ':placeholder')
     if (mounted?.key !== key || replaced) {
       const opening = mounted === null || replaced
+      // From leg to leg the same night goes on: his hand stays on the keys and the view keeps the mouse.
+      const goesOn = !opening && game.act === 'breach' && mounted!.key.startsWith('firstPerson:breach:')
       mounted?.dispose()
       overlay.replaceChildren()
-      session.input.releaseAll()
-      away = opening && !options.headless && firstPerson() && !cutByClick
+      if (!goesOn) {
+        session.input.releaseAll()
+        away = opening && !options.headless && firstPerson() && !cutByClick
+      }
       cutByClick = false
       if (!firstPerson() && document.pointerLockElement === canvas) document.exitPointerLock()
       const screen = (view && mountScreen(game, ui, host, missing, toMorning && morning ? () => morning.go() : null)) ?? placeholder(host, () => session.game, screenOf(game, ui), missing)
       mounted = { key, ...screen }
     }
     replaced = false
+    const dark = game.act === 'breach' ? veilOf(game) : 0
+    if (veil.style.opacity !== String(dark)) veil.style.opacity = String(dark)
     // Headless draws each tick exactly as it is.
     mounted.draw(options.headless ? view : betweenTicks(view, previous, playerOf(game), session.input.pendingLook(), alpha), frameSeconds)
     const touchUp = touch?.sync(firstPerson()) ?? false
@@ -392,12 +416,25 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     stage.render()
   }
 
+  /** Lays ahead, and steps on into the next leg once he is through and it lies ready. */
+  const onward = (legs: LegsHook): void => {
+    const { game } = session
+    if (game.act !== 'breach' || game.journey === undefined) return
+    if (!legOver(game)) return void (game.breach.tick % 10 === 0 && legs.ahead(game))
+    const next = legs.next(game)
+    if (next === null) return
+    session.goOn(next)
+    previous = null
+    unsaved = true
+  }
+
   const loop = createLoop(
     {
       step() {
         if (stopped) return
         previous = playerOf(session.game)
         if (!away) session.tick()
+        if (options.legs) onward(options.legs)
       },
       render(alpha, frameSeconds) {
         time += frameSeconds
@@ -433,6 +470,7 @@ export function createApp(stage: Stage, options: { readonly headless: boolean; r
     help.remove()
     sign.remove()
     signStyle.remove()
+    veil.remove()
     mute?.remove()
     touch?.sync(false)
     sound?.dispose()

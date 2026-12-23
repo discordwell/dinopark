@@ -53,6 +53,8 @@ export interface Laying {
   readonly halls: 1
   /** What its order in the night has done to it (R341): 0 as it was, then hurt, lost, theirs. */
   readonly late: number
+  /** His chair is in it, with the guard post and the airfield: he does not come to it by road. */
+  readonly chair?: true
 }
 
 /** What a road is laid from: the same spec gives the same road. */
