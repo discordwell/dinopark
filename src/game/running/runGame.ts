@@ -344,11 +344,12 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
       garden.putDown()
       sound?.play('ui.click', 0.6)
       // The first time, in to where a hedge is seen for one: the zoo opens so wide that a spot is a few pixels.
-      const last = run.park.pens.at(-1)
-      if (t !== 'garden' || saidOnce.has('garden') || !last) return
+      if (t !== 'garden' || saidOnce.has('garden')) return
       saidOnce.add('garden')
-      const at = cellCentre(penEnds(last).front)
-      screen.look(at.x, at.z, GARDEN_STEP)
+      // The platform nearest the middle of the window.
+      const off = (p: { x: number; z: number }): number => { const s = screen.screenOf(p.x, p.z); return s ? Math.hypot(s.x - innerWidth / 2, s.y - innerHeight / 2) : Infinity }
+      const at = run.park.pens.map((p) => cellCentre(penEnds(p).front)).sort((a, b) => off(a) - off(b))[0]
+      if (at) screen.look(at.x, at.z, GARDEN_STEP)
     },
     shelf(of, action, data) {
       if (of !== 'garden' || !building()) return

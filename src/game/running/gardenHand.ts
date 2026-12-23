@@ -10,7 +10,7 @@ import { SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/
 import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
 import { attentionOrder } from '../../core/frontback/attention.ts'
 import { reading } from '../../core/frontback/hand.ts'
-import { KIND, TURNS, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
+import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
 import { SH, SW, cellOfSpot, cornerSpot, kindOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
 import { STAR_ROUND } from '../../core/frontback/rules.ts'
 import { railOf } from '../../core/frontback/scenery.ts'
@@ -140,22 +140,40 @@ export function createGardenHand(overlay: HTMLElement, host: GardenHost): Garden
     if (cell < 0) return null
     if (place === 'works') return { spot: cornerSpot(cell), turn: 'south' }
     if (place === 'walk') {
-      const runs = walkRuns(park, cell), i = Math.floor(at.x / 6) % 4, j = Math.floor(at.z / 6) % 4, c = cornerSpot(cell)
-      return runs === 'east' ? { spot: c + i + SW, turn: turned && (turn === 'west' || turn === 'east') ? turn : 'east' } : { spot: c + 1 + j * SW, turn: turned && (turn === 'north' || turn === 'south') ? turn : 'south' }
+      // Over the nearest stretch of walk that runs straight.
+      let best: { spot: number; turn: Turn; far: number } | null = null
+      const but = new Set(moving ? [moving.id] : [])
+      for (const c of aroundCell(cell)) {
+        const runs = walkRuns(park, c)
+        if (!runs) continue
+        const facing: Turn = runs === 'east' ? (turned && turn === 'west' ? 'west' : 'east') : turned && turn === 'north' ? 'north' : 'south'
+        for (let k = 0; k < 4; k++) {
+          const p = { kind, spot: cornerSpot(c) + (runs === 'east' ? k + SW : 1 + k * SW), turn: facing }, m = middleOf(p), far = Math.hypot(m.x - at.x, m.z - at.z)
+          if ((!best || far < best.far) && !refusedAt(park, p, but)) best = { spot: p.spot, turn: facing, far }
+        }
+      }
+      return best ?? { spot: cornerSpot(cell) + 1 + SW, turn: 'south' }
     }
     const facing = turned || SCENERY[kind].run ? turn : (place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
     const [w, d] = spanOf(kind, facing)
     const sx = Math.min(SW - w, Math.max(0, Math.round(at.x / SPOT.metres - w / 2))), sy = Math.min(SH - d, Math.max(0, Math.round(at.z / SPOT.metres - d / 2)))
     const but = new Set(moving ? [moving.id] : [])
     let best: { spot: number; far: number } | null = null
-    for (let y = sy - 1; y <= sy + 1; y++) for (let x = sx - 1; x <= sx + 1; x++) {
+    const reach = Math.max(w, d)
+    for (let y = sy - reach; y <= sy + reach; y++) for (let x = sx - reach; x <= sx + reach; x++) {
       const spot = spotAt(x, y)
       if (spot < 0 || refusedAt(park, { kind, spot, turn: facing }, but)) continue
       const far = Math.hypot((x + w / 2) * SPOT.metres - at.x, (y + d / 2) * SPOT.metres - at.z)
       if (!best || far < best.far) best = { spot, far }
     }
     // Where it fits nowhere near, where the pointer is: the refusal says why.
-    return { spot: best && best.far < 7.5 ? best.spot : spotAt(sx, sy), turn: facing }
+    return { spot: best && best.far < 1.5 + 6 * reach ? best.spot : spotAt(sx, sy), turn: facing }
+  }
+  /** A cell and those round it. */
+  const aroundCell = (cell: number): number[] => {
+    const out: number[] = []
+    for (let y = yOf(cell) - 1; y <= yOf(cell) + 1; y++) for (let x = xOf(cell) - 1; x <= xOf(cell) + 1; x++) if (cellOf(x, y) >= 0) out.push(cellOf(x, y))
+    return out
   }
   /** The spots of a drag for this kind, each turned as the row runs. */
   const drawnRow = (kind: SceneryKind, cells: readonly { i: number; j: number }[]): Pick<Put, 'spot' | 'turn'>[] => {
