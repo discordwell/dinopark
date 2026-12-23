@@ -339,11 +339,12 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   return out
 }
 
-function sceneLamps(level: BreachLevel): LampView[] {
+/** `behind`: you are out and on your way, and the tunnel's lights are out: a lit passage behind a shut door asked to be gone back into (playtest one-4, 071). */
+function sceneLamps(level: BreachLevel, behind: boolean): LampView[] {
   const lamp = (key: string, p: Vec2): LampView => ({ key: `lamp:opening:${key}`, at: on(p), colour: 0xffffff, on: true })
   const out = [
     ...SET.domeLamps.map((p, i) => lamp(`dome:${i}`, openingPoint(level, p))),
-    ...SET.tunnelLamps.map((p, i) => lamp(`tunnel:${i}`, openingPoint(level, p))),
+    ...(behind && level.way !== undefined ? [] : SET.tunnelLamps).map((p, i) => lamp(`tunnel:${i}`, openingPoint(level, p))),
     lamp('door', openingPoint(level, SET.doorLamp)),
   ]
   return out
@@ -442,7 +443,7 @@ export function openingFrame(act: BreachAct, base: FirstPersonView): FirstPerson
   const set = sceneEntities(level, o, o === null)
   const world = base.entities.filter((e) => (e.key !== 'headline' || o === null) && !hiddenBySet(level, e))
   const parkLamps = base.lamps.filter((l) => !hiddenBySet(level, entity(l.key, 'prop.lamp', on(l.at))))
-  const lamps = [...sceneLamps(level), ...parkLamps]
+  const lamps = [...sceneLamps(level, o === null), ...parkLamps]
   if (o === null && raisedFor === null) return { ...base, entities: [...world, ...set], lamps }
 
   const shake = o ? shakeOf(o) : 0

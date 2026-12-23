@@ -295,6 +295,16 @@ export function takeLoose(level: BreachLevel, b: BreachState, events: GameEvent[
   return { ...b, hands: { ...b.hands, loose: Math.min(LOOSE.coat, b.hands.loose + rounds), taken: [...b.hands.taken, id], took: { tick: b.tick, what, rounds } } }
 }
 
+/** Use pressed at what cannot be used: it answers, and the hand knows it from then on. Null: none there. */
+export function tryLocked(level: BreachLevel, b: BreachState, events: GameEvent[]): BreachState | null {
+  const u = usableOf(level, b)
+  if (b.hands === undefined || u === null || u.kind !== 'locked') return null
+  const tried = b.hands.tried ?? []
+  const again = tried.includes(u.thing.id)
+  events.push({ kind: 'tried', what: u.thing.what, at: u.at, ...(again ? { again: true as const } : {}) })
+  return again ? b : { ...b, hands: { ...b.hands, tried: [...tried, u.thing.id] } }
+}
+
 /** How far a job's bar has come after one more tick of leaning on it, `seconds` of the pull already made (LEVER_FIGHTS): it sticks at each of its sticks. */
 export function pulledBy(seconds: number, dt: number): { readonly seconds: number; readonly stuck: boolean; readonly event: 'stick' | 'give' | null } {
   const at = seconds / JOB.pullSeconds

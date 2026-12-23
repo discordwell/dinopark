@@ -96,7 +96,7 @@ export type SoundName =
   | 'ui.lost'
   | 'park.star' | 'park.starLost' | 'park.gasp' | 'day.stun' | 'day.lethal'
   | 'verdict.met' | 'verdict.metLate' | 'verdict.late' | 'verdict.bridge' | 'verdict.missed' | 'verdict.last'
-  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.rollCall'
+  | 'park.ambience' | 'park.crowd' | 'park.siren' | 'park.chime' | 'radio.chatter' | 'radio.static' | 'radio.rollCall'
   | 'rifle.shot' | 'rifle.dry' | 'rifle.reload'
   /** Sound fifteen: the map's night's pistol, its shot and its last shot with the slide locked back (the way lane's `shot`, gun 'pistol'). */
   | 'pistol.shot' | 'pistol.lock'

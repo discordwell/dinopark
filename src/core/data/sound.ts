@@ -664,7 +664,7 @@ export const VOICES = {
   /** R80: a station that saves: the bolt thrown behind you, and a low warm hum of safety. */
   save: { level: 0.3, bolts: [0, 0.11], boltHz: 1500, humHz: [98, 147], humSeconds: 1.4, humLowpassHz: 900 },
   /** The radio: a squelch, then a voice too garbled to make out. */
-  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
+  radio: { level: 0.27, squelchSeconds: 0.05, seconds: 0.5, bandLowHz: 350, bandHighHz: 2800, static: { seconds: 1.7, hiss: 0.9, breathesHz: 1.3, whistle: 0.12, whistleHz: [880, 610] }, syllableHz: 7, voiceHz: 140, squelchHz: 2500, formants: [650, 1400, 2400], wobbleHz: 3, wobbleCents: 80 },
   /**
    * Sound eight (stranger P: "radio.rollCall at the door carried no words I could hear"; the night has no voice that
    * explains): the roll call without words. The base's call tone (`beep`), then each man with you keys his radio twice

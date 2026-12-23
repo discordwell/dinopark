@@ -24,7 +24,9 @@ import { spoken } from './speech.ts'
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
-  const u = usableOf(level, b)
+  const usable = usableOf(level, b)
+  // What it has tried and found shut it does not go out to again.
+  const u = usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(usable.thing.id) === true ? null : usable
   if (u !== null) {
     switch (u.kind) {
       case 'lever': {
@@ -39,6 +41,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
+      case 'locked':
+        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' ? 1 : 0 }
       default:
         return roomReachOf(level, b, u)
     }

@@ -122,6 +122,10 @@ function cuesOf(event: GameEvent, hearing: BreachHearing | null): SoundCue[] {
     case 'dryFire':
       return [cue(event.heavy === true ? 'revolver.click' : 'rifle.dry')]
     // lane/no-screen (R238): your hands on the gun, a lever's bar that sticks and gives, and rounds picked up, all at you.
+    // What came down the tunnel after you is behind its door still, and hears you at it.
+    case 'tried':
+      return event.what === 'radio' ? [cue('radio.static', event.at)]
+        : [cue('door.barred', event.at), ...(event.what === 'door' && event.again !== true ? [{ ...cue('gate.claws', event.at, 0.6), after: 0.8 }] : [])]
     case 'stooped':
       return [cue(event.down ? 'step.down' : 'step.up')]
     case 'hands':

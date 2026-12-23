@@ -31,7 +31,7 @@ import { passGate, stepLeave } from '../breach/gateLeave.ts'
 import { rackRifle } from '../breach/hands.ts'
 import { litAt } from '../breach/sight.ts'
 import { inLampLight, inTheLight } from '../breach/wayLamps.ts'
-import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose } from '../breach/ownHands.ts'
+import { comingUp, handsInput, pulledBy, shotCells, sprungBack, stepOwnHands, takeLoose, tryLocked } from '../breach/ownHands.ts'
 import { takeFlares, throwFlare } from '../breach/flare.ts'
 import { postsOf } from '../breach/posts.ts'
 import { groundAhead, shotMeets, sightOnMiddle } from '../breach/shot.ts'
@@ -410,6 +410,8 @@ function answerUse(level: BreachLevel, b: BreachState, events: GameEvent[]): Bre
   // lane/no-screen (R238): the revolver's rounds lying within reach of the hand.
   const took = takeLoose(level, b, events)
   if (took !== null) return took
+  const tried = tryLocked(level, b, events)
+  if (tried !== null) return tried
   if (relayInReach(level, b) !== null) return b
   // Round nineteen (RACK): at a rack, use takes its rounds, once; one spent says so. Before a pulled relay's answer:
   // a relay beside a station kept its rack from ever giving (cut.seed2, twistAware seed 2).

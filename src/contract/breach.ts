@@ -3,6 +3,7 @@
  * per-tick input and the events a tick emits. `advanceBreach(act, input)` steps it at 30 Hz.
  * Positions are world metres on the ground plane (Vec2: x east, z south).
  */
+import type { Vec3 } from './view.ts'
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
@@ -11,7 +12,7 @@ import type { ClipName } from './asset-names.ts'
 import type { GateLeave, Gun, MapNight, Way, WayEvent } from './way.ts'
 import type { RoomEvent, RoomsEvent, RoomsNight } from './room.ts'
 import type { MadeSound, PairMind, ProwlEvent, Prowling } from './prowl.ts'
-import type { HandsState, LooseRounds } from './ownHands.ts'
+import type { HandsState, LockedThing, LooseRounds } from './ownHands.ts'
 
 /** One tick of first-person input, in the breach. */
 export interface FirstPersonInput {
@@ -749,6 +750,8 @@ export type BreachEvent =
   | { readonly kind: 'hands'; readonly did: 'cock' | 'open' | 'shut' | 'cases' | 'round' | 'stick' | 'give'; readonly gun: Gun; readonly count?: number }
   /** 2026-12-23: you got down, or up again (the one night), for the ear. */
   | { readonly kind: 'stooped'; readonly down: boolean }
+  /** 2026-12-23: your hand on what looks as if it could be used and cannot (src/core/breach/locked.ts); `again`: not the first time. */
+  | { readonly kind: 'tried'; readonly what: LockedThing['what']; readonly at: Vec3; readonly again?: true }
   /** lane/no-screen (R238): loose rounds or a carton taken by hand. */
   | { readonly kind: 'roundsTaken'; readonly what: LooseRounds['what']; readonly rounds: number; readonly at: Vec2 }
   /** `by` (asked by sound, 2026-12-18 20:31Z): your shot, or a member who stepped in (R123's scene ending). Absent: yours. */

@@ -1731,6 +1731,22 @@ function radioVoice(s: Strike, seconds: number): void {
   syll.connect(band)
 }
 
+/** 2026-12-23: a set switched on with nobody at the other end: the click, the hiss coming up and breathing, a low whistle wandering through it, the click. */
+function deadAir(s: Strike, v: typeof VOICES.radio.static): void {
+  const r = VOICES.radio
+  tick(s, r.squelchHz, r.squelchSeconds, 0.6, 0.5)
+  const t = s.t + r.squelchSeconds
+  const e = envelope(s.ctx)
+  swell(e.gain, t, v.hiss, v.seconds * 0.25, v.seconds, 0.06)
+  noise(s, t, v.seconds).connect(filter(s.ctx, 'highpass', r.bandLowHz)).connect(filter(s.ctx, 'lowpass', r.bandHighHz)).connect(e).connect(tremolo({ ...s, t }, v.breathesHz, 0.4, v.seconds, 'sine')).connect(s.out)
+  const w = envelope(s.ctx)
+  swell(w.gain, t + 0.2, v.whistle, 0.4, v.seconds - 0.3, 0.3)
+  const o = osc(s, 'sine', v.whistleHz[0], t + 0.2, v.seconds - 0.3)
+  o.frequency.linearRampToValueAtTime(v.whistleHz[1], t + v.seconds * 0.6)
+  o.connect(w).connect(s.out)
+  tick({ ...s, t: t + v.seconds }, r.squelchHz, r.squelchSeconds, 0.5, 0.5)
+}
+
 const radio: Voice = (s) => radioVoice(s, VOICES.radio.seconds * (0.7 + s.rng() * 0.6))
 
 /** Sound eight: one key of a man's radio: the click, a breath of squelch, and his radio's own short tone. */
@@ -1966,6 +1982,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'park.ambience': (s) => crowd(into(s, DAY_CUES.crowd.level * 0.5), null),
   'park.crowd': (s) => crowd(into(s, DAY_CUES.crowd.level), null),
   'park.chime': chime,
+  'radio.static': (s) => deadAir(into(s, VOICES.radio.level), VOICES.radio.static),
   'radio.chatter': (s) => radio(into(s, VOICES.radio.level), null),
   'radio.rollCall': (s) => rollCall(into(s, VOICES.radio.level), null),
   'rifle.shot': (s) => shot(into(s, VOICES.shot.level), null),

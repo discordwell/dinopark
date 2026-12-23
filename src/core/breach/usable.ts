@@ -8,9 +8,9 @@
  * when `hands` is there.
  */
 import type { BreachState } from '../../contract/breach.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { LooseRounds } from '../../contract/ownHands.ts'
+import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { ARM } from '../data/ownHands.ts'
@@ -20,7 +20,8 @@ import { ROOM, ROOM_LOOK } from '../data/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { crankAt, gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { handOn, lockedOf, nearIt } from './locked.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
 import { rackAt, rackPoint, refugeDark } from './power.ts'
 
@@ -29,6 +30,7 @@ export type Usable =
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
+  | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
 /** The keeper rooms' (rooms.ts): a pen's gate, a hatch's wheel (and its lid, once turned), the ladder under one, the all-clear's crank. */
 export type RoomUsable =
@@ -75,6 +77,9 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
   const side = exact.cos(yaw) * dx - exact.sin(yaw) * dz
   return Math.abs(exact.atan2(side, ahead))
 }
+
+/** The zone a pen's tunnel leads from, or null. */
+const zoneOfPen = (level: BreachLevel, pen: PenId | null): number | null => hatchOfPen(level, pen)?.zone ?? null
 
 /** Nearer a locker than this the hand goes to the lid this far before you, metres. */
 const LID_NEAR = 0.5
@@ -128,7 +133,17 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
-  if (b.player.underground !== null) return best()
+  // Behind everything that can be used (its `off` a half turn more).
+  const locked = (t: LockedThing): void => {
+    const p = handOn(t, at)
+    if (nearIt(t, at) > ARM.metres.locked || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return
+    if (t.zone === undefined && level.heights !== undefined && t.what === 'radio' && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
+    found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
+  }
+  const below = b.player.underground !== null
+  const zone = below ? zoneOfPen(level, b.player.underground) : null
+  for (const t of lockedOf(level)) if (below ? t.zone !== undefined && t.zone === zone : t.zone === undefined) locked(t)
+  if (below) return best()
   const add = (u: Usable, metres: number): void => {
     const d = gap(at, u.at)
     const off = d < 0.35 ? 0 : offLook(at, yaw, u.at)

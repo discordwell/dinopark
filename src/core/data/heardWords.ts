@@ -104,7 +104,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'job.done': 'a ratchet and a heavy clunk',
   'job.horn': 'a horn blast',
   'door.open': 'a heavy door opening',
-  'door.barred': 'a door rattling shut',
+  'door.barred': 'a locked door rattling',
   'gate.roll': 'heavy steel rolling on a rail',
   'gate.slam': 'two steel leaves slamming together',
   'gate.hit': 'something huge hitting the steel',
@@ -167,6 +167,7 @@ export const HEARD_WORDS: Readonly<Record<string, string>> = {
   'animal.sigh': 'a sleeper shifting, a long sigh',
   'hatch.rumble': 'breathing against steel',
   'radio.chatter': 'radio chatter',
+  'radio.static': 'a radio hissing, and nobody',
   'radio.rollCall': 'voices on a radio',
   'radio.rollCall:0': 'a channel left open on your radio: a hiss, and nobody',
   // R265: what is around you going out as something comes, and coming back.
