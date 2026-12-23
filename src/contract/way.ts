@@ -268,7 +268,7 @@ export interface WayView {
    * shut, `open` 1 in the piers to 0 meeting, and `give` metres pushed toward the town by what hit them; `dark`, the
    * lamps under its lintel out for an instant at a large one's blow. Absent before.
    */
-  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean }
+  readonly leaving?: { readonly seconds: number; readonly open: number; readonly give: number; readonly dark: boolean; /** R335: his look stays the mouse's; and how far the picture has gone to black, 0 to 1. */ readonly free?: true; readonly fade?: number }
   /**
    * R194 (ruling A): each place's name where it stands (WayLevel.signs): the airfield's sign on its apron, on two posts
    * PLACE_SIGNS.postsApart apart (their colliders are the rules'), its face to the way you come (`facing`, a yaw); the
@@ -331,6 +331,8 @@ export interface GateLeave {
   readonly from: { readonly at: Vec2; readonly yaw: number; readonly pitch: number; readonly pace: number }
   /** What was after you as you passed, which hits the shut leaves: the big one, or an animal of a pack. Absent: nothing was. */
   readonly after?: 'headline' | ActorId
+  /** R335, the one night: his feet and his eyes stay his own (GATE_LEAVE.free). Absent: he is walked out and turned round. */
+  readonly free?: true
 }
 
 // ---------------------------------------------------------------- events (for sound)

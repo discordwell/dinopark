@@ -34,7 +34,7 @@ import { calledRefugeOf, jobLightsOf, jobShapeOf, jobsOf, leverLenses, shelterVa
 import { GATE_LEAF, placeVariant } from './placeName.ts'
 import { withoutScreen } from './ownHands.ts'
 import { GATE_LEAVE, TOWN_GATE } from '../data/mapNight.ts'
-import { fromGateFrame, leavingFor } from '../breach/gateLeave.ts'
+import { fromGateFrame, leavingFor, townLampsLit } from '../breach/gateLeave.ts'
 import { breathingOf } from '../breach/breath.ts'
 import { foldedMapOf, keycapsOf } from './keycaps.ts'
 import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare, roomMoments, roomViewOf, zonePen } from './roomView.ts'
@@ -2114,8 +2114,7 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
   }
   // R222 (GATE_LEAVE.lamps): the town's own lamps, coming on ahead of you as you come out through its gate, no banner of the park's on them.
   if (b.leaving !== undefined && level.way !== undefined) {
-    const { along, every } = GATE_LEAVE.lamps
-    for (const [i, [across, out]] of along.slice(0, Math.floor(leavingFor(b, b.leaving) / every)).entries()) {
+    for (const [i, [across, out]] of GATE_LEAVE.lamps.along.slice(0, townLampsLit(b.leaving, leavingFor(b, b.leaving))).entries()) {
       const p = fromGateFrame(level.way, across, out)
       const key = `way:town:lamp:${i}`
       lamps.push({ key, at: v3(p.x, assetSpec('prop.lamp').size[1], p.z), colour: LOOK.lampColour, on: true })

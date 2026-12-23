@@ -147,7 +147,7 @@ export const OPENING_HUNT = {
    * tunnel, positive to the left of one walking out). Before your face first, where you stood at the cut; after the last it goes on from `again`.
    */
   round: [
-    { u: 0.8, v: 37.1, seconds: 2.6, does: 'sniffs', faces: 'you' },
+    { u: 0.6, v: 37.35, seconds: 2.8, does: 'listens', faces: 'you' },
     { u: 4.8, v: 31.2, seconds: 4.2, does: 'sniffs', faces: -90 },
     { u: 1.4, v: 26.4, seconds: 2, does: 'listens', faces: 0 },
     { u: -4.7, v: 29.6, seconds: 4.4, does: 'sniffs', faces: 100 },

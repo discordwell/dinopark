@@ -270,7 +270,7 @@ function minds(level: BreachLevel, a: SceneAnimal, h: OpeningHunter, t: DomeTick
     const to = openingPoint(level, place)
     const gap = distance(a.at, to)
     if (gap <= 0.25) {
-      if (place.does === 'listens') say('contact')
+      if (place.does === 'listens') say(place.faces === 'you' ? 'sniff' : 'contact')
       return { raptor: a, hunter: { does: place.does, since: now, sure, place: h.place, still: 0 } }
     }
     const step = add(a.at, scale(sub(to, a.at), Math.min(gap, H.pace * TICK_SECONDS) / gap))
@@ -281,7 +281,8 @@ function minds(level: BreachLevel, a: SceneAnimal, h: OpeningHunter, t: DomeTick
   }
   if (h.does === 'sniffs' && (crossed(h, now, 0.4) || crossed(h, now, 2.6))) say('sniff')
   if (now >= h.since + place.seconds) return goes(next)
-  const faces = place.faces === 'you' ? yawTo(a.at, t.now.at) : wrapAngle(level.opening.outward + radians(place.faces))
+  // Before your face its own goes a little to one side of you and the other.
+  const faces = place.faces === 'you' ? yawTo(a.at, t.now.at) + radians(14) * exact.cos((Math.PI * 2 * (now - h.since)) / place.seconds) : wrapAngle(level.opening.outward + radians(place.faces))
   return { raptor: turned(a, faces, H.turn.easy, h.does === 'listens' ? 'listen' : 'sniff'), hunter: { ...h, sure } }
 }
 

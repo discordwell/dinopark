@@ -70,9 +70,9 @@ export function advanceBreach(act: BreachAct, input: FirstPersonInput): Advance 
     return { ok: true, state: { ...act, breach: startSneak(level, scene.state, events) }, events }
   }
 
-  // ---- R222: out through the town's gate, the night closing by itself (GATE_LEAVE): your input is ignored and nothing lands
+  // ---- R222: out through the town's gate, the night closing by itself (GATE_LEAVE): nothing lands, and on the one night your steps are your own (R335)
   if (b.leaving !== undefined && mapNightOn(level)) {
-    const left = stepLeave(level, b, b.leaving, events)
+    const left = stepLeave(level, b, b.leaving, events, input)
     return left.done ? end(act, left.state, 'escape', events) : { ok: true, state: { ...act, breach: left.state }, events }
   }
 

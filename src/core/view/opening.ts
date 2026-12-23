@@ -331,7 +331,7 @@ function sceneEntities(level: BreachLevel, o: OpeningState | null, held: boolean
   // The raptor drops through the tear and runs at you; behind the shut door it is not drawn.
   const r = o.raptor
   if (r && o.doorShut < 1) {
-    const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre
+    const dropping = r.clipSeconds < SET.dropSeconds && planPoint(level, r.at).v > SET.domeCentre && (o.hunter === undefined || (o.hunter.place < 0 && o.hunter.does === 'sniffs'))
     const y = dropping ? SET.tearHeight * (1 - r.clipSeconds / SET.dropSeconds) : 0
     const key = raptorKey(o)
     // R334: its head comes up once as it listens, and stays (PROWL_LOOK).

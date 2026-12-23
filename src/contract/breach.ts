@@ -6,7 +6,7 @@
 import type { Vec3 } from './view.ts'
 import type { Hum } from '../core/breach/animals/follows.ts'
 import type { Aloft, CableEvent, CableNight } from './ownPark.ts'
-import type { Vec2 } from '../core/geom/vec2.ts'
+import type { Spot, Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, MemberId, PackId, PenId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Cause } from './level.ts'
 import type { PackSpecies, SpeciesId } from './park.ts'
@@ -306,6 +306,9 @@ export interface HeadlineState {
   readonly turnedAt?: Tick
   /** R219, R220: what the big one is about on the map's night (src/core/breach/animals/bigOneNight.ts). Absent: today's night, or not yet about. */
   readonly hunt?: BigHunt
+  /** R335, the one night (bigWay.ts): how high its feet are, and the way it walks: where to, the places of it still before it, and when it was found. */
+  readonly feet?: number
+  readonly way?: { readonly toward: Vec2; readonly left: readonly Spot[]; readonly asked: Tick }
 }
 
 /**
@@ -340,6 +343,8 @@ export interface BigHunt {
   readonly retry?: Tick
   /** Charging: the tick it runs from; until then it stands where it saw you, turned to you, and roars. */
   readonly rears?: Tick
+  /** R335: after the last siren, the tick you came up from below. Absent: not yet. */
+  readonly up?: Tick
 }
 
 /**

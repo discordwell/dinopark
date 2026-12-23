@@ -752,7 +752,7 @@ const FIELDS_KEPT = 20
 function fieldTo(net: Net, g: Gait, goal: number): Field {
   let kept = fields.get(net)
   if (kept === undefined) fields.set(net, (kept = []))
-  const at = kept.findIndex((f) => f.goal === goal && f.g.fit === g.fit && f.g.ways === g.ways)
+  const at = kept.findIndex((f) => f.goal === goal && f.g.fit === g.fit && f.g.ways === g.ways && f.g.bounds === g.bounds)
   if (at >= 0) {
     const [f] = kept.splice(at, 1)
     kept.push(f!)
@@ -851,6 +851,61 @@ export function onwardTo(level: BreachLevel, from: Spot, to: Spot, ahead = 16): 
   }
   const aim = far === -1 ? to : far === goal && walksStraight(net, g, from, to) ? to : nodeCentre(net, far)
   return { metres: (f.cost[start]! / 10) * S, aim }
+}
+
+/** `units` more of the work of the ways to `to` (a person's by the ways, unless another gait is given), settled outward from it, so that nothing waits when `wayDown` is asked. */
+export function warmWay(level: BreachLevel, to: Spot, units: number, g: Gait = BY_THE_WAYS): void {
+  const net = netOf(level), goal = nodeNear(net, g.fit, to, 6)
+  if (goal === -1) return
+  const f = fieldTo(net, g, goal)
+  let left = units
+  // To a node nothing reaches: outward until the work is spent.
+  while (left > 0 && f.size > 0) {
+    const n = popFrom(f)
+    left--
+    if (f.settled[n] === 1) continue
+    f.settled[n] = 1
+    around(net, g, n, (m, c) => {
+      const cost = f.cost[n]! + c
+      if (cost < f.cost[m]!) {
+        f.cost[m] = cost
+        pushTo(f, m, cost)
+      }
+    })
+  }
+}
+
+const BY_THE_WAYS: Gait = { ...PERSON, ways: true }
+
+/** The way a person walks from `from` to `to` by the ways, or a body of another gait goes, a place every `every` metres or so with the metres walked to it, the last beside `to`; null while it is not worked out that far (`warmWay`), or there is none. */
+export function wayDown(level: BreachLevel, from: Spot, to: Spot, every = 4, g: Gait = BY_THE_WAYS): readonly { readonly at: Spot; readonly metres: number }[] | null {
+  const net = netOf(level)
+  const start = beginsAt(net, g, from), goal = nodeNear(net, g.fit, to, 6)
+  if (start === -1 || goal === -1) return null
+  const f = fieldTo(net, g, goal)
+  if (f.settled[start] === 0) return null
+  const out: { at: Spot; metres: number }[] = [{ at: from, metres: 0 }]
+  let n = start, walked = 0, told = 0
+  while (n !== goal) {
+    let best = n
+    around(net, g, n, (m) => {
+      if (f.settled[m] === 1 && f.cost[m]! < f.cost[best]!) best = m
+    })
+    if (best === n) break
+    walked += distance(nodeCentre(net, n), nodeCentre(net, best))
+    n = best
+    if (walked - told >= every || n === goal) {
+      told = walked
+      out.push({ at: nodeCentre(net, n), metres: walked })
+    }
+  }
+  return out
+}
+
+/** Whether a body of that gait has a way from `from` to `to`, as far as it is worked out (`warmWay`). */
+export function hasWay(level: BreachLevel, from: Spot, to: Spot, g: Gait): boolean {
+  const net = netOf(level), start = beginsAt(net, g, from), goal = nodeNear(net, g.fit, to, 6)
+  return start !== -1 && goal !== -1 && fieldTo(net, g, goal).settled[start] === 1
 }
 
 /** Feet put down on the net's floor nearest a height. */
