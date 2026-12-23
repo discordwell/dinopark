@@ -96,15 +96,28 @@ With no coaster in a park nothing changes: sixteen scripted zoos played to the b
 
 | 24 seeds, four builders | guests a day | $M | $M a day | days until it has paid | Thrill | who answer |
 |---|---|---|---|---|---|---|
-| a good coaster | 117 / 211 / 293 | 29.1 | 4.2 | 5.1 / 6.9 / 10.4 | 4.4 / 6.7 / 8.7 | 1 / 3 / 4 |
-| a careless one | 85 / 144 / 189 | 34.9 | 2.0 | 10.4 / 17.0 / 40.5 | 2.4 / 3.7 / 5.5 | 0 / 1 / 2 |
-| animals for as much | 63 / 158 / 354 | 24.9 | 2.3 | 3.9 / 10.7 / 25.0 | | |
+| a good coaster | 175 / 217 / 288 | 29.1 | 4.1 | 5.3 / 6.9 / 10.1 | 4.3 / 6.6 / 8.6 | 1 / 2 / 4 |
+| a careless one | 81 / 131 / 179 | 34.9 | 1.8 | 10.9 / 21.2 / 50.2 | 2.4 / 3.7 / 5.5 | 0 / 1 / 2 |
+| animals for as much | 53 / 168 / 354 | 25.0 | 2.4 | 3.9 / 11.7 / 25.8 | | |
 
-- A good one is worth somewhat more than the animals still to be had for the money, a careless one about as much and half of a good one. By that day the
-  best kinds stand already, so animals are at their dearest.
+- A good one is worth more than the animals still to be had for the money, a careless one somewhat less than they are and less than half of a good one.
+  By that day the best kinds stand already, so animals are at their dearest. Where good ones are still to be had they bring more guests than a coaster
+  does (354 against 288 at the 90th in a hundred).
 - It is not the only thing worth building: a good gondola pays in 4 to 8 days for a quarter of the money.
-- The zoo's chances of an escape rise by 17% for a good one (5% to 48%), 4% for a careless one.
-WHOLE_ZOOS
+- The zoo's chances of an escape rise by 16% for a good one (3% to 47%), 4% for a careless one.
+
+`node tools/play/coasters.ts 12 1 --whole`: the same zoos played to the boat, one coaster bought on the first day it can be; median of twelve.
+
+| | leaves with, $M | best day, guests | the four days after, guests a day | riders a day |
+|---|---|---|---|---|
+| follower: none / careless / good | 157 / 117 / 134 | 2,000 / 2,001 / 2,176 | 1,199 / 1,284 / 1,410 | 0 / 58 / 117 |
+| optimiser | 170 / 110 / 139 | 2,542 / 2,581 / 2,627 | 1,436 / 1,524 / 1,571 | 0 / 79 / 88 |
+| careful | 35 / 40 / 42 | 1,966 / 2,192 / 2,337 | 1,367 / 1,404 / 1,458 | 0 / 44 / 96 |
+
+- It brings a fuller zoo and not a fuller purse: bought four to seven days before the Ministry closes the year, a good one has not quite paid by the
+  boat. Its drawing comes along and stands on the island at half the price, which these numbers leave out.
+- The zoo gains 90 to 210 guests a day by it, where the hand promised about 217. Those who ride are fewer still: near the gate as many as
+  promised (180 to 200 a day of 178, in one zoo looked at by the hour), twenty steps from it 110 of 179, and next to nobody on a day an animal gets out at noon.
 
 ## 4. What it costs a frame
 
