@@ -113,6 +113,8 @@ export const LOOKS = {
   building: { visitorCenter: 5, lab: 5, yard: 4.5, station: 5, control: 5, shelter: 5 } satisfies Record<BuildingKind, number>,
   /** Works are looked at in four places, this far either way of a cell's middle. */
   spread: 4,
+  /** A lane under a walk: so far out from the walk's middle it comes to light on either side, and so far either way of its own. */
+  crossing: { beside: 9, across: 2.5 },
   /** A glimpse between two trees is not a sight: works count as seen when more than this share of the looks reach them. */
   glimpse: 0.35,
 } as const

@@ -199,6 +199,12 @@ export function lookedAt(park: Seen, cell: number): Point3[] {
   const b = isLane(park.kind[cell]!) ? undefined : park.buildings.find((x) => x.id === park.owner[cell])
   const y = b ? LOOKS.building[b.kind] : LOOKS.lane
   const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, s = LOOKS.spread
+  if (park.kind[cell] === KIND.under) {
+    // Where a lane goes under the walk it is seen on either side of it, not through the paving.
+    const { beside: far, across } = LOOKS.crossing
+    const arms = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).filter(([i, j]) => { const n = cellOf(xOf(cell) + i, yOf(cell) + j); return n >= 0 && isLane(park.kind[n]!) })
+    if (arms.length) return arms.flatMap(([i, j]) => [-across, across].map((a) => ({ x: x + i * far + j * a, y, z: z + j * far + i * a })))
+  }
   return ([[-s, -s], [s, -s], [-s, s], [s, s]] as const).map(([i, j]) => ({ x: x + i, y, z: z + j }))
 }
 

@@ -10,6 +10,7 @@ import { act, type Action } from '../frontback/actions.ts'
 import { animalPriceM, type FbPark } from '../frontback/park.ts'
 import { PLAYER, TOUCH, newMemo, penOptions, sensibleClick, unlockedSpecies, type PlayerName } from '../frontback/players.ts'
 import { moreDraw } from './advice.ts'
+import { gardenNow, scatteredLike, type Gardens } from './gardener.ts'
 import { commander, type CommanderName } from '../control/commanders.ts'
 import { playEscape } from '../control/escape.ts'
 import { resultOf, type EscapeResult } from '../control/result.ts'
@@ -71,6 +72,8 @@ export interface PlayRunning {
   readonly leaves?: boolean | Leaving
   /** Who sits at the control screen (control/commanders.ts). */
   readonly answers?: CommanderName
+  /** Whether he furnishes the zoo (gardener.ts): hedges and one garden, the same strewn about, or nothing. */
+  readonly gardens?: Gardens
   /** Hears each tick, for the measures. */
   readonly onTick?: (run: Run) => void
 }
@@ -85,6 +88,7 @@ function careless(park: FbPark, rng: Rng): Action | null {
 
 export function playRunning(seed: number, player: Builder, options: PlayRunning = {}): Played {
   const { endsAt = 3, pace = PERSON, days = 60, answers = player === 'careless' ? 'idle' : 'first-timer', onTick } = options
+  const gardens = options.gardens ?? (player === 'careless' ? 'none' : 'placed')
   const leaving = options.leaves === true ? LEAVING[player] : options.leaves || null
   const run = startRun({ seed, endsAt })
   const entries: Entry[] = []
@@ -94,6 +98,8 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
   let quietFrom = run.tick
   const memo = newMemo()
   const rng = createRng(seed).fork(`pace:${player}`)
+  const strewn = new Map<string, number>()
+  const strew = createRng(seed).fork(`strew:${player}`)
   /** Ticks of the clock in a second of his. */
   const S = RUN_CLOCK.ticksASecond * (pace.speed ?? 1)
   const decide = (park: FbPark): Action | null => {
@@ -136,6 +142,15 @@ export function playRunning(seed: number, player: Builder, options: PlayRunning 
         if (player !== 'careless') for (const touch of TOUCH[player](park, action, run.park)) enterNow({ tick: run.tick, kind: 'act', action: touch })
         due = run.tick + Math.round((pace.click[0] + rng.next() * (pace.click[1] - pace.click[0])) * S * (player === 'careless' ? 2 : 1))
       } else due = run.tick + pace.look * S
+      // Small things beside the day's click, one at a time.
+      if (gardens !== 'none' && run.stage === 'rounds') {
+        const now: FbPark = { ...run.park, cashM: cashOf(run) }, laid = gardenNow(now)
+        // The one who strews never has what he went for, and would go for it again for ever: each kind twice at most.
+        const kind = laid?.put[0]?.kind, times = kind ? strewn.get(kind) ?? 0 : 0
+        const done = laid && gardens === 'scattered' ? (times < 2 ? scatteredLike(now, laid, strew) : null) : laid
+        if (done && kind) strewn.set(kind, times + 1)
+        if (done) enterNow({ tick: run.tick, kind: 'act', action: done })
+      }
     }
     if (!runs(run)) continue
     tickRun(run)
