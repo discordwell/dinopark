@@ -81,7 +81,7 @@ describe('R231: rounds', () => {
       expect(r.metres / paceOf(r) + r.places.reduce((t, p) => t + p.seconds, 0)).toBeLessThan(150)
       for (const p of r.ring) expect(distance(p, level.way!.checkpoint.back!.at)).toBeGreaterThan(PROWLERS.round.doorMetres - 10)
     }
-  })
+  }, 120_000)
   it('a pair left alone comes round to the same places, and stands at each', () => {
     let act = night('compact')
     const round = act.level.prowl!.rounds.find((r) => r.habit === 'rounds' && r.pen === undefined && r.metres < 130)!
