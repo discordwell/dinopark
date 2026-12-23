@@ -35,7 +35,8 @@ export function createGardenLayer(parent: Group): GardenLayer {
   const stillRoot = new Group(), sproutRoot = new Group()
   stillRoot.name = 'the garden'
   parent.add(stillRoot, sproutRoot)
-  const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: new Set(GARDEN_INSTANCED), patchMetres: PLAN_LOOK.patchMetres })
+  // One batch a kind, style and colour for the whole garden: they are many and small, and in patches each colour was drawn over and over.
+  const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: new Set(GARDEN_INSTANCED), patchMetres: PLAN_LOOK.meadowPatchMetres })
   const sprouts = createEntityLayer(sproutRoot, { shareStill: true, instanced: new Set() })
   const grown = new Map<string, number>()
   let seen = false, laid = ''
@@ -63,7 +64,7 @@ export function createGardenLayer(parent: Group): GardenLayer {
       if (now === laid) return
       laid = now
       drop()
-      if (still.length) { pass = shadowPass([stillRoot]); parent.add(pass.mesh) }
+      if (still.length) { pass = shadowPass([stillRoot]); pass.mesh.name = 'shadows'; parent.add(pass.mesh) }
     },
     dispose() {
       drop()
