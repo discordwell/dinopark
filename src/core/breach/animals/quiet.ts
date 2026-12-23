@@ -86,22 +86,24 @@ export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
     ? undefined
     : was.about !== undefined && distance(was.about.at, b.player.at) <= PROWLERS.linger.metres ? was.about : { at: b.player.at, since: b.tick }
   const walked = level.prowl === undefined ? undefined : was.walked === undefined || tick - was.walked.since >= 2 * V.overSeconds * TICK_HZ ? { at: b.player.at, since: b.tick } : was.walked
-  const clock = (at: number, sent = was.sent): BreachState => ({ ...b, quiet: { since: tickOf(at), sent, ...(about === undefined ? {} : { about }), ...(walked === undefined ? {} : { walked }) } })
+  const clock = (at: number, sent = was.sent): BreachState => ({ ...b, quiet: { since: tickOf(at), sent, ...(about === undefined ? {} : { about }), ...(walked === undefined ? {} : { walked }), ...(was.missed === undefined || sent !== was.sent ? {} : { missed: was.missed }) } })
+  const missed = (s: BreachState): BreachState => ({ ...s, quiet: { ...s.quiet!, missed: (was.missed ?? 0) + 1 } })
   warmHome(level, b)
   if (b.player.inside !== null || b.player.underground !== null || b.opening !== null || b.phase !== 'crossing') return clock(since + 1)
   // One place is not safe for ever: the nearest calm pair comes casting to it, heard on its feet all the way.
   if (about !== undefined && tick - about.since >= Math.round(PROWLERS.linger.seconds * TICK_HZ)) {
-    const minds = comesBy(level, b, PROWLERS.linger.shortMetres, true)
-    const again = { at: about.at, since: tickOf(tick - Math.round((PROWLERS.linger.seconds - PROWLERS.linger.againSeconds) * TICK_HZ)) }
-    return { ...b, quiet: { since: tickOf(tick), sent: was.sent, about: again }, ...(minds === null ? {} : { prowl: minds }) }
+    const minds = comesBy(level, b, PROWLERS.linger.shortMetres, true, undefined, was.missed)
+    const wait = minds === null ? QUIET_SENDS.againSeconds : PROWLERS.linger.againSeconds
+    const again = { at: about.at, since: tickOf(tick - Math.round((PROWLERS.linger.seconds - wait) * TICK_HZ)) }
+    return { ...b, quiet: { since: tickOf(tick), sent: was.sent, about: again, ...(minds === null ? { missed: (was.missed ?? 0) + 1 } : {}) }, ...(minds === null ? {} : { prowl: minds }) }
   }
   if (minded(b, level.prowl === undefined ? QUIET_SENDS.nearMetres : V.nearMetres)) return clock(tick)
   // R231: under the prowl the pair that comes knows nothing of you: it comes by, unaware, and goes home (prowl.ts comesBy).
   if (walked !== undefined) {
     if (tick - since < after || tick - walked.since < V.overSeconds * TICK_HZ) return clock(since)
     const walk = scale(sub(b.player.at, walked.at), TICK_HZ / (tick - walked.since))
-    const minds = comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0, false, walk)
-    return minds === null ? clock(tick - after + Math.round(QUIET_SENDS.againSeconds * TICK_HZ)) : { ...clock(tick, was.sent + 1), prowl: minds }
+    const minds = comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0, false, walk, was.missed)
+    return minds === null ? missed(clock(tick - after + Math.round(QUIET_SENDS.againSeconds * TICK_HZ))) : { ...clock(tick, was.sent + 1), prowl: minds }
   }
   if (tick - since < after - Math.round(QUIET_SENDS.aheadSeconds * TICK_HZ)) return clock(since)
   const toward = was.toward ?? b.player.at

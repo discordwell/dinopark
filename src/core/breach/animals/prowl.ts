@@ -396,16 +396,18 @@ function visiting(m: PairMind, v: NonNullable<PairMind['visits']>, pair: readonl
  * can walk; `walk`, your own metres a second, off from where that takes you while it comes. It knows nothing of you: it walks as it walks its round,
  * and you hear it and see it. Null when none can come.
  */
-export function comesBy(level: BreachLevel, b: BreachState, short: number, casts = false, walk: Vec2 = { x: 0, z: 0 }): readonly PairMind[] | null {
+export function comesBy(level: BreachLevel, b: BreachState, short: number, casts = false, walk: Vec2 = { x: 0, z: 0 }, missed = 0): readonly PairMind[] | null {
   const calm = (b.prowl ?? []).flatMap((m) => {
     const first = b.actors.find((a) => a.pack === m.pack && a.mode !== 'dead')
     return m.knows !== 'unaware' || m.visits !== undefined || roundOf(level, m.pack)!.pen !== undefined || first === undefined || (first.standoff ?? 0) < 0 ? [] : [{ m, first, d: distance(first.at, b.player.at) }]
   }).filter((x) => x.d <= P.visits.fromMetres).sort((x, y) => x.d - y.d || x.m.pack - y.m.pack)
   const pace = exact.hypot2(walk.x, walk.z)
-  for (const { m, first, d } of calm.slice(0, 3)) {
+  // One pair's way is looked for in a tick, for it may be half a park long: the nearest's, and where that had none (`missed` times), the next's.
+  const turn = missed % Math.max(1, Math.min(3, calm.length))
+  for (const { m, first, d } of calm.slice(turn, turn + 1)) {
     const on = Math.min(P.visits.aheadMetres, (pace * d) / P.visits.pace)
     const met = on < 10 ? null : openNear(level, fitOf(first.kind), { ...spotOf(level, b.player), ...add(b.player.at, scale(walk, on / pace)) }, 8)
-    const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), met ?? spotOf(level, b.player), P.looksFor * 2)
+    const way = wayBetween(level, HUNTER(first.kind, true), spotOf(level, first), met ?? spotOf(level, b.player), P.looksFor)
     if (way === null || !way.there) continue
     const metres = way.metres - short
     const to = shortened(way.at[0]!, way.at.slice(1), metres).at(-1)
