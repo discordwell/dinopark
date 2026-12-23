@@ -1,3 +1,4 @@
+import { WEAR, markGLSL } from './bodies/markings.ts'
 import { paintedHide } from './coats.ts'
 import { flightFragment, flightVertex } from './flight.ts'
 import { signFragment, signVertex } from './wayout.ts'
@@ -105,8 +106,8 @@ function printShop(night: boolean) {
       ...lightUniforms,
     },
     vertexShader: `
-      attribute vec4 paint;
-      varying vec4 ink;
+      attribute vec4 paint, pelt;
+      varying vec4 ink, wear;
       varying vec3 world, norm, local;
       varying vec2 st, printUV;
       uniform vec2 viewport;
@@ -146,7 +147,7 @@ function printShop(night: boolean) {
           }
         #endif
         norm=normalize(mat3(transform)*normal);
-        ink=paint;
+        ink=paint; wear=pelt;
         #ifdef USE_INSTANCING_COLOR
           if(paint.w==13.) ink.rgb=instanceColor;
           if(paint.w==${tile.display}. || paint.w==${tile.flushed}.)
@@ -224,13 +225,14 @@ function printShop(night: boolean) {
         #endif
       }`,
     fragmentShader: `
-      varying vec4 ink;
+      varying vec4 ink, wear;
       varying vec3 world,norm,local;
       varying vec2 st, printUV;
       uniform sampler2D sheet,lawn,paving,pen;
       uniform vec3 sun;
       #ifndef NIGHT
       uniform float time;
+      ${markGLSL}
       #endif
       ${fieldsGLSL}
       #ifdef NIGHT
@@ -319,6 +321,11 @@ function printShop(night: boolean) {
         }
         if(kind==3) base=texture2D(paving,world.xz/6.).rgb;
         #ifndef NIGHT
+          // An animal of its own (bodies/markings.ts): its markings, its red throat, its pale belly.
+          int worn=int(wear.w+.5);
+          if(worn==${WEAR.throat}) base=vec3(1.,.13,.1);
+          else if(worn==${WEAR.shines}) base=vec3(.93,1.,.86);
+          else if(worn>0) base=mix(base,peltDark(base),peltMark(wear.xyz,worn));
           if(kind==${tile.flushed}) base=vec3(1.,.09,.03)*(.8+.2*base.g);
           if(kind==${tile.shade}) {
             base=mix(ground(world.xz),vec3(.025,.235,.265),.34);
@@ -712,6 +719,8 @@ function printShop(night: boolean) {
         #endif
       }`,
   })
+  // Every other cut has no hide of its own and is not given one.
+  Object.assign(stock.defaultAttributeValues, { pelt: [0, 0, 0, 0] })
   // A single impression per pixel, even under overlapping canopies.
   const shadow = night
     ? undefined

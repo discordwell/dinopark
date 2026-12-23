@@ -21,6 +21,7 @@ import {
   tau,
   tile,
   type Press,
+  plain,
   define,
   hide,
   loft,
@@ -30,6 +31,9 @@ import {
   warningDisplay,
 } from '../kit.ts'
 import * as T from 'three'
+import { fillLimb, fillTrunk, girthOf } from '../bodies/build.ts'
+import { crowns } from '../bodies/crowns/index.ts'
+import { dress } from '../bodies/markings.ts'
 
 const flankOf = (night: boolean) => night ? '#f27526' : '#ff7014'
 const umber = '#98353b',
@@ -191,7 +195,7 @@ function tyrant(press: Press) {
       i >= 4 && i <= 7
         ? throat
         : j % 2 === 1 && (i < 3 || i > 8)
-          ? mask
+          ? plain(press, 'all', mask, flank)
           : i === 0 || i === 11
             ? gold
             : i === 3 || i === 8
@@ -217,8 +221,6 @@ function tyrant(press: Press) {
     m.beam(gold, [s * 1.08, 2.67, 1.5], [s * 0.96, 2.77, 2.08], 0.17)
     for (const dx of [-0.11, 0.11]) tooth(m, s * 0.96 + dx, 2.78, 2.11, -0.3, 0.081, ink)
   }
-  const trunk = m.finish()
-  root.add(trunk)
   const tailCut = hide(press)
   loft(
     tailCut,
@@ -234,16 +236,22 @@ function tyrant(press: Press) {
       [-0.63, -0.07, 0.61, 0.71, -0.06],
       [0.22, 0, 0.74, 0.79],
     ],
-    (j, i) => (i === 4 || i === 5 ? throat : j % 2 === 0 && j < 8 ? mask : flank),
+    (j, i) => (i === 4 || i === 5 ? throat : j % 2 === 0 && j < 8 ? plain(press, 'tail', mask, flank) : flank),
     10,
   )
-  const tail = tailCut.finish()
-  tail.position.set(0, 3.26, -1.97)
-  trunk.add(tail)
   const a = hide(press),
     b = hide(press)
   skull(a)
   mandible(b)
+  crowns(press, 'tyrannosaurus', { head: a, neck: m, trunk: m, tail: tailCut })
+  const girth = girthOf(press.traits)
+  fillTrunk(m, girth, 3.3, 1.2, 2.7)
+  fillLimb(tailCut, girth, -4)
+  const trunk = m.finish()
+  root.add(trunk)
+  const tail = tailCut.finish()
+  tail.position.set(0, 3.26, -1.97)
+  trunk.add(tail)
   const head = a.finish(),
     jaw = b.finish()
   const display = press.night ? warningDisplay([jaw]) : null
@@ -309,6 +317,13 @@ function tyrant(press: Press) {
     return [thigh, calf, foot]
   }
   const poseLegs = twins(press, root, legParts())
+  if (press.traits) {
+    const legs = root.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh)
+    dress(press.traits, { unit: trunk.geometry.userData.half as number, rump: -1.97, withers: 1.6, eyes: 2.78 + .63 }, [
+      { mesh: trunk, where: 'trunk', from: 0 }, { mesh: tail, where: 'tail', from: -1.97 }, { mesh: head, where: 'head', from: 2.78 },
+      ...legs.map((mesh, i) => ({ mesh, where: i === 2 ? 'foot' as const : 'leg' as const, from: 0, cut: 'limb' as const })),
+    ])
+  }
   function legs(solve: Parameters<typeof poseLegs>[0]) {
     poseLegs((s, chain) => {
       chain[0]!.rotation.set(0, 0, 0, 'XYZ')

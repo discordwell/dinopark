@@ -5,6 +5,10 @@ import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
+import { fillLimb, fillTrunk, girthOf, legWide } from './bodies/build.ts'
+import { crowns } from './bodies/crowns/index.ts'
+import { dress } from './bodies/markings.ts'
+import type { SpeciesId } from '../../../contract/park.ts'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { CLAW_WAIT, LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
@@ -14,6 +18,8 @@ import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, ani
 export const dark = '#231e37'
 
 export interface Runner {
+  /** Which of the pens' kinds it is; a small one that no pen holds has none. */
+  kind?: SpeciesId
   scale: V
   back: string
   flank: string
@@ -269,6 +275,8 @@ function hindLegs(root: T.Group, press: Press, d: Runner) {
       )
     c.shadowShape((p) => p.box(ink, 0, -0.136, 0.142, 0.184, 0.113, 0.35))
   }
+  const wide = legWide(girthOf(press.traits))
+  if (wide !== 1) for (const cut of [a, b]) cut.reshape(([x, y, z]) => [x * wide, y, z * wide])
   return twins(press, root, [a, b, c])
 }
 
@@ -441,10 +449,15 @@ export function runner(press: Press, d: Runner) {
     chin = new Cut(press)
   if (press.night) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
-  m.endShadow()
-  const { trunk, flap, wound: mark, bend } = shoulders(m, d)
   d.tail(tailCut)
   face(skull, chin, d)
+  m.endShadow()
+  // The arms are cut last into the trunk: what moves them counts from there.
+  if (d.kind) crowns(press, d.kind, { head: skull, neck: m, trunk: m, tail: tailCut })
+  const girth = girthOf(press.traits)
+  fillTrunk(m, girth, 0, .36, .8)
+  fillLimb(tailCut, girth, -.9)
+  const { trunk, flap, wound: mark, bend } = shoulders(m, d)
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
@@ -459,6 +472,13 @@ export function runner(press: Press, d: Runner) {
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const solveLegs = hindLegs(balance, press, d)
+  if (press.traits) {
+    const legs = balance.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh)
+    dress(press.traits, { unit: trunk.geometry.userData.half as number, rump: -.336, withers: .5, eyes: d.neck[1] + .131 }, [
+      { mesh: trunk, where: 'trunk', from: 0 }, { mesh: tail, where: 'tail', from: -.336 }, { mesh: head, where: 'head', from: d.neck[1] },
+      ...legs.map((mesh, i) => ({ mesh, where: i === 2 ? 'foot' as const : 'leg' as const, from: 0, cut: 'limb' as const })),
+    ])
+  }
   function legs(solve: Parameters<typeof solveLegs>[0]) {
     solveLegs((s, chain) => {
       // The pivot can aim each toe independently of the pelvis.

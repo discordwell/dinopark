@@ -11,6 +11,7 @@ import {
   ink,
   paper,
   tile,
+  plain,
   type Cut,
   type V,
 } from '../kit.ts'
@@ -70,7 +71,7 @@ function face(m: Cut) {
       [1.23, -0.28, 0.44, 0.47],
       [1.59, -0.39, 0.3, 0.3],
     ],
-    (j, i) => (i === 4 || i === 5 ? mint : i === 0 || i === 9 ? spruce : j === 2 ? spruce : jade),
+    (j, i) => (i === 4 || i === 5 ? mint : i === 0 || i === 9 || j === 2 ? plain(m.press, 'all', spruce, jade) : jade),
     10,
   )
   loft(
@@ -161,7 +162,7 @@ export default define('animal.triceratops', (press) => {
       i === 4 || i === 5
         ? mint
         : (j === 2 || j === 4) && (i < 2 || i > 7)
-          ? spruce
+          ? plain(press, 'all', spruce, i === 0 || i === 9 ? mint : jade)
           : i === 0 || i === 9
             ? mint
             : jade,
@@ -176,7 +177,7 @@ export default define('animal.triceratops', (press) => {
       [-0.69, -0.27, 0.411, 0.49],
       [0.15, 0, 0.76, 0.76],
     ],
-    (j, i) => (i === 3 || i === 4 ? mint : j % 2 ? spruce : jade),
+    (j, i) => (i === 3 || i === 4 ? mint : j % 2 ? plain(press, 'tail', spruce, jade) : jade),
     8,
   )
   loft(
@@ -186,11 +187,12 @@ export default define('animal.triceratops', (press) => {
       [0.42, 0.04, 0.77, 0.68],
       [1, 0, 0.59, 0.63],
     ],
-    spruce,
+    plain(press, 'all', spruce, jade),
     8,
   )
   const { frill, horns } = face(head)
   const rig = animal(press, {
+    kind: 'triceratops',
     stun: 'animal.triceratops',
     trunk,
     neck,
@@ -199,6 +201,7 @@ export default define('animal.triceratops', (press) => {
     height: 2.01,
     withers: [0, 0.03, 1],
     poll: [0, 0, 0.94],
+    eyes: .593,
     rump: [0, 0, -1.54],
     rear: { x: 0.74, y: 2.01, z: -1.11, width: 0.46 },
     front: { x: 0.71, y: 1.92, z: 0.96, width: 0.44 },

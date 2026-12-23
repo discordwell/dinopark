@@ -1,4 +1,4 @@
-import { define, brick, cream, gold, lemon, paper, red, dark, loft, runner, sides, tile, type V } from '../kit.ts'
+import { define, brick, cream, gold, lemon, paper, red, dark, loft, plain, runner, sides, tile, type V } from '../kit.ts'
 
 // Two separate scalloped sails, like the parasols over the ticket windows.
 // A third colour between them keeps the trough visible from the map camera.
@@ -7,6 +7,7 @@ export default define('animal.dilophosaurus', (press) => {
     flank = press.night ? '#f7811c' : '#ff9115'
   const ember = press.night ? '#ea4735' : red
   return runner(press, {
+    kind: 'dilophosaurus',
     hip: 0.825,
     scale: [1.615, 1.735, 2.017],
     neck: [0.337, 0.905],
@@ -38,9 +39,9 @@ export default define('animal.dilophosaurus', (press) => {
             : j > 6
               ? i === 3 || i === 6
                 ? azure
-                : dark
+                : plain(press, 'all', dark, flank)
               : j % 2 === 0 && (press.night ? i < 3 || i > 6 : i < 2 || i > 7)
-                ? dark
+                ? plain(press, 'all', dark, flank)
                 : i === 0 || i === 9
                   ? gold
                   : flank,
@@ -76,7 +77,7 @@ export default define('animal.dilophosaurus', (press) => {
           [-0.212, 0.003, 0.162, 0.176],
           [0.17, 0.004, 0.186, 0.221],
         ],
-        (j, i) => (j === 0 ? azure : j % 2 ? dark : i === 3 || i === 4 ? cream : flank),
+        (j, i) => (j === 0 ? azure : j % 2 ? plain(press, 'tail', dark, i === 3 || i === 4 ? cream : flank) : i === 3 || i === 4 ? cream : flank),
       )
     },
     crown(m) {

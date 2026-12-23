@@ -23,8 +23,9 @@ export function define(name: AssetName, build: (press: Press, variant: number) =
   return withLights({
     name,
     size: assetSpec(name).size,
-    make(variant = 0, look = 'builder') {
-      const asset = build(lookStock(look), variant)
+    make(variant = 0, look = 'builder', traits) {
+      const shop = lookStock(look)
+      const asset = build(traits ? Object.assign(Object.create(shop) as Press, { traits }) : shop, variant)
       if (look === 'builder' && variant === distantResident && name.startsWith('animal.')) return distant(asset)
       if (look === 'breach' && asset.root.visible) {
         if (name.startsWith('animal.')) nightCoat(asset.root, tile.pelt)

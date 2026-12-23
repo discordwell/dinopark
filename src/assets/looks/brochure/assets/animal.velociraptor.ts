@@ -1,4 +1,4 @@
-import { define, cream, gold, ink, paper, dark, loft, runner, sides, tile } from '../kit.ts'
+import { define, cream, gold, ink, paper, dark, loft, plain, runner, sides, tile } from '../kit.ts'
 
 // Kingfisher blue, broken by a single long cream racing stripe. The swept
 // quills along the nape repeat on the wrist and again at the end of the tail.
@@ -7,6 +7,7 @@ export default define('animal.velociraptor', (press) => {
     back = dark
   const flash = press.night ? '#42f4e0' : '#32ffef'
   return runner(press, {
+    kind: 'velociraptor',
     hip: 0.836,
     scale: [1, 1, 1],
     neck: [0.378, 0.934],
@@ -41,11 +42,11 @@ export default define('animal.velociraptor', (press) => {
             : i === 0 || i === 9
               ? flash
               : i === 1 || i === 8
-                ? back
+                ? plain(press, 'all', back, flank)
                 : i === 2 || i === 7
-                  ? paper
+                  ? plain(press, 'all', paper, flank)
                   : j === 3
-                    ? gold
+                    ? plain(press, 'all', gold, flank)
                     : flank
         },
         10,
@@ -83,12 +84,12 @@ export default define('animal.velociraptor', (press) => {
           return j === 0
             ? gold
             : j === 2 || j === 4
-              ? paper
+              ? plain(press, 'tail', paper, i === 0 || i === 7 ? flash : i === 3 || i === 4 ? cream : flank)
               : i === 0 || i === 7
                 ? flash
                 : i === 3 || i === 4
                   ? cream
-                  : !press.night && j === 5 ? flank : back
+                  : !press.night && j === 5 ? flank : plain(press, 'tail', back, flank)
         },
       )
       m.surface = tile.display
