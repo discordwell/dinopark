@@ -162,7 +162,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     openMove(document.body, stage, {
       seed: run.seed, zoo: run.park, at: run.move!, headless: start.headless, photo,
       days: { open: run.past.length, guests: run.past.reduce((n, d) => n + d.guests, run.today.guests), best: Math.max(run.park.best?.guests ?? 0, run.today.guests) },
-      onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps }),
+      onIsland: (moved) => playIsleDay(stage, { seed: run.seed, headless: start.headless, zoo: zooLeft(run.park, moved.moved!.cashM, run.met), onLog: keeps, towerTold: run.park.nearSpot !== null }),
     })
   }
 

@@ -150,7 +150,7 @@ export function unfit(park: Ground, p: Placed): Unfit | null {
     const pen = penAround(park, p.spot)
     if (!pen || spots.some((s) => park.owner[cellOfSpot(s)] !== pen.id || park.kind[cellOfSpot(s)] !== KIND.pen)) return { code: 'wants', what: 'pen' }
     // Inside each gate the ground is kept: people look in over it, and the keepers come in with the feed.
-    const { front, back } = penEnds(pen), side = sideOf(pen.species)
+    const { front, back } = penEnds(pen), side = sideOf(pen)
     const inX = (s: number): number => sxOf(s) - xOf(pen.corner) * 4, inY = (s: number): number => syOf(s) - yOf(pen.corner) * 4
     for (const [end, out] of [[front, pen.turn], [back, across(pen.turn)]] as const) {
       if (end < 0) continue
@@ -229,7 +229,7 @@ export function settled(park: Ground & Pick<FbPark, 'decor' | 'day'>): { readonl
 /** A pen's furniture carried along when the pen is moved from `was` to `now`, turned with it. */
 export function carried(decor: readonly FbPiece[] | undefined, was: FbPen, now: Pick<FbPen, 'corner' | 'turn'>): readonly FbPiece[] | undefined {
   if (!decor?.length) return decor
-  const span = sideOf(was.species) * SPOT.aCell, x0 = xOf(was.corner) * SPOT.aCell, y0 = yOf(was.corner) * SPOT.aCell
+  const span = sideOf(was) * SPOT.aCell, x0 = xOf(was.corner) * SPOT.aCell, y0 = yOf(was.corner) * SPOT.aCell
   const quarters = (TURNS.indexOf(now.turn) - TURNS.indexOf(was.turn) + 4) % 4
   return decor.map((p) => {
     if (SCENERY[p.kind].place !== 'pen') return p

@@ -67,7 +67,7 @@ export async function doAction(a: any): Promise<void> {
     }
     case 'move': {
       const pen = park.pens.find((p: any) => p.id === a.id), b = park.buildings.find((x: any) => x.id === a.id)
-      const side = pen ? sideOf(pen.species) : 2, from = (pen ?? b).corner
+      const side = pen ? sideOf(pen) : 2, from = (pen ?? b).corner
       const at = await onIt(from, side)
       await send([{ do: 'click', ...at }, { do: 'wait', ticks: 14 }])
       await press(`button[data-action="move"][data-id="${a.id}"]`)
@@ -79,7 +79,7 @@ export async function doAction(a: any): Promise<void> {
     case 'land': await press('button[data-action="buy"]'); await send([{ do: 'wait', ticks: 30 }]); return
     case 'tower': case 'certify': {
       const o = park.pens.find((p: any) => p.id === a.id) ?? park.buildings.find((x: any) => x.id === a.id)
-      const side = o.species ? sideOf(o.species) : 2
+      const side = o.species ? sideOf(o) : 2
       const at = await onIt(o.corner, side)
       await send([{ do: 'click', ...at }, { do: 'wait', ticks: 16 }])
       await press(`button[data-action="${a.type}"][data-id="${a.id}"]`)

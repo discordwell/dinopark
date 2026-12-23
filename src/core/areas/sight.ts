@@ -6,11 +6,11 @@
 import { HATCHERY } from '../data/hatchery.ts'
 import { HEART } from '../data/areas.ts'
 import { KIND, N, W, cellOf, cheb, xOf, yOf } from '../frontback/park.ts'
-import { PIECE_ID } from './site.ts'
+import { PIECE_ID, nurseryCells } from './site.ts'
 import type { Area } from './state.ts'
 
 /** The squares nothing sees through: buildings, resorts, the heart's houses, woods and ridges. */
-export function screens(area: Pick<Area, 'id' | 'site'>): Uint8Array {
+export function screens(area: Pick<Area, 'id' | 'site' | 'nursery'>): Uint8Array {
   const { kind, owner, terrain } = area.site
   const pieces = HEART[area.id].pieces
   const out = new Uint8Array(N)
@@ -21,6 +21,8 @@ export function screens(area: Pick<Area, 'id' | 'site'>): Uint8Array {
       out[c] = piece && (piece.walls === 'rail' || piece.walls === 'open') ? 0 : 1
     } else if (terrain[c] === 'ridge' || (terrain[c] === 'forest' && kind[c] === KIND.free)) out[c] = 1
   }
+  // A nursery's lamp room is a house; its yard has a rail.
+  if (area.nursery) for (const c of nurseryCells(area.nursery).yard) out[c] = 0
   return out
 }
 
@@ -46,8 +48,8 @@ export function clearLine(shut: Uint8Array, a: number, b: number): boolean {
 }
 
 /** Whether something on one set of squares sees something on another, within sight. */
-export function sees(shut: Uint8Array, from: readonly number[], to: readonly number[]): boolean {
-  return from.some((a) => to.some((b) => cheb(a, b) <= HATCHERY.sight && clearLine(shut, a, b)))
+export function sees(shut: Uint8Array, from: readonly number[], to: readonly number[], far: number = HATCHERY.sight): boolean {
+  return from.some((a) => to.some((b) => cheb(a, b) <= far && clearLine(shut, a, b)))
 }
 
 /** Every square seen from these. */

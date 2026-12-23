@@ -194,7 +194,7 @@ export async function certifyByClick(page: Page, id: number): Promise<string> {
 export async function paintByClick(page: Page, id: number): Promise<string> {
   const pen = await page.evaluate((i) => window.__fb!.park().pens.find((p) => p.id === i) ?? null, id)
   if (!pen) throw new Error(`no pen ${id} to paint`)
-  const side = sideOf(pen.species)
+  const side = sideOf(pen)
   const at = await inView(page, cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1)))
   await page.mouse.click(at.x, at.y)
   await page.evaluate(() => window.__fb!.step(0))

@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest'
+import { besideHand, clearOf, type Rect } from './boxPlace.ts'
+
+const page = { w: 1280, h: 800 }
+/** The island's panels at 1280 by 800: the tools, the calendar, the money, what a heart asks for. */
+const PANELS: Rect[] = [{ left: 8, top: 62, right: 240, bottom: 452 }, { left: 347, top: 8, right: 933, bottom: 164 }, { left: 1066, top: 8, right: 1272, bottom: 274 }, { left: 1066, top: 284, right: 1272, bottom: 350 }]
+const meet = (a: Rect, b: Rect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+
+describe("the hand's box", () => {
+  // isle-1: "the bubble with the numbers often covers the very pen I am placing"; isle-2, step 1035: it lay under the money.
+  it('covers neither the ground in hand nor a panel, wherever the hand is', () => {
+    let was = 0
+    for (let x = 250; x < 1060; x += 30) for (let y = 180; y < 760; y += 30) {
+      const held = { left: x - 90, top: y - 50, right: x + 90, bottom: y + 50 }, at = besideHand(330, 130, held, PANELS, page, was)
+      was = at.side
+      const box = { left: at.x, top: at.y, right: at.x + 330, bottom: at.y + 130 }
+      for (const p of [held, ...PANELS]) expect(meet(box, p), `at ${x},${y}`).toBe(false)
+      expect(box.left >= 0 && box.top >= 0 && box.right <= page.w && box.bottom <= page.h).toBe(true)
+    }
+  })
+  it('stays on its side while there is room there', () => {
+    const held = { left: 500, top: 400, right: 640, bottom: 480 }
+    expect(besideHand(200, 100, held, PANELS, page, 1).side).toBe(1)
+    expect(besideHand(200, 100, held, PANELS, page, 0).side).toBe(0)
+  })
+})
+
+// isle-2, step 966: Pippin's card opened over the list of animals, which showed through the window onto him.
+it('a card keeps off the lists at the left as it keeps off the money at the right', () => {
+  expect(clearOf(8, 300, 272, 420, PANELS, page.w)).toBe(250)
+  expect(clearOf(1000, 100, 272, 420, PANELS, page.w)).toBe(1066 - 272 - 10)
+  expect(clearOf(500, 300, 272, 420, PANELS, page.w)).toBe(500)
+})

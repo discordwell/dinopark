@@ -13,7 +13,8 @@ import type { SoundScene } from './scene.ts'
 export { placeCue, type Listener } from './engine.ts'
 
 export interface SoundPlayer {
-  play(cues: readonly SoundCue[], listener: Listener | null, scene: SoundScene): void
+  /** `scene` null: the cues alone, in whatever scene another of the page's players has set. */
+  play(cues: readonly SoundCue[], listener: Listener | null, scene: SoundScene | null): void
   readonly muted: boolean
   setMuted(muted: boolean): void
   /** Sound fifteen (EARS_OUT): speakers or headphones, for the whole page. */
@@ -41,6 +42,8 @@ type HeardLog = { t: number; key: string; pan: number; gain: number; ahead?: num
  * begins and not the gap while the night is made, and the night never waits for a key to be heard.
  */
 let page: { readonly context: AudioContext; readonly engine: Engine } | null = null
+/** The scene the page's engine was given last, by any of its players. */
+let sceneNow: SoundScene = { kind: 'quiet' }
 /** The players on the page now; with none left (the page's game gone), the engine goes quiet. */
 let live = 0
 
@@ -110,6 +113,13 @@ export function createSoundPlayer(muted = false): SoundPlayer {
   const flown = createFlightClock()
   return {
     play(cues, listener, given) {
+      if (given === null) {
+        if (gone || page?.context.state !== 'running') return
+        heardNow()
+        const now = page.context.currentTime
+        for (const cue of cues) { const heard = page.engine.cue(cue, sceneNow, listener, now); if (heard) log(cue, heard, cue.at !== null && listener !== null) }
+        return
+      }
       const wayOut = given.kind === 'night' ? flown(given.wayOut, performance.now() / 1000) : undefined
       const scene = given.kind === 'night' && wayOut ? { ...given, wayOut } : given
       // tools/film: every frame's sound as the engine is given it, for a film's sound rendered offline (src/soundpage/timeline.ts).
@@ -119,6 +129,7 @@ export function createSoundPlayer(muted = false): SoundPlayer {
       heardNow()
       const { context, engine } = page
       const now = context.currentTime
+      sceneNow = scene
       for (const h of engine.update(scene, listener, now)) heardLog(h.key, h, h.placed)
       for (const cue of cues) {
         const heard = engine.cue(cue, scene, listener, now)

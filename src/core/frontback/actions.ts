@@ -7,6 +7,7 @@ import {
   ANIMAL_NAMES, ARMOURY, BUILDING_SIDE, type AttentionAct, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, LAND, MOVE, NAME_MAX, TOWER,
   type BuildingKind, type FenceKind,
 } from '../data/frontBack.ts'
+import type { Genes } from '../data/genes.ts'
 import {
   KIND, animalPriceM, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
   type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type FbPlot, type PenLook, type Turn,
@@ -22,7 +23,7 @@ import { carried, hasCome, refusedAt, remembered, settled, worthM, type Unfit } 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
 export type Action =
-  | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind }
+  | { readonly type: 'pen'; readonly species: SpeciesId; readonly corner: number; readonly turn: Turn; readonly fence: FenceKind; /** On the island: what it was born with (R290). */ readonly genes?: Genes }
   | { readonly type: 'building'; readonly kind: PlaceableBuilding; readonly corner: number; readonly turn: Turn }
   | { readonly type: 'move'; readonly id: number; readonly corner: number; readonly turn: Turn }
   | { readonly type: 'sell'; readonly id: number }
@@ -206,7 +207,7 @@ function finish(draft: Draft, asksM: number, laid: Laid, line = false): Outcome 
 
 /** Puts a pen down with its ends laid (04 3.2): the path to its front, the lane to its back once lanes exist. */
 function standPen(draft: Draft, base: FbPark, pen: FbPen, ignore: number): { priceM: number; laid: Laid } | Refusal {
-  const side = sideOf(pen.species)
+  const side = sideOf(pen)
   const cells = footprint(base, pen.corner, side, true, ignore)
   if (!Array.isArray(cells)) return cells
   const { front, back } = endsOf(pen.corner, side, pen.turn)
@@ -289,7 +290,7 @@ function rule(park: FbPark, action: Action): Outcome {
       const sp = FB_SPECIES[action.species]
       if (sp.round > park.round) return refuse({ code: 'not-yet', round: sp.round })
       const draft = draftOf(park)
-      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park) }
+      const pen: FbPen = { id: park.nextId, species: action.species, corner: action.corner, turn: action.turn, fence: action.fence, name: defaultName(park), ...(action.genes ? { genes: action.genes } : {}) }
       const stood = standPen(draft, park, pen, -1)
       if ('code' in stood) return refuse(stood)
       // R148: the first pen placed, where towers are in force, whose platform shares sights with another's.

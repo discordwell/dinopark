@@ -10,6 +10,7 @@ import type { Vec2 } from '../core/geom/vec2.ts'
 import type { Does } from './prowl.ts'
 import type { LandLevel } from './land.ts'
 import type { AssetName, ClipName } from './asset-names.ts'
+import type { Look as Traits } from '../core/data/genes.ts'
 import type { PlacedBuilding, Refusal, RegulationOverlay } from './builder.ts'
 import type { FenceTier, PackSpecies, SpeciesId, Terrain } from './park.ts'
 import type { AlarmId, MemberId, PenId, SiteCell, ViewId } from './ids.ts'
@@ -52,6 +53,8 @@ export interface EntityView {
   readonly tint: 'none' | 'ghostOk' | 'ghostBad' | 'highlight' | 'stunned' | 'dim'
   /** Which of the asset's looks to draw (AssetDef.make's `variant`): a member's MemberId, a guest's outfit. Absent means 0. */
   readonly variant?: number
+  /** What an animal's genes show of it (genes.ts `lookOf`): how its body is cut. Absent: its kind's own. */
+  readonly traits?: Traits
 }
 
 export type LightingPreset = 'builderDay' | 'consoleDusk' | 'breachNight'
@@ -190,6 +193,8 @@ export interface SoundCue {
    * opening's pair at its bite: the large one's roar, the small one's death). Absent: the nearest.
    */
   readonly by?: SpeciesId | PackSpecies
+  /** Cents its caller's voice is bent by, as it was born (genes.ts voiceCents), where the scene does not know which animal it is. */
+  readonly cents?: number
   /** Sound sixteen: how far a thing is along, 0 to 1, where its sound follows it (the hatch wheel's turn: its ratchet tightens). */
   readonly share?: number
   /** lane/no-screen (R239): on `voice.say`, the line spoken (src/core/data/speech.ts, by its id). */

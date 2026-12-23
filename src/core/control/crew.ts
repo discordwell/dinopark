@@ -88,11 +88,25 @@ export function send(e: Escape, u: Unit, aim: Aim): void {
   else go(u, 'board', e.tick + ticks(TEAM.aboard))
 }
 
+/**
+ * The way on to `to` for one already under way. Where the shortest would turn them round, they keep to the way they have
+ * begun unless it is a good deal longer: an animal heard now here, now there sent them round one side of a barn and then
+ * the other, and it was gone (isle-3, 2026-12-22).
+ */
+function wayOn(e: Escape, u: Unit, to: Spot, who: 'truck' | 'foot'): Spot[] {
+  const fresh = wayTo(e.ground, who, u.at, to), end = u.way.at(-1)
+  if (!end || !fresh.length || (fresh[0]!.x - u.at.x) * u.face.x + (fresh[0]!.y - u.at.y) * u.face.y >= 0) return fresh
+  const on = wayTo(e.ground, who, end, to)
+  return on.length && lengthOf(u.at, u.way) + lengthOf(end, on) < lengthOf(u.at, fresh) * TURNS_BACK ? [...u.way, ...on] : fresh
+}
+/** How much longer the way they have begun may be. */
+const TURNS_BACK = 1.4
+
 const moveOn = (e: Escape, u: Unit, to: Spot, who: 'truck' | 'foot', speed: number, near: number): boolean => {
   const from = u.at
   if (far(u.at, to) <= near) return true
   if (u.wayFor === null || far(u.wayFor, to) > 9 || e.tick - u.wayAt > 60) {
-    u.way = wayTo(e.ground, who, u.at, to)
+    u.way = wayOn(e, u, to, who)
     u.wayFor = to
     u.wayAt = e.tick
     if (!u.way.length) return true
@@ -102,7 +116,8 @@ const moveOn = (e: Escape, u: Unit, to: Spot, who: 'truck' | 'foot', speed: numb
   const d = far(from, u.at)
   u.moved = d * CONTROL_TICKS
   if (d > 1e-6) u.face = { x: (u.at.x - from.x) / d, y: (u.at.y - from.y) / d }
-  if (who === 'truck') u.truck = u.at
+  // The keepers' cart is with them, as the screen draws it: they turned back for one left behind that nobody could see (isle-3).
+  if (who === 'truck' || u.kind === 'keepers') u.truck = u.at
   return u.way.length === 0 || far(u.at, to) <= near
 }
 
@@ -156,8 +171,8 @@ export function crew(e: Escape, u: Unit): void {
       }
       const b = e.beasts[aim.beast]!
       if (!loose(b) && b.mood !== 'asleep') { u.aim = null; go(u, 'stand'); return }
-      if (far(u.at, b.shown) > 95 && (b.seen || far(u.at, b.shown) > 130)) { go(u, 'board', e.tick + ticks(TEAM.aboard)); return }
       const reach = ARMS[u.kind === 'keepers' ? 'stun' : e.arms].metres * 0.86
+      if (soonerAboard(u, b.shown, reach)) { go(u, 'board', e.tick + ticks(TEAM.aboard)); return }
       if (u.kind === 'team' && b.seen && far(u.at, b.at) < reach && clear(e.ground, u.at, b.at)) { u.mode = 'stand'; return }
       if (moveOn(e, u, b.shown, 'foot', u.kind === 'keepers' ? KEEPERS.foot : TEAM.foot, 3)) u.mode = 'stand'
       return
@@ -198,6 +213,17 @@ export function crew(e: Escape, u: Unit): void {
   }
 }
 const KEEPERS_STOP = 24
+/**
+ * Whether men on foot are in reach of a place sooner by going back for the truck. Asked from the moment they are down, so
+ * that a team is in it again at once when what it came for runs, and not after half a minute's run after it.
+ */
+function soonerAboard(u: Unit, to: Spot, reach: number): boolean {
+  const keepers = u.kind === 'keepers', back = far(u.at, u.truck) / (TEAM.foot * 2.4) + TEAM.aboard + TEAM.down
+  const walks = Math.max(0, far(u.at, to) - reach) / (keepers ? KEEPERS.foot : TEAM.foot)
+  return walks > back + Math.max(0, far(u.truck, to) - reach) / (keepers ? KEEPERS.cart : TEAM.truck) + SOONER
+}
+/** Seconds sooner that make them turn back for it. */
+const SOONER = 2
 
 /** The keepers' own work, whatever they were told: what sleeps is fetched, what will follow is led home. */
 function keep(e: Escape, u: Unit): void {

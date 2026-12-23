@@ -265,7 +265,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     const box = penSaid ? el.querySelector<HTMLElement>('.pensaid') : null
     if (!box || !penSaid) return
     const pen = penById(behind.park(), penSaid.pen)
-    const side = pen ? sideOf(pen.species) : 0
+    const side = pen ? sideOf(pen) : 0
     const middle = pen ? behind.hooks.screenAt(cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1))) : null
     const sign = signOf(penSaid.pen) ?? (middle ? new DOMRect(middle.x, middle.y, 0, 0) : null)
     if (!sign) return
@@ -283,7 +283,7 @@ export function openMove(root: HTMLElement, stage: Stage, start: MoveStart): Mov
     for (const sign of gateSigns(park)) {
       const pen = penById(park, sign.pen)
       if (!pen) continue
-      const side = sideOf(pen.species)
+      const side = sideOf(pen)
       const at = behind.hooks.screenAt(cellOf(xOf(pen.corner) + (side >> 1), yOf(pen.corner) + (side >> 1)))
       const board = signOf(sign.pen)
       // A click on its sign is a click on the pen, wherever its middle is.

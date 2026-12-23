@@ -8,6 +8,7 @@ import { landIsle, type AreaAct } from './acts.ts'
 import { bigNow } from './bigOne.ts'
 import { dueOut } from './escapes.ts'
 import { fieldOf } from './night.ts'
+import type { Breeds } from './breeders.ts'
 import { nextClick, type IslePlayer } from './players.ts'
 import { readIsle, type HeldBy } from './reading.ts'
 import { actOn, enterIsle, isleRuns, startIsle, tickIsle, walkOf, type IsleRun } from './run.ts'
@@ -25,16 +26,18 @@ export interface PlayOptions {
   readonly desk?: CommanderName | null
   /** The night when the big one comes: over, with this many pens broken; false: it never comes. */
   readonly night?: boolean
+  /** How he breeds (breeders.ts); absent: not at all, but for the hatchery's own houses. */
+  readonly breeds?: Breeds
 }
 
-export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false }: PlayOptions = {}): IsleGame {
+export function playIsle(seed: number, zoo: ZooLeft, player: IslePlayer, days: number, { desk = null, night = false, breeds = 'none' }: PlayOptions = {}): IsleGame {
   const r = startIsle(landIsle(seed, zoo))
   const acts: PlayedAct[] = [], happened: (Happened & { tick: number })[] = [], rows: DayRow[] = []
   let quiet = 0, told = 0, cutAt: number | null = null
   const every = SECONDS_A_CLICK * RUN_CLOCK.ticksASecond
   while (r.tick < days * DAY_TICKS) {
     if (r.tick % every === 0) {
-      const act = nextClick(r.isle, player)
+      const act = nextClick(r.isle, player, breeds)
       const out = act && actOn(r, act)
       if (act && out?.ok) acts.push({ tick: r.tick, act, priceM: out.priceM })
     }

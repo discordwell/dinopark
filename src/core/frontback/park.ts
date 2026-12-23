@@ -7,6 +7,7 @@
  */
 import type { ParkStand, SpeciesId, Terrain } from '../../contract/park.ts'
 import { ADVISOR, BRIDGE, BUILDING_SIDE, FB_GROUND, FB_SITE, FB_SPECIES, LAND, ROUNDS, START, type AttentionAct, type BuildingKind, type FenceKind, type GroundUse, type Tag } from '../data/frontBack.ts'
+import { penLess, type Genes } from '../data/genes.ts'
 import type { CabinKind, LineInk, LineTune } from '../data/gondola.ts'
 import type { SceneryKind } from '../data/scenery.ts'
 import { generateTerrain } from '../park/site.ts'
@@ -40,6 +41,10 @@ export interface FbPen {
   readonly tower?: 3 | 5
   /** R150: the coat the player painted it (act 'paint'; the screen's to draw); absent: as it came. */
   readonly coat?: string
+  /** What it was born with (R290); absent in the zoo, where nobody has asked: `genesOf` answers for one with none. */
+  readonly genes?: Genes
+  /** On the island: its number among the kin (areas/state.ts Bred). */
+  readonly who?: number
   /** On the island: it came over from the zoo in a crate. */
   readonly zoo?: true
   /** R301: the pen's own look (act 'dress'; the screen's to draw, no number changes); absent: as pens come. */
@@ -347,7 +352,11 @@ export function squareGap(a: number, sideA: number, b: number, sideB: number): n
   return Math.max(dx, dy)
 }
 
-export const sideOf = (species: SpeciesId): number => FB_SPECIES[species].side
+/** The least side of a pen. */
+const LEAST_SIDE = 3
+/** The side of a kind's pen, or of one animal's own: small all over, it takes one square less (genes.ts). */
+export const sideOf = (of: SpeciesId | Pick<FbPen, 'species' | 'genes'>): number =>
+  typeof of === 'string' ? FB_SPECIES[of].side : Math.max(LEAST_SIDE, FB_SPECIES[of.species].side - penLess(of.genes))
 
 /** A pen stands on open ground or forest (the trees stay inside its fence); a building on open ground only. */
 export const groundTakes = (t: string, isPen: boolean): boolean => t === 'open' || (isPen && t === 'forest' && FB_GROUND.penOnForest)
@@ -378,7 +387,7 @@ export function endsOf(corner: number, side: number, turn: Turn): { front: numbe
   }
 }
 
-export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p.species), p.turn)
+export const penEnds = (p: FbPen): { front: number; back: number } => endsOf(p.corner, sideOf(p), p.turn)
 export const doorOf = (b: Pick<FbBuilding, 'corner' | 'turn'>): number => endsOf(b.corner, BUILDING_SIDE, b.turn).front
 
 /** The cells around a square, corners included. */

@@ -26,7 +26,7 @@ import { createBelow } from './below.ts'
 import { roomHumOf } from './protoVoices.ts'
 import { type Gives, type Holder, holdOf, stepAside } from './order.ts'
 import { animalAt, onScreen, type HeardAnimal, type SoundScene } from './scene.ts'
-import { filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
+import { bentBy, filter, gain, noise, seeded, struckNow, type Strike } from './synth.ts'
 import { createTune, type Tune } from './tune.ts'
 import { createSpeech } from './speech.ts'
 import { SPEECH_SOUND } from '../../core/data/speech.ts'
@@ -379,13 +379,11 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
   let called = new Set<number>()
   /** Round three: until when each pack (by its voice) is telling: a pack crouching together tells once. */
   const telling = new Map<number, number>()
-  /** A strike for an animal's sound: in its pack's voice (a bend on every oscillator) and what stirred it. */
-  const animalStrike = (s: Strike, who: HeardAnimal | null): Strike => {
-    if (!who || who.voice === undefined) return s
-    const bend = new ConstantSourceNode(ctx, { offset: (who.voice - 0.5) * 2 * PACK_VOICE.cents })
-    bend.start(s.t)
-    bend.stop(s.t + 4)
-    return { ...s, rng: diceOf(who.voice), bend, who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}), ...(who.limping ? { limp: true } : {}) }
+  /** A strike for an animal's sound: in its own voice and its pack's (a bend on every oscillator) and what stirred it. */
+  const animalStrike = (s: Strike, who: HeardAnimal | null, cents = who?.cents ?? 0): Strike => {
+    const own = cents ? { ...s, cents, bend: bentBy(ctx, s.t, cents) } : s
+    if (!who || who.voice === undefined) return own
+    return { ...own, rng: diceOf(who.voice), bend: bentBy(ctx, s.t, cents + (who.voice - 0.5) * 2 * PACK_VOICE.cents), who: who.voice, ...(who.stirred ? { stir: who.stirred } : {}), ...(who.limping ? { limp: true } : {}) }
   }
   let surface: Surface = 'paving'
   let tuneOn = true
@@ -831,7 +829,7 @@ export function createEngine(ctx: BaseAudioContext, destination: AudioNode, seed
         aside.connect(node)
         stepsAside[group] = [...stepsAside[group].slice(-3), aside]
       }
-      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}), ...(cue.sound === 'hatch.ratchet' || cue.sound === 'clear.siren' ? { near: cue.share ?? 0 } : {}) }
+      const s: Strike = { ...animalStrike({ ctx, out: aside ?? node, t: at, rng }, who, cue.cents ?? who?.cents), ...(count !== undefined ? { count } : {}), ...(cue.sound === 'big.call' ? { near: cue.at ? nearOf(heard.metres) : 1 } : {}), ...(cue.sound === 'pack.chitter' ? { near: closenessOf(heard.metres) } : {}), ...(cue.sound === 'hatch.ratchet' || cue.sound === 'clear.siren' ? { near: cue.share ?? 0 } : {}) }
       const own = cue.at === null && (cue.sound === 'step.walk' || cue.sound === 'step.sprint' || cue.sound === 'step.crouch')
       // Sound thirteen: the night's order (NIGHT_ORDER), one meaning at a time.
       if (scene.kind === 'night') holdFor(cue.sound, at, heard.metres, now)

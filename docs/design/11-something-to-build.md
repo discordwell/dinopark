@@ -129,19 +129,20 @@ body from one parent, the back from the other), made general.
 
 **Every animal is somebody from the first day.** Animals bought in the zoo already differ a little, by the seed: a tail tip, a
 taller crest, a bigger one. Nothing is said about it. On the island the one he named and painted in his first zoo becomes the
-founder of a line.
+founder of a line: its paint is read as what it was born with as it lands. The young take the colours their parents wear, painted
+or born (R303).
 
 | Trait | Seen or heard | Gives | Costs |
 |---|---|---|---|
 | Size | small, usual, big | big: guests; small: a smaller pen | big: food; small: fewer guests |
 | Coat | body and back, one copy each | two colours no other of its kind wears draw like a first | |
-| Marking | stripes, spots, a dark back, a mask: at the tail, then all over | guests | must be seen from nearer |
+| Marking | stripes, spots, a dark back: at the tail, then all over; a mask: round the eyes, then the head | guests | must be seen from nearer |
 | Crown | crest, horns, frill, plates or ruff, taller | guests | temper |
 | Voice | high to deep | deep: its young and its guests hear it from farther | empties resort rooms near it |
 | Temper | stance, pacing | gentle: can be ridden and fed by hand; fierce: a hunter draws more | gentle draws less; fierce tries the fence |
 | Build | lean to stout | stout: sells for more | eats more |
-| Brood | a red throat | two may be kept from a clutch | the mother eats more |
-| Glow | a pale belly that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
+| Brood | a pink throat, then a red one | two may be kept from a clutch | the mother eats more |
+| Glow | a pale belly, then one that shines at dusk | guests in the evening | fewer before noon; from the laboratory only |
 
 Each about a tenth to a quarter, half of it for one copy. **His:** "slightly different stats". The card shows five figures with
 an arrow against the usual animal of its kind: guests, food, temper, pen, eggs. No percentages, no letters, no word for a gene
@@ -158,19 +159,21 @@ about five days; an animal with two chosen traits takes about 13 days, where one
 
 **The animal he wants** (R292). One page: click its traits and it is drawn as it would be; name it, pin it. Then every egg, mate
 and animal for sale that brings it nearer carries a small mark, and the page says the next step in a line: "Bramble with Juniper:
-one egg in eight. First a second striped one." Interest in breeding comes from a goal one sets oneself; this is where it is set.
+one egg in eight. First a second striped one." Interest in breeding comes from a goal one sets oneself; this is where it is set. It
+shows what anybody can see of an animal from the first, and the rest as it is met (R302). What nobody here carries has a way to
+be had that is the player's to take: the dealer finds it for the day after, or the laboratory writes it (R304).
 
 **What it is for.** Three things at once, so that no animal is simply best:
 
 - *Orders*, three on a board, no due date, each from somebody with a reason: a children's farm wants something small and gentle;
-  a film company wants a big striped hunter with a deep voice. One trait pays about $6M, two $14M, three $30M. One of the three
-  can always be filled from what he has.
+  a film company wants a big striped hunter with a deep voice. One trait pays about $6M over the animal's price, two $14M, three $30M, half of it
+  for a little (R305). One of the three can always be filled from what he has.
 - *The island's hearts want different animals*: the stables gentle and big, the open range two founders whose coat the whole
   herd wears, the resorts high voices, the hunting lodge fierce with a great crown.
 - *Showing off*: three of a kind that share four traits may be given a breed's name, which goes on signs, crates, the brochure
   and the map. A wall of portraits in the hall draws the family.
 
-Paint stays free. Orders and samples count what an animal was born with, never paint. Nothing dies of age, and nothing is said
+Paint stays free, and shows in the young. Orders and samples count what an animal was born with. Nothing dies of age, and nothing is said
 about relatives.
 
 ## 5. The laboratory (R293)
@@ -182,7 +185,7 @@ Breeding shuffles what the parents have. The laboratory chooses, and adds what n
 - **The drawer.** Raise an animal that shows a trait fully and its sample is in the drawer for good, a labelled jar on the wall
   that guests see too. A few jars come only from orders, letters and the cliffs.
 - **Nudge.** For one clutch, one trait takes the copy he names.
-- **Write.** Put one copy of a trait from the drawer into an egg.
+- **Write.** Put one copy of a trait from the drawer into an egg. The brush's six colours are in it from the first (R304).
 - **Borrow.** Another kind's crown, marking or voice: a raptor with a triceratops's frill, a glowing gallimimus.
 - **Twin.** A copy of an animal he owns, dear and slow.
 
@@ -259,5 +262,5 @@ night in this code) is with this session, not in the repository.
 
 One act in `src/core/frontback/actions.ts` serves the zoo and every area. The rope and the cabins occupy no square. A line is a
 sight like the riding loop (`aboard`), then a carrier of people, then a way to ground no path can reach. Scenery and lines reach
-the night through `ParkState`. The traits are one record beside `coat` wherever `coat` goes, and a mixed coat must reach the
-night and the printed map (it is lost there today).
+the night through `ParkState`. The traits are one record beside `coat` wherever `coat` goes. How they are drawn, by day and at
+night, and how a mixed coat reaches the night and the printed map, is in [round-13/bodies.md](round-13/bodies.md).

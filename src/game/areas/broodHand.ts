@@ -20,7 +20,7 @@ export function nestWashes(now: AreaReading, after: Area | null, held: { readonl
   }
   if (held) {
     const alone = now.brood!.parents.filter((p) => p.mate === null && p.pen !== held.id).flatMap((p) => area.site.pens.filter((o) => o.id === p.pen && o.species === held.species))
-    if (alone.length) out.push({ cells: seen(alone.map((o) => squareCells(o.corner, sideOf(o.species))!)), colour: '#ffc21a', opacity: 0.34, size: 1 })
+    if (alone.length) out.push({ cells: seen(alone.map((o) => squareCells(o.corner, sideOf(o))!)), colour: '#ffc21a', opacity: 0.34, size: 1 })
   }
   // The hunters that stand here: all of them for a wall, those of another kind for an animal, and never the one in the hand.
   const red = huntersOf(area).filter((h) => !held || (h.species !== held.species && h.id !== held.id))

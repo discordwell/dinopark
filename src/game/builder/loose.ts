@@ -30,7 +30,7 @@ export function looseAt(park: FbPark, penId: number): { x: number; z: number; fa
   const ends = penEnds(pen)
   const gate = ends.back >= 0 ? ends.back : ends.front
   if (gate < 0) return null
-  const middle = squareCells(pen.corner, sideOf(pen.species)) ?? []
+  const middle = squareCells(pen.corner, sideOf(pen)) ?? []
   const c = middle.reduce((a, x) => ({ x: a.x + cellCentre(x).x / middle.length, z: a.z + cellCentre(x).z / middle.length }), { x: 0, z: 0 })
   const g = cellCentre(gate)
   const len = Math.hypot(g.x - c.x, g.z - c.z) || 1
