@@ -12,6 +12,7 @@ import { zooLeft } from '../../core/areas/zoo.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
 import type { Run } from '../../core/running/state.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
 import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import { WHERE_ISLE } from '../areas/areasWords.ts'
@@ -76,7 +77,11 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
   if (start.played) {
     const { playRunning } = await import('../../core/running/play.ts')
-    const { run, entries } = playRunning(start.seed, start.played as Builder, { days: start.days ?? 8, leaves: true, ...(start.lines === 'good' || start.lines === 'careless' ? { lines: start.lines } : {}), ...(start.gardens === 'none' ? { gardens: 'none' as const } : {}) })
+    const play = (days: number): ReturnType<typeof playRunning> => playRunning(start.seed, start.played as Builder, { days, leaves: true, ...(start.lines === 'good' || start.lines === 'careless' ? { lines: start.lines } : {}), ...(start.gardens === 'none' ? { gardens: 'none' as const } : {}) })
+    let game = play(start.days ?? 8)
+    // He has left by then: his last day but one.
+    if (game.run.stage === 'moved') game = play(Math.max(1, Math.floor(game.run.tick / DAY_TICKS) - 1))
+    const { run, entries } = game
     window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, ...(start.escape === 'none' ? { escape: 'none' as const } : {}) }).hooks
     return
   }
