@@ -139,10 +139,19 @@ function printShop(night: boolean) {
             // below the waist before applying the usual response to a step.
             if(paint.w==${tile.garden}.) world.y=mix(transform[3].y,world.y,.33);
             vec2 offset=world.xz-cameraPosition.xz;
+            if(paint.w==${tile.sedge}.) {
+              // 2026-12-23: pressed flat, a fern was a floor of paper shards ("bushes that become big flat paper shards when I am
+              // close"). It leans away from you and stays a fern, and nothing of it comes nearer your eye than an arm bent.
+              float away=length(offset), height=world.y-uv.x;
+              float bends=1.-smoothstep(.45,1.7,away);
+              world.y-=height*.42*bends;
+              world.xz+=offset/max(.05,away)*min(1.,height*1.6)*max(.34*bends,.62-away);
+            } else {
             float yieldToStep=1.-smoothstep(.78,2.18,length(offset));
-            float height=world.y-(paint.w==${tile.sedge}. ? uv.x : transform[3].y);
+            float height=world.y-transform[3].y;
             world.y-=height*.87*yieldToStep;
             world.xz+=offset*min(1.,height)*.46*yieldToStep;
+            }
           }
         #endif
         norm=normalize(mat3(transform)*normal);
@@ -181,6 +190,10 @@ function printShop(night: boolean) {
           #endif
         }
         st=uv;printUV=uv;
+        #ifdef NIGHT
+          // A fern's leaf (Cut.frond): how far along its rib, and how far off it; whole (a reed) below -1.
+          if(paint.w==${tile.sedge}.) { float off=floor(uv.y*.5); printUV=vec2(uv.y-2.*off,(off-101.)*.01); }
+        #endif
         ${paintedHide}
         #ifdef NIGHT
           if(paint.w==${tile.apron}.) local.y=length(cameraPosition.xz-transform[3].xz);
@@ -239,6 +252,14 @@ function printShop(night: boolean) {
       ${faceGLSL}
       ${signFragment}
       uniform bool printInk;
+      // One leaf a square of 'p', pointed at both ends and turned as it likes: how far 'p' lies off its rib, or -1 beside it.
+      float leafOver(vec2 p, float layer, out vec3 r) {
+        vec2 cell=floor(p), q=fract(p)-.5;
+        r=fract(sin(vec3(dot(cell,vec2(12.98,78.2)),dot(cell,vec2(39.3,11.1)),dot(cell,vec2(73.1,52.2)))+layer*7.7)*43758.5);
+        float a=6.283*r.x, c=cos(a), s=sin(a);
+        vec2 d=vec2(c*q.x+s*q.y,c*q.y-s*q.x);
+        return .23*(1.-4.6*d.x*d.x)>abs(d.y) ? abs(d.y) : -1.;
+      }
       void outputInk(vec3 colour, float edge, float gradient) {
         if (printInk) gl_FragColor=vec4(screen(colour*edge,gradient),1.);
         else {
@@ -272,6 +293,31 @@ function printShop(night: boolean) {
           #endif
         }
         #ifdef NIGHT
+        if(kind==${tile.sedge} && printUV.y>-1.005) {
+          // Leaflets either side of the rib, each running to a point; far off, where one is less than a pixel, the leaf is whole.
+          float off=abs(printUV.y), run=printUV.x*19.-off*1.1, tooth=abs(fract(run)-.5)*2.;
+          if(fwidth(run)<.8 && off>.1 && tooth>1.02-off*off*.95) discard;
+          base*=(.72+.5*(1.-tooth))*(off<.09?1.35:1.);
+        }
+        if(kind==${tile.leafage}) {
+          // Small leaves lying every way, each at its own angle to the light, over what is a flat clipped face: up close a hedge was a
+          // dark board ("big black boxes", 2026-12-23). Where one is less than a pixel it is its own mean tone.
+          vec3 faces=abs(n);
+          vec2 at=(faces.y>.7?world.xz:vec2(faces.x>faces.z?world.z:world.x,world.y))*13.;
+          float near=1.-smoothstep(.3,.9,max(fwidth(at.x),fwidth(at.y)));
+          vec3 r, tilt=vec3(.5);
+          float tone=.5;
+          for(int k=0;k<3;k++) {
+            // Each layer turned on the last, or the squares show in rows.
+            at=mat2(.75,.51,-.51,.75)*at+vec2(.37,.61);
+            float rib=leafOver(at,float(k),r);
+            if(rib<0.) continue;
+            tilt=r;
+            tone=(.74+.5*r.z)*(.8+.2*smoothstep(.0,.05,rib));
+          }
+          base*=mix(.82,tone,near);
+          n=normalize(n+near*1.1*(tilt-.5));
+        }
         if(kind==${tile.land}) base*=.62+.62*texture2D(lawn,world.xz/12.).g;
         #endif
         if(kind==2 || kind==${tile.glade} || kind==${tile.summit} || kind==${tile.slope}) {

@@ -13,7 +13,7 @@ import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../..
 import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { alongWay, groundOf, noise, sampleAt, sidesOf, surfaceAt, type Ground } from '../../core/land/ground.ts'
+import { alongWay, groundOf, noise, pavedAt, sampleAt, sidesOf, surfaceAt, type Ground } from '../../core/land/ground.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -365,7 +365,10 @@ function stand(m: Cut, g: Ground, s: LandStand): void {
 /** The greens of a thicket's ferns, one set a thicket. */
 const FERN = [['#1f5a38', '#3f8a40', '#74a83c'], ['#1a4f3d', '#2f7a4c', '#5d9a48'], ['#2a5a30', '#55883a', '#93a63e'], ['#1f4f35', '#3a7a44', '#6a9a44']] as const
 
-/** Ferns to creep into (home/world-enclosure's bed): long leaves up out of each crown, over and down, folded along the rib, that lie down round you (tile.sedge). */
+/** A fern's leaf from the ground out: how high and how far its rib has gone at each joint, and how broad it is there. */
+const LEAF = [[0.02, 0, 0.35], [0.3, 0.68, 0.75], [0.58, 0.98, 1], [0.84, 0.86, 0.62], [1, 0.62, 0.06]] as const
+
+/** Ferns to creep into (home/world-enclosure's bed): long leaves up out of each crown, over and down, cut to leaflets along the rib, that lean away round you (tile.sedge). */
 function thicket(m: Cut, g: Ground, s: LandStand, r: () => number): void {
   m.surface = tile.sedge
   const inks = FERN[Math.floor(r() * 4)]!
@@ -374,43 +377,53 @@ function thicket(m: Cut, g: Ground, s: LandStand, r: () => number): void {
     const [a, d] = [(k / crowns) * 6.283 + r(), k === 0 ? 0 : s.radius * (0.45 + 0.25 * r())]
     const [x, z] = [s.at.x + Math.cos(a) * d, s.at.z + Math.sin(a) * d]
     const y = surfaceAt(g, x, z) - 0.05
-    const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
+    if (pavedAt(g, x, z, 0.3)) continue
     const [tall, wide] = [s.top * (k === 0 ? 0.94 : 0.7 + 0.2 * r()), 0.8 + 0.35 * r()]
-    const n = k === 0 ? 7 : 5
+    const n = k === 0 ? 11 : 9
     for (let i = 0; i < n; i++) {
       const b = (i / n) * 6.283 + r() * 0.5
-      const inner = i % 3 === 0
-      const [h, w] = [tall * (inner ? 1 : 0.76) * (0.88 + r() * 0.2), wide * (inner ? 0.6 : 1.05) * (0.86 + r() * 0.26)]
+      // Some stand, some arch, some lie low over the foot, so that from afar it is a clump and no goblet.
+      const [up, out] = ([[1, 0.6], [0.4, 1.2], [0.74, 1.05], [0.26, 0.95]] as const)[i % 4]!
+      const [h, w] = [tall * up * (0.88 + r() * 0.2), wide * out * (0.86 + r() * 0.26)]
       const [sn, cs] = [Math.sin(b), Math.cos(b)]
-      const broad = 0.21 + r() * 0.09
-      const at = (t: number, v: number, side: number): V => [x + sn * w * t + cs * side, y + v * h, z + cs * w * t - sn * side]
-      for (const side of [-1, 1]) {
-        const ink = inks[(i + (side > 0 ? 1 : 0)) % 3]!
-        m.quad(ink, at(0.04, 0, 0), at(0.42, 0.76, side * broad), at(0.44, 0.92, 0), at(0.2, 0.5, 0), base)
-        m.quad(ink, at(0.44, 0.92, 0), at(0.42, 0.76, side * broad), at(0.98, 0.52, side * broad * 0.3), at(0.8, 0.84, 0), base)
+      const broad = 0.2 + r() * 0.08
+      const at = (j: number, side: number): readonly [V, number, number] => {
+        const [t, v, b] = LEAF[j]!
+        const out = side * broad * b
+        // Its halves hang a little from the rib.
+        return [[x + sn * w * t + cs * out, y + v * h - Math.abs(out) * 0.45, z + cs * w * t - sn * out], t, side]
       }
+      for (const side of [-1, 1]) for (let j = 0; j + 1 < LEAF.length; j++) m.frond(inks[(i + (side > 0 ? 1 : 0)) % 3]!, y, [at(j, 0), at(j, side), at(j + 1, side), at(j + 1, 0)])
     }
   }
 }
 
-/** Reeds over your head: blades and a few dark heads out of the mud, that lie down round whoever pushes in (tile.sedge). */
+/** How far up a reed's blade each joint is and how broad it is there: narrow in the mud, broadest at the knee, drawn out to a point. */
+const BLADE = [[0, 0.5], [0.34, 1], [0.72, 0.62], [1, 0.08]] as const
+
+/** Reeds over your head: blades and a few dark heads out of the mud, lower toward the bed's edge, that lean away round whoever pushes in (tile.sedge). */
 function reeds(m: Cut, g: Ground, s: LandStand, r: () => number): void {
   m.surface = tile.sedge
-  const n = Math.round(15 * s.radius)
+  const n = Math.round(25 * s.radius)
   for (let i = 0; i < n; i++) {
-    const [a, d] = [r() * 6.283, s.radius * Math.sqrt(r()) * 0.95]
-    const [x, z] = [s.at.x + Math.cos(a) * d, s.at.z + Math.sin(a) * d]
-    const y = surfaceAt(g, x, z)
-    const tall = s.top * (0.72 + 0.42 * r())
-    const [lx, lz] = [(r() - 0.5) * 0.7, (r() - 0.5) * 0.7]
-    const w = 0.055 + 0.04 * r()
-    const [wx, wz] = [Math.cos(a) * w, Math.sin(a) * w]
+    const [a, out] = [r() * 6.283, Math.sqrt(r()) * 0.95]
+    const [x, z] = [s.at.x + Math.cos(a) * out * s.radius, s.at.z + Math.sin(a) * out * s.radius]
+    const tall = s.top * (0.72 + 0.42 * r()) * (1 - 0.3 * out * out)
+    const [lx, lz] = [(r() - 0.5) * 0.9, (r() - 0.5) * 0.9]
+    const w = 0.028 + 0.024 * r()
+    const turn = r() * 3.14
+    // The bed runs up to a walk and not over it (2026-12-23: "Reeds taller than me growing straight out of the paving stones").
+    if (pavedAt(g, x, z, 0.1)) continue
+    const y = surfaceAt(g, x, z) - 0.04
+    const [wx, wz] = [Math.cos(turn) * w, Math.sin(turn) * w]
     const ink = ['#1d5a3a', '#35703a', '#5c8a3f', '#7d8f45'][i % 4]!
-    const at = (t: number, side: number): V => [x + lx * t * t + side * wx * (1 - t * 0.6), y + tall * t, z + lz * t * t + side * wz * (1 - t * 0.6)]
+    const at = (t: number, side: number): V => [x + lx * t * t + side * wx, y + tall * t, z + lz * t * t + side * wz]
     const base: [number, number, number, number] = [y * 1024, 0, 0, 0]
-    m.quad(ink, at(0, -1), at(0, 1), at(0.55, 1), at(0.55, -1), base)
-    m.quad(ink, at(0.55, -1), at(0.55, 1), at(1, 0.2), at(1, -0.2), base)
-    if (i % 6 === 0) m.quad('#3a2a1c', at(0.86, -1.6), at(0.86, 1.6), at(1.04, 1.4), at(1.04, -1.4), base)
+    for (let k = 0; k + 1 < BLADE.length; k++) {
+      const [[t0, b0], [t1, b1]] = [BLADE[k]!, BLADE[k + 1]!]
+      m.quad(ink, at(t0, -b0), at(t0, b0), at(t1, b1), at(t1, -b1), base)
+    }
+    if (i % 7 === 0) m.quad('#3a2a1c', at(0.84, -1.3), at(0.84, 1.3), at(0.98, 1.1), at(0.98, -1.1), base)
   }
 }
 

@@ -594,6 +594,10 @@ export function surfaceKind(g: Ground, p: Vec2, y: number): LandSurface {
   return pit === undefined || pit.pen === undefined ? 'gravel' : 'mud'
 }
 
+/** Whether the guests' paving, or a crossing's planks and brick, lie at (x, z), or within `by` metres of it: nothing grows there. */
+export const pavedAt = (g: Ground, x: number, z: number, by = 0): boolean =>
+  nearOf(g.land, x, z).ways.some((w) => w.kind === 'walk' && alongWay(w, x, z).d < w.half + by) || g.land.crossings.some((c) => onCrossing({ ...c, half: c.half + by }, x, z) !== null)
+
 /** The side of a pit an edge or a fence at `p` stands on. */
 export function sideOf(pit: Pick<LandPit, 'box'>, p: Vec2): LandSide {
   const { min: lo, max: hi } = pit.box
