@@ -34,6 +34,8 @@ export interface LegRow {
   readonly ahead: number
   /** On a road: whether a jeep was driven, and how far. */
   readonly drove?: number
+  /** Megabytes the process holds as it ends. */
+  readonly holds: number
   /** The longest he went with nothing near and nothing said, seconds. */
   readonly quiet: number
 }
@@ -49,6 +51,9 @@ export interface JourneyRow {
   readonly slowest: number
   readonly ended: string | null
 }
+
+/** What the process holds: after a collection, where node was asked for one (--expose-gc). */
+const held = (): number => { (globalThis as { gc?: () => void }).gc?.(); return Math.round(process.memoryUsage().rss / 1e6) }
 
 /** Something is near within this many metres. */
 const NEAR = 45
@@ -71,7 +76,7 @@ export function playJourney(isle: Isle, seed: number, days: number, policy: stri
   const legs: LegRow[] = [], order: string[] = ['landing']
   const nameOf = (a: BreachAct): string => { const l = a.journey!.leg; return l.kind === 'area' ? l.area : `road to ${l.road.to.join('/')}` }
   const done = (): void => {
-    legs.push({ leg: nameOf(act), minutes: Math.round((leg.ticks / TICK_HZ / 60) * 10) / 10, hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), quiet: Math.round(leg.longest / TICK_HZ) })
+    legs.push({ leg: nameOf(act), minutes: Math.round((leg.ticks / TICK_HZ / 60) * 10) / 10, hurts: leg.hurts, again: leg.again, laid, ahead: leg.headed < 0 ? 0 : Math.round((leg.ticks - leg.headed) / TICK_HZ), ...(act.level.road === undefined ? {} : { drove: Math.round(leg.drove) }), quiet: Math.round(leg.longest / TICK_HZ), holds: held() })
     say(`${nameOf(act)}: ${JSON.stringify(legs.at(-1))}`)
   }
   const row = (ended: string | null): JourneyRow => ({ seed, days, policy, areas: order, legs, minutes: Math.round(ticks / TICK_HZ / 6) / 10, hurts: legs.reduce((n, l) => n + l.hurts, 0), again: legs.reduce((n, l) => n + l.again, 0), slowest: Math.round(slowest), ended })
@@ -122,7 +127,7 @@ export function journeyTable(rows: readonly JourneyRow[]): string {
   const mean = (ns: readonly number[]): string => (ns.reduce((a, b) => a + b, 0) / Math.max(1, ns.length)).toFixed(1)
   return [...lines, '', `${out.length} of ${rows.length} out; ${mean(out.map((r) => r.minutes))} min a night, ${Math.min(...out.map((r) => r.minutes)).toFixed(0)} to ${Math.max(...out.map((r) => r.minutes)).toFixed(0)}; ${(rows.reduce((n, r) => n + r.hurts, 0) / hours).toFixed(1)} hurts and ${(rows.reduce((n, r) => n + r.again, 0) / hours).toFixed(1)} begun again an hour`,
     `an area ${mean(areas.map((l) => l.minutes))} min, a road ${mean(roads.map((l) => l.minutes))} min; driven on ${roads.filter((l) => (l.drove ?? 0) > 100).length} of ${roads.length} roads`,
-    `laid in ${mean(rows.flatMap((r) => r.legs.map((l) => l.laid / 1000)))} s, most ${Math.max(...rows.flatMap((r) => r.legs.map((l) => l.laid / 1000))).toFixed(1)}; begun at least ${Math.min(...rows.flatMap((r) => r.legs.slice(0, -1).map((l) => l.ahead)))} s before he came to it; longest quiet on a road ${mean(roads.map((l) => l.quiet))} s, most ${Math.max(0, ...roads.map((l) => l.quiet))}; slowest tick ${Math.max(...rows.map((r) => r.slowest))} ms`].join('\n')
+    `laid in ${mean(rows.flatMap((r) => r.legs.map((l) => l.laid / 1000)))} s, most ${Math.max(...rows.flatMap((r) => r.legs.map((l) => l.laid / 1000))).toFixed(1)}; begun at least ${Math.min(...rows.flatMap((r) => r.legs.slice(0, -1).map((l) => l.ahead)))} s before he came to it; longest quiet on a road ${mean(roads.map((l) => l.quiet))} s, most ${Math.max(0, ...roads.map((l) => l.quiet))}; slowest tick ${Math.max(...rows.map((r) => r.slowest))} ms; it holds ${Math.max(...rows.flatMap((r) => r.legs.map((l) => l.holds)))} MB at most`].join('\n')
 }
 
 const seedsOf = (text: string): number[] => text.split(',').flatMap((s) => { const [a, b] = s.split('-').map(Number) as [number, number | undefined]; return Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i) })
@@ -140,7 +145,7 @@ if (process.argv[1]?.endsWith('journey.ts') === true) {
       while (next < nights.length) {
         const k = next++, n = nights[k]!
         rows[k] = await new Promise<JourneyRow | null>((end) => {
-          const child = spawn(process.execPath, [process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace'])], { stdio: ['ignore', 'pipe', 'inherit'] })
+          const child = spawn(process.execPath, [...process.execArgv, process.argv[1]!, '--one', `--seeds=${n.seed}`, `--days=${n.days}`, `--policy=${policy}`, `--minutes=${most}`, ...(keep === undefined ? [] : [`--keep=${keep}`]), ...(say === undefined ? [] : ['--trace'])], { stdio: ['ignore', 'pipe', 'inherit'] })
           let text = ''
           child.stdout.on('data', (d: Buffer) => (text += d.toString()))
           child.on('close', (code, signal) => { if (code !== 0) console.error(`${n.seed} ${n.days}: its process ended with ${signal ?? code}; this night is not in the table`); end(text.trim() === '' ? null : (JSON.parse(text) as JourneyRow)) })

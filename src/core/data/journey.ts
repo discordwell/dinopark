@@ -106,8 +106,9 @@ export const JEEP = {
   half: { long: 2.25, wide: 1.2 },
   seat: { ahead: -0.2, right: -0.44, eye: 1.62, low: 1.08 },
   door: { ahead: -0.25, right: -1.75 },
-  /** How far the hand reaches for its door, and for what lies on the ground for it. */
-  reach: 1.7,
+  /** How near its side he is to get in, and what lies on the ground for it to take that up; and how near his middle comes to it. */
+  reach: 2.3,
+  body: 0.36,
   /** Getting in and getting down. */
   inSeconds: 1.1,
   outSeconds: 0.8,

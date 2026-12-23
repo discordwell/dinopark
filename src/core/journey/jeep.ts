@@ -29,6 +29,24 @@ export const onJeep = (j: Pick<JeepNight, 'at' | 'yaw'>, p: { readonly ahead: nu
 const seconds = (b: Pick<BreachState, 'tick'>, since: number): number => ((b.tick as number) - since) / TICK_HZ
 const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k) }
 
+/** A place in a jeep's own frame, metres ahead and to the right of its middle. */
+const inFrame = (n: Pick<JeepNight, 'at' | 'yaw'>, p: Vec2): { readonly ahead: number; readonly right: number } => {
+  const a = ahead(n.yaw), r = right(a), [x, z] = [p.x - n.at.x, p.z - n.at.z]
+  return { ahead: x * a.x + z * a.z, right: x * r.x + z * r.z }
+}
+const held = (v: number, most: number): number => Math.max(-most, Math.min(most, v))
+
+/** Where he comes to a stop who would walk into a standing jeep: at its side. */
+export function byJeeps(b: Pick<BreachState, 'jeeps' | 'player'>, to: Vec2): Vec2 {
+  let at = to
+  b.jeeps?.forEach((n) => {
+    const p = inFrame(n, at), [long, wide] = [J.half.long + J.body, J.half.wide + J.body], over = { ahead: long - Math.abs(p.ahead), right: wide - Math.abs(p.right) }
+    if (over.ahead <= 0 || over.right <= 0) return
+    at = onJeep(n, over.ahead < over.right ? { ahead: Math.sign(p.ahead || 1) * long, right: p.right } : { ahead: p.ahead, right: Math.sign(p.right || 1) * wide })
+  })
+  return at
+}
+
 /** What a jeep still wants, and null when it has all it needs. */
 export const wantOf = (road: RoadLevel, n: JeepNight, id: number): JeepWant | null => (n.has === true ? null : (road.jeeps[id]!.wants?.what ?? null))
 
@@ -49,12 +67,14 @@ export function jeepUses(level: BreachLevel, b: Pick<BreachState, 'player' | 'je
   }
   return b.jeeps.flatMap((n, id): JeepUse[] => {
     const spec = road.jeeps[id]!, want = wantOf(road, n, id), out: JeepUse[] = []
-    const door = onJeep(n, { ahead: 0.1, right: -1.15 }), nose = onJeep(n, { ahead: 2, right: 0 })
+    // Its door from anywhere beside it, whichever side he comes from: nobody looks for a handle in the rain.
+    const his = inFrame(n, player.at), by = { ahead: held(his.ahead, J.half.long * 0.6), right: held(his.right, J.half.wide * 0.95) }
+    const side = onJeep(n, by), nose = onJeep(n, { ahead: 2, right: 0 })
     if (spec.wants !== undefined && want !== null && b.part === undefined && distance(player.at, spec.wants.at) <= J.reach) out.push({ does: 'part', id, at: spec.wants.at, high: 0.2 })
     if (n.dead !== undefined) return out
     // A battery goes in under its nose, a wheel on at its side; a key he has with him as he gets in.
     if (want !== null && b.part === want && want !== 'key' && distance(player.at, nose) <= J.reach + 0.9) out.push({ does: 'fits', id, at: nose, high: 1 })
-    else if (distance(player.at, door) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: door, high: 1.05 })
+    else if (distance(player.at, side) <= J.reach && want !== 'wheel') out.push({ does: 'in', id, at: side, high: 1.05 })
     return out
   })
 }
