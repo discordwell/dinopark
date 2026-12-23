@@ -23,7 +23,7 @@ import { dueOut, roadTo } from '../../core/areas/escapes.ts'
 import { fieldOf } from '../../core/areas/night.ts'
 import { bestWay, viewsLost, waysAt, type IsleWay } from '../../core/areas/facing.ts'
 import { emptyOf, emptyPens, fitsIn } from '../../core/areas/empty.ts'
-import type { Found, InHand, Place } from '../../core/areas/places.ts'
+import { fedIn, type Found, type InHand, type Place } from '../../core/areas/places.ts'
 import { litGround, type Lit } from '../../core/frontback/facing.ts'
 import { cornerUnder, fitCells, fitCorners, partSide, type Part } from '../../core/areas/fits.ts'
 import { LENT_M, groundOf, newArea } from '../../core/areas/site.ts'
@@ -963,7 +963,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (who && intoEmpty(tool, -1)) washes.push({ cells: bare.filter((g) => g !== into && fitsIn(g.empty.pen, who)).flatMap((g) => g.cells), colour: '#ffd23f', opacity: 0.45, size: 1 })
     if (who && into && enters) {
       const t = tryAct(r.isle, enters), { pen } = into.empty
-      return done({ act: enters, tried: t, bad: !t.ok, ground: [pen.corner, sideOf(pen)], lines: t.ok ? [money2(t), `<span class="good">${SAY.intoPen(pen.name)}</span>`, ...worth(t)] : [`<span class="bad">${REFUSED(t.refusal, area)}</span>`], held: { entities: penInHand(who.species, who.genes, pen.corner, t.ok, pen.turn).filter((e) => e.asset.startsWith('animal.')), pieces: [], coat: bornCoat(who.genes) } })
+      return done({ act: enters, tried: t, bad: !t.ok, ground: [pen.corner, sideOf(pen)], lines: t.ok ? [money2(t), `<span class="good">${SAY.intoPen(pen.name)}</span>`, ...(fedIn(area, pen, who.species) ? [] : [`<span class="bad">${LOST_SAYS.unfed}</span>`]), ...worth(t)] : [`<span class="bad">${REFUSED(t.refusal, area)}</span>`], held: { entities: penInHand(who.species, who.genes, pen.corner, t.ok, pen.turn).filter((e) => e.asset.startsWith('animal.')), pieces: [], coat: bornCoat(who.genes) } })
     }
     // What lies under the cliffs' net is dark, whatever is in the hand.
     const shade = area.sky ? shadeOf(area) : null

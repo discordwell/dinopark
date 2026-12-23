@@ -40,8 +40,8 @@ export const CARD_CSS = `
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
 .run-animal .row .run-count{min-height:32px;display:flex;align-items:center}
-/* On the island the buttons under it stand where they stood on the last animal's card: three lines of guests, two of what holds it back. */
-.run-animal.docked .row .run-count{height:48px;overflow:hidden}.run-animal.docked .run-held{height:34px;overflow:hidden}
+/* On the island the buttons under it stand where they stood on the last animal's card: room for three lines of guests, and three of what holds it back. */
+.run-animal.docked .row .run-count{height:48px;overflow:hidden}.run-animal.docked .run-held{height:50px;overflow:hidden}
 .run-animal .run-held{min-height:34px}
 .run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}

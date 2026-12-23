@@ -10,7 +10,8 @@ import { forSale } from '../../core/areas/bred.ts'
 import { fenceM, fitsIn, type EmptyPen } from '../../core/areas/empty.ts'
 import { isGrown } from '../../core/areas/hatchery.ts'
 import { comesHome, fetchM } from '../../core/areas/lost.ts'
-import type { Isle, Lost } from '../../core/areas/state.ts'
+import { fedIn } from '../../core/areas/places.ts'
+import { areaOf, type Isle, type Lost } from '../../core/areas/state.ts'
 import { MOVE_IN, SPOTS, type HeartId, type SpotId } from '../../core/data/areas.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import { bornCoat } from '../../core/data/genes.ts'
@@ -36,6 +37,8 @@ export const LOST_SAYS = {
   fetch: (name: string, m: number): string => `Send for ${name} ${money(m)}`,
   risk: (l: Lost): string => `They bring ${l.tries ? 'one like it home by now' : 'one like it home'} ${OFTEN(comesHome(l))}, and are back in the morning. If it runs, the money is gone and so is it, until somebody sees it again.`,
   leave: 'Let it be',
+  /** Beside one that would move into a pen no keeper reaches with its food. */
+  unfed: 'No keeper gets there with its food',
   out: (name: string): string => `The men are out for ${name}. They are back in the morning.`,
   home: (name: string, own: boolean): string => (own ? `${name} is home, and has walked round its pen twice to see that it is all there.` : `${name} is home. It is in its crate: somebody else has its pen.`),
   ran: (name: string): string => `They had ${name} by the rope, and then they had the rope. Somebody will see it again.`,
@@ -77,11 +80,13 @@ export function emptyCard(isle: Isle, area: HeartId, g: EmptyPen, close: string)
     ...isle.areas.flatMap((a) => (a.brood?.young ?? []).filter((y) => isGrown(y) && fitsIn(pen, y)).map((y) => ({ name: y.name, at: { kind: 'young' as const, area: a.id, key: y.key, grown: true }, who: y }))),
   ]
   const kinds = (Object.keys(FB_SPECIES) as SpeciesId[]).filter((s) => fitsIn(pen, { species: s, genes: forSale(isle, s) }))
+  // Its food is carried less far than the last one's was: said before it moves in (played on 2026-12-23: a raptor went hungry in a runner's pen).
+  const here = areaOf(isle, area)!, hungry = (s: SpeciesId): string => (fedIn(here, pen, s) ? '' : `<small class="bad" style="display:block;line-height:1.2">${LOST_SAYS.unfed}</small>`)
   const back = fenceM(pen.fence)
   return `<div class="h"><div class="ic">${animalHead(pen.species, pen.coat ?? null, pen.genes)}</div><b>${esc(pen.name)}’s pen</b>${close}</div>` +
     `<div>${esc(out ? `${pen.name} got away on day ${out.day + 1}. ${LOST_SAYS.row(out.seen?.at ?? null, out.sent !== null)}.` : `Nobody lives here since day ${since + 1}.`)} ${esc(out ? 'If it is brought home while this stands empty, it goes back in.' : '')}</div>` +
     (out?.seen ? `<div class="r"><button data-lost="letter" data-id="${out.key}">${out.sent === null ? esc(LOST_SAYS.fetch(pen.name, fetchM(pen.species))) : 'The letter'}</button></div>` : '') +
-    (from.length ? `<div class="sub">Somebody of ours, ${money(MOVE_IN.crateM)}</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}</button>`).join('')}</div>` : '') +
-    `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile" data-a="refill" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? 'disabled' : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${esc(animalName(s))}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
+    (from.length ? `<div class="sub">Somebody of ours, ${money(MOVE_IN.crateM)}</div><div class="r">${from.slice(0, 6).map((f) => `<button data-a="moveIn" data-pen="${g.id}" data-at='${JSON.stringify(f.at)}'>${esc(f.name)}${hungry(f.who.species)}</button>`).join('')}</div>` : '') +
+    `<div class="sub">Somebody new</div>${kinds.map((s) => { const m = animalPriceM(isle, s), genes = forSale(isle, s); return `<button class="tile" data-a="refill" data-pen="${g.id}" data-kind="${s}" ${m > isle.cashM ? 'disabled' : ''}><div class="ic">${animalHead(s, bornCoat(genes) ?? null, genes)}</div><span>${esc(animalName(s))}${hungry(s)}</span><span class="pr n">$${m}M</span></button>` }).join('')}` +
     `<div class="r"><button data-a="pullDown" data-id="${g.id}">Take the pen down${back ? ` +${money(back)}` : ''}</button></div>`
 }

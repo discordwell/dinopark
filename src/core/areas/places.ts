@@ -11,7 +11,8 @@ import { BUILDING_SIDE, FB_SPECIES, MOVE, STARS } from '../data/frontBack.ts'
 import { WILD } from '../data/control.ts'
 import { cachedField, lifted } from '../frontback/actions.ts'
 import { better, stepsWithFood } from '../frontback/facing.ts'
-import { TURNS, cheb, doorOf, endsOf, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type Turn } from '../frontback/park.ts'
+import { TURNS, cheb, doorOf, endsOf, penEnds, sideOf, squareCells, xOf, yOf, type FbPark, type FbPen, type Turn } from '../frontback/park.ts'
+import type { SpeciesId } from '../../contract/park.ts'
 import { worksMask } from '../frontback/rules.ts'
 import { areaAct, type AreaAct } from './acts.ts'
 import { waysAt, type IsleWay } from './facing.ts'
@@ -43,6 +44,9 @@ export interface Found {
   /** Neither here: another area that has a place for it, one of ours before one for sale. */
   readonly elsewhere: { readonly area: HeartId; readonly ours: boolean; readonly place: Place } | null
 }
+
+/** Whether an animal of this kind would be fed in a pen that stands: how far its food is carried is its kind's own. */
+export const fedIn = (area: Area, pen: FbPen, species: SpeciesId): boolean => { const n = stepsWithFood(lent(area))[penEnds(pen).back] ?? -1; return n >= 0 && n <= FB_SPECIES[species].reach }
 
 /** Places looked at whole in an area as it stands, and in one with a thing moved; and places tried for the thing that moves. */
 const LOOKS = { best: 60, then: 6, moves: 14 } as const

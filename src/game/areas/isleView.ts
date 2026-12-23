@@ -51,6 +51,8 @@ export function calendarOf(r: IsleRun, behind = 3, ahead = 3): CalendarDay[] {
 
 /** Guests fewer than wanted to come at dawn, past which it is said why. */
 const FEWER = 5
+/** And the share of them. */
+const MANY_FEWER = 0.08
 /** Why fewer want to come than this morning, where one thing is at least half of it; null otherwise. */
 export function fewerOf(was: IsleReading, now: IsleReading): string | null {
   const n = was.wanted - now.wanted
@@ -92,7 +94,8 @@ export function whyOf(r: IsleRun, safe: Map<HeartId, number> = new Map()): Why {
   return {
     ahead: Math.abs(more) >= 2 ? more : null, pen: null, kind: null,
     text: Math.abs(talk) > 0.04 && isle.talk?.name ? WHY_LINE[talk < 0 ? 'hurt' : 'calm'](isle.talk.name)
-      : (read.heldBy === 'wanted' ? fewerOf(readIsle(r.began), read) : null)
+      // While rooms or seats hold them back that comes first, unless a good part of them have gone.
+      : (read.heldBy === 'wanted' || readIsle(r.began).wanted - read.wanted > read.wanted * MANY_FEWER ? fewerOf(readIsle(r.began), read) : null)
         ?? (read.heldBy === 'wanted' && kept ? KEPT_AWAY(areaSpec(kept.a.area.id).name, Math.round(kept.lost), kept.a.rating) : HELD_BY(read)),
   }
 }

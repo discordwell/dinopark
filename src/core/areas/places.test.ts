@@ -5,7 +5,8 @@ import { cellOf, type Turn } from '../frontback/park.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
 import { screened } from './hatchery.ts'
 import { openLooks, rowAgainst, rowLaid, rowsAgainst, watchedNow } from './hideFrom.ts'
-import { placeFor, type Found, type InHand } from './places.ts'
+import { leftEmpty } from './empty.ts'
+import { fedIn, placeFor, type Found, type InHand } from './places.ts'
 import { playIsle } from './play.ts'
 import { readIsle } from './reading.ts'
 import { areaOf, type Isle } from './state.ts'
@@ -29,6 +30,25 @@ describe('what is in hand', () => {
     expect(said.place).toBeGreaterThan(0)
     expect(said.one).toBeGreaterThan(0)
   }, 120_000)
+})
+
+describe('a pen that stands empty', () => {
+  // Played by hand: a raptor moved into the pen of a runner that had got away, and went hungry there: its food is carried less far.
+  it('is known to feed whom it feeds before he moves in', () => {
+    const { isle } = playIsle(3, landingZoo(3), 'sensible', 8, { breeds: 'goal' }), landing = areaOf(isle, 'landing')!
+    const said = new Set<boolean>()
+    for (const pen of landing.site.pens) {
+      const bare: Isle = { ...isle, cashM: 1e6, areas: isle.areas.map((a) => (a === landing ? leftEmpty(landing, pen, isle.day) : a)) }
+      for (const species of ['gallimimus', 'velociraptor', 'stegosaurus', 'diplodocus'] as const) {
+        const out = areaAct(bare, { do: 'refill', area: 'landing', pen: pen.id, species })
+        if (!out.ok) continue
+        const fed = fedIn(areaOf(bare, 'landing')!, pen, species)
+        said.add(fed)
+        expect(readIsle(out.isle).areas.find((a) => a.area.id === 'landing')!.site.pens.find((p) => p.pen.id === pen.id)!.kept, `${species} in ${pen.name}'s pen`).toBe(fed)
+      }
+    }
+    expect(said.has(true)).toBe(true)
+  }, 60_000)
 })
 
 describe('a hunter that looks on', () => {
