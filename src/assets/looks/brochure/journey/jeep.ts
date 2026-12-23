@@ -1,8 +1,8 @@
 import { Cut, PI, arc, blue, brick, cream, glass, gold, ink, mint, orange, paper, red, sea, tile, type V } from '../ink.ts'
 import { title } from '../plates.ts'
 import type { JeepLook, JourneyHand } from './seam.ts'
-import { black, circle, dash, rubber, steel, track, wheel } from './a-cab.ts'
-import { smoke, bridge } from './a-road.ts'
+import { black, circle, dash, rubber, steel, track, wheel } from './cab.ts'
+import { smoke, bridge } from './smokeAndBridge.ts'
 
 function tyre(m: Cut, spare = false) {
   const point = (i: number, r: number, z: number): V => {

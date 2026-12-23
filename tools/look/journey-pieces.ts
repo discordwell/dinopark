@@ -1,10 +1,9 @@
-// The journey's own things (src/assets/looks/brochure/journey) by one hand, photographed in Node: a jeep from outside and from its seat, the smoke, the
-// bridge that is out. node tools/look/journey-pieces.ts own|a [folder]
+// The journey's own things (src/assets/looks/brochure/journey), photographed in Node: a jeep from outside and from its seat, the smoke, the
+// bridge that is out. node tools/look/journey-pieces.ts [folder]
 import { shoot } from './cut-view.ts'
 import { Cut, type Press } from '../../src/assets/looks/brochure/ink.ts'
 import { Object3D, Group } from 'three'
-import { own } from '../../src/assets/looks/brochure/journey/own.ts'
-import { WHEEL, type JourneyHand } from '../../src/assets/looks/brochure/journey/seam.ts'
+import { journeyHand, WHEEL, type JourneyHand } from '../../src/assets/looks/brochure/journey/index.ts'
 import wreck from '../../src/assets/looks/brochure/assets/prop.jeep.ts'
 const press = { night: true, stock: undefined } as unknown as Press
 export function sheet(hand: JourneyHand, dir: string): void {
@@ -24,7 +23,4 @@ export function sheet(hand: JourneyHand, dir: string): void {
   shoot(`${dir}/7-smoke.png`, [far], { eye: [0, 3, 420], at: [0, 80, 0], fov: 58, light: 'day', ...S })
   shoot(`${dir}/8-bridge.png`, [cut((m) => hand.bridge(m))], { eye: [2.6, 1.65, -13], at: [0, -0.6, 0], fov: 62, lamps: [[0, 1.5, -11, 4]], ...S })
 }
-if (process.argv[1]?.endsWith('journey-pieces.ts')) {
-  const which = process.argv[2] ?? 'own', dir = process.argv[3] ?? `shots/journey-${which}`
-  sheet(which === 'own' ? own : ((await import(`../../src/assets/looks/brochure/journey/${which}.ts`)) as { hand: JourneyHand }).hand, dir)
-}
+if (process.argv[1]?.endsWith('journey-pieces.ts')) sheet(journeyHand, process.argv[2] ?? 'shots/journey')

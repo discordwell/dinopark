@@ -44,7 +44,7 @@ describe('the night across the island', () => {
     const cut = cutJourney(isle)!
     const laid = { ...withOneNight(atTheDoor(cut.act), { built: cut.built, how: layingOf(isle, cut.act.journey!) }), journey: cut.act.journey! }
     // Past the guard post, hurt, two rounds fired, one man gone.
-    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, dead: [2 as never], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick } } }
+    landing = { ...laid, breach: { ...laid.breach, armed: true, opening: null, phase: 'crossing', rounds: 4, map: { raisedSeconds: 0, circle: null, notes: [] }, dead: [2 as never], mapNight: { ...laid.breach.mapNight!, armedAt: laid.breach.tick, gateFound: laid.breach.tick, wrecksFound: laid.breach.tick, lockdown: { at: 'town', tick: laid.breach.tick } } } }
     road = nextLeg(isle, goneOut(landing))
   }, 240_000)
 

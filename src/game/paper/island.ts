@@ -1,233 +1,527 @@
-/**
- * The second sheet of the paper map (R342), printed on the back of the first in the same inks: the island in its sea, his areas by their names with a
- * keepers' wheel where each has a hall, the roads, the town and its gate. What he has put on it (`drawIsleMarks`) is in the same blue ballpoint: a ring
- * round each hall he has still to sound, a cross through one that is done, and the way he has come.
- */
+/** The back of the Caldera folder. The survey locates every road and halt. The
+ * engraver cuts the corners off the walls to fit the land, leaving the halts fixed. */
 import type { IslePaper } from '../../contract/paper.ts'
 import type { MapNightView } from '../../contract/way.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { HEART_PIECES } from '../../core/view/firstPersonView.ts'
 import { emblem } from '../../assets/looks/brochure/ui/emblem.ts'
-import { SHEET_SHAPE, FOLDS, brochure } from './brochure.ts'
-import { INK, TYPE, say, sizeOf, type Ctx } from './brochure/ink.ts'
-import { hatch, stand } from './brochure/marks.ts'
-import { wear } from './brochure/wear.ts'
-import { cross as crossed, line as penLine, ring as penRing } from './ink.ts'
-import { drawKit, scatter, type Box, type Printed, type PrintedThing, type PrintedWord, type SheetContext, type SheetDrawing } from './sheet.ts'
+import { brochure, FOLDS, SHEET_SHAPE } from './brochure.ts'
+import { INK, TYPE, say, sizeOf, type Ctx, type Set as TypeSet } from './brochure/ink.ts'
+import { gate, hatch, outline, shapeOf, stand } from './brochure/marks.ts'
+import { boxesOf } from './labels.ts'
+import { cross, line, ring } from './ink.ts'
+import { drawKit, scatter, type Box, type PrintedThing, type PrintedWord, type SheetContext, type SheetDrawing } from './sheet.ts'
+import { landscape, symbol, village } from './islandLand.ts'
 
 type Point = readonly [number, number]
+type Area = IslePaper['areas'][number]
 const M = SHEET_SHAPE.map
-/** The piece of the sea that is on the sheet: its north-west corner and its width, metres of the island. */
-const SEA = { x: -190, z: -260, w: 3330 }
-const K = M.w / SEA.w
-const at = (p: Vec2): Point => [M.x + (p.x - SEA.x) * K, M.y + (p.z - SEA.z) * K]
+const K = 1 / 4
+const at = (p: Vec2): Point => [68 + K * p.x, 110 + K * p.z]
 
-/** The ground each kind of country is printed in, and its edge. */
-const LAND: Readonly<Record<IslePaper['areas'][number]['land'], readonly [string, string]>> = {
-  shore: ['#d8e9b1', '#a9bf74'], meadow: ['#cfe2a4', '#a5b96e'], plain: ['#f0dfa0', '#c9ae62'], cliff: ['#dcd9b4', '#a9a071'], high: ['#c9ddb4', '#93a878'], forest: ['#a9cf88', '#76a25e'],
-}
-/** What stands for an area: the largest thing of its heart, as the first sheet prints it. */
-const STANDS: Readonly<Record<string, { readonly what: string; readonly turn: number; readonly wide: number }>> = {
-  landing: { what: 'hotel', turn: 28, wide: 46 }, stables: { what: 'barn', turn: 28, wide: 50 }, safari: { what: 'lodge', turn: 28, wide: 50 }, aviary: { what: 'mast', turn: 20, wide: 26 }, hatchery: { what: 'nestHouse', turn: 28, wide: 48 },
+interface Site {
+  readonly wall: readonly Point[]
+  readonly entry: Point
+  readonly name: Point
+  readonly hall: Point
+  readonly heart?: readonly [piece: string, x: number, y: number, width: number]
 }
 
-/** The island's edge: round every area and every road, as far out as the land goes, and never the same twice along it. */
-function coast(isle: IslePaper): Point[] {
-  const next = scatter(4021), mid = { x: 1440, z: 820 }
-  const points: Vec2[] = [...isle.areas.flatMap((a) => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, j]) => ({ x: a.at.x + i! * isle.size.x, z: a.at.z + j! * isle.size.z }))), { x: isle.town.x + 170, z: isle.town.z - 150 }, { x: isle.town.x + 170, z: isle.town.z + 170 }]
-  const n = 96
-  const out = Array.from({ length: n }, (_, i): Point => {
-    const a = (i / n) * Math.PI * 2, d = { x: Math.cos(a), z: Math.sin(a) * 0.72 }
-    const far = Math.max(...points.map((p) => { const [x, z] = [p.x - mid.x, p.z - mid.z], along = x * d.x + z * d.z, off = Math.abs(x * d.z - z * d.x); return along - off * 0.42 }))
-    const reach = far / (d.x * d.x + d.z * d.z) + 60 + 42 * Math.sin(i * 0.9) + 26 * Math.sin(i * 2.3 + 1) + 20 * next()
-    return at({ x: mid.x + d.x * reach, z: mid.z + d.z * reach })
+// Printer's coordinates within a 180 by 120 site. Each entrance is on the
+// straight stretch by the real stop, even when the rest of that side recedes.
+const SITES: Readonly<Record<string, Site>> = {
+  aviary: {
+    wall: [[10, 61], [33, 44], [33, 21], [60, 4], [100, 13], [131, 6], [171, 24], [176, 72], [153, 82], [135, 103], [111, 113], [63, 113], [22, 99]],
+    entry: [90, 113],
+    name: [82, 89],
+    hall: [123, 47],
+    heart: ['mast', 56, 46, 23],
+  },
+  high: {
+    wall: [[3, 62], [44, 37], [76, 36], [97, 10], [150, 10], [178, 51], [160, 103], [115, 111], [55, 111], [12, 98]],
+    entry: [90, 111],
+    name: [90, 87],
+    hall: [122, 47],
+  },
+  woods: {
+    wall: [[6, 43], [16, 13], [67, 13], [77, 5], [126, 5], [164, 25], [162, 57], [177, 72], [160, 108], [125, 110], [61, 110], [16, 101], [16, 54]],
+    entry: [90, 110],
+    name: [89, 84],
+    hall: [59, 46],
+  },
+  landing: {
+    wall: [[16, 7], [69, 7], [80, 17], [119, 17], [132, 6], [170, 6], [170, 59], [160, 94], [149, 104], [92, 114], [16, 106]],
+    entry: [30, 7],
+    name: [91, 85],
+    hall: [127, 45],
+    heart: ['hotel', 68, 46, 48],
+  },
+  stables: {
+    wall: [[8, 21], [47, 6], [97, 6], [111, 16], [163, 16], [170, 66], [159, 109], [65, 109], [47, 103], [19, 103], [8, 80]],
+    entry: [8, 48],
+    name: [87, 86],
+    hall: [126, 48],
+    heart: ['barn', 59, 48, 56],
+  },
+  hatchery: {
+    wall: [[8, 27], [38, 5], [125, 5], [167, 23], [167, 68], [159, 68], [159, 105], [80, 105], [55, 102], [15, 102], [8, 82]],
+    entry: [8, 60],
+    name: [90, 85],
+    hall: [126, 44],
+    heart: ['nestHouse', 58, 53, 60],
+  },
+  safari: {
+    wall: [[1, 64], [26, 7], [60, 7], [94, 21], [154, 9], [175, 35], [162, 62], [170, 98], [141, 111], [117, 105], [90, 105], [30, 113], [4, 90]],
+    entry: [42, 7],
+    name: [89, 84],
+    hall: [120, 45],
+    heart: ['lodge', 62, 47, 49],
+  },
+  townroad: {
+    wall: [[9, 60], [10, 28], [43, 9], [130, 9], [152, 24], [174, 54], [161, 101], [132, 111], [50, 106], [9, 92]],
+    entry: [90, 9],
+    name: [90, 76],
+    hall: [115, 40],
+  },
+  lake: {
+    wall: [[7, 54], [40, 20], [67, 8], [110, 8], [165, 31], [174, 68], [144, 100], [63, 113], [13, 90]],
+    entry: [90, 8],
+    name: [87, 78],
+    hall: [120, 43],
+  },
+}
+const siteOf = (a: Area): Site => SITES[a.id] ?? SITES.high!
+const point = (a: Area, [u, v]: Point): Point => {
+  const [x, y] = at(a.at)
+  return [x + u, y + v]
+}
+const hallAt = (a: Area): Point => point(a, siteOf(a).hall)
+// The last few metres of the east road finish at the gate, short of town.
+function townGate(isle: IslePaper): Point {
+  let east: Vec2 | undefined
+  for (const road of isle.roads) for (const p of road) if (!east || p.x > east.x) east = p
+  return at(east ?? { x: isle.town.x - 160, z: isle.town.z })
+}
+
+function centred(ctx: Ctx, set: TypeSet, [x, y]: Point): Box {
+  const { w, h } = sizeOf(ctx, set)
+  return say(ctx, set, x - w / 2, y - h / 2)
+}
+
+function caption(ctx: Ctx, a: Area): { set: TypeSet; box: Box } {
+  const mid = point(a, siteOf(a).name)
+  const type = a.own
+    ? { text: a.name, font: TYPE.name, size: 22, halo: INK.cream }
+    : { text: a.name, font: TYPE.slant, size: 17, ink: '#314e40', halo: INK.grassLight }
+  const width = a.id === 'safari' ? 138 : 132
+  const set = { ...type, size: Math.min(type.size, (type.size * width) / sizeOf(ctx, type).w) }
+  const { w, h } = sizeOf(ctx, set)
+  return { set, box: { x: mid[0] - w / 2, y: mid[1] - h / 2, w, h } }
+}
+
+function wall(ctx: Ctx, points: readonly Point[]): void {
+  outline(ctx, points)
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = INK.navy
+  ctx.lineWidth = 3.4
+  ctx.stroke()
+  ctx.strokeStyle = INK.rock[0]
+  ctx.lineWidth = 1.35
+  ctx.stroke()
+  ctx.fillStyle = INK.navy
+  for (const [x, y] of points) ctx.fillRect(x - 2.2, y - 2.2, 4.4, 4.4)
+}
+
+function entrance(ctx: Ctx, [x, y]: Point, west: boolean): void {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(1.25, 1.25)
+  gate(ctx, [0, 0], west ? [-1, 0] : [0, -1], 'guests')
+  ctx.restore()
+}
+
+function road(ctx: Ctx): void {
+  ctx.lineJoin = 'round'
+  for (const [width, colour] of [
+    [15, INK.navy],
+    [10.8, INK.path],
+  ] as const) {
+    ctx.lineWidth = width
+    ctx.strokeStyle = colour
+    ctx.stroke()
+  }
+  ctx.setLineDash([5, 5])
+  ctx.lineWidth = 1.35
+  ctx.strokeStyle = INK.lane
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+function roads(ctx: Ctx, isle: IslePaper): void {
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  for (const r of isle.roads) {
+    if (r.length < 2) continue
+    const p = r.map(at)
+    // Let the ends of the printed spurs reach the new wall. An unbuilt site
+    // simply has a round end to its road, out in the grass.
+    for (const i of [0, p.length - 1]) {
+      const [x, y] = p[i]!
+      for (const a of isle.areas) {
+        if (!a.own) continue
+        const e = point(a, siteOf(a).entry)
+        if (Math.hypot(x - e[0], y - e[1]) < 12) p[i] = e
+      }
+    }
+    ctx.moveTo(...p[0]!)
+    for (let i = 1; i < p.length - 1; i++) {
+      const v = r[i]!
+      const fork = isle.roads.some((s) => s !== r && s.some((q) => q.x === v.x && q.z === v.z))
+      if (fork) ctx.lineTo(...p[i]!)
+      else ctx.arcTo(...p[i]!, ...p[i + 1]!, 10)
+    }
+    ctx.lineTo(...p[p.length - 1]!)
+  }
+  road(ctx)
+  ctx.restore()
+  for (const a of isle.areas)
+    if (a.own) {
+      const e = siteOf(a).entry
+      entrance(ctx, point(a, e), e[0] < 10)
+    }
+}
+
+function wheel(ctx: Ctx, [x, y]: Point, r: number): Box {
+  ctx.beginPath()
+  ctx.arc(x, y, r + 3, 0, 2 * Math.PI)
+  ctx.fillStyle = INK.cream
+  ctx.fill()
+  return hatch(ctx, [x, y], r)
+}
+
+/** A picture is centred in its clearing. Measure its projected height too,
+ * particularly for the mast and the gate, both easy to print very tall. */
+function heart(c: SheetContext, a: Area): Box | undefined {
+  const h = siteOf(a).heart
+  if (!h) return
+  const [what, u, v, width] = h
+  const of = { asset: 'building.heart' as const, variant: HEART_PIECES.indexOf(what), turn: 28, pitch: 38 }
+  const pos = point(a, [a.hall ? u : u + 17, v])
+  const ctx = c.ctx
+  ctx.beginPath()
+  ctx.ellipse(pos[0] + 2, pos[1] + width * 0.21, width * 0.5, width * 0.11, -0.12, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(85,54,25,.22)'
+  ctx.fill()
+  const w = Math.min(width, 47 / shapeOf(c, of))
+  const part = (p: Point, size: number) => stand(c, of, p, size, { middle: true, line: 1.2 })
+  const [x, y] = pos
+  if (what === 'mast') {
+    ctx.beginPath()
+    for (const offset of [0, 5, 10]) {
+      ctx.moveTo(x, y - 17 + offset)
+      ctx.quadraticCurveTo(x + 14, y - 8 + offset, x + 26, y - 13 + offset)
+    }
+    ctx.lineWidth = 1.2
+    ctx.strokeStyle = INK.navy
+    ctx.stroke()
+    return boxesOf([part([x + 26, y + 2], w * 0.89), part(pos, w)])
+  }
+  if (what === 'nestHouse') {
+    const silo = { ...of, variant: HEART_PIECES.indexOf('silo') }
+    const tower = stand(c, silo, [x + 21, y - 21], Math.min(23, 27 / shapeOf(c, silo)), { middle: true })
+    return boxesOf([tower, part(pos, w)])
+  }
+  return part(pos, w)
+}
+
+function portal(c: SheetContext, p: Point, width: number): Box {
+  // The kit's survey variant keeps the striped leaves legible at this scale.
+  const of = { asset: 'gate.containment' as const, variant: 81, turn: 42, pitch: 33, clip: 'closed' as const }
+  return stand(c, of, p, Math.min(width, (width * 0.91) / shapeOf(c, of)), { middle: true })
+}
+
+function town(c: SheetContext, isle: IslePaper, words: PrintedWord[], things: PrintedThing[]): void {
+  const { ctx } = c
+  const [x, y] = townGate(isle),
+    [tx, ty] = at(isle.town)
+  const key = 'townGate'
+  village(ctx, [tx, ty])
+  things.push(
+    { key: 'town', what: 'place', box: { x: tx + 9, y: ty - 69, w: 27, h: 44 } },
+    { key: 'town', what: 'place', box: { x: tx - 12, y: ty - 25, w: 66, h: 39 } },
+  )
+  things.push({ key, what: 'gate', box: portal(c, [x - 2, y], 48) })
+  const set = { text: 'Town gate', font: TYPE.name, size: 18, ink: INK.cream }
+  const { w, h } = sizeOf(ctx, set)
+  ctx.beginPath()
+  ctx.roundRect(x - 8 - w / 2 - 6, y - 40 - h / 2 - 5, w + 12, h + 10, 3)
+  ctx.fillStyle = INK.navy
+  ctx.fill()
+  ctx.beginPath()
+  ctx.roundRect(x - 8 - w / 2 - 4.4, y - 40 - h / 2 - 3.4, w + 8.8, h + 6.8, 2)
+  ctx.strokeStyle = INK.cream
+  ctx.lineWidth = 0.8
+  ctx.stroke()
+  words.push({ of: key, text: set.text, box: centred(ctx, set, [x - 8, y - 40]) })
+  words.push({ of: 'town', text: 'Town', box: centred(ctx, { text: 'Town', font: TYPE.name, size: 23, halo: INK.cream }, [tx + 21, ty + 32]) })
+}
+
+function border(ctx: Ctx): void {
+  const { x, y, w, h } = M
+  ctx.lineJoin = 'miter'
+  ctx.strokeStyle = INK.navy
+  ctx.lineWidth = 3.4
+  ctx.strokeRect(x, y, w, h)
+  ctx.strokeStyle = INK.rock[0]
+  ctx.lineWidth = 1.3
+  ctx.strokeRect(x, y, w, h)
+  ctx.strokeStyle = INK.navy
+  ctx.lineWidth = 5.6
+  ctx.strokeRect(x - 9, y - 9, w + 18, h + 18)
+  ctx.fillStyle = INK.cream
+  const bar = 250 * K
+  for (let i = 0; i < w; i += 2 * bar) for (const b of [y - 11, y + h + 7]) ctx.fillRect(x + i, b, Math.min(bar, w - i), 4)
+  for (let i = 0; i < h; i += 2 * bar) for (const b of [x - 11, x + w + 7]) ctx.fillRect(b, y + i, 4, Math.min(bar, h - i))
+}
+
+function panel(c: SheetContext, isle: IslePaper): void {
+  const { ctx } = c,
+    x = M.x + M.w + 16,
+    mid = x + 80
+  for (const [d, ink] of [
+    [0, INK.navy],
+    [2.4, INK.red],
+    [4.6, INK.gold],
+  ] as const) {
+    ctx.beginPath()
+    ctx.roundRect(x + d, 18 + d, 160 - 2 * d, 98 - 2 * d, 6 - d * 0.6)
+    if (ink === INK.gold) {
+      ctx.lineWidth = 1
+      ctx.strokeStyle = ink
+      ctx.stroke()
+    } else {
+      ctx.fillStyle = ink
+      ctx.fill()
+    }
+  }
+  drawKit(ctx, emblem[96], mid - 21, 26, 42)
+  centred(ctx, { text: 'CALDERA', font: TYPE.name, size: 27, track: 1.2, ink: INK.cream }, [mid, 81])
+  centred(ctx, { text: 'RESERVE', font: TYPE.name, size: 12, track: 5, ink: INK.gold }, [mid + 2.5, 100])
+  centred(ctx, { text: 'THE ISLAND', font: TYPE.name, size: 23, track: 1 }, [mid, 139])
+  ctx.fillStyle = INK.navy
+  ctx.fillRect(x + 3, 155, 154, 1.3)
+  let y = 175
+  const row = (text: string, draw: (p: Point) => void, font: string = TYPE.label): void => {
+    ctx.save()
+    draw([x + 20, y])
+    ctx.restore()
+    const s = { text, font, size: 14 }
+    say(ctx, s, x + 45, y - sizeOf(ctx, s).h / 2)
+    y += 26
+  }
+  if (isle.areas.some((a) => a.hall)) row("Keepers' hall", (p) => wheel(ctx, p, 10))
+  row('Island road', ([a, b]) => {
+    ctx.beginPath()
+    ctx.moveTo(a - 17, b)
+    ctx.lineTo(a + 17, b)
+    road(ctx)
   })
-  return out
-}
-function closed(ctx: Ctx, p: readonly Point[]): void {
+  row('Area entrance', (p) => entrance(ctx, p, false))
+  row('Your areas', ([a, b]) => {
+    ctx.fillStyle = INK.grassLight
+    ctx.fillRect(a - 15, b - 7, 30, 14)
+    wall(ctx, [
+      [a - 15, b - 7],
+      [a + 15, b - 7],
+      [a + 15, b + 7],
+      [a - 15, b + 7],
+    ])
+  })
+  if (isle.areas.some((a) => !a.own)) row('Wild land', (p) => symbol(c, p, 'wild'), TYPE.slant)
+  row('Town gate', (p) => portal(c, p, 26))
+  ctx.fillStyle = INK.track
+  ctx.fillRect(x + 3, y - 12, 154, 1)
+  y += 9
+  for (const [land, text] of [
+    ['shore', 'Shore'],
+    ['meadow', 'Meadow'],
+    ['plain', 'Open plain'],
+    ['cliff', 'Cliffs'],
+    ['high', 'High land'],
+    ['forest', 'Forest'],
+  ] as const) {
+    if (isle.areas.some((a) => a.land === land)) row(text, (p) => symbol(c, p, land))
+  }
+  const nx = x + 20,
+    ny = 517
   ctx.beginPath()
-  p.forEach((q, i) => { const r = p[(i + 1) % p.length]!, m: Point = [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2]; if (i === 0) { const l = p[p.length - 1]!; ctx.moveTo((l[0] + q[0]) / 2, (l[1] + q[1]) / 2) } ctx.quadraticCurveTo(q[0], q[1], m[0], m[1]) })
-  ctx.closePath()
+  ctx.arc(nx, ny, 13, 0, 2 * Math.PI)
+  ctx.fillStyle = INK.cream
+  ctx.fill()
+  ctx.strokeStyle = INK.navy
+  ctx.lineWidth = 1.3
+  ctx.stroke()
+  for (const [dx, ink] of [
+    [-6, INK.red],
+    [6, INK.navy],
+  ] as const) {
+    outline(ctx, [
+      [nx, ny - 11],
+      [nx + dx, ny + 9],
+      [nx, ny + 5],
+    ])
+    ctx.fillStyle = ink
+    ctx.fill()
+  }
+  centred(ctx, { text: 'N', font: TYPE.name, size: 12 }, [nx, ny - 20])
+  // A printer's ornament below the key, outside the survey.
+  const dino = { asset: 'animal.diplodocus' as const, turn: 90, pitch: 0, clip: 'idle' as const }
+  const aspect = shapeOf(c, dino),
+    wide = Math.min(99, 41 / aspect)
+  ctx.beginPath()
+  ctx.ellipse(x + 97, 529, wide * 0.38, 2.5, 0, 0, Math.PI * 2)
+  ctx.fillStyle = 'rgba(100,65,26,.22)'
+  ctx.fill()
+  stand(c, dino, [x + 97, 528 - (wide * aspect) / 2], wide, { middle: true, line: 1 })
+  const bar = 250 * K
+  ctx.fillStyle = INK.navy
+  ctx.fillRect(x + 3, 554, bar * 2, 4.6)
+  ctx.fillStyle = INK.cream
+  ctx.fillRect(x + 3.8, 554.8, bar - 1.6, 3)
+  for (const [text, off] of [
+    ['0', 6],
+    ['250', bar + 3],
+    ['500 m', bar * 2 - 7],
+  ] as const)
+    centred(ctx, { text, font: TYPE.label, size: 11 }, [x + off, 546])
 }
 
-/** The way of a road on the sheet, its corners rounded. */
-function way(ctx: Ctx, road: readonly Vec2[]): void {
-  const p = road.map(at)
+// The back shows the same creases and the cup stain from the front, reversed.
+// A lighter impression here. Batch the fibres and rubbed folds into single
+// strokes to leave time for the wooded slopes and the second side's pictures.
+function reverseWear(ctx: Ctx): void {
+  const { width, height } = SHEET_SHAPE,
+    next = scatter(1993)
+  // The yellow edge fades into bare paper. Only the margins take this wash.
+  for (const [start, end] of [[0, 203], [width, width - 203]] as const) {
+    const aged = ctx.createLinearGradient(start, 0, end, 0)
+    aged.addColorStop(0, 'rgba(159,101,14,.14)')
+    aged.addColorStop(1, 'rgba(159,101,14,0)')
+    ctx.fillStyle = aged
+    ctx.fillRect(start, 0, end - start, height)
+  }
+  ctx.strokeStyle = 'rgba(96,70,30,.11)'
+  ctx.lineWidth = 0.38
   ctx.beginPath()
-  ctx.moveTo(...p[0]!)
-  for (let i = 1; i + 1 < p.length; i++) ctx.arcTo(...p[i]!, ...p[i + 1]!, 9)
-  ctx.lineTo(...p[p.length - 1]!)
+  for (let i = 0; i < 1300; i++) {
+    const x = next() * width,
+      y = next() * height
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + next() * 3 - 1.5, y + next() * 3 - 1.5)
+  }
+  ctx.stroke()
+  for (const [dx, ink] of [
+    [0, 'rgba(250,241,214,.35)'],
+    [0.9, 'rgba(110,84,44,.17)'],
+  ] as const) {
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 0.78
+    ctx.beginPath()
+    for (const x of FOLDS.across) {
+      ctx.moveTo(x + dx, 0)
+      ctx.lineTo(x + dx, height)
+    }
+    for (const y of FOLDS.down) {
+      ctx.moveTo(0, y + dx)
+      ctx.lineTo(width, y + dx)
+    }
+    ctx.stroke()
+  }
+  for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = 'rgba(122,74,28,.11)'
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.arc(width - 902 + i * 0.54, 556 - i * 0.47, 35 + i, 0.2 + i * 0.22, 5.84 + next())
+    ctx.stroke()
+  }
 }
 
 export const islandSheet = (isle: IslePaper): SheetDrawing => ({
   shape: SHEET_SHAPE,
   faces: brochure.faces,
   draw(c) {
-    const { ctx } = c, words: PrintedWord[] = [], things: PrintedThing[] = []
+    const { ctx } = c,
+      words: PrintedWord[] = [],
+      things: PrintedThing[] = []
+    ctx.save()
     ctx.fillStyle = INK.paper
     ctx.fillRect(0, 0, SHEET_SHAPE.width, SHEET_SHAPE.height)
+    // Kit pictures are about twice their printed size at 2048, nearly
+    // pixel for pixel on the large sheet. One bilinear sample covers the dot.
+    ctx.imageSmoothingQuality = 'low'
     ctx.save()
     ctx.beginPath()
     ctx.rect(M.x, M.y, M.w, M.h)
     ctx.clip()
-    sea(ctx, coast(isle))
-    for (const a of isle.areas) ground(c, isle, a)
-    for (const [width, ink] of [[9.4, INK.navy], [6.6, INK.cream]] as const) for (const r of isle.roads) { way(ctx, r); ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = ink; ctx.stroke() }
-    for (const r of isle.roads) { way(ctx, r); ctx.setLineDash([5, 5]); ctx.lineWidth = 0.9; ctx.strokeStyle = '#c9b98f'; ctx.stroke(); ctx.setLineDash([]) }
-    trees(c, isle)
-    for (const a of isle.areas) if (a.own) things.push({ key: `area:${a.id}`, what: 'building', box: heart(c, isle, a) })
-    town(c, isle)
-    for (const a of isle.areas) words.push(name(ctx, isle, a))
+    ctx.lineJoin = 'round'
+    landscape(c, isle, at)
+    for (const a of isle.areas) {
+      if (a.own) wall(ctx, siteOf(a).wall.map((p) => point(a, p)))
+    }
+    roads(ctx, isle)
+    for (const a of isle.areas) {
+      const key = 'area:' + a.id
+      const pic = a.own ? heart(c, a) : undefined
+      if (pic) things.push({ key, what: 'building', box: pic })
+      if (a.hall) things.push({ key, what: 'hatch', box: wheel(ctx, hallAt(a), 13) })
+      const { set, box } = caption(ctx, a)
+      words.push({ of: key, text: a.name, box: say(ctx, set, box.x, box.y) })
+    }
+    town(c, isle, words, things)
     ctx.restore()
     border(ctx)
     panel(c, isle)
-    wear(ctx, SHEET_SHAPE.width, SHEET_SHAPE.height, FOLDS, { x: 172, y: 96, r: 30 })
-    return { words, things } satisfies Printed
+    reverseWear(ctx)
+    ctx.restore()
+    return { words, things }
   },
 })
 
-function sea(ctx: Ctx, edge: readonly Point[]): void {
-  ctx.fillStyle = INK.water
-  ctx.fillRect(M.x, M.y, M.w, M.h)
-  // Waves, short and in rows, and the shallows round the shore.
-  const next = scatter(77)
-  ctx.strokeStyle = INK.waterLight
-  ctx.lineWidth = 1.3
-  for (let y = M.y + 14, j = 0; y < M.y + M.h; y += 17, j++) for (let x = M.x + (j % 2) * 23 + next() * 16; x < M.x + M.w; x += 46 + next() * 22) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 4, y - 4, x + 8, y); ctx.quadraticCurveTo(x + 12, y + 3, x + 16, y - 1); ctx.stroke() }
-  for (const [width, ink] of [[34, '#a9dcd6'], [18, '#c4e9e2'], [7, '#f2e2ab'], [2.2, INK.navy]] as const) { closed(ctx, edge); ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.strokeStyle = ink; ctx.stroke() }
-  closed(ctx, edge)
-  ctx.fillStyle = '#dcebb8'
-  ctx.fill()
-}
-
-const boxOf = (isle: IslePaper, a: IslePaper['areas'][number]): Box => { const [x, y] = at(a.at); return { x, y, w: isle.size.x * K, h: isle.size.z * K } }
-
-function ground(c: SheetContext, isle: IslePaper, a: IslePaper['areas'][number]): void {
-  const { ctx } = c, b = boxOf(isle, a), [ink, edge] = LAND[a.land]
-  ctx.beginPath()
-  ctx.roundRect(b.x, b.y, b.w, b.h, a.own ? 5 : 22)
-  ctx.fillStyle = ink
-  ctx.fill()
-  if (a.own) {
-    // His: walled, as the first sheet has the park's own wall.
-    ctx.strokeStyle = INK.navy
-    ctx.lineWidth = 3
-    ctx.stroke()
-    ctx.strokeStyle = INK.gold
-    ctx.lineWidth = 1.1
-    ctx.stroke()
-  } else {
-    ctx.setLineDash([4, 5])
-    ctx.strokeStyle = edge
-    ctx.lineWidth = 1.2
-    ctx.stroke()
-    ctx.setLineDash([])
-  }
-  if (a.id === 'lake') {
-    ctx.beginPath()
-    ctx.ellipse(b.x + b.w * 0.52, b.y + b.h * 0.42, b.w * 0.34, b.h * 0.25, -0.12, 0, Math.PI * 2)
-    ctx.fillStyle = INK.water
-    ctx.fill()
-    ctx.strokeStyle = INK.waterLine
-    ctx.lineWidth = 1.6
-    ctx.stroke()
-  }
-}
-
-function trees(c: SheetContext, isle: IslePaper): void {
-  const next = scatter(911), spots: Point[] = []
-  for (const a of isle.areas) {
-    const b = boxOf(isle, a), n = a.land === 'forest' ? 17 : a.land === 'high' ? 8 : a.own ? 4 : 7
-    for (let i = 0; i < n; i++) { const e = next() < 0.5; spots.push([b.x + 9 + (e ? next() * (b.w - 18) : next() < 0.5 ? 4 : b.w - 22), b.y + 16 + (e ? (next() < 0.5 ? 2 : b.h - 26) : next() * (b.h - 24))]) }
-  }
-  const near = (p: Point): boolean => isle.roads.some((r) => r.map(at).some((q, i, l) => { const s = l[i + 1]; if (!s) return false; const [dx, dy] = [s[0] - q[0], s[1] - q[1]], t = Math.max(0, Math.min(1, ((p[0] - q[0]) * dx + (p[1] - 4 - q[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - q[0] - dx * t, p[1] - 4 - q[1] - dy * t) < 12 }))
-  for (const p of spots.sort((a, b) => a[1] - b[1])) if (!near(p)) stand(c, { asset: next() < 0.3 ? 'plant.areca' : 'plant.sea-almond', pitch: 35 }, p, 11, { line: 0.7 })
-}
-
-/** Its heart and, where the night has a hall to sound in it, the keepers' wheel. */
-function heart(c: SheetContext, isle: IslePaper, a: IslePaper['areas'][number]): Box {
-  const b = boxOf(isle, a), s = STANDS[a.id], foot: Point = [b.x + b.w * 0.3, b.y + b.h * 0.6]
-  const box = s === undefined ? { x: foot[0] - 14, y: foot[1] - 14, w: 28, h: 14 } : stand(c, { asset: 'building.heart', variant: HEART_PIECES.indexOf(s.what), turn: s.turn, pitch: 38 }, foot, s.wide, { line: 1 })
-  if (a.hall) hatch(c.ctx, hallAt(isle, a), 9)
-  return box
-}
-const hallAt = (isle: IslePaper, a: IslePaper['areas'][number]): Point => { const b = boxOf(isle, a); return [b.x + b.w * 0.7, b.y + b.h * 0.42] }
-
-function name(ctx: Ctx, isle: IslePaper, a: IslePaper['areas'][number]): PrintedWord {
-  const b = boxOf(isle, a), set = a.own ? { text: a.name, font: TYPE.name, size: 17, halo: INK.cream } : { text: a.name, font: TYPE.slant, size: 13, ink: '#5c6b52', halo: LAND[a.land][0] }
-  const { w, h } = sizeOf(ctx, set)
-  return { text: a.name, of: `area:${a.id}`, box: say(ctx, set, b.x + (b.w - w) / 2, b.y + b.h - h - (a.own ? 10 : b.h * 0.34)) }
-}
-
-/** The town past its gate: roofs, a church, and the wall the road goes through. */
-function town(c: SheetContext, isle: IslePaper): void {
-  const { ctx } = c, [x, y] = at(isle.town), next = scatter(31)
-  const houses = Array.from({ length: 17 }, (_, i): Point => [x - 34 + (i % 5) * 15 + next() * 6, y - 26 + Math.floor(i / 5) * 15 + next() * 5]).sort((a, b) => a[1] - b[1])
-  for (const [i, [hx, hy]] of houses.entries()) {
-    const w = 9 + next() * 4
-    ctx.fillStyle = INK.navy
-    ctx.fillRect(hx - 0.8, hy - 6.8, w + 1.6, 8.6)
-    ctx.fillStyle = INK.cream
-    ctx.fillRect(hx, hy - 6, w, 7)
-    ctx.beginPath(); ctx.moveTo(hx - 1.8, hy - 5.6); ctx.lineTo(hx + w / 2, hy - 11.6); ctx.lineTo(hx + w + 1.8, hy - 5.6); ctx.closePath()
-    ctx.fillStyle = i % 3 === 0 ? INK.red : '#c9553f'
-    ctx.fill()
-    ctx.strokeStyle = INK.navy
-    ctx.lineWidth = 0.9
-    ctx.stroke()
-  }
-  stand(c, { asset: 'gate.containment', turn: 90, pitch: 35, clip: 'closed' }, [x - 62, y + 5], 25)
-  const plate = { text: 'Town gate', font: TYPE.name, size: 12.5, ink: INK.cream }, m = sizeOf(ctx, plate), px = x - 62 - m.w / 2, py = y - 30
-  ctx.beginPath(); ctx.roundRect(px - 4, py - 4, m.w + 8, m.h + 8, 2.6); ctx.fillStyle = INK.navy; ctx.fill()
-  say(ctx, plate, px, py)
-  const t = { text: 'Town', font: TYPE.name, size: 16, halo: '#dcebb8' }
-  say(ctx, t, x - sizeOf(ctx, t).w / 2, y + 40)
-}
-
-function border(ctx: Ctx): void {
-  ctx.strokeStyle = INK.navy
-  ctx.lineWidth = 3.4
-  ctx.strokeRect(M.x, M.y, M.w, M.h)
-  ctx.lineWidth = 1.1
-  ctx.strokeRect(M.x - 7, M.y - 7, M.w + 14, M.h + 14)
-}
-
-function panel(c: SheetContext, isle: IslePaper): void {
-  const { ctx } = c, x = M.x + M.w + 16, w = SHEET_SHAPE.width - x - 18, mid = x + w / 2
-  ctx.beginPath(); ctx.roundRect(x, 18, w, 118, 6); ctx.fillStyle = INK.navy; ctx.fill()
-  ctx.beginPath(); ctx.roundRect(x + 4.6, 22.6, w - 9.2, 108.8, 3.2); ctx.strokeStyle = INK.gold; ctx.lineWidth = 1; ctx.stroke()
-  drawKit(ctx, emblem[96], mid - 21, 26, 42)
-  const centred = (s: Parameters<typeof say>[1], y: number): void => void say(ctx, s, mid - sizeOf(ctx, s).w / 2, y)
-  centred({ text: 'THE', font: TYPE.name, size: 12, ink: INK.gold, track: 4 }, 74)
-  centred({ text: 'ISLAND', font: TYPE.name, size: 29, ink: INK.cream, track: 1.4 }, 93)
-  let y = 158
-  const row = (text: string, draw: (m: Point) => void): void => { draw([x + 19, y + 9]); say(ctx, { text, font: TYPE.label, size: 12.5 }, x + 42, y + 4); y += 30 }
-  row("Keepers' hall", (m) => void hatch(ctx, m, 8))
-  row('Road', ([a, b]) => { for (const [h, ink] of [[9.4, INK.navy], [6.6, INK.cream]] as const) { ctx.fillStyle = ink; ctx.fillRect(a - 17, b - h / 2, 34, h) } })
-  row('Yours', ([a, b]) => { ctx.beginPath(); ctx.roundRect(a - 16, b - 8, 32, 16, 3); ctx.fillStyle = LAND.shore[0]; ctx.fill(); ctx.strokeStyle = INK.navy; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = INK.gold; ctx.lineWidth = 1.1; ctx.stroke() })
-  if (isle.areas.some((a) => !a.own)) row('Wild', ([a, b]) => { ctx.beginPath(); ctx.roundRect(a - 16, b - 8, 32, 16, 8); ctx.fillStyle = LAND.forest[0]; ctx.fill(); ctx.setLineDash([4, 4]); ctx.strokeStyle = LAND.forest[1]; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]) })
-  // North, and a kilometre.
-  const n = { text: 'N', font: TYPE.name, size: 14 }
-  ctx.beginPath(); ctx.moveTo(x + 19, 486); ctx.lineTo(x + 27, 512); ctx.lineTo(x + 19, 506); ctx.lineTo(x + 11, 512); ctx.closePath(); ctx.fillStyle = INK.red; ctx.fill()
-  say(ctx, n, x + 19 - sizeOf(ctx, n).w / 2, 470)
-  ctx.fillStyle = INK.navy; ctx.fillRect(x + 2, 546, 500 * K, 4.6)
-  say(ctx, { text: '500 m', font: TYPE.label, size: 11 }, x + 2, 532)
-}
-
-/** What he has written on it: `isle` as the night stands. */
-export function drawIsleMarks(ctx: Ctx, isle: NonNullable<MapNightView['isle']>): void {
+export function drawIsleMarks(ctx: Ctx, { sheet, done, came }: NonNullable<MapNightView['isle']>): void {
+  ctx.save()
   ctx.fillStyle = '#fff'
   ctx.fillRect(0, 0, SHEET_SHAPE.width, SHEET_SHAPE.height)
-  const { sheet, done, came } = isle, hall = (id: string): Point => { const a = sheet.areas.find((x) => x.id === id)!; return hallAt(sheet, a) }
-  // The way he has come, from hall to hall.
-  for (let i = 0; i + 1 < came.length; i++) { const [p, q] = [hall(came[i]!), hall(came[i + 1]!)]; penLine(ctx, p, q, 40 + i) }
-  for (const a of sheet.areas) {
-    if (!a.hall) continue
-    const [x, y] = hallAt(sheet, a), is = done.includes(a.id)
-    penRing(ctx, x, y, 19, a.at.x + a.at.z, is)
-    if (is) crossed(ctx, x, y, 17, a.at.x)
+  const halls = sheet.areas.filter((a) => a.hall)
+  if (came.length > 1) {
+    // His pen skips over names and the wheels of other halls as it goes across the island.
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(M.x, M.y, M.w, M.h)
+    for (const a of sheet.areas) {
+      const { x, y, w, h } = caption(ctx, a).box
+      ctx.rect(x - 3, y - 3, w + 6, h + 6)
+    }
+    for (const a of halls) {
+      const [x, y] = hallAt(a)
+      ctx.moveTo(x + 20, y)
+      ctx.arc(x, y, 20, 0, 2 * Math.PI)
+    }
+    ctx.clip('evenodd')
+    for (let i = 1; i < came.length; i++) {
+      const a = halls.find((q) => q.id === came[i - 1]),
+        b = halls.find((q) => q.id === came[i])
+      if (a && b) line(ctx, hallAt(a), hallAt(b), 39 + i)
+    }
+    ctx.restore()
   }
-  const [x, y] = at(sheet.town)
-  penRing(ctx, x - 62, y - 6, 24, 9, false)
+  for (const a of halls) {
+    const [x, y] = hallAt(a),
+      struck = done.includes(a.id)
+    ring(ctx, x, y, 21.5, a.at.x + a.at.z, struck)
+    if (struck) cross(ctx, x, y, 19, a.at.x)
+  }
+  ctx.restore()
 }
+/** What those marks hang on: drawn again only when this changes. */
 export const isleMarksKey = ({ done, came }: NonNullable<MapNightView['isle']>): string => `isle:${done.join()}:${came.join()}`
