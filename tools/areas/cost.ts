@@ -13,7 +13,7 @@ import { AREAS } from '../../src/core/data/areas.ts'
 
 const [query = 'seed=2&days=22', ...asked] = process.argv.slice(2), views = asked.length ? asked : ['whole', ...AREAS.filter((a) => a.priceM !== null).map((a) => a.id)]
 const dist = mkdtempSync(join(tmpdir(), 'cost-'))
-const built = spawnSync('pnpm', ['exec', 'vite', 'build', '--minify', 'false', '--outDir', dist, '--emptyOutDir'], { stdio: ['ignore', 'ignore', 'inherit'] })
+const built = spawnSync('pnpm', ['exec', 'vite', 'build', '--minify', 'false', '--outDir', dist, '--emptyOutDir', '--bypass-lock'], { stdio: ['ignore', 'ignore', 'inherit'] })
 if (built.status !== 0) throw new Error('the build failed')
 const port = 5200 + Math.floor(process.pid % 700)
 const server = spawn('pnpm', ['exec', 'vite', 'preview', '--outDir', dist, '--host', '127.0.0.1', '--port', String(port), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
