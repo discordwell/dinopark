@@ -25,6 +25,8 @@ const LOOKS = 24000
 const FAR = 110
 const ASKS_SECONDS = 0.8
 const PASSED = 0.6
+const ON = 0.12
+const LIP = 1.2
 /** Its middle this far off you as it goes by: half as wide as the widest, and a step. */
 const KEEPS = 2.6
 /** Degrees a second it turns its body, metres it steps on while it does. */
@@ -84,7 +86,8 @@ export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: n
     way = { toward: to, left: wayTo(level, here, bigStands(level, to) ?? goal), asked: tickOf(tick) }
   }
   let left = way.left
-  while (left.length > 0 && distance(h.at, left[0]!) <= PASSED) left = left.slice(1)
+  // Passed beside it only where the next is straight on from here: at a bridge's foot it cut the corner, went under the deck and came back for it all night (compact).
+  while (left.length > 0 && (distance(h.at, left[0]!) <= ON || (distance(h.at, left[0]!) <= PASSED && (left.length === 1 || walksStraight(netOf(level), BODY, here, left[1]!))))) left = left.slice(1)
   const next = left[0]
   const kept = { ...h, way: left === way.left ? way : { ...way, left } }
   if (next === undefined) return kept
@@ -95,8 +98,13 @@ export function bigGoes(level: BreachLevel, h: HeadlineState, to: Vec2, speed: n
   const pace = Math.abs(off) > 1.4 ? 0.25 : Math.abs(off) > 0.6 ? 0.6 : 1
   const gap = distance(h.at, next)
   const moved = moveBody(worldOf(level), h.at, here.y, roundYou(h.at, scale(sub(next, h.at), Math.min(gap, speed * pace * TICK_SECONDS) / gap), you), HEIGHTS.moves, HEIGHTS.fits.big.tall, TICK_SECONDS, false)
-  // Held by something its way did not have: from here again.
-  if (distance(moved.at, h.at) < speed * pace * TICK_SECONDS * 0.1) return { ...kept, facing, way: { ...way, left: [] } }
+  if (distance(moved.at, h.at) < speed * pace * TICK_SECONDS * 0.1) {
+    // Held at the lip of a floor its way goes up onto, beside where it would have stepped over it: up it.
+    const by = HEIGHTS.bound.speed * TICK_SECONDS
+    if (gap <= LIP && Math.abs(next.y - here.y) <= LIP) return { ...kept, at: add(h.at, scale(sub(next, h.at), Math.min(gap, speed * pace * TICK_SECONDS) / gap)), feet: here.y + Math.max(-by, Math.min(by, next.y - here.y)), facing }
+    // Held by something its way did not have: from here again.
+    return { ...kept, facing, way: { ...way, left: [] } }
+  }
   return { ...kept, at: moved.at, feet: moved.feet, facing }
 }
 
