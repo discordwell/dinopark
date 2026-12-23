@@ -127,7 +127,7 @@ export function depthUnder(level: BreachLevel, room: RoomLevel): number {
 }
 
 /** The point of the segment a-b nearest `p`. */
-function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
+export function nearestOnSegment(p: Vec2, a: Vec2, b: Vec2): Vec2 {
   const ab = sub(b, a)
   const l2 = dot(ab, ab)
   const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2))

@@ -100,12 +100,9 @@ export function stepDome(level: BreachLevel, b: BreachState, o: OpeningState, t:
   // His killer's mate: in once you are at the door, down the tunnel behind you, and shut out by it.
   if (o.fallen !== undefined) {
     const { fallen } = o
-    // Seen as they lie, he is down (Hit.seenAt), and is not held fighting for you to turn to.
-    const hits = b.hits.some((x) => x.takenBy === fallen.member && x.seenAt === undefined && b.tick >= x.downAt! && inTheFrame(level, t.now, x.fell!.at)) ? b.hits.map((x) => (x.takenBy === fallen.member ? { ...x, seenAt: b.tick } : x)) : null
-    const lost = hits === null ? null : { hits, dead: b.dead, waiting: b.waiting }
     const { thrown } = o
-    if (o.raptor === null) return { o: { ...(thrown === undefined ? {} : { thrown }), raptor: t.doorAt !== undefined && t.sinceCut >= Math.max(t.doorAt, fallen.at + H.mateSeconds) ? dropsIn() : null, fallen }, lost }
-    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? o.raptor : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost }
+    if (o.raptor === null) return { o: { ...(thrown === undefined ? {} : { thrown }), raptor: t.doorAt !== undefined && t.sinceCut >= Math.max(t.doorAt, fallen.at + H.mateSeconds) ? dropsIn() : null, fallen }, lost: null }
+    return { o: { raptor: t.shutting && atTheDoorway(level, o.raptor) ? o.raptor : runsAtYou(level, o.raptor, t.now.at, t.now.yaw, true, graceLeft(t), true), fallen, ...framed }, lost: null }
   }
   if (o.raptor === null) return { o: { raptor: t.sinceCut >= t.dropAt - EPSILON ? dropsIn() : null, ...(t.sinceCut >= t.dropAt - EPSILON ? { hunter: { does: 'sniffs', since: t.sinceCut, sure: 0, place: -1, still: 0 } } : {}) }, lost: null }
   const hunter = o.hunter!
@@ -316,9 +313,11 @@ function guardRunsIn(level: BreachLevel, b: BreachState, raptor: SceneAnimal, t:
   if (scene?.kind !== 'pack') throw new Error('a raptor has its scenes')
   const laid = saveDownAt(scene, you.at, you.yaw)
   const down = guardDown(scene)
+  // He goes down before your eyes, and is seen down whether or not you look at him lying: the card named the claw's man alone to one who walked on (by hand, 2026-12-23).
+  const downAt = tickOf(b.tick + ticks(down))
   const hit: Hit = {
     tick: b.tick, cause: { kind: 'opening' }, takenBy: member, died: true, fell: { at: laid.man.at, yaw: laid.man.facing },
-    downAt: tickOf(b.tick + ticks(down)), scene: { clip: scene.clip, mirror: scene.mirror, hunter: scene.hunter },
+    downAt, seenAt: downAt, scene: { clip: scene.clip, mirror: scene.mirror, hunter: scene.hunter },
   }
   events.push({
     kind: 'guardSaves', member, by: 'opening', at: laid.man.at, from, shotFrom: add(you.at, scale(comes, Math.min(1, SAVE.runMetres / Math.max(EPSILON, exact.hypot2(comes.x, comes.z))))),

@@ -14,6 +14,7 @@ import { stepNight } from '../testing/oneNight.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { spoken } from '../view/speech.ts'
+import { endingCard } from './ending.ts'
 import { atTheDoorAgain } from './hits.ts'
 import { withOneNight } from './oneNight.ts'
 import { openingPoint, planPoint } from './opening.ts'
@@ -66,8 +67,6 @@ describe('the raptor in the room sees what moves and goes past what is still', (
     const said = p.events.flatMap(({ e }) => spoken(p.act, [e], []).flatMap((c) => c.line ?? []))
     // The man the claw took is asked for by name before that, and the guard called by his.
     expect(said.filter((l) => /^(call|lost|you\.moved)/.test(l)).map((l) => l.split('.').slice(0, 2).join('.'))).toEqual([`call.${level.detail.inRoom}`, `lost.${save!.member}`, 'you.moved'])
-    // And seen down once he lies in the frame, not held fighting for ever.
-    expect(p.act.breach.hits[0]!.seenAt).toBeDefined()
   })
   test('who runs shuts the door on it, and who creeps out behind its back; nobody dies for either', () => {
     for (const p of [play(40, (a, t) => (t < 4.8 ? IDLE_INPUT : out(a, { sprint: true }))), play(40, (a, t) => (t < 4.8 ? IDLE_INPUT : out(a, {})))]) {
@@ -80,6 +79,8 @@ describe('the raptor in the room sees what moves and goes past what is still', (
     const after = play(60, (a, t) => (t < 14 ? { ...IDLE_INPUT, moveX: t % 2 < 1 ? 1 : -1 } : out(a, {})))
     expect(after.act.breach.opening).toBeNull()
     const [gone] = after.act.breach.dead
+    // And his name is on the card that ends the night, though he was walked away from.
+    expect(endingCard(after.act).fates.find((f) => f.member === gone)).toMatchObject({ fate: 'died', shown: true })
     expect(after.act.breach.withYou).not.toContain(gone)
     const again = atTheDoorAgain(after.act.breach, level)
     expect(again.dead).toEqual([gone])
