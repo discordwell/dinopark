@@ -148,6 +148,18 @@ test('a large animal of a pen that answered comes to its fence for the train', (
   expect(nearest).toBeLessThan(8)
 }, 240_000)
 
+test('the night\'s big one, if its pen answered, goes to where it stood by day and roars at the train', () => {
+  const answer = c.of.answers.find((a) => a.pen === pensOfPacks(level).get(ran))!, his: BreachAct = { ...night, level: { ...level, bigOne: { ...level.bigOne!, pen: answer.pen } } }
+  const mid = onRails(c, (answer.from + answer.to) / 2), start = atBrake(alone).act.breach, from = openNear(level, 'big', on(add(mid, { x: -mid.way.z * 45, z: mid.way.x * 45 })), 20)!
+  let p = letOff({ act: { ...his, breach: { ...start, phase: 'crossing', headline: { ...start.headline, phase: 'called', at: from, feet: from.y, goal: from, unseenFor: 0, hunt: { leg: 'about', since: start.tick, sensors: 0, crossed: 0 } } } }, events: [], ended: null })
+  const legs = new Set<string>()
+  while (train(p).phase === 'runs') { p = tick(p, IDLE_INPUT); legs.add(p.act.breach.headline.hunt?.leg ?? '') }
+  expect(legs).toContain('train')
+  expect(eventsOf(p, 'bigOneCalls')).toHaveLength(1)
+  // The train gone, it is about again.
+  expect(p.act.breach.headline.hunt?.leg).not.toBe('train')
+}, 240_000)
+
 test('up on the climb he is seen from much farther, and sees and hears farther; on its platform not', () => {
   const at = (place: { readonly x: number; readonly z: number }, feet: number): PlayerState => ({ ...night.breach.player, at: { x: place.x, z: place.z }, feet, inside: null, stance: 'walk' })
   const high = at(c.top.at, c.top.at.y), deck = at(before, s.deck)
