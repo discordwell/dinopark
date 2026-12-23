@@ -6,7 +6,7 @@
 import { coatInk, type Coat } from '../../assets/looks/brochure/index.ts'
 import { animalHead } from '../../assets/looks/brochure/island/portraits.ts'
 import type { SpeciesId } from '../../contract/park.ts'
-import { COPIES, OWN_CROWN, TRAITS, chances, copiesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
+import { COPIES, DRAWN, OWN_CROWN, TRAITS, along, chances, copiesOf, lacks, ofItsKind, shown, withCopies, type Copy, type Genes, type Pair, type Trait } from '../../core/data/genes.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
 import type { Owned } from '../../core/areas/bred.ts'
 import { towards, type Step } from '../../core/areas/goal.ts'
@@ -32,7 +32,7 @@ export const BREED_CSS = `
 .dots{display:inline-flex;gap:2px;flex:none}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid #123849;background:#fffaea}.dots i.f{background:#123849}
 .near{display:inline-flex;gap:2px;align-items:center;flex:none}.near i{width:8px;height:8px;transform:rotate(45deg);border:1.5px solid #123849;background:#fffaea}.near i.f{background:#ffb928}.near.it i{background:#1fae5d}
 /* the lamp */
-.lampcard{left:50%;bottom:84px;transform:translateX(-50%);width:640px}
+.lampcard{left:50%;bottom:112px;transform:translateX(-50%);width:640px}
 .lampcard .eggs{display:flex;gap:10px;padding:4px 14px 6px;justify-content:center}
 .lampcard .e{flex:1 1 0;max-width:200px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:8px 6px 9px;border-radius:10px;background:#2a1f45;color:#fff3d0;border:2px solid #123849;cursor:pointer}
 .lampcard .e:hover{outline:3px solid #ffb928}
@@ -89,7 +89,7 @@ const img = (src: string | null, style = ''): string => (src ? `<img src="${src}
 /** One egg before the lamp: its shell, and who is in there as a shadow; temper is how hard it rocks. */
 export function shellHtml(species: SpeciesId, genes: Genes, picture: Picture): string {
   const temper = shown(genes, 'temper').reduce((n, s) => n + (s.copy === 'fierce' ? s.n : -s.n), 0)
-  return `<div class="shell" style="--r:${3 + 3 * temper + (temper < 0 ? 1.5 : 0)};animation-delay:-${(Object.keys(genes).length * 0.7) % 2.6}s"><b>${img(picture(species, genes))}</b></div>`
+  return `<div class="shell" style="--r:${3 + 3 * temper + (temper < 0 ? 1.5 : 0)};animation-delay:-${(Object.keys(genes).length * 0.7) % 2.6}s"><b>${img(picture(species, genes), `--k:${1 + 0.14 * along(genes, 'size')}`)}</b></div>`
 }
 
 const listOf = (species: SpeciesId, genes: Genes, met: readonly Trait[]): string => rowsOf(species, genes, met).map((r) => `<li>${esc(r.text)}</li>`).join('') || '<li class="dim" style="color:#fff3d099">Like any other</li>'
@@ -147,17 +147,17 @@ export function wantHtml(d: Want, met: readonly Trait[], picture: Picture, pinne
     if (!all.length) return ''
     return `<div class="row"><b>${t === 'crown' ? cap(COPY_NAME[OWN_CROWN[species]]) : TRAIT_NAME[t]}</b><div class="opts"><button class="${genes[t] ? '' : 'on'}" data-b="any" data-t="${t}">any</button>${all.map((c) => { const s = shown(genes, t).find((x) => x.copy === c); return button(t, c, s?.n ?? 0) }).join('')}</div><small>${TRAIT_FOR[t]}</small></div>`
   }
-  const rows = TRAITS.filter((t) => met.includes(t)).map(row).join('')
+  const rows = TRAITS.filter((t) => met.includes(t) || DRAWN.includes(t)).map(row).join('')
   const said = Object.keys(genes).length ? rowsOf(species, genes, TRAITS).map((r) => r.text).join('. ') : ''
   return `<div class="hd"><h3>The animal I want</h3><button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="in"><div><div class="pic">${img(picture(species, genes))}</div>` +
-    `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600">${esc(cap(animalName(species)))}</span></div>` +
+    `<div style="display:flex;gap:8px;align-items:center;margin:8px 0 6px"><input data-b="wantName" maxlength="8" value="${esc(d.name)}" aria-label="Its name" spellcheck="false"><span class="dim" style="font-weight:600;flex:1">${esc(cap(animalName(species)))}</span><button data-b="idea" title="Something nobody thought of">Another idea</button></div>` +
     `<div class="kinds">${kinds.map((s) => `<button data-b="kind" data-v="${s}" class="${s === species ? 'on' : ''}" title="${esc(cap(animalName(s)))}">${animalHead(s)}</button>`).join('')}</div><div style="margin-top:8px">${figuresHtml(figuresOf(species, genes, FB_SPECIES[species].tags.includes('hunter'), TRAITS), open)}</div></div>` +
     `<div>${rows}</div><div class="next"><span>${said ? `<div class="dim" style="font-size:13px">${esc(said)}.</div>` : ''}${step ? esc(stepSays(step, species, met)) : said ? '' : 'Click what it should be. A second click: only a little of it.'}</span>${said ? `<button class="on" data-b="pin">${pinned ? 'Pinned' : 'Pin it'}</button>` : ''}${pinned ? '<button data-b="unpin">Let it go</button>' : ''}</div></div>`
 }
 
 /** The strip at the window's edge: the animal he wants, and the next step to it. */
 export const stripHtml = (w: Want, step: Step, met: readonly Trait[], picture: Picture): string =>
-  `<div class="pic">${img(picture(w.species, w.genes))}</div><div class="tx"><b>${esc(w.name)}</b>${esc(stepSays(step, w.species, met))}</div>`
+  `<div class="pic">${img(picture(w.species, w.genes))}</div><div class="tx"><b>${esc(w.name)}</b>${esc(stepSays(step, w.species, met, true))}</div>`
 
 /** One click on a copy: all of it, then a little, then none. */
 export function clicked(g: Genes, t: Trait, copy: Copy): Genes {

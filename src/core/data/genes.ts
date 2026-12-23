@@ -16,6 +16,8 @@ import { coatOf, coatParts } from './coatMix.ts'
 /** The traits in the order a card lists them. */
 export const TRAITS = ['size', 'coat', 'marking', 'crown', 'voice', 'temper', 'build', 'brood', 'glow'] as const
 export type Trait = (typeof TRAITS)[number]
+/** Those anybody sees on a body: the page of the animal he wants draws them from the first, before one has been met (R302). */
+export const DRAWN: readonly Trait[] = ['size', 'coat', 'marking', 'crown']
 
 /**
  * What one copy of each trait can be; null is the usual animal of the kind.

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { HATCHERY, WISHES } from '../data/areas.ts'
 import { coatOf, coatParts, repainted } from '../data/coatMix.ts'
-import type { Genes } from '../data/genes.ts'
+import { bornCoat, type Genes } from '../data/genes.ts'
 import { N, TURNS, cellOf, cheb, squareCells, type Turn } from '../frontback/park.ts'
 import { areaAct, landIsle, tryAct, type AreaAct } from './acts.ts'
 import { broods } from './broods.ts'
@@ -49,7 +49,7 @@ const days = (isle: Isle, n: number, seen: string[] = []): Isle => { for (let i 
 /** The heart's own stegosaurus stands north-east of the yard; its mate beside it, in sight and fed. */
 const paired = (): Isle => pen(hatchery(), 'stegosaurus', 24, 2, 'north')
 /** The hatchery's pens as animals born with these, in the order they stand. */
-const born = (isle: Isle, genes: readonly Genes[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => (genes[i] ? { ...p, genes: genes[i] } : p)) } } : a)) })
+const born = (isle: Isle, genes: readonly Genes[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, site: { ...a.site, pens: a.site.pens.map((p, i) => { if (!genes[i]) return p; const { coat: _worn, ...bare } = p, coat = bornCoat(genes[i]); return { ...bare, genes: genes[i], ...(coat ? { coat } : {}) } }) } } : a)) })
 const withYoung = (isle: Isle, young: readonly Partial<Young>[]): Isle => ({ ...isle, areas: isle.areas.map((a) => (a.brood ? { ...a, brood: { ...a.brood, young: young.map((y, i) => ({ key: 100 + i, who: 900 + i, species: 'stegosaurus' as const, name: `Y${i}`, parents: ['A', 'B'] as const, days: 0, genes: {}, ...y })) } } : a)) })
 
 describe('who can see whom', () => {
@@ -211,7 +211,7 @@ describe('a coat of two', () => {
     const mixed = paint(plain, 1, 'moss+rust')
     expect(guests(mixed, 1)).toBeCloseTo(guests(plain, 1) * 2, 0)
     // The same two colours on another are no news.
-    const third = paint(born(pen(mixed, 'stegosaurus', 18, 13, 'south'), [{}, {}, {}]), 2, 'moss+rust')
+    const third = paint(pen(mixed, 'stegosaurus', 18, 13, 'south'), 2, 'moss+rust')
     expect(read(third).pens[2]!.newCoat).toBe(false)
   })
 })
