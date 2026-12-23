@@ -21,6 +21,9 @@ export function paperNamed(name: string): ParkPaper {
   // `zoo-5`: a careful player's zoo of seed 5 with his gondolas in it (R294).
   const zoo = /^zoo-(\d+)$/.exec(name)
   if (zoo) return paperOf(playRunning(Number(zoo[1]), 'careful', { days: 9, leaves: true, lines: 'good' }).run.park, Number(zoo[1]))
+  // `coaster-14`: with a coaster too (R326).
+  const coaster = /^coaster-(\d+)$/.exec(name)
+  if (coaster) return paperOf(playRunning(Number(coaster[1]), 'follower', { days: 16, leaves: true, lines: 'good', coasters: 'good' }).run.park, Number(coaster[1]))
   const player = /^(optimiser|careful)-(\d+)$/.exec(name)
   if (player) return paperOf(parkAtTheCut(Number(player[2]), player[1] as 'optimiser' | 'careful'), Number(player[2]))
   const isle = /^isle-(\d+)-([a-z]+)$/.exec(name)
