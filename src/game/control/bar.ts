@@ -2,7 +2,7 @@
  * The control screen's own furniture: along the bottom a card for each unit, the switch between darts and rounds, the one
  * button that sends the guests out; at the top what is out, and what it has cost so far. All of it answers on the press.
  */
-import { ARMS_WORD, CREW_WORD, EVACUATE, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
+import { ARMS_DOES, ARMS_WORD, CREW_WORD, EVACUATE, GUARDS, LAB_CREW } from '../../core/view/controlWords.ts'
 import { HELI, ticks } from '../../core/data/control.ts'
 import { billNow, type EscapeResult } from '../../core/control/result.ts'
 import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../../core/control/state.ts'
@@ -144,11 +144,13 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     cards[u.id] = card
   }
   bar.append(make('ctl-gap'))
-  const arms = make('ctl-arms', `<span class="stun">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
+  const arms = make('ctl-arms', `<span class="stun" title="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" title="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
   arms.setAttribute('role', 'switch')
   const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}`, 'button')
   bar.append(arms, evacuate)
   const out = make('ctl-out')
+  // Five stand clear of the bar; more than that are drawn smaller.
+  if (e.beasts.length > 5) { out.style.transform = `scale(${(5 / e.beasts.length).toFixed(3)})`; out.style.transformOrigin = '0 0' }
   const beasts = e.beasts.map((b) => {
     const row = make('ctl-beast')
     const film = document.createElement('canvas')

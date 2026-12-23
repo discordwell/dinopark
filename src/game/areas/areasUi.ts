@@ -256,7 +256,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
       body = tile({ kind: 'range', id: null, give: false }, FENCE, 'Fence new range', null, m)
       for (const r of a.ranges) {
         body += `<div class="sub">${r.jeeps ? 'Jeep range' : 'Range'}, ${r.land.cells} squares</div>` + tile({ kind: 'range', id: r.range.id, give: false }, FENCE, 'Fence more', null, m) +
-          LOTS.map((l) => { const p = lotPriceM(l.kind); const lives = isHunterKind(l.kind) ? r.range.pack : r.range.prey; const hungry = isHunterKind(l.kind) && (starvesIn({ ...r.range, pack: { kind: l.kind, n: (r.range.pack?.n ?? 0) + l.heads } }, r.land) ?? 12) < 2; return `<button class="tile" data-a="lot" data-range="${r.range.id}" data-kind="${l.kind}" ${p > m.isle.cashM || (lives && lives.kind !== l.kind) ? 'disabled' : ''}><div class="ic">${head(l.kind)}</div><span>${l.heads} ${esc(ANIMAL_PLURAL[l.kind] ?? l.kind)}${lives && lives.kind !== l.kind ? `<br><span class="dim">One ${isHunterKind(l.kind) ? 'pack' : 'herd'} to a range</span>` : hungry ? '<br><span class="bad">Too little to eat</span>' : ''}</span><span class="pr n">$${p.toFixed(0)}M</span></button>` }).join('')
+          LOTS.map((l) => lotTile(m, r, l.kind, l.heads)).join('')
       }
     } else if (m.tab === 'net' && a.sky) {
       body = netTools(m, a)
@@ -268,6 +268,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     }
     const turns = m.tool && ['crate', 'pen', 'building', 'resort', 'move', 'lookout'].includes(m.tool.kind)
     set(tools, `<div class="tabs">${has.map(([v, n]) => `<button data-a="tab" data-v="${v}" class="${m.tab === v ? 'on' : ''}">${n}</button>`).join('')}</div>${body}${turns ? `<button class="tile turn" data-a="turn"><div class="ic">${TURN}</div><span>Turn it</span><kbd>R</kbd></button>` : ''}`)
+  }
+
+  /** A lot of one kind for a range, and why it would do badly there. */
+  const lotTile = (m: UiModel, r: RangeReading, kind: PreyKind | HunterKind, heads: number): string => {
+    const p = lotPriceM(kind), lives = isHunterKind(kind) ? r.range.pack : r.range.prey, other = lives && lives.kind !== kind
+    const gate = kind === 'tyrannosaurus' && !r.jeeps
+    const starves = isHunterKind(kind) && (starvesIn({ ...r.range, pack: { kind, n: (r.range.pack?.n ?? 0) + heads } }, r.land) ?? 12) < 2
+    const why = other ? `<br><span class="dim">One ${isHunterKind(kind) ? 'pack' : 'herd'} to a range</span>` : gate ? `<br><span class="dim">${SAY.onlyJeeps}</span>` : starves ? `<br><span class="bad">${kind === 'tyrannosaurus' ? SAY.eatsLarge : 'Too little to eat'}</span>` : ''
+    return `<button class="tile" data-a="lot" data-range="${r.range.id}" data-kind="${kind}" ${p > m.isle.cashM || other || gate ? 'disabled' : ''}><div class="ic">${head(kind)}</div><span>${heads === 1 ? `A ${esc(names(kind).toLowerCase())}` : `${heads} ${esc(ANIMAL_PLURAL[kind] ?? kind)}`}${why}</span><span class="pr n">$${p.toFixed(0)}M</span></button>`
   }
 
   const netRows = (a: AreaReading): string => {

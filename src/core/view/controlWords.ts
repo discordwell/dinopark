@@ -12,5 +12,7 @@ export const LAB_CREW = 'Lab'
 export const GUARDS = 'Guards'
 /** The owner's, 2026-12-17: "you can pick between stun gun vs lethals". The day's own two words for them. */
 export const ARMS_WORD = { stun: BUTTON.stun, lethal: BUTTON.lethal } as const
+/** What each does, with the pointer left on it: four players asked why the one that loses the animal costs more. */
+export const ARMS_DOES = { stun: 'Puts it to sleep, for keepers to lead home', lethal: 'Quicker and from further off. You pay for the animal' } as const
 /** The owner's, 2026-12-19, of the full one: "You can trigger a full evacuation alarm". */
 export const EVACUATE = 'Evacuate'

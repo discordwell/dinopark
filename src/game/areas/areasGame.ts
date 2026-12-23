@@ -447,6 +447,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     find,
     buy(id) {
       if (!doAct({ do: 'buy', area: id })) return
+      hush(SAY.buy)
       sound('park.plot')
       const h = id as HeartId
       setActive(h)
@@ -508,7 +509,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   }
   const warnRange = (id: number): void => {
     const g = readIsle(r.isle).areas.find((a) => a.area.id === active)?.ranges.find((q) => q.range.id === id)
-    if (g?.range.pack && g.starvesIn !== null && g.starvesIn < 6) say(active, SAY.tooMany(ANIMAL_PLURAL[g.range.pack.kind] ?? g.range.pack.kind, g.starvesIn), 7)
+    if (g?.range.pack?.kind === 'tyrannosaurus' && g.range.prey?.kind !== 'triceratops') say(active, SAY.wrongMeat, 7)
+    else if (g?.range.pack && g.starvesIn !== null && g.starvesIn < 6) say(active, SAY.tooMany(ANIMAL_PLURAL[g.range.pack.kind] ?? g.range.pack.kind, g.starvesIn), 7)
   }
   /** The player has turned what is in the hand: a lookout then stays as he turned it. */
   let turned = false
