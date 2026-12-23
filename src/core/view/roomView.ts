@@ -24,7 +24,8 @@ import { WARNING } from '../data/look.ts'
 import { CLEAR_SOUND, KEEPER_SOUND } from '../data/sound.ts'
 import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { entity, v3 } from './parkPlan.ts'
-import { ART, FLOOR_Y, facingAlong, plateOf, roomDoors, roomLife, roomPieces } from './roomPieces.ts'
+import { breathes } from './roomDress.ts'
+import { ART, FLOOR_Y, dressOf, facingAlong, plateOf, roomDoors, roomLife, roomPieces } from './roomPieces.ts'
 import * as exact from '../geom/exactMath.ts'
 
 type Rooms = Pick<BreachState, 'player' | 'rooms' | 'tick'>
@@ -302,7 +303,7 @@ export function roomMoments(level: BreachLevel, b: BreachState, seconds: number)
     })
   }
   const bay = furnitureOf(room).find((f) => f.kind === 'bay')
-  if (bay !== undefined && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
+  if (bay !== undefined && breathes(dressOf(level, room)) && inTheRoom(room, p) && distance(bay.at, p) < K.monitor.metres) {
     const inside = { x: bay.at.x - bay.front.x * 2.5, z: bay.at.z - bay.front.z * 2.5 }
     every('room:monitor', K.monitor.everySeconds, 0.7, () => ({ sound: 'room.monitor', at: at3(inside, FLOOR_Y + 1.4), volume: 1 }))
     every('room:sleeper', CLEAR_SOUND.sleep.everySeconds, 1.9, () => ({ sound: 'animal.sleep', at: at3(inside, FLOOR_Y + 1.2), volume: 0.6 }))
