@@ -7,15 +7,15 @@ const black = '#091217'
 
 // The front read is through the hatch. Tuck the round seats back into
 // the room so even the two end cartridges clear the jambs on the walk.
-export function brassRack(m: Cut, rounds: number, group: number) {
+export function brassRack(m: Cut, rounds: number, group: number, lit = rounds > 0) {
   m.surface = tile.leaflet
   m.box(ink, 0.85, 1.89, 1.53, 3.51, 1.43, 0.28)
   // R216 (the coordinating session's, 2026-12-21): the glass of a rack that holds rounds lights warm from about 21 m out, as
   // the far front's lit window (frontage.ts); an empty rack's stays dark glass at every distance.
-  m.surface = rounds > 0 ? tile.rackGlass : tile.leaflet
+  m.surface = lit ? tile.rackGlass : tile.leaflet
   m.panel(black, 0.85, 1.89, 1.676, 3.5, 1.4)
   m.surface = tile.lens
-  if (group) topShelf(m, group)
+  if (group && (rounds > 0 || !lit)) topShelf(m, group)
   const pitch = group ? 0.425 : 0.65
   for (let row = 0; row < 2; row++) {
     const base = 1.265 + row * pitch
@@ -40,7 +40,7 @@ export function brassRack(m: Cut, rounds: number, group: number) {
   }
   // The narrow returns of the service glass, and a pair of slanting
   // reflections along its upper edge. Leave the view to the seats open. R226: unlit behind an empty rack, as all of it is.
-  if (rounds === 0) m.surface = tile.leaflet
+  if (!lit) m.surface = tile.leaflet
   for (const s of [-1, 1]) m.panel('#a4c6b3', 0.85 + s * 1.736, 1.894, 2.016, 0.039, 1.35)
   for (const x of [-0.811, 2.488]) m.at([x, 2.483, 2.023], 0, () => m.panel('#688e87', 0, 0, 0, 0.032, 0.136), 1, -0.61)
   m.panel('#bbd4ba', 0.85, 2.555, 2.044, 3.47, 0.044)

@@ -11,10 +11,10 @@ import type { Tick } from '../../contract/ids.ts'
 import type { BreachLevel } from '../../contract/level.ts'
 import type { RoomMove, RoomsNight, ZoneHatch, ZoneNight, ZoneRoom } from '../../contract/room.ts'
 import { HUNTER_SIGHT } from '../data/animals.ts'
-import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, ROOM, ROOM_MOVES } from '../data/room.ts'
+import { ALL_CLEAR, HATCH_PEEK, HATCH_WATCH, KEEPER_EARS, LADDER, ROOM, ROOM_MOVES } from '../data/room.ts'
 import { TICK_HZ, TICK_SECONDS } from '../data/scale.ts'
 import * as exact from '../geom/exactMath.ts'
-import { add, distance, forward, lerp, scale, type Vec2 } from '../geom/vec2.ts'
+import { add, distance, forward, lerp, right, scale, sub, type Vec2 } from '../geom/vec2.ts'
 import { tickOf } from '../ids.ts'
 import { mend } from './hits.ts'
 import { wrapAngle } from './player.ts'
@@ -54,10 +54,37 @@ export function roomsHold(level: BreachLevel, b: UsableFrom, use: boolean): bool
 export const roomsInput = (b: Pick<BreachState, 'rooms'>, input: FirstPersonInput): FirstPersonInput =>
   b.rooms?.move === undefined && b.rooms?.peek === undefined ? input : { ...input, moveX: 0, moveZ: 0, sprint: false }
 
+/** Turning a wheel you took hold of from a step off, you go up to it (ROOM.wheelStandMetres): your feet's own keys come first. */
+export function stepsUp(level: BreachLevel, b: UsableFrom, input: FirstPersonInput): FirstPersonInput {
+  if (!input.use || b.rooms === undefined || input.moveX !== 0 || input.moveZ !== 0) return input
+  const works = usableOf(level, b)
+  if (works?.kind !== 'wheel') return input
+  const { at, yaw } = b.player
+  const off = sub(works.x.h.at, at)
+  const metres = exact.hypot2(off.x, off.z)
+  if (metres <= ROOM.wheelStandMetres) return input
+  const [ahead, side] = [forward(yaw), right(yaw)]
+  const pace = 0.7 / metres
+  return { ...input, sprint: false, moveX: (off.x * side.x + off.z * side.z) * pace, moveZ: (off.x * ahead.x + off.z * ahead.z) * pace }
+}
+
 /** How far a move has gone, 0 to 1. */
 export const moveShare = (move: RoomMove, tick: number): number => {
   const of = ticks(ROOM_MOVES[move.kind])
   return of <= 0 ? 1 : Math.min(1, (tick - move.since) / of)
+}
+
+/** Where a move has you, `share` of the way through it (LADDER): in a shaft you go up and down and not across. */
+function movedTo(move: RoomMove, h: ZoneHatch, share: number): Vec2 {
+  if (move.kind === 'peek') return lerp(move.from, move.to, Math.min(1, share / LADDER.footShare))
+  if (move.kind !== 'down') return lerp(move.from, move.to, share)
+  const t = Math.min(1, share / LADDER.rimShare)
+  const front = forward(h.facing)
+  const off = { x: move.from.x - h.at.x, z: move.from.z - h.at.z }
+  if (off.x * front.x + off.z * front.z >= -0.3) return lerp(move.from, move.to, t)
+  const right = { x: -front.z, z: front.x }
+  const side = add(h.at, scale(right, off.x * right.x + off.z * right.z < 0 ? -LADDER.sideMetres : LADDER.sideMetres))
+  return t < 0.6 ? lerp(move.from, side, t / 0.6) : lerp(side, move.to, (t - 0.6) / 0.4)
 }
 
 // ---------------------------------------------------------------- one tick
@@ -102,12 +129,12 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     const down = move.kind === 'down' || move.kind === 'back'
     const way = tunnelWay(x.h)
     const turn = down ? wrapAngle(exact.atan2(-way.x, -way.z) - s.player.yaw) / Math.max(1, ticks(ROOM_MOVES[move.kind]) + 1 - (tick - move.since)) : 0
-    go({ at: lerp(move.from, move.to, share), ...(down ? { yaw: wrapAngle(s.player.yaw + turn) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
+    go({ at: movedTo(move, x.h, share), ...(down ? { yaw: wrapAngle(s.player.yaw + turn) } : {}), ...(move.kind === 'peek' ? { pitch: s.player.pitch * (1 - share) } : {}) })
     if (share >= 1) {
       const { move: _done, ...still } = n
       n = still
       if (move.kind === 'peek') n = { ...n, peek: { zone: move.zone, hatch: move.hatch, since: tick, ...(asked.crouch ? { low: true as const } : {}) } }
-      if (move.kind === 'back') lid(x, 'shut')
+      if (down) lid(x, 'shut')
       if (move.kind === 'up') {
         lid(x, 'shut')
         n = { ...n, outs: (n.outs ?? 0) + 1 }
@@ -186,8 +213,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
         acts.push({ what: 'lid', at: x.h.at })
       }
     } else if (pressed || tick - hatch.since >= ticks(ROOM.ajarSeconds)) {
-      // Down: safe from the first rung. What minds you now waits at this hatch.
-      lid(x, 'shut')
+      // Down: safe from the first rung, and the lid falls shut over you (roomView.ts). What minds you now waits at this hatch.
       go({ underground: x.h.pen, inside: null })
       start('down', x, x.h.at)
       events.push({ kind: 'hatchDown', hatch: x.hatch, at: x.h.at })
@@ -195,7 +221,7 @@ export function stepRooms(level: BreachLevel, before: Pick<BreachState, 'player'
     }
   } else {
     // Left part open and walked away from, a lid falls shut.
-    for (const h of hatchesOf(level)) if (n.zones[h.zone]!.hatches[h.hatch]!.state === 'ajar' && distance(s.player.at, h.h.at) > ROOM.reachMetres) lid(h, 'shut')
+    for (const h of hatchesOf(level)) if (n.zones[h.zone]!.hatches[h.hatch]!.state === 'ajar' && distance(s.player.at, h.h.at) > ROOM.wheelReachMetres) lid(h, 'shut')
   }
 
   // ---- the room

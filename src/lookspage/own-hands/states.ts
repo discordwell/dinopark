@@ -4,7 +4,7 @@ import type { OwnHands } from '../../contract/ownHands.ts'
 export const REST: OwnHands = {
   gun: 'revolver', drawn: 1, raised: 0, aim: { yaw: 0, pitch: 0 }, hammer: 0, trigger: 0, turned: 0,
   chambers: ['live', 'live', 'live', 'live', 'live', 'live'], shot: null, open: 0, loading: null, loose: 0, magazine: null,
-  reach: null, took: null, walk: { metres: 0, pace: 'still' }, seconds: 3, hurt: false,
+  reach: null, took: null, walk: { metres: 0, pace: 'still' }, low: 0, seconds: 3, hurt: false,
 }
 const two: OwnHands['chambers'] = ['live', 'live', 'spent', 'spent', 'spent', 'spent']
 const at = (x: number, y: number, z: number) => ({ x, y, z })
@@ -12,7 +12,10 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   hip: {},
   walk: { walk: { metres: 1.2, pace: 'walk' } },
   run: { walk: { metres: 2.1, pace: 'run' } },
-  crouch: { walk: { metres: 0.4, pace: 'crouch' } },
+  crouch: { low: 1 },
+  crouch1: { low: 0.5 },
+  creep: { low: 1, walk: { metres: 0.4, pace: 'crouch' } },
+  creepeye: { low: 1, raised: 1 },
   rise1: { raised: 0.3 },
   rise2: { raised: 0.6 },
   eye: { raised: 1 },
@@ -42,6 +45,7 @@ export const STATES: Readonly<Record<string, Partial<OwnHands>>> = {
   hurt: { hurt: true },
   hurteye: { hurt: true, raised: 1 },
   rifle: { gun: 'rifle' },
+  riflelow: { gun: 'rifle', low: 1 },
   rifleeye: { gun: 'rifle', raised: 1 },
   mag12: { gun: 'rifle', open: 1, magazine: { out: 1, rounds: 12, holds: 12 } },
   mag3: { gun: 'rifle', open: 1, magazine: { out: 1, rounds: 3, holds: 12 } },

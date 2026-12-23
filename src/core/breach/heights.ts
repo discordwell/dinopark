@@ -29,6 +29,7 @@ const BODIES: readonly (readonly [RegExp, number])[] = [
   [/^signBoard:station:/, 2.3],
   [/^way:wreck:/, 2.4],
   [/^(fence|gate|groundFence):/, 2.6],
+  [/^hatch:\d+:\d+:block$/, 1.5],
   [/^hatch:/, 1.15],
   [/^mast:/, 1.2],
 ]
@@ -55,12 +56,36 @@ function lowWall(level: BreachLevel, e: EntityView, half: readonly [number, numb
   }
 }
 
+/**
+ * 2026-12-23 (a fresh player walked through a bent rail): what is left of a torn fence's bay, in the frame of the asset (`fence.broken`): the
+ * stump of a post at each end and the rails bent out from it, as walls from `a` to `b` ([x, z]). The middle is the way through, and what
+ * tore it minds none of it (`lets`). Seen past from anywhere.
+ */
+const TORN = {
+  tall: 1.5,
+  walls: [
+    { a: [-3.6, -0.45], b: [-2.9, 0.2], thickness: 0.8 },
+    { a: [-2.8, 0.4], b: [-2, 1.5], thickness: 0.6 },
+    { a: [3.6, -0.45], b: [2.9, 0.1], thickness: 0.7 },
+    { a: [2.7, 0.2], b: [1.5, 1.6], thickness: 0.35 },
+  ],
+} as const
+
+function tornBay(e: EntityView): Collider[] {
+  const [c, s] = [exact.cos(e.facing), exact.sin(e.facing)]
+  const at = ([x, z]: readonly [number, number]): Vec2 => ({ x: e.at.x + x * c + z * s, z: e.at.z - x * s + z * c })
+  return TORN.walls.map((w, i) => ({
+    id: `torn:${e.key}#${i}`, shape: { kind: 'wall', a: at(w.a), b: at(w.b), thickness: w.thickness },
+    blocksMove: true, blocksSight: false, lets: 'animal', band: { from: e.at.y - 0.5, to: e.at.y + TORN.tall },
+  }))
+}
+
 /** Which of them are seen through whatever their height. */
 const OPEN = /^(fence|gate|groundFence|mast):/
 
 /** `level` with the height of every drawn thing that has not said its own. */
 export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskRecord): BreachLevel {
-  const colliders = level.geometry.colliders.filter((c) => !c.id.startsWith('hide:')).map((c): Collider => {
+  const colliders = level.geometry.colliders.filter((c) => !/^(hide|torn):/.test(c.id)).map((c): Collider => {
     if (c.band !== undefined) return c
     const tall = BODIES.find(([id]) => id.test(c.id))?.[1]
     if (tall === undefined) return c
@@ -72,11 +97,12 @@ export function withHeights(level: BreachLevel, park: ParkState, risk?: RiskReco
     return { ...c, band: { from: Math.min(...beside), to: Math.max(...beside) + tall } }
   })
   const scenery = breachScenery(level, park, risk)
-  const soft = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
+  const drawn = [...scenery.entities, ...(scenery.life?.laid ?? [])].flatMap((e): Collider[] => {
+    if (e.asset === 'fence.broken') return tornBay(e)
     const h = SOFT[e.asset]
     // A forest's heliconia keeps its high stem, with nothing low to hide behind (look.ts NIGHT_PLANTS); the land's own planting has its bodies.
     if (h === undefined || e.key.startsWith('land:') || (e.asset === 'plant.heliconia' && (e.variant ?? 0) < NIGHT_PLANTS.heliconiaLow)) return []
     return [lowWall(level, e, h.half, h.tall)]
   })
-  return { ...level, geometry: { ...level.geometry, colliders: [...colliders, ...soft] } }
+  return { ...level, geometry: { ...level.geometry, colliders: [...colliders, ...drawn] } }
 }

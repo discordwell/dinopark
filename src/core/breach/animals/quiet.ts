@@ -13,13 +13,13 @@ import type { BreachLevel } from '../../../contract/level.ts'
 import { JOB, QUIET_SENDS } from '../../data/breach.ts'
 import { PROWLERS } from '../../data/prowl.ts'
 import { TICK_HZ } from '../../data/scale.ts'
-import { distance, scale, sub, type Vec2 } from '../../geom/vec2.ts'
+import { distance, scale, sub, type Spot, type Vec2 } from '../../geom/vec2.ts'
 import * as exact from '../../geom/exactMath.ts'
 import { huntsBySight } from '../sight.ts'
 import { holderOf } from '../roomPlace.ts'
 import { costFrom, fieldTo, nextPoint, warmField } from '../way.ts'
 import { bigOneNear } from './bigOneNight.ts'
-import { comesBy } from './prowl.ts'
+import { comesBy, passesBy, passesByStill } from './prowl.ts'
 import { speedOf } from './spawn.ts'
 import { sentHome } from './step.ts'
 import { tickOf } from '../../ids.ts'
@@ -74,7 +74,8 @@ const EPSILON = 1e-6
  * One tick of the quiet, after the animals and the jobs have stepped. Off for the night, the state is as given. The clock
  * stands still while you are in a station or below, in the opening or past the crossing, and starts again at a restart.
  */
-export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
+/** `lit`: whether a place stands in a lamp's light, for a pair that is to be seen as it goes by (prowl.ts passesBy). */
+export function stepQuiet(level: BreachLevel, b: BreachState, lit: (at: Spot) => boolean = () => false): BreachState {
   const V = PROWLERS.visits
   const after = Math.round((level.prowl !== undefined && quietAfter(level) > 0 ? V.afterSeconds : quietAfter(level)) * TICK_HZ)
   if (after <= 0) return b
@@ -97,12 +98,15 @@ export function stepQuiet(level: BreachLevel, b: BreachState): BreachState {
     const again = { at: about.at, since: tickOf(tick - Math.round((PROWLERS.linger.seconds - wait) * TICK_HZ)) }
     return { ...b, quiet: { since: tickOf(tick), sent: was.sent, about: again, ...(minds === null ? { missed: (was.missed ?? 0) + 1 } : {}) }, ...(minds === null ? {} : { prowl: minds }) }
   }
+  const walkNow = walked === undefined || tick - walked.since < TICK_HZ ? { x: 0, z: 0 } : scale(sub(b.player.at, walked.at), TICK_HZ / (tick - walked.since))
+  const again = walked === undefined ? null : passesByStill(level, b, walkNow, lit)
+  if (again !== null) return { ...clock(tick), prowl: again }
   if (minded(b, level.prowl === undefined ? QUIET_SENDS.nearMetres : V.nearMetres)) return clock(tick)
   // R231: under the prowl the pair that comes knows nothing of you: it comes by, unaware, and goes home (prowl.ts comesBy).
   if (walked !== undefined) {
     if (tick - since < after || tick - walked.since < V.overSeconds * TICK_HZ) return clock(since)
     const walk = scale(sub(b.player.at, walked.at), TICK_HZ / (tick - walked.since))
-    const minds = comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0, false, walk, was.missed)
+    const minds = passesBy(level, b, walk, lit, was.missed) ?? comesBy(level, b, QUIET_SENDS.shortMetres[Math.min(was.sent, QUIET_SENDS.shortMetres.length - 1)] ?? 0, false, walk, was.missed)
     return minds === null ? missed(clock(tick - after + Math.round(QUIET_SENDS.againSeconds * TICK_HZ))) : { ...clock(tick, was.sent + 1), prowl: minds }
   }
   if (tick - since < after - Math.round(QUIET_SENDS.aheadSeconds * TICK_HZ)) return clock(since)

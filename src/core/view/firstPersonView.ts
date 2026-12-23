@@ -20,8 +20,9 @@ import type { EntityView, FirstPersonView, Glint, GuardScene, HudView, JobLight,
 import type { WayView } from '../../contract/way.ts'
 import type { Does, PairMind } from '../../contract/prowl.ts'
 import { PROWLERS, PROWL_LOOK, PROWL_VOICES } from '../data/prowl.ts'
-import { eyeHeightOf } from '../ground/sight.ts'
-import { feetOf } from '../ground/world.ts'
+import { eyeHeightOf, lineReach } from '../ground/sight.ts'
+import { feetOf, isEdge } from '../ground/world.ts'
+import { brinkBy, groundOf } from '../land/ground.ts'
 import type { RoomView } from '../../contract/room.ts'
 import { AMMO, COMPANION, HELI_BOARD, HOLDS, JOB, PLAYER, QUIET_SENDS } from '../data/breach.ts'
 import { BEACON_PLAIN, CHECKPOINT_EYE, GROWL_BODY, SHELTER_PLAIN, WAY_LAMPS, WALK_LAMP, WAY_RADIO, JOB_LIGHT, MEND_SIGN, NIGHT_PRINT, CABLE, EYES, FEED_DECK, FOOTFALLS, HANDS, HURT_HELD, PISTOL_HELD, LEVER, MAN_ROUTE, MAP_FACE, NIGHT_PLANTS, NIGHT_RAIL, WALK_RAIL, PEN_GATE, RELAY_LOOK, SHOT_READ, SITE_EDGE, SPARE_CENTER, STAMP, STATION_ROOM, STRONGPOINT_DOOR, STRIKE_MARK, WARNING, WARY, WATCHING, WAY, WAY_LIGHT, WITNESS, GROUND_BREAK, RUN_EYES, BOARDING, HELI_FLIGHT } from '../data/look.ts'
@@ -40,7 +41,8 @@ import { belowRoom, eyeDrop, keeperGaps, roomEntities, roomLamps, roomHoldShare,
 import { landFrame, landScenery } from './landView.ts'
 import { fanYawOf, mapNightViewOf, wayViewOf } from './wayView.ts'
 import { gunHolds } from '../breach/mapNight.ts'
-import { holderOf, zoneBelow } from '../breach/roomPlace.ts'
+import { smallOnes } from '../breach/stirs.ts'
+import { crankAt, holderOf, zoneBelow } from '../breach/roomPlace.ts'
 import { CLEAR_SOUND } from '../data/sound.ts'
 import { beforeTheGatesName } from '../breach/wayBodies.ts'
 import { noBoomAt } from '../breach/overhead.ts'
@@ -643,7 +645,7 @@ export function breachScenery(level: BreachLevel, park: ParkState, risk?: RiskRe
   // Map night round four (R208): none of it in front of the town gate's names.
   // At the bodies' rejoin (WORDS_CLEAR): nor where it can hide a place's name.
   const life = nightLife({ width: SITE.width, height: SITE.height, cellWorldMetres: m }, plan?.meadow ?? meadowOf(park), kept, level.relays.map((r) => r.box), (p, e) => inArea(level, p) || (way !== undefined && (beforeTheGatesName(way, p) || hidesAName(way, e.asset, p, e.scale) || inTheGatesWay(way, p))))
-  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }) })
+  return landScenery(level, { key: `breach:${level.seed}:${level.rulesVersion}`, entities: kept, bounds: boundsOf(kept, m), cables, railCaps: caps, gatePosts: level.way === undefined ? [] : gatePosts(level.geometry.colliders), pens, animals: level.animals, life, ...(plan ? { plan } : {}), ...(level.paper === undefined ? {} : { paper: level.paper }), ...(level.houses === undefined ? {} : { roofs: roofsOf(level) }), ...(level.rooms === undefined ? {} : { wells: level.rooms.flatMap((r) => r.hatches.map((h) => ({ x: h.at.x, z: h.at.z }))) }) })
 }
 
 /**
@@ -840,7 +842,22 @@ function actorEntity(level: BreachLevel, a: Actor, seconds: number, attention: A
   const facing = wary ? toYou + side : warning || looking || call ? toYou : facingOfYaw(a.facing)
   // R231, R232: one of a prowling pair is drawn doing what it does, facing where the rules have it face, whether or not that is you.
   const prowling = mind === undefined ? null : prowlPose(asset, a, mind, seconds)
-  return entity(`actor:${a.id}`, asset, on(a.at, feetOf(level, a)), prowling ?? { facing, clip, clipTime })
+  const drawn = prowling ?? { facing, clip, clipTime }
+  return entity(`actor:${a.id}`, asset, on(noseClear(level, a, player.at), feetOf(level, a)), drawn)
+}
+
+/** How far before its feet a small hunter's nose is, how high, and how near you it is asked, metres. */
+const NOSE = { ahead: 1.25, high: 1.2, within: 25 } as const
+
+/**
+ * Where a hunter is drawn: where it stands, or as far back from a gate, a fence or a wall it stands at as leaves its head on its own side of it
+ * (2026-12-23; playtest one-4, 496: "a pale head at the wire", in front of the gate its body was behind). The rules know only its feet.
+ */
+export function noseClear(level: BreachLevel, a: Pick<Actor, 'at' | 'feet' | 'facing' | 'kind' | 'mode'>, you: Vec2): Vec2 {
+  if (level.heights === undefined || a.kind !== 'velociraptor' || a.mode === 'dead' || a.mode === 'leap' || distance(a.at, you) > NOSE.within) return a.at
+  const way = forward(a.facing)
+  const free = lineReach(level, { x: a.at.x, z: a.at.z, y: feetOf(level, a) + NOSE.high }, way, 0, NOSE.ahead, (c) => c.blocksMove && !isEdge(c), false)
+  return free >= NOSE.ahead ? a.at : { x: a.at.x - way.x * (NOSE.ahead - free), z: a.at.z - way.z * (NOSE.ahead - free) }
 }
 
 /** R232 (PROWL_LOOK): the pose of one of a prowling pair: what it does, or, sure of you, barking and running at you until it is near; null for its strike, drawn as any hunter's. */
@@ -852,8 +869,10 @@ function prowlPose(asset: AssetName, a: Actor, mind: PairMind, seconds: number):
     if (a.mode === 'alert') return { facing, clip: clipOf(asset, 'turnCall') ?? clipOf(asset, 'warn'), clipTime: since(mind.since as number) }
     return null
   }
+  // Whatever its pair was about when it fell: two shot on their round stood in mid step for the rest of the night (playtest one-2, 354, 364, 660).
+  if (a.mode === 'dead') return null
   const p = a.prowl
-  if (p === undefined) return a.mode === 'dead' ? null : { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
+  if (p === undefined) return { facing, clip: clipOf(asset, a.mode === 'feeding' ? 'eat' : 'walk'), clipTime: seconds + a.id * 0.37 }
   const clip = clipOf(asset, PROWL_LOOK.clips[p.does]) ?? clipOf(asset, 'idle')
   const own = p.does === 'calls' ? PROWL_LOOK.callFromSeconds + since(p.since as number) : p.does === 'listens' ? Math.min(PROWL_LOOK.listensToSeconds, since(p.since as number)) : p.does === 'looks' || p.does === 'sniffs' ? since(p.since as number) : seconds + a.id * 0.37
   return { facing, clip, clipTime: own }
@@ -1570,7 +1589,7 @@ const breachEvents = (events: readonly GameEvent[]): BreachEvent[] =>
 // Edited by the actors lane, 2026-12-19 (round eleven): every kind of the breach's events, named once per kind, so one added
 // to BreachEvent fails the build here instead of being dropped from the frame (the rules' `guardSaves` was, found wiring R140).
 const BREACH_EVENT_KIND: Readonly<Record<BreachEvent['kind'], true>> = {
-  shot: true, dryFire: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
+  shot: true, dryFire: true, stooped: true, tried: true, nightStirs: true, actorDown: true, packAlerted: true, leap: true, charge: true, windup: true, backedOff: true, flinch: true, hit: true,
   memberJoined: true, clawTear: true, grab: true, raptorDrop: true, doorSlam: true, chomp: true, attention: true,
   noise: true, steppedIn: true, scatter: true, memberWaits: true, reloaded: true, animalLooks: true, pairLooks: true,
   saved: true, refilled: true, holdProgress: true, relayOn: true, jobPulled: true, lastSocket: true, doorOpen: true,
@@ -1603,6 +1622,7 @@ const BREACH_EVENT_KINDS: ReadonlySet<string> = new Set(Object.keys(BREACH_EVENT
 const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel): SoundCue[] => {
   if (events.length === 0) return []
   const under = zoneBelow(level, b.player)
+  const brink = level.land === undefined || b.player.underground !== null ? null : brinkBy(groundOf(level.land), b.player.at, feetOf(level, b.player))
   const near = (actors: readonly Actor[]): Vec2 | null =>
     actors.reduce<Actor | null>((best, a) => (best === null || exact.hypot2(a.at.x - b.player.at.x, a.at.z - b.player.at.z) < exact.hypot2(best.at.x - b.player.at.x, best.at.z - b.player.at.z) ? a : best), null)?.at ?? null
   // Edited by the actors lane, round thirteen (sound's ask, asks/actors.md 08:15Z): the striker's asset, so the ear chooses a
@@ -1611,7 +1631,7 @@ const sounds = (events: readonly GameEvent[], b: BreachState, level: BreachLevel
   return soundsFor(events, { actorAt: (id) => b.actors[id]?.at ?? null, packAt: (pack) => near(b.actors.filter((a) => a.pack === pack && a.mode !== 'dead')), armed: b.armed, relayAt: (id) => {
     const r = level.relays.find((x) => x.id === id)
     return r ? r.box : null
-  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: under.lever.at }) })
+  }, ...(doorOpen(level, b.relaysOn) ? {} : { barredStep: level.strongpoint }), assetOf, rounds: b.rounds, headlineAt: b.headline.at, ...(under === undefined ? {} : { machine: crankAt(under) }), ...(brink === null ? {} : { brink }) })
 }
 
 /**
@@ -1782,6 +1802,9 @@ function parkFrame(act: BreachAct, events: readonly GameEvent[]): FirstPersonVie
     const kind = a.mode === 'dead' ? null : (watching ?? eyeKind(b.attention[a.id]) ?? (running ? 'look' : null))
     if (kind) glints.push(...eyesOf(e, kind, b.player.at, running ? 180 : watching ? WATCHING.facingDegrees : EYES.facingDegrees))
   }
+
+  // 2026-12-23: the small ones that run across where nothing hunts near you (stirs.ts).
+  smallOnes(level, b).forEach((s, i) => entities.push(entity(`stir:small:${i}`, 'animal.compy', s.at, { facing: s.facing, clip: 'run', clipTime: s.seconds + i * 0.13 })))
 
   const hl = b.headline
   // R123: a member it took stops its strike and the rules send it away, standing where it struck; for his

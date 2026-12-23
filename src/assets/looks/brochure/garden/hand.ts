@@ -46,23 +46,30 @@ export const garden: GardenHand = {
   leaves: ['#0f5b47', '#1f8a4d', '#63b63e', '#b0de45'],
   hedge(m, joins, col) {
     const roll = random(7), plain = col === '#fff5d5'
+    // By night he creeps along it with his face in it: leaves, as the land's own hedges have (at a metre off it was painted board).
+    const leaves = m.night ? tile.leafage : tile.enamel
     for (const { alongX, from, to } of arms(joins, 1.2)) {
+      m.surface = leaves
       bar(m, alongX, from, to, [[1.05, 0], [1.2, 0.5], [1.2, 2.25], [0.82, 2.8]], [LEAF[0], LEAF[1], LEAF[2], LEAF[3]])
       // Tufts on the faces and the top, so that it is leaves and not a wall.
       for (let k = 0; k < (to - from) * 4; k++) {
         const at = from + 0.2 + roll() * (to - from - 0.4), s = roll() < 0.5 ? -1 : 1, y = 0.5 + roll() * 1.6, d = 0.26 + roll() * 0.18
         const p = (u: number, v: number, out: number): V => (alongX ? [at + u, y + v, s * (1.2 + out)] : [s * (1.2 + out), y + v, at + u])
         const c = roll() < 0.5 ? LEAF[2] : roll() < 0.5 ? LEAF[0] : LEAF[3]
+        m.surface = leaves
         if ((s > 0) === alongX) m.tri(c, p(-d, -d * 0.6, 0.02), p(d, -d * 0.6, 0.02), p(0, d, 0.12))
         else m.tri(c, p(d, -d * 0.6, 0.02), p(-d, -d * 0.6, 0.02), p(0, d, 0.12))
         const tx = from + 0.3 + roll() * (to - from - 0.6), tz = (roll() - 0.5) * 1.3
         const [x, z] = alongX ? [tx, tz] : [tz, tx]
+        if (k % 3 !== 0) m.surface = tile.enamel
         if (k % 3 === 0) m.lathe(roll() < 0.5 ? '#7cc142' : '#b3dc4e', [[2.76, 0.42, 0.42, x, z], [2.98, 0.2, 0.2, x, z]], 5)
         else if (!plain || k % 3 === 1) flower(m, x, 2.88, z, plain ? 0.26 : 0.33, plain ? '#fff5d5' : col)
+        m.surface = leaves
         // On its faces too, where it wears a colour.
         if (!plain && k % 2) { const f = p(0, 0.35, 0.16), g = 0.3; if ((s > 0) === alongX) m.tri(col, [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]); else m.tri(col, [f[0] + (alongX ? g : 0), f[1], f[2] + (alongX ? 0 : g)], [f[0] - (alongX ? g : 0), f[1], f[2] - (alongX ? 0 : g)], [f[0], f[1] + g * 1.5, f[2]]) }
       }
     }
+    m.surface = tile.enamel
     m.shadowShape((c) => { for (const { alongX, from, to } of arms(joins, 1.2)) c.box(dark, alongX ? (from + to) / 2 : 0, 1.4, alongX ? 0 : (from + to) / 2, alongX ? to - from : 2.4, 2.8, alongX ? 2.4 : to - from) })
   },
   wall(m, joins, look, col) {

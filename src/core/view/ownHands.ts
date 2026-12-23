@@ -24,7 +24,9 @@ import { spoken } from './speech.ts'
 /** What the free hand goes to: the one thing use works (usable.ts), the lid you look out from under, the tunnel door's wheel in the opening. */
 function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, shut: number | null): WorldReach | null {
   const { breach: b, level } = act
-  const u = usableOf(level, b)
+  const usable = usableOf(level, b)
+  // What it has tried and found shut it does not go out to again.
+  const u = usable?.kind === 'locked' && !b.useHeld && b.hands?.tried?.includes(usable.thing.id) === true ? null : usable
   if (u !== null) {
     switch (u.kind) {
       case 'lever': {
@@ -39,6 +41,8 @@ function reachOf(act: BreachAct, caps: readonly Keycap[], hold: number | null, s
         return { grip: 'press', at: u.at, done: b.useHeld ? 1 : null, strain: 0 }
       case 'rounds':
         return { grip: 'take', at: u.at, done: null, strain: 0 }
+      case 'locked':
+        return { grip: ({ door: 'wheel', bar: 'lever', bay: 'take', radio: 'press' } as const)[u.thing.what], at: u.at, done: b.useHeld ? 0.04 : null, strain: b.useHeld && u.thing.what !== 'radio' ? 1 : 0 }
       // R294: his gondola's lever, a ladder's rungs, the cable over a cabin that hangs dead.
       case 'cable': {
         const seconds = b.cables![u.line]!.pull?.seconds ?? 0, pulling = b.useHeld && seconds > 0
@@ -102,6 +106,7 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
     reach: paper || h.open > 0 || h.raised > 0.5 ? null : reachOf(act, caps, view.hud.hold, view.opening?.doorShut ?? null),
     took: took === null || took > 1.2 || h.took === undefined ? null : { seconds: took, what: h.took.what, rounds: h.took.rounds },
     walk: { metres: b.player.walkedMetres, pace: h.stir < 0.15 ? 'still' : b.player.stance === 'sprint' ? 'run' : b.player.stance === 'crouch' ? 'crouch' : 'walk' },
+    low: b.player.stoop ?? 0,
     seconds: b.tick / TICK_HZ,
     hurt: b.hurt !== undefined,
   }
@@ -111,14 +116,24 @@ export function ownHandsOf(act: BreachAct, view: FirstPersonView): OwnHandsView 
 const OLD_HELD = new Set(['held:hands', 'held:pistol', 'held:rifle'])
 const overTheWorld = (e: EntityView): boolean => OLD_HELD.has(e.key) || e.asset === 'fx.tracer' || e.asset === 'fx.muzzle'
 
-/** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
 /**
  * An empty locker stands open with its shelves bare. Shut, it wears three painted rounds on its door, and with nothing written they
  * were read as three rounds in it (the play of 2026-12-22: two in three lockers are empty).
  */
 const LOCKER_BARE = 15
-const shownAsItIs = (e: EntityView): EntityView => (e.asset === 'station.ammo' && e.clip === 'closed' ? { ...e, clip: 'open', variant: LOCKER_BARE } : e)
+/**
+ * A station that holds rounds says so by its light alone (R226). Its window counted them in cartridges half a metre high, 1 to 16 of them on a shelf of
+ * 24; to a fresh player of 2026-12-23 they were brass "as big as my arm" on the counter, and she pressed E at them three times.
+ */
+const STATION_HOLDS = 17
+const shownAsItIs = (e: EntityView): EntityView => {
+  if (e.asset === 'station.ammo' && e.clip === 'closed') return { ...e, clip: 'open', variant: LOCKER_BARE }
+  const shown = e.variant ?? 0
+  const rounds = (shown - 100) % 24
+  return e.asset === 'station.security' && shown >= 100 && rounds > 0 && rounds < STATION_HOLDS ? { ...e, variant: shown - rounds + STATION_HOLDS } : e
+}
 
+/** The breach's frame with nothing on it but the world and your hands, and what is said in it. Any other night's frame is as it was. */
 export function withoutScreen(act: BreachAct, view: FirstPersonView, events: readonly GameEvent[]): FirstPersonView {
   const hands = ownHandsOf(act, view)
   if (hands === null) return view

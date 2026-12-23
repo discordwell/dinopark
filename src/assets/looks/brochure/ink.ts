@@ -105,11 +105,14 @@ export const tile = {
   breath: 81,
   land: 82, // the land world's bare ground, src/game/scene/land.ts
   brook: 83, // and its stream
-  sedge: 84, // reeds growing out of the land at a height of their own (the map's u), lying down as `brush` does
+  sedge: 84, // reeds and ferns growing out of the land at a height of their own (the map's u), bending round you; a fern's leaves are cut (`frond`)
+  leafage: 85, // a clipped hedge: small leaves over a flat face
 }
 export interface Press {
   night: boolean
   stock: T.ShaderMaterial
+  /** The night's stock for what is mixed over what stands behind it (frontage.ts). */
+  fades?: T.ShaderMaterial
   shadow?: T.ShaderMaterial
   /** Whose body is being cut: what its genes show (bodies/). Absent for a kind as it is drawn everywhere, and for all else. */
   traits?: Traits
@@ -212,6 +215,12 @@ export class Cut {
     this.point(a, n, u, v + h)
     this.point(c, n, u + w, v)
     this.point(d, n, u, v)
+  }
+  /** One piece of a fern's leaf (tile.sedge), growing at height `foot`: `along` the rib, 0 to 1, and `off` it, -1 to 1, at each corner, by which its leaflets are cut. */
+  frond(color: string, foot: number, corners: readonly (readonly [at: V, along: number, off: number])[]) {
+    const n = parseInt(color.slice(1), 16)
+    const [a, b, c, d] = corners
+    for (const [at, along, off] of [a!, b!, c!, a!, c!, d!]) this.point(at, n, foot * 1024, 1024 * (1 - (along + 2 * Math.round(101 + 100 * off))))
   }
   label(rect: Rect, x: number, y: number, z: number, w: number, h: number, ad = false, bothSides = false) {
     const prev = this.surface

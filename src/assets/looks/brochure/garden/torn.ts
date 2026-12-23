@@ -2,7 +2,7 @@
  * What the night left of a piece that stood across the only way to somewhere (src/core/breach/ownScenery.ts): a hedge trodden
  * down in its middle and a wall broken through, their ends standing; of anything else a heap. Same ground, same inks, same joins.
  */
-import { ink as dark, random, type Cut, type V } from '../ink.ts'
+import { ink as dark, random, tile, type Cut, type V } from '../ink.ts'
 import type { Joins } from './seam.ts'
 
 const LEAF = ['#0f5b47', '#1c7f4c', '#4aa643'] as const, TWIG = '#5c3a26', STONE = '#b7a68a'
@@ -25,9 +25,11 @@ export function hedgeTorn(m: Cut, joins: Joins): void {
   const roll = random(31)
   for (const arm of arms(joins, 1.2)) {
     for (const [a, b, s] of ends(arm)) {
+      if (m.night) m.surface = tile.leafage
       along(m, arm, LEAF[0], a, b, 0, 0.6, 2.2)
       along(m, arm, LEAF[1], a, b, 0.6, 2.2, 2.4)
       along(m, arm, LEAF[2], a, b, 2.2, 2.75, 1.7)
+      m.surface = tile.enamel
       // Broken ends of it stick out into the gap.
       const end = s > 0 ? b : a
       for (let i = 0; i < 7; i++) { const y = 0.3 + roll() * 2.1, o = (roll() - 0.5) * 1.9; m.beam(TWIG, at(arm, end, y, o), at(arm, end + s * (0.35 + roll() * 0.55), y + (roll() - 0.6) * 0.5, o + (roll() - 0.5) * 0.5), 0.07) }

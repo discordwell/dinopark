@@ -17,6 +17,8 @@ export const REVOLVER = {
   pullSeconds: 0.17,
   /** From one fall of the hammer to the next at the soonest: the gun has to come down again. A pistol's was 0.3 (AMMO.fireSeconds). */
   againSeconds: 0.62,
+  /** A press this long before the gun is down again still counts, seconds; an earlier one is lost. Undo: 1. */
+  earlySeconds: 0.13,
   /** Held at the eye this long with nothing pulled, the thumb draws the hammer back, in `cockSeconds`: the next pull falls at once and does not drag the sights. */
   cockAfterSeconds: 0.35,
   cockSeconds: 0.22,
@@ -88,11 +90,13 @@ export const SWAP = { seconds: 0.8 } as const
  * `heldDegrees`: once worked, it is kept until you look this far away. Undo: none of it read, the distances of PLAYER.
  */
 export const ARM = {
-  metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9 },
+  metres: { lever: 1.9, rack: 1.8, radio: 1.8, rounds: 1.9, locked: 1.7 },
   lookDegrees: 34,
   heldDegrees: 75,
   /** The keeper rooms' things are as wide as you: worked with any of them in the frame. */
   roomDegrees: 48,
+  /** And how wide each is to either side of its middle, metres. */
+  half: { wheel: 0.45, crank: 0.55, ladder: 0.35, gate: 0.5 },
 } as const
 
 /**

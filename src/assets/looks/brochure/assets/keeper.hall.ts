@@ -4,7 +4,10 @@ import { K, pipe } from '../keeper.ts'
 // The room's floor and ceiling. The floor has been hosed down every night for years: a painted way worn through, a grated
 // drain across it, water standing where it has sunk. Six enamel shades hang under the beams with sodium lamps in them.
 const LAMPS = [-7.4, 0, 7.4].flatMap((x) => [-4.6, 4.6].map((z) => [x, z] as const))
-export default define('keeper.hall', (press) => {
+// Which of them are out, by the room's dress (roomDress.ts): none, or some, so that no two halls of a park lie in the same light.
+const OUT: readonly (readonly number[])[] = [[], [1, 4, 5], [2], [0, 3], [3, 4]]
+const outIn = (variant: number): readonly number[] => OUT[Math.max(0, variant % 5)]!
+export default define('keeper.hall', (press, variant) => {
   const m = new Cut(press)
   const next = random(20261222)
   m.quad('#83857a', [-12, 0, -10], [12, 0, -10], [12, 0, 10], [-12, 0, 10])
@@ -37,13 +40,14 @@ export default define('keeper.hall', (press) => {
   pipe(m, K.iron, -12, 12, 4.46, 6.72, 0.05, 6)
   for (let x = -10; x <= 10; x += 4) m.box(K.iron, x, 4.62, 7.1, 0.08, 0.5, 1.1)
   // The shades.
-  for (const [x, z] of LAMPS) {
+  for (const [i, [x, z]] of LAMPS.entries()) {
+    const out = outIn(variant).includes(i)
     m.box(K.iron, x, 4.36, z, 0.05, 0.6, 0.05)
     m.lathe((_, j) => (j === 0 ? K.iron : K.green), [[4.12, 0.1, 0.1, x, z], [4.02, 0.14, 0.14, x, z], [3.8, 0.52, 0.52, x, z]], 10, false)
-    m.surface = tile.interlock
-    m.at([x, 3.83, z], 0, () => m.disc('#c98f3f', 0, 0, 0, 0.5, 0.5, 10), 1, PI)
-    m.at([x, 3.8, z], 0, () => m.disc(K.glow, 0, 0, 0, 0.2, 0.2, 8), 1, PI)
+    if (!out) m.surface = tile.interlock
+    m.at([x, 3.83, z], 0, () => m.disc(out ? K.soot : '#c98f3f', 0, 0, 0, 0.5, 0.5, 10), 1, PI)
+    m.at([x, 3.8, z], 0, () => m.disc(out ? K.shade : K.glow, 0, 0, 0, 0.2, 0.2, 8), 1, PI)
     m.surface = tile.enamel
   }
   return instance(m.finish(false))
-}, () => LAMPS.map(([x, z]) => [x, 3.45, z, 4, undefined, 'hall']))
+}, (_clip, _t, variant) => LAMPS.filter((_, i) => !outIn(variant).includes(i)).map(([x, z]) => [x, 3.45, z, 4, undefined, 'hall']))

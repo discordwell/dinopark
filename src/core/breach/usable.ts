@@ -8,9 +8,9 @@
  * when `hands` is there.
  */
 import type { BreachState } from '../../contract/breach.ts'
-import type { SiteCell } from '../../contract/ids.ts'
+import type { PenId, SiteCell } from '../../contract/ids.ts'
 import type { BreachLevel, LevelRelay } from '../../contract/level.ts'
-import type { LooseRounds } from '../../contract/ownHands.ts'
+import type { LockedThing, LooseRounds } from '../../contract/ownHands.ts'
 import type { Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { ARM } from '../data/ownHands.ts'
@@ -21,7 +21,8 @@ import type { Spot, Vec2 } from '../geom/vec2.ts'
 import { CABLE, CABLE_RUNS, CLIMBS } from '../data/ownNight.ts'
 import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
-import { crankAt, gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
+import { handOn, lockedOf, nearIt } from './locked.ts'
+import { crankAt, gateAt, hatchAt, hatchOfPen, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import { aloft } from './aloft.ts'
 import * as exact from '../geom/exactMath.ts'
 import { rackAt, rackPoint, refugeDark } from './power.ts'
@@ -31,6 +32,7 @@ export type Usable =
   | { readonly kind: 'rack'; readonly station: SiteCell; readonly at: Vec3 }
   | { readonly kind: 'radio'; readonly at: Vec3 }
   | { readonly kind: 'rounds'; readonly rounds: LooseRounds; readonly at: Vec3 }
+  | { readonly kind: 'locked'; readonly thing: LockedThing; readonly at: Vec3 }
   | RoomUsable
   | UpUsable
 /**
@@ -90,6 +92,9 @@ export function offLook(from: Vec2, yaw: number, to: Vec2): number {
   return Math.abs(exact.atan2(side, ahead))
 }
 
+/** The zone a pen's tunnel leads from, or null. */
+const zoneOfPen = (level: BreachLevel, pen: PenId | null): number | null => hatchOfPen(level, pen)?.zone ?? null
+
 /** Nearer a locker than this the hand goes to the lid this far before you, metres. */
 const LID_NEAR = 0.5
 
@@ -104,27 +109,34 @@ function roomUsable(level: BreachLevel, b: UsableFrom): { readonly u: Usable; re
   if (b.rooms === undefined || b.rooms.move !== undefined || b.rooms.peek !== undefined) return []
   const { at, yaw } = b.player
   const found: { readonly u: Usable; readonly off: number }[] = []
-  const add = (u: Usable, under: number, held: boolean): void => {
-    const off = held ? -1 : gap(at, u.at) < under ? 0 : offLook(at, yaw, u.at)
+  // `half`: how wide the thing itself is to each side: any of it in the frame is it in the frame (2026-12-23: one-2, 721, bitten pressing E at a
+  // wheel at the frame's edge; one-3, 469, at the siren).
+  const add = (u: Usable, half: number, held: boolean): void => {
+    const off = held ? -1 : Math.max(0, offLook(at, yaw, u.at) - exact.atan2(half, gap(at, u.at)))
     if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   }
   const zone = machineAt(level, b)
   if (zone !== null) {
     const face = crankAt(level.rooms![zone]!)
-    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, 0, b.useHeld && b.rooms.zones[zone]!.lever > 0)
+    add({ kind: 'crank', zone, at: { x: face.x, y: ROOM_LOOK.leverKeyMetres, z: face.z } }, ARM.half.crank, b.useHeld && b.rooms.zones[zone]!.lever > 0)
   }
   const x = hatchAt(level, b.player)
   if (x !== null) {
     const night = b.rooms.zones[x.zone]!
     const turning = b.useHeld && (night.wheels[x.hatch]! > 0 || night.hatches[x.hatch]!.state === 'ajar')
-    if (b.player.underground === null) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ROOM.hatchBodyMetres + 0.3, turning)
+    if (b.player.underground === null) {
+      // Not from behind its block, with nothing but concrete before you (one-3, 382 to 385).
+      const out = gap(x.h.gate.at, x.h.at)
+      const before = ((at.x - x.h.at.x) * (x.h.gate.at.x - x.h.at.x) + (at.z - x.h.at.z) * (x.h.gate.at.z - x.h.at.z)) / Math.max(out, 1e-6)
+      if (before > ROOM.hatchBlock.deepMetres / 2 - ROOM.hatchBlock.behindMetres) add({ kind: 'wheel', x, at: { x: x.h.at.x, y: groundAt(level, x.h.at) + ROOM_LOOK.wheelKeyMetres, z: x.h.at.z } }, ARM.half.wheel, turning)
+    }
     else {
       const rungs = ladderAt(x.h)
-      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, 0, turning)
+      add({ kind: 'ladder', x, at: { x: rungs.x, y: 0, z: rungs.z } }, ARM.half.ladder, turning)
     }
   }
   const g = gateAt(level, b.player)
-  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, 0.5, false)
+  if (g !== null) add({ kind: 'gate', x: g, at: { x: g.h.gate.at.x, y: groundAt(level, g.h.gate.outside) + ROOM_LOOK.gateKeyMetres, z: g.h.gate.at.z } }, ARM.half.gate, false)
   return found
 }
 
@@ -182,9 +194,21 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
   const pulling = b.holding !== null && 'relay' in b.holding.target ? b.holding.target.relay : null
   const found: { readonly u: Usable; readonly off: number }[] = roomUsable(level, b)
   const best = (): Usable | null => found.sort((x, y) => x.off - y.off)[0]?.u ?? null
-  if (b.player.underground !== null) return best()
+  // Behind everything that can be used (its `off` a half turn more).
+  const locked = (t: LockedThing): void => {
+    const p = handOn(t, at)
+    if (nearIt(t, at) > ARM.metres.locked || offLook(at, yaw, p) > radians(ARM.lookDegrees)) return
+    if (t.zone === undefined && level.heights !== undefined && t.what === 'radio' && !clear(level, yourEye(level, b.player), { ...p, y: t.at.y + 0.2 })) return
+    found.push({ u: { kind: 'locked', thing: t, at: { x: p.x, y: t.at.y, z: p.z } }, off: Math.PI + offLook(at, yaw, p) })
+  }
+  if (b.player.underground !== null) {
+    const zone = zoneOfPen(level, b.player.underground)
+    for (const t of lockedOf(level)) if (t.zone !== undefined && t.zone === zone) locked(t)
+    return best()
+  }
   for (const { u, off } of upUsable(level, b)) if (off <= radians(ARM.roomDegrees)) found.push({ u, off })
   if (b.player.up !== undefined || aloft(level, b.player)) return best()
+  for (const t of lockedOf(level)) if (t.zone === undefined) locked(t)
   const add = (u: Usable, metres: number): void => {
     const d = gap(at, u.at)
     const off = d < 0.35 ? 0 : offLook(at, yaw, u.at)

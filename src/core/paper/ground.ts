@@ -10,7 +10,7 @@ import type { LandLevel, LandWay } from '../../contract/land.ts'
 import type { PaperGround, PaperLine, PaperRun } from '../../contract/paper.ts'
 import { placed, planOf } from '../../level/built.ts'
 import { distance, type Vec2 } from '../geom/vec2.ts'
-import { groundOf, type Ground } from '../land/ground.ts'
+import { goesUp, groundOf, type Ground } from '../land/ground.ts'
 
 /** Ground over this much higher than the walk by it is a bank on the paper, metres: a crouched player's own height. */
 const BANK_METRES = 1.1
@@ -116,7 +116,8 @@ export function groundOnPaper(level: BreachLevel): { readonly ground: PaperGroun
     lanes: runs(of('drive', 'road'), never),
     lines: [
       ...of('track').map((w) => line('track', flat(w), 2 * w.half)),
-      ...of('steps').map((w) => line('steps', w.at[0]![2] <= w.at[w.at.length - 1]![2] ? flat(w) : flat(w).reverse(), 2 * w.half)),
+      // Every way up out of a cut, a yard's ramp too: from the wall's line up.
+      ...land.ways.filter(goesUp).map((w) => line('steps', flat(w).slice(1), 2 * w.half)),
       ...land.runs.filter((r) => r.kind === 'hedge').map((r) => line('hedge', [r.a, r.b], 2 * r.half)),
       ...land.crossings.map((c) => line(c.kind === 'deck' ? 'footbridge' : 'culvert', [c.a, c.b], 2 * c.half)),
     ],

@@ -18,14 +18,14 @@ import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
-import { createMarks, tagged } from '../scene/marks.ts'
+import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand, penFloors } from '../scene/land.ts'
 import { groundOf, surfaceAt } from '../../core/land/ground.ts'
 import { createFenceWire, createRailCap, FENCE_WIRE_NAME, RAIL_CAP_NAME } from '../scene/railCap.ts'
 import { createFarPoints, heliPoints, lampPoints } from '../scene/points.ts'
-import { eyePairs } from '../../assets/looks/brochure/index.ts'
+import { eyePairs, type Gaze } from '../../assets/looks/brochure/index.ts'
 import { createActors, fallen, spoorStills } from './actors.ts'
 import { createManFlash } from './manFlash.ts'
 import { createFigures } from './figures.ts'
@@ -54,6 +54,7 @@ import { createFlight } from './flight.ts'
 import { heave } from './heave.ts'
 import { createMapFace } from './mapFace.ts'
 import { makeHorror } from '../horror/index.ts'
+import { underLid } from '../horror/storm.ts'
 import { parkPicture, type ParkPicture } from '../builder/parkPicture.ts'
 import type { FirstPersonView } from '../../contract/view.ts'
 
@@ -186,7 +187,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   const still = createEntityLayer(sceneryGroup, { shareStill: true, prepare, look, instanced: new Set([...INSTANCED, ...WALK_LIFE_INSTANCED, ...GARDEN_INSTANCED, 'plant.meadow']) })
   still.sync(stillViews)
   // The land (src/contract/land.ts): the ground itself, with its walls, water, rock and bridges, in place of the lawn, made round the eye as it goes.
-  const land = scenery.land === undefined ? null : createLand(scenery.land)
+  const land = scenery.land === undefined ? null : createLand(scenery.land, 'breach', scenery.wells)
   if (land !== null) root.add(land.group)
   const kerb = night ? createKerb(scenery.entities) : null
   if (kerb && night) {
@@ -446,9 +447,20 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         // Look round twenty-two: while the map is up its own chevron is the lead; the arrow stands over nothing of it.
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
-        points?.set([...heliPoints(entities, camera.position), ...lampPoints(view.lamps)], time)
-        eyes?.set(horror ? horror.gazes(actors.pairs()) : actors.pairs())
+        // Marks and eyes are drawn over the finished picture. Under the ground nothing on it shows (2026-12-23: a lamp's dot hung in the
+        // shaft), and under a hatch's lid only what its gap leaves.
+        const shut = view.room?.lid ?? 0
+        const covered = shut > 0 ? (x: number, y: number) => underLid(shut, x, y) : undefined
+        const seen = (g: Gaze): boolean => {
+          if (covered === undefined) return true
+          const p = g.left.clone().add(g.right).multiplyScalar(0.5).project(camera)
+          return !covered((p.x / 2) * camera.aspect, p.y / 2)
+        }
+        const pairs = buried ? [] : actors.pairs().filter(seen)
+        const nothing = unmarked || buried
+        marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities, ...(covered === undefined ? {} : { covered }) })
+        points?.set(buried ? [] : [...heliPoints(entities, camera.position), ...lampPoints(view.lamps)], time)
+        eyes?.set(horror ? horror.gazes(pairs) : pairs)
       }
       if (view.refused) mapFace.ask(view.refused)
       // Look round twenty-two (R152): the first time the map is up, its jobs pulse one by one with the door's sockets.

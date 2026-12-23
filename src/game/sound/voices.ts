@@ -7,6 +7,7 @@ import type { SoundName } from '../../contract/view.ts'
 import { DAY_VOICE } from './dayVoices.ts'
 import { PROTO_VOICE } from './protoVoices.ts'
 import { PROWL_VOICE } from './prowlVoices.ts'
+import { STIR_VOICE } from './stirVoices.ts'
 import { OWN_VOICE } from './ownVoices.ts'
 import { HANDS_VOICE } from './ownHandsVoices.ts'
 import { BUMP, CALLS, CHITTER_CLOSE, FLINCH, LIMP, LIMP_GAIT, DAY_CUES, PACK_CRY, PACK_FLEE, PACK_FOLLOW, PACK_RISE, PACK_WOUND, DAY_VOICES, type Footfall, FOOTFALL_SHAPE, FOOTFALLS, HURT, ISLAND_VOICES, KINDS, MIX, PACK_VOICE, PAIN, PAIN_SHAPE, PROWL, ROOM_SOUND, SAVE_SOUND, STUN_SOUND, VOICES, KEEPER_SOUND } from '../../core/data/sound.ts'
@@ -1004,7 +1005,7 @@ export type Stance = 'crouch' | 'walk' | 'sprint'
  * Your step. `surface` is set by the engine from where you stand. Round four: a sprint is loud and sprays
  * grit, a crouch a soft dull roll of the foot, so your feet say which you are doing.
  */
-export type Surface = 'paving' | 'grass' | 'grille'
+export type Surface = 'paving' | 'grass' | 'grille' | 'water'
 export function stepOn(given: Strike, surface: Surface, stance: Stance): void {
   const v = VOICES.steps
   const sprint = stance === 'sprint'
@@ -1047,6 +1048,28 @@ export function stepOn(given: Strike, surface: Surface, stance: Stance): void {
       const ke = envelope(s.ctx)
       strike(ke.gain, t, p.knock * heelBy, 0.003, p.knockSeconds)
       knock.connect(ke).connect(out.out)
+    } else if (surface === 'water') {
+      const p = v.water
+      const out = into(s, p.level * g * share)
+      for (const [w, from] of [[p.slap, t], [p.draw, t + p.draw.at]] as const) {
+        const wash = noise(s, from, w.seconds)
+        const band = filter(s.ctx, 'bandpass', w.hz * jitter, w.q)
+        band.frequency.exponentialRampToValueAtTime(w.toHz * jitter, from + w.seconds)
+        const we = envelope(s.ctx)
+        if (w === p.slap) strike(we.gain, from, w.gain * heelBy, 0.004, w.seconds)
+        else swell(we.gain, from, w.gain, w.seconds * 0.4, w.seconds * short, w.seconds * 0.5)
+        wash.connect(band).connect(we).connect(out.out)
+      }
+      const d = p.drops
+      for (let i = 0; i < d.count; i++) {
+        const at = t + d.at + s.rng() * d.spread
+        const hz = d.hz[0]! + s.rng() * (d.hz[1]! - d.hz[0]!)
+        const drop = osc(s, 'sine', hz, at, d.seconds)
+        drop.frequency.exponentialRampToValueAtTime(hz * d.rise, at + d.seconds)
+        const de = envelope(s.ctx)
+        strike(de.gain, at, d.gain * (0.5 + s.rng() * 0.5), 0.002, d.seconds)
+        drop.connect(de).connect(out.out)
+      }
     } else if (surface === 'paving') {
       const p = v.paving
       const out = into(s, p.level * g * share)
@@ -1427,6 +1450,19 @@ export function breathe(s: Strike, inward: boolean, seconds: number, peak: numbe
   mouth.connect(env).connect(s.out)
 }
 
+/** You getting down, or up (VOICES.stoop): the coat, what you put on the ground, the breath. */
+function stoop(s: Strike, way: 'down' | 'up'): void {
+  const { formants, formantQ } = VOICES.stoop
+  const v = VOICES.stoop[way]
+  const cloth = envelope(s.ctx)
+  swell(cloth.gain, s.t, v.cloth, v.clothSeconds * 0.4, v.clothSeconds, v.clothSeconds * 0.5)
+  noise(s, s.t, v.clothSeconds).connect(filter(s.ctx, 'bandpass', v.clothHz, 0.7)).connect(cloth).connect(s.out)
+  const foot = envelope(s.ctx)
+  strike(foot.gain, s.t + v.footAt, v.foot, 0.004, 0.1)
+  osc(s, 'sine', v.footHz, s.t + v.footAt, 0.14).connect(foot).connect(s.out)
+  breathe({ ...s, t: s.t + v.breathAt }, way === 'up', v.breathSeconds, v.breath, formants, formantQ)
+}
+
 /** Sound eleven: one beat of your heart (HURT.heart), `peak` of its loudest: the lub, and the softer dub after it. */
 export function heartbeat(s: Strike, peak: number): void {
   const v = HURT.heart
@@ -1697,6 +1733,22 @@ function radioVoice(s: Strike, seconds: number): void {
   syll.connect(band)
 }
 
+/** 2026-12-23: a set switched on with nobody at the other end: the click, the hiss coming up and breathing, a low whistle wandering through it, the click. */
+function deadAir(s: Strike, v: typeof VOICES.radio.static): void {
+  const r = VOICES.radio
+  tick(s, r.squelchHz, r.squelchSeconds, 0.6, 0.5)
+  const t = s.t + r.squelchSeconds
+  const e = envelope(s.ctx)
+  swell(e.gain, t, v.hiss, v.seconds * 0.25, v.seconds, 0.06)
+  noise(s, t, v.seconds).connect(filter(s.ctx, 'highpass', r.bandLowHz)).connect(filter(s.ctx, 'lowpass', r.bandHighHz)).connect(e).connect(tremolo({ ...s, t }, v.breathesHz, 0.4, v.seconds, 'sine')).connect(s.out)
+  const w = envelope(s.ctx)
+  swell(w.gain, t + 0.2, v.whistle, 0.4, v.seconds - 0.3, 0.3)
+  const o = osc(s, 'sine', v.whistleHz[0], t + 0.2, v.seconds - 0.3)
+  o.frequency.linearRampToValueAtTime(v.whistleHz[1], t + v.seconds * 0.6)
+  o.connect(w).connect(s.out)
+  tick({ ...s, t: t + v.seconds }, r.squelchHz, r.squelchSeconds, 0.5, 0.5)
+}
+
 const radio: Voice = (s) => radioVoice(s, VOICES.radio.seconds * (0.7 + s.rng() * 0.6))
 
 /** Sound eight: one key of a man's radio: the click, a breath of squelch, and his radio's own short tone. */
@@ -1933,6 +1985,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'park.ambience': (s) => crowd(into(s, DAY_CUES.crowd.level * 0.5), null),
   'park.crowd': (s) => crowd(into(s, DAY_CUES.crowd.level), null),
   'park.chime': chime,
+  'radio.static': (s) => deadAir(into(s, VOICES.radio.level), VOICES.radio.static),
   'radio.chatter': (s) => radio(into(s, VOICES.radio.level), null),
   'radio.rollCall': (s) => rollCall(into(s, VOICES.radio.level), null),
   'rifle.shot': (s) => shot(into(s, VOICES.shot.level), null),
@@ -1948,6 +2001,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'pistol.lock': (s) => pistolOf(into(s, VOICES.pistol.level), true),
   'job.horn': (s) => jobHorn(into(s, VOICES.jobHorn.level), null),
   'job.done': (s) => jobDone(into(s, VOICES.jobDone.level), null),
+  'clear.bolt': (s) => jobDone(into(s, KEEPER_SOUND.bolt.level), null),
   'big.call': bigCall,
   'night.siren': (s) => nightSiren(into(s, VOICES.siren.level), null),
   'rack.take': (s) => rackTake(into(s, VOICES.rackTake.level), null),
@@ -1963,6 +2017,8 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   'step.walk': (s) => stepOn(s, 'grass', 'walk'),
   'step.sprint': (s) => stepOn(s, 'grass', 'sprint'),
   'step.crouch': (s) => stepOn(s, 'grass', 'crouch'),
+  'step.down': (s) => stoop(into(s, VOICES.stoop.level), 'down'),
+  'step.up': (s) => stoop(into(s, VOICES.stoop.level), 'up'),
   'animal.roar': roar,
   'animal.call': (s, kind) => callOf(s, kind ?? 'velociraptor'),
   'animal.hurt': (s, kind) => hurt(into(s, VOICES.hurt.level), kind),
@@ -2019,6 +2075,7 @@ export const VOICE: Readonly<Record<SoundName, Voice>> = {
   ...PROTO_VOICE,
   ...PROWL_VOICE,
   ...HANDS_VOICE,
+  ...STIR_VOICE,
   // A spoken line is a recording, played by the engine (speech.ts), not made here.
   'voice.say': () => {},
   'animal.stumble': (s, kind) => stumble(into(s, ROOM_SOUND.stumble.level), kind),
