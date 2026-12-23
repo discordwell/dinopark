@@ -6,11 +6,12 @@
  * Points are in metres of the walked world, 24 to a cell, x to the east and z to the south, y up from the ground.
  * Only + - * / and comparisons, so every machine sees the same.
  */
-import { LOOKS, STANDS_M } from '../data/scenery.ts'
+import { LOOKS, SCENERY, SPOT, STANDS_M } from '../data/scenery.ts'
 import { CELL_WORLD_METRES } from '../data/scale.ts'
 import { BUILDING_SIDE } from '../data/frontBack.ts'
 import { createRng } from '../rng.ts'
-import { H, KIND, W, isLane, xOf, yOf, type FbPark, type Turn } from './park.ts'
+import { H, KIND, W, cellOf, isLane, xOf, yOf, type FbPark, type FbPiece, type Turn } from './park.ts'
+import { boxesOf, joinsOf, kindOn, middleOf, spanOf } from './pieces.ts'
 
 const M = CELL_WORLD_METRES
 
@@ -25,6 +26,8 @@ export type Hider =
   | { readonly what: 'building'; readonly id: number }
   | { readonly what: 'ridge'; readonly cell: number }
   | { readonly what: 'trees'; readonly cell: number }
+  /** One of the player's own pieces (pieces.ts), by its id: a hedge, a wall, a roof over a yard. */
+  | { readonly what: 'piece'; readonly id: number }
 
 /** Something solid: its ground, and from what height to what height it stands. */
 export interface Body {
@@ -55,22 +58,78 @@ export function treesOf(seed: number, cell: number, count: number = STANDS_M.tre
   })
 }
 
+/** How far round what the player lays a wood is cleared, in metres. */
+const CLEARED = 1.5
+/** The trees of a forest cell that still stand: none where the player has laid something. */
+export function treesStanding(park: Pick<FbPark, 'mapSeed' | 'decor'>, cell: number, count?: number): WoodTree[] {
+  const trees = treesOf(park.mapSeed, cell, count)
+  const near = laidBy(park.decor).ground.get(cell)
+  return near ? trees.filter((t) => !near.some((g) => t.x > g.x0 - CLEARED && t.x < g.x1 + CLEARED && t.z > g.z0 - CLEARED && t.z < g.z1 + CLEARED)) : trees
+}
+
 const NONE: readonly Body[] = []
 const woods = new Map<string, readonly Body[]>()
-function woodOf(seed: number, cell: number): readonly Body[] {
-  const key = `${seed}:${cell}`
+function woodOf(park: Pick<FbPark, 'mapSeed' | 'decor'>, cell: number): readonly Body[] {
+  const body = (t: WoodTree): Body => {
+    const { half, tall } = STANDS_M.tree
+    return { x0: t.x - half, x1: t.x + half, z0: t.z - half, z1: t.z + half, from: 0, to: tall, is: { what: 'trees', cell } }
+  }
+  if (laidBy(park.decor).ground.has(cell)) return treesStanding(park, cell).map(body)
+  const key = `${park.mapSeed}:${cell}`
   let out = woods.get(key)
   if (!out) {
-    const { half, tall } = STANDS_M.tree
-    out = treesOf(seed, cell).map((t) => ({ x0: t.x - half, x1: t.x + half, z0: t.z - half, z1: t.z + half, from: 0, to: tall, is: { what: 'trees', cell } }))
+    out = treesOf(park.mapSeed, cell).map(body)
     if (woods.size > 2000) woods.clear()
     woods.set(key, out)
   }
   return out
 }
 
-/** What stands on a cell and stops a look: a building whole, a ridge, a wood nothing was cleared from. Pens are looked through. */
-export function bodiesOn(park: Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buildings'>, cell: number): readonly Body[] {
+interface Square {
+  readonly x0: number
+  readonly x1: number
+  readonly z0: number
+  readonly z1: number
+}
+/** What the player laid, by the cells it stands on: what of it is solid, and its ground. */
+interface Laid {
+  readonly bodies: ReadonlyMap<number, readonly Body[]>
+  readonly ground: ReadonlyMap<number, readonly Square[]>
+}
+const laid = new WeakMap<readonly FbPiece[], Laid>()
+const NOTHING: Laid = { bodies: new Map(), ground: new Map() }
+function laidBy(decor: readonly FbPiece[] | undefined): Laid {
+  if (!decor?.length) return NOTHING
+  let out = laid.get(decor)
+  if (out) return out
+  const bodies = new Map<number, Body[]>(), ground = new Map<number, Square[]>()
+  const put = <T extends Square>(of: Map<number, T[]>, b: T): void => {
+    for (let y = Math.floor(b.z0 / M); y * M < b.z1; y++) for (let x = Math.floor(b.x0 / M); x * M < b.x1; x++) {
+      const cell = cellOf(x, y), list = of.get(cell)
+      if (list) list.push(b)
+      else of.set(cell, [b])
+    }
+  }
+  for (const p of decor) {
+    const over = SCENERY[p.kind].place === 'works'
+    for (const box of boxesOf(p, joinsOf(p, kindOn(decor, over)))) put(bodies, { ...box, is: { what: 'piece', id: p.id } })
+    if (over) continue
+    const { x, z } = middleOf(p), [w, d] = spanOf(p.kind, p.turn)
+    put(ground, { x0: x - (w * SPOT.metres) / 2, x1: x + (w * SPOT.metres) / 2, z0: z - (d * SPOT.metres) / 2, z1: z + (d * SPOT.metres) / 2 })
+  }
+  laid.set(decor, (out = { bodies, ground }))
+  return out
+}
+
+/** What `hides` reads of a park. */
+export type Seen = Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'owner' | 'buildings' | 'decor'>
+
+/** What stands on a cell and stops a look: a building whole, a ridge, a wood nothing was cleared from, what the player laid. Pens are looked through. */
+export function bodiesOn(park: Seen, cell: number): readonly Body[] {
+  const own = laidBy(park.decor).bodies.get(cell), land = landOn(park, cell)
+  return own ? (land.length ? [...land, ...own] : own) : land
+}
+function landOn(park: Seen, cell: number): readonly Body[] {
   const k = park.kind[cell]!, t = park.terrain[cell]
   if (k === KIND.building) {
     const b = park.buildings.find((x) => x.id === park.owner[cell])
@@ -79,7 +138,7 @@ export function bodiesOn(park: Pick<FbPark, 'mapSeed' | 'terrain' | 'kind' | 'ow
     return [{ x0, z0, x1: x0 + side * M, z1: z0 + side * M, from: 0, to: b ? STANDS_M.building[b.kind] : STANDS_M.other, is: { what: 'building', id: park.owner[cell]! } }]
   }
   if (t === 'ridge') return [{ x0: xOf(cell) * M, z0: yOf(cell) * M, x1: (xOf(cell) + 1) * M, z1: (yOf(cell) + 1) * M, from: 0, to: STANDS_M.ridge, is: { what: 'ridge', cell } }]
-  if (t === 'forest' && k === KIND.free) return woodOf(park.mapSeed, cell)
+  if (t === 'forest' && k === KIND.free) return woodOf(park, cell)
   return NONE
 }
 
@@ -102,7 +161,7 @@ function meets(b: Body, a: Point3, c: Point3): number {
  * The first thing that stands between two points, or null when one sees the other. What an end is inside of does not
  * count: a yard is not hidden by its own walls, nor a cabin by the tower it hangs from.
  */
-export function hides(park: Parameters<typeof bodiesOn>[0], from: Point3, to: Point3): Hider | null {
+export function hides(park: Seen, from: Point3, to: Point3): Hider | null {
   let best: Hider | null = null, near = Infinity
   // The cells the line crosses, in order; a body is found by any cell it stands on.
   let x = Math.floor(from.x / M), y = Math.floor(from.z / M)
@@ -136,7 +195,7 @@ export function eyesAt(spot: number, turn?: Turn): readonly Point3[] {
 }
 
 /** How much of the works on a cell these eyes see, 0 to 1: of the looks from each eye at four places on it, those nothing stops. */
-export function worksSeen(park: Parameters<typeof bodiesOn>[0], eyes: readonly Point3[], cell: number): number {
+export function worksSeen(park: Seen, eyes: readonly Point3[], cell: number): number {
   const b = isLane(park.kind[cell]!) ? undefined : park.buildings.find((x) => x.id === park.owner[cell])
   const y = b ? LOOKS.building[b.kind] : LOOKS.lane
   const x = (xOf(cell) + 0.5) * M, z = (yOf(cell) + 0.5) * M, s = LOOKS.spread

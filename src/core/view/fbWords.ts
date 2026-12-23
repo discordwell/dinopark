@@ -42,6 +42,8 @@ export const REFUSAL_TICKET: Readonly<Record<Refusal['code'], (r: Refusal) => st
   'walls-in': () => 'LEAVES NO ROOM',
   // Core (round eleven, R148): a tower with no pack of its own in view, or no five for the second tier; the words are the builder's to change.
   'no-view': (r) => (r.code === 'no-view' && r.want === 5 ? 'NEEDS FIVE' : 'NEEDS THREE'),
+  way: () => 'PEOPLE WALK HERE',
+  wants: (r) => (r.code !== 'wants' ? '' : r.what === 'walk' ? 'OVER A WALK' : r.what === 'works' ? 'OVER A YARD' : 'IN A PEN'),
 }
 
 /**

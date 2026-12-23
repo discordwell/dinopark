@@ -9,11 +9,13 @@ import {
 } from '../data/frontBack.ts'
 import {
   KIND, animalPriceM, cheb, draftOf, endsOf, groundTakes, inParcel, isLane, isSolid, landNamed, penEnds, ringOf, sideOf, squareCells,
-  type Draft, type FbBuilding, type FbPark, type FbPen, type FbPlot, type Turn,
+  type Draft, type FbBuilding, type FbPark, type FbPen, type FbPiece, type FbPlot, type PenLook, type Turn,
 } from './park.ts'
 import { attackOn, nextPart, nightAhead, pickUpCuts, projectOf, stakeFault, waitOf } from './iceAge.ts'
 import { STAR_ROUND, brokenThing, mendPriceM, mendTurns, readPark } from './rules.ts'
 import { fieldOf, layRoute, prune, routeTo, type Field, type Mode } from './ways.ts'
+import { SCENERY, type SceneryKind } from '../data/scenery.ts'
+import { carried, refusedAt, settled, statueOf, worthM, type Unfit } from './pieces.ts'
 
 export type PlaceableBuilding = Exclude<BuildingKind, 'visitorCenter' | 'lab'>
 
@@ -45,6 +47,23 @@ export type Action =
   | { readonly type: 'paint'; readonly id: number; readonly coat: string }
   /** R150: the screen opened an exhibit animal's card. Free; it changes nothing but the animal's attention. */
   | { readonly type: 'look'; readonly id: number }
+  /**
+   * R299: the player's own scenery, all at once: pieces taken up by their ids, then pieces laid, each on the ground the
+   * ones before it left. A piece turned, coloured or moved is taken up and laid again in one act, free on the day it was laid.
+   */
+  | { readonly type: 'decor'; readonly put: readonly Put[]; readonly take: readonly number[] }
+  /** R301: a pen's own look. Free; no number changes. */
+  | { readonly type: 'dress'; readonly id: number; readonly look: PenLook }
+
+/** One piece to lay. `of`: the pen whose animal a statue shows. */
+export interface Put {
+  readonly kind: SceneryKind
+  readonly spot: number
+  readonly turn: Turn
+  readonly look: number
+  readonly ink: number
+  readonly of?: number
+}
 
 /** Why a click is refused. Every refusal carries one as a value; the screen owns its picture and words (R118 (1)). */
 export type Refusal =
@@ -74,12 +93,14 @@ export type Refusal =
   | { readonly code: 'walls-in' }
   /** R148: a tower with no pack of its own in view (`want` 3), or a second tier with no five of its mark in the wider view (`want` 5). */
   | { readonly code: 'no-view'; readonly want: 3 | 5 }
+  /** R299: a piece of scenery where people or keepers walk or look over; one that stands only over a walk, over the works or in a pen. */
+  | Extract<Unfit, { readonly code: 'way' | 'wants' }>
 
 /** Every refusal code, for the screen's test that its table has an entry for each (R118 (1)). */
 const REFUSAL_CODE_SET: Readonly<Record<Refusal['code'], true>> = {
   'not-yet': true, 'off-site': true, 'parcel-closed': true, ground: true, occupied: true, 'touches-pen': true,
   'front-blocked': true, 'back-blocked': true, 'door-blocked': true, 'no-path': true, 'no-lane': true, cash: true,
-  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true,
+  fixed: true, unknown: true, 'not-a-station': true, same: true, name: true, over: true, 'not-broken': true, lacks: true, 'walls-in': true, 'no-view': true, way: true, wants: true,
 }
 export const REFUSAL_CODES = Object.keys(REFUSAL_CODE_SET) as Refusal['code'][]
 
@@ -156,7 +177,11 @@ function vacate(draft: Draft, id: number): void {
   for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
 }
 
-function finish(draft: Draft, priceM: number, laid: Laid): Outcome {
+function finish(draft: Draft, asksM: number, laid: Laid): Outcome {
+  // R299: what was laid over takes up the scenery that stood there, and pays for it.
+  const left = settled(draft)
+  if (left.decor !== draft.decor) draft.decor = left.decor
+  const priceM = asksM - left.backM
   if (priceM > draft.cashM + 1e-9) return refuse({ code: 'cash', priceM, cashM: draft.cashM })
   draft.cashM -= priceM
   Object.assign(draft, projectOf(draft))
@@ -290,6 +315,7 @@ function rule(park: FbPark, action: Action): Outcome {
         const moved: FbPen = { ...pen, corner: action.corner, turn: action.turn }
         const stood = standPen(draft, lifted, moved, -1)
         if ('code' in stood) return refuse(stood)
+        if (draft.decor) draft.decor = carried(draft.decor, pen, moved)
         draft.pens.push(moved)
         draft.pens.sort((p, q) => p.id - q.id)
         return finish(draft, MOVE.priceM + stood.priceM, stood.laid)
@@ -308,6 +334,8 @@ function rule(park: FbPark, action: Action): Outcome {
       vacate(draft, pen.id)
       draft.pens = draft.pens.filter((p) => p.id !== pen.id)
       draft.broken = park.broken.filter((id) => id !== pen.id)
+      // Its statues stay, as it was.
+      if (draft.decor?.some((p) => p.of?.pen === pen.id)) draft.decor = draft.decor.map((p) => (p.of?.pen === pen.id ? { ...p, of: statueOf(park, p)! } : p))
       prune(draft)
       return finish(draft, -FB_SPECIES[pen.species].priceM * MOVE.sellShare, NONE)
     }
@@ -389,6 +417,42 @@ function rule(park: FbPark, action: Action): Outcome {
       if (!park.pens.some((p) => p.id === action.id)) return refuse({ code: 'unknown', id: action.id })
       return { ok: true, park, priceM: 0, laid: NONE }
     }
+    case 'decor': {
+      if (!action.put.length && !action.take.length) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      let priceM = 0
+      for (const id of action.take) {
+        const p = park.decor?.find((x) => x.id === id)
+        if (!p) return refuse({ code: 'unknown', id })
+        priceM -= worthM(park, p)
+      }
+      let decor: readonly FbPiece[] = (park.decor ?? []).filter((p) => !action.take.includes(p.id))
+      for (const put of action.put) {
+        const spec = SCENERY[put.kind]
+        if (spec.round > park.round) return refuse({ code: 'not-yet', round: spec.round })
+        const why = refusedAt({ ...park, decor }, put)
+        if (why) return refuse(why)
+        const pen = put.kind === 'statue' ? park.pens.find((p) => p.id === put.of) : undefined
+        if (put.kind === 'statue' && !pen) return refuse({ code: 'unknown', id: put.of ?? -1 })
+        decor = [...decor, {
+          id: draft.nextPiece ?? 1, kind: put.kind, spot: put.spot, turn: put.turn, look: put.look, ink: put.ink, day: park.day,
+          ...(pen ? { of: { pen: pen.id, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}) } } : {}),
+        }]
+        draft.nextPiece = (draft.nextPiece ?? 1) + 1
+        priceM += spec.priceM
+      }
+      draft.decor = decor
+      return finish(draft, priceM, NONE)
+    }
+    case 'dress': {
+      const pen = park.pens.find((p) => p.id === action.id)
+      if (!pen) return refuse({ code: 'unknown', id: action.id })
+      const { fence, ground, plants, sign } = action.look, was = pen.look ?? { fence: 0, ground: 0, plants: 0, sign: 0 }
+      if (was.fence === fence && was.ground === ground && was.plants === plants && was.sign === sign) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      draft.pens = draft.pens.map((p) => (p.id === pen.id ? { ...p, look: { fence, ground, plants, sign } } : p))
+      return finish(draft, 0, NONE)
+    }
     case 'land': {
       const plot = LAND.plots[park.bought]
       if (!plot || park.round >= LAND.offeredUntil) return refuse({ code: 'same' })
@@ -425,5 +489,7 @@ export function layLanesForStandingPens(park: FbPark): FbPark {
     layRoute(draft, 'lane', field, route.cells)
     draft.cashM -= route.priceM
   }
+  const left = settled(draft)
+  if (left.decor !== draft.decor) { draft.decor = left.decor; draft.cashM += left.backM }
   return draft
 }

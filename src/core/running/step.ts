@@ -31,7 +31,7 @@ export function startRun(start: RunStart): Run {
     seed: start.seed, endsAt: start.endsAt, tick,
     park: start.park ? { ...park, deadline: park.over ? park.deadline : Math.max(park.deadline, park.day + RUN_ROUNDS[Math.min(park.round, RUN_ROUNDS.length - 1)]!.days) } : park,
     flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: 0, owed: 0, draw: new Map(), shut: new Map(), keepers: [], nextKeeper: 0,
-    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), escape: null, met: [], lastOut: -1, lastOver: tick,
+    today: emptyDay(park.day + 1), past: [], passed: new Uint16Array(N), used: new Map(), escape: null, met: [], lastOut: -1, lastOver: tick,
     firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: start.park ? null : RUN_LETTERS.postTicks, openedOn: park.day + 1, cut: false, events: [], told: 0,
   }
 }

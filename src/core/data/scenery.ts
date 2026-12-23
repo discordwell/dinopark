@@ -6,6 +6,85 @@
  */
 import type { BuildingKind } from './frontBack.ts'
 
+/** What the player lays himself. The last four stand inside a pen, for its animal. */
+export type SceneryKind =
+  | 'flowers' | 'hedge' | 'trees' | 'bench' | 'lamp' | 'wall' | 'stall' | 'fountain' | 'arch' | 'topiary' | 'statue' | 'roof'
+  | 'rack' | 'pool' | 'shade' | 'post'
+
+/** Where it stands: on open ground and beside the paving; over a walk; over the works; inside a pen. */
+export type SceneryPlace = 'open' | 'walk' | 'works' | 'pen'
+
+export interface ScenerySpec {
+  /** $M for one. [guess] */
+  readonly priceM: number
+  /** The round it comes in (04 5), once a pen stands. */
+  readonly round: number
+  readonly place: SceneryPlace
+  /** Spots it takes along its front and from front to back. */
+  readonly spots: readonly [number, number]
+  /**
+   * What of it is solid, in metres: along its front, from front to back, and from what height to what. The day's lines of
+   * sight read it, and whoever lays the night over the park can. A `run` is as deep as this and joins what is beside it.
+   */
+  readonly body: { readonly w: number; readonly d: number; readonly from: number; readonly to: number } | null
+  /** Set beside another of its kind it joins on to it, as a hedge does: straight, corner, tee and cross. */
+  readonly run?: true
+  /** Styles and colours to choose from (the screen's to draw); no number changes with them. */
+  readonly looks: number
+  readonly inks: number
+}
+
+export const SCENERY: Readonly<Record<SceneryKind, ScenerySpec>> = {
+  flowers: { priceM: 0.03, round: 0, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  hedge: { priceM: 0.05, round: 0, place: 'open', spots: [1, 1], body: { w: 6, d: 2.4, from: 0, to: 2.8 }, run: true, looks: 1, inks: 6 },
+  trees: { priceM: 0.1, round: 0, place: 'open', spots: [1, 1], body: { w: 5.4, d: 5.4, from: 0, to: 9 }, looks: 4, inks: 1 },
+  bench: { priceM: 0.05, round: 0, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  lamp: { priceM: 0.08, round: 1, place: 'open', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  wall: { priceM: 0.15, round: 1, place: 'open', spots: [1, 1], body: { w: 6, d: 0.8, from: 0, to: 4.6 }, run: true, looks: 3, inks: 6 },
+  stall: { priceM: 0.8, round: 1, place: 'open', spots: [1, 1], body: { w: 5, d: 4, from: 0, to: 4.6 }, looks: 3, inks: 6 },
+  fountain: { priceM: 1.2, round: 1, place: 'open', spots: [2, 2], body: { w: 10, d: 10, from: 0, to: 1.1 }, looks: 2, inks: 6 },
+  arch: { priceM: 0.8, round: 2, place: 'walk', spots: [2, 1], body: null, looks: 2, inks: 6 },
+  topiary: { priceM: 0.6, round: 2, place: 'open', spots: [1, 1], body: { w: 3.4, d: 5, from: 0, to: 5 }, looks: 4, inks: 1 },
+  statue: { priceM: 1.5, round: 2, place: 'open', spots: [2, 2], body: { w: 5, d: 5, from: 0, to: 9 }, looks: 3, inks: 1 },
+  roof: { priceM: 0.3, round: 2, place: 'works', spots: [4, 4], body: { w: 24, d: 24, from: 5.6, to: 6.6 }, run: true, looks: 1, inks: 1 },
+  rack: { priceM: 0.2, round: 1, place: 'pen', spots: [1, 1], body: null, looks: 1, inks: 6 },
+  pool: { priceM: 0.4, round: 0, place: 'pen', spots: [2, 2], body: null, looks: 2, inks: 1 },
+  shade: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: null, looks: 4, inks: 1 },
+  post: { priceM: 0.15, round: 0, place: 'pen', spots: [1, 1], body: null, looks: 2, inks: 1 },
+}
+export const SCENERY_KINDS = Object.keys(SCENERY) as SceneryKind[]
+export const FURNITURE = ['rack', 'pool', 'shade', 'post'] as const satisfies readonly SceneryKind[]
+
+/** What a piece brings back when it is taken up: all of it on the day it was laid, then half. */
+export const SCENERY_SELLS = 0.5
+
+/** What the scenery does for the guests (R300). A kind counts once for a walk, so a heap of them wins nothing. */
+export const SCENERY_DOES = {
+  /** What is worth seeing from a walk, and the share more it draws to the pens at the end of that walk, each kind once. [measured] */
+  worth: ['fountain', 'arch', 'topiary', 'statue', 'garden'],
+  worthShare: 0.02,
+  /** It is seen from this many cells of the walk off, if nothing stands between. */
+  seenCells: 2,
+  /** So many beds of flowers within reach of one stretch of walk are a garden: it is worth seeing, and people sit down in it. */
+  gardenBeds: 4,
+  /** Metres from the middle of a stretch of walk to what is within reach of it: what stands at its edges, and just over them. */
+  reachM: 16,
+  /** A bench, a garden or a stall: a party that has walked so many cells since it last sat down sits, so long, and walks so many more. */
+  restEvery: 10,
+  restTicks: 22,
+  restLegs: 10,
+  /** $M each guest spends at a stall he passes, once a visit. */
+  stallM: 0.0008,
+  /** A walk with a lamp within reach of this share of it is lit: people stay on it this many ticks longer, and a share more come. */
+  litShare: 0.75,
+  litTicks: 45,
+  litDraws: 0.04,
+  /** In a pen, what stands this near the rail brings the animal to it, and each kind that does draws a share more. */
+  closeM: 34,
+  closeShare: 0.03,
+} as const
+export type Worth = (typeof SCENERY_DOES.worth)[number]
+
 /** A spot is a quarter of a cell across: six metres of the walked world, sixteen to a cell (11 section 3). */
 export const SPOT = { aCell: 4, metres: 6 } as const
 
@@ -35,5 +114,5 @@ export const LOOKS = {
   /** Works are looked at in four places, this far either way of a cell's middle. */
   spread: 4,
   /** A glimpse between two trees is not a sight: works count as seen when more than this share of the looks reach them. */
-  glimpse: 0.3,
+  glimpse: 0.35,
 } as const

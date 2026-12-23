@@ -292,6 +292,7 @@ export const POINTED = {
     full: 'No room at the rail. They gave up.',
     shut: 'The pen was shut.',
     scared: 'They are running from the animal that is out.',
+    pretty: 'They stopped for something by the walk.',
     home: '',
   } satisfies Readonly<Record<Thought, string>>,
 } as const

@@ -7,9 +7,12 @@ import {
   ACT, ARMOURY, BUILDING_SIDE, FB_BUILDING, FB_FENCE, FB_SPECIES, ICE_AGE, MAMMOTHS, MEND, NOVELTY, SCENE_SPECIES, SECTIONS, STARS, STAR_SHARE, TAGS, TOWER,
   type SectionId, type Tag,
 } from '../data/frontBack.ts'
-import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen } from './park.ts'
+import { H, KIND, W, buildingsOf, cheb, doorOf, isLane, isPath, penEnds, xOf, yOf, type FbBuilding, type FbPark, type FbPen, type Turn } from './park.ts'
 import { stepsFrom } from './ways.ts'
 import * as exact from '../geom/exactMath.ts'
+import { LOOKS, type SceneryKind } from '../data/scenery.ts'
+import { eyesAt, worksSeen, type Seen } from './hides.ts'
+import { closeKinds, drawShare, walkOf, type Walk } from './scenery.ts'
 
 /** The round each star and the towers (R148; `scenes` in the code) come into force (04 5). */
 export const STAR_ROUND = { kept: 1, unspoilt: 2, scenes: TOWER.round } as const
@@ -35,6 +38,9 @@ export interface PenReading {
   readonly lack: Lack
   /** Broken in the night (04 8.5): no stars until it mends, at the end of a day it is seen and kept. */
   readonly broken: boolean
+  /** R300: the walk to it as the player furnished it, and what brings the animal to its rail. Their guests are in `guests`. */
+  readonly walk: Walk
+  readonly close: readonly SceneryKind[]
 }
 
 /** R138 (2): the mammoths' pen read by the same needs as any pen's stars. */
@@ -85,7 +91,18 @@ export function worksMask(park: FbPark): Uint8Array {
   return m
 }
 
-/** The works cells within the unspoilt distance of `spot`, nearest first. */
+/**
+ * R289: of the works within the unspoilt distance of a platform, those its guests see, nearest first: a hedge, a wall, a
+ * house or a wood that stands between hides them (hides.ts).
+ */
+export function worksInView(park: Seen, works: Uint8Array, spot: number, turn?: Turn): number[] {
+  const near = spoilersOf(works, spot)
+  if (!near.length) return near
+  const eyes = eyesAt(spot, turn)
+  return near.filter((c) => worksSeen(park, eyes, c) > LOOKS.glimpse)
+}
+
+/** The works cells within the unspoilt distance of `spot`, nearest first, whatever stands between. */
 export function spoilersOf(works: Uint8Array, spot: number): number[] {
   if (spot < 0) return []
   const r = STARS.unspoiltCells, out: number[] = []
@@ -230,17 +247,17 @@ export function readPark(park: FbPark): ParkReading {
     const seen = front >= 0 && seenSet[front]! >= 0
     const ks = steps && back >= 0 ? steps[back]! : -1
     const kept = seen && ks >= 0 && ks <= FB_SPECIES[pen.species].reach
-    const spoiledBy = works ? spoilersOf(works, front) : []
+    const spoiledBy = works ? worksInView(park, works, front, pen.turn) : []
     const unspoilt = kept && works !== null && spoiledBy.length === 0
     const broken = park.broken.includes(pen.id)
     const stars = (broken || !seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
-    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken }
+    return { pen, seen, kept, keeperSteps: ks, spoiledBy, unspoilt, stars, broken, walk: walkOf(park, seenSet, front), close: closeKinds(park, pen) }
   })
   const count = new Map<SpeciesId, number>()
   const plain = base.map((b) => {
     const nth = (count.get(b.pen.species) ?? 0) + 1
     count.set(b.pen.species, nth)
-    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view }
+    return { nth, g: FB_SPECIES[b.pen.species].crowd * STAR_SHARE[b.stars] * NOVELTY[Math.min(nth, NOVELTY.length) - 1]! * FB_FENCE[b.pen.fence].view * drawShare(b.walk, b.close) }
   })
   const towers = park.round >= STAR_ROUND.scenes ? towersOf(park.pens, base.map((b) => b.seen && !b.broken), plain.map((p) => p.g)) : []
   // A tower's bonus is its counted animals' share: each carries its part, with the tower's mark.
@@ -276,7 +293,7 @@ function readHerd(park: FbPark, steps: Int16Array | null, seenSet: Int16Array, w
   const seen = front >= 0 && seenSet[front]! >= 0
   const ks = steps && back >= 0 ? steps[back]! : -1
   const kept = seen && ks >= 0 && ks <= MAMMOTHS.reach
-  const spoiledBy = works ? spoilersOf(works, front) : []
+  const spoiledBy = works ? worksInView(park, works, front) : []
   const unspoilt = kept && works !== null && spoiledBy.length === 0
   const stars = (!seen ? 0 : !kept ? 1 : !unspoilt ? 2 : 3) as 0 | 1 | 2 | 3
   const lack: Lack = !seen ? 'path' : !kept ? 'bowl' : !unspoilt ? 'eye' : null

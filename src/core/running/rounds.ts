@@ -124,6 +124,7 @@ function dawn(run: Run): void {
   run.past.push(run.today)
   run.today = emptyDay(day + 1)
   run.passed.fill(0)
+  run.used.clear()
   tell(run, { kind: 'morning', day: day + 1 })
   if (run.stage === 'closing' && run.move) month(run)
 }
