@@ -196,7 +196,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** The pteranodon the view follows (R275). */
   let watch: number | null = null
   let line$: { who: HeartId | null; text: string; since: number; until: number; by?: WishId } | null = fresh_ ? { who: null, text: SAY.landed, since: 0, until: 14 }
-    : night ? { who: null, text: SAY.morning(night.fallen.map((f) => f.name)), since: 0, until: 12 } : null
+    : night ? { who: null, text: SAY.morning(night.fallen), since: 0, until: 12 } : null
   const waiting: { who: HeartId | null; text: string; seconds: number; wish?: WishId; by?: WishId }[] = []
   let floats: { x: number; z: number; text: string; good: boolean; age: number }[] = []
   let clock = 0, lastSaid = -BREATH
