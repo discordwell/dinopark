@@ -105,7 +105,7 @@ export function createNightLight(viewport: T.Vector2, scenery: readonly EntityVi
 
   const hidden = new T.MeshBasicMaterial({ visible: false })
   clones.add(hidden)
-  const ownStock = new Set<T.Material | undefined>([shop.stock, shop.shadow])
+  const ownStock = new Set<T.Material | undefined>([shop.stock, shop.fades, shop.shadow])
 
   // Look round twenty-four (HELD_LIGHT): the held pieces draw with the look's own stock lit by the nearest few lamps, its
   // uniforms shared with the stock's.

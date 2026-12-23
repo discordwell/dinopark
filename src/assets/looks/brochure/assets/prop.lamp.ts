@@ -14,6 +14,12 @@ export default define('prop.lamp', (press, variant) => {
   if (!m.night) m.post(gold, 0, 1.17, 0, 0.23, 0.18)
   if (m.night) m.surface = tile.lantern
   m.post(ink, 0, 3.38, 0, 0.123, 4.36, 0.096)
+  // 2026-12-23: its light is seen farther than the fog lets the post be ("a lamp hangs in the sky before its post appears"): a line down
+  // the middle of it that stands out of the mist as far as the light does, and lies inside the post from near.
+  if (m.night) {
+    m.surface = tile.mast
+    m.lathe(ink, [[0.1, 0.05, 0.05], [6.3, 0.05, 0.05]], 4, false)
+  }
   if (m.night) m.surface = tile.leaflet
   m.post(m.night ? ink : gold, 0, 5.56, 0, 0.33, 0.21, 0.43)
   m.surface = tile.enamel

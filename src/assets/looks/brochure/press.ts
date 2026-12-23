@@ -429,7 +429,10 @@ function printShop(night: boolean) {
           }
           if(kind==${tile.frontage} || kind==${tile.apron}) {
             if(!gl_FrontFacing) discard;
-            if(kind==${tile.frontage} && smoothstep(${f(front.fromMetres)},${f(front.toMetres)},distanceToEye)<=bayer()) discard;
+            // Drawn over the near building by "fades", which mixes the two: let through a pixel at a time it was a screen of dots
+            // for eleven metres of the walk (2026-12-23).
+            float over=kind==${tile.frontage}?smoothstep(${f(front.fromMetres)},${f(front.toMetres)},distanceToEye):1.;
+            if(over<=0.) discard;
             float fade=smoothstep(255.,${frontageReach-16}.,distanceToEye);
             if(kind==${tile.apron}) {
               float r=length(local.xz);
@@ -451,6 +454,7 @@ function printShop(night: boolean) {
             float near=smoothstep(22.,44.,distanceToEye);
             base*=mix(.73,1.,near);
             outputInk(mix(mix(base*vignette(spot),haze,air),haze,fade),1.,fade);
+            gl_FragColor.a=over;
             return;
           }
           if(kind==${tile.runwaySign}) {
@@ -788,6 +792,12 @@ function printShop(night: boolean) {
         #endif
       }`,
   })
+  // The far painting of a building over the near one (frontage.ts selectFrontage): the same print, mixed with what is under it.
+  const fades = night ? stock.clone() : undefined
+  if (fades) {
+    fades.uniforms = stock.uniforms
+    fades.transparent = true
+  }
   // A single impression per pixel, even under overlapping canopies.
   const shadow = night
     ? undefined
@@ -877,5 +887,5 @@ function printShop(night: boolean) {
     pass.renderOrder = 10
     return pass
   }
-  return { night, stock, shadow, maps, lightUniforms, setLights, setGround, atmosphere, bytes }
+  return { night, stock, fades, shadow, maps, lightUniforms, setLights, setGround, atmosphere, bytes }
 }

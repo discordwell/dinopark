@@ -80,7 +80,7 @@ export default define('station.security', (press, member) => {
       const start = m.vertexCount
       stationFronts(m, rounds === 0)
       const room = m.finish(false)
-      selectFrontage(room, start, 34)
+      selectFrontage(room, press, start, 34)
       cutsTheFog(room, start)
       return room
     }

@@ -110,6 +110,8 @@ export const tile = {
 export interface Press {
   night: boolean
   stock: T.ShaderMaterial
+  /** The night's stock for what is mixed over what stands behind it (frontage.ts). */
+  fades?: T.ShaderMaterial
   shadow?: T.ShaderMaterial
 }
 
