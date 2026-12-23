@@ -20,7 +20,7 @@ import { areaOf, type Isle } from '../../core/areas/state.ts'
 import { replayIsle, type IsleLog } from '../../core/areas/run.ts'
 import { withWay } from '../../core/breach/mapNight.ts'
 import { atTheDoor } from '../../core/testing/cut.ts'
-import { HEARTS, type HeartId } from '../../core/data/areas.ts'
+import { OURS, type HeartId } from '../../core/data/areas.ts'
 import type { IslePlayer } from '../../core/areas/players.ts'
 import { WHERE_ISLE } from './areasWords.ts'
 import { playIsleDay } from './isleDay.ts'
@@ -62,7 +62,7 @@ export async function startAreas(stage: Stage, params: URLSearchParams, page: Ar
     // With no seed and no days it is the island last played in this browser: the night on what you built.
     const kept = params.get('seed') === null ? isleKept(AREAS_KEY) : null
     let now = built ?? (kept ? replayIsle(kept.log).isle : undefined) ?? landIsle(seed, landingZoo(seed))
-    if (HEARTS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
+    if (OURS.includes(cut) && !areaOf(now, cut)) now = { ...now, areas: [...now.areas, newArea(seed, cut, 0)] }
     const night = cutArea(now, cut)
     if (night) {
       const act = params.get('attack') === 'door' ? atTheDoor(night.act) : night.act

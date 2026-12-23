@@ -31,9 +31,15 @@ export const MORE_NAMES: readonly string[] = [
 export const AREAS_EDITION = 4
 
 /** The hearts that are built; the other areas are on paper (areas.md) and wild on the island. */
-export type HeartId = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery'
+/** Areas sold bare, once every heart is the player's (R282): ground, a halt on the road and a keepers' yard, and nothing else. */
+export type WildId = 'high' | 'woods' | 'townroad'
+export const WILDS: readonly WildId[] = ['high', 'woods', 'townroad']
+/** An area that can be the player's. */
+export type HeartId = 'landing' | 'stables' | 'safari' | 'aviary' | 'hatchery' | WildId
 export const HEARTS: readonly HeartId[] = ['landing', 'stables', 'safari', 'aviary', 'hatchery']
-export type AreaId = HeartId | 'high' | 'woods' | 'lake' | 'townroad'
+/** Every area that can be bought or is had from the first: the hearts, then the bare ones. */
+export const OURS: readonly HeartId[] = [...HEARTS, ...WILDS]
+export type AreaId = HeartId | 'lake'
 
 export interface AreaSpec {
   readonly id: AreaId
@@ -42,7 +48,7 @@ export interface AreaSpec {
   /** The north-west corner of its site on the island, metres. A site is 720 by 480. */
   readonly x: number
   readonly z: number
-  /** What buying it costs with its heart, $M; null: not for sale (its heart is on paper). */
+  /** What buying it costs, with its heart where it has one, $M; null: not for sale. */
   readonly priceM: number | null
   /** The areas a road runs to. */
   readonly roads: readonly AreaId[]
@@ -56,14 +62,14 @@ export interface AreaSpec {
  */
 export const AREAS: readonly AreaSpec[] = [
   { id: 'aviary', name: 'The cliffs', x: 240, z: -40, priceM: 36, roads: ['landing', 'high'], land: 'cliff' },
-  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: null, roads: ['aviary', 'stables', 'woods'], land: 'high' },
-  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: null, roads: ['high', 'hatchery'], land: 'forest' },
+  { id: 'high', name: 'The high land', x: 1090, z: 0, priceM: 46, roads: ['aviary', 'stables', 'woods'], land: 'high' },
+  { id: 'woods', name: 'The old woods', x: 1930, z: -60, priceM: 50, roads: ['high', 'hatchery'], land: 'forest' },
   { id: 'landing', name: 'The landing', x: 0, z: 570, priceM: 0, roads: ['aviary', 'stables', 'safari'], land: 'shore' },
   { id: 'stables', name: 'The stables', x: 880, z: 640, priceM: 30, roads: ['landing', 'high', 'hatchery', 'lake'], land: 'meadow' },
   { id: 'hatchery', name: 'The hatchery', x: 1750, z: 560, priceM: 38, roads: ['stables', 'woods', 'townroad'], land: 'meadow' },
   { id: 'safari', name: 'The open range', x: 180, z: 1190, priceM: 44, roads: ['landing', 'lake'], land: 'plain' },
   { id: 'lake', name: 'The lake', x: 1040, z: 1260, priceM: null, roads: ['safari', 'stables', 'townroad'], land: 'meadow' },
-  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: null, roads: ['lake', 'hatchery'], land: 'shore' },
+  { id: 'townroad', name: 'The town road', x: 1880, z: 1170, priceM: 56, roads: ['lake', 'hatchery'], land: 'shore' },
 ]
 export const areaSpec = (id: AreaId): AreaSpec => AREAS.find((a) => a.id === id)!
 /** The town, past the park's gate: where its middle stands, metres, and the area the road to it leaves from. */
@@ -200,6 +206,10 @@ export const HEART: Readonly<Record<HeartId, HeartSpec>> = {
     jeepGate: null,
     pens: [{ species: 'stegosaurus', x: 18, y: 2, turn: 'north' }],
   },
+  // Bare ground: the road's end, and the first yard of the keepers. What stands there besides is the player's.
+  high: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 19, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
+  woods: { halt: { x: 14, y: 18, turn: 'north' }, keepers: { x: 9, y: 18, turn: 'north' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
+  townroad: { halt: { x: 14, y: 0, turn: 'south' }, keepers: { x: 19, y: 0, turn: 'south' }, control: null, pieces: [], paths: [], lanes: [], ride: null, jeepGate: null, pens: [] },
 }
 
 /** What each area's land is made of, drawn by the seed round the heart (land.ts). */
@@ -210,6 +220,9 @@ export const LAND: Readonly<Record<HeartId, { readonly crags?: readonly [number,
   // `crags`: rocks that stand alone or in twos and threes, a mast's reach apart, for the net (R275).
   aviary: { crags: [13, 16], stream: false, pools: [3, 4], woods: [2, 3], ridges: [0, 0] },
   hatchery: { stream: false, pools: [1, 2], woods: [4, 6], ridges: [1, 2] },
+  high: { crags: [7, 10], stream: false, pools: [1, 2], woods: [1, 2], ridges: [3, 5] },
+  woods: { stream: true, pools: [1, 2], woods: [8, 11], ridges: [0, 1] },
+  townroad: { stream: false, pools: [2, 3], woods: [2, 4], ridges: [0, 1] },
 }
 
 /** Sound that carries: beds and pens near it are worth less (R252). Cells, on the larger axis. */
@@ -476,6 +489,8 @@ export const WISHES: Readonly<Record<HeartId, readonly { readonly id: WishId; re
     { id: 'fullYard', paysM: 10 },
     { id: 'rexEgg', paysM: 24 },
   ],
+  // Nobody runs these but the player.
+  high: [], woods: [], townroad: [],
 }
 export const WISH = { loopCells: 24, loopSights: 4, rangeCells: 40, saddled: 3, stars: 3, preyHeads: 24, views: 2, viewsMore: 3, starsMore: 6, manyRiders: 50, grandSights: 7, rating: 5, greatCells: 150, callers: 2, away: 3, raptorHeads: 10, netCells: 150, shows: 5, young: 6 } as const
 

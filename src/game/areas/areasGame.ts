@@ -9,7 +9,7 @@ import { handPreview, penDisplay, viewCrosses, type Placement } from '../../asse
 import type { SpeciesId } from '../../contract/park.ts'
 import type { EntityView } from '../../contract/view.ts'
 import type { SoundCue } from '../../contract/view.ts'
-import { HATCHERY, HEART, HEARTS, ISLE_DAY, LETTERS, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
+import { HATCHERY, HEART, HEARTS, ISLE_DAY, LETTERS, OURS, RIDE, TOWN, areaSpec, type AreaId, type HeartId, type WishId } from '../../core/data/areas.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { FB_VIEW } from '../../core/data/fbLook.ts'
 import { FB_SPECIES } from '../../core/data/frontBack.ts'
@@ -27,7 +27,7 @@ import { coveredBy, fanOf, shadeOf } from '../../core/areas/net.ts'
 import { atJeepGate, jeepGateCells, rangeLand, rectCells, reshaped } from '../../core/areas/range.ts'
 import { readRide, rideAim, rideGates, rideOn } from '../../core/areas/ride.ts'
 import { enterIsle, isleRuns, replayIsle, startIsle, tickIsle, walkOf, type IsleEntry, type IsleLog, type IsleRun } from '../../core/areas/run.ts'
-import { areaOf, nextArea, type Area, type Happened, type Isle, type ZooLeft } from '../../core/areas/state.ts'
+import { areaOf, areaPriceM, nextArea, type Area, type Happened, type Isle, type ZooLeft } from '../../core/areas/state.ts'
 import { wishNow, type Wish } from '../../core/areas/wishes.ts'
 import { commander } from '../../core/control/commanders.ts'
 import { playEscape } from '../../core/control/escape.ts'
@@ -191,7 +191,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- the areas for sale, as a new owner would find them
   const fresh = new Map<HeartId, Isle>()
-  const forSale = (): AreaReading[] => HEARTS.filter((h) => areaSpec(h).priceM !== null && !areaOf(r.isle, h)).map((h) => {
+  const forSale = (): AreaReading[] => OURS.filter((h) => areaPriceM(r.isle, h) !== null).map((h) => {
     let i = fresh.get(h)
     if (!i) { i = { ...landIsle(r.isle.seed, { cashM: 0, crates: [] }), areas: [newArea(r.isle.seed, h, 0)] }; fresh.set(h, i) }
     return readIsle(i).areas[0]!
@@ -370,7 +370,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const enter = (id: AreaId): void => {
     const owned = areaOf(r.isle, id)
     staying = null
-    looking = !owned && HEARTS.includes(id as HeartId) ? id as HeartId : null
+    looking = !owned && OURS.includes(id as HeartId) ? id as HeartId : null
     if (owned) { setActive(id as HeartId); glideTo(scene.over(id, aspect(), PALETTE_SHARE)) } else glideTo({ ...scene.over(id, aspect(), 0), half: scene.over(id, aspect(), 0).half * 1.7 })
     inspect = asked = null
     sound('ui.pick', 0.6)
@@ -455,6 +455,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       wishSaid.set(h, r.isle.wishes[h] ?? 0)
       glideTo(scene.over(id, aspect(), PALETTE_SHARE), 1.6)
       sayWish(h)
+      if (HEARTS.every((x) => areaOf(r.isle, x))) once('wild', null, SAY.wild, 11)
     },
     close() { inspect = null },
     wheel(e) { onWheel(e) },
@@ -867,7 +868,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return best
   }
   const hoverArea = (g: { x: number; z: number }): AreaId | null => {
-    for (const h of HEARTS) { const s = areaSpec(h); if (g.x >= s.x && g.x < s.x + W * M && g.z >= s.z && g.z < s.z + H * M && (areaOf(r.isle, h) || areaSpec(h).priceM !== null)) return h }
+    for (const h of OURS) { const s = areaSpec(h); if (g.x >= s.x && g.x < s.x + W * M && g.z >= s.z && g.z < s.z + H * M && (areaOf(r.isle, h) || areaPriceM(r.isle, h) !== null)) return h }
     return null
   }
 
@@ -967,7 +968,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (glide || view.half > WHOLE_FROM || staying !== null) return
     const h = hoverArea({ x: view.x, z: view.z })
     if (h && (h !== active || looking) && areaOf(r.isle, h)) setActive(h as HeartId)
-    else if (h && !areaOf(r.isle, h) && HEARTS.includes(h as HeartId)) looking = h as HeartId
+    else if (h && !areaOf(r.isle, h) && OURS.includes(h as HeartId)) looking = h as HeartId
   }
 
   // ---------------------------------------------------------------- what is clicked says something

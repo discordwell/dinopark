@@ -239,6 +239,9 @@ export function createAreasScene(stage: Stage): AreasScene {
     trips.stables = { line: [...from, ...toStables], length: 0 }
     trips.aviary = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 590) + 1), [600, 505], [600, 444]], length: 0 }
     trips.hatchery = { line: trunk, length: 0 }
+    trips.high = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1440) + 1), [1450, 555], [1450, 484]], length: 0 }
+    trips.woods = { line: [...trunk.slice(0, trunk.findIndex(([x]) => x >= 1660) + 1), ...ROADS[7]!], length: 0 }
+    trips.townroad = { line: [...trunk.filter(([x]) => x < 1690), [1675, 1100], [2240, 1100], [2240, 1166]], length: 0 }
     trips.safari = { line: [...from, ...toStables.filter(([x, z]) => x < 805 && z < 820), ...toSafari], length: 0 }
     for (const t of Object.values(trips)) t.length = lengthOf(t.line)
   }

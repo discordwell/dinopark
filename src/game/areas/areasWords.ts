@@ -54,7 +54,7 @@ export const ANIMAL_NOTE = {
 } as const
 
 /** Who speaks for a heart, and what each asks for. */
-export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse' }
+export const HEAD: Readonly<Record<HeartId, string>> = { landing: 'Hotel manager', stables: 'Head groom', safari: 'Safari guide', aviary: 'Falconer', hatchery: 'Head nurse', high: 'Head keeper', woods: 'Head keeper', townroad: 'Head keeper' }
 /** A wish somebody else asks for, though it is that heart's: the big game hunter who comes by the lodge (the owner's, 2026-12-19). */
 const ASKS: Partial<Readonly<Record<WishId, string>>> = { raptorHeads: 'Big game hunter', rexHead: 'Big game hunter' }
 export const askerOf = (heart: HeartId, wish: WishId | null): string => (wish && ASKS[wish]) || HEAD[heart]
@@ -185,16 +185,20 @@ export const HEART_SAYS: Readonly<Record<HeartId, string>> = {
   safari: 'A lodge, a jeep yard and a gun room at the edge of open range. It wants room.',
   aviary: 'A gorge, a net over it and two pteranodons. It wants more rope, and somewhere to watch from.',
   hatchery: 'Three long houses of nests, eggs under lamps, a yard for the young, and one stegosaurus. It wants two of a kind.',
+  high: 'Rock, wind and a view. Nobody has built anything here, and nobody will tell you what to.',
+  woods: 'Old trees with ground between them. Nothing stands here but what you put here.',
+  townroad: 'The last ground before the town, and the dearest. Bare, and all yours.',
 }
 /** The areas nobody has built a heart in yet. */
 export const WILD_SAYS: Readonly<Record<Exclude<AreaId, HeartId>, string>> = {
-  high: 'Wild.', woods: 'Wild.', lake: 'Wild.', townroad: 'Wild.',
+  lake: 'Wild.',
 }
 
 export const SAY = {
   landed: 'This is us. The animals came over in crates: put each one where you want it.',
   crates: 'Guests come up the path at the front. Keepers come by the lane at the back.',
   firstBeds: (rooms: number): string => `They sleep where there are rooms, and only ${rooms} are let. Build a resort.`,
+  wild: 'That is every place on the island with something on it. The council will sell us the bare ground now: no barn, no net, no nurse. Whatever we like.',
   buy: 'We can afford the next piece of the island. Zoom out and have a look.',
   /** Who answers a siren in an area with no station of its own. */
   farOff: 'No station stands there: ours come by the road.',

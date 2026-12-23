@@ -1,7 +1,7 @@
 /** The island of areas as rules (docs/design/round-12/areas.md): its sites, ranges, loop, beds, clock, save and night. */
 import { describe, expect, it } from 'vitest'
 import type { Seed } from '../../contract/ids.ts'
-import { DEARER, HEART, HEARTS, LOUD, RANGE, RESORT, RIDE, areaSpec, type HeartId } from '../data/areas.ts'
+import { DEARER, HEART, HEARTS, LOUD, OURS, RANGE, RESORT, RIDE, WILDS, areaSpec, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { N, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
 import { stepsFrom } from '../frontback/ways.ts'
@@ -35,7 +35,7 @@ const code = (isle: Isle, act: AreaAct): string => { const out = areaAct(isle, a
 
 describe('an area as it is bought', () => {
   it('stands whole on every seed: its heart on dry open ground, its yard fed, its gates open', () => {
-    for (const seed of seeds) for (const heart of HEARTS) {
+    for (const seed of seeds) for (const heart of OURS) {
       const area = newArea(seed, heart, 0), h = HEART[heart]
       expect(area.site.pens.length).toBe(h.pens.length)
       const paths = stepsFrom(area.site, [doorOf(area.site.buildings[0]!)], isPath)
@@ -55,6 +55,18 @@ describe('an area as it is bought', () => {
     expect(areaPriceM(two, 'safari')).toBeNull()
     expect(nextArea(two)).toEqual({ id: 'stables', priceM: areaSpec('stables').priceM! + DEARER.areaM })
     expect(code({ ...two, cashM: areaSpec('stables').priceM! }, { do: 'buy', area: 'stables' })).toBe('cash')
+  })
+
+  it('is sold bare only to whoever has every heart, and is built on like any other', () => {
+    let isle: Isle = { ...landIsle(1, ZOO), cashM: 400 }
+    for (const h of HEARTS) if (h !== 'landing') { for (const w of WILDS) expect(code(isle, { do: 'buy', area: w })).toBe('not-for-sale'); isle = done(isle, { do: 'buy', area: h }) }
+    for (const w of WILDS) {
+      expect(areaPriceM(isle, w)).toBeGreaterThan(areaSpec('safari').priceM! + DEARER.areaM * (HEARTS.length - 2))
+      const bought = done(isle, { do: 'buy', area: w })
+      let stood: Isle | null = null
+      for (let corner = 0; corner < N && !stood; corner++) for (const turn of ['north', 'east', 'south', 'west'] as const) { const t = tryAct(bought, { do: 'site', area: w, action: { type: 'pen', species: 'gallimimus', corner, turn, fence: 'wire' } }); if (t.ok && t.wanted >= 3) { stood = t.isle; break } }
+      expect(stood, w).not.toBeNull()
+    }
   })
 
   it('draws two islands of different seeds apart, and one seed the same', () => {

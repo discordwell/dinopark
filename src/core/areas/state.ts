@@ -7,7 +7,7 @@
  */
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
-import { AREAS, DEARER, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
+import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
 import type { HunterKind, PreyKind } from '../data/island.ts'
 import type { Attention, FbPark, Turn } from '../frontback/park.ts'
 import type { Talk } from '../running/state.ts'
@@ -166,7 +166,9 @@ export type Happened =
 /** What an area costs now: more for each bought before it (DEARER.areaM); null where it is ours or not for sale. */
 export function areaPriceM(isle: Isle, id: AreaId): number | null {
   const { priceM } = areaSpec(id)
-  return priceM === null || areaOf(isle, id) ? null : priceM + DEARER.areaM * (isle.areas.length - 1)
+  // Bare ground is sold to whoever has every heart.
+  const kept = (WILDS as readonly AreaId[]).includes(id) && HEARTS.some((h) => !areaOf(isle, h))
+  return priceM === null || kept || areaOf(isle, id) ? null : priceM + DEARER.areaM * (isle.areas.length - 1)
 }
 /** The cheapest piece of the island that is for sale and not ours, and its price now. */
 export function nextArea(isle: Isle): { readonly id: AreaId; readonly priceM: number } | undefined {
