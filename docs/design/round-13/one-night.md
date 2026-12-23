@@ -137,8 +137,8 @@ Place by place it goes from two thirds of the older night's time to twice it, th
 The ground is the dearest thing in the picture, near half of the frame: what it covers of the screen, not its triangles. No graphics card has been measured.
 
 **Nothing waits on something being made, but for this.** A sneaker's whole night on compact, every tick timed in the page without its drawing
-(`tools/look/night-reel.ts --times`): the middle tick 13 ms, 99 of 100 under 28, and five programs linked after the first second, the last of any note at 3:26 (30 ms). In
-the rules some twenty ticks a night take 30 to 60 ms on a laptop, where an animal looks for a way it has not got across half a park.
+(`tools/look/night-reel.ts --times`): the middle tick 13 ms, 99 of 100 under 28, and five programs linked after the first second, the last of any note at 3:26 (30 ms). The
+first time the map comes up takes 115 ms there. In the rules some twenty ticks a night take 30 to 60 ms on a laptop, where an animal looks for a way it has not got across half a park.
 
 **Laying it** takes 2.4 to 3.3 s of a laptop's processor beside 0.4 for the cut, and the scene then takes as long to mount as the old night's. From the builder it is laid in a
 worker: the picture goes to snow and bars for as long as it takes (5 s on a rented machine at work), and the page keeps drawing.
@@ -154,11 +154,12 @@ worker: the picture goes to snow and bars for as long as it takes (5 s on a rent
 | The areas of the island | the landing: played by scripts to the end; the stables: opens, not played |
 | The island's cut with the line `true` | the whole of it on the page: the night laid, played by a script, its card, and the morning after on the same island (`tools/areas/after.ts`) |
 | The running zoo's cut with the line `true` | opens, laid in the worker, with its ground, rooms and hands; not played on from there |
-| A saved one night | kept as the level it was laid on, 0.3 MB for 3.4, and laid again (`src/core/save.ts`, tested) |
+| A saved one night | kept as the level it was laid on, 0.1 MB for 3.7, and laid again (`src/core/save.ts`, tested) |
 
 ## Known, and left
 
 - No fresh player has seen it, and nobody has listened to it. The five new lines are drafts, spoken by the drafts' voice.
 - The clock of the seconds in which a lost night begins again, and the ending card, are the older ones.
-- An area's night has not been measured or walked by a script.
+- On the island, the picture that fails is not the island's: it is let go before the night is laid, and the bars roll over a bare page for a second.
+- An animal that comes for you and has no way to you looks for one again a few times a second: most of the 30 to 60 ms ticks above.
 - The rooms' wall plates have bolts that catch their lamps very brightly.
