@@ -200,12 +200,33 @@ three would have gone on tomorrow, and this is what had annoyed them.
   out are violet, and the *Young* tab leads there. The line under the calendar says why fewer want to come than at dawn, and why
   rooms stand empty. A lamp lights in the colour of its glass. A full name box says how many letters the board takes.
 
-Twenty scripted islands, seeds 1 to 20, 33 days, before and after (`tools/areas/isles.ts`; the scripted player sends for whoever is
-seen):
+Scripted islands of 33 days, before (main on the same day) and after (`tools/areas/isles.ts`; the scripted player sends for whoever
+is seen). The middle island, and in brackets all of them together:
 
-NUMBERS
+| | First-timer at the control screen, seeds 1 to 20 | Good, seeds 1 to 20 | Good, seeds 21 to 60 |
+|---|---|---|---|
+| Guests at the end | 489 (9288); 463 (9067) | 474 (9495); 467 (9111) | 491 (19373); 488 (19343) |
+| Money less the loan, $M | -108; -98 | -106; -106 | -106; -106 |
+| $M a day, the last five | 71 (1333); 68 (1334) | 70 (1369); 64 (1329) | 68 (2719); 67 (2732) |
+| Areas | 8; 8 | 8; 8 | 8; 8 |
+| Letters met | 148; 146 | 146; 147 | 304; 301 |
+| Lost through the gate, all | 32; 31 | 13; 13 | 25; 28 |
+| Brought back, all | 0; 26 | 0; 12 | 0; 24 |
+| $M spent on fetching, all | 0; 95 | 0; 40 | 0; 78 |
+| The drawn animal, on how many, after days | 15, 16.6; 16, 16.8 | 17, 15.6; 17, 15.6 | 33, 15.0; 34, 15.0 |
 
-What is in hand has a place, a proposal or another area on PLACES (`tools/areas/places.ts`).
+A single island goes up or down by a tenth for one letter that comes on another day; over eighty no difference is left.
+
+On fourteen scripted islands, 14 and 26 days old, 880 things were held in hand: 69 in a hundred had a place, 29 one click that makes one,
+2 (tyrannosaurs) neither, and those are told which area has one. No proposal failed when it was carried out. The looking takes 40 ms in
+the middle, spread over the frames, and 160 at most (`tools/areas/places.ts`).
+
+**Played by hand**, seed 7, thirteen days: ten animals on their gold ground in the first morning, three of them after something else was
+moved or a yard built; a nursery, and every pair hidden for $2.8M in one click; a big striped long-neck with a violet back drawn,
+"about 22 days"; Nettle carried to the hatchery in the hand; Pippin and Rook named by the head keeper on day 7 and out on day 9, left to
+themselves on purpose; Rook gone, seen on the road south on day 11, on the map, sent for, and home on day 13. Mended because of it: the
+row that hid one pair parted two others; the days left said "two months" of a nearer parent; the letter asked for came a day late; a card's
+buttons stood ten pixels lower for an animal with a guest at its rail.
 
 ## 8. Undo, and known and left
 

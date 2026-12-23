@@ -214,7 +214,7 @@ ${LETTER_CSS}.fb-marks{position:absolute;inset:0;pointer-events:none}
 /* Round twenty-one: a spot that opens a tower, off screen: the tower's mark at the window's edge, its point towards it. */
 .fb-brush{position:absolute;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
 .fb-brush svg{display:block;overflow:visible}
-.fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;filter:drop-shadow(1px 2px 0 #03263355)}
+.fb-tower-edge{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;filter:drop-shadow(1px 2px 0 #03263355)}
 .fb-tower-edge[hidden]{display:none}
 .fb-tower-move{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .fb-tower-edge svg{display:block;width:100%;height:100%;overflow:visible}
@@ -320,7 +320,10 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
   const onLand = Object.assign(document.createElement('div'), { className: 'fb-marks' })
   overlay.append(onLand)
   /** Round twenty-one: the mark at the window's edge that points to a tower spot off screen. */
-  const towerEdge = Object.assign(document.createElement('div'), { className: 'fb-tower-edge', hidden: true })
+  const towerEdge = Object.assign(document.createElement('button'), { className: 'fb-tower-edge', hidden: true, ariaLabel: 'Show it' })
+  /** What the mark at the edge points at: a click on it goes there, and builds nothing where it stands (the whole zoo by hand, 2026-12-23: it had built a stegosaurus). */
+  let edgeAt: readonly number[] = []
+  towerEdge.addEventListener('click', () => { if (edgeAt.length) glideClear(edgeAt) })
   onLand.append(towerEdge)
   // Round twenty-three: the move the advisor names for a tower, an arrow from the pen to where it opens one.
   const towerMoveArrow = Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), { id: 'fb-tower-move' })
@@ -502,6 +505,7 @@ export function mountFbScreen(host: { readonly stage: Stage; readonly overlay: H
     }
     towerEdge.style.left = `${at.x.toFixed(0)}px`
     towerEdge.style.top = `${at.y.toFixed(0)}px`
+    edgeAt = squareCells(far.corner, side) ?? []
     towerEdge.hidden = false
   }
   const TOWER_EDGE = 'M-4 7V-3L-6 -3L0 -9L6 -3L4 -3V7Z', GOLD_EDGE = 'M0 -8L2.2 -2.8L7.8 -2.4L3.5 1.2L4.9 6.7L0 3.7L-4.9 6.7L-3.5 1.2L-7.8 -2.4L-2.2 -2.8Z'
