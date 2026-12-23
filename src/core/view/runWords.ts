@@ -197,7 +197,7 @@ export const LONG_WALK = (turnBack: number): string => (turnBack > 0.85 ? 'Hardl
 /** The advisor when the ask is not in reach and no click he knows would bring it: the draw, and the one pen that loses most. */
 export const SHORT_DRAW = (draws: number, ask: number, why: string): string => `We draw ${draws} a day of the ${ask} they ask.${why ? ` ${why}.` : ''}`
 /** The same past noon, where the pens promise enough and the day does not keep it: what tonight's count will be, and why. */
-export const SHORT_TODAY = (by: number, ask: number, why: string): string => `About ${by} will have come by tonight. They ask ${ask}.${why ? ` ${why}.` : ''}`
+export const SHORT_TODAY = (by: number, ask: number, why: string, shut: boolean): string => `${shut ? `${by} came today` : `About ${by} will have come by tonight`}. They ask ${ask}.${why ? ` ${why}.` : ''}`
 /** After it, the animal that would make it up (running/advice.ts). */
 export const WOULD_BRING = (kind: string, gain: number): string => `A ${kind} would bring ${gain} more`
 
