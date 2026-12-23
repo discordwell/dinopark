@@ -120,7 +120,10 @@ export function createLineHand(host: LineHost): LineHand {
   host.overlay.append(style)
   const layer = Object.assign(document.createElement('div'), { className: 'line-marks' })
   const under = host.overlay.querySelector('.fb-marks')
+  // Over the land's own marks and under what the hand says.
+  const says = host.overlay.querySelector('.run-over')
   if (under) under.after(layer)
+  else if (says) says.before(layer)
   else host.overlay.append(layer)
   const scene = createGondolaScene()
 

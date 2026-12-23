@@ -79,8 +79,8 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
   // The strip lies on the page's floor: a card, or what the hand says, is over it.
   overlay.append(style, sheet)
   overlay.prepend(strip)
-  /** `wantSaid`: he has been asked what he would make, once; `shownSaid`: how many young ones were told of for their looks alone. */
-  let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false, shownSaid = 0
+  /** `wantSaid`: he has been asked what he would make, once; `shownSaid`: how many young ones were told of for their looks alone; `labSeen`: he has found the laboratory's page himself. */
+  let page: Page | null = null, draft: Want | null = null, why: string | null = null, wantSaid = false, shownSaid = 0, labSeen = false
   /** On the board, who was pressed once to be sent; in the laboratory, the jar and the egg in hand; the name being typed for a breed. */
   let sure: string | null = null, jar: Asked | null = null, egg: { readonly area: HeartId; readonly clutch: number; readonly egg: number } | null = null, naming = '', familyOf: SpeciesId | null = null
   const { isle } = on, bred = () => isle().bred
@@ -106,6 +106,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
 
   const open = (p: Page | null): void => {
     page = p
+    if (p?.kind === 'book' && p.tab === 'lab') labSeen = true
     why = null
     sure = null
     if (p?.kind === 'book' && p.tab === 'want') { draft = bred().want ?? draft ?? blank(); named = !!bred().want }
@@ -411,7 +412,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
       const i = isle(), a = areaOf(i, on.active())
       if (!a) return false
       // What the hall of the hatchery has besides nests, once there is an egg to use it on; and a family that has earned a name.
-      if (hasLab(i) && i.areas.some((x) => x.brood?.clutches.some((c) => !c.settled)) && on.once('lab', NURSE, SAY_LAB.open, 12)) return true
+      if (!labSeen && hasLab(i) && i.areas.some((x) => x.brood?.clutches.some((c) => !c.settled)) && on.once('lab', NURSE, SAY_LAB.open, 12)) return true
       const kin = breedToName(i, HATCHERY.growDays)
       if (kin && on.once(`family:${kin.species}:${kin.shows.map((s) => s[1]).join()}`, NURSE, SAY_BREEDS.ready(kin.who.map((o) => o.name)), 10)) return true
       const none = !i.areas.some((x) => x.brood)

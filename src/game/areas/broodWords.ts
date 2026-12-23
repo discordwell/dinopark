@@ -37,7 +37,8 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
   const now = after.brood!, was = before.brood!, me = now.parents.find((p) => p.pen === id)!, species = kindOf(after, id)!
   const out: Line[] = []
   const pair = now.pairs.find((p) => p.pens.includes(id))
-  if (me.hunter !== null) out.push(bad(`${whoIs(after, me.hunter)} can see it: it would lay nothing here`))
+  // Whom a hunter sees matters only to one that has somebody to lay with.
+  if (me.hunter !== null && (pair || me.unseen !== null)) out.push(bad(`${whoIs(after, me.hunter)} can see it: it would lay nothing here`))
   if (pair) {
     const mate = whoIs(after, pair.pens[0] === id ? pair.pens[1] : pair.pens[0])
     if (pair.lays) out.push(good(`It sees ${mate}: eggs every ${HATCHERY.seasonDays} days`))
@@ -47,7 +48,7 @@ export function penLines(before: AreaReading, after: AreaReading, id: number): L
     else if (pair.why === 'saved') out.push(dim(SAVED(now.first!)))
     else if (me.hunter === null) out.push(bad(`${mate} is in sight of a hunter, and will not sit`))
   } else if (me.unseen !== null) out.push(bad(`${whoIs(after, me.unseen)} cannot see it from there`))
-  else if (me.hunter === null) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
+  else if (!now.pairs.length) out.push(dim('Alone. Two of a kind that see each other lay eggs'))
   out.push(...others(before, after, id))
   if (me.seesYard && (now.watched === null || !isHunter(species) || now.watched !== id)) out.push(good('It sees the yard, and calls to its young'))
   if (now.watched === id && was.watched === null) out.push(now.young.some((y) => y.hides !== null) ? bad('It looks into the yard: the young hide') : now.young.length ? dim('It looks into the yard') : dim('It looks into the yard: other young would hide'))
