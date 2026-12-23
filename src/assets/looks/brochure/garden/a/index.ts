@@ -290,6 +290,19 @@ export const garden: GardenHand = {
       if (i % 3 === 0) m.lathe(look ? '#c98d5a' : STONE_DARK, [[0, 0.9, 0.7, s * 5.2, c * 5], [0.9 + roll(), 0.6, 0.45, s * 5.2, c * 5]], 6)
       else spray(m, s * 5.1, 0, c * 4.9, 0.9, 1.7, 6)
     }
+    if (look === 0) {
+      // A calm pond gets three broad lily pads, clear at the game's normal zoom.
+      for (const [x, z] of [[-1.8, 0.8], [1.55, -1.2], [0.3, 2.1]] as const) {
+        m.disc('#4aa643', x, 0.12, z, 0.55, 0.42, 7, 0.15)
+        m.disc('#ff6fa3', x + 0.08, 0.18, z - 0.05, 0.12, 0.12, 5)
+      }
+    } else {
+      // The second pond is a playful splash pool, with a raised rock and a
+      // bright crown of water to separate it from the quiet lily pond.
+      m.lathe(STONE_DARK, [[0.12, 0.7, 0.55, 0.5, -0.2], [1.2, 0.5, 0.4, 0.5, -0.2]], 7)
+      m.disc('#d8fbf4', 0.5, 1.22, -0.2, 0.65, 0.65, 8)
+      for (const [x, z] of [[-1.3, -1.4], [1.8, 1.1]] as const) m.disc('#fff5d5', x, 0.18, z, 0.24, 0.2, 6)
+    }
     m.shadowShape((c) => c.disc(dark, 0, 0.1, 0, 5.5, 5.3, 16, 0.12))
   },
   shade(m, look) {
@@ -304,6 +317,7 @@ export const garden: GardenHand = {
       m.disc('#f0c07c', 0.3, 4.42, 0, 0.5, 0.5, 9)
     } else {
       m.lathe((i, k) => (k ? '#d99a62' : i % 2 ? '#b8703f' : '#c98d5a'), [[0, 1.9, 1.5], [1.9, 1.5, 1.2, 0.2], [3.8, 0.8, 0.7, 0.4]], 7)
+      m.lathe('#8f5b3d', [[3.75, 0.82, 0.72, 0.4], [4.15, 0.46, 0.42, 0.4]], 7)
     }
     m.shadowShape((c) => c.post(dark, 0, 2, 0, 0.9, 4, 0.6, 6))
   },
