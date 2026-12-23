@@ -434,8 +434,10 @@ export function threatView(run: Run, quiet: number): ThreatView | null {
   const names = next.pens.map((id) => nameOf(run.park, id))
   const rest = threatNow(run, quiet) <= threatNow(run, Infinity) * 0.5, why = restlessAll(run.park, next.pens)
   const fence = !rest && next.pens.length === 1 && why !== 'hungry' && penById(run.park, next.pens[0]!)?.fence === 'wire' && run.park.round >= STAR_ROUND.kept
-  const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence ? THREAT_SAYS.fenced(nextBehind(run, next.pens[0]!)) : '')
-  return { pen: next.pens[0]!, says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || why === 'hungry') ? says : null }
+  // Two that go together: a fence round either of them would change it.
+  const two = !rest && next.pens.length > 1 && run.park.round >= STAR_ROUND.kept && next.pens.some((id) => penById(run.park, id)?.fence === 'wire')
+  const says = THREAT_SAYS[rest ? 'rest' : why ?? 'both'](names) + (fence ? THREAT_SAYS.fenced(nextBehind(run, next.pens[0]!)) : two && why !== 'hungry' ? THREAT_SAYS.fencedTwo : '')
+  return { pen: next.pens[0]!, says, warns: !rest && run.park.round >= STAR_ROUND.kept && (fence || two || why === 'hungry') ? says : null }
 }
 /** Who would be the next with an electric fence round this one: its name, or null while it is still the likeliest. */
 function nextBehind(run: Run, pen: number): string | null {

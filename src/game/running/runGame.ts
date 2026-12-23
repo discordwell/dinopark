@@ -987,7 +987,9 @@ export function startRunGame(stage: Stage, options: RunGameOptions): RunGame {
     // Who is about to try its fence is said aloud, once for each, with what would hold it, when nothing else is being said (R332).
     if (ofDay(run.tick) > GATE_FROM && ofDay(run.tick) < GATE_TO && !run.escape && chat.length === 0 && !hud.slows() && screen.reacting() === null && !screen.speaks()) {
       const t = threatView(run, quiet)
-      if (t?.warns) once(`fence:${t.pen}`, t.warns, FB_VIEW.reactSeconds * 2.5, () => threatView(run, quiet)?.warns === t.warns)
+      // Counted as said when it has stood to be read: in the whole zoo by hand Nettle went on the eighth day and nobody had been told.
+      const key = `fence:${t?.pen}`
+      if (t?.warns && !saidOnce.has(key)) voice.say(() => (threatView(run, quiet)?.warns === t.warns ? t.warns : null), FB_VIEW.reactSeconds * 2.5, () => saidOnce.add(key))
     }
     // On the first afternoon, as soon as the dial stands there with nothing else being said (zoo-2: it stood for a day and a half without a word).
     if (ofDay(run.tick) > OPEN_TICKS / 2 && run.park.pens.length > 0 && chat.length === 0 && screen.reacting() === null && !screen.speaks()) once('threat', THREAT_IS, FB_VIEW.reactSeconds * 1.5)
