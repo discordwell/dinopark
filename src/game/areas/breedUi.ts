@@ -82,6 +82,7 @@ export const BREED_CSS = `
 .note:nth-child(1){transform:rotate(-.7deg)}.note:nth-child(2){transform:rotate(.5deg)}.note:nth-child(3){transform:rotate(-.3deg)}
 .note:before{content:'';position:absolute;left:50%;top:-6px;width:13px;height:13px;border-radius:50%;background:#ed4034;border:2px solid #123849}
 .note h4{margin:0;font:700 16px Georgia,serif;color:#136372}.note q{font:italic 600 14px/1.35 Georgia,serif;quotes:none}
+.note .like{flex:1;min-height:84px;display:flex;align-items:center;justify-content:center;overflow:hidden}.note .like img{width:172px;margin:-22px 0}
 .note .want{font-weight:800;font-size:15px}.note .pay{font-weight:700}.note .go{margin-top:auto;display:flex;flex-direction:column;gap:5px}
 .note .who{display:flex;align-items:center;gap:7px;text-align:left;width:100%;padding:3px 7px}.note .who svg{width:28px;height:28px;flex:none}.note .who span{flex:1;line-height:1.15}.note .who small{display:block;font-weight:600;color:#123849a6}
 .jars{display:flex;flex-wrap:wrap;gap:8px;background:#6953ce;border:2px solid #123849;border-radius:9px;padding:12px 10px 4px;box-shadow:inset 0 -9px 0 #40347f}
@@ -204,7 +205,7 @@ export const stripHtml = (w: Want | null, step: Step | null, picture: Picture, t
   const more = tabs.length ? `<div class="more">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}">${TAB[t.tab]}${t.n ? ` <em>${t.n}</em>` : ''}</button>`).join('')}</div>` : ''
   // The doors stand still over the sentence, which is long one day and short the next.
   return `<div data-b="want" style="cursor:pointer">${w && step ? `<div class="pic">${img(picture(w.species, w.genes))}</div>` : ''}<div class="tx"><b>${w && step ? esc(w.name) : TAB.want}</b>${near ? `<span class="nigh">${esc(near.name)} ${nearHtml(near.t)}</span>` : ''}</div></div>${more}` +
-    `<div data-b="want" class="tx say">${w && step ? `${esc(stepSays(step, w.species, hall, true))}${ask ? `<div style="margin-top:5px">${ask}</div>` : way}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
+    `<div data-b="want" class="tx say">${w && step ? `${esc(stepSays(step, w.species, hall, true))}${way}${ask ? `<div style="margin-top:5px">${ask}</div>` : ''}` : 'Draw it, and the nurse says who to put with whom.'}</div>`
 }
 
 /** One click on a copy: all of it, then a little, then none. */
@@ -222,12 +223,12 @@ const TAB: Readonly<Record<Tab, string>> = { want: 'The animal I want', orders: 
 export const bookHtml = (tab: Tab, tabs: readonly { readonly tab: Tab; readonly n: number }[], body: string): string =>
   `<div class="tabs">${tabs.map((t) => `<button data-b="page" data-v="${t.tab}" class="${t.tab === tab ? 'on' : ''}">${TAB[t.tab]}${t.n ? `<em>${t.n}</em>` : ''}</button>`).join('')}<button class="x" data-b="shut" aria-label="Close">&#10005;</button></div><div class="bd">${body}</div>`
 
-/** The board: each order with who would do for it, and what it would bring now. */
-export function ordersHtml(rows: readonly { readonly o: Order; readonly who: readonly { readonly who: Owned; readonly paysM: number; readonly share: number }[] }[], sure: string | null): string {
+/** The board: each order with who would do for it, and what it would bring now; `picture`: one like what is asked for, as he would draw it. */
+export function ordersHtml(rows: readonly { readonly o: Order; readonly picture: string | null; readonly who: readonly { readonly who: Owned; readonly paysM: number; readonly share: number }[] }[], sure: string | null): string {
   if (!rows.length) return `<div class="dim" style="padding:30px;text-align:center;font-weight:600">${SAY_ORDER.empty}</div>`
-  return `<div class="board">${rows.map(({ o, who }) => {
+  return `<div class="board">${rows.map(({ o, who, picture }) => {
     const f = ORDER_FROM[o.id]!, kind = o.whom === 'any' || o.whom === 'hunter' || o.whom === 'grazer' ? 'triceratops' : o.whom, full = orderPaysM(o)
-    return `<div class="note"><h4>${esc(f.from)}</h4><q>${esc(f.says)}</q><div class="want">${esc(WHOM_SAYS(o.whom))}: ${esc(askedSays(kind, o.wants))}.</div><div class="pay good">${o.gives ? 'A jar of something, and its price' : esc(SAY_ORDER.over(money(full)))}</div><div class="go">${who.length ? who.slice(0, 3).map((w) => { const at = JSON.stringify(w.who.at), key = `${o.key}:${at}`; return `<button class="who${sure === key ? ' on' : ''}" data-b="send" data-order="${o.key}" data-at='${at}'>${animalHead(w.who.species, w.who.coat ?? null)}<span>${sure === key ? `Send ${esc(w.who.name)} away?` : esc(w.who.name)}<small>${w.share < 1 ? 'a little of it' : 'just what they want'}</small></span><b class="good">+${money(w.paysM)}</b></button>` }).join('') + (who.every((w) => w.share < 1) ? '<div class="dim" style="font-size:12.5px">Shown all over it pays in full.</div>' : '') : `<div class="dim">${SAY_ORDER.none}</div><button data-b="wantThis" data-order="${o.key}">Breed one</button>`}</div></div>`
+    return `<div class="note"><h4>${esc(f.from)}</h4><q>${esc(f.says)}</q><div class="want">${esc(WHOM_SAYS(o.whom))}: ${esc(askedSays(kind, o.wants))}.</div><div class="pay good">${o.gives ? 'A jar of something, and its price' : esc(SAY_ORDER.over(money(full)))}</div><div class="like">${img(picture)}</div><div class="go">${who.length ? who.slice(0, 3).map((w) => { const at = JSON.stringify(w.who.at), key = `${o.key}:${at}`; return `<button class="who${sure === key ? ' on' : ''}" data-b="send" data-order="${o.key}" data-at='${at}'>${animalHead(w.who.species, w.who.coat ?? null)}<span>${sure === key ? `Send ${esc(w.who.name)} away?` : esc(w.who.name)}<small>${w.share < 1 ? 'a little of it' : 'just what they want'}</small></span><b class="good">+${money(w.paysM)}</b></button>` }).join('') + (who.every((w) => w.share < 1) ? '<div class="dim" style="font-size:12.5px">Shown all over it pays in full.</div>' : '') : `<div class="dim">${SAY_ORDER.none}</div><button data-b="wantThis" data-order="${o.key}">Breed one</button>`}</div></div>`
   }).join('')}</div>`
 }
 

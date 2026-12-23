@@ -295,10 +295,13 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   let slots: readonly (number | null)[] = []
   const crateSlots = (isle: Isle): (Isle['crates'][number] | null)[] => {
     slots = placesKept(slots, isle.crates.map((c) => c.key))
-    return slots.map((k) => isle.crates.find((c) => c.key === k) ?? null)
+    // No row of empty places below the last that is there.
+    const last = slots.findLastIndex((k) => k !== null)
+    return slots.slice(0, last + 1 + ((last + 1) % 2)).map((k) => isle.crates.find((c) => c.key === k) ?? null)
   }
   const drawTools = (m: UiModel): void => {
-    if (!m.isle.crates.length) slots = []
+    // They keep their places while they are being set down one after another, and close up while another tab is open.
+    if (!m.isle.crates.length || m.tab !== 'animals') slots = []
     hidden(tools, m.whole || m.looking !== null)
     if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)

@@ -15,7 +15,7 @@ import { mayPair, watcherOf } from '../../core/areas/hatchery.ts'
 import { hasLab, isBorrowed, mayNudge, twinM, writeM, written } from '../../core/areas/laboratory.ts'
 import { isWhom, mayGo } from '../../core/areas/orders.ts'
 import { readIsle, type AreaReading } from '../../core/areas/reading.ts'
-import { areaOf, type Happened, type Isle, type Jar, type Want } from '../../core/areas/state.ts'
+import { areaOf, type Happened, type Isle, type Jar, type Order, type Want } from '../../core/areas/state.ts'
 import { penById, sideOf } from '../../core/frontback/park.ts'
 import { esc, money } from '../builder/panels.ts'
 import { SAY_BROOD, pairSays, when } from './broodWords.ts'
@@ -166,8 +166,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
         // What somebody asks for is a thing to breed: the page opens with it drawn.
         const o = bred().orders.find((x) => x.key === Number(d.order))
         if (!o) break
-        const kinds = kindsHere(), species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
-        const genes = Object.fromEntries(o.wants.map(([t, c]) => [t, [c, c]])) as unknown as Genes
+        const { species, genes } = askedFor(o)
         page = { kind: 'book', tab: 'want' }
         draft = { species, genes, name: calledBy(genes) }
         named = false
@@ -249,7 +248,12 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const ids = [a.at.pen, b.at.pen], c = areaOf(isle(), area)?.brood?.courting.find((x) => ids.includes(x.a) && ids.includes(x.b))
     return { nudge: c?.nudge ?? null, may: mayNudge(givesOf(a), givesOf(b), met()), priceM: LAB.nudgeM, affordable: isle().cashM >= LAB.nudgeM }
   }
-  const board = () => bred().orders.map((o) => ({ o, who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
+  /** An animal like the one an order asks for: of a kind he has that may show it by nature, else of any he has. */
+  const askedFor = (o: Pick<Order, 'whom' | 'wants'>): { readonly species: SpeciesId; readonly genes: Genes } => {
+    const kinds = kindsHere(), species = kinds.find((k) => isWhom(o.whom, k) && o.wants.every((w) => ofItsKind(k, w[0]).includes(w[1]) || w[0] === 'coat')) ?? kinds.find((k) => isWhom(o.whom, k)) ?? blank().species
+    return { species, genes: genesOfShown(o.wants) }
+  }
+  const board = () => bred().orders.map((o) => ({ o, picture: ((a) => picture(a.species, a.genes))(askedFor(o)), who: mayGo(isle(), o).map((w) => ({ who: w.who, share: w.share, paysM: sentM(o, w.who, w.share) })).sort((x, y) => y.share - x.share || y.paysM - x.paysM) }))
   const ordersPage = (): string => ordersHtml(board(), sure)
   const eggsNow = () => isle().areas.flatMap((a) => (a.brood?.clutches ?? []).flatMap((clutch) => clutch.eggs.map((_, i) => ({ area: a.id, clutch, egg: i }))))
   const labPage = (names: readonly Trait[]): string => {
