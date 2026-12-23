@@ -58,7 +58,9 @@ const faultsOn = (page: Page): Promise<Fault[]> => page.evaluate(() => {
     const over = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
     if (over && over.tagName !== 'CANVAS' && !el.contains(over) && !over.contains(el) && getComputedStyle(el).pointerEvents !== 'none') {
       const a = el.closest('.overlay>*'), b = over.closest('.overlay>*')
-      if (a !== b) say('under')
+      // A sheet that fills the window lies over the rest by being one.
+      const sheet = b?.getBoundingClientRect(), fills = sheet && sheet.width * sheet.height > 0.4 * innerWidth * innerHeight
+      if (a !== b && !fills) say('under')
     }
   }
   return faults
