@@ -1436,17 +1436,19 @@ const warmed = new WeakMap<BreachLevel, number>()
 function warmLeads(act: BreachAct): void {
   const beat = act.breach.opening?.beat
   if (beat !== 'outside' && beat !== 'map') return
-  const { level } = act
-  const places = [
-    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => r.box),
-    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
-    cellCentreWorld(level.strongpoint, level.cellWorldMetres),
-  ]
+  const { level } = act, places = leadPlaces(level)
   const done = warmed.get(level) ?? 0
   if (done >= places.length) return
   fieldTo(level, places[done]!, JOB.leadOffWalkCost)
   warmed.set(level, done + 1)
 }
+/** All of them at once, by the worker that lays the night (src/game/app/oneNight.worker.ts), which has the time. */
+export const warmAllLeads = (level: BreachLevel): void => leadPlaces(level).forEach((p) => fieldTo(level, p, JOB.leadOffWalkCost))
+const leadPlaces = (level: BreachLevel): Vec2[] => [
+    ...level.relays.filter((r) => doorRelaysOf(level).includes(r.id)).map((r) => r.box),
+    ...level.stations.filter((s) => s.cell !== level.strongpoint).map((s) => cellCentreWorld(s.cell, level.cellWorldMetres)),
+    cellCentreWorld(level.strongpoint, level.cellWorldMetres),
+]
 
 /**
  * Round eight: a relay of the route that is on, noted on the paper as it happens. Round ten: the station

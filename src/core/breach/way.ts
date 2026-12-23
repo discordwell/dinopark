@@ -56,6 +56,15 @@ export function fieldTo(level: BreachLevel, goal: Vec2, offWalkCost: number, avo
   }
   return field
 }
+/** The fields a level has, and the weights they share, as they go from the worker that laid the night to the page (src/core/ground/made.ts). */
+export interface FieldsPart { readonly fields: readonly (readonly [string, Float32Array])[]; readonly weights: readonly (readonly [string, Float32Array])[]; readonly widths: Float32Array | null }
+export const fieldsPart = (level: BreachLevel): FieldsPart => ({ fields: [...(fieldMemo.get(level) ?? [])], weights: [...(weightMemo.get(level) ?? [])], widths: widthMemo.get(level) ?? null })
+export function fieldsMade(level: BreachLevel, { fields, weights, widths }: FieldsPart): void {
+  fieldMemo.set(level, new Map(fields))
+  weightMemo.set(level, new Map(weights))
+  if (widths !== null) widthMemo.set(level, widths)
+}
+
 /** How many fields a level holds, for the test. */
 export const fieldsHeld = (level: BreachLevel): number => fieldMemo.get(level)?.size ?? 0
 

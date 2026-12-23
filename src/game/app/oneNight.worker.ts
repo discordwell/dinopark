@@ -4,7 +4,7 @@ import type { MapSource } from '../../contract/paper.ts'
 import { withOneNight } from '../../core/breach/oneNight.ts'
 import { layLeg } from '../../core/journey/legs.ts'
 import { postsOf } from '../../core/breach/posts.ts'
-import { breachScenery } from '../../core/view/firstPersonView.ts'
+import { breachScenery, warmAllLeads } from '../../core/view/firstPersonView.ts'
 import type { SceneryView } from '../../contract/view.ts'
 import type { Vec2 } from '../../core/geom/vec2.ts'
 import { openNight } from '../../core/keep/nightKeep.ts'
@@ -22,6 +22,7 @@ const thread = self as unknown as { onmessage: ((e: MessageEvent<LayAsk>) => voi
 thread.onmessage = ({ data }) => {
   const laid = 'isle' in data ? layLeg(data.isle, data.journey) : withOneNight(data.cut, { built: data.built, how: data.how })
   const night = data.left === undefined ? laid : openNight(data.left, laid)
+  if (night !== null) warmAllLeads(night.level)
   const made = night === null ? null : { ...nightMade(night.level), posts: postsOf(night), scenery: breachScenery(night.level, night.park, night.risk) }
   thread.postMessage({ night, made }, made === null ? [] : buffersOf(made))
 }

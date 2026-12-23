@@ -564,7 +564,10 @@ export function levelNav(level: BreachLevel): NavGrid {
 }
 
 /** The walking grid as the worker that laid the night made it (src/core/ground/made.ts). */
-export const navMade = (level: BreachLevel, nav: NavGrid): void => void navMemo.set(level, nav)
+export function navMade(level: BreachLevel, nav: NavGrid, set: ColliderSet): void {
+  colliderMemo.set(level, set)
+  navMemo.set(level, nav)
+}
 
 /** R217: the id of a station's counter's body. */
 export const counterId = (station: SiteCell): string => `stationBody:${station}#counter`
