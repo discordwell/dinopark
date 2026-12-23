@@ -75,9 +75,9 @@ export interface LampView {
   readonly lightY?: number
   /**
    * Round eleven, the built world (src/contract/houses.ts): a house's lamp's own light: its power (NIGHT_PRINT.power's scale;
-   * below 0 red) and the shape of its pool. Absent: as its key says.
+   * below 0 red) and the shape of its pool; `mark`: how its glass is seen past the fog (marks.ts), where it is. Absent: as its key says.
    */
-  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit' }
+  readonly light?: { readonly power: number; readonly pool?: 'sodium' | 'torch' | 'street' | 'hall' | 'ember' | 'exit'; readonly mark?: 'hatch' | 'stairs' }
 }
 
 /** Sounds to start this frame. Built from the events of the last advance. */

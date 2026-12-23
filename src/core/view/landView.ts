@@ -216,7 +216,7 @@ export function landFrame(level: BreachLevel, b: BreachState, flat: FirstPersonV
     ...land.ways.filter(goesUp).map((w): LampView => {
       const at = upLampOf(w)
       const y = here(at) + LAND.up.lamp.high
-      return { key: `lamp:${w.id}`, at: v3(at.x, y, at.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit' } }
+      return { key: `lamp:${w.id}`, at: v3(at.x, y, at.z), lightY: y, colour: 0x9fe8b4, on: true, light: { power: LAND.up.lamp.power, pool: 'exit', mark: 'stairs' } }
     }),
   ]
   const posts = land.lamps.map((l, i) => entity(`lamp:land:${i}`, 'prop.lamp', v3(l.at.x, here(l.at), l.at.z), { clip: l.on ? 'on' : 'dead' }))

@@ -199,7 +199,7 @@ export function roomLamps(level: BreachLevel, b: Pick<BreachState, 'player' | 'r
     r.hatches.forEach((h, i) => {
       if (near(h.at)) {
         const at = turned(h.at, hatchFacing(h), 0, -ROOM_LOOK.hatchLampBack)
-        out.push({ key: `lamp:hatch:${z}:${i}`, at: v3(at.x, 0, at.z), lightY: groundAt(level, h.at) + ROOM_LOOK.hatchLampMetres, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower } })
+        out.push({ key: `lamp:hatch:${z}:${i}`, at: v3(at.x, 0, at.z), lightY: groundAt(level, h.at) + ROOM_LOOK.hatchLampMetres, colour: ROOM_LOOK.lampColour, on: true, light: { power: ROOM_LOOK.hatchLampPower, mark: 'hatch' } })
       }
       if (h.bed !== undefined && near(h.bed)) out.push({ key: `lamp:bed:${z}:${i}`, at: v3(h.bed.x, 0, h.bed.z), lightY: groundAt(level, h.bed) + ROOM_LOOK.bedLampMetres, colour: ROOM_LOOK.bedLampColour, on: true, light: { power: ROOM_LOOK.bedLampPower, pool: 'ember' } })
     })

@@ -127,7 +127,7 @@ export function signposts(posts: readonly SignpostView[]): { readonly object: T.
           float letter=smoothstep(.12,.55,texture2D(names,at,-1.).r);
           // Weather: the paint gone in runs from the top.
           float run=fract(sin(floor(dot(world.xz,vec2(17.3,23.1)))*91.7)*437.5);
-          vec3 base=paint*(.86+.14*run)*(1.-.93*letter);
+          vec3 base=paint*(.94+.06*run)*(1.-.93*letter);
           // As a painted coat is: within a few steps it is known in the dark for what it is (wetSkin.ts).
           wetHide(base,vec4(base,1.),.3,n,world,eye,r,.5,c,glow,spot,colour,light,bounce,torch);
           gl_FragColor=vec4(screen(overAir(c,glow,spot,eye,r,colour),.45),1.);

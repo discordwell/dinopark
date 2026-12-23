@@ -11,7 +11,7 @@
 import * as T from 'three'
 import type { Light } from '../../assets/looks/brochure/index.ts'
 import { JOB_LAMP_INK, wayOutLamp, wayOutPicture } from '../../assets/looks/brochure/wayout.ts'
-import type { EntityView, JobLight, Vec3 } from '../../contract/view.ts'
+import type { EntityView, JobLight, LampView, Vec3 } from '../../contract/view.ts'
 import { assetSpec } from '../../contract/asset-names.ts'
 import { signalPrint, type Signal } from '../../assets/looks/brochure/signals.ts'
 import { rifleRound } from '../../assets/looks/brochure/brass.ts'
@@ -157,6 +157,13 @@ function createLayer(print: NightPrint, over: boolean, order: number, name: stri
   }
 }
 
+/** The battery lamp by a way up (LAND.up). */
+const STAIRS_INK = [0.42, 0.9, 0.55] as const
+
+/** The lamps that say themselves how their glass is seen from afar (LampView.light `mark`). */
+export const lampMarks = (lamps: readonly LampView[]): (Light & Tagged)[] =>
+  lamps.flatMap((l) => (l.on && l.light?.mark !== undefined ? [[l.at.x, l.lightY ?? l.at.y, l.at.z, l.light.power, l.light.mark] as Light & Tagged] : []))
+
 export function createMarks(print: NightPrint): Marks {
   const layer = createLayer(print, false, 0, 'light marks')
   const lit = createLayer(print, true, 1, 'job lights')
@@ -216,7 +223,7 @@ export function createMarks(print: NightPrint): Marks {
           const left = Math.floor(u * w + dx - (width - 1) / 2)
           const bottom = Math.floor(v * h + dy - (height - 1) / 2)
           drawn ||= inFrame(left, bottom, width, height)
-          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : white
+          const c = isRed ? red : typeof kind === 'object' && 'phase' in kind ? warm : kind === 'stairs' ? STAIRS_INK : white
           rect(left, bottom, width, height, [value * c[0], value * c[1], value * c[2]], [u, v, -view.z - FAR_LIGHTS.pull, 0])
         }
         if (drawn) count(typeof kind === 'string' ? kind : 'reflector' in kind ? 'reflector' : 'deck' in kind ? 'deck' : 'on' in kind ? 'doorLamp' : 'handLamp')

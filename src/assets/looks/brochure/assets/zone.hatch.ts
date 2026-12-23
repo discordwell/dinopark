@@ -15,7 +15,7 @@ function byItsLamp(m: Cut) {
       const t = Math.max(0, Math.min(1, (k + (up ? 0.7 : 0)) / n))
       return [from[0] + (to[0] - from[0]) * t, up ? 1.4 : 1.12, from[2] + (to[2] - from[2]) * t]
     }
-    for (let k = -1; k < n; k++) m.quad(k % 2 ? ink : '#e8ab33', p(k, 0), p(k + 1, 0), p(k + 1, 1), p(k, 1))
+    for (let k = -1; k < n; k++) m.quad(k % 2 ? ink : '#ffc23d', p(k, 0), p(k + 1, 0), p(k + 1, 1), p(k, 1))
   }
   band([wide, 0, back], [-wide, 0, back])
   band([-wide, 0, back], [-wide, 0, front])
@@ -31,17 +31,18 @@ function byItsLamp(m: Cut) {
   })
   lid(0, back - 0.006, PI)
   for (const s of sides) lid(wide * s, -1.45, (s * PI) / 2)
-  // The lamp: a stalk off the coping, a glass in a cage, a small hat. Nothing of it hides the glass from where a person stands.
-  m.post('#364e54', 0, 1.8, -1.45, 0.045, 0.6, 0.04, 6)
-  m.post('#364e54', 0, 2.1, -1.45, 0.13, 0.06, 0.13, 8)
+  // The lamp: a pipe up off the coping, a glass in a cage under a small hat, behind the hinge so that the lid swings up clear of it. Nothing of it
+  // hides the glass from where a person stands.
+  m.beam('#364e54', [0, 1.45, -1.5], [0, 2.62, -1.5], 0.08)
+  m.beam('#364e54', [0, 2.62, -1.53], [0, 2.62, -1.16], 0.07)
   m.surface = tile.interlock
-  m.lathe('#fbfff2', [[2.12, 0.1, 0.1, 0, -1.45], [2.2, 0.13, 0.13, 0, -1.45], [2.34, 0.12, 0.12, 0, -1.45], [2.4, 0.06, 0.06, 0, -1.45]], 8)
+  m.lathe('#fbfff2', [[2.14, 0.08, 0.08, 0, -1.2], [2.2, 0.17, 0.17, 0, -1.2], [2.43, 0.17, 0.17, 0, -1.2], [2.5, 0.1, 0.1, 0, -1.2]], 8)
   m.surface = tile.enamel
   for (let i = 0; i < 4; i++) {
     const [x, z] = arc(i * 2 + 1, 8)
-    m.beam('#364e54', [x * 0.15, 2.1, z * 0.15 - 1.45], [x * 0.15, 2.42, z * 0.15 - 1.45], 0.022)
+    m.beam('#364e54', [x * 0.19, 2.16, z * 0.19 - 1.2], [x * 0.19, 2.52, z * 0.19 - 1.2], 0.022)
   }
-  m.lathe('#4d6266', [[2.41, 0.2, 0.2, 0, -1.45], [2.5, 0.03, 0.03, 0, -1.45]], 8)
+  m.lathe('#4d6266', [[2.51, 0.25, 0.25, 0, -1.2], [2.62, 0.05, 0.05, 0, -1.2]], 8)
 }
 
 // The raised back of the manhole gives the porthole a solid angle even
@@ -57,7 +58,7 @@ export default define(
       iron = '#364e54',
       pitch = '#0b1d26'
     const bed = new Cut(press)
-    bed.box('#727f79', 0, 0.71, -1.45, 4, 1.42, 0.69)
+    bed.box(variant < 1 || variant > 4 ? '#a9ad9b' : '#727f79', 0, 0.71, -1.45, 4, 1.42, 0.69)
     bed.box('#b1b198', 0, 1.47, -1.45, 4, 0.1, 0.7)
     for (const sign of sides) {
       bed.box(iron, 1.65 * sign, 0.72, -1.09, 0.042, 1.44, 0.045)

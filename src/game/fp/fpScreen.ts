@@ -18,7 +18,7 @@ import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
-import { createMarks, tagged } from '../scene/marks.ts'
+import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand, penFloors } from '../scene/land.ts'
@@ -434,7 +434,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         // Look round twenty-two: while the map is up its own chevron is the lead; the arrow stands over nothing of it.
         const led = lead(view)
         const mapUp = (view.hud.map?.raisedSeconds ?? 0) > 0
-        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
+        marks?.set(unmarked ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, unmarked ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities })
         points?.set(heliPoints(entities, camera.position), time)
         eyes?.set(horror ? horror.gazes(actors.pairs()) : actors.pairs())
       }
