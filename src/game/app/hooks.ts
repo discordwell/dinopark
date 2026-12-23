@@ -37,6 +37,7 @@ import { createSession } from './session.ts'
 import type { BreachAct } from '../../contract/game.ts'
 import type { Journey } from '../../contract/journey.ts'
 import { legOver, veilOf } from '../../core/journey/clock.ts'
+import { isleSheetOf } from '../../core/paper/isle.ts'
 
 // ---------------------------------------------------------------- the app: screens, loop, sound, window.__dino
 
@@ -120,7 +121,7 @@ function mountScreen(game: GameState, ui: ScreenUi, host: ScreenHost, missing: s
       const scenery = attempt(() => {
         // The posts the hunters keep off are read from the scenery once a night: here, not in the tick that first asks (posts.ts).
         if (game.act === 'breach') postsOf(game)
-        if (game.act === 'breach') return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}) }
+        if (game.act === 'breach') return { ...breachScenery(game.level, game.park, game.risk), ...(faced(game.breach) ? { horror: true as const } : {}), ...(game.journey === undefined ? {} : { isle: isleSheetOf(game.journey) }) }
         throw new Error(`no first-person scenery for the ${game.act} act`)
       }, missing)
       return scenery && attempt(() => typed('firstPerson', mountFirstPerson(host, scenery)), missing)

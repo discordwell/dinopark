@@ -12,6 +12,7 @@ import {
 import { lookStock, shadowPass } from '../../assets/looks/brochure/index.ts'
 import { areaPiece } from '../../assets/looks/brochure/areas/hearts.ts'
 import { islandGround, islandGrowth, rounded, shoreOf, siteEdge, type IslandPlan, type Line } from '../../assets/looks/brochure/areas/land.ts'
+import { ISLE_ROADS } from '../../core/data/isleRoads.ts'
 import { AREAS, HEARTS, TOWN, areaSpec, type AreaId, type HeartId } from '../../core/data/areas.ts'
 import { PLAN_COLOUR, PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
@@ -33,18 +34,7 @@ const PICTURE_WIDTH = 1536
 const PICTURE_HEIGHT = Math.round(PICTURE_WIDTH / 1.72)
 
 /** The roads as they run on the island, round the areas and up to each one's halt. */
-export const ROADS: readonly Line[] = ([
-  [[120, 560], [120, 505], [800, 505], [1000, 555], [1675, 555], [1675, 800], [1746, 800]],
-  [[800, 505], [800, 832], [876, 832]],
-  [[800, 832], [800, 1120], [348, 1120], [348, 1186]],
-  [[800, 1120], [905, 1190], [1675, 1190], [1675, 800]],
-  [[1400, 1190], [1400, 1258]],
-  [[600, 505], [600, 444]],
-  [[1450, 555], [1450, 484]],
-  [[1675, 555], [1760, 490], [2290, 490], [2290, 424]],
-  [[1675, 1100], [2520, 1100], [2520, 880], [2690, 880]],
-  [[2240, 1100], [2240, 1166]],
-] as Line[]).map((l) => rounded(l))
+export const ROADS: readonly Line[] = ISLE_ROADS.map((l) => rounded(l as unknown as Line))
 
 export const planOf = (drawn: ReadonlySet<AreaId>): IslandPlan => ({ areas: AREAS.map((a) => ({ id: a.id, x: a.x, z: a.z, land: a.land, drawn: drawn.has(a.id) })), town: TOWN, roads: ROADS })
 

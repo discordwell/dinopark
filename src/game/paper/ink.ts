@@ -63,6 +63,27 @@ function pen(ctx: Ctx, points: readonly Point[], width: number, share = 1): void
   ctx.stroke()
 }
 
+/** A ring round a place on the second sheet, twice round; `old`: what it was round is done, and its ink with it. */
+export function ring(ctx: Ctx, x: number, y: number, r: number, seed: number, old: boolean): void {
+  ctx.globalAlpha = old ? INKED.doneShare : 1
+  pen(ctx, loops(x, y, r, 2.4, seed), 2.6)
+  ctx.globalAlpha = 1
+}
+/** A cross through one that is done. */
+export function cross(ctx: Ctx, x: number, y: number, s: number, seed: number): void {
+  const next = scatter(seed), by = (): number => (next() - 0.5) * 3
+  pen(ctx, [[x - s + by(), y - s * 0.86 + by()], [x - s * 0.2, y - s * 0.06], [x + s + by(), y + s * 0.9 + by()]], 3)
+  pen(ctx, [[x + s * 0.94 + by(), y - s + by()], [x + s * 0.1, y + s * 0.02], [x - s * 0.9 + by(), y + s * 0.94 + by()]], 3)
+}
+/** A line from one place to another as a hand draws it that knows the way about. */
+export function line(ctx: Ctx, a: Point, b: Point, seed: number): void {
+  const next = scatter(seed), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [ux, uy] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], bow = (next() - 0.5) * 0.24 * d
+  const [from, to] = [24, d - 24]
+  if (to <= from) return
+  const n = Math.max(2, Math.round((to - from) / 9))
+  pen(ctx, Array.from({ length: n + 1 }, (_, i): Point => { const s = from + ((to - from) * i) / n, off = bow * Math.sin((Math.PI * s) / d) + (next() - 0.5) * 1.6; return [a[0] + ux * s - uy * off, a[1] + uy * s + ux * off] }), 2.4)
+}
+
 /** A loop drawn by hand round a set of pens: its corners taken wide, its line a little unsteady. */
 function rounded(corners: readonly Point[], seed: number): Point[] {
   const next = scatter(seed)

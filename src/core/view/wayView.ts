@@ -12,6 +12,7 @@ import { lampsOut, leavesGive, leavesOpen, leavingFor } from '../breach/gateLeav
 import { rackAt } from '../breach/power.ts'
 import { LESSON, LOCKDOWN, lockdownLine, MAP_LIE, PLACE_SIGNS, RADIO } from '../data/mapNight.ts'
 import { ZONE_NAME } from '../data/room.ts'
+import { isleSheetOf } from '../paper/isle.ts'
 import { LEG_GATE } from '../data/journey.ts'
 import type { Journey } from '../../contract/journey.ts'
 import type { Vec2 } from '../geom/vec2.ts'
@@ -109,6 +110,7 @@ export function mapNightViewOf(act: BreachAct): MapNightView | undefined {
     pointsAsked: night.pointsAsked === true,
     ways: (level.way.opened ?? []).map((o) => ({ x: o.at.x / m, y: o.at.z / m })),
     blocks: paperBlocks(level, act.park),
+    ...(act.journey === undefined ? {} : { isle: { sheet: isleSheetOf(act.journey), done: act.journey.done, came: act.journey.seen, on: level.road !== undefined } }),
   }
 }
 

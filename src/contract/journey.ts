@@ -24,6 +24,8 @@ export type Leg =
 export interface Journey {
   /** The areas of the night, the landing first: those he lives in, at most JOURNEY.areas of them. */
   readonly areas: readonly HeartId[]
+  /** Every area that is his, for the paper's second sheet. */
+  readonly owns: readonly HeartId[]
   /** Those he has come to, in his own order; the last is the one he is in, or came from. */
   readonly seen: readonly HeartId[]
   /** Those whose hall has given the all-clear. */

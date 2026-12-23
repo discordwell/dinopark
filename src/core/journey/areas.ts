@@ -40,7 +40,7 @@ export function areasOfTheNight(isle: Isle): readonly HeartId[] {
 /** The journey as the night begins: in the first of its areas, nothing done. */
 export function startJourney(isle: Isle): Journey {
   const areas = areasOfTheNight(isle)
-  return { areas, seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]! }, before: 0 as Tick, past: [] }
+  return { areas, owns: isle.areas.map((a) => a.id), seen: [areas[0]!], done: [], leg: { kind: 'area', area: areas[0]! }, before: 0 as Tick, past: [] }
 }
 
 /** Where he can still go from an area: those whose halls have not sounded; with none left, the town. */

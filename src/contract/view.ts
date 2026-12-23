@@ -23,7 +23,7 @@ import type { BreachLevel } from './level.ts'
 import type { RoomView } from './room.ts'
 import type { OwnHandsView } from './ownHands.ts'
 import type { DayReport } from './operations.ts'
-import type { ParkPaper } from './paper.ts'
+import type { IslePaper, ParkPaper } from './paper.ts'
 import type { Gun, MapNightView, WayView } from './way.ts'
 
 export interface Vec3 {
@@ -730,6 +730,8 @@ export interface SceneryView {
   readonly roofs?: readonly { readonly min: Vec2; readonly max: Vec2; readonly top: number }[]
   /** home/paper-map (src/contract/paper.ts): the printed map in the hands, in place of the builder's picture on `fp.map`. Absent: today's map. */
   readonly paper?: ParkPaper
+  /** R342, on the journey: the island, on the back of it; on a road, which has no sheet of its own, the one that comes up. */
+  readonly isle?: IslePaper
   /** The land's signposts with the names of places on their boards, on the one night (src/core/view/signposts.ts); absent: the day's own signs. */
   readonly signposts?: readonly SignpostView[]
   /** R242, R264: the night's look of horror over everything drawn (src/game/horror). Absent: today's. */

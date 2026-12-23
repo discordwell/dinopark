@@ -242,13 +242,16 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
   // is printed the night holds today's.
   let paper: import('../paper/held.ts').HeldPaper | null = null
   let gone = false
-  if (scenery.paper) {
-    const survey = scenery.paper
-    void import('../paper/held.ts').then(async ({ sheetOf, createHeldPaper }) => {
-      const made = await sheetOf(renderer, survey)
-      if (gone) return
-      mapFace.printed(made.canvas)
-      paper = createHeldPaper(renderer.domElement, made)
+  if (scenery.paper || scenery.isle) {
+    const { paper: survey, isle } = scenery
+    void import('../paper/held.ts').then(async ({ sheetOf, isleOf, createHeldPaper }) => {
+      // The area he is in on top, the island on the back; on a road the island alone (R342).
+      const area = survey === undefined ? [] : [await sheetOf(renderer, survey)]
+      const back = isle === undefined ? [] : [await isleOf(renderer, isle)]
+      const [top, ...rest] = [...area, ...back]
+      if (gone || top === undefined) return
+      mapFace.printed(top.canvas)
+      paper = createHeldPaper(renderer.domElement, [top, ...rest])
     })
   }
   // The map's face as drawn, for the look tools (.audit and tools/look); play never reads it.

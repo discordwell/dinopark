@@ -29,7 +29,7 @@ import { add, distance, forward, scale, type Vec2 } from '../geom/vec2.ts'
 import { cellAt, cellCentreWorld, cellOfWorld, cellX, cellY, tickOf } from '../ids.ts'
 import { landColliders } from '../land/lay.ts'
 import { createRng } from '../rng.ts'
-import { withFace } from '../breach/nightFace.ts'
+import { withNoScreen } from '../breach/ownHands.ts'
 import { withStrays } from '../breach/strays.ts'
 import { NOWHERE } from './byRoad.ts'
 import { metresOf, offLine, pointAlong, ROAD_GROUND, roadLies, type Lies } from './roadLies.ts'
@@ -179,7 +179,8 @@ export function roadNight(spec: RoadSpec, from: Pick<BreachAct, 'version' | 'see
     ...base, actors, attention: actors.map(() => IGNORING), headline: startHeadline(level), opening: null, phase: 'crossing' as const, armed: true,
     way: 'map' as const, mapNight: startMapNight(tick, spec.seed), prowl: startMinds(level, tick)!, jeeps: startJeeps(road),
   }
-  return withFace({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach, laidOn: { level: STUB, road: spec } })
+  // Its hands and its look, and no printed map of its own: on a road the island's sheet is the one that comes up (R342).
+  return withNoScreen({ version: from.version, act: 'breach', seed: from.seed, park, risk: from.risk, level, breach, laidOn: { level: STUB, road: spec } })
 }
 
 /** What a save writes in a road's place: its spec says all of it (src/core/save.ts). */

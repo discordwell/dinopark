@@ -14,6 +14,7 @@ import { distance, type Vec2 } from '../geom/vec2.ts'
 import { groundAt } from '../ground/world.ts'
 import { lampsOf, onJeep, seatedShare, wantOf } from '../journey/jeep.ts'
 import { entity, v3 } from './parkPlan.ts'
+import { pointAlong } from '../journey/roadLies.ts'
 
 const facingOf = (yaw: number): number => exact.atan2(-exact.sin(yaw), -exact.cos(yaw))
 /** Farther than this none of it is in the frame but its lamps. */
@@ -25,11 +26,26 @@ export function jeepEntities(level: BreachLevel, b: BreachState): EntityView[] {
   return b.jeeps.flatMap((n, id): EntityView[] => {
     if (distance(n.at, b.player.at) > DRAWN) return []
     const wants = road.jeeps[id]!.wants, lies = wants !== undefined && wantOf(road, n, id) !== null && b.part === undefined
+    const y = groundAt(level, n.at), sits = b.player.jeep?.id === id ? seatedShare(b, b.player.jeep) : 0, within = sits > 0.5
+    const waits = !n.runs && n.dead === undefined && b.player.jeep === undefined, left = n.dead !== undefined && b.player.jeep === undefined
+    const struck = n.struck >= JEEP.smash.blows - 2 ? 2 : n.struck >= 2 ? 1 : 0
+    // The road's turn, and what his hands add to it, on the wheel.
+    const hub = onJeep(n, { ahead: WHEEL_AT.z, right: -WHEEL_AT.x }), turn = n.road === undefined ? 0 : wheelTurn(level, n)
     return [
-      entity(`jeep:${id}`, 'prop.jeep', v3(n.at.x, groundAt(level, n.at), n.at.z), { facing: facingOf(n.yaw), clip: n.struck >= JEEP.smash.blows ? 'wreck' : 'idle' }),
+      entity(`jeep:${id}`, 'jeep.road', v3(n.at.x, y, n.at.z), { facing: facingOf(n.yaw), variant: (waits || left || (sits > 0 && !within) ? 1 : 0) + (within ? 2 : 0) + 4 * lampsOf(n) + 16 * struck }),
+      entity(`jeep:wheel:${id}`, 'jeep.wheel', v3(hub.x, y + WHEEL_AT.y, hub.z), { facing: facingOf(n.yaw), tilt: -WHEEL_AT.lean, clip: 'turn', clipTime: Math.PI + turn }),
       ...(lies ? [entity(`jeep:part:${id}`, wants.what === 'key' ? 'person.keeper' : 'prop.radio', v3(wants.at.x, groundAt(level, wants.at), wants.at.z), wants.what === 'key' ? { clip: 'death', clipTime: 60, facing: id + 1.3 } : { scale: 0.7 })] : []),
     ]
   })
+}
+
+/** Where the wheel's hub sits and how it leans (src/assets/looks/brochure/journey/seam.ts WHEEL). */
+const WHEEL_AT = { x: 0.44, y: 1.2, z: 0.36, lean: 0.52 } as const
+/** How far the wheel is turned: by the bend of the road just ahead. */
+function wheelTurn(level: BreachLevel, n: NonNullable<BreachState['jeeps']>[number]): number {
+  const line = level.road!.lines[n.road!.arm]!, on = pointAlong(line, n.road!.along + 6).along, now = pointAlong(line, n.road!.along).along
+  const bend = exact.atan2(now.x * on.z - now.z * on.x, now.x * on.x + now.z * on.z)
+  return Math.max(-1.1, Math.min(1.1, bend * 2.6))
 }
 
 /** Its lamps: two pools on the road before it, near and far; the one that was left on, and the light inside its open door. */

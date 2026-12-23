@@ -12,6 +12,7 @@
 import type { Vec2 } from '../core/geom/vec2.ts'
 import type { ActorId, RelayId, SiteCell, Tick } from './ids.ts'
 import type { Goal } from './journey.ts'
+import type { IslePaper } from './paper.ts'
 
 /** The night's way of finding the way out. 'map': the held map's night; absent: today's (the lead, the marks, the sign). */
 export type Way = 'map'
@@ -231,6 +232,8 @@ export interface MapNightView {
    * rack), at its cell's middle; `emptied` once you have drawn its rack dry. Off until asked for.
    */
   readonly points: readonly { readonly kind: 'rack'; readonly x: number; readonly y: number; readonly emptied: boolean }[] | null
+  /** R342, on the journey: the second sheet, the island, with what he has put on it: the halls that have sounded struck out, the place he is in, and the way he has come. `on`: it is the one that comes up, for he is on a road. */
+  readonly isle?: { readonly sheet: IslePaper; readonly done: readonly string[]; readonly came: readonly string[]; readonly on: boolean }
   /** 08 section 2.5: the lesson's line and the margin's two drawings show on this raise (R206: never "Press M to bring up the map."). */
   readonly lesson: boolean
   /**
