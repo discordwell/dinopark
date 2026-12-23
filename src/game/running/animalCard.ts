@@ -12,6 +12,7 @@ import { FB_PLAYERS } from '../../core/data/frontBack.ts'
 import { BUTTON, MENDS_IN, MEND_NOW } from '../../core/view/fbWords.ts'
 import type { AnimalView } from '../../core/view/runView.ts'
 import { CARD_WORDS } from '../../core/view/runWords.ts'
+import { clearOf } from '../builder/boxPlace.ts'
 import { createPanel, esc, money } from '../builder/panels.ts'
 import { picture } from './overheads.ts'
 
@@ -34,7 +35,9 @@ const CSS = `
 .run-animal .row{display:flex;align-items:center;gap:8px}
 .run-animal .stars{font-size:19px;letter-spacing:2px;color:#507883;line-height:1}
 .run-animal .stars b{color:#ffca28;-webkit-text-stroke:1px #123849}
-.run-animal .quote{font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
+.run-animal .row .run-count{min-height:32px;display:flex;align-items:center}
+.run-animal .run-held{min-height:34px}
+.run-animal .quote{min-height:34px;font:italic 600 13px/1.3 Georgia,serif;color:#45616a}
 .run-animal .coats{gap:5px}
 .run-animal button.coat{width:24px;height:24px;min-width:0;padding:0;border-radius:50%;border:2px solid var(--ink);box-shadow:none}
 .run-animal button.coat.on{outline:3px solid var(--gold);outline-offset:1px;opacity:1}
@@ -63,7 +66,7 @@ export interface AnimalCardHandlers {
 
 export interface AnimalCard {
   readonly el: HTMLElement
-  /** `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels at the right it keeps off. */
+  /** `at` where the pen's right corner is on the page; `near`: the view itself is close to the animal. `top`: pixels kept clear at the window's top; `clear`: panels it keeps off. */
   frame(view: AnimalView | null, at: { x: number; y: number } | null, near: boolean, top: number, naming: boolean, clear: readonly HTMLElement[]): void
   /** The window's place on the page while it shows, or null. */
   window(): DOMRect | null
@@ -85,9 +88,12 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
   let named = false
   /** Where the card lies, and for what place of its pen on the page: it grows and shrinks downward from there, never from under the hand. */
   let lies: { y: number; at: number } | null = null
+  /** The mend and the tower offered since this pen's card opened, and which of them was pressed: a button once shown keeps its place, or the next click falls on another. */
+  const offered = new Map<'mend' | 'tower', string>(), pressed = new Set<string>()
   const panel = createPanel(overlay, 'run-animal', (action, data) => {
     if (pen === null) return
     if (action !== 'sell') sure = null
+    pressed.add(action)
     if (action === 'x') on.close()
     else if (action === 'closer') on.closer()
     else if (action === 'paint' && data.coat) on.paint(pen, data.coat)
@@ -137,6 +143,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         sure = null
         named = false
         lies = null
+        offered.clear()
+        pressed.clear()
         top.dataset.html = ''
       }
       if (!input || document.activeElement !== input) set(top, `${glyph({ tool: 'pen', species: v.species }) ?? ''}<input maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false"><button class="ghost" data-action="x" aria-label="Close">&#10005;</button>`)
@@ -153,17 +161,21 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
       const held = `<div class="run-held">${picture(v.held.icon)}<span>${esc(v.broken && v.mendsIn !== null ? MENDS_IN(v.mendsIn) : v.held.text)}</span></div>`
       const worn = coatParts(v.coat).body
       const coats = `<div class="row coats">${FB_PLAYERS.coats.filter(isCoat).map((c) => `<button class="coat${worn === c ? ' on' : ''}" data-action="paint" data-coat="${c}" style="background:${coatInk[c]}" aria-label="${c}" ${worn === c ? 'disabled' : ''}></button>`).join('')}</div>`
+      if (v.mend) offered.set('mend', MEND_NOW)
+      if (v.tower.offer) offered.set('tower', v.tower.offer.label)
+      const spent = (what: 'mend' | 'tower'): string => (offered.has(what) ? `<button class="wide" disabled>${esc(offered.get(what)!)}${pressed.has(what) ? ' &#10003;' : ''}</button>` : '')
+      // What comes and goes stands last: guests speak and stop speaking, and the buttons must not move for it.
       const does = [
-        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : '',
-        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : '',
+        v.mend ? `<button class="wide wanted" data-action="mend" ${v.mend.affordable ? '' : 'disabled'}>${esc(MEND_NOW)} ${money(v.mend.priceM)}</button>` : spent('mend'),
         v.fence ? `<button class="wide" data-action="fence" ${v.fence.affordable ? '' : 'disabled'}>${esc(CARD_WORDS.fence)} ${money(v.fence.priceM)}<small>${esc(CARD_WORDS.fenceDoes)}</small></button>`
           // Bought, it keeps its place: the row went, the card jumped, and the next click fell through to the ground (play-run-2).
           : v.fenced ? `<button class="wide" disabled>${esc(CARD_WORDS.fence)} &#10003;<small>${esc(CARD_WORDS.fenceDoes)}</small></button>` : '',
         v.crateM === undefined ? '' : `<button class="wide" data-action="crate">${esc(CARD_WORDS.crate)} ${money(v.crateM)}<small>${esc(CARD_WORDS.crateDoes)}</small></button>`,
         `<button data-action="move">${esc(BUTTON.moveSure)} ${money(v.moveM)}</button>`,
         `<button data-action="sell" class="${sure === 'sell' ? 'sure' : ''}">${esc(sure === 'sell' ? BUTTON.sellSure : BUTTON.sell)} +${money(v.sellM)}</button>`,
+        v.tower.offer ? `<button class="wide${v.towerWanted ? ' wanted' : ''}" data-action="tower" ${v.tower.offer.affordable ? '' : 'disabled'}>${esc(v.tower.offer.label)} ${money(v.tower.offer.priceM)}<small>${esc(CARD_WORDS.towerDoes(v.towerBrings))}</small>${v.towerShares ? `<small>${esc(CARD_WORDS.towerShares(v.towerShares))}</small>` : ''}</button>` : spent('tower'),
       ].join('')
-      set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${v.quote ? `<div class="quote">&ldquo;${esc(v.quote)}&rdquo;</div>` : ''}${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}${coats}<div class="do">${does}</div>`)
+      set(paper, `${near ? `<div class="does">${esc(v.does)}</div>` : ''}<div class="row">${stars}<span class="run-count">${esc(v.count)}</span></div>${held}${coats}<div class="do">${does}</div>${v.tower.sees ? `<div class="run-count">${esc(v.tower.sees)}</div>` : ''}${(v.notes ?? []).map((n) => `<div class="run-count${n.good === null ? '' : n.good ? ' good' : ' bad'}">${esc(n.text)}</div>`).join('')}<div class="quote">${v.quote ? `&ldquo;${esc(v.quote)}&rdquo;` : ''}</div>`)
       const w = el.offsetWidth, h = el.offsetHeight
       let x = near || !at ? 8 : Math.min(innerWidth - w - 8, Math.max(8, at.x + 10))
       const foot = innerHeight - h - ADVISOR
@@ -172,10 +184,8 @@ export function createAnimalCard(overlay: HTMLElement, on: AnimalCardHandlers): 
         if (lies && Math.abs(lies.at - at.y) < 2) y = Math.min(foot, lies.y)
         lies = { y, at: at.y }
       } else lies = null
-      for (const panel of near ? [] : clear) {
-        const r = panel.getBoundingClientRect()
-        if (r.width > 0 && r.height > 0 && x + w > r.left && x < r.right && y < r.bottom && y + h > r.top) x = Math.max(8, r.left - w - 10)
-      }
+      // The window onto the animal is a hole in the card: over a list, the list showed where he should be (isle-2).
+      x = clearOf(x, y, w, h, clear.map((panel) => panel.getBoundingClientRect()), innerWidth)
       el.style.left = `${Math.round(x)}px`
       el.style.top = `${Math.round(Math.max(8, y))}px`
       glass.style.top = `${live.offsetTop + 2}px`

@@ -23,6 +23,7 @@ import type { FbPen } from '../../core/frontback/park.ts'
 import type { Wish } from '../../core/areas/wishes.ts'
 import { PART_NAME, animalName } from '../../core/view/fbWords.ts'
 import { esc, money, moneyDelta } from '../builder/panels.ts'
+import { besideHand, type Rect } from '../builder/boxPlace.ts'
 import { BROOD_CSS, yardChip, youngCard, youngTab } from './broodUi.ts'
 import { ANIMAL_PLURAL, HEART_SAYS, SAY, SIGHT_NAME, VIEW_NAME, WILD_SAYS, WISH_SHORT, askerOf, showsSay } from './areasWords.ts'
 
@@ -54,8 +55,8 @@ export interface UiModel {
   readonly wishes: readonly Wish[]
   /** Who says it: the assistant, or whoever runs a heart, or who asks for this wish there. */
   readonly line: { readonly who: HeartId | null; readonly text: string; readonly by?: WishId } | null
-  /** The hand's words at the pointer. */
-  readonly tip: { readonly x: number; readonly y: number; /** Pixels to the right of the pointer it stands, clear of what is held. */ readonly off: number; readonly lines: readonly string[]; readonly bad: boolean } | null
+  /** The hand's words, beside the ground of what is held on the page and clear of the other panels there. */
+  readonly tip: { readonly held: Rect; readonly clear: readonly Rect[]; readonly lines: readonly string[]; readonly bad: boolean } | null
   readonly hoverArea: AreaId | null
   readonly floats: readonly { readonly x: number; readonly y: number; readonly text: string; readonly good: boolean; readonly age: number }[]
   readonly toScreen: (x: number, z: number, y?: number) => { x: number; y: number }
@@ -107,6 +108,7 @@ const CSS = `
 .ar .tile.poor{opacity:.62}.ar .tile.poor .pr{color:var(--bad)}
 .ar .crates{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .ar .crates .tile{padding-right:3px;font-size:13px;gap:5px;overflow:hidden}
+.ar .crates .tile.gone{border:1.5px dashed #12384926;border-radius:7px;box-sizing:border-box}
 .ar .crates .tile .ic{width:26px;height:26px}
 .ar .crates .tile span{overflow:hidden;text-overflow:ellipsis}
 .ar .sub{font-size:12px;font-weight:800;color:#136372;margin:3px 2px 0}
@@ -204,6 +206,8 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const chips = panel('chips'), home = panel('p home'), tools = panel('p tools'), wish = panel('p wish'), say = panel('say'), card = panel('p card'), acct = panel('p acct'), tip = panel('tip')
   acct.hidden = true
   let acctOpen = false
+  /** The side of what is held its words stand on. */
+  let tipSide = 0
   const htmls = new Map<HTMLElement, string>()
   const set = (p: HTMLElement, html: string): void => { if (htmls.get(p) !== html) { htmls.set(p, html); p.innerHTML = html } }
   const hidden = (p: HTMLElement, h: boolean): void => { if (p.hidden !== h) p.hidden = h }
@@ -237,7 +241,15 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   const tile = (t: Tool, icon: string, name: string, priceM: number | null, m: UiModel, cls = ''): string =>
     `<button class="tile ${cls}${sameTool(m.tool, t) ? ' on' : ''}${priceM !== null && priceM > m.isle.cashM ? ' poor' : ''}" data-a="hold" data-v='${JSON.stringify(t)}' title="${esc(name)}"><div class="ic">${icon}</div><span>${esc(name)}</span>${priceM === null ? '' : `<span class="pr n">$${priceM.toFixed(0)}M</span>`}</button>`
 
+  /** Each crate's place in the list, by its key: one that is emptied leaves its place, so that the rest and the prices under them stay where the next click looks for them. */
+  let slots: (number | null)[] = []
+  const crateSlots = (isle: Isle): (Isle['crates'][number] | null)[] => {
+    slots = slots.map((k) => (isle.crates.some((c) => c.key === k) ? k : null))
+    for (const c of isle.crates) if (!slots.includes(c.key)) { const free = slots.indexOf(null); if (free < 0) slots.push(c.key); else slots[free] = c.key }
+    return slots.map((k) => isle.crates.find((c) => c.key === k) ?? null)
+  }
   const drawTools = (m: UiModel): void => {
+    if (!m.isle.crates.length) slots = []
     hidden(tools, m.whole || m.looking !== null)
     if (m.whole || m.looking) return
     const a = m.reading.areas.find((x) => x.area.id === m.active)
@@ -245,7 +257,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
     const has: [Tab, string][] = [['animals', 'Animals'], ['build', 'Build'], ['range', 'Range'], ...(m.active === 'stables' ? [['loop', 'Loop'] as [Tab, string]] : []), ...(a.sky ? [['net', 'Net'] as [Tab, string]] : []), ...(a.brood ? [['young', 'Young'] as [Tab, string]] : [])]
     let body = ''
     if (m.tab === 'animals') {
-      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${m.isle.crates.map((c) => `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat)}</div><span>${esc(c.name)}</span></button>`).join('')}</div>`
+      if (m.isle.crates.length) body += `<div class="sub">${m.isle.crates.some((c) => c.at) ? 'In their crates' : 'Off the plane'}</div><div class="crates">${crateSlots(m.isle).map((c) => (c === null ? '<div class="tile gone"></div>' : `<button class="tile${m.tool?.kind === 'crate' && m.tool.key === c.key ? ' on' : ''}" data-a="hold" data-v='${JSON.stringify({ kind: 'crate', key: c.key })}' title="${esc(names(c.species))}"><div class="ic">${head(c.species, c.coat)}</div><span>${esc(c.name)}</span></button>`)).join('')}</div>`
       const ours = zooPens(m.isle)
       body += (m.isle.crates.length || ours.length ? '<div class="sub">New animals</div>' : '') + (Object.keys(FB_SPECIES) as SpeciesId[]).map((s) => tile({ kind: 'pen', species: s }, head(s), names(s), animalPriceM(m.isle, s), m)).join('')
       // Below what can be bought: a zoo of fifteen would push the prices out of sight.
@@ -485,7 +497,7 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
   }
 
   return {
-    el, panels: [home, tools, wish, card, acct],
+    el, panels: [home, tools, wish, card, acct, say],
     draw(m) {
       drawHome(m); drawTools(m); drawAcct(m); drawWishes(m); drawSay(m); drawPins(m); drawCard(m)
       hidden(tip, m.tip === null)
@@ -493,10 +505,11 @@ export function mountAreasUi(host: HTMLElement, on: UiHandlers): AreasUi {
         const cls = `tip${m.tip.bad ? ' no' : ''}`
         if (tip.className !== cls) tip.className = cls
         set(tip, m.tip.lines.map((l) => `<div>${l}</div>`).join(''))
-        const w = tip.offsetWidth, h = tip.offsetHeight
-        tip.style.left = `${Math.min(innerWidth - w - 6, m.tip.x + m.tip.off)}px`
-        tip.style.top = `${Math.min(innerHeight - h - 6, m.tip.y + 14)}px`
-      }
+        const to = besideHand(tip.offsetWidth, tip.offsetHeight, m.tip.held, m.tip.clear, { w: innerWidth, h: innerHeight }, tipSide)
+        tipSide = to.side
+        tip.style.left = `${Math.round(to.x)}px`
+        tip.style.top = `${Math.round(to.y)}px`
+      } else tipSide = 0
     },
     account() { acctOpen = !acctOpen },
     dispose() { el.remove() },

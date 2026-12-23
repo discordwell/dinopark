@@ -9,8 +9,8 @@ import { armed, loose, type Beast, type Escape, type Fate, type Unit } from '../
 import { clipSeconds, framesOf, type FigureName, type Figures } from './figures.ts'
 import { LOOK, type Tint } from './look.ts'
 
-/** The picture the park's cameras have of each animal that is out: pixels at 720 high. */
-const INSET = { w: 176, h: 112 } as const
+/** The picture the park's cameras have of each animal that is out: pixels at 720 high. It stands in the bar, between the units and the orders: over the map it lay where the animals went (isle-2). */
+const INSET = { w: 124, h: 74 } as const
 
 export const CSS = `
 .ctl{position:absolute;inset:0;overflow:hidden;background:${LOOK.glass};color:${LOOK.line};font:700 14px/1 ${LOOK.font};letter-spacing:.06em;text-transform:uppercase;user-select:none;-webkit-user-select:none;touch-action:none;cursor:default}
@@ -21,6 +21,9 @@ export const CSS = `
 .ctl-card{position:relative;display:flex;align-items:center;gap:calc(6px*var(--u));padding:0 calc(14px*var(--u)) 0 calc(4px*var(--u));min-width:calc(150px*var(--u));background:#0f1618;border:1px solid ${LOOK.panelLine};cursor:grab;font-size:calc(14px*var(--u));color:${LOOK.crew};flex:0 0 auto}
 .ctl-card canvas{width:calc(66px*var(--u));height:calc(66px*var(--u));pointer-events:none}
 .ctl-card b{display:block;pointer-events:none}
+/* More than three units: smaller, so that the cameras keep their place. */
+.ctl-bar.many .ctl-card{min-width:0;padding-right:calc(9px*var(--u));gap:calc(2px*var(--u))}
+.ctl-bar.many .ctl-card canvas{width:calc(46px*var(--u));height:calc(46px*var(--u))}
 .ctl-card i{display:flex;gap:calc(4px*var(--u));margin-top:calc(8px*var(--u));pointer-events:none}
 .ctl-card i s{width:calc(8px*var(--u));height:calc(8px*var(--u));background:${LOOK.crew};border-radius:50%}
 .ctl-card i s.d{background:none;box-shadow:inset 0 0 0 1.5px ${LOOK.out}}
@@ -34,7 +37,6 @@ export const CSS = `
 .ctl-card.on i s{background:#140c00}
 .ctl-card.off{color:${LOOK.dim};cursor:default;border-color:${LOOK.panelLine};opacity:.55}
 .ctl-card.off i s{background:${LOOK.dim}}
-.ctl-gap{flex:1 1 0}
 .ctl-arms{display:flex;border:1px solid ${LOOK.panelLine};background:#0f1618;padding:0;flex:0 0 auto;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
 .ctl-arms span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(8px*var(--u));width:calc(104px*var(--u));font-size:calc(14px*var(--u));color:${LOOK.dim}}
 .ctl-arms svg{width:calc(56px*var(--u));height:calc(20px*var(--u))}
@@ -45,11 +47,10 @@ export const CSS = `
 .ctl-evac svg{width:calc(30px*var(--u));height:calc(34px*var(--u))}
 .ctl-evac:hover{background:#1c2629}
 .ctl-evac.on{background:${LOOK.people};color:#0b1012;cursor:default}
-.ctl-out{position:absolute;left:calc(16px*var(--u));top:calc(14px*var(--u));display:flex;flex-direction:column;gap:calc(6px*var(--u));pointer-events:none;transition:opacity .2s}
-.ctl-out.thin{opacity:.2}
-.ctl-beast{position:relative;width:calc(${INSET.w}px*var(--u));background:#050708;border:1px solid ${LOOK.out};border-left-width:calc(4px*var(--u));color:${LOOK.out};font-size:calc(14px*var(--u))}
-.ctl-beast canvas{width:100%;height:calc(${INSET.h}px*var(--u))}
-.ctl-beast span{position:absolute;left:calc(8px*var(--u));bottom:calc(6px*var(--u))}
+.ctl-out{flex:1 1 0;min-width:0;display:flex;justify-content:center;gap:calc(6px*var(--u));pointer-events:none}
+.ctl-beast{position:relative;flex:0 1 calc(${INSET.w}px*var(--u));min-width:0;overflow:hidden;background:#050708;border:1px solid ${LOOK.out};border-left-width:calc(4px*var(--u));color:${LOOK.out};font-size:calc(12px*var(--u))}
+.ctl-beast canvas{width:100%;height:100%;object-fit:cover}
+.ctl-beast span{position:absolute;left:calc(6px*var(--u));bottom:calc(5px*var(--u))}
 .ctl-beast span+span{left:auto;right:calc(7px*var(--u));bottom:calc(4px*var(--u))}
 .ctl-beast svg{display:block;width:calc(20px*var(--u));height:calc(17px*var(--u))}
 .ctl-beast.calm{border-color:${LOOK.asleep};color:${LOOK.asleep}}
@@ -119,8 +120,6 @@ export interface Bar {
   /** The bar's height in pixels, which the map keeps clear of. */
   height(): number
   sync(e: Escape, chosen: number | null): void
-  /** The cameras' pictures go faint while one of `over` (points of the page) is under them: the ground there counts. */
-  uncover(over: readonly { readonly x: number; readonly y: number }[]): void
   /** The cameras' pictures of what is out, `seconds` on. */
   roll(e: Escape, seconds: number): void
   /** The whole of it in pictures, once it is over. */
@@ -131,7 +130,7 @@ export interface Bar {
 export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<number, string>): Bar {
   const root = document.createElement('div')
   const make = (cls: string, html = '', tag = 'div'): HTMLElement => { const el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el }
-  const bar = make('ctl-bar')
+  const bar = make(e.units.length > 3 ? 'ctl-bar many' : 'ctl-bar')
   const placed = [...e.units].sort((p, q) => ORDER.indexOf(p.kind) - ORDER.indexOf(q.kind) || (numbers.get(p.id) ?? '').localeCompare(numbers.get(q.id) ?? ''))
   const cards: HTMLElement[] = []
   for (const u of placed) {
@@ -143,14 +142,11 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
     bar.append(card)
     cards[u.id] = card
   }
-  bar.append(make('ctl-gap'))
   const arms = make('ctl-arms', `<span class="stun" title="${ARMS_DOES.stun}">${ICON.dart}${ARMS_WORD.stun}</span><span class="lethal" title="${ARMS_DOES.lethal}">${ICON.round}${ARMS_WORD.lethal}</span>`, 'button')
   arms.setAttribute('role', 'switch')
   const evacuate = make('ctl-evac', `${ICON.door}${EVACUATE}`, 'button')
-  bar.append(arms, evacuate)
   const out = make('ctl-out')
-  // Five stand clear of the bar; more than that are drawn smaller.
-  if (e.beasts.length > 5) { out.style.transform = `scale(${(5 / e.beasts.length).toFixed(3)})`; out.style.transformOrigin = '0 0' }
+  bar.append(out, arms, evacuate)
   const beasts = e.beasts.map((b) => {
     const row = make('ctl-beast')
     const film = document.createElement('canvas')
@@ -165,17 +161,13 @@ export function createBar(e: Escape, figures: Figures, numbers: ReadonlyMap<numb
   const bill = make('ctl-bill')
   bill.hidden = true
   bill.style.display = 'none'
-  root.append(out, sum, bar, bill)
+  root.append(sum, bar, bill)
   const was: string[] = []
   let sumWas = ''
   const stateOf = (b: Beast): string => (b.fate ? `over|${FATE_ICON[b.fate]}` : b.mood === 'follow' || b.mood === 'in' ? `calm|${ICON.led}` : !loose(b) || b.mood === 'slowed' ? `calm|${ICON.sleep}` : `|${b.seen ? ICON.eye : ICON.lost}`)
   return {
     root, cards, arms, evacuate,
     height: () => bar.getBoundingClientRect().height || 92,
-    uncover(over) {
-      const r = out.getBoundingClientRect()
-      out.classList.toggle('thin', over.some((p) => p.x > r.left - 12 && p.x < r.right + 12 && p.y > r.top - 12 && p.y < r.bottom + 24))
-    },
     sync(s, chosen) {
       s.units.forEach((u, i) => {
         const off = u.grounded || !armed(u)

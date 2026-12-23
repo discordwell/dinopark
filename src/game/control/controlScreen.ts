@@ -295,7 +295,6 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     k.setTransform(ratio, 0, 0, ratio, 0, 0)
     picture.draw(k, e, Math.min(1, acc * CONTROL_TICKS), clock, hand(), shown())
     bar.sync(e, held ?? chosen)
-    bar.uncover([...e.beasts.filter((b) => b.fate === null).map((b) => onScreen(lens, b.seen ? b.at : b.shown)), ...e.units.filter((x) => x.mode !== 'post').map((x) => onScreen(lens, x.at)), ...(held !== null && point ? [point] : [])])
     bar.roll(e, clock - rolled)
     rolled = clock
   }
@@ -399,7 +398,7 @@ export function openControl(host: ControlHost, park: FbPark, c: Case, done: (r: 
     holds: () => beat === 'back',
     hushes: true,
     rendered() {
-      sound.frame(e, 0.016, middle, width / lens.k, beat !== 'fight')
+      sound.frame(e, 0.016, middle, width / lens.k, beat)
       if (!waiting) return
       waiting = false
       t = 0

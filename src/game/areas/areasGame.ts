@@ -41,6 +41,7 @@ import { builtEntities, penEntities } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
 import { looseAt } from '../builder/loose.ts'
 import { mountOverlay, money, moneyDelta } from '../builder/panels.ts'
+import type { Rect } from '../builder/boxPlace.ts'
 import { openControl, type ControlView } from '../control/controlScreen.ts'
 import { createAnimalCard } from '../running/animalCard.ts'
 import { createDusk, type Light } from '../running/dusk.ts'
@@ -116,6 +117,8 @@ const READ = 4
 const GUEST_PICK = 13
 /** Half the view's height an animal looked for is shown at, and the one that is out. */
 const FOUND = 62, OUT_VIEW = 150
+/** Metres what is in hand stands up, its animal and its name board. */
+const TALL = 12
 /** Seconds of rain after an escape in it is over. */
 const SHOWER = 14
 
@@ -183,6 +186,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   let over = false
   /** The view as it was before an animal looked at, or one that got out, took it. */
   let before: IslandView | null = null
+  /** The area and the shelf that were open when an escape took the view to another. */
+  let left: { readonly active: HeartId; readonly tab: Tab } | null = null
   /** The animal the view stays with, as it moves. */
   let staying: number | null = null
 
@@ -246,6 +251,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         // Where it is, on the screen it happens on, before the chair turns.
         before = view
         staying = null
+        left = { active, tab }
         setActive(h.area)
         const s = areaSpec(h.area), at = looseAt(areaOf(r.isle, h.area)!.site, h.pens[0]!)
         if (at) glideTo({ x: s.x + at.x, z: s.z + at.z, half: OUT_VIEW }, 0.7)
@@ -336,6 +342,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     enterNow({ tick: r.tick, kind: 'result', result })
     // The builder as it was left.
     if (before) { view = before; before = null; glide = null }
+    if (left) { ({ active, tab } = left); left = null }
   }
   const giveEscape = (): void => {
     if (control || over || isleRuns(r)) return
@@ -620,10 +627,10 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return null
   }
 
-  interface HandNow { readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; readonly held: Held | null; readonly lines: readonly string[]; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null }
+  interface HandNow { readonly key: string; readonly act: AreaAct | null; readonly tried: Tried | null; readonly held: Held | null; readonly lines: readonly string[]; readonly bad: boolean; readonly washes: readonly Wash[]; readonly three: { readonly root: Object3D; dispose(): void } | null; readonly stretch: readonly number[] | null; /** The ground it is about: its first cell and how many squares it is across. */ readonly ground: readonly [number, number] | null }
   let hand: HandNow | null = null
   let fits: { key: string; corners: readonly number[]; cells: readonly number[] } | null = null
-  const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null }
+  const NONE: HandNow = { key: '', act: null, tried: null, held: null, lines: [], bad: false, washes: [], three: null, stretch: null, ground: null }
 
   const money2 = (t: Extract<Tried, { ok: true }>): string => `<span class="n">${t.priceM >= 0 ? money(t.priceM) : `+${money(-t.priceM)}`}</span>`
   const worth = (t: Extract<Tried, { ok: true }>): string[] => {
@@ -658,6 +665,12 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     return (join >= 0 ? [join, ...order] : order).map((c) => ({ ...mid(c), y }))
   }
 
+  /** What a square of ground and all that stands on it cover on the page, with the row round it where its ways and their prices are. */
+  const onPage = (corner: number, side: number): Rect => {
+    const s = areaSpec(active), at = [-1, side + 1].flatMap((i) => [-1, side + 1].flatMap((j) => [0, TALL].map((y) => scene.toScreen(s.x + (xOf(corner) + i) * M, s.z + (yOf(corner) + j) * M, y))))
+    return { left: Math.min(...at.map((p) => p.x)), right: Math.max(...at.map((p) => p.x)), top: Math.min(...at.map((p) => p.y)), bottom: Math.max(...at.map((p) => p.y)) }
+  }
+
   /** What is in hand over the ground, worked out again only when something it stands on has changed. */
   const updateHand = (): void => {
     const area = areaOf(r.isle, active), hover = cellAt(pointer), mpp = (2 * view.half) / Math.max(1, innerHeight)
@@ -668,7 +681,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const washes: Wash[] = []
     const loud = loudCells(area)
     const loudWash = (m: Uint8Array | null): void => { if (m) washes.push({ cells: Array.from({ length: N }, (_, c) => c).filter((c) => m[c]), colour: '#ed4034', opacity: 0.16, size: 1 }) }
-    const done = (h: Partial<HandNow>): void => { hand = { ...NONE, washes, ...h, key } }
+    const done = (h: Partial<HandNow>): void => { hand = { ...NONE, washes, ground: hover === null ? null : [hover, 1], ...h, key } }
 
     if (tool.kind === 'range') {
       const toolId = tool.id
@@ -803,7 +816,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     }
     if (t.ok) lines.push(...spoils(here, t.after.areas.find((q) => q.area.id === active)!, p.ignore >= 0 ? p.ignore : area.site.nextId))
     if (short && t.ok) lines[0] = `<span class="bad">${REFUSED((asked as Extract<Tried, { ok: false }>).refusal)}</span>`
-    done({ act, tried: t, lines, bad: !t.ok || short, three, held: { entities, pieces, coat: tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool.kind === 'move' ? area.site.pens.find((q) => q.id === p.ignore)?.coat : undefined } })
+    done({ act, tried: t, lines, bad: !t.ok || short, three, ground: [corner, side], held: { entities, pieces, coat: tool.kind === 'crate' ? r.isle.crates.find((q) => q.key === (tool as { key: number }).key)?.coat : tool.kind === 'move' ? area.site.pens.find((q) => q.id === p.ignore)?.coat : undefined } })
   }
 
   const click = (): void => {
@@ -1100,10 +1113,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const shownPen = !whole && !looking && !tool && !control && inspect?.kind === 'pen' ? penById(areaOf(isle, active)!.site, inspect.id) : undefined
     if (staying !== null && staying !== shownPen?.id) staying = null
     const corner = shownPen ? toPage((xOf(shownPen.corner) + sideOf(shownPen.species)) * M, yOf(shownPen.corner) * M) : null
-    card.frame(shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, corner, staying !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, false, hud.right)
+    card.frame(shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, corner, staying !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, false, [...hud.right, ...ui.panels.slice(0, 3)])
     const window_ = card.window()
     if (window_ && shownPen) scene.closeUp(shownPen.id, window_)
-    control?.rendered()
 
     // Lines wait for one another.
     if (line$ && (clock >= line$.until || (waiting.length && clock > line$.since + READ))) line$ = null
@@ -1125,7 +1137,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
       isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, inspect, wishes, line: line$, watching: watch, under: right,
-      tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: few(now.lines), bad: now.bad } : null,
+      tip: now.lines.length && now.ground && pointer && (!press?.moved || tool?.kind === 'range') ? { held: onPage(...now.ground), clear: [...hud.panels, ...ui.panels].map((p) => p.getBoundingClientRect()), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
       toScreen: scene.toScreen,
@@ -1157,6 +1169,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const h of scene.stageOf(looking ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
     player?.play(cues, null, hears(read))
     cues = []
+    // Last, when the panels and the signs over the ground are drawn too: the picture on the room's monitor is all of it (isle-1: the landing's sign over the hatchery).
+    control?.rendered()
   }
   /** What the island sounds like from where the view stands: its sea, its animals, its guests (sound/scene.ts, the island's bed). */
   const hears = (read: ReturnType<typeof readIsle>): SoundScene => {
