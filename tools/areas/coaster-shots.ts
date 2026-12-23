@@ -51,7 +51,8 @@ try {
   }
   const site: FbPark = { ...lent(await areaNow()), cashM: 900 }
   // Of several, the one that most of the kinds asked for answer.
-  const tried = Array.from({ length: 6 }, (_, k) => goodCoaster(site, createRng(Number(seed)).fork(`shots:${k}`), 90, 60)).flatMap((x) => {
+  const asked = { ...site, pens: site.pens.filter((p) => kinds.split(',').includes(p.species)) }
+  const tried = Array.from({ length: 8 }, (_, k) => goodCoaster(k % 2 || !asked.pens.length ? site : asked, createRng(Number(seed)).fork(`shots:${k}`), 90, 60)).flatMap((x) => {
     const there = x && act(site, x)
     if (!there || !there.ok) return []
     const { answers } = readCoasters(there.park).get(there.park.coasters!.at(-1)!.id)!
