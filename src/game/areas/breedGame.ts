@@ -216,7 +216,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     return labHtml({
       has: hasLab(isle()), jars: bred().jars, jar, eggs, on: at ?? null,
       after: at && jar && to && to !== g ? { genes: to, priceM: writeM(at.clutch.species, jar), days: at.clutch.needs + LAB.writeDays, affordable: isle().cashM >= writeM(at.clutch.species, jar), borrowed: isBorrowed(at.clutch.species, jar) } : null,
-    }, names, picture)
+    }, names, picture, on.portraits.curled)
   }
   const familyPage = (): string => {
     const i = isle(), own = ownedOf(i, HATCHERY.growDays), here = new Map(own.map((o) => [o.who, o])), { kin } = bred()
@@ -239,7 +239,7 @@ export function createBreedGame(overlay: HTMLElement, on: BreedHost): BreedGame 
     const { want } = bred(), names = met()
     if (page.kind === 'lamp') {
       const { clutch } = page, c = areaOf(isle(), page.area)?.brood?.clutches.find((x) => x.key === clutch)
-      return c ? ['breed lampcard', lampHtml(c, names, want, picture)] : null
+      return c ? ['breed lampcard', lampHtml(c, names, want, on.portraits.curled)] : null
     }
     if (page.kind === 'book' && page.tab !== 'want') return ['breed book', bookHtml(page.tab, tabs(), page.tab === 'orders' ? ordersPage() : page.tab === 'lab' ? labPage(names) : familyPage())]
     if (page.kind === 'book') {

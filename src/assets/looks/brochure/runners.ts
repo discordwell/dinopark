@@ -5,6 +5,11 @@ import { feint, knockdown } from './night-bodies.ts'
 import { fightLengths, limp, mourn, pace, rise as standUp, struck, type PackPose } from './second-fight.ts'
 import { breath as inhale, stunLengths, stunBeats, hurtSpeed } from './stun.ts'
 import * as T from 'three'
+import { bearing } from './bodies/bearing.ts'
+import { fillLimb, fillTrunk, girthOf, legWide } from './bodies/build.ts'
+import { grown, taller } from './bodies/crowns/index.ts'
+import { dress } from './bodies/markings.ts'
+import type { SpeciesId } from '../../../contract/park.ts'
 import { proneInk } from './living.ts'
 import { Cut, gold, ink, paper, PI, tau, tile, loft, type Press, type V } from './ink.ts'
 import { CLAW_WAIT, LEAP_READ, LIFE, MANTLE, STANCE, TELL } from '../../../core/data/look.ts'
@@ -14,6 +19,8 @@ import { restOnFloor, clamp, ease, sides, step, twins, knee, warningDisplay, ani
 export const dark = '#231e37'
 
 export interface Runner {
+  /** Which of the pens' kinds it is; a small one that no pen holds has none. */
+  kind?: SpeciesId
   scale: V
   back: string
   flank: string
@@ -269,6 +276,8 @@ function hindLegs(root: T.Group, press: Press, d: Runner) {
       )
     c.shadowShape((p) => p.box(ink, 0, -0.136, 0.142, 0.184, 0.113, 0.35))
   }
+  const wide = legWide(girthOf(press.traits))
+  if (wide !== 1) for (const cut of [a, b]) cut.reshape(([x, y, z]) => [x * wide, y, z * wide])
   return twins(press, root, [a, b, c])
 }
 
@@ -441,15 +450,27 @@ export function runner(press: Press, d: Runner) {
     chin = new Cut(press)
   if (press.night) m.surface = skull.surface = chin.surface = tailCut.surface = tile.hide
   d.body(m)
-  m.endShadow()
-  const { trunk, flap, wound: mark, bend } = shoulders(m, d)
   d.tail(tailCut)
   face(skull, chin, d)
+  m.endShadow()
+  // The arms are cut last into the trunk: what moves them counts from there.
+  if (d.kind) grown(press, d.kind, { head: skull, neck: m, trunk: m, tail: tailCut })
+  const girth = girthOf(press.traits)
+  fillTrunk(m, girth, 0, .36, .8)
+  fillLimb(tailCut, girth, -.9)
+  const { trunk, flap, wound: mark, bend } = shoulders(m, d)
   const tail = tailCut.finish(),
     head = skull.finish(),
     jaw = chin.finish()
   const aim = bend && glance(d, trunk, head, tail, bend)
-  const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, d.fold)
+  // One bred for its crest carries it half raised at rest.
+  const fold = d.fold, risen = { crest: .42 * taller(press.traits, 'crest'), frill: d.sickle ? 0 : .42 * taller(press.traits, 'frill') }
+  const rests: Fold | undefined = fold && risen.crest + risen.frill ? (x, y, z) => {
+    // The sails stand over the brow; what is folded lower down is the collar.
+    const f = fold(x, y, z), k = d.sickle || y > .3 && Math.abs(x) < .3 ? risen.crest : risen.frill
+    return [f[0] + (x - f[0]) * k, f[1] + (y - f[1]) * k, f[2] + (z - f[2]) * k]
+  } : fold
+  const display = warningDisplay(d.sickle ? [jaw, trunk, tail] : [jaw, trunk], d.tiny ? undefined : head, rests)
   balance.add(trunk)
   trunk.add(head, tail)
   head.add(jaw)
@@ -459,6 +480,13 @@ export function runner(press: Press, d: Runner) {
   jaw.position.set(0, -0.116, 0.053)
   tail.position.set(0, 0.018, -0.336)
   const solveLegs = hindLegs(balance, press, d)
+  if (press.traits) {
+    const legs = balance.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh)
+    dress(press.traits, { unit: trunk.geometry.userData.half as number, rump: -.336, withers: .5, eyes: d.neck[1] + .131 }, [
+      { mesh: trunk, where: 'trunk', from: 0 }, { mesh: tail, where: 'tail', from: -.336 }, { mesh: head, where: 'head', from: d.neck[1] },
+      ...legs.map((mesh, i) => ({ mesh, where: i === 2 ? 'foot' as const : 'leg' as const, from: 0, cut: 'limb' as const })),
+    ])
+  }
   function legs(solve: Parameters<typeof solveLegs>[0]) {
     solveLegs((s, chain) => {
       // The pivot can aim each toe independently of the pelvis.
@@ -985,6 +1013,11 @@ export function runner(press: Press, d: Runner) {
       head.rotation.x += (-trunk.rotation.x + (rear ? -0.055 : 0.055) - head.rotation.x) * rearing
       jaw.rotation.x += ((rear ? 0.99 : 0.77) - jaw.rotation.x) * rearing
       tail.rotation.x += ((rear ? 1.04 : 0.47) - tail.rotation.x) * rearing
+    }
+    const temper = press.traits?.temper ?? 0
+    if (temper && d.kind && (clip === 'idle' || clip === 'walk')) {
+      bearing(temper, d.kind, { trunk, head, tail }, swing)
+      jaw.rotation.x += Math.max(0, temper) * .07
     }
     if (press.night && (warn || clip === 'idle' || clip === 'eat')) {
       // Lane/actors round four (LIFE): standing, it looks round in quick turns of the head, shifts its

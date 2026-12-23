@@ -4,7 +4,7 @@
  * and the pose of the one that calls, from the fence of its own pen. Drawn only: which there are is the rules'.
  */
 import { Group, type Object3D } from 'three'
-import { batchCopies, lookStock, setCoat } from '../../assets/looks/brochure/index.ts'
+import { batchCopies, lookStock, pressOf, setCoat } from '../../assets/looks/brochure/index.ts'
 import { EGG_TABLES, LAMP_TABLES, TABLE_HIGH, egg, hatchling } from '../../assets/looks/brochure/areas/hatchery.ts'
 import { Cut, instance } from '../../assets/looks/brochure/ink.ts'
 import { getAsset } from '../../assets/registry.ts'
@@ -14,7 +14,7 @@ import type { PenPlan } from '../../contract/view.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import { nurseryCells } from '../../core/areas/site.ts'
-import { along, drawnScale } from '../../core/data/genes.ts'
+import { along, drawnScale, lookOf } from '../../core/data/genes.ts'
 import { HEART } from '../../core/data/areas.ts'
 import { xOf, yOf } from '../../core/frontback/park.ts'
 import type { AnimalPose } from '../builder/roam.ts'
@@ -102,7 +102,7 @@ export function createYard(parent: Object3D): Yard {
     const mid = groundOf(a)!
     keeper = getAsset('person.keeper', assetSpec('person.keeper').size, 0, 'builder')
     young = b.young.filter((y) => y.hides === null).map((y, i) => {
-      const asset = hatchling(lookStock('builder'), y.young.species)
+      const asset = hatchling(pressOf('builder', y.young.genes && lookOf(y.young.species, y.young.genes)), y.young.species)
       setCoat(asset, y.young.coat ?? null)
       const old = was.find((w) => w.k === String(y.young.key))
       return { key: String(y.young.key), asset, x: old?.x ?? mid.x - 34 + i * 3, z: old?.z ?? mid.z - 12, facing: old?.facing ?? 0 }

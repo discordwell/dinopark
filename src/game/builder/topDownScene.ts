@@ -397,32 +397,35 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   // never past its fence; the night keeps true scale (fpScreen never comes here).
   let poses: ReadonlyMap<string, AnimalPose> | undefined
   const animals = new Map<string, Body>()
+  let watched: string | null = null
   const amble = (entities: readonly EntityView[], pens: readonly PenPlan[]): readonly EntityView[] => {
     const byKey = new Map(pens.map((p) => [p.animal, p]))
-    const h = halfHeight(pointer.view().step)
+    const h = halfHeight(pointer.view().step), near = watched
+    watched = null
     return entities.map((e) => {
       const pen = byKey.get(e.key)
       if (!pen) {
         // Out of its pen it is still as large as the plan draws it (loose.ts).
         const home = byKey.get(animalKey(e.key))
         if (!home) return e
-        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true)
+        const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, h, true, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time }
       }
       const lived = poses?.get(e.key)
       if (lived) {
         const at = livedAt(e, pen, lived, h, time)
         animals.set(e.key, at.body)
-        return at.entity
+        // The one its card's window looks at is drawn in full, however far off the view is.
+        return e.key === near ? { ...at.entity, variant: 0 } : at.entity
       }
       const pose = roam(pen, time)
       if (e.clip === 'stunned') {
-        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true)
+        const d = penDisplay(pen.species, pen, { ...e.at, facing: e.facing }, h, true, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant }
       }
       // R50: an animal fed by hand stands at its deck's fence, eating, at one steady size whatever its hidden walk.
       if (pen.feeding) {
-        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true)
+        const d = penDisplay(pen.species, pen, { x: pen.x + pen.span / 2, z: pen.z + pen.span / 2, facing: 0 }, h, true, e.scale)
         const fed = feedingPose(pen, assetSpec(e.asset).size[2] * e.scale * d.scale)
         if (fed) {
           fedAt.set(e.key, fed)
@@ -430,7 +433,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
         }
       }
       fedAt.delete(e.key)
-      const d = penDisplay(pen.species, pen, pose, h)
+      const d = penDisplay(pen.species, pen, pose, h, false, e.scale)
       return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
     })
   }
@@ -632,6 +635,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     closeUp(pen, box) {
       const a = animals.get(pen)
       if (!a || box.width < 8 || box.height < 8) return
+      watched = pen
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
       drawWindow(stage, lens, a, box)

@@ -1,6 +1,7 @@
 import { Mesh } from 'three'
 import type { AssetInstance } from '../../../contract/assets.ts'
 import { coatParts } from '../../../core/data/coatMix.ts'
+import { WEAR } from './bodies/markings.ts'
 import { tile } from './ink.ts'
 
 // Display inks, in the same order as the six tins in FB_PLAYERS.
@@ -88,11 +89,11 @@ export const paintedHide = `
     float code=uv.x-${first}.;
   #endif
   float worn=code;
-  // Of two coats the facets that face the sky wear the second.
+  // Of two coats the facets that face the sky wear the second, and a crown it was bred to.
   if(code>=${tins.length}. && code<${codes}.) {
     float pair=code-${tins.length}., body=floor(pair/${tins.length}.), back=pair-body*${tins.length}.;
     if(back>=body) back+=1.;
-    worn=(normal.y>.38 ? back : body)-1.;
+    worn=(normal.y>.38 || pelt.w==${WEAR.crown}. ? back : body)-1.;
   }
   if(code>=0. && code<${codes}. && worn>=0.) {
     if(ink.w!=${tile.tooth}. && ink.w!=${tile.pin}. && ink.w!=${tile.flushed}.) {

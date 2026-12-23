@@ -26,17 +26,17 @@ export function youngTab(a: AreaReading): string {
   const b = a.brood!, pens = new Map(a.area.site.pens.map((p) => [p.id, p]))
   const pairs = b.pairs.map((p) => {
     const [x, y] = [pens.get(p.pens[0])!, pens.get(p.pens[1])!], s = pairSays(a, p)
-    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat)}</div><div class="ic">${animalHead(y.species, y.coat)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
+    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="${tone(s)}">${esc(s.text)}</small>${p.lays ? bar(1 - p.inDays / HATCHERY.seasonDays) : ''}</span></button>`
   })
   const eggs = b.clutches.map(({ clutch: c, warm }) => {
     const n = c.eggs.length, todo = !c.settled
     return `<button class="brood${todo ? ' todo' : ''}" data-b="lamp" data-area="${a.area.id}" data-id="${c.key}"><div class="ic">${EGG}</div><span>${esc(c.parents[0])} and ${esc(c.parents[1])}'s<small class="${todo ? 'good' : 'dim'}">${todo ? `${n} eggs: choose ${c.keep > 1 ? 'two' : 'one'}` : warm >= 1 ? 'Waiting for room in the yard' : `Hatches ${when((1 - warm) * c.needs)}`}</small>${bar(warm)}</span></button>`
   })
-  const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
+  const young = b.young.map((y) => { const s: Line = y.grown && y.hides === null ? { good: true, text: 'Grown, and ready to go' } : youngSays(a, y); return `<button class="brood" data-a="inspect" data-kind="young" data-id="${y.young.key}"><div class="ic">${animalHead(y.young.species, y.young.coat, y.young.genes)}</div><span>${esc(y.young.name)}<small class="${tone(s)}">${esc(s.text)}</small>${y.grown ? '' : bar(y.age)}</span></button>` })
   // Two of a kind that have nobody because they cannot see each other: said once for the two.
   const apart = b.parents.filter((p) => p.unseen !== null && p.pen < p.unseen).map((p) => {
     const [x, y] = [pens.get(p.pen)!, pens.get(p.unseen!)!]
-    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat)}</div><div class="ic">${animalHead(y.species, y.coat)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
+    return `<button class="brood" data-a="inspect" data-kind="pen" data-id="${x.id}"><span class="two"><div class="ic">${animalHead(x.species, x.coat, x.genes)}</div><div class="ic">${animalHead(y.species, y.coat, y.genes)}</div></span><span>${esc(x.name)}, ${esc(y.name)}<small class="bad">Cannot see each other</small></span></button>`
   })
   const laying = b.pairs.filter((p) => p.lays).length
   return `<div class="sub">Pairs, ${laying} of ${b.holds.nests} laying</div>${[...pairs, ...apart].join('') || '<div class="dim">Two of a kind that see each other lay here.</div>'}` +
@@ -49,7 +49,7 @@ export function youngCard(a: AreaReading, key: number, close: string, born: stri
   const y = a.brood!.young.find((q) => q.young.key === key)
   if (!y) return ''
   const v = y.young, s = youngSays(a, y)
-  return `<div class="h"><div class="ic">${animalHead(v.species, v.coat)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div>` +
+  return `<div class="h"><div class="ic">${animalHead(v.species, v.coat, v.genes)}</div><input data-young="${key}" maxlength="8" value="${esc(v.name)}" aria-label="Name" spellcheck="false">${close}</div>` +
     `<div>${animalName(v.species).replace(/^./, (c) => c.toUpperCase())}, of ${esc(v.parents[0])} and ${esc(v.parents[1])}.</div>${born}` +
     `<div class="r"><span class="${tone(s)}">${esc(s.text)}</span></div><div class="n">${Math.round(y.guests) === 1 ? 'One guest a day comes' : `${Math.round(y.guests)} guests a day come`} for it</div>` +
     (y.calls === null ? '' : `<div class="good">${esc(whoIs(a, y.calls))} calls to it from the fence.</div>`) +

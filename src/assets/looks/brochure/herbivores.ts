@@ -6,6 +6,11 @@ import { stunLengths } from './stun.ts'
 import { kneel, type Kneel } from './kneel.ts'
 import { refresh } from './batches.ts'
 import { LIFE } from '../../../core/data/look.ts'
+import { bearing } from './bodies/bearing.ts'
+import { fillLimb, fillTrunk, girthOf, legApart, legWide } from './bodies/build.ts'
+import { grown } from './bodies/crowns/index.ts'
+import { dress, type Piece } from './bodies/markings.ts'
+import type { SpeciesId } from '../../../contract/park.ts'
 import { clamp, ease, sides, step, solveJoint, restOnFloor, warningDisplay, animalRig, shadowStep, life } from './motion.ts'
 
 export function hide(press: Press, low = false) {
@@ -72,6 +77,7 @@ interface Frame {
   stance: T.Group
 }
 interface Animal {
+  kind: SpeciesId
   stun?: Parameters<typeof kneel>[0]
   trunk: Cut
   neck: Cut
@@ -86,6 +92,9 @@ interface Animal {
   skin: string
   sock: string
   periods: [walk: number, run: number, speed: number]
+  /** Where along its head the eyes are, and how far along the spine the head begins, where the neck is bent to its place (an animal of its own). */
+  eyes: number
+  reach?: number
   charge?: boolean
   swing?: boolean
   stamp?: boolean
@@ -194,6 +203,14 @@ export function animal(press: Press, spec: Animal) {
   const root = new T.Group(),
     stance = new T.Group(),
     trunk = new T.Group()
+  grown(press, spec.kind, spec)
+  const girth = girthOf(press.traits), bent = !spec.front
+  if (girth !== 1) {
+    fillTrunk(spec.trunk, girth)
+    fillLimb(spec.neck, girth, bent ? spec.poll[1] : spec.reach ?? spec.poll[2], bent ? 1 : 2)
+    fillLimb(spec.tail, girth, spec.tail.behind())
+    for (const leg of [spec.rear, spec.front]) if (leg) { leg.x *= legApart(girth); leg.width *= legWide(girth) }
+  }
   const neck = spec.neck.finish(),
     head = spec.head.finish(),
     tail = spec.tail.finish()
@@ -202,9 +219,18 @@ export function animal(press: Press, spec: Animal) {
   tail.name = 'tail'
   const parts = legs(press, spec)
   parts[2]!.name = 'feet'
+  const body = spec.trunk.finish()
+  if (press.traits) {
+    const [, , withers] = spec.withers, unit = body.geometry.userData.half as number
+    const headFrom = withers + (spec.reach ?? (bent ? spec.poll[1] : spec.poll[2]))
+    dress(press.traits, { unit, rump: spec.rump[2], withers, eyes: headFrom + spec.eyes }, [
+      { mesh: body, where: 'trunk', from: 0 }, { mesh: tail, where: 'tail', from: spec.rump[2] },
+      { mesh: neck, where: 'neck', from: withers, cut: bent ? 'upright' : 'along' }, { mesh: head, where: 'head', from: headFrom },
+      ...parts.map((mesh, i): Piece => ({ mesh, where: i === 2 ? 'foot' : 'leg', from: 0, cut: 'limb', metres: spec.height / 2 })),
+    ])
+  }
   root.add(stance)
   stance.add(trunk, ...parts)
-  const body = spec.trunk.finish()
   const display = press.night ? warningDisplay([body, neck, head, tail]) : null
   trunk.add(body, neck, tail)
   neck.add(head)
@@ -316,6 +342,8 @@ export function animal(press: Press, spec: Animal) {
       tail,
       head,
     })
+    const temper = press.traits?.temper ?? 0
+    if (temper && (clip === 'idle' || clip === 'walk')) bearing(temper, spec.kind, { trunk, neck, head, tail }, wave)
     if (press.night && (clip === 'idle' || clip === 'eat' || clip === 'warn')) {
       // Lane/actors round four (LIFE): a large one standing shifts its weight, swings its tail and turns
       // and lifts its head, slower and smaller than a runner. Leave the neck free while browsing.

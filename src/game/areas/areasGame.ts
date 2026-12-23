@@ -52,7 +52,7 @@ import { mountMute, rememberedMute } from '../sound/mute.ts'
 import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
-import { bornCoat, drawnScale, type Genes } from '../../core/data/genes.ts'
+import { bornCoat, drawnScale, voiceCents, type Genes } from '../../core/data/genes.ts'
 import { forSale as forSaleNow } from '../../core/areas/bred.ts'
 import { createBreedGame } from './breedGame.ts'
 import { createPortraits } from './portrait.ts'
@@ -514,6 +514,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   const site$ = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => doAct({ do: 'site', area: active, action })
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const lives = new Map<HeartId, ReturnType<typeof createLife>>()
+  /** The pen whose animal was last heard as its card opened. */
+  let heardOn: number | undefined
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: () => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make())); return x }
   const toPage = (x: number, z: number, y = 0): { x: number; y: number } | null => {
     const s = areaSpec(active), p = scene.toScreen(s.x + x, s.z + z, y)
@@ -647,8 +649,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
   /** A pen in the hand with its animal in it, as large as the plan draws one there and in its own coat: who it is, before the click. */
   const penInHand = (species: SpeciesId, genes: Genes | undefined, corner: number, ok: boolean): EntityView[] => {
     const own = { species, ...(genes ? { genes } : {}) }, span = sideOf(own) * M, pen = { x: xOf(corner) * M, z: yOf(corner) * M, span }
-    const d = penDisplay(species, pen, { x: pen.x + span / 2, z: pen.z + span / 2, facing: 0.5 }, view.half)
-    return ghost(penEntities({ id: 998, corner, ...own, turn, fence: 'wire' }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: d.scale * drawnScale(genes), facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
+    const d = penDisplay(species, pen, { x: pen.x + span / 2, z: pen.z + span / 2, facing: 0.5 }, view.half, false, drawnScale(genes))
+    return ghost(penEntities({ id: 998, corner, ...own, turn, fence: 'wire' }), ok).map((e) => (!e.asset.startsWith('animal.') ? e : { ...e, scale: e.scale * d.scale, facing: d.facing, variant: d.variant, ...(ok ? { tint: 'none' as const, clip: 'idle' as const, clipTime: 0 } : {}) }))
   }
 
   const routeOf = (cells: readonly number[], parent: Int16Array, y: number): { x: number; z: number; y: number }[] | null => {
@@ -1108,6 +1110,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (staying !== null && staying !== shownPen?.id) staying = null
     const corner = shownPen ? toPage((xOf(shownPen.corner) + sideOf(shownPen)) * M, yOf(shownPen.corner) * M) : null
     card.frame(shownPen ? animalOf(r, active, shownPen.id, lived?.doing(shownPen.id) ?? null) : null, corner, staying !== null, hud.panels[0]!.getBoundingClientRect().bottom + 6, false, hud.right, shownPen ? { shows: breed.born(shownPen.species, shownPen.genes ?? {}), mates: breed.mates(active, shownPen.id) } : undefined)
+    // Its card opened, it is heard once in its own voice, unless it is asleep.
+    if (shownPen?.id !== heardOn) {
+      heardOn = shownPen?.id
+      if (shownPen?.genes && lived?.doing(shownPen.id)?.what !== 'sleeps') cues.push({ sound: 'animal.call', at: null, volume: 0.28, by: shownPen.species, cents: voiceCents(shownPen.genes) })
+    }
     const window_ = card.window()
     if (window_ && shownPen) scene.closeUp(shownPen.id, window_)
     control?.rendered()
@@ -1149,7 +1156,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         if (p.party.thought && p.party.thought !== 'home' && r.tick - p.party.thoughtAt < 3 && !thought.has(key)) { thought.add(key); over_.think({ id: p.party.id, thought: p.party.thought, x: p.x, z: p.z }) }
       }
       if (life > 0) for (const p of folk.at()) if (p.party.doing === 'look' && (called.some((c) => c.pen === p.party.pen) ? p.party.id % 2 === 0 : (p.party.id * 7 + Math.floor(clock * 30)) % 900 === 0)) over_.flash(p.x, p.z)
-      for (const c of called) if (toPage(c.x, c.z)) cues.push({ sound: 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.4, by: penById(run.park, c.pen)!.species })
+      for (const c of called) if (toPage(c.x, c.z)) cues.push({ sound: 'animal.call', at: { x: areaSpec(active).x + c.x, y: 2, z: areaSpec(active).z + c.z }, volume: 0.4, by: penById(run.park, c.pen)!.species, cents: voiceCents(penById(run.park, c.pen)!.genes) })
     }
     for (const [id, w] of r.walks) heard.set(id, w.run.told)
     const said = saidNow()
@@ -1160,7 +1167,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // A shower comes with an escape in the rain, and passes a while after.
     if (r.escape?.case.rain) dryAt = clock + SHOWER
     rain = Math.max(0, Math.min(1, rain + (clock < dryAt ? seconds / 0.8 : -seconds / 5)))
-    dusk.frame(hourAt(r.tick + owed), lights(), rain, seconds)
+    dusk.frame(hourAt(r.tick + owed), lights(), rain, seconds, scene.stageOf(looking ?? active)?.shining())
     // The pteranodons are heard where they are, and only from near enough to see them do it.
     const near = Math.max(0, 1 - view.half / SKY_SOUND.fromHalfM), here = areaSpec(looking ?? active)
     for (const h of scene.stageOf(looking ?? active)?.heard() ?? []) if (near > 0) cues.push({ sound: h.sound, at: { x: here.x + h.x, y: 0, z: here.z + h.z }, volume: 0.35 + 0.65 * near })
@@ -1172,7 +1179,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const animals = read.areas.flatMap((a) => {
       const s = areaSpec(a.area.id), at = (c: number) => { const p = mid(c); return { x: s.x + p.x, z: s.z + p.z } }
       return [
-        ...a.area.site.pens.map((p) => ({ at: at(p.corner), kind: p.species, hunts: isHunterKind(p.species) })),
+        ...a.area.site.pens.map((p) => ({ at: at(p.corner), kind: p.species, hunts: isHunterKind(p.species), cents: voiceCents(p.genes) })),
         ...[...new Set(a.brood?.young.map((y) => y.young.species))].map((k) => ({ at: at(yardOf(a.area)), kind: k, hunts: false, herd: a.brood!.young.filter((y) => y.young.species === k).length, key: `yard:${k}` })),
         ...a.ranges.flatMap((q) => [q.range.prey, q.range.pack].flatMap((h) => (h ? [{ at: at(q.ground.cells[q.ground.cells.length >> 1]!), kind: h.kind, hunts: isHunterKind(h.kind), herd: h.n, key: `${a.area.id}:${q.range.id}:${h.kind}` }] : []))),
       ]

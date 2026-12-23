@@ -6,6 +6,7 @@
  */
 import { habitatPlaces } from '../../assets/looks/brochure/assets/ground.exhibit.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
+import { along } from '../../core/data/genes.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { WILD } from '../../core/data/control.ts'
 import { penEnds, sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
@@ -93,9 +94,11 @@ export function createLife(): Life {
         a.left = 7 + r.next() * 5
         break
       }
+      case 'tramps':
       case 'paces': {
-        const g = gateOf(p, ends.back), across = g.z < 0.05 || g.z > 0.95
-        const s = (a.goal && a.last === 'paces' ? -1 : 1) * 0.2
+        // A hungry one goes where its keepers come from; one that is only fierce, where the people are.
+        const g = gateOf(p, doing === 'paces' ? ends.back : ends.front), across = g.z < 0.05 || g.z > 0.95
+        const s = (a.goal && a.last === doing ? -1 : 1) * 0.2
         a.goal = place(p, across ? 0.5 + s * (r.next() < 0.5 ? 1 : -1) : 0.5 + (g.x - 0.5) * 0.5, across ? 0.5 + (g.z - 0.5) * 0.5 : 0.5 + s * (r.next() < 0.5 ? 1 : -1), g)
         a.left = 0.6 + r.next()
         break
@@ -115,6 +118,10 @@ export function createLife(): Life {
     if (run.shut.has(p.id) || run.park.broken.includes(p.id)) return 'hides'
     if (hungry && (a.last !== 'paces' || a.rng.next() < 0.7)) return 'paces'
     if (looking >= CROWD && a.doing !== 'shows' && a.rng.next() < 0.75) return 'shows'
+    // As it was born: a fierce one is up and about, along its fence and back; a gentle one goes to whoever is there.
+    const temper = along(p.genes, 'temper')
+    if (temper > 0 && a.rng.next() < 0.28 * temper) return 'tramps'
+    if (temper < 0 && looking > 0 && a.doing !== 'shows' && a.rng.next() < -0.3 * temper) return 'shows'
     const dice = a.rng.next(), water = habitatPlaces(p.species, p.id).water !== null
     if (dice < 0.22 && water && a.doing !== 'drinks') return 'drinks'
     if (dice < 0.4 && a.doing !== 'rests') return 'rests'
@@ -160,7 +167,7 @@ export function createLife(): Life {
         if (want && want !== a.doing) begin(a, p, want)
         const { goal } = a
         const dx = goal ? goal.x - a.x : 0, dz = goal ? goal.z - a.z : 0, d = Math.hypot(dx, dz)
-        const step = (a.doing === 'eats' || a.doing === 'paces' ? TROTS : WALKS) * seconds
+        const step = (a.doing === 'eats' || a.doing === 'paces' || a.doing === 'tramps' ? TROTS : WALKS) * (1 + 0.14 * along(p.genes, 'temper')) * seconds
         const turnTo = (to: number): void => {
           const by = Math.atan2(Math.sin(to - a!.facing), Math.cos(to - a!.facing)), most = TURNS_BY * seconds
           a!.facing += Math.max(-most, Math.min(most, by))

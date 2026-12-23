@@ -11,7 +11,6 @@ import { bridlePath } from '../../assets/looks/brochure/areas/land.ts'
 import type { AssetInstance } from '../../contract/assets.ts'
 import type { EntityView, GuestView, PenPlan } from '../../contract/view.ts'
 import { HEART, areaSpec } from '../../core/data/areas.ts'
-import { drawnScale } from '../../core/data/genes.ts'
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
@@ -25,6 +24,7 @@ import { roam, type AnimalPose } from '../builder/roam.ts'
 import { splitStill } from '../builder/still.ts'
 import { WALK_LIFE_INSTANCED } from '../builder/walkLife.ts'
 import { createEntityLayer } from '../render/entities.ts'
+import { cutKey } from '../../core/data/genes.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
 import { createCliffs } from './cliffs.ts'
@@ -61,6 +61,10 @@ export interface AreaStage {
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
   animalAt(pen: number): Body | null
+  /** Its card's window looks at this pen's animal this frame: in the next it is drawn in full, however far off the view is. */
+  watch(pen: number): void
+  /** The animals that shine of themselves at dusk, where they stand, and how far their light falls. */
+  shining(): readonly { readonly x: number; readonly z: number; readonly r: number }[]
   /** Where the cliffs' pteranodons are (R275), in the site's metres; none elsewhere. */
   flyers(): readonly { readonly id: number; readonly x: number; readonly y: number; readonly z: number }[]
   /** What the pteranodons were heard doing since it was last asked. */
@@ -79,7 +83,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   root.add(stillRoot, flowerRoot, movingRoot, heldRoot)
   const layer = createEntityLayer(stillRoot, { shareStill: true, instanced: PLAN_INSTANCED, patchMetres: PLAN_LOOK.patchMetres })
   const flowers = createEntityLayer(flowerRoot, { shareStill: true, instanced: new Set(['plant.meadow']), patchMetres: PLAN_LOOK.meadowPatchMetres })
-  let coats: ReadonlyMap<string, string> = new Map(), born: ReadonlyMap<string, number> = new Map()
+  let coats: ReadonlyMap<string, string> = new Map()
   const movers = createEntityLayer(movingRoot, { placed: (e, instance) => setCoat(instance, coats.get(animalKey(e.key)) ?? null) })
   let heldCoat: string | null = null
   const heldLayer = createEntityLayer(heldRoot, { shareStill: true, instanced: new Set(), placed: (e, instance) => { if (e.tint === 'none') setCoat(instance, heldCoat) } })
@@ -148,6 +152,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   let seated: readonly Object3D[] = []
   let field: ReturnType<ReturnType<typeof areaDay>>['field'] | null = null
   let bodies = new Map<string, Body>()
+  let watched: string | null = null
+  let lights: { x: number; z: number; r: number }[] = []
 
   return {
     root,
@@ -159,7 +165,6 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       if (!entityFor || entityFor.site !== site || entityFor.ride !== ride || entityFor.ranges !== fences || entityFor.skip !== skip) {
         entityFor = { site, ride, ranges: fences, skip, entities: areaEntities(a.area, skip), plans: fbPenPlans(site) }
         coats = new Map(site.pens.flatMap((p) => (p.coat ? [[`pen:${p.id}:animal`, p.coat] as const] : [])))
-        born = new Map(site.pens.flatMap((p) => (p.genes?.size ? [[`pen:${p.id}:animal`, drawnScale(p.genes)] as const] : [])))
       }
       const { plans } = entityFor
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
@@ -167,26 +172,28 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       const byKey = new Map(plans.map((p) => [p.animal, p]))
       const standing_ = (about?.out ?? []).reduce((all, pen) => withLoose(all, site, pen), entityFor.entities)
       bodies = new Map()
+      lights = []
+      const close = watched
+      watched = null
       const posed = standing_.map((e) => {
         const pen = byKey.get(e.key)
         if (!pen) {
           const home = byKey.get(animalKey(e.key))
           // Out of its pen it is as large as the plan draws it in it (builder/loose.ts).
-          if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
+          if (home) { const d = penDisplay(home.species, home, { x: home.x + home.span / 2, z: home.z + home.span / 2, facing: e.facing }, half, true, e.scale); return { ...e, scale: e.scale * d.scale, variant: d.variant, clipTime: time } }
           return far && e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
         }
-        // Until its body is made, an animal's size is a scale (genes.ts drawnScale).
-        e = born.has(e.key) ? { ...e, scale: e.scale * born.get(e.key)! } : e
         const lived = about?.poses.get(e.key)
         if (lived) {
           // One that calls to its young leaves what it was about for it (brood.ts).
           const called = to && open && callers.has(pen.pen as number) ? callPose(pen, time, lived, to) : null
           const at = livedAt(e, pen, called ?? lived, half, time)
           bodies.set(e.key, at.body)
-          return at.entity
+          if (e.traits?.glow) lights.push({ x: at.body.x, z: at.body.z, r: at.body.long * (0.45 + 0.2 * e.traits.glow) })
+          return e.key === close ? { ...at.entity, variant: 0 } : at.entity
         }
         const pose = roam(pen, time)
-        const d = penDisplay(pen.species, pen, pose, half)
+        const d = penDisplay(pen.species, pen, pose, half, false, e.scale)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
       const { still, moving } = splitStill(posed)
@@ -220,7 +227,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
         pass.still = swap(pass.still, stillRoot)
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}${cutKey(e.traits)}`).join('|')
       if (movingKey !== pass.movingKey || crowdChanged || keepersChanged || flagsChanged || herdsChanged || yardChanged || flockChanged) {
         pass.movingKey = movingKey
         pass.moving = swap(pass.moving, movingRoot)
@@ -232,6 +239,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       if (seat) { glow.position.set(seat.x, PLAN_LOOK.glow.y, seat.z); const s = Math.max(1, seat.span / M); glow.scale.set(s, 1, s) }
     },
     animalAt: (pen) => bodies.get(`pen:${pen}:animal`) ?? null,
+    watch(pen) { watched = `pen:${pen}:animal` },
+    shining: () => lights,
     flyers: () => cliffs?.all() ?? [],
     heard: () => cliffs?.heard() ?? [],
     boards: () => seated,
