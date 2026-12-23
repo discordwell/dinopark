@@ -165,9 +165,10 @@ export function createAreasScene(stage: Stage): AreasScene {
   const negative = new Mesh(new PlaneGeometry(2, 2), pictureShader())
   print.add(negative)
   printLens.position.z = 1
+  /** An area's stage. Only the one in view hangs in the scene: one merely unseen has every object of it placed again each frame, 3 ms of 17 with eight areas. */
   const stageFor = (id: HeartId): AreaStage => {
     let s = stages.get(id)
-    if (!s) { s = createAreaStage(id); s.root.visible = false; root.add(s.root); stages.set(id, s) }
+    if (!s) { s = createAreaStage(id); stages.set(id, s) }
     return s
   }
   /** The area as it stands, by the camera's own angle, on a clear ground. */
@@ -188,8 +189,7 @@ export function createAreasScene(stage: Stage): AreasScene {
       p = { of: null, crates: '', full, mesh, target }
       pictures.set(id, p)
     }
-    const was = { visible: s.root.visible, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
-    s.root.visible = true
+    const was = { home: s.root.parent, target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), colour: renderer.getClearColor(new Color()) }
     studio.add(s.root)
     // Taken on a plate of its own that is thrown away, and kept as a plain picture on a new sheet: a picture is taken
     // seldom, and the play tool (tools/proof/stepClock.ts) leaves unseen what is drawn again and again into one surface.
@@ -208,8 +208,8 @@ export function createAreasScene(stage: Stage): AreasScene {
     plate.dispose()
     renderer.setRenderTarget(was.target)
     renderer.setClearColor(was.colour, was.alpha)
-    root.add(s.root)
-    s.root.visible = was.visible
+    if (was.home) was.home.add(s.root)
+    else s.root.removeFromParent()
     p.of = a.area
     p.crates = cratesAt(id, crates).map((c) => c.key).join()
     p.full = full
@@ -338,14 +338,14 @@ export function createAreasScene(stage: Stage): AreasScene {
         break
       }
       for (const [id, p] of pictures) p.mesh.visible = id !== active && shown.some((a) => a.area.id === id)
-      for (const [id, s] of stages) s.root.visible = id === active
+      for (const [id, s] of stages) if (id !== active) s.root.removeFromParent()
       if (island.position.x !== -base.x || island.position.z !== -base.z) {
         island.position.set(-base.x, 0, -base.z)
         made!.shade.update()
       }
       const now = shown.find((a) => a.area.id === active)!
       const st = stageFor(active)
-      st.root.visible = true
+      if (!st.root.parent) root.add(st.root)
       fly(flight)
       drive(areas, open)
       haul(life)

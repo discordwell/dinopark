@@ -777,6 +777,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
         else if (fresh.nth > 1) lines.push(`<span class="dim">The ${fresh.nth === 2 ? 'second' : 'third'} here draws less</span>`)
         const rated = readIsle(r.isle).areas.find((q) => q.area.id === active)!.rating
         if (read.rating < rated && read.rating <= 3) lines.push(`<span class="bad">Safety here ${rated} to ${read.rating}, of 10. Guests like 3 to 7</span>`)
+        else if (read.comfort < 0.8) lines.push(`<span class="bad">${Math.round((1 - read.comfort) * 100)}% keep away: safety here is ${read.rating} of 10</span>`)
         const was = readIsle(r.isle).areas.find((q) => q.area.id === active)!.ride, now = read.ride
         if (now && was && now.saddles > was.saddles) lines.push(`<span class="good">Carries ${now.saddles - was.saddles} riders</span>`)
         else if (HEART[active].ride && RIDE.saddles[fresh.pen.species] && fresh.keeperSteps > RIDE.reach) lines.push(`<span class="bad">${SAY.farGrooms(fresh.keeperSteps, RIDE.reach)}</span>`)
