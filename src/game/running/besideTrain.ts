@@ -7,9 +7,9 @@
  */
 import { animalRoom } from '../../assets/looks/brochure/day-pen.ts'
 import type { ClipName } from '../../contract/asset-names.ts'
-import { COASTER_ANSWERS, COASTER_RUN, type AnswerKind } from '../../core/data/coaster.ts'
+import { COASTER_RUN, type AnswerKind } from '../../core/data/coaster.ts'
 import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
-import type { Answer } from '../../core/frontback/answers.ts'
+import { answerOf, type Answer } from '../../core/frontback/answers.ts'
 import { pointAt } from '../../core/frontback/coaster.ts'
 import { sideOf, xOf, yOf, type FbPen } from '../../core/frontback/park.ts'
 import type { AnimalPose } from '../builder/roam.ts'
@@ -76,7 +76,7 @@ export function createBeside(): Beside {
       if (g.past !== null && (g.past += seconds) > AFTER) { all.delete(p.id); return null }
       g.t += seconds
 
-      const { answer } = g, spec = COASTER_ANSWERS[p.species] ?? COASTER_ANSWERS.other, runs = RUNS.has(answer.does), [long, wide] = animalRoom(p.species)
+      const { answer } = g, spec = answerOf(p.species), runs = RUNS.has(answer.does), [long, wide] = animalRoom(p.species)
       const x0 = xOf(p.corner) * M, z0 = yOf(p.corner) * M, span = sideOf(p) * M
       const train = now?.train ?? trains.find((t) => t.key === g!.key), s = train ? train.s - MIDDLE : answer.to + 1
       const run = train?.run ?? null, by = run ? pointAt(run, Math.max(0, Math.min(run.long, s))) : null

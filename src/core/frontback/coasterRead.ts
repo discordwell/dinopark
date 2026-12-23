@@ -123,6 +123,8 @@ export function readCoasters(park: FbPark): ReadonlyMap<number, CoasterReading> 
   }
   return out
 }
+/** Every coaster of a site as it reads with what else stands about it (`lent`): whoever walks there asks by the site alone. */
+export function readCoastersAs(site: FbPark, lent: FbPark): void { readings.set(site, new Map(readCoasters(lent))) }
 export const coasterById = (park: Pick<FbPark, 'coasters'>, id: number): FbCoaster | undefined => park.coasters?.find((c) => c.id === id)
 
 /** How much sooner a pen's animal tries its fence for the trains that go by it, 0 for one no open coaster stirs. */

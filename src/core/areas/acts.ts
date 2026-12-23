@@ -10,6 +10,7 @@ import { HUNTER, PREY, isHunterKind, type HunterKind, type PreyKind } from '../d
 import type { Action, Laid, Refusal } from '../frontback/actions.ts'
 import { KIND, inParcel, isSolid, sideOf, squareCells, type FbGround, type FbPen, type Turn } from '../frontback/park.ts'
 import { layGates } from '../frontback/grounds.ts'
+import { coastersClear } from '../frontback/coasterAct.ts'
 import { fromCrate, linesClear, type LineAction } from '../frontback/lineAct.ts'
 import type { Asked } from '../data/breeding.ts'
 import { NO_BRED, enrolled, forSale, ownedOf, renamed, type Owned } from './bred.ts'
@@ -143,7 +144,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
   return {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [newArea(seed, 'landing', 0)],
-    crates, nextCrate: crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}),
+    crates, nextCrate: crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}), ...(zoo.drawings ? { drawings: zoo.drawings } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null, bred,
   }
@@ -219,12 +220,19 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   const area = areaOf(isle, a.area)
   if (!area) return no({ code: 'not-ours' })
   const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => {
-    // A house of the area's own under a standing gondola, as one of the zoo's (lineAct.ts linesClear).
-    const struck = next.site.lines?.length ? linesClear(lent(next)) : null
+    // A house of the area's own under a standing gondola or a coaster, as one of the zoo's (lineAct.ts linesClear).
+    const struck = (next.site.lines?.length ? linesClear(lent(next)) : null) ?? (next.site.coasters?.length ? coastersClear(lent(next)) : null)
     return struck ? no(struck) : pay(withArea(isle, next), priceM, laid)
   }
   switch (a.do) {
     case 'site': {
+      // What he keeps on paper is the island's, whichever area he looks at.
+      if (a.action.type === 'coaster') {
+        const out = onSite({ ...area, site: { ...area.site, ...(isle.drawings ? { drawings: isle.drawings } : {}) } }, a.action, isle.day)
+        if (!out.ok) return no(out.refusal)
+        const { drawings, ...site } = out.area.site
+        return pay({ ...withArea(isle, { ...out.area, site }), ...(drawings ? { drawings } : {}) }, out.priceM, out.laid)
+      }
       // The first gondola on the island hangs the cabins that came over from the zoo, in their colours, by their name (R288).
       const crate = isle.gondola, first = crate && a.action.type === 'line' && a.action.do === 'lay' && a.action.id === null && !isle.areas.some((q) => q.site.lines?.length)
       const action = first ? { ...a.action, set: { ...fromCrate(crate), ...(a.action as Extract<LineAction, { do: 'lay' }>).set } } as LineAction : a.action

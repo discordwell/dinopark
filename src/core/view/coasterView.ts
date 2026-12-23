@@ -170,14 +170,14 @@ export function coasterSays(park: FbPark, hold: CoasterHold, aim: CoasterAim, on
   if (aim.closes) out.push(row(null, hold.after.length ? COASTER_HAND.joins : COASTER_HAND.home))
   else out.push(row(null, `${COASTER_HAND.high(Math.round(end.h), kmh(end.v))}${aim.add.length > 1 ? `. ${COASTER_HAND.far(aim.add.length)}` : ''}`))
   // Who answers, the most of it first.
-  const was = new Map((before?.answers ?? []).map((a) => [a.pen, a])), name = (pen: number): string => penById(park, pen)?.name ?? ''
+  const was = new Map((before?.answers ?? []).map((a) => [a.pen, a]))
   const news = now.answers.map((a) => ({ a, by: a.worth - (was.get(a.pen)?.worth ?? 0) })).filter((x) => x.by >= 0.05).sort((x, y) => y.by - x.by)
-  for (const { a, by } of news.slice(0, 2)) out.push(row('paw', WILL_SAY[a.does](name(a.pen), by)))
+  for (const { a, by } of news.slice(0, 2)) out.push(row('paw', WILL_SAY[a.does](a.name, by)))
   const fresh = news.filter(({ a }) => !was.has(a.pen) && stirs(a) >= 0.3)
-  if (fresh.length) out.push(row(null, COASTER_HAND.stirs(namesOf(fresh.slice(0, 2).map(({ a }) => name(a.pen)))), true))
+  if (fresh.length) out.push(row(null, COASTER_HAND.stirs(namesOf(fresh.slice(0, 2).map(({ a }) => a.name))), true))
   if (!news.length) {
     const shy = now.quiet.find((q) => !(before?.quiet ?? []).some((b) => b.pen === q.pen) && !now.answers.some((a) => a.pen === q.pen))
-    if (shy) out.push(row(null, WILL_NOT[shy.why](name(shy.pen)), true))
+    if (shy) out.push(row(null, WILL_NOT[shy.why](shy.name), true))
   }
   const rough = now.thrills.find((t) => t.why === 'rough' && (t.piece ?? 0) >= n && (t.piece ?? 0) < n + aim.add.length)
   if (rough) out.push(row(null, COASTER_HAND.rough(rough.worth), true))
@@ -222,7 +222,7 @@ function thrillNote(park: FbPark, r: CoasterReading, t: ThrillAt): RideNote {
   const base = { at: t.at, from: t.at, to: t.at, worth: t.worth, thrill: true }
   switch (t.why) {
     case 'answer': {
-      const a = t.answer!, name = penById(park, a.pen)?.name ?? ''
+      const a = t.answer!, { name } = a
       return { ...base, from: a.from, to: a.to, kind: 'answer', says: `${DOES_SAY[a.does](name, a.to - a.from)}: +${a.worth.toFixed(1)}${a.nth > 1 ? ' (the second of a kind counts half)' : ''}`, pops: name, answer: a }
     }
     case 'fall': { const what = over(park, r.run, t.at); return { ...base, kind: 'thrill', says: THRILL_SAYS.fall(t.m ?? 0, t.worth), pops: what ? `${t.m} m, over ${what}` : `${t.m} m down` } }
@@ -250,11 +250,11 @@ export function coasterSentence(park: FbPark, r: CoasterReading): string {
   if (!top) return COASTER_SAYS.nothing
   const said = (t: ThrillAt): string => {
     const a = t.answer
-    if (a) return DOES_SAY[a.does](penById(park, a.pen)?.name ?? '', a.to - a.from)
+    if (a) return DOES_SAY[a.does](a.name, a.to - a.from)
     return t.why === 'fall' ? COASTER_SAYS.fall(t.m ?? 0, over(park, r.run, t.at)) : t.why === 'speed' ? COASTER_SAYS.speed(t.m ?? 0) : t.why === 'lift' ? COASTER_SAYS.lift : COASTER_SAYS.press
   }
   const before = (s: number): string => {
-    const a = r.answers.filter((x) => x.to < s).at(-1), name = a && s - a.to < 9 ? penById(park, a.pen)?.name : undefined
+    const a = r.answers.filter((x) => x.to < s).at(-1), name = a && s - a.to < 9 ? a.name : undefined
     return name ? COASTER_SAYS.after(name) : ''
   }
   const rough = r.thrills.find((t) => t.why === 'rough')

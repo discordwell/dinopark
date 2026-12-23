@@ -12,6 +12,7 @@ import { createRng } from '../rng.ts'
 import { nextCase } from '../control/cases.ts'
 import { afterEscape, cleanEnd, type EscapeResult } from '../control/result.ts'
 import type { Case } from '../control/state.ts'
+import { stirredBy } from '../frontback/coasterRead.ts'
 import { breakoutChance } from '../frontback/day.ts'
 import { reading } from '../frontback/hand.ts'
 import { draftOf, penById, penEnds, type FbPark } from '../frontback/park.ts'
@@ -20,14 +21,16 @@ import { scatter, sendHome } from './guests.ts'
 import { setPark, settled } from './rounds.ts'
 import { tell, type Run } from './state.ts'
 
-/** Why an animal is the one: hunger, what it is behind wire, wire alone, or that it is the last left to try a strong fence. */
-export type Restless = 'hungry' | 'hunter' | 'wire' | 'strong'
+/** Why an animal is the one: hunger, a coaster's trains that go by it, what it is behind wire, wire alone, or that it is the last left to try a strong fence. */
+export type Restless = 'hungry' | 'stirred' | 'hunter' | 'wire' | 'strong'
 export interface Likely {
   readonly pen: number
   readonly chance: number
   readonly why: Restless
 }
 
+/** How much sooner it has to try its fence for the trains for them to be named as why. */
+const STIRRED = 0.4
 const kept = new WeakMap<FbPark, readonly Likely[]>()
 /** Each pen that can be got out of, the likeliest first. */
 export function likelies(park: FbPark): readonly Likely[] {
@@ -35,7 +38,7 @@ export function likelies(park: FbPark): readonly Likely[] {
   if (!out) {
     out = reading(park).pens.filter((p) => !p.broken).map((p): Likely => ({
       pen: p.pen.id, chance: breakoutChance(park, p.pen.id, p.kept),
-      why: p.lack === 'bowl' ? 'hungry' : p.pen.fence !== 'wire' ? 'strong' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'wire',
+      why: p.lack === 'bowl' ? 'hungry' : stirredBy(park, p.pen.id) >= STIRRED ? 'stirred' : p.pen.fence !== 'wire' ? 'strong' : WILD[p.pen.species].nature === 'hunter' || WILD[p.pen.species].nature === 'tyrant' ? 'hunter' : 'wire',
     })).sort((a, b) => b.chance - a.chance || a.pen - b.pen)
     kept.set(park, out)
   }

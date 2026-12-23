@@ -37,6 +37,8 @@ export interface CoasterCardView extends RideCardBase {
   /** The piece last picked: how high its end is, and what a step up and down costs; null where it cannot. */
   readonly piece: { readonly m: number; readonly upM: number | null; readonly downM: number | null; readonly rough: boolean } | null
   readonly hint: boolean
+  /** How it looks is laid open. */
+  readonly dressing: boolean
   /** The animals that can stand in front, by their pens. */
   readonly heads: readonly { readonly pen: number; readonly name: string }[]
   readonly stirred: string
@@ -101,9 +103,9 @@ function write(v: CoasterCardView, sure: boolean): string {
     const heads = `<select data-set="head"><option value="-1" ${c.head ? '' : 'selected'}>${esc(COASTER_CARD.nobody)}</option>${v.heads.map((h) => `<option value="${h.pen}" ${c.head?.pen === h.pen ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}</select>`
     settings = `<div class="set">${fareRow(r, v.per)}` +
       setRow(COASTER_CARD.trains, `<button data-action="trains" data-by="-1" ${c.trains <= 1 ? 'disabled' : ''}>&minus;</button><b>${c.trains}</b><button data-action="trains" data-by="1" ${c.trains >= v.trainsMost || v.trainM > v.cashM ? 'disabled' : ''}>+</button><em>${c.trains < v.trainsMost ? `${money(v.trainM)}, ${COASTER_RUN.people} seats` : ''}</em>`) +
-      `<span>${esc(COASTER_CARD.head)}</span>${heads}<span>${esc(COASTER_CARD.look)}</span>${looks}` +
-      inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' +
-      `<div class="do"><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure) +
+      `<span>${esc(COASTER_CARD.head)}</span>${heads}</div>` +
+      (v.dressing ? `<div class="set"><span>${esc(COASTER_CARD.look)}</span>${looks}` + inkRow(COASTER_CARD.partTrain, 'train', c.ink.train) + inkRow(COASTER_CARD.partRails, 'rails', c.ink.rails) + inkRow(COASTER_CARD.partPosts, 'posts', c.ink.posts) + tuneRow(c.tune) + '</div>' : '') +
+      `<div class="do"><button data-action="dressing" class="${v.dressing ? 'on' : ''}">${esc(COASTER_CARD.dressing)}</button><button data-action="draw" ${v.drawn ? 'disabled' : ''}>${esc(v.drawn ? COASTER_CARD.drawn : COASTER_CARD.draw)}</button></div>` + endRow(v.backM, v.sellM, sure) +
       `<div class="dim">${c.open !== undefined ? esc(COASTER_CARD.best(Math.max(c.best, r.thrill))) + '.' : ''}</div>`
   }
   return profileSvg(r, v.notes, v.at, v.pickedPiece) + nums + photo + said + does + piece + hint + settings

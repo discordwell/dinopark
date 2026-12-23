@@ -79,7 +79,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
   let inHand = false, homing = false
   let card: number | 'drawn' | null = null
   let picked: number | null = null
-  let bring = false, knows = false
+  let bring = false, knows = false, dressing = false
   let test: Test | null = null
   let aim: CoasterAim | null = null, aimKey = '', aimPark: FbPark | null = null, aimHold: CoasterHold | null = null
   let pulling = false, pulled = 0
@@ -255,7 +255,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
 
   const placeOf = (s: NonNullable<ReturnType<typeof shape>>, n: RideNote): RideMark['at'] | null => {
     const { park } = s.on
-    if (n.kind === 'answer') { const p = penById(park, n.answer!.pen); return p ? { x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 16 } : null }
+    if (n.kind === 'answer') { const p = penById(park, n.answer!.pen); if (p) return { x: (xOf(p.corner) + sideOf(p) / 2) * M, z: (yOf(p.corner) + sideOf(p) / 2) * M, y: 16 } }
     if (n.kind === 'works' && n.mark?.mark === 'works') return { x: (xOf(n.mark.cell) + 0.5) * M, z: (yOf(n.mark.cell) + 0.5) * M, y: 4 }
     const run = s.reading.run, p = run.points.find((q) => q.s >= n.at) ?? run.points.at(-1)!
     if (n.kind === 'sight' && n.mark?.mark === 'sight') {
@@ -294,6 +294,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
         case 'x': return putAway()
         case 'ride': return ride()
         case 'skip': test = null; return
+        case 'dressing': dressing = !dressing; return
         case 'build': if (whole && !build(whole)) host.play('ui.refuse'); return
         case 'mark': { const n = s && notesOf(s.on.park, s.reading)[Number(data.i)], p = n && placeOf(s!, n); if (n?.piece !== undefined) picked = n.piece; if (p) host.look(p.x, p.z); return }
         case 'lift': return lift(Number(data.by))
@@ -325,7 +326,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
     const s = card === null ? null : shape()
     if (!s) return null
     const { park } = s.on, { coaster: c, reading: r } = s, riding = test !== null && test.till === null, run = r.run, q = c && picked !== null ? run.pieces[picked] : undefined
-    const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter((a) => stirs(a) >= 0.3).map((a) => penById(park, a.pen)?.name ?? '')
+    const priceM = whole && !c ? laidPriceM(host.park(), hold, groundOf(host.park(), hold)!, whole) : 0, pens = r.answers.filter((a) => stirs(a) >= 0.3).map((a) => a.name)
     const paper = c && drawingOf(c, 0, 0)
     return {
       id: c ? c.id : 'drawn', name: c ? c.name : null, riding, coaster: c, reading: r, notes: notesOf(park, r), per: host.per ?? 1, sentence: coasterSentence(park, r), at: riding ? test!.s : null,
@@ -334,7 +335,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       sellM: !c || (c.open === undefined && park.coasterBack?.id === c.id && park.coasterBack.was === null) ? null : coasterSoldM(c),
       trainsMost: trainsMost(run), trainM: COASTER.priceM.train, cashM: host.cashM(), pickedPiece: q ? picked : null,
       piece: c && q ? { m: run.points[q.b]!.h, upM: lifted(park, c, picked!, 1)?.priceM ?? null, downM: lifted(park, c, picked!, -1)?.priceM ?? null, rough: r.thrills.some((t) => t.why === 'rough' && t.piece === picked) } : null,
-      hint: !knows, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
+      hint: !knows, dressing, heads: park.pens.map((p) => ({ pen: p.id, name: p.name })), stirred: pens.length && c?.open !== undefined ? COASTER_CARD.stirred(namesOf(pens)) : '',
       drawn: !!paper && !!park.drawings?.some((d) => d.name === c!.name && JSON.stringify(d.track) === JSON.stringify(paper.track)), photo: c ? photos.get(c.id) ?? null : null,
     }
   }
@@ -384,7 +385,7 @@ export function createCoasterHand(host: OneRideHost): CoasterHand {
       half = Math.min(30, Math.max(17, Math.hypot(bx - x, bz - z, y - 3) * 0.55 + 12))
       x = (x + bx) / 2; z = (z + bz) / 2; y = (y + 4) / 2
     }
-    snapped = { id: c.id, at: { x, y, z, half }, of: dressOf(c), riders, says: COASTER_CARD.photo(c.name, pen?.name ?? '') }
+    snapped = { id: c.id, at: { x, y, z, half }, of: dressOf(c), riders, says: COASTER_CARD.photo(c.name, a?.name ?? '') }
     host.flash?.(p.x * M, p.y * M)
   }
   /** What a train sounds like where the view is near enough to hear it. */

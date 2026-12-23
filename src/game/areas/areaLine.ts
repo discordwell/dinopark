@@ -49,17 +49,18 @@ export function createAreaLines(overlay: HTMLElement, host: AreaLineHost): AreaL
   const hands = new Map<HeartId, AllRides>()
   const make = (id: HeartId): AllRides => {
     /** The site as the line reads it: one value while the area stands as it is, since every reading is kept by it. */
-    let kept: { readonly area: Area; readonly day: number; readonly park: FbPark } | null = null
+    let kept: { readonly area: Area; readonly day: number; readonly drawings: Isle['drawings']; readonly park: FbPark } | null = null
     const park = (): FbPark => {
       const { day } = host.isle(), area = areaOf(host.isle(), id)!
-      if (kept?.area !== area || kept.day !== day) kept = { area, day, park: lent(area, day) }
+      if (kept?.area !== area || kept.day !== day || kept.drawings !== host.isle().drawings) kept = { area, day, park: { ...lent(area, day), ...(host.isle().drawings ? { drawings: host.isle().drawings! } : {}) }, drawings: host.isle().drawings }
       return kept.park
     }
     const here = (): boolean => host.active() === id
     return createRideHand({
       overlay, park, cashM: () => host.isle().cashM, act: (a) => host.act(id, a), play: (s, v, more) => host.play(id, s, v, more), per: PEN.per,
       screenOf: (x, z, y) => (here() ? host.screenOf(x, z, y) : null), point: () => (here() ? host.point() : null), pointer: () => (here() ? host.pointer() : { x: 0, y: 0, plan: false }),
-      coasters: () => true, look: host.look, clear: host.clear, opened: host.opened, covered: host.covered,
+      coasters: () => true, look: host.look,
+      riders: (ride, car) => (host.run(id)?.parties ?? []).reduce((n, p) => n + (p.doing === 'ride' && p.ride?.line === ride && p.ride.cabin === car ? p.size : 0), 0), clear: host.clear, opened: host.opened, covered: host.covered,
       // The island's own account of the click: its beds, its roads and what people say count here.
       does(action) {
         const t = tryAct({ ...host.isle(), cashM: 1e6 }, { do: 'site', area: id, action })

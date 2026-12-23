@@ -233,10 +233,10 @@ export function guestSays(run: Run, p: Party): Says {
     if (p.doing === 'wait') return { icon: 'ride', text: W.waits(coaster.name) }
     if (p.doing === 'ride') {
       const at = trainAt(r.run, coaster.trains, p.ride!.cabin, lineClock(run.tick)), by = at.stands ? undefined : r.answers.find((a) => at.s > a.from - 0.5 && at.s < a.to + 0.8)
-      return { icon: 'ride', text: by ? W.by[p.id % W.by.length]!(name(by.pen)) : W.up[p.id % W.up.length]! }
+      return { icon: 'ride', text: by ? W.by[p.id % W.by.length]!(by.name) : W.up[p.id % W.up.length]! }
     }
     const best = [...r.answers].sort((a, b) => b.worth - a.worth)[p.id % 3 === 2 ? 1 : 0] ?? r.answers[0]
-    return { icon: 'ride', text: best && p.id % 5 !== 4 ? W.rode[best.does](name(best.pen)) : W.plain[p.id % W.plain.length]! }
+    return { icon: 'ride', text: best && p.id % 5 !== 4 ? W.rode[best.does](best.name) : W.plain[p.id % W.plain.length]! }
   }
   const ride = p.ride ? lineById(park, p.ride.line) : undefined
   if (ride && (p.doing === 'wait' || p.doing === 'ride')) {

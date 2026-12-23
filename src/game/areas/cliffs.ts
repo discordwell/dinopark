@@ -17,8 +17,11 @@ import { CELL_WORLD_METRES as M } from '../../core/data/scale.ts'
 import { coveredBy } from '../../core/areas/net.ts'
 import type { AreaReading } from '../../core/areas/reading.ts'
 import type { Area, Lookout } from '../../core/areas/state.ts'
+import { IN_THE_NET } from '../../core/frontback/answers.ts'
+import { pointAt } from '../../core/frontback/coaster.ts'
 import { N, cellOf, xOf, yOf } from '../../core/frontback/park.ts'
 import { createRng, type Rng } from '../../core/rng.ts'
+import type { TrainNow } from '../running/coasterHand.ts'
 import { YAW, mid } from './areaEntities.ts'
 
 const HEAD = CLIFF.cragTopM + CLIFF.mastM
@@ -51,18 +54,31 @@ interface Bird {
   coat: string | undefined
   x: number; y: number; z: number
   heading: number; bank: number; pitch: number
-  mode: 'fly' | 'dive' | 'climb' | 'perch' | 'rest' | 'glide' | 'flock'
+  mode: 'fly' | 'dive' | 'climb' | 'perch' | 'rest' | 'glide' | 'flock' | 'chase'
   tx: number; ty: number; tz: number
   until: number
   perch: Perch | null
   readonly beat: number
 }
 
+/** Where the `i`th of them flies to beside a train just now, in the site's metres; null while none goes by for it. */
+export type Chase = (i: number) => { readonly x: number; readonly y: number; readonly z: number } | null
+/** The trains that run past the net, as those in it follow them (R324): each its own, one behind the other. */
+export const chasedBy = (trains: readonly TrainNow[]): Chase => (i) => {
+  for (const t of trains) {
+    const a = t.answers.find((x) => x.pen === IN_THE_NET - i)
+    if (!a || t.s < a.from - 2.5 || t.s > a.to + 0.6) continue
+    const p = pointAt(t.run, Math.max(0, Math.min(t.run.long, t.s - 0.3 - i * 0.5)))
+    return { x: p.x * M, y: p.h + 3 + (i % 2) * 4, z: p.y * M }
+  }
+  return null
+}
+
 export interface Cliffs {
   /** Lays what stands still again when it has changed; what a still shadow is keyed by. */
   still(area: Area, into: Group): string
   /** Moves the animals, the net and the people on by `seconds`; true when who is drawn has changed. */
-  move(a: AreaReading, seconds: number, grow: number, guestSize: number): boolean
+  move(a: AreaReading, seconds: number, grow: number, guestSize: number, chase?: Chase): boolean
   /** What was heard since it was last asked: a cry, a plunge, and where, in the site's metres. */
   heard(): readonly { readonly sound: 'sky.cry' | 'sky.plunge'; readonly x: number; readonly z: number }[]
   /** Where each pteranodon is, in the site's metres. */
@@ -71,7 +87,7 @@ export interface Cliffs {
 }
 
 /** Speed over the ground, m/s, and how fast it turns, rad/s, at life size; both grow a little with how large it is drawn. */
-const FLY = { pace: 11, glide: 15, dive: 25, turn: 1.15, climb: 6.5, keepIn: 15 }
+const FLY = { pace: 11, glide: 15, dive: 25, turn: 1.15, climb: 6.5, keepIn: 15, beside: 80 }
 /** Guests drawn on a lookout at most, and for each guest a day who comes for the net. */
 const DECK = { least: 4, most: 16, each: 0.7 }
 
@@ -247,6 +263,15 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
     return clip
   }
 
+  /** Beside a train, as fast as it: inside the net's side, and a little over it. */
+  const along = (b: Bird, by: NonNullable<ReturnType<Chase>>, seconds: number, grow: number): FlyerClip => {
+    const [x, z] = within(by.x, by.z, 6 + 1.6 * grow), y = Math.min(Math.max(8, roof(x, z) - 3 - 2.2 * grow), by.y), dx = x - b.x, dy = y - b.y, dz = z - b.z, d = Math.hypot(dx, dy, dz), go = Math.min(1, (FLY.beside * seconds) / Math.max(1e-6, d))
+    if (Math.hypot(dx, dz) > 0.5) turnTo(b, b.x + dx, b.z + dz, seconds, 7)
+    b.x += dx * go; b.y += dy * go; b.z += dz * go
+    b.pitch *= 0.9
+    return 'flap'
+  }
+
   return {
     still(area, into) {
       if (standing.parent !== into) into.add(standing)
@@ -279,7 +304,7 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
       }
       return key
     },
-    move(a, seconds, grow, guestSize) {
+    move(a, seconds, grow, guestSize, chase) {
       const changed = sync(a)
       clock += seconds
       net?.drawn?.time(clock)
@@ -295,7 +320,9 @@ export function createCliffs(root: Group, moving: Group): Cliffs {
           b.tx = l.x - Math.sin(l.heading) * row * gap + Math.cos(l.heading) * side * row * gap * 0.8; b.tz = l.z - Math.cos(l.heading) * row * gap - Math.sin(l.heading) * side * row * gap * 0.8; [b.tx, b.tz] = within(b.tx, b.tz, FLY.keepIn); b.ty = l.y + 0.4 * row
           b.mode = 'flock'; b.perch = null; b.until = clock + 3
         } else if (b.mode === 'flock') { b.mode = 'fly'; b.until = clock + 2; aim(b) }
-        const clip = b.mode === 'flock' ? follow(b, seconds, grow) : fly(b, seconds, grow)
+        const by = chase?.(i) ?? null
+        if (by) { b.mode = 'chase'; b.perch = null } else if (b.mode === 'chase') { b.mode = 'fly'; b.until = clock + 2; aim(b) }
+        const clip = by ? along(b, by, seconds, grow) : b.mode === 'flock' ? follow(b, seconds, grow) : fly(b, seconds, grow)
         // The net stops whoever would fly through its side.
         if (b.mode !== 'rest' && b.mode !== 'perch') [b.x, b.z] = within(b.x, b.z, 5 + 1.6 * grow)
         const [x, y, z] = unsunk(b.x, b.y, b.z, CLIFF.gorge.deepM), o = b.asset.root

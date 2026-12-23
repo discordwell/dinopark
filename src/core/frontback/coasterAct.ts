@@ -306,7 +306,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
       if (fault || !run) return refuse(fault ?? { code: 'half-track' })
       if (was && JSON.stringify(was.track) === JSON.stringify(track)) return refuse({ code: 'same' })
       const paper = action.paper === undefined ? undefined : park.drawings?.find((d) => d.id === action.paper)
-      const { priceM, costM } = coasterPrice(park, station, track, run, was, paper)
+      const trains = Math.min(action.set?.trains ?? was?.trains ?? 1, trainsMost(run)), { priceM, costM } = coasterPrice(park, station, track, run, was, paper, was ? was.trains : trains)
       const draft = draftOf(on.park)
       if (was) lift(draft, id)
       else draft.nextId++
@@ -316,7 +316,7 @@ export function coasterAct(park: FbPark, action: CoasterAction, finish: Finish):
           id, station, track, name: paper && !(park.coasters ?? []).some((c) => c.name === paper.name) ? paper.name : freeName(park), look: paper?.look ?? 'timber',
           ink: paper?.ink ?? { train: 'red', rails: 'gold', posts: 'cream' }, tune: paper?.tune ?? 'march', trains: 1, ...(paper?.head ? { head: paper.head } : {}), costM, best: 0, news: park.day,
         }
-      const c = dressed(park, plain, action.set ?? {})
+      const c = dressed(park, plain, was ? { ...action.set, trains: plain.trains } : { ...action.set, trains })
       if (!c) return refuse({ code: 'name' })
       occupy(draft, [...stationCells(station), ...cells], id)
       draft.coasters = was ? park.coasters!.map((x) => (x.id === id ? c : x)) : [...(park.coasters ?? []), c]
@@ -385,6 +385,17 @@ function dressed(park: FbPark, c: FbCoaster, set: CoasterSet): FbCoaster | null 
     else out.head = { pen: p.id, species: p.species, name: p.name, ...(p.coat ? { coat: p.coat } : {}), ...(p.genes ? { genes: p.genes } : {}) }
   }
   if (set.open && out.open === undefined) out.open = park.day
+  return out
+}
+
+/** What of a zoo's coasters goes along when it is left: every drawing he kept, and one of each that stands open and has none (R325). */
+export function drawingsLeft(park: FbPark): readonly Drawing[] {
+  const out = [...(park.drawings ?? [])]
+  for (const c of park.coasters ?? []) {
+    if (c.open === undefined) continue
+    const d = drawingOf(c, Math.max(0, ...out.map((x) => x.id)) + 1, readCoaster(park, c)!.thrill)
+    if (!out.some((x) => JSON.stringify(x.track) === JSON.stringify(d.track))) out.push(d)
+  }
   return out
 }
 

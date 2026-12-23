@@ -30,7 +30,8 @@ import { createEntityLayer } from '../render/entities.ts'
 import { cutKey } from '../../core/data/genes.ts'
 import { INSTANCED } from '../render/instanced.ts'
 import { areaEntities, areaPieces, rideLine, type PlacedPiece } from './areaEntities.ts'
-import { createCliffs } from './cliffs.ts'
+import type { TrainNow } from '../running/coasterHand.ts'
+import { chasedBy, createCliffs } from './cliffs.ts'
 import { areaDay } from './dayOf.ts'
 import { callPose, createYard, yardMid } from './brood.ts'
 import { createHerds } from './herds.ts'
@@ -56,6 +57,7 @@ export interface About {
   readonly guests: readonly Walker[]
   readonly keepers: readonly GuestView[]
   readonly poses: ReadonlyMap<string, AnimalPose>
+  readonly trains?: readonly TrainNow[]
   readonly out: readonly number[]
 }
 
@@ -229,7 +231,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
       const grow = Math.min(PLAN_LOOK.guestScale, Math.max(1, half / PLAN_LOOK.guestLifeSizeBelow))
       const herdsChanged = herds.draw(a, seconds, grow, open), yardChanged = yard.draw(a, seconds, grow, open)
-      const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half)) ?? false
+      const flockChanged = cliffs?.move(a, seconds, 1 + (grow - 1) * 1.45, guestScale(half), chasedBy(about?.trains ?? [])) ?? false
       const flagsChanged = flutter.draw(day.flags, time)
       // In a picture of the area its gondolas stand still.
       const { lines } = site

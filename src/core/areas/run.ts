@@ -169,8 +169,8 @@ function dusk(r: IsleRun): void {
 
 /** Dawn: a day more; the herds as the night left them, a broken pen mended, and the big one's day settled once there is cause. */
 function dawn(r: IsleRun): void {
-  // A gondola's news grows old by its site's own day (frontback/line.ts).
-  const day = r.isle.day + 1, areas = r.isle.areas.map((a) => (a.site.lines?.length ? { ...a, site: { ...a.site, day } } : a))
+  // A ride's news grows old by its site's own day (frontback/line.ts, coasterRead.ts).
+  const day = r.isle.day + 1, areas = r.isle.areas.map((a) => (a.site.lines?.length || a.site.coasters?.length ? { ...a, site: { ...a.site, day } } : a))
   r.isle = { ...r.isle, areas, day, shut: r.isle.shut.filter((s) => s.until > r.tick) }
   r.inM = r.outM = 0
   tell(r, { kind: 'dawn', day: r.isle.day + 1 })

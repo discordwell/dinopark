@@ -86,6 +86,8 @@ export interface About {
   readonly tall: ReadonlySet<number>
   /** What lives on the ranges, to be seen from a cabin. */
   readonly herds: readonly { readonly id: number; readonly species: string; readonly cells: readonly number[] }[]
+  /** The cliffs' net: the squares under it, and who flies in it, by name. */
+  readonly net?: { readonly cells: readonly number[]; readonly flyers: readonly string[] }
 }
 
 /** R150: how many times the player did each thing with one exhibit animal (attention.ts reads it; no rule does). */

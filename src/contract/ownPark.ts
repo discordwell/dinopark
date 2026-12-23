@@ -75,7 +75,7 @@ export interface OwnCoaster {
   readonly cars: number
   readonly head?: { readonly species: SpeciesId; readonly name: string; readonly coat?: string; readonly genes?: Genes }
   /** Who answered the train by day, what each did, and along which stretch. */
-  readonly answers: readonly { readonly pen: PenId; readonly species: SpeciesId; readonly does: AnswerKind; readonly from: number; readonly to: number }[]
+  readonly answers: readonly { readonly pen: PenId; readonly species: SpeciesId | 'pteranodon'; readonly does: AnswerKind; readonly from: number; readonly to: number }[]
 }
 
 export interface OwnPark {

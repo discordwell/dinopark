@@ -1,4 +1,5 @@
 /** A picture of the plan as somebody's camera takes it: the stage's scene once more into a box of its canvas, and that box as an image. Whoever asks draws the frame again after. */
+import { drawnWhole } from '../tech/drawnWhole.ts'
 import type { Stage } from '../../gfx/stage.ts'
 
 /** What the stage's canvas shows now in `box` of the page, as a data address. */
@@ -13,8 +14,12 @@ export function pictureIn(stage: Stage, box: { readonly x: number; readonly y: n
 const PRINT = { width: 324, height: 216 }
 export function photograph(stage: Stage, draw: (box: DOMRect) => void): string {
   const box = new DOMRect(0, 0, PRINT.width, PRINT.height)
-  draw(box)
-  const url = pictureIn(stage, box)
-  stage.render()
+  let url = ''
+  drawnWhole(() => {
+    stage.render()
+    draw(box)
+    url = pictureIn(stage, box)
+    stage.render()
+  })
   return url
 }
