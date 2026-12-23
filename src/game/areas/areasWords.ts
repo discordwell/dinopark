@@ -4,7 +4,7 @@ import { emptyOf } from '../../core/areas/empty.ts'
 import type { Found } from '../../core/areas/places.ts'
 import type { IsleReading } from '../../core/areas/reading.ts'
 import type { Sight } from '../../core/areas/ride.ts'
-import type { IsleLog } from '../../core/areas/run.ts'
+import type { IsleRun } from '../../core/areas/run.ts'
 import type { Show } from '../../core/areas/net.ts'
 import { PIECE_ID } from '../../core/areas/site.ts'
 import type { Area } from '../../core/areas/state.ts'
@@ -12,20 +12,20 @@ import { HEART, NET, RATING, areaSpec, type AreaId, type HeartId, type LetterId,
 import type { Tag } from '../../core/data/frontBack.ts'
 import type { NightReport } from '../../core/frontback/morning.ts'
 import { KIND, isPath } from '../../core/frontback/park.ts'
+import { daysAt } from '../../core/running/clock.ts'
 import { animalName } from '../../core/view/fbWords.ts'
 import { esc, money } from '../builder/panels.ts'
 
 export const LETTER_FROM: Readonly<Record<LetterId, string>> = { council: 'Island council', tourism: 'Tourist Board', paper: 'The Sunday paper', investors: 'The investors', airline: 'The airline', television: 'The television people', cruise: 'The cruise line', record: 'The Book of Records' }
 
 /** The first screen's Continue card for an island. */
-export const WHERE_ISLE = (log: IsleLog): string => {
-  const areas = log.began.areas.length + log.entries.filter((e) => e.kind === 'act' && e.act.do === 'buy').length
-  // A log is of one day; once the night is over it is the next one's morning.
-  const day = log.began.day + (log.entries.at(-1)?.kind === 'morning' ? 2 : 1)
-  return `The island, day ${day}, ${areas === 1 ? 'one area' : `${areas} areas`}`
+export const WHERE_ISLE = ({ isle, tick }: Pick<IsleRun, 'isle' | 'tick'>): string => {
+  const areas = isle.areas.length
+  // Once the night is over the clock stands a tick before the next dawn.
+  return `The island, day ${daysAt(tick + 1) + 1}, ${areas === 1 ? 'one area' : `${areas} areas`}`
 }
 /** Where a game left in the night stands. */
-export const WHERE_NIGHT = (log: IsleLog): string => `The island, the night of day ${log.began.day + 1}`
+export const WHERE_NIGHT = ({ isle }: Pick<IsleRun, 'isle'>): string => `The island, the night of day ${isle.day + 1}`
 
 /** What each party says as its letter opens, under its ask. */
 export const LETTER_SAYS: Readonly<Record<LetterId, string>> = {

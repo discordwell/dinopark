@@ -19,7 +19,7 @@ import { movePlayer, stride, wrapAngle } from './player.ts'
 import * as exact from '../geom/exactMath.ts'
 import { MOUTH_V, inTheFrame, planPoint, walkable, yawTo } from './openingPlan.ts'
 import { doorway, huntsTheDome, runsAtYou, stepDome, thrownTo } from './openingHunter.ts'
-import { stooped } from './animals/prowl.ts'
+import { stooped } from './stoop.ts'
 export { openingPoint, type PlanPoint } from '../geom/planPoint.ts'
 export { planPoint } from './openingPlan.ts'
 

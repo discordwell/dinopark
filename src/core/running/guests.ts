@@ -88,7 +88,7 @@ export function arrivals(run: Run): void {
 
 /** A party comes in at its home and sets out for what it came for, counted in the day. */
 export function enters(run: Run, p: Pick<Party, 'id' | 'size' | 'home' | 'came' | 'wants' | 'legs'>): Party {
-  const party: Party = { ...p, at: p.home, to: p.home, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: p.came, answered: false, seen: [], since: 0, pretty: [], piece: -1, seat: -1, bought: false, spentM: 0, thought: null, thoughtAt: 0 }
+  const party: Party = { ...p, at: p.home, to: p.home, step: 0, of: 1, doing: 'walk', until: 0, slot: 0, pen: p.came, answered: false, seen: [], used: [], trod: [], since: 0, pretty: [], piece: -1, seat: -1, bought: false, spentM: 0, thought: null, thoughtAt: 0 }
   run.parties.push(party)
   const half = Math.floor((ofDay(run.tick) * 2) / RUN_CLOCK.hourTicks)
   run.today.guests += p.size
@@ -273,9 +273,7 @@ function strolls(run: Run, p: Party, to: Sight | null): Stroll | undefined {
   p.seat = -1
   p.until = run.tick + s.ticks
   // Each thing it goes to has been looked at by that many more, though no walk leads by it.
-  const known = usedBy.get(p) ?? new Set<number>()
-  usedBy.set(p, known)
-  for (const id of s.pieces) if (!known.has(id)) { known.add(id); run.used.set(id, (run.used.get(id) ?? 0) + p.size) }
+  for (const id of s.pieces) if (!p.used.includes(id)) { p.used.push(id); run.used.set(id, (run.used.get(id) ?? 0) + p.size) }
   return { from: run.tick, pieces: s.pieces }
 }
 
@@ -311,7 +309,7 @@ function setOut(run: Run, p: Party): boolean {
         p.pen = by.pen
         reach(run, p, by)
         p.wants = Math.max(p.wants, 2)
-        detours.set(p, theirs)
+        p.theirs = theirs
         return true
       }
     } else if (by && standing(run, by.pen, 'look').length < by.room && roll(run, `party:${p.id}:by:${by.pen}`) < RUN_GUESTS.stopsOnTheWay && p.wants > 1) {
@@ -320,7 +318,7 @@ function setOut(run: Run, p: Party): boolean {
       p.pen = by.pen
       reach(run, p, by)
       p.wants = Math.max(p.wants, 2)
-      detours.set(p, theirs)
+      p.theirs = theirs
       return true
     }
   }
@@ -341,11 +339,6 @@ function setOut(run: Run, p: Party): boolean {
   p.of = p.thought === 'scared' ? RUN_GUESTS.runTicks : ofDay(run.tick) >= CLOSES ? RUN_GUESTS.hurryTicks : RUN_GUESTS.ticksACell
   return true
 }
-/** A party looking at a platform on its way: the pen it goes on to. */
-const detours = new WeakMap<Party, number>()
-
-/** The pieces of scenery a party has used today. */
-const usedBy = new WeakMap<Party, Set<number>>()
 /**
  * What the player set by the walk (R300), as a party comes past it: what is worth seeing is looked at once a kind, a stall
  * sells once a visit, and whoever has walked long enough sits down. True: they have sat down here.
@@ -354,11 +347,9 @@ function passes(run: Run, p: Party): boolean {
   const by = alongOf(run.park).by.get(p.at)
   if (!by || p.thought === 'scared') return false
   // Each party counts once at a piece, however often it sits there on its way out and back.
-  const known = usedBy.get(p) ?? new Set<number>()
-  usedBy.set(p, known)
   const use = (id: number): void => {
-    if (known.has(id)) return
-    known.add(id)
+    if (p.used.includes(id)) return
+    p.used.push(id)
     run.used.set(id, (run.used.get(id) ?? 0) + p.size)
   }
   for (const { what, id } of by.worth) {
@@ -390,9 +381,6 @@ function passes(run: Run, p: Party): boolean {
   return true
 }
 
-/** The path cells a party has walked today: it counts once at each, not again on its way back (play-run-3: "157 this way" of 90 in the zoo). */
-const trodden = new WeakMap<Party, Set<number>>()
-
 /** Every party a tick on. */
 export function walkTick(run: Run): void {
   // Whoever is still about at the darkest hour is seen home by the keepers, unseen.
@@ -407,11 +395,11 @@ export function walkTick(run: Run): void {
       p.doing = 'walk'
       // Tired of waiting: the rest on their own feet, or something else than a ride.
       if (!tour) p.walksTill = run.tick + LINE_CARRIES.walksOn
-      else { giveUp(run, p, 'full'); const theirs = detours.get(p); if (theirs !== undefined) { detours.delete(p); p.pen = theirs } }
+      else { giveUp(run, p, 'full'); const { theirs } = p; if (theirs !== undefined) { p.theirs = undefined; p.pen = theirs } }
     }
-    if (p.ride?.done && detours.has(p)) {
-      const theirs = detours.get(p)!
-      detours.delete(p)
+    if (p.ride?.done && p.theirs !== undefined) {
+      const { theirs } = p
+      p.theirs = undefined
       rode(run, p)
       if (!p.seen.includes(theirs)) p.pen = theirs
       if (p.stroll) continue
@@ -419,11 +407,11 @@ export function walkTick(run: Run): void {
     if (p.doing === 'look') {
       if (run.tick < p.until) continue
       const s = sightsIn(run).find((x) => x.pen === p.pen)
-      const theirs = detours.get(p)
+      const { theirs } = p
       if (s) looked(run, p, s)
       else giveUp(run, p, 'shut')
       if (theirs !== undefined) {
-        detours.delete(p)
+        p.theirs = undefined
         if (!p.seen.includes(theirs)) p.pen = theirs
       }
     } else if (p.doing === 'wait') {
@@ -437,9 +425,8 @@ export function walkTick(run: Run): void {
       p.at = p.to
       p.legs--
       p.since++
-      const trod = trodden.get(p) ?? new Set<number>()
-      if (!trod.has(p.at)) run.passed[p.at]! += p.size
-      trodden.set(p, trod.add(p.at))
+      // Once at each cell, not again on its way back (play-run-3: "157 this way" of 90 in the zoo).
+      if (!p.trod.includes(p.at)) { p.trod.push(p.at); run.passed[p.at]! += p.size }
       if (passes(run, p)) continue
     } else if (p.doing === 'rest') {
       if (run.tick < p.until) continue
@@ -463,8 +450,8 @@ export function scatter(run: Run, front: number, cells: number): void {
   const f = stepsTo(run.park, front)
   for (const p of run.parties) {
     if (p.doing === 'ride' || p.pen < 0 || f[p.at]! < 0 || f[p.at]! > cells) continue
-    if (p.pen === p.came || detours.get(p) === p.came) answer(run, p, false)
-    detours.delete(p)
+    if (p.pen === p.came || p.theirs === p.came) answer(run, p, false)
+    p.theirs = undefined
     goHome(run, p, 'scared')
   }
 }
@@ -473,7 +460,7 @@ export function scatter(run: Run, front: number, cells: number): void {
 export function sendHome(run: Run): void {
   for (const p of run.parties) {
     if (p.pen < 0) continue
-    detours.delete(p)
+    p.theirs = undefined
     // Whoever hangs over it all is brought down first.
     if (p.doing === 'ride') p.to = p.at
     p.ride = undefined

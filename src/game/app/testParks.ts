@@ -5,6 +5,7 @@
  */
 import { morningAfter } from '../../core/frontback/morning.ts'
 import { settled } from '../../core/running/rounds.ts'
+import { zooOf } from '../../core/keep/zooKeep.ts'
 import type { RunLog, RunStart } from '../../core/running/step.ts'
 import { lostLines } from '../../core/view/fbView.ts'
 import type { BreachAct } from '../../contract/game.ts'
@@ -28,7 +29,7 @@ export function openTestPark(stage: Stage, params: URLSearchParams, headless: bo
       endZoo(game)
     }
     const game = playZoo(stage, {
-      start, log, headless, ...(escape ? { escape } : {}),
+      start, ...(log ? { left: zooOf(log, start) } : {}), headless, ...(escape ? { escape } : {}),
       // What the rounds brought keeps the days before it; what B brings is a park as it stands.
       onCut: (run) => cut({ park: run.park, start, log: game.hooks.log() }, false, true),
     })

@@ -16,9 +16,10 @@ import { radioWhy, wayLevelOf } from '../breach/mapNight.ts'
 import { RADIO } from '../data/mapNight.ts'
 import { cutArea, standsOf } from './night.ts'
 import { ratingOf, readIsle, underNet } from './reading.ts'
-import { decodeIsle, encodeIsle } from './save.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { newArea } from './site.ts'
 import { areaOf, type Area, type Isle } from './state.ts'
+import { startIsle } from './run.ts'
 
 const M = 400
 function done(isle: Isle, act: AreaAct): Isle {
@@ -134,8 +135,7 @@ describe('the pteranodons and who sees them', () => {
     expect(at(isle).sky!.flyers[0]).toEqual({ id: a!.id, name: 'Duchess', coat: 'moss' })
     const worn = isle.areas.flatMap((x) => [...x.site.pens.map((p) => p.name), ...(x.sky?.flyers.map((f) => f.name) ?? [])])
     expect(namesWorn(isle).size).toBe(worn.length)
-    const back = decodeIsle(encodeIsle({ began: isle, entries: [], tick: isle.day * DAY_TICKS }, 0))
-    expect(back.ok && back.log.began.areas.find((x) => x.id === 'aviary')!.sky).toEqual(at(isle).sky)
+    expect(openIsle(encodeIsle({ run: startIsle(isle) }, 0))!.run.isle.areas.find((x) => x.id === 'aviary')!.sky).toEqual(at(isle).sky)
   })
 
   it('go dark with a lookout the net is let down over, and the hand says so before the click', () => {

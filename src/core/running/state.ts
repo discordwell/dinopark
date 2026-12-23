@@ -69,9 +69,14 @@ export interface Party {
   pen: number
   /** The pen it came for. */
   readonly came: number
+  /** While it looks at one on its way: the pen it goes on to. */
+  theirs?: number | undefined
   /** Whether it has had, or missed, what it came for. */
   answered: boolean
   readonly seen: number[]
+  /** The pieces of scenery it has used and the path cells it has walked today: it counts once at each. */
+  readonly used: number[]
+  readonly trod: number[]
   wants: number
   /** Cells it can still walk, and those walked since the gate or since it last sat down. */
   legs: number

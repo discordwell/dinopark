@@ -14,9 +14,10 @@ import { eggPriceM, mayPair } from './hatchery.ts'
 import { orderPaysM, ordersCome, mayGo } from './orders.ts'
 import { herdLook } from './range.ts'
 import { readIsle } from './reading.ts'
-import { decodeIsle, encodeIsle } from './save.ts'
+import { encodeIsle, openIsle } from '../keep/isleKeep.ts'
 import { newArea } from './site.ts'
 import { areaOf, type Isle, type Want } from './state.ts'
+import { startIsle } from './run.ts'
 
 const flat = (isle: Isle): Isle => ({ ...isle, areas: isle.areas.map((a) => ({ ...a, site: { ...a.site, terrain: a.site.terrain.map(() => 'open' as const) } })) })
 const done = (isle: Isle, act: AreaAct): Isle => { const out = areaAct(isle, act); if (!out.ok) throw new Error(`${act.do}: ${JSON.stringify(out.refusal)}`); return { ...out.isle, cashM: 900 } }
@@ -367,10 +368,9 @@ describe('a save', () => {
   it('holds eggs, orders, jars and what he wants, and plays on the same', () => {
     let isle = done(pairOn('triceratops', { marking: ['spots', null] }, { size: ['small', null] }), { do: 'want', want: { species: 'triceratops', name: 'Domino', genes: { marking: ['spots', 'spots'] } } })
     isle = ordersCome(steps(isle, 4 * DAY))
-    const text = (i: Isle): string => encodeIsle({ began: i, entries: [], tick: 0 }, 0), back = decodeIsle(text(isle))
-    if (!back.ok) throw new Error(back.why)
-    expect(back.log.began).toEqual(isle)
-    expect(text(steps(back.log.began, 2 * DAY))).toBe(text(steps(isle, 2 * DAY)))
+    const text = (i: Isle): string => encodeIsle({ run: startIsle(i) }, 0), back = openIsle(text(isle))!.run.isle
+    expect(back).toEqual(isle)
+    expect(text(steps(back, 2 * DAY))).toBe(text(steps(isle, 2 * DAY)))
     expect(ownedOf(isle, HATCHERY.growDays).every((o) => o.who !== undefined)).toBe(true)
   })
 })
