@@ -1,0 +1,133 @@
+/**
+ * The gondola's words (11 section 2, R288): few, and each naming the thing and the place. What the hand says before a
+ * click, the test ride's one sentence, what a mark on its strip is, and what its riders say.
+ */
+import { LINE, type CabinKind, type LineTune } from '../data/gondola.ts'
+import type { BuildingKind, Tag } from '../data/frontBack.ts'
+import type { Refusal } from '../frontback/actions.ts'
+import type { SightKind } from '../frontback/line.ts'
+
+const sum = (m: number): string => `$${m.toFixed(1)}M`
+/** $M a ride, as a board prints it: "$6K". */
+export const fareSum = (m: number): string => (m <= 0 ? 'Free' : `$${Math.round(m * 1000)}K`)
+export const of = (name: string): string => (name.endsWith('s') ? `${name}’` : `${name}’s`)
+const NTH = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth']
+export const nth = (n: number): string => NTH[n - 1] ?? `${n}th`
+
+/** The assistant, once, with the second letter's first quiet moment. */
+export const LINE_COMES = 'If you have a minute: we could hang a gondola over all this. I put it under Rides.'
+
+/** The same, once, with the third letter, where a line is open: its other cabins. */
+export const CHAIRS_COME = 'The investors sent open chairs for the gondola. Wilder than cabins. They are on its card.'
+
+export const LINE_TILES = {
+  start: 'Gondola',
+  more: 'Another gondola',
+  go: 'Go on drawing',
+  build: 'Build it',
+  shows: (view: number): string => `View ${view.toFixed(1)}`,
+  drawn: 'drawn',
+  low: 'Low tower',
+  high: 'High tower',
+  station: 'Station',
+} as const
+/** What each post is good for, under its tile's name. */
+export const POST_SAYS = { low: 'close by, not over roofs', high: 'sees far, and everything', station: 'on and off' } as const
+
+/** What the hand says, first line first. */
+export const LINE_HAND = {
+  first: 'The first station: beside a path.',
+  tower: 'A tower, or the last station on a path.',
+  far: (n: number): string => `${n} more ${n === 1 ? 'tower' : 'towers'} on the way: too far for one cable.`,
+  ring: 'Back where it began: a ring.',
+  soFar: (m: number): string => `${sum(m)} so far`,
+  inAll: (m: number, guests: number): string => `${sum(m)} in all, +${guests} guests a day`,
+  short: (m: number, have: number): string => `${sum(m)} in all. We have ${sum(have)}: it stays drawn till then.`,
+  path: (m: number): string => `${sum(m)} of it is a path to its stairs`,
+  back: 'Right click takes the last one back.',
+  moves: (m: number): string => (m > 0 ? `${sum(m)} to set it here` : m < 0 ? `${sum(-m)} back` : 'It costs nothing here'),
+  more: (n: number): string => `with ${n} more ${n === 1 ? 'tower' : 'towers'}`,
+  hides: (names: string): string => `Trees or roofs hide ${names}`,
+  dull: 'Nothing new for a while',
+} as const
+
+/** Why a post cannot stand there, and what would do. */
+export const LINE_REFUSED: Readonly<Partial<Record<Refusal['code'], string>>> = {
+  'off-site': 'Off our land.',
+  'parcel-closed': 'This land is not ours yet.',
+  ground: 'A station wants flat, dry ground.',
+  occupied: 'Something stands here.',
+  'door-blocked': 'No room before its stairs.',
+  'no-path': 'No way for a path to its stairs.',
+  span: `Too far: a cable reaches ${LINE.reach} squares.`,
+  house: 'Too low to pass over that roof. A high tower would clear it.',
+  'half-line': 'It has to go from a station to a station.',
+}
+
+export const SIGHT_CALLED: Readonly<Record<Exclude<SightKind, 'animal' | 'statue'>, string>> = { herd: 'the mammoths', water: 'water', woods: 'treetops', rocks: 'rocks', fountain: 'the fountain', arch: 'the arch', topiary: 'the topiary', garden: 'the garden' }
+export const STATUE_CALLED = (name: string): string => `the statue of ${name}`
+export const WORKS_CALLED: Readonly<Record<BuildingKind | 'lane', string>> = {
+  lane: 'the keepers’ lane', yard: 'the keeper yard', lab: 'the back of the lab', station: 'the guard station', control: 'the control room', shelter: 'the shelter', visitorCenter: 'the gate',
+}
+
+/** The test ride's one sentence. */
+export const RIDE_SAYS = {
+  best: (what: string): string => `Best: ${what}.`,
+  worst: (what: string): string => `Worst: ${what}.`,
+  clean: 'Nothing spoils it.',
+  nothing: 'There is nothing to see from it yet.',
+  over: (name: string): string => `low over ${name}`,
+  past: (name: string): string => `close past ${name}`,
+  above: (name: string): string => `${name} from up there`,
+  water: (whose: string): string => (whose ? `low over the water at ${of(whose)}` : 'low over the water'),
+  end: (what: string): string => `${what}, right at the end`,
+  start: (what: string): string => `${what}, first thing`,
+  dull: 'nothing new',
+  after: (what: string, n: number): string => `${what} after the ${nth(n)} tower`,
+  leaving: (what: string): string => `${what} on the way out of the station`,
+} as const
+
+const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
+/** A mark of the strip, pointed at. */
+export const MARK_SAYS = {
+  sight: (name: string, worth: number): string => `${capital(name)}: +${worth.toFixed(1)}`,
+  again: 'the second of a kind counts half',
+  sold: 'another gondola shows it too, so it counts half',
+  works: (name: string, worth: number): string => `${capital(name)}: −${Math.abs(worth).toFixed(1)}`,
+  dull: (squares: number, worth: number): string => `Nothing new for ${Math.round(squares)} squares: −${Math.abs(worth).toFixed(1)}`,
+  finale: (name: string, worth: number): string => `It ends on the best of them, ${name}: +${worth.toFixed(1)}`,
+} as const
+
+export const LINE_CARD = {
+  view: 'View', thrill: 'Thrill', riders: 'Riders an hour',
+  ride: 'Ride it', again: 'Ride it again', skip: 'Skip', open: 'Open it', notOpen: 'Not open yet',
+  drag: 'Drag a tower to move it, or the cable to add one.', extend: 'Click its last station to go on from there.', drawn: 'Only drawn yet',
+  fare: 'Fare', cabins: 'Cabins', tune: 'Tune',
+  fair: 'Fair', good: 'Good value!', dear: 'A bit dear', refused: 'Nobody pays that', free: 'Everybody rides',
+  best: (v: number): string => `Best View it ever had: ${v.toFixed(1)}`,
+  sell: 'Sell', sure: 'Sure? Sell', back: 'Take it back',
+  colours: 'Its colours', partCabins: 'Cabins', partTowers: 'Towers', partLamps: 'Lamps',
+  brings: (n: number): string => `${n} guests a day come for it`,
+  carries: (n: number, whom: string): string => `It carries ${n} a day to ${whom}`,
+  families: 'Families love it. Too tame for the bold.', bold: 'The bold love it. Too much for families.', between: 'Too much for families, too tame for the bold.',
+  theme: (tag: string): string => `Name it for the ${tag}`,
+  down: 'Take it down', low: 'Low', high: 'High', onward: 'Go on from here',
+} as const
+
+export const TUNE_NAME: Readonly<Record<LineTune, string>> = { none: 'No tune', waltz: 'A waltz', march: 'A march', lullaby: 'A lullaby', calypso: 'A calypso' }
+export const CABIN_NAME: Readonly<Record<CabinKind, string>> = { closed: 'Closed cabins', chair: 'Open chairs', glass: 'Glass floors' }
+export const THEME_LINE: Readonly<Record<Tag, string>> = { hunter: 'The Hunters’ Line', grazer: 'The Grazers’ Line', large: 'The Giants’ Line', colossal: 'The Colossal Line', jurassic: 'The Jurassic Line', cretaceous: 'The Cretaceous Line' }
+
+/** What guests say of it: waiting, up there, and once they are down. */
+export const RIDER_SAYS = {
+  waits: (line: string): string => `Next one is ours! ${line}.`,
+  waitsTo: (pen: string): string => (pen ? `This one goes to ${pen}.` : 'My feet hurt. We ride back.'),
+  over: [(p) => `${p}! Straight down!`, (p) => `Look, look, it’s ${p}!`, (p) => `${p} looks so small from here.`, (p) => `Don’t drop your hat on ${p}.`] as readonly ((pen: string) => string)[],
+  up: ['You can see everything.', 'It swings!', 'Hold on to your hat.'],
+  rode: [(p) => `We flew over ${p}!`, (p) => `Again! ${p} was right there.`, (p) => `The best bit was ${p}.`] as readonly ((pen: string) => string)[],
+  nothing: 'It was a nice sit down.',
+  works: 'From up there it’s all lanes and yards.',
+  tame: 'Too tame for me.',
+  wild: 'Too wild for the little one.',
+  dear: 'All that money for a ride?',
+} as const

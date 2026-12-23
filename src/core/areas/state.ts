@@ -5,6 +5,7 @@
  * its heart's pieces (data/areas.ts HEART, never stored), the resorts, the ranges with what lives on them, and the
  * stables' riding loop. Plain data; nothing that follows from it is stored (reading.ts works it out).
  */
+import type { LineCrate } from '../frontback/lineAct.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import type { CaseKind } from '../control/state.ts'
 import { AREAS, DEARER, HEARTS, WILDS, areaSpec, type AreaId, type HeartId, type LetterId, type WishId } from '../data/areas.ts'
@@ -101,6 +102,8 @@ export interface ZooLeft {
   readonly cashM: number
   readonly crates: readonly Omit<Crate, 'key' | 'zoo'>[]
   readonly met?: readonly CaseKind[]
+  /** The zoo's gondola, packed: the first line on the island opens with it. */
+  readonly gondola?: LineCrate
 }
 
 export interface Isle {
@@ -118,6 +121,8 @@ export interface Isle {
   readonly areas: readonly Area[]
   readonly crates: readonly Crate[]
   readonly nextCrate: number
+  /** The gondola's crate from the zoo, until a line is laid; absent: none came. */
+  readonly gondola?: LineCrate
   /** The letter open: its place in LETTERS, the day by whose night it is due, and what became of those before it. */
   readonly letter: { readonly open: number; readonly by: number; readonly late: boolean; readonly decided: readonly LetterOutcome[] }
   /** How many of each heart's wishes are done, in order (WISHES). */

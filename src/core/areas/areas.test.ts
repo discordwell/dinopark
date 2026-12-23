@@ -4,6 +4,8 @@ import type { Seed } from '../../contract/ids.ts'
 import { DEARER, HEART, HEARTS, LOUD, OURS, RANGE, RESORT, RIDE, WILDS, areaSpec, type HeartId } from '../data/areas.ts'
 import type { SpeciesId } from '../../contract/park.ts'
 import { N, W, cellOf, doorOf, isPath } from '../frontback/park.ts'
+import { SCENERY, SCENERY_SELLS } from '../data/scenery.ts'
+import { cornerSpot } from '../frontback/pieces.ts'
 import { stepsFrom } from '../frontback/ways.ts'
 import { areaAct, landIsle, namesWorn, tryAct, type AreaAct } from './acts.ts'
 import { guns, night } from './day.ts'
@@ -278,3 +280,20 @@ describe('the clock, the save and the night', () => {
     }
   })
 })
+
+it('lays the player\'s own scenery in an area as in the zoo, pays for it, saves it and cuts its night', () => {
+  const isle = whole(), before = isle.cashM
+  const put = [0, 1, 2, 3].map((i) => ({ kind: 'hedge' as const, spot: cornerSpot(cellOf(14, 13)) + i, turn: 'south' as const, look: 0, ink: 0 }))
+  const out = areaAct(isle, { do: 'site', area: 'stables', action: { type: 'decor', put, take: [] } })
+  if (!out.ok) throw new Error(JSON.stringify(out.refusal))
+  expect(before - out.isle.cashM).toBeCloseTo(4 * SCENERY.hedge.priceM)
+  expect(areaOf(out.isle, 'stables')!.site.decor).toHaveLength(4)
+  // Taken up the same day it gives all its price back, on a later day its part.
+  const upOn = (day: number): number => { const up = areaAct({ ...out.isle, day }, { do: 'site', area: 'stables', action: { type: 'decor', put: [], take: areaOf(out.isle, 'stables')!.site.decor!.map((p) => p.id) } }); return up.ok ? up.isle.cashM - out.isle.cashM : NaN }
+  expect(upOn(isle.day)).toBeCloseTo(4 * SCENERY.hedge.priceM)
+  expect(upOn(isle.day + 1)).toBeCloseTo(4 * SCENERY.hedge.priceM * SCENERY_SELLS)
+  const back = decodeIsle(encodeIsle({ began: out.isle, entries: [], tick: 0 }, 7))
+  if (!back.ok) throw new Error(back.why)
+  expect(back.log.began.areas.map((a) => a.site.decor ?? [])).toEqual(out.isle.areas.map((a) => a.site.decor ?? []))
+  expect(cutArea(out.isle, 'stables')!.act.level.animals.length).toBe(cutArea(isle, 'stables')!.act.level.animals.length)
+}, 60_000)

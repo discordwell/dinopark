@@ -5,7 +5,8 @@ import type { AreaSpec } from '../../core/data/areas.ts'
 import { H, W } from '../../core/frontback/park.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { penExhibits } from '../builder/exhibits.ts'
-import { dayGround, islandForms } from '../builder/island.ts'
+import { layoutKey, ownGround } from '../builder/dayPlan.ts'
+import { islandForms } from '../builder/island.ts'
 import { besideLife, isScatter } from '../builder/walkLife.ts'
 
 const SITE = { width: W, height: H, cellWorldMetres: CELL_WORLD_METRES }
@@ -25,13 +26,12 @@ const DRY: Readonly<Record<number, number>> = { [SOIL.meadow]: SOIL.ochre, [SOIL
 const HIGH: Readonly<Record<number, number>> = { [SOIL.meadow]: SOIL.scrub, [SOIL.seed]: SOIL.meadow }
 
 export function areaDay(land: AreaSpec['land']): (still: readonly EntityView[], pens: readonly ExhibitRecord[], meadow: MeadowView, all: readonly EntityView[]) => AreaDay {
-  const groundOf = dayGround(SITE)
+  const groundOf = ownGround(SITE)
   const exhibitsOf = penExhibits()
   let field: { key: string; field: GroundField } | null = null
   let last: AreaDay | null = null
   return (still, pens, meadow, all) => {
-    const day = groundOf(meadow)
-    const key = `${still.map((e) => `${e.key}@${e.at.x},${e.at.z}:${e.variant ?? 0}`).join('|')}#${pens.map((p) => `${p.pen}:${p.x},${p.z}`).join('|')}#${day.life.length}:${day.flowers.length}`
+    const day = groundOf(meadow), key = layoutKey(still, pens, meadow, day)
     if (last?.key === key) return last
     const terrain = still.filter((e) => e.asset === 'ground.forest' || e.asset === 'ground.water' || e.asset === 'ground.ridge')
     const fieldKey = terrain.map((e) => `${e.asset}@${e.at.x},${e.at.z}`).join('|')

@@ -255,10 +255,12 @@ export class Cut {
   }
   private shadowVertices?: number
   private silhouette?: number[]
+  /** What casts this cut's shadow in place of its own shape: drawn where the cut is being drawn, and with what was given before. */
   shadowShape(draw: (m: Cut) => void) {
     const proxy = new Cut(this.press)
+    proxy.matrix = this.matrix
     if (!this.night) draw(proxy)
-    this.silhouette = proxy.p
+    this.silhouette = [...(this.silhouette ?? []), ...proxy.p]
   }
   endShadow() {
     this.shadowVertices = this.p.length / 3

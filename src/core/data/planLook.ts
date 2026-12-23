@@ -4,6 +4,7 @@
  * Colours follow the picked look's inks (docs/art/looks/brochure.md, "Colour separations").
  */
 import type { FenceTier, SpeciesId } from '../../contract/park.ts'
+import { STANDS_M } from './scenery.ts'
 
 export const PLAN_LOOK = {
   /**
@@ -120,7 +121,7 @@ export const PLAN_LOOK = {
   /** The share of trees that wear the look's orange crown, an accent among the greens (brochure.md's park has about one in six). */
   orangeTreeShare: 0.14,
   /** Trees on a forest cell outside a pen. */
-  treesPerForestCell: 5,
+  treesPerForestCell: STANDS_M.treesACell,
   /**
    * What the look plants along a walk (brochure.md's park): a lamp this far from a straight run's
    * middle line, flowers along both paving edges, and by chance a tree (palm or sea almond) on the

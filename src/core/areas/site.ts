@@ -52,7 +52,7 @@ export function newArea(seed: number, id: HeartId, since: number): Area {
     mapSeed: seed, terrain, pens: [], buildings, kind, owner, pathParent, laneParent, cashM: LENT_M, day: 0,
     round: ROUNDS.length - 1, deadline: Number.MAX_SAFE_INTEGER, bridged: false, late: false, grantShare: 1, nextId: 3,
     record: [], breakouts: [], over: false, project: false, letter: null, herd: null, nearSpot: null, bought: 0, landNamed: null,
-    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [],
+    attention: {}, grounds: [], best: null, plots: [], attack: null, broken: [], fallen: [], sightlines: true,
   }
   for (const p of h.pens) {
     const out = act(lent({ id, site, ride: null }), { type: 'pen', species: p.species, corner: cellOf(p.x, p.y), turn: p.turn, fence: 'wire' })
@@ -77,18 +77,18 @@ export function gateCells(area: Pick<Area, 'id' | 'ride' | 'site'>): readonly nu
 }
 
 /** The site as the zoo's rules act on it: rich, a gate's cells as rock no way crosses, the loop's as water one crosses at a bridge's price. */
-function lent(area: Pick<Area, 'id' | 'ride' | 'site'>): FbPark {
+export function lent(area: Pick<Area, 'id' | 'ride' | 'site'>, day = area.site.day, cashM = LENT_M): FbPark {
   const ride = new Set(area.ride ?? []), gates = new Set(gateCells(area))
-  return { ...area.site, cashM: LENT_M, terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
+  return { ...area.site, day, cashM, terrain: area.site.terrain.map((t, c) => (gates.has(c) ? 'ridge' : ride.has(c) ? 'water' : t)) }
 }
 
 export type SiteOutcome =
   | { readonly ok: true; readonly area: Area; readonly priceM: number; readonly laid: Laid }
   | { readonly ok: false; readonly refusal: Refusal | { readonly code: 'ride' | 'gate'; readonly cell: number } }
 
-/** One of the zoo's acts on an area's site: what it costs, and the area after it. The island's cash is the caller's to check. */
-export function onSite(area: Area, action: Action): SiteOutcome {
-  const out = act(lent(area), action)
+/** One of the zoo's acts on an area's site, on the island's `day`: what it costs, and the area after it. The island's cash is the caller's to check. */
+export function onSite(area: Area, action: Action, day: number): SiteOutcome {
+  const out = act(lent(area, day), action)
   if (!out.ok) {
     const r = out.refusal
     if ('cell' in r && area.ride?.includes(r.cell)) return { ok: false, refusal: { code: 'ride', cell: r.cell } }

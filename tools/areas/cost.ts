@@ -1,5 +1,6 @@
 // What a frame of the island costs, and what in it is dearest. On a machine with a browser:
 //   node tools/areas/cost.ts 'seed=2&days=22' 'whole' 'landing' 'stables:120' ...      (views as shots.ts takes them)
+// `GARDEN=200` in front of it lays that many pieces of scenery over the landing first, of every kind.
 // It makes a build of its own with every function's name kept, runs the island at noon, and prints for each view: the draw
 // calls and triangles of each part of the frame (the frame drawn once more without it), the page's own milliseconds a
 // frame with nothing drawn (a graphics card's work is not in them), and the functions those milliseconds are spent in.
@@ -37,6 +38,16 @@ try {
   await page.waitForFunction(() => '__areas' in window)
   // To noon, when most people are on their feet.
   await page.evaluate(() => { const w = window as unknown as Page; w.__blind = true; for (let i = 0; i < 400 && !w.__areas.control(); i++) w.__areas.step(0.1); if (w.__areas.run().escape) w.__areas.answer(); w.__blind = false })
+  const pieces = Number(process.env.GARDEN ?? 0)
+  if (pieces) console.log(`laid ${await page.evaluate((n) => {
+    const g = (window as unknown as Page).__areas, kinds = ['hedge', 'flowers', 'hedge', 'trees', 'hedge', 'lamp', 'flowers', 'bench', 'hedge', 'topiary', 'flowers', 'statue', 'hedge', 'fountain'] as const
+    let laid = 0
+    for (let spot = 0; spot < 120 * 80 && laid < n; spot += laid % 40 ? 1 : 7) {
+      const site = g.isle().areas.find((a) => a.id === 'landing')!.site, kind = kinds[Math.floor(laid / 4) % kinds.length]!
+      if (site.terrain[Math.floor(spot / 480) * 30 + Math.floor((spot % 120) / 4)] === 'open' && g.act({ do: 'site', area: 'landing', action: { type: 'decor', take: [], put: [{ kind, spot, turn: 'south', look: 0, ink: laid % 6, ...(kind === 'statue' ? { of: site.pens[0]!.id } : {}) }] } })) laid++
+    }
+    return laid
+  }, pieces)} pieces of scenery over the landing`)
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Profiler.enable')
   await cdp.send('Profiler.setSamplingInterval', { interval: 200 })

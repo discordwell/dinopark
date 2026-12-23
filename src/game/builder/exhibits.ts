@@ -14,11 +14,11 @@ export function penExhibits(): (still: readonly EntityView[], pens: readonly Exh
     const seen = new Set<string>()
     for (const p of pens) {
       const tint = all.find((e) => e.key === `pen:${p.pen}:ground`)?.tint ?? 'none'
-      const key = `${p.pen}:${p.species}:${p.x}:${p.z}:${p.span}:${p.feeding?.x},${p.feeding?.z}:${tint}:${all.length}`
+      const key = `${p.pen}:${p.species}:${p.x}:${p.z}:${p.span}:${p.feeding?.x},${p.feeding?.z}:${tint}:${all.length}:${p.look?.ground},${p.look?.plants}`
       seen.add(key)
       let floor = laid.get(key)
       if (!floor) {
-        floor = exhibitPieces(p.species, p, p.pen, all).map((e) => ({ ...e, tint }))
+        floor = exhibitPieces(p.species, p, p.pen, all, p.look).map((e) => ({ ...e, tint }))
         laid.set(key, floor)
       }
       out.push(...floor)

@@ -1,0 +1,266 @@
+/**
+ * The gondola as its hand and its card read it (R288), pure: what a click would add with the pointer where it is, what
+ * that is worth and why, and the test ride's one sentence. The rules are frontback/line.ts's and lineAct.ts's; the words
+ * are lineWords.ts's; the screen is src/game/running/lineHand.ts.
+ */
+import { LINE } from '../data/gondola.ts'
+import { act, type Refusal } from '../frontback/actions.ts'
+import { drawsOf } from '../running/sights.ts'
+import { asDrawn, lineById, postAt, readLine, ropeAt, ropeOf, thingsOf, type LineReading, type Mark, type SightMark, type WorksMark } from '../frontback/line.ts'
+import { cableFault, cableSquares, doorPathM, linePrice, postCells, postFault, reaches, squaresInReach, stationNear, stationSpots } from '../frontback/lineAct.ts'
+import { towersToward } from '../frontback/lineWay.ts'
+import { H, W, cellOf, isPath, penById, xOf, yOf, type FbLine, type FbPark, type LinePost } from '../frontback/park.ts'
+import { statueOf } from '../frontback/pieces.ts'
+import { LINE_HAND, LINE_REFUSED, MARK_SAYS, RIDE_SAYS, SIGHT_CALLED, STATUE_CALLED, WORKS_CALLED } from './lineWords.ts'
+import { namesOf } from './runWords.ts'
+
+/** What the player holds of a line he is drawing: the posts he has clicked, and what the next click puts down on open ground. */
+export interface Hold {
+  readonly posts: readonly LinePost[]
+  readonly next: 'low' | 'high' | 'station'
+  /** The standing line that is gone on with from one of its ends: `posts` are its own, then the new ones. */
+  readonly of?: FbLine
+}
+const ownOf = (hold: Hold): number => hold.of?.id ?? -1
+export const NOTHING_HELD: Hold = { posts: [], next: 'low' }
+
+/** What a click would add: the hand's own post last, the towers it needs on the way before it. */
+export interface Aim {
+  readonly add: readonly LinePost[]
+  /** The line would be whole: at a last station, or round to its first. */
+  readonly closes: 'station' | 'ring' | null
+  readonly fault: Refusal | null
+  /** What the fault is about: the post in hand is a station. */
+  readonly station: boolean
+}
+
+/** Squares off the pointer a tower may stand and still be the one pointed at. */
+const SNAP = 3.2
+const litKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
+/** The squares the next tower can stand on, for the plan to light; none before the first station. */
+export function litFor(park: FbPark, hold: Hold): readonly number[] {
+  const last = hold.posts.at(-1)
+  let of = litKept.get(park)
+  if (!of) litKept.set(park, (of = new Map()))
+  const key = `${hold.next}:${JSON.stringify(hold.posts)}`
+  let out = of.get(key)
+  // Before the first of them, and with a station chosen: the ground a station fits on.
+  if (!out && (!last || hold.next === 'station')) of.set(key, (out = [...new Set(stationSpots(park, ownOf(hold), hold.posts).flatMap((s) => postCells(s.post)))]))
+  if (!out) of.set(key, (out = squaresInReach(park, last!, hold.next === 'high', ownOf(hold), hold.posts)))
+  return out
+}
+
+const nearest = (cells: readonly number[], at: { readonly x: number; readonly y: number }): { cell: number; d: number } | null => {
+  let best: { cell: number; d: number } | null = null
+  for (const cell of cells) {
+    const dx = xOf(cell) + 0.5 - at.x, dy = yOf(cell) + 0.5 - at.y, d = Math.sqrt(dx * dx + dy * dy)
+    if (!best || d < best.d) best = { cell, d }
+  }
+  return best
+}
+
+/** What a click at `at` (squares on the plan) would do. */
+export function aimAt(park: FbPark, hold: Hold, at: { readonly x: number; readonly y: number }): Aim | null {
+  const under = cellOf(Math.floor(at.x), Math.floor(at.y))
+  if (under < 0) return null
+  const { posts, next } = hold, last = posts.at(-1), first = posts[0], own = ownOf(hold)
+  if (last && first?.what === 'station' && posts.length >= 3 && (postCells(first).includes(under) || under === first.door)) {
+    const way = towersToward(park, last, first, next === 'high', own, posts)
+    return { add: way ?? [], closes: 'ring', fault: way ? null : { code: 'span', cell: under }, station: true }
+  }
+  if (!last || next === 'station' || isPath(park.kind[under]!)) {
+    const s = stationNear(park, at, own, posts)
+    if (!s) return { add: [], closes: null, fault: { code: 'occupied', cell: under }, station: true }
+    if (!last || s.fault) return { add: [s.post], closes: null, fault: s.fault, station: true }
+    const way = towersToward(park, last, s.post, next === 'high', own, posts)
+    return { add: [...(way ?? []), s.post], closes: 'station', fault: way ? null : { code: 'span', cell: under }, station: true }
+  }
+  const high = next === 'high'
+  const stands = (cell: number): LinePost => ({ what: 'mast', cell, high })
+  let cell = under
+  const fault = postFault(park, stands(under), own, posts)
+  if (fault) {
+    // On a pen, a lane, a house: the square nearest to it, one in reach before one that is not.
+    const lit = nearest(litFor(park, hold), at), free = lit && lit.d <= SNAP ? lit : nearest(freeSquares(park, posts, own), at)
+    if (!free || free.d > SNAP) return { add: [stands(under)], closes: null, fault, station: false }
+    cell = free.cell
+  }
+  const post = stands(cell)
+  if (reaches(last, post)) return { add: [post], closes: null, fault: cableFault(park, last, post), station: false }
+  // Farther than one cable: the towers on the way lay themselves, as a path does.
+  const way = towersToward(park, last, post, high, own, posts)
+  return { add: [...(way ?? []), post], closes: null, fault: way ? null : { code: 'span', cell: under }, station: false }
+}
+const freeKept = new WeakMap<FbPark, Map<string, readonly number[]>>()
+/** Every square a tower could stand on, reach aside. */
+function freeSquares(park: FbPark, posts: readonly LinePost[], own: number): readonly number[] {
+  let of = freeKept.get(park)
+  if (!of) freeKept.set(park, (of = new Map()))
+  const key = JSON.stringify(posts)
+  let out = of.get(key)
+  if (!out) of.set(key, (out = Array.from({ length: W * H }, (_, c) => c).filter((c) => !postFault(park, { what: 'mast', cell: c, high: false }, own, posts))))
+  return out
+}
+
+// ------------------------------------------------------------------ what it is worth
+
+/** What a line drawn so far would cost: its posts, its cable, and the paths to its stations; of one gone on with, what is new. */
+export function drawnPriceM(park: FbPark, posts: readonly LinePost[], ring: boolean, was: FbLine | null = null): number {
+  return linePrice(park, posts, ring, was).priceM + posts.reduce((n, p) => n + doorPathM(park, p), 0)
+}
+
+/** Guests a day the park would draw more with the line standing open, those it carries to a pen too far off among them. */
+export function lineGain(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): number {
+  const out = act({ ...park, cashM: 1e6 }, { type: 'line', do: 'lay', id: of?.id ?? null, posts, ring, set: { open: true } })
+  return out.ok ? Math.round(drawsOf(out.park) - drawsOf(park)) : 0
+}
+
+export function sightName(park: FbPark, { thing }: Pick<SightMark, 'thing'>): string {
+  if (thing.kind === 'animal') return penById(park, thing.pen!)?.name ?? ''
+  if (thing.kind !== 'statue') return SIGHT_CALLED[thing.kind]
+  const piece = park.decor?.find((p) => p.id === thing.piece)
+  return STATUE_CALLED((piece && statueOf(park, piece)?.name) ?? '')
+}
+
+export interface HandRow { readonly icon: 'view' | 'eye' | 'money' | null; readonly text: string; readonly bad: boolean }
+/** The lines under the hand: the price, what this click would show, what it would spoil; or why it cannot be. */
+export function lineSays(park: FbPark, hold: Hold, aim: Aim, reading: LineReading | null, before: LineReading | null, gain: number): HandRow[] {
+  const row = (icon: HandRow['icon'], text: string, bad = false): HandRow => ({ icon, text, bad })
+  if (aim.fault) {
+    const { code } = aim.fault
+    return [row(null, aim.station && code === 'occupied' ? 'No room for a station here.' : LINE_REFUSED[code] ?? '', true)]
+  }
+  const posts = [...hold.posts, ...aim.add], priceM = drawnPriceM(park, posts, aim.closes === 'ring', hold.of)
+  const out: HandRow[] = []
+  if (aim.closes === 'ring') out.push(row(null, LINE_HAND.ring))
+  if (aim.closes && reading) out.push(row('money', priceM <= park.cashM + 1e-9 ? LINE_HAND.inAll(priceM, gain) : LINE_HAND.short(priceM, park.cashM), false))
+  else out.push(row('money', LINE_HAND.soFar(priceM)))
+  const wayM = aim.add.reduce((n, p) => n + doorPathM(park, p), 0)
+  if (wayM >= 0.25) out.push(row(null, LINE_HAND.path(wayM)))
+  const more = aim.add.length - (aim.closes === 'ring' ? 0 : 1)
+  if (more > 0) out.push(row(null, LINE_HAND.far(more)))
+  if (reading) {
+    // What it sees and what spoils it stands on the ground itself, each with its number; what is near and hidden does not.
+    const from = before?.long ?? 0
+    const hides = reading.hidden.filter((h) => h.at > from - 1 && !(before?.hidden ?? []).some((b) => b.pen === h.pen))
+    if (hides.length) out.push(row('eye', LINE_HAND.hides(namesOf(hides.map((h) => penById(park, h.pen)?.name ?? ''))), true))
+  }
+  return out
+}
+
+/** The line's own reading while it is only drawn; null until it has two posts. */
+export function readDrawn(park: FbPark, posts: readonly LinePost[], ring: boolean, of?: FbLine): LineReading | null {
+  if (posts.length < 2) return null
+  return readLine(park, of ? { ...of, posts, ring } : asDrawn(park, posts, ring))
+}
+
+// ------------------------------------------------------------------ the test ride
+
+type Shape = Pick<FbLine, 'posts' | 'ring'>
+/** Towers passed by `s` squares along the line. */
+export function towersBefore(park: FbPark, line: Shape, s: number): number {
+  const rope = ropeOf(park, line)
+  return rope.spans.filter((q) => q.s <= s + 1e-6 && line.posts[q.from]!.what === 'mast').length
+}
+/** The name of the animal nearest the cable at `s`, where one is near. */
+function nearBy(park: FbPark, line: Shape, s: number): string {
+  const p = ropeAt(ropeOf(park, line), s)
+  let best = '', bestD = 4
+  for (const t of thingsOf(park)) {
+    if (t.kind !== 'animal') continue
+    const [x0, y0, x1, y1] = t.boxes[0]!, dx = Math.max(x0 - p.x, 0, p.x - x1), dy = Math.max(y0 - p.y, 0, p.y - y1), d = Math.sqrt(dx * dx + dy * dy)
+    if (d < bestD) { bestD = d; best = penById(park, t.pen!)?.name ?? '' }
+  }
+  return best
+}
+
+const goodAt = (park: FbPark, line: Shape, m: SightMark): string =>
+  m.thing.kind === 'water' ? RIDE_SAYS.water(nearBy(park, line, m.at)) : !m.close ? RIDE_SAYS.above(sightName(park, m)) : m.over ? RIDE_SAYS.over(sightName(park, m)) : RIDE_SAYS.past(sightName(park, m))
+const badAt = (park: FbPark, line: Shape, m: Extract<Mark, { mark: 'works' | 'dull' }>): string => {
+  const what = m.mark === 'dull' ? RIDE_SAYS.dull : WORKS_CALLED[m.what], n = towersBefore(park, line, m.mark === 'dull' ? m.from : m.at)
+  return n > 0 ? RIDE_SAYS.after(what, n) : RIDE_SAYS.leaving(what)
+}
+/** "Best: low over Rook. Worst: the keeper yard after the third tower." */
+export function rideSentence(park: FbPark, line: Shape, r: LineReading): string {
+  if (!r.best) return RIDE_SAYS.nothing
+  const best = goodAt(park, line, r.best), ends = r.marks.some((m) => m.mark === 'finale'), end = r.best.at * 2 < r.long ? RIDE_SAYS.start : RIDE_SAYS.end
+  return `${RIDE_SAYS.best(ends ? end(best) : best)} ${r.worst ? RIDE_SAYS.worst(badAt(park, line, r.worst)) : RIDE_SAYS.clean}`
+}
+
+/** What a mark of the strip says when it is pointed at. */
+export function markSays(park: FbPark, m: Mark): string {
+  switch (m.mark) {
+    case 'sight': return `${MARK_SAYS.sight(sightName(park, m), m.worth)}${m.sold ? ` (${MARK_SAYS.sold})` : m.nth > 1 ? ` (${MARK_SAYS.again})` : ''}`
+    case 'works': return MARK_SAYS.works(WORKS_CALLED[m.what], m.worth)
+    case 'dull': return MARK_SAYS.dull(m.to - m.from, m.worth)
+    case 'finale': return MARK_SAYS.finale(sightName(park, m), m.worth)
+  }
+}
+
+// ------------------------------------------------------------------ a post taken up
+
+/** A place a post taken up could be set down at, and the line as it would then be. */
+export interface Setting { readonly cells: readonly number[]; readonly x: number; readonly y: number; readonly post: LinePost }
+
+/**
+ * Every place post `i` of a line could be set down at, or a new tower put into the span after it (`fresh`): on free ground,
+ * in reach of the posts either side of it and clear of every roof. The plan lights them, and the post goes to the nearest.
+ */
+export function settingsFor(park: FbPark, line: Shape, own: number, i: number, fresh: boolean, high: boolean): readonly Setting[] {
+  const n = line.posts.length, was = line.posts[i]!, rest = line.posts.filter((_, k) => fresh || k !== i)
+  const near = [fresh ? was : i > 0 ? line.posts[i - 1] : line.ring ? line.posts[n - 1] : undefined, i < n - 1 ? line.posts[i + 1] : line.ring ? line.posts[0] : undefined].filter((p): p is LinePost => p !== undefined)
+  const joins = (post: LinePost): boolean => near.every((q) => reaches(q, post) && !cableFault(park, q, post))
+  if (!fresh && was.what === 'station') {
+    return stationSpots(park, own, rest).filter((s) => joins(s.post)).map((s) => ({ cells: postCells(s.post), x: postAt(s.post).x, y: postAt(s.post).y, post: s.post }))
+  }
+  const out: Setting[] = []
+  for (let cell = 0; cell < W * H; cell++) {
+    const post: LinePost = { what: 'mast', cell, high }
+    if (reaches(near[0]!, post) && !postFault(park, post, own, rest) && joins(post)) out.push({ cells: [cell], x: xOf(cell) + 0.5, y: yOf(cell) + 0.5, post })
+  }
+  return out
+}
+/** The setting nearest a point of the plan. */
+function nearestSetting(settings: readonly Setting[], at: { readonly x: number; readonly y: number }): Setting | null {
+  let best: Setting | null = null, rank = Infinity
+  for (const s of settings) {
+    const d = (s.x - at.x) * (s.x - at.x) + (s.y - at.y) * (s.y - at.y)
+    if (d < rank - 1e-9) { rank = d; best = s }
+  }
+  return best
+}
+
+/**
+ * The line with post `i` (or a new tower after it, `fresh`) brought to `at`. Where a cable would no longer reach, towers
+ * come in between by themselves, as they do while a line is drawn; where none can, it stays at the nearest place it may
+ * stand. `at` in the answer is the post's own place in the line.
+ */
+export function bringTo(park: FbPark, line: Shape, own: number, i: number, fresh: boolean, high: boolean, settings: readonly Setting[], at: { readonly x: number; readonly y: number }): { readonly posts: readonly LinePost[]; readonly at: number } | null {
+  const n = line.posts.length, rest = line.posts.filter((_, k) => fresh || k !== i)
+  const before = fresh ? line.posts.slice(0, i + 1) : line.posts.slice(0, i), after = line.posts.slice(i + 1)
+  const prev = before.at(-1) ?? (line.ring ? line.posts[n - 1] : undefined), next = after[0] ?? (line.ring ? line.posts[0] : undefined)
+  const whole = (post: LinePost): { posts: readonly LinePost[]; at: number } | null => {
+    const one = prev ? towersToward(park, prev, post, high, own, rest) : [], two = one && next ? towersToward(park, post, next, high, own, [...rest, ...one]) : one ? [] : null
+    if (!one || !two) return null
+    // The first post keeps its place at the head of a ring: what comes before it goes to the end.
+    return before.length ? { posts: [...before, ...one, post, ...two, ...after], at: before.length + one.length } : { posts: [post, ...two, ...after, ...one], at: 0 }
+  }
+  if (!fresh && line.posts[i]!.what === 'station') {
+    const s = stationNear(park, at, own, rest), out = s && !s.fault ? whole(s.post) : null
+    if (out) return out
+  } else {
+    const free = nearest(Array.from({ length: W * H }, (_, c) => c).filter((c) => { const dx = xOf(c) + 0.5 - at.x, dy = yOf(c) + 0.5 - at.y; return dx * dx + dy * dy < SNAP * SNAP && !postFault(park, { what: 'mast', cell: c, high }, own, rest) }), at)
+    const out = free && whole({ what: 'mast', cell: free.cell, high })
+    if (out) return out
+  }
+  const s = nearestSetting(settings, at)
+  return s && whole(s.post)
+}
+
+/** A standing line by its id with its reading as it stands. */
+export const lineRead = (park: FbPark, id: number): { readonly line: FbLine; readonly reading: LineReading } | null => {
+  const line = lineById(park, id)
+  return line ? { line, reading: readLine(park, line) } : null
+}
+export { cableSquares, postAt }
+export const REACH = LINE.reach

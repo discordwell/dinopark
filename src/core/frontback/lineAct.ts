@@ -1,0 +1,354 @@
+/**
+ * The act `line` (11 section 2, R288): a gondola built whole from what the hand has drawn, changed, coloured, priced, and
+ * the last of it taken back. The hand asks these same functions before the click, so nothing is refused that it has not
+ * said: where a post can stand (`postFault`), how far the next can be (`reaches`), what the cable clears (`cableFault`).
+ */
+import { CABIN_KINDS, CABIN_ROUND, LINE, LINE_CABINS, LINE_DRAW, LINE_INKS, LINE_TUNES, ROOF_M, type CabinKind, type LineInk, type LineTune } from '../data/gondola.ts'
+import { NAME_MAX, type Tag } from '../data/frontBack.ts'
+import { cachedField, type Laid, type Outcome, type Refusal } from './actions.ts'
+import { cabinsFirst, cabinsMost, headM, lineById, postAt, readLine, readLines, ropeOf, ropeAt, spanOf, type Drawn } from './line.ts'
+import { H, KIND, TURNS, W, buildingById, cellOf, draftOf, endsOf, inParcel, isPath, isSolid, squareCells, xOf, yOf, type Draft, type FbLine, type FbPark, type LinePost, type Turn } from './park.ts'
+import { prune } from './ways.ts'
+
+/** What the player may set on a standing line; the colours, the name and the tune cost nothing and change no number. */
+export interface LineSet {
+  readonly name?: string
+  readonly ink?: Partial<FbLine['ink']>
+  readonly tune?: LineTune
+  readonly fareM?: number
+  readonly cabins?: number
+  readonly cabin?: CabinKind
+  readonly theme?: Tag | null
+  /** Opened: guests may ride from now on. */
+  readonly open?: true
+}
+export type LineAction =
+  /** Built (`id` null) or changed: the whole line as it is to stand. */
+  | { readonly type: 'line'; readonly do: 'lay'; readonly id: number | null; readonly posts: readonly LinePost[]; readonly ring: boolean; readonly set?: LineSet }
+  | { readonly type: 'line'; readonly do: 'set'; readonly id: number; readonly set: LineSet }
+  /** The last thing done to a line, undone whole: the money, the posts, all of it. */
+  | { readonly type: 'line'; readonly do: 'back' }
+
+/** The ground a post stands on. */
+export const postCells = (p: LinePost): readonly number[] => (p.what === 'station' ? squareCells(p.corner, LINE.side) ?? [] : [p.cell])
+/** The ground a line stands on, all of it. */
+export const lineCells = (line: Pick<FbLine, 'posts'>): number[] => line.posts.flatMap(postCells)
+
+/** The two cells before the side a station faces: its door is one of them. */
+export function doorsOfStation(corner: number, turn: Turn): readonly number[] {
+  const { front } = endsOf(corner, LINE.side, turn)
+  const x = xOf(corner), y = yOf(corner)
+  const other = turn === 'north' ? cellOf(x, y - 1) : turn === 'south' ? cellOf(x, y + LINE.side) : turn === 'east' ? cellOf(x + LINE.side, y) : cellOf(x - 1, y)
+  return [front, other].filter((c) => c >= 0)
+}
+
+/** Why a post cannot stand there, or null. `own`: the line being changed, whose own ground is free to it; `with`: posts it already has. */
+export function postFault(park: FbPark, p: LinePost, own = -1, already: readonly LinePost[] = []): Refusal | null {
+  const cells = p.what === 'station' ? squareCells(p.corner, LINE.side) : p.cell >= 0 ? [p.cell] : null
+  if (!cells) return { code: 'off-site' }
+  const taken = new Set(already.flatMap(postCells))
+  for (const c of cells) {
+    if (!inParcel(park, c)) return { code: 'parcel-closed', cell: c }
+    // Trees go. A station wants flat, dry ground; a tower stands on a ridge, and in water on a pier.
+    if (p.what === 'station' && (park.terrain[c] === 'ridge' || park.terrain[c] === 'water')) return { code: 'ground', cell: c }
+    if ((park.kind[c] !== KIND.free && !(own >= 0 && park.owner[c] === own)) || taken.has(c)) return { code: 'occupied', cell: c }
+  }
+  if (p.what === 'station') {
+    const { door } = p, k = door >= 0 ? park.kind[door]! : KIND.building
+    if (!doorsOfStation(p.corner, p.turn).includes(door) || !inParcel(park, door) || park.terrain[door] === 'ridge' || (isSolid(k) && !(own >= 0 && park.owner[door] === own)) || taken.has(door)) return { code: 'door-blocked', cell: door }
+    // The path to it lays itself, as to a pen's front.
+    if (cachedField(park, 'path').dist[door] === Infinity) return { code: 'no-path', cell: door }
+  }
+  return null
+}
+/** What the path to a station's door would cost, nothing where it stands on one. */
+export const doorPathM = (park: FbPark, p: LinePost): number => (p.what === 'station' && p.door >= 0 ? cachedField(park, 'path').dist[p.door]! : 0)
+
+/** Squares a little over the reach are the reach: a span is measured from middle to middle. */
+export const reaches = (a: LinePost, b: LinePost): boolean => spanOf(a, b) <= LINE.reach + 1e-9
+
+/** The first house a span's cabins would strike, or null. */
+export function cableFault(park: FbPark, a: LinePost, b: LinePost): Refusal | null {
+  const rope = ropeOf(park, { posts: [a, b], ring: false })
+  const own = new Set([...postCells(a), ...postCells(b)])
+  const n = Math.max(1, Math.ceil(rope.long * 6))
+  for (let i = 0; i <= n; i++) {
+    const p = ropeAt(rope, (rope.long * i) / n)
+    const c = cellOf(Math.floor(p.x), Math.floor(p.y))
+    if (c < 0 || own.has(c) || park.kind[c] !== KIND.building) continue
+    const house = buildingById(park, park.owner[c]!)
+    if (house && p.h - LINE.hangM < ROOF_M[house.kind] + LINE.clearM) return { code: 'house', cell: c }
+  }
+  return null
+}
+
+/** The first thing wrong with a whole line, or null. */
+export function lineFault(park: FbPark, posts: readonly LinePost[], ring: boolean, own = -1): Refusal | null {
+  if (posts[0]?.what !== 'station' || (!ring && posts.at(-1)?.what !== 'station') || posts.length < (ring ? 3 : 2)) return { code: 'half-line' }
+  for (let i = 0; i < posts.length; i++) {
+    const fault = postFault(park, posts[i]!, own, posts.slice(0, i))
+    if (fault) return fault
+  }
+  for (let i = 0; i < (ring ? posts.length : posts.length - 1); i++) {
+    const a = posts[i]!, b = posts[(i + 1) % posts.length]!
+    if (!reaches(a, b)) return { code: 'span', cell: postCells(b)[0]! }
+    const fault = cableFault(park, a, b)
+    if (fault) return fault
+  }
+  if (ropeOf(park, { posts, ring }).long < LINE.least) return { code: 'half-line' }
+  return null
+}
+
+/** Whether every standing line still clears what stands under it: asked after a house goes up. */
+export function linesClear(park: FbPark): Refusal | null {
+  for (const l of park.lines ?? []) {
+    for (let i = 0; i < (l.ring ? l.posts.length : l.posts.length - 1); i++) {
+      const fault = cableFault(park, l.posts[i]!, l.posts[(i + 1) % l.posts.length]!)
+      if (fault) return { code: 'under-line', cell: 'cell' in fault ? fault.cell : -1 }
+    }
+  }
+  return null
+}
+
+// ------------------------------------------------------------------ what it costs
+
+const priceOf = (p: LinePost): number => (p.what === 'station' ? LINE.priceM.station : p.high ? LINE.priceM.high : LINE.priceM.low)
+const same = (a: LinePost, b: LinePost): boolean => (a.what === 'station' ? b.what === 'station' && a.corner === b.corner && a.turn === b.turn && a.door === b.door : b.what === 'mast' && a.cell === b.cell && a.high === b.high)
+const cents = (m: number): number => Math.round(m * 100) / 100
+/** Squares of cable as they are paid for: whole ones. */
+export const cableSquares = (park: Pick<FbPark, 'terrain'>, posts: readonly LinePost[], ring: boolean): number => (posts.length < 2 ? 0 : Math.ceil(ropeOf(park, { posts, ring }).long - 1e-6))
+
+export interface LinePrice { readonly priceM: number; /** What went into the line as it will stand. */ readonly costM: number }
+/**
+ * What a line costs to build, or to change into: a post that is new at its price, one taken down half back, one set
+ * somewhere else its small fee and what a higher one costs more; cable by the square, half back for what is left over.
+ */
+export function linePrice(park: FbPark, posts: readonly LinePost[], ring: boolean, was: FbLine | null): LinePrice {
+  const cable = cableSquares(park, posts, ring) * LINE.priceM.cable
+  const whole = cents(posts.reduce((n, p) => n + priceOf(p), 0) + cable)
+  if (!was) return { priceM: whole, costM: whole }
+  // Not open yet, it is still being built: what is new at its price, what is taken away back whole.
+  const costM = cents(whole + extraCabinsM(was.cabins, ropeOf(park, { posts, ring }).long))
+  if (!was.open) return { priceM: cents(costM - was.costM), costM }
+  const gone = was.posts.filter((p) => !posts.some((q) => same(p, q))), come = posts.filter((p) => !was.posts.some((q) => same(p, q)))
+  let priceM = 0
+  for (const what of ['mast', 'station'] as const) {
+    const out = gone.filter((p) => p.what === what), into = come.filter((p) => p.what === what)
+    for (const p of into) {
+      // The one it was, where it stands still: only its height changes.
+      const at = out.findIndex((q) => q.what === 'mast' && p.what === 'mast' && q.cell === p.cell), i = at >= 0 ? at : out.length ? 0 : -1
+      if (i < 0) { priceM += priceOf(p); continue }
+      const [q] = out.splice(i, 1)
+      priceM += Math.max(0, priceOf(p) - priceOf(q!)) + (at >= 0 ? 0 : LINE.moveM[what])
+    }
+    for (const q of out) priceM -= priceOf(q) * LINE.sellShare
+  }
+  const more = cable - cableSquares(park, was.posts, was.ring) * LINE.priceM.cable
+  priceM += more > 0 ? more : more * LINE.sellShare
+  return { priceM: cents(priceM), costM }
+}
+/** What the cabins beyond those that come with so much cable cost. */
+const extraCabinsM = (cabins: number, long: number): number => Math.max(0, cabins - cabinsFirst(long)) * LINE_CABINS.priceM
+
+// ------------------------------------------------------------------ the act
+
+const NAMES = ['The High Line', 'The Long Way Round', 'The Treetop', 'The Blue Line', 'The Old Line', 'The Sunday Line']
+const freeName = (park: FbPark): string => { const worn = new Set((park.lines ?? []).map((l) => l.name)); return NAMES.find((n) => !worn.has(n)) ?? `Line ${(park.lines?.length ?? 0) + 1}` }
+
+/** Takes a line's ground, its posts' doors and the path only they kept off the draft. */
+function lift(draft: Draft, id: number): void {
+  for (let c = 0; c < draft.owner.length; c++) if (draft.owner[c] === id) { draft.kind[c] = KIND.free; draft.owner[c] = -1 }
+}
+const shown = (park: FbPark, l: Drawn): string => readLine(park, l).marks.flatMap((m) => (m.mark === 'sight' ? [m.thing.key] : [])).sort().join()
+
+/** The line with its best View and its news as the park stands. */
+function weighed(park: FbPark, l: FbLine, was: FbLine | null, wasPark: FbPark): FbLine {
+  const view = readLine(park, l).view
+  const news = was === null || !was.open || shown(park, l) !== shown(wasPark, was) ? park.day : was.news
+  // A board keeps what guests have seen: nothing before the first of them rides.
+  return { ...l, best: l.open ? Math.max(was?.best ?? 0, view) : 0, news }
+}
+
+const refuse = (refusal: Refusal): Outcome => ({ ok: false, refusal })
+
+/** What actions.ts lends: a path laid to a door on the draft, and the cash checked once, at one place. */
+export interface Tools {
+  readonly lay: (draft: Draft, target: number) => { readonly cells: readonly number[]; readonly priceM: number } | null
+  readonly finish: (draft: Draft, priceM: number, laid: Laid) => Outcome
+}
+const NONE: Laid = { path: [], lane: [], pathM: 0, laneM: 0 }
+
+export function lineAct(park: FbPark, action: LineAction, { lay, finish }: Tools): Outcome {
+  if (park.round < LINE.round) return refuse({ code: 'not-yet', round: LINE.round })
+  switch (action.do) {
+    case 'lay': {
+      const was = action.id === null ? null : lineById(park, action.id) ?? null
+      if (action.id !== null && !was) return refuse({ code: 'unknown', id: action.id })
+      const id = was?.id ?? park.nextId
+      const fault = lineFault(park, action.posts, action.ring, was ? id : -1)
+      if (fault) return refuse(fault)
+      if (was && was.ring === action.ring && was.posts.length === action.posts.length && was.posts.every((p, i) => same(p, action.posts[i]!))) return refuse({ code: 'same' })
+      const { priceM, costM } = linePrice(park, action.posts, action.ring, was)
+      const draft = draftOf(park)
+      if (was) lift(draft, id)
+      else draft.nextId++
+      const long = ropeOf(park, action).long
+      const plain: FbLine = was
+        ? { ...was, posts: action.posts, ring: action.ring, costM, cabins: Math.min(Math.max(was.cabins, cabinsFirst(long)), cabinsMost(action, long)) }
+        : { id, posts: action.posts, ring: action.ring, name: freeName(park), cabin: CABIN_KINDS[0], cabins: cabinsFirst(long), ink: { cabins: 'red', towers: 'cream', lamps: 'gold' }, tune: 'waltz', costM, best: 0, news: park.day }
+      const l = dressed(plain, action.set ?? {})
+      if (!l) return refuse({ code: 'name' })
+      for (const c of lineCells(l)) { draft.kind[c] = KIND.building; draft.owner[c] = id }
+      draft.lines = was ? park.lines!.map((x) => (x.id === id ? l : x)) : [...(park.lines ?? []), l]
+      const path: number[] = []
+      let pathM = 0
+      for (const p of l.posts) {
+        if (p.what !== 'station' || isPath(draft.kind[p.door]!)) continue
+        const way = lay(draft, p.door)
+        if (!way) return refuse({ code: 'no-path', cell: p.door })
+        path.push(...way.cells)
+        pathM += way.priceM
+      }
+      prune(draft)
+      draft.lines = draft.lines.map((x) => (x.id === id ? weighed({ ...draft }, l, was, park) : x))
+      const allM = cents(priceM + pathM)
+      return finish(Object.assign(draft, { lineBack: { id, was, priceM: allM } }), allM, { path, lane: [], pathM, laneM: 0 })
+    }
+    case 'set': {
+      const was = lineById(park, action.id)
+      if (!was) return refuse({ code: 'unknown', id: action.id })
+      const { set } = action
+      if (set.cabin !== undefined && park.round < CABIN_ROUND[set.cabin]) return refuse({ code: 'not-yet', round: CABIN_ROUND[set.cabin] })
+      const plain = dressed(was, set)
+      if (!plain) return refuse({ code: 'name' })
+      const opens = plain.open && !was.open
+      const l = opens ? { ...plain, news: park.day, best: readLine(park, plain).view } : plain
+      if (set.cabins !== undefined && (set.cabins < 1 || set.cabins > cabinsMost(was, ropeOf(park, was).long))) return refuse({ code: 'same' })
+      const { long } = ropeOf(park, was), moreM = extraCabinsM(l.cabins, long) - extraCabinsM(was.cabins, long)
+      const priceM = cents((moreM > 0 ? moreM : moreM * LINE.sellShare) + (l.cabin !== was.cabin ? l.cabins * LINE_CABINS.kindM[l.cabin] : 0))
+      const draft = draftOf(park)
+      draft.lines = park.lines!.map((x) => (x.id === l.id ? { ...l, costM: cents(was.costM + moreM) } : x))
+      // Paint is no news and no thing to take back; a cabin bought is both.
+      if (priceM !== 0) draft.lineBack = { id: l.id, was, priceM }
+      return finish(draft, priceM, NONE)
+    }
+    case 'back': {
+      const { lineBack } = park
+      if (!lineBack) return refuse({ code: 'same' })
+      const draft = draftOf(park)
+      lift(draft, lineBack.id)
+      draft.lines = lineBack.was ? park.lines!.map((l) => (l.id === lineBack.id ? lineBack.was! : l)) : park.lines!.filter((l) => l.id !== lineBack.id)
+      if (lineBack.was) for (const c of lineCells(lineBack.was)) { draft.kind[c] = KIND.building; draft.owner[c] = lineBack.id }
+      prune(draft)
+      if (lineBack.decor) draft.decor = lineBack.decor
+      draft.lineBack = undefined
+      return finish(draft, -lineBack.priceM, NONE)
+    }
+  }
+}
+
+/** A line with what is set on it; null for a name no board takes. */
+function dressed(l: FbLine, set: LineSet): FbLine | null {
+  const name = set.name?.trim()
+  if (name !== undefined && (!name || name.length > NAME_MAX * 2)) return null
+  const ink = { ...l.ink, ...set.ink }
+  if (!Object.values(ink).every((x) => (LINE_INKS as readonly LineInk[]).includes(x))) return null
+  if (set.tune !== undefined && !LINE_TUNES.includes(set.tune)) return null
+  const out: { -readonly [K in keyof FbLine]: FbLine[K] } = { ...l, ink }
+  if (name !== undefined) { out.name = name; out.named = true }
+  if (set.tune !== undefined) out.tune = set.tune
+  if (set.fareM !== undefined) out.fareM = Math.max(0, Math.round(set.fareM / LINE_DRAW.fareStepM)) * LINE_DRAW.fareStepM
+  if (set.cabins !== undefined) out.cabins = set.cabins
+  if (set.cabin !== undefined) out.cabin = set.cabin
+  if (set.open) out.open = true
+  if (set.theme === null) delete (out as { theme?: Tag }).theme
+  else if (set.theme !== undefined) out.theme = set.theme
+  return out
+}
+
+/** What of a line comes along when the zoo is left: its name, its colours, its tune and its cabins, not what stands on the ground (11 section 2). */
+export type LineCrate = Pick<FbLine, 'name' | 'named' | 'ink' | 'tune' | 'cabin' | 'cabins' | 'best'>
+export function crateOf(park: Pick<FbPark, 'lines'>): LineCrate | null {
+  // Of several, the one that showed the most.
+  const l = (park.lines ?? []).filter((x) => x.open).reduce<FbLine | null>((a, b) => (!a || b.best > a.best ? b : a), null)
+  return l && { name: l.name, ...(l.named ? { named: true as const } : {}), ink: l.ink, tune: l.tune, cabin: l.cabin, cabins: l.cabins, best: l.best }
+}
+/** The first line laid where it was carried to opens with them: handed to the act `line` as its `set`. */
+export const fromCrate = (c: LineCrate): LineSet => ({ name: c.name, ink: c.ink, tune: c.tune, cabin: c.cabin, open: true })
+
+/** $M a line brings when it is sold: half of what went into it, and all of it before it has opened. */
+export const soldM = (l: FbLine): number => cents(l.costM * (l.open ? LINE.sellShare : 1))
+
+/** A line sold: its ground free, the path only it used taken up. */
+export function sellLine(park: FbPark, id: number, finish: Tools['finish']): Outcome {
+  const l = lineById(park, id)!
+  const draft = draftOf(park)
+  lift(draft, id)
+  draft.lines = park.lines!.filter((x) => x.id !== id)
+  prune(draft)
+  return finish(draft, -soldM(l), NONE)
+}
+
+// ------------------------------------------------------------------ where the hand would put things
+
+export interface StationSpot { readonly post: Extract<LinePost, { what: 'station' }>; /** $M of path to its door. */ readonly wayM: number }
+const spotsKept = new WeakMap<FbPark, Map<string, readonly StationSpot[]>>()
+/** Every place a station can stand, each way round and with either cell before it as its door; remembered per park. */
+export function stationSpots(park: FbPark, own = -1, already: readonly LinePost[] = []): readonly StationSpot[] {
+  let of = spotsKept.get(park)
+  if (!of) spotsKept.set(park, (of = new Map()))
+  const key = `${own}:${already.flatMap(postCells).join()}`
+  let out = of.get(key)
+  if (!out) {
+    const list: StationSpot[] = []
+    for (let corner = 0; corner < W * H; corner++) {
+      if (!squareCells(corner, LINE.side)) continue
+      for (const turn of TURNS) for (const door of doorsOfStation(corner, turn)) {
+        const post = { what: 'station', corner, turn, door } as const
+        if (!postFault(park, post, own, already)) list.push({ post, wayM: doorPathM(park, post) })
+      }
+    }
+    of.set(key, (out = list))
+  }
+  return out
+}
+
+/** Squares off the pointer a station may stand and still be the one pointed at. */
+const NEAR = 4.2
+/** What $1M of path to its stairs weighs against a square nearer the pointer: it stands by a path there is, if one is near. */
+const WAY = 7
+/**
+ * The station the hand holds with the pointer at `at`: on a path, beside it with its door there if it can; on open ground,
+ * about the pointer, its path laid as far as it needs. The nearest that fits; none within a few squares is said as such.
+ */
+export function stationNear(park: FbPark, at: { readonly x: number; readonly y: number }, own = -1, already: readonly LinePost[] = []): { readonly post: LinePost; readonly fault: Refusal | null } | null {
+  const under = cellOf(Math.floor(at.x), Math.floor(at.y)), onPath = under >= 0 && isPath(park.kind[under]!)
+  let best: StationSpot | null = null, bestRank = Infinity
+  for (const s of stationSpots(park, own, already)) {
+    const { corner, door } = s.post
+    const mx = xOf(corner) + LINE.side / 2 - at.x, my = yOf(corner) + LINE.side / 2 - at.y, d = mx * mx + my * my
+    if (d > NEAR * NEAR) continue
+    const dx = xOf(door) + 0.5 - at.x, dy = yOf(door) + 0.5 - at.y
+    const rank = (onPath ? dx * dx + dy * dy + 0.3 * d : d) + WAY * s.wayM
+    if (rank < bestRank - 1e-9) { best = s; bestRank = rank }
+  }
+  if (best) return { post: best.post, fault: null }
+  // None: the ground under the pointer, with the reason.
+  const corner = cellOf(Math.min(W - LINE.side, Math.max(0, Math.round(at.x - LINE.side / 2))), Math.min(H - LINE.side, Math.max(0, Math.round(at.y - LINE.side / 2))))
+  if (corner < 0) return null
+  const post: LinePost = { what: 'station', corner, turn: 'south', door: doorsOfStation(corner, 'south')[0] ?? -1 }
+  return { post, fault: postFault(park, post, own, already) ?? { code: 'occupied', cell: corner } }
+}
+
+/** Every square a tower could stand on in reach of `from`, for the hand to light before the click. */
+export function squaresInReach(park: FbPark, from: LinePost, high: boolean, own = -1, already: readonly LinePost[] = []): number[] {
+  const out: number[] = [], f = postAt(from)
+  for (let y = Math.max(0, Math.floor(f.y - LINE.reach - 1)); y <= f.y + LINE.reach + 1; y++) for (let x = Math.max(0, Math.floor(f.x - LINE.reach - 1)); x <= f.x + LINE.reach + 1; x++) {
+    const cell = cellOf(x, y)
+    if (cell < 0) continue
+    const post: LinePost = { what: 'mast', cell, high }
+    if (reaches(from, post) && !postFault(park, post, own, already) && !cableFault(park, from, post)) out.push(cell)
+  }
+  return out
+}
+export { headM, readLines }

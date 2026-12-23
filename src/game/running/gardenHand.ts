@@ -1,0 +1,428 @@
+/**
+ * The hand that furnishes the zoo (R299): a piece from the Garden tab over the spots of six metres, set with a click or
+ * drawn in a row, turned, coloured, taken up again. What it shows is the act done to a copy, as the builder's own hand
+ * does. What is laid in rows stays in hand until it is put down; of the rest one is set, as a pen is.
+ */
+import { GARDEN_INKS, gardenPiece } from '../../assets/looks/brochure/garden/index.ts'
+import type { SoundName } from '../../contract/view.ts'
+import type { EntityView } from '../../contract/view.ts'
+import { SCENERY, SCENERY_KINDS, SPOT, type SceneryKind } from '../../core/data/scenery.ts'
+import { act, type Action, type Outcome, type Put } from '../../core/frontback/actions.ts'
+import { attentionOrder } from '../../core/frontback/attention.ts'
+import { reading } from '../../core/frontback/hand.ts'
+import { KIND, TURNS, cellOf, isPath, xOf, yOf, type FbPark, type FbPiece, type Turn } from '../../core/frontback/park.ts'
+import { SH, SW, cellOfSpot, cornerSpot, kindOn, laidOn, middleOf, penAround, refusedAt, spanOf, spotAt, spotUnder, spotsOf, statueOf, sxOf, syOf, unfit, walkRuns, worthM } from '../../core/frontback/pieces.ts'
+import { STAR_ROUND } from '../../core/frontback/rules.ts'
+import { railOf } from '../../core/frontback/scenery.ts'
+import { screenFor } from '../../core/frontback/screen.ts'
+import type { Run } from '../../core/running/state.ts'
+import { pieceSays, pieceUnder, plantSays, small } from '../../core/view/gardenView.ts'
+import { DRAW_HINT, FIELD_HINT, INK_NAME, IN_A_PEN, LOOK_NAME, NOT_HERE, PIECE_BUTTON, PIECE_NAME, TAKE_UP } from '../../core/view/gardenWords.ts'
+import type { HandLine } from '../../core/view/runView.ts'
+import { drawTo } from '../builder/isoPointer.ts'
+import { createPanel, esc } from '../builder/panels.ts'
+import type { Shelf } from '../builder/shelves.ts'
+import type { CellMark } from '../builder/topDownScene.ts'
+import { GARDEN_ICON } from './gardenIcons.ts'
+
+type Held = SceneryKind | 'take'
+type Decor = Extract<Action, { readonly type: 'decor' }>
+interface Point { readonly x: number; readonly z: number }
+
+export interface GardenHost {
+  /** The park with the money there is now. */
+  park(): FbPark
+  run(): Run
+  act(action: Action): boolean
+  play(sound: SoundName, volume?: number): void
+  screenOf(x: number, z: number, y?: number): { x: number; y: number } | null
+}
+
+/** One frame of what is in hand. */
+export interface GardenNow {
+  readonly ghost: readonly EntityView[]
+  readonly marks: readonly CellMark[]
+  /** The park as the click would leave it. */
+  readonly after: FbPark
+  /** The pens whose lines to the works are drawn while something that hides is in hand. */
+  readonly crossed: readonly number[]
+  readonly lines: readonly HandLine[]
+  /** The ground under it, west to east and north to south, in metres: where the lines stand. */
+  readonly foot: { readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number } | null
+}
+
+export interface GardenHand {
+  /** The tab's tiles; nothing before the first animal. `wanted`: the piece the assistant has just named. */
+  shelf(wanted: SceneryKind | null): Shelf
+  holding(): Held | null
+  /** A click in the tab. */
+  pressed(action: string, data: DOMStringMap): void
+  hold(kind: Held | null): void
+  turn(): void
+  /** Lets go of what is in hand and of the piece looked at; false when there was neither. */
+  putDown(): boolean
+  frame(point: Point | null): GardenNow | null
+  /** The plan clicked where the pointer stands. True: the click was the garden's. */
+  click(point: Point | null): boolean
+  /** The press moved, or was let go. */
+  drawn(point: Point | null, done: boolean): void
+  /** The last thing laid, taken back. */
+  undo(): void
+  /** The piece looked at: its small card on the page. */
+  card(): void
+  dispose(): void
+}
+
+/** Laid along a drag, one after another or one in so many spots, and kept in hand; the rest are set one at a time. */
+const EVERY: Readonly<Partial<Record<SceneryKind, number>>> = { flowers: 1, hedge: 1, wall: 1, trees: 1, bench: 3, lamp: 4, topiary: 2, roof: 4 }
+/** The most a drag lays at once. */
+const MOST = 160
+/** Pixels at the window's right that the money, the clock and the wishes take. */
+const PANELS = 220
+/** Spots round the pointer whose ground is shown free. */
+const NEAR = 4
+
+const CSS = `
+.run-piece{padding:7px 9px 8px;display:flex;flex-direction:column;gap:6px;width:max-content;min-width:176px;max-width:286px}
+.run-piece .row{display:flex;align-items:center;gap:6px}
+.run-piece .row svg{width:28px;height:28px;flex:none}
+.run-piece b{font-size:14px;flex:1}
+.run-piece .says{font-size:13px;line-height:1.3;color:#45616a}
+.run-piece .says{max-width:250px}
+.run-piece .do button{flex:1;min-height:28px;padding:4px 7px;white-space:nowrap}
+.gd-pick{display:flex;flex-wrap:wrap;gap:5px;padding:2px 1px}
+.gd-pick button{padding:3px 7px;font-size:12px;min-height:26px}
+.gd-pick button.ink{width:23px;height:23px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink)}
+.gd-pick button.ink.on{outline:3px solid var(--gold);outline-offset:1px}
+.gd-hint{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+.gd-hint kbd{font:700 11px system-ui;border:1.5px solid var(--ink);border-radius:4px;padding:0 5px;color:var(--ink)}
+`
+
+export function createGardenHand(overlay: HTMLElement, host: GardenHost): GardenHand {
+  const style = document.createElement('style')
+  style.textContent = CSS
+  overlay.append(style)
+  let held: Held | null = null
+  /** A standing piece in hand, to go somewhere else. */
+  let moving: FbPiece | null = null
+  let turn: Turn = 'south'
+  /** The player turned it himself: else it looks to the nearest walk. */
+  let turned = false
+  const look = new Map<SceneryKind, number>(), colour = new Map<SceneryKind, number>([['hedge', 0], ['flowers', 2], ['bench', 1], ['lamp', 1], ['wall', 5], ['stall', 2], ['fountain', 5], ['arch', 2], ['rack', 2]])
+  let whose: number | null = null
+  /** A press that draws: the spots it has crossed. */
+  let line: { i: number; j: number }[] | null = null
+  /** What the last click laid, and when, for the one step back. */
+  let last: { readonly ids: readonly number[] } | null = null
+  let looked: number | null = null
+
+  const lookOf = (k: SceneryKind): number => Math.min(look.get(k) ?? 0, SCENERY[k].looks - 1)
+  const inkOf = (k: SceneryKind): number => Math.min(colour.get(k) ?? 0, SCENERY[k].inks - 1)
+  /** Whose statue it is: the one chosen, else the animal the player has cared for most. */
+  const shown = (park: FbPark): number | null => (whose !== null && park.pens.some((p) => p.id === whose) ? whose : attentionOrder(park)[0]?.pen ?? null)
+
+  const ready = (park: FbPark): SceneryKind[] => (park.pens.length ? SCENERY_KINDS.filter((k) => SCENERY[k].round <= park.round) : [])
+
+  // ---------------------------------------------------------------- where it would stand
+
+  /** Toward the nearest walk, so that a bench looks at the people. */
+  const towardWalk = (park: FbPark, at: Point): Turn | null => {
+    let best: { d: number; turn: Turn } | null = null
+    const x0 = Math.floor(at.x / 24), y0 = Math.floor(at.z / 24)
+    for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = x0 - 1; x <= x0 + 1; x++) {
+      if (x < 0 || y < 0 || x >= 30 || y >= 20 || !isPath(park.kind[y * 30 + x]!)) continue
+      const dx = (x + 0.5) * 24 - at.x, dz = (y + 0.5) * 24 - at.z, d = Math.hypot(dx, dz)
+      if (!best || d < best.d) best = { d, turn: Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'east' : 'west') : dz > 0 ? 'south' : 'north' }
+    }
+    return best?.turn ?? null
+  }
+  /** One piece with the pointer at its middle; near ground that takes it, on that ground. */
+  const single = (park: FbPark, kind: SceneryKind, at: Point): Pick<Put, 'spot' | 'turn'> | null => {
+    const { place } = SCENERY[kind]
+    const cell = cellOfSpot(spotUnder(at.x, at.z))
+    if (cell < 0) return null
+    if (place === 'works') return { spot: cornerSpot(cell), turn: 'south' }
+    if (place === 'walk') {
+      // Over the nearest stretch of walk that runs straight.
+      let best: { spot: number; turn: Turn; far: number } | null = null
+      const but = new Set(moving ? [moving.id] : [])
+      for (const c of aroundCell(cell)) {
+        const runs = walkRuns(park, c)
+        if (!runs) continue
+        const facing: Turn = runs === 'east' ? (turned && turn === 'west' ? 'west' : 'east') : turned && turn === 'north' ? 'north' : 'south'
+        for (let k = 0; k < 4; k++) {
+          const p = { kind, spot: cornerSpot(c) + (runs === 'east' ? k + SW : 1 + k * SW), turn: facing }, m = middleOf(p), far = Math.hypot(m.x - at.x, m.z - at.z)
+          if ((!best || far < best.far) && !refusedAt(park, p, but)) best = { spot: p.spot, turn: facing, far }
+        }
+      }
+      return best ?? { spot: cornerSpot(cell) + 1 + SW, turn: 'south' }
+    }
+    const facing = turned || SCENERY[kind].run ? turn : (place === 'pen' ? penAround(park, spotUnder(at.x, at.z))?.turn : towardWalk(park, at)) ?? turn
+    const [w, d] = spanOf(kind, facing)
+    const sx = Math.min(SW - w, Math.max(0, Math.round(at.x / SPOT.metres - w / 2))), sy = Math.min(SH - d, Math.max(0, Math.round(at.z / SPOT.metres - d / 2)))
+    const but = new Set(moving ? [moving.id] : [])
+    let best: { spot: number; far: number } | null = null
+    // What fills more than a spot finds no room beside a walk that pens line: it looks further (a fresh player found no place for a stall).
+    const reach = Math.max(w, d) + (place === 'open' && w * d > 1 ? 2 : 0)
+    for (let y = sy - reach; y <= sy + reach; y++) for (let x = sx - reach; x <= sx + reach; x++) {
+      const spot = spotAt(x, y)
+      if (spot < 0 || refusedAt(park, { kind, spot, turn: facing }, but)) continue
+      const far = Math.hypot((x + w / 2) * SPOT.metres - at.x, (y + d / 2) * SPOT.metres - at.z)
+      if (!best || far < best.far) best = { spot, far }
+    }
+    // Where it fits nowhere near, where the pointer is: the refusal says why.
+    return { spot: best && best.far < 1.5 + 6 * reach ? best.spot : spotAt(sx, sy), turn: facing }
+  }
+  /** A row drawn along the edge of the paving runs beside it, not on it. */
+  const besideTheWay = (park: FbPark, kind: SceneryKind, p: Pick<Put, 'spot' | 'turn'>): Pick<Put, 'spot' | 'turn'> => {
+    if (p.spot < 0 || SCENERY[kind].place !== 'open' || kind === 'flowers' || refusedAt(park, { kind, ...p })?.code !== 'way') return p
+    const x = sxOf(p.spot), y = syOf(p.spot), aside = p.turn === 'east' || p.turn === 'west' ? [[-1, 0], [1, 0]] : [[0, -1], [0, 1]]
+    const to = aside.map(([i, j]) => spotAt(x + i!, y + j!)).find((s) => s >= 0 && !refusedAt(park, { kind, spot: s, turn: p.turn }))
+    return to === undefined ? p : { ...p, spot: to }
+  }
+  /** A cell and those round it. */
+  const aroundCell = (cell: number): number[] => {
+    const out: number[] = []
+    for (let y = yOf(cell) - 1; y <= yOf(cell) + 1; y++) for (let x = xOf(cell) - 1; x <= xOf(cell) + 1; x++) if (cellOf(x, y) >= 0) out.push(cellOf(x, y))
+    return out
+  }
+  /** The spots of a drag for this kind, each turned as the row runs. */
+  const drawnRow = (kind: SceneryKind, cells: readonly { i: number; j: number }[]): Pick<Put, 'spot' | 'turn'>[] => {
+    if (kind === 'flowers') {
+      const a = cells[0]!, b = cells[cells.length - 1]!, out: Pick<Put, 'spot' | 'turn'>[] = []
+      for (let j = Math.min(a.j, b.j); j <= Math.max(a.j, b.j); j++) for (let i = Math.min(a.i, b.i); i <= Math.max(a.i, b.i); i++) out.push({ spot: spotAt(i, j), turn: 'south' })
+      return out.slice(0, MOST)
+    }
+    const every = EVERY[kind] ?? 1
+    return cells.flatMap((c, n) => {
+      if (n % every) return []
+      const by = cells[n + 1] ?? cells[n - 1], along = by && by.i === c.i
+      if (SCENERY[kind].place === 'works') return [{ spot: cornerSpot(cellOfSpot(spotAt(c.i, c.j))), turn: 'south' as Turn }]
+      return [{ spot: spotAt(c.i, c.j), turn: SCENERY[kind].run ? (along ? 'east' : 'south') as Turn : turned ? turn : towardWalk(host.park(), { x: (c.i + 0.5) * 6, z: (c.j + 0.5) * 6 }) ?? turn }]
+    }).slice(0, MOST)
+  }
+
+  /** The pens whose guests see the works, while something that hides them is in hand. */
+  const mindedIn = (park: FbPark, kind: SceneryKind): number[] =>
+    (kind === 'hedge' || kind === 'wall' || kind === 'trees') && park.round >= STAR_ROUND.unspoilt ? reading(park).pens.filter((p) => p.kept && p.spoiledBy.length).map((p) => p.pen.id) : []
+
+  let plan: { key: string; of: FbPark; kind: SceneryKind; action: Decor; out: Outcome; now: GardenNow } | null = null
+  /** What a click here would do, worked out again only when the ground, the hand or the pointer's spot changes. */
+  const planned = (point: Point): NonNullable<typeof plan> | null => {
+    if (held === null || held === 'take') return null
+    const park = host.park(), kind = held
+    // Over what was laid a moment ago nothing is in hand: it would only say that something stands there.
+    const on = line ? undefined : laidOn(park.decor, SCENERY[kind].place === 'works').get(spotUnder(point.x, point.z))
+    if (on && last?.ids.includes(on.id)) return null
+    const rowed = line !== null && line.length > 1 && EVERY[kind] !== undefined
+    const one = rowed ? null : single(park, kind, point)
+    const want = rowed ? drawnRow(kind, line!) : one ? [one] : []
+    if (!want.length) return null
+    const of = kind === 'statue' ? shown(park) : null
+    const key = `${kind}:${lookOf(kind)}:${inkOf(kind)}:${of}:${moving?.id}:${want.map((w) => `${w.spot}${w.turn[0]}`).join()}`
+    if (plan?.of === park && plan.key === key) return plan
+    const but = new Set(moving ? [moving.id] : [])
+    const put: Put[] = [], mine = new Set<number>()
+    for (const at of want) {
+      const w = rowed ? besideTheWay(park, kind, at) : at
+      const p: Put = { kind, ...w, look: lookOf(kind), ink: inkOf(kind), ...(of !== null ? { of } : {}) }
+      const spots = spotsOf(p)
+      // A row steps over what is in its way; one alone is refused with its reason.
+      if (rowed && (!spots || spots.some((s) => mine.has(s)) || refusedAt(park, p))) continue
+      spots?.forEach((s) => mine.add(s))
+      put.push(p)
+    }
+    const action: Decor = { type: 'decor', put, take: moving ? [moving.id] : [] }
+    const out = act(park, action)
+    const after = out.ok ? out.park : park
+    const over = SCENERY[kind].place === 'works'
+    const at = new Map(put.flatMap((p) => (spotsOf(p) ?? []).map((s) => [s, p.kind] as const)))
+    const laid = kindOn(park.decor, over)
+    const statue = of === null ? null : { pen: of, ...park.pens.find((p) => p.id === of)! }
+    const ghost = put.map((p) => gardenPiece('ghost', p, (s) => at.get(s) ?? laid(s), statue ? statueOf(park, { ...p, id: -1, day: 0, of: { pen: of!, species: statue.species, name: statue.name } }) : null, park.kind[cellOfSpot(p.spot)] === KIND.building, out.ok ? 'ghostOk' : 'ghostBad'))
+    const marks: CellMark[] = []
+    // The free ground round the pointer, faintly: what a spot is.
+    if (!rowed && SCENERY[kind].place !== 'works') {
+      const cx = Math.floor(point.x / 6), cy = Math.floor(point.z / 6)
+      for (let y = cy - NEAR; y <= cy + NEAR; y++) for (let x = cx - NEAR; x <= cx + NEAR; x++) {
+        const s = spotAt(x, y)
+        if (s >= 0 && !at.has(s) && Math.hypot(x - cx, y - cy) <= NEAR + 0.5 && !unfit(park, { kind: SCENERY[kind].place === 'pen' ? 'rack' : 'flowers', spot: s, turn: 'south' })) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: '#fff8e0', opacity: 0.16 })
+      }
+    }
+    for (const s of at.keys()) if (!over) marks.push({ cell: cellOfSpot(s) as never, spot: s, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.45 })
+    if (over) for (const p of put) marks.push({ cell: cellOfSpot(p.spot) as never, colour: out.ok ? '#7bd389' : '#ed4034', opacity: 0.4 })
+    // While something that hides is in hand, every line from a platform to the works stands, and goes as it is cut.
+    const minds = mindedIn(after, kind)
+    // Where a hedge would do it, in gold: for the platform nearest the pointer that one would help.
+    const near = rowed ? undefined : minds.map((id) => ({ row: screenFor(park, id), at: railOf(park.pens.find((p) => p.id === id)!) })).filter((x) => x.row).sort((a, b) => Math.hypot(a.at.x - point.x, a.at.z - point.z) - Math.hypot(b.at.x - point.x, b.at.z - point.z))[0]
+    for (const s of near?.row?.put ?? []) if (!at.has(s.spot)) marks.push({ cell: cellOfSpot(s.spot) as never, spot: s.spot, colour: '#ffb928', opacity: 0.9 })
+    const spots = [...at.keys()]
+    const foot = spots.length ? { x0: Math.min(...spots.map(sxOf)) * 6, x1: (Math.max(...spots.map(sxOf)) + 1) * 6, z0: Math.min(...spots.map(syOf)) * 6, z1: (Math.max(...spots.map(syOf)) + 1) * 6 } : null
+    plan = { key, of: park, kind, action, out, now: { ghost, marks, after, crossed: minds, lines: put.length ? plantSays(park, kind, action, out) : [], foot } }
+    return plan
+  }
+
+  /** The pieces a taking-up hand would lift: the one under the pointer, and all a drag has crossed. */
+  let lifting = new Set<number>()
+  const takes = (point: Point): GardenNow => {
+    const park = host.park(), under = pieceUnder(park, point.x, point.z)
+    const ids = [...new Set([...lifting, ...(under ? [under.id] : [])])]
+    const pieces = park.decor?.filter((p) => ids.includes(p.id)) ?? []
+    const marks = pieces.flatMap((p) => (spotsOf(p) ?? []).map((s): CellMark => ({ cell: cellOfSpot(s) as never, spot: s, colour: '#ed4034', opacity: 0.55 })))
+    const back = pieces.reduce((n, p) => n + worthM(park, p), 0)
+    const m = middleOf(pieces[0] ?? { kind: 'flowers', spot: Math.max(0, spotUnder(point.x, point.z)), turn: 'south' })
+    return { ghost: [], marks, after: park, crossed: [], lines: pieces.length ? [{ icon: 'money', text: `+${small(back)}`, bad: false }] : [{ icon: null, text: NOT_HERE.taken, bad: false }], foot: { x0: m.x - 3, x1: m.x + 3, z0: m.z - 3, z1: m.z + 3 } }
+  }
+  const takeUp = (ids: readonly number[]): void => {
+    if (!ids.length) return
+    if (host.act({ type: 'decor', put: [], take: ids })) host.play('ui.pick')
+    last = null
+  }
+
+  const place = (point: Point): void => {
+    const p = planned(point)
+    if (!p || !p.action.put.length) return void host.play('ui.refuse')
+    const from = host.park().nextPiece ?? 1
+    if (!host.act(p.action)) return
+    host.play('ui.place')
+    last = { ids: p.action.put.map((_, i) => from + i) }
+    // What is laid in rows stays in hand; of the rest one is put down and the hand is free (a fresh player laid a second tree by clicking an animal).
+    if (moving || EVERY[p.kind] === undefined) { moving = null; held = null }
+  }
+
+  // ---------------------------------------------------------------- the piece looked at
+
+  const panel = createPanel(overlay, 'run-piece', (action, data) => {
+    const p = host.park().decor?.find((x) => x.id === looked)
+    if (!p) return
+    if (action === 'take') { looked = null; takeUp([p.id]) }
+    else if (action === 'x') looked = null
+    else if (action === 'move') { looked = null; moving = p; held = p.kind; turn = p.turn; turned = true; look.set(p.kind, p.look); colour.set(p.kind, p.ink); if (p.of) whose = p.of.pen; host.play('ui.pick') }
+    else {
+      const next = action === 'turn' ? { turn: TURNS[(TURNS.indexOf(p.turn) + (SCENERY[p.kind].place === 'walk' ? 2 : 1)) % 4]! } : action === 'look' ? { look: Number(data.i) } : { ink: Number(data.i) }
+      const from = host.park().nextPiece ?? 1
+      if (host.act({ type: 'decor', take: [p.id], put: [{ kind: p.kind, spot: p.spot, turn: p.turn, look: p.look, ink: p.ink, ...(p.of ? { of: p.of.pen } : {}), ...next }] })) { host.play(action === 'turn' ? 'ui.turn' : 'ui.click'); looked = from }
+    }
+  })
+  panel.el.hidden = true
+
+  const picks = (kind: SceneryKind, l: number, c: number): string => {
+    const names = LOOK_NAME[kind] ?? [], { looks, inks } = SCENERY[kind]
+    const chips = looks > 1 ? `<div class="gd-pick">${names.slice(0, looks).map((n, i) => `<button class="${i === l ? 'on' : ''}" data-action="look" data-i="${i}">${esc(n)}</button>`).join('')}</div>` : ''
+    const dots = inks > 1 ? `<div class="gd-pick">${GARDEN_INKS.map((h, i) => `<button class="ink${i === c ? ' on' : ''}" data-action="ink" data-i="${i}" style="background:${h}" aria-label="${INK_NAME[i]}" title="${INK_NAME[i]}"></button>`).join('')}</div>` : ''
+    return chips + dots
+  }
+
+  return {
+    shelf(wanted) {
+      const park = host.park(), kinds = ready(park)
+      const tile = (id: Held, name: string, price: string, shut = false): Shelf['tiles'][number] => ({ id, name, icon: GARDEN_ICON[id], price, on: held === id, ...(wanted === id && held !== id ? { wanted: true } : {}), ...(shut ? { shut: true } : {}) })
+      const all = kinds.map((k) => tile(k, PIECE_NAME[k], small(SCENERY[k].priceM), SCENERY[k].priceM > park.cashM + 1e-9))
+      const first = kinds.findIndex((k) => SCENERY[k].place === 'pen')
+      const tiles = [...all.slice(0, first), ...(park.decor?.length ? [tile('take', TAKE_UP, '')] : []), ...all.slice(first).map((t, i) => (i ? t : { ...t, under: IN_A_PEN }))]
+      let under = ''
+      if (held && held !== 'take') {
+        under = picks(held, lookOf(held), inkOf(held))
+        if (held === 'statue') { const now = shown(park); under += `<div class="gd-pick">${park.pens.map((p) => `<button class="${p.id === now ? 'on' : ''}" data-action="whose" data-i="${p.id}">${esc(p.name)}</button>`).join('')}</div>` }
+        const every = EVERY[held]
+        under += `<div class="gd-hint">${every ? esc(held === 'flowers' ? FIELD_HINT : DRAW_HINT) : ''}${SCENERY[held].run || held === 'flowers' ? '' : `<kbd>R</kbd> ${esc(PIECE_BUTTON.turn)}`}</div>`
+      }
+      return { tab: 'garden', small: true, tiles, ...(under ? { under } : {}) }
+    },
+    holding: () => held,
+    pressed(action, data) {
+      if (action === 'shelf') this.hold(held === data.id ? null : (data.id as Held))
+      else if (held && held !== 'take') {
+        const i = Number(data.i)
+        if (action === 'look') look.set(held, i)
+        else if (action === 'ink') colour.set(held, i)
+        else if (action === 'whose') whose = i
+        host.play('ui.click', 0.6)
+      }
+    },
+    hold(kind) {
+      held = kind
+      moving = null
+      line = null
+      looked = null
+      lifting = new Set()
+      turned = false
+      if (kind) host.play('ui.pick')
+    },
+    turn() {
+      if (!held || held === 'take') return
+      turn = TURNS[(TURNS.indexOf(plan?.action.put[0]?.turn ?? turn) + (SCENERY[held].place === 'walk' ? 2 : 1)) % 4]!
+      turned = true
+      host.play('ui.turn')
+    },
+    putDown() {
+      const had = held !== null || looked !== null
+      held = null
+      moving = null
+      line = null
+      looked = null
+      lifting = new Set()
+      return had
+    },
+    frame(point) {
+      if (held === null) return null
+      if (held === 'take') return point ? takes(point) : null
+      const now = point ? planned(point)?.now : undefined
+      if (now) return now
+      // Nowhere to lay it just here: the lines still to be cut stand all the same.
+      const park = host.park()
+      return { ghost: [], marks: [], after: park, crossed: mindedIn(park, held), lines: [], foot: null }
+    },
+    click(point) {
+      if (!point) return held !== null
+      if (held === 'take') {
+        const p = pieceUnder(host.park(), point.x, point.z)
+        if (p) takeUp([p.id])
+        else host.play('ui.refuse')
+        return true
+      }
+      if (held) { place(point); return true }
+      const p = pieceUnder(host.park(), point.x, point.z)
+      looked = p && looked !== p.id ? p.id : null
+      if (p) host.play('ui.click', 0.6)
+      return p !== null
+    },
+    drawn(point, done) {
+      if (!held || !point) { if (done) { line = null; lifting = new Set() } return }
+      if (held === 'take') {
+        const p = pieceUnder(host.park(), point.x, point.z)
+        if (p) lifting.add(p.id)
+        if (done) { takeUp([...lifting]); lifting = new Set() }
+        return
+      }
+      const s = spotUnder(point.x, point.z)
+      if (s >= 0) line = drawTo(line ?? [], { i: sxOf(s), j: syOf(s) })
+      if (done) { place(point); line = null }
+    },
+    undo() {
+      if (!last) return
+      const { decor } = host.park(), ids = last.ids.filter((id) => decor?.some((p) => p.id === id))
+      takeUp(ids)
+    },
+    card() {
+      const park = host.park(), p = park.decor?.find((x) => x.id === looked)
+      if (!p) looked = null
+      panel.el.hidden = !p || held !== null
+      if (!p || held) return
+      const v = pieceSays(host.run(), park, p, worthM(park, p)), m = middleOf(p)
+      const fixed = SCENERY[p.kind].run || p.kind === 'flowers' || p.kind === 'fountain'
+      panel.set(`<div class="row">${GARDEN_ICON[p.kind]}<b>${esc(v.name)}</b><button class="ghost" data-action="x" aria-label="Close">&#10005;</button></div>${v.says ? `<div class="says">${esc(v.says)}</div>` : ''}${picks(p.kind, p.look, p.ink)}` +
+        `<div class="row do">${fixed ? '' : `<button data-action="turn">${esc(PIECE_BUTTON.turn)}</button>`}<button data-action="move">${esc(PIECE_BUTTON.move)}</button><button data-action="take">${esc(PIECE_BUTTON.take(v.backM))}</button></div>`)
+      const at = host.screenOf(m.x + 4, m.z - 4, 3)
+      const w = panel.el.offsetWidth, h = panel.el.offsetHeight
+      // At its right, or at its left where the panels at the window's right end begin.
+      const x = at?.x ?? innerWidth / 2, right = x + 14 + w < innerWidth - PANELS ? x + 14 : x - w - 44
+      panel.el.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, right)).toFixed(0)}px`
+      panel.el.style.top = `${Math.min(innerHeight - h - 90, Math.max(150, (at?.y ?? innerHeight / 2) - h / 2)).toFixed(0)}px`
+    },
+    dispose() {
+      panel.dispose()
+      style.remove()
+    },
+  }
+}

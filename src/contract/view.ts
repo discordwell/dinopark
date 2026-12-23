@@ -141,6 +141,9 @@ export type SoundName =
   | 'island.arrive' | 'island.takings' | 'island.young' | 'island.build' | 'island.set.locked' | 'island.set.tours' | 'island.set.roam' | 'island.set.hunt' | 'island.loose'
   // home/heart-cliffs (R275): a pteranodon's cry over the net, and one going into the water after a fish.
   | 'sky.cry' | 'sky.plunge'
+  // home/gondola (R288): a tower set down (count: how many stand), a sight that counts on the test ride (count: which) and one
+  // that spoils, a line opened, and the tune its station plays (count: which of LINE_TUNES).
+  | 'line.tower' | 'line.sight' | 'line.spoil' | 'line.open' | 'line.tune'
   // Sound ten (the builder, 10:44Z): the Ministry's seal pressed on the notice under the move's noDice line.
   | 'move.seal'
   // Sound fifteen (R177 (1), R182 (2)): the growl every bite comes after, from where the animal stands (the rules' `tell`),
@@ -799,6 +802,8 @@ export interface PenPlan {
   readonly x: number
   readonly z: number
   readonly span: number
+  /** R301: the ground and planting the player chose for it; absent, its animal's own. */
+  readonly look?: { readonly ground: number; readonly plants: number }
   readonly tier: FenceTier
   readonly hungry: boolean
   /** R39: within sight of the command center the player occupies. */
@@ -829,7 +834,7 @@ export interface PenPlan {
  * world metres and the deck where guests feed it by hand. The builder, the console, the paper map and the
  * breach lay the same exhibit from it, even after a loss.
  */
-export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding'>
+export type ExhibitRecord = Pick<PenPlan, 'pen' | 'species' | 'x' | 'z' | 'span' | 'feeding' | 'look'>
 
 export interface WalkMarker {
   readonly view: ViewId
@@ -970,6 +975,8 @@ export interface GroundBox {
 
 /** The open meadow the island's flowers grow on (art/land's `meadowPieces`): the map's seed, and the open cells nothing is built on. */
 export interface MeadowView {
+  /** What the player laid himself (R299): the day's own flowers, benches and flags step aside for it, and nothing else moves. */
+  readonly over?: readonly Disc[]
   readonly seed: number
   readonly clear: readonly SiteCell[]
   /**

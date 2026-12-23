@@ -11,7 +11,7 @@ import { stepsFrom } from '../frontback/ways.ts'
 import { createRng } from '../rng.ts'
 import { ofDay } from '../running/clock.ts'
 import { enters } from '../running/guests.ts'
-import type { Sight } from '../running/sights.ts'
+import { BARE, type Sight } from '../running/sights.ts'
 import { emptyDay, pay, type Offers, type Run } from '../running/state.ts'
 import type { AreaReading } from './reading.ts'
 import { resortDoor } from './site.ts'
@@ -55,16 +55,16 @@ export function offersOf(a: AreaReading): Offers {
   const { site } = a.area
   const sights: Sight[] = a.site.pens.flatMap((p): Sight[] => {
     const row = a.pens.find((q) => q.pen === p.pen.id)!
-    return p.seen && p.stars > 0 ? [{ pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: row.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], feeM: row.feeM }] : []
+    return p.seen && p.stars > 0 ? [{ pen: p.pen.id, front: penEnds(p.pen).front, stars: p.stars, lack: p.lack, guests: row.guests, nth: p.nth, tower: p.pen.tower ?? null, room: RUN_GUESTS.room[p.pen.tower ?? 'plain'], rests: p.walk.rests, lit: p.walk.lit, feeM: row.feeM }] : []
   })
   for (const r of a.ranges) {
     if (r.wanted <= 0 || r.front < 0) continue
-    sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_DAY.aboard : RUN_GUESTS.room.plain, feeM: r.feeM, name: r.jeeps ? 'the jeeps' : 'the open range', ...(r.jeeps ? { aboard: true as const } : {}) })
+    sights.push({ pen: r.range.id, front: r.front, stars: 3, lack: null, guests: r.wanted, nth: 1, tower: null, room: r.jeeps ? ISLE_DAY.aboard : RUN_GUESTS.room.plain, ...BARE, feeM: r.feeM, name: r.jeeps ? 'the jeeps' : 'the open range', ...(r.jeeps ? { aboard: true as const } : {}) })
   }
   // Up the stairs of a lookout and out of sight on to its deck; those at the rail are drawn with it (game/areas/cliffs.ts).
-  for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
-  for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_DAY.atRail, feeM: HATCHERY.feeM, name: 'the young ones', look: s.look })
-  if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, feeM: a.ride.feeM, name: 'the ride', aboard: true })
+  for (const d of a.decks) sights.push({ pen: d.id, front: d.front, stars: 3, lack: null, guests: d.guests, nth: 1, tower: null, room: ISLE_DAY.aboard, ...BARE, feeM: a.sky!.feeM, name: 'the pteranodons', aboard: true })
+  for (const s of a.rail) sights.push({ pen: s.id, front: s.front, stars: 3, lack: null, guests: s.guests, nth: 1, tower: null, room: ISLE_DAY.atRail, ...BARE, feeM: HATCHERY.feeM, name: 'the young ones', look: s.look })
+  if (a.ride && a.riders > 0 && a.rideFront >= 0) sights.push({ pen: LOOP_ID, front: a.rideFront, stars: 3, lack: null, guests: a.riders, nth: 1, tower: null, room: ISLE_DAY.aboard, ...BARE, feeM: a.ride.feeM, name: 'the ride', aboard: true })
   return { sights: sights.filter((s) => isPath(site.kind[s.front]!)), homes: a.homes }
 }
 
@@ -72,7 +72,7 @@ export function offersOf(a: AreaReading): Offers {
 export function areaRun(isle: Isle, area: Area, tick: number): Run {
   return {
     seed: createRng(isle.seed).fork(`walks:${area.id}`).int(2147483647), endsAt: null, tick, offers: null, park: area.site, flowM: 0, stage: 'rounds', move: null, parties: [], nextParty: isle.day * 1000, owed: 0,
-    draw: new Map(), shut: new Map(isle.shut.filter((s) => s.area === area.id).map((s) => [s.pen, s.until])), keepers: [], nextKeeper: 0, today: emptyDay(isle.day + 1), past: [], passed: new Uint16Array(N),
+    draw: new Map(), shut: new Map(isle.shut.filter((s) => s.area === area.id).map((s) => [s.pen, s.until])), keepers: [], nextKeeper: 0, today: emptyDay(isle.day + 1), past: [], passed: new Uint16Array(N), used: new Map(),
     escape: null, met: [], lastOut: -1, lastOver: tick, firstEscapeOn: null, talk: null, offer: null, offered: [], fame: new Map(), buses: -1, goodbye: null, letterAt: null, openedOn: 1, cut: false, events: [], told: 0,
   }
 }

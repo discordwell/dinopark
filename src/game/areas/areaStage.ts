@@ -18,6 +18,7 @@ import type { Crate } from '../../core/areas/state.ts'
 import { fbExhibits, fbMeadow, fbPenPlans, occupiedGlow } from '../builder/fbScene.ts'
 import { createCrowd, type Walker } from '../builder/crowd.ts'
 import { createFlutter } from '../builder/flutter.ts'
+import { createGardenLayer, fromAfar, isGarden } from '../builder/gardenLayer.ts'
 import { livedAt, type Body } from '../builder/lived.ts'
 import { animalKey, withLoose } from '../builder/loose.ts'
 import { roam, type AnimalPose } from '../builder/roam.ts'
@@ -55,7 +56,7 @@ export interface About {
 export interface AreaStage {
   readonly root: Group
   /** Draws the area as `a` reads, `seconds` on, for a view `half` metres half-high over a window `high` pixels high. */
-  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean }): void
+  draw(a: AreaReading, seconds: number, half: number, high: number, opts: { readonly full: boolean; readonly skip: number; readonly held: Held | null; readonly occupied: boolean; readonly crates?: readonly Crate[]; readonly about?: About | null; /** By day: the jeeps are out, and the riders. */ readonly open?: boolean; /** Seconds on the wall since the last frame, the clock paused or not: what was just laid springs up by them. Left out, it all stands. */ readonly wall?: number }): void
   /** Binds the ground's colours: before any draw of this area (the stock is shared). */
   bind(): void
   /** Where a pen's animal stands now, and how large it is drawn. */
@@ -86,6 +87,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   const guests = createCrowd(movingRoot, 'person.guest', guestOutfits, PLAN_LOOK.maxGuests)
   const keepers = createCrowd(movingRoot, 'person.keeper', 2, 24)
   const flutter = createFlutter(movingRoot)
+  const garden = createGardenLayer(root)
   const herds = createHerds(movingRoot)
   const yard = createYard(movingRoot)
   // The cliffs stand their own rocks where every other area lays low ones (R275).
@@ -151,7 +153,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
   return {
     root,
     bind() { if (field) stock.setGround(field) },
-    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true }) {
+    draw(a, seconds, half, high, { full, skip, held, occupied, crates, about, open = true, wall = Infinity }) {
       time += seconds
       const { site, ride } = a.area
       const fences = site.grounds
@@ -185,7 +187,8 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
         const d = penDisplay(pen.species, pen, pose, half)
         return { ...e, scale: e.scale * d.scale, variant: d.variant, at: { x: pose.x, y: e.at.y, z: pose.z }, facing: d.facing, clip: pose.clip, clipTime: pose.clip === 'walk' ? time * d.walkRate : time }
       })
-      const { still, moving } = splitStill(posed)
+      const { still: all, moving } = splitStill(posed)
+      const still = all.filter((e) => !isGarden(e))
       const day = dayOf(still, fbExhibits(site), fbMeadow(site), posed)
       field = day.field
       stock.setGround(day.field)
@@ -197,9 +200,10 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       layer.sync(ground(day.park))
       flowers.sync(day.flowers)
       pieces(pieceSet)
+      garden.draw(all.filter(isGarden), wall, half)
       movers.sync(moving)
       heldCoat = held?.coat ?? null
-      heldLayer.sync(held?.entities ?? [])
+      heldLayer.sync((held?.entities ?? []).map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
       heldPieces(held?.pieces ?? [])
       laidTrail(held?.trail ? null : a.area.ride, true)
       heldTrail(held?.trail?.line ?? null, held?.trail?.home ?? false)
@@ -236,7 +240,7 @@ export function createAreaStage(heart: AreaReading['area']['id']): AreaStage {
       ways?.batch.dispose()
       for (const p of [pass.still, pass.moving]) { p?.mesh.removeFromParent(); p?.dispose() }
       layer.dispose(); flowers.dispose(); movers.dispose(); heldLayer.dispose()
-      guests.dispose(); keepers.dispose(); flutter.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose()
+      guests.dispose(); keepers.dispose(); flutter.dispose(); garden.dispose(); herds.dispose(); yard.dispose(); cliffs?.dispose()
       ;(glow as Mesh).geometry.dispose()
       root.removeFromParent()
     },

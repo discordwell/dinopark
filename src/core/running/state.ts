@@ -13,6 +13,7 @@ import type { EscapeResult } from '../control/result.ts'
 import type { Case, CaseKind } from '../control/state.ts'
 import type { Lack } from '../frontback/rules.ts'
 import type { Sight } from './sights.ts'
+import type { Worth } from '../data/scenery.ts'
 
 /** What a guest thinks, as a value; the words are src/core/view/runWords.ts's. */
 export type Thought =
@@ -32,6 +33,13 @@ export type Thought =
   | 'shut'
   /** An animal is loose close by. */
   | 'scared'
+  /** Off the gondola: what they saw from it; too tame for them, too wild, too dear; and tired of waiting for a cabin. */
+  | 'rode'
+  | 'tame'
+  | 'wild'
+  | 'dear'
+  /** Something of the player's own by the walk, seen for the first time (R300). */
+  | 'pretty'
   /** Done, and going home. */
   | 'home'
 
@@ -50,7 +58,8 @@ export interface Party {
   /** Ticks walked of the `of` this step takes. */
   step: number
   of: number
-  doing: 'walk' | 'look' | 'wait'
+  /** 'rest': sitting down by the walk for a moment (R300). 'ride': in a gondola's cabin (R288). */
+  doing: 'walk' | 'look' | 'wait' | 'rest' | 'ride'
   /** The tick the look or the wait ends. */
   until: number
   /** Its place at the platform or in the line for it. */
@@ -63,11 +72,39 @@ export interface Party {
   answered: boolean
   readonly seen: number[]
   wants: number
-  /** Cells it can still walk. */
+  /** Cells it can still walk, and those walked since the gate or since it last sat down. */
   legs: number
+  since: number
+  /** The kinds of things worth seeing it has passed, the last piece of them, and whether it has bought at a stall by the walk. */
+  readonly pretty: Worth[]
+  piece: number
+  /** The piece it sits on or by, while it rests. */
+  seat: number
+  bought: boolean
   spentM: number
   thought: Thought | null
   thoughtAt: number
+  /** The gondola it waits for or rides in (running/ride.ts): the posts it goes from and to, its cabin, the tick it got on. */
+  ride?: PartyRide | undefined
+  /** It would not wait for a cabin, and walks till this tick whatever the way. */
+  walksTill?: number
+  /** The gondola it found too full, and does not ask again. */
+  missed?: number
+  /** The gondola its thought is about. */
+  about?: number
+}
+
+export interface PartyRide {
+  readonly line: number
+  readonly from: number
+  readonly to: number
+  /** -1 while it waits, and once it is off again. */
+  readonly cabin: number
+  /** For the ride itself, not to get somewhere. */
+  readonly tour: boolean
+  readonly on: number
+  /** The ride is over and not yet spoken of. */
+  readonly done?: true
 }
 
 export interface Keeper {
@@ -110,6 +147,8 @@ export interface DayTally {
   readonly pens: Map<number, PenDay>
   /** How many thought what as they left a platform or turned back. */
   readonly thoughts: Partial<Record<Thought, number>>
+  /** Guests each gondola took part of their way, by the pen they went to (-1: home). */
+  carried?: Map<number, Map<number, number>>
 }
 
 /** What draws guests to a pen now: its promise reached so far, and the word of those who came for it (0 to 1). */
@@ -211,6 +250,8 @@ export interface Run {
   readonly past: DayTally[]
   /** Parties that crossed each path cell today. */
   readonly passed: Uint16Array
+  /** Guests who sat on, bought at or first saw each piece of the player's scenery today, by its id. */
+  readonly used: Map<number, number>
   escape: Escape | null
   /** The kinds of escape met so far, oldest first; the pen of the last, and the tick it was over. */
   readonly met: CaseKind[]

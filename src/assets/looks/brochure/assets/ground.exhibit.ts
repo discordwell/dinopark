@@ -1,5 +1,6 @@
 import { Cut, arc, define, flat, instance, paper, random, tile, type V } from '../kit.ts'
 import { exhibition, type Resident } from '../exhibits.ts'
+import { PEN_LOOKS } from '../pen-look.ts'
 import { bone, carnivore, crag, feeder, habitats, rosette, snag, tree } from '../habitat.ts'
 
 // x, z, radii, bend and slope, in hundredths of the enclosure. Water stays
@@ -135,11 +136,11 @@ export function habitatPlaces(species: Resident, pen: number): { readonly water:
 }
 
 export default define('ground.exhibit', (press, variant) => {
-  const { species, side, layout, id, reserved } = exhibition(variant)
+  const { species, side, layout, id, reserved, ground: soil, plants } = exhibition(variant)
   const m = new Cut(press),
-    p = habitats[species],
+    p = { ...habitats[species], ...PEN_LOOKS.ground[soil], ...PEN_LOOKS.plants[plants] },
     plan = site(species, layout)
-  const r = random(Math.imul((variant & 65535) + 37, 0x85ebca6b))
+  const r = random(Math.imul((variant % 65536) + 37, 0x85ebca6b))
   const span = 24 * side,
     unit = span / 100,
     size = Math.min(1, side / 3)

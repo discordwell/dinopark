@@ -7,7 +7,7 @@
  */
 
 /** One more whenever a rule in src/core/running changes what a tick or an act does with these numbers unchanged. */
-export const RUN_EDITION = 3
+export const RUN_EDITION = 4
 
 export const RUN_CLOCK = {
   /** Ticks of the rules in a second of play at the first speed. */

@@ -1,19 +1,22 @@
-import { define, Cut, blue, gold, ink, instance, paper, red, sea, tile, type V } from '../kit.ts'
+import { define, Cut, gold, ink, instance, paper, red, sea, tile, type V } from '../kit.ts'
+import { WIRE_AS_IT_COMES, fenceLook } from '../pen-look.ts'
 
 // A standing survey fence uses the day section. Only fence.broken
 // describes a gap. Narrow vertical stays can be flat in the night print.
 export default define('fence.wire', (press, variant) => {
   const m = new Cut(press)
+  // R301: the player's own colours, by day.
+  const own = fenceLook(variant), { post, band, crest, cap, foot } = own.look ?? WIRE_AS_IT_COMES
   // At park distance a whole bay is only eight pixels across. Fold the
   // post and top rail so they keep a crown, including from the back.
-  if (!m.night && variant === 81) {
+  if (!m.night && own.far) {
     for (const x of [-3.75, 3.75]) {
-      m.panel(paper, x, 1.5, 0, .5, 3)
-      m.at([x, 1.5, 0], Math.PI / 2, () => m.panel(paper, 0, 0, 0, .3, 3))
-      m.quad(gold, [x-.25,3,.15], [x+.25,3,.15], [x+.25,3,-.15], [x-.25,3,-.15])
+      m.panel(post, x, 1.5, 0, .5, 3)
+      m.at([x, 1.5, 0], Math.PI / 2, () => m.panel(post, 0, 0, 0, .3, 3))
+      m.quad(cap, [x-.25,3,.15], [x+.25,3,.15], [x+.25,3,-.15], [x-.25,3,-.15])
     }
-    m.panel(sea, 0, 2.452, 0, 7.54, .625)
-    m.quad(blue, [-3.77,2.76,.13],[3.77,2.76,.13],[3.77,2.76,-.13],[-3.77,2.76,-.13])
+    m.panel(band, 0, 2.452, 0, 7.54, .625)
+    m.quad(crest, [-3.77,2.76,.13],[3.77,2.76,.13],[3.77,2.76,-.13],[-3.77,2.76,-.13])
     for (const y of [.5, 1.24, 1.98]) m.panel(ink, 0, y, 0, 7.54, .12)
     m.shadowShape(c => {
       for (const x of [-3.85, 3.85]) c.panel(ink, x, 1.5, 0, .2, 3)
@@ -23,20 +26,20 @@ export default define('fence.wire', (press, variant) => {
   }
   for (const s of [-1, 1]) {
     const x = s * 3.75
-    m.box(sea, x, .21, 0, .48, .42, .3)
+    m.box(foot, x, .21, 0, .48, .42, .3)
     if (m.night) m.surface = tile.fence
-    m.box(paper, x, 1.56, 0, .45, 2.54, .28)
+    m.box(post, x, 1.56, 0, .45, 2.54, .28)
     m.surface = tile.enamel
-    m.box(gold, x, 2.78, 0, .5, .24, .3)
-    m.box(blue, x, 2.94, 0, .5, .12, .3)
+    m.box(cap, x, 2.78, 0, .5, .24, .3)
+    m.box(crest, x, 2.94, 0, .5, .12, .3)
   }
   if (m.night) {
     // R227 (the coordinating session's, 2026-12-22; the cold check's frame 658: pressed near an enclosure's fence, its top
     // band, a solid 0.6 m at 2.45 m, stood across the word SENSOR behind it): by night the band is its two rails, open
     // between them. OVERHEAD.groundFence is the upper one.
-    for (const y of [2.2, 2.89]) for (const s of [-1,1]) m.panel(sea,0,y,s*.13,7.54,.12)
-    m.quad(blue,[-3.77,2.95,.13],[3.77,2.95,.13],[3.77,2.95,-.13],[-3.77,2.95,-.13])
-  } else m.box(sea, 0, 2.452, 0, 7.54, .625, .263)
+    for (const y of [2.2, 2.89]) for (const s of [-1,1]) m.panel(band,0,y,s*.13,7.54,.12)
+    m.quad(crest,[-3.77,2.95,.13],[3.77,2.95,.13],[3.77,2.95,-.13],[-3.77,2.95,-.13])
+  } else m.box(band, 0, 2.452, 0, 7.54, .625, .263)
   for (let i = 0; i < 3; i++) {
     const y = .53 + .74 * i
     const a: V = [-3.85,y,0], b: V = [3.85,y,0], dip: V = [0,y-.26,0]
@@ -49,8 +52,8 @@ export default define('fence.wire', (press, variant) => {
   }
   for (const i of [-1, 0, 1]) {
     const x = i * 2.35
-    if (m.night) m.panel(paper,x,1.29,.043,.086,1.79)
-    else m.box(paper, x, 1.29, 0, .086, 1.79, .086)
+    if (m.night) m.panel(post,x,1.29,.043,.086,1.79)
+    else m.box(post, x, 1.29, 0, .086, 1.79, .086)
     m.at([x,2.15,.142], 0, () => {
       m.disc(i ? gold : red, 0, 0, 0, .363, .363, 6)
     }, 1, 0, Math.PI / 2)

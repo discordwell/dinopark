@@ -341,7 +341,7 @@ export function createHud(overlay: HTMLElement, on: HudHandlers): Hud {
     right: [cash, offer, post],
     frame(v, seconds) {
       const party = v.closing ? 'ministry' : v.ask?.party ?? null
-      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals) } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
+      const L = v.closing ? { from: RUN_STRIP.closed, says: RUN_STRIP.closing(v.closing.animals, v.closing.gondola) } : party ? LETTER[party] : { from: v.stampedNow ? LETTER[v.stampedNow.party].from : '', says: RUN_STRIP.between }
       const tile = v.closing ? `<div class="date">${dater('ministry')}<b>MONTHS</b><span>${v.closing.monthsLeft}</span></div>` : v.ask ? `<div class="date">${dater(v.ask.party)}<b>BY DAY</b><span>${v.ask.byDay}</span></div>` : ''
       const stamped = v.stampedNow ? `<div class="stamped ${v.stampedNow.stamp}">${STAMP[v.stampedNow.stamp]}</div>` : ''
       const s: Strip = v.strip ?? { paper: v.stampedNow?.party ?? party ?? 'founders', mark: v.stampedNow || party ? seal(v.stampedNow?.party ?? party!) : guestsMark, from: L.from, says: L.says, counts: RUN_STRIP.today, byDay: null }

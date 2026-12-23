@@ -7,8 +7,12 @@
 import { PLAN_LOOK } from '../../core/data/planLook.ts'
 import { RUN_KEEPERS } from '../../core/data/running.ts'
 import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
+import { GONDOLA } from '../../assets/looks/brochure/gondola/index.ts'
+import { lineById } from '../../core/frontback/line.ts'
 import { penById, penEnds, sideOf, xOf, yOf, type FbPark } from '../../core/frontback/park.ts'
-import { nextCell, sightsIn, stepsTo } from '../../core/running/sights.ts'
+import { middleOf } from '../../core/frontback/pieces.ts'
+import { nextCell } from '../../core/frontback/ways.ts'
+import { sightsIn, stepsTo } from '../../core/running/sights.ts'
 import type { Party, Run } from '../../core/running/state.ts'
 import type { GuestView } from '../../contract/view.ts'
 import { cellCentre } from '../builder/fbScene.ts'
@@ -30,6 +34,10 @@ const ROWS = [9.6, 6.4, -5, -8]
 /** And of each row at a rail with no platform. */
 const RAIL_ROWS = [9.4, 6.2]
 
+/** The way a piece's front looks, and how high somebody on a bench is lifted so that his feet hang. */
+const TOWARD = { north: [0, -1], south: [0, 1], east: [1, 0], west: [-1, 0] } as const
+const SEAT_Y = 0.12
+
 /** The film crew's places: metres along the fence and toward it from the platform's middle, and how each is turned from the pen. */
 const CREW = [[-2, 7, 0], [1.4, 6.4, 0.4], [4.6, 8.6, 2.4]] as const
 
@@ -47,6 +55,7 @@ interface Drawn {
 export interface PartyAt {
   readonly party: Party
   readonly x: number
+  readonly y: number
   readonly z: number
 }
 
@@ -60,7 +69,8 @@ export interface People {
 
 const HIDDEN: Walker = { x: -500, z: -500, facing: 0, variant: 0, hidden: true }
 
-export function createPeople(): People {
+/** `seat`: where the `k`th of a gondola's cabin sits (gondolaScene.ts); null while it is not drawn. */
+export function createPeople(seat: (line: number, cabin: number, k: number) => { x: number; y: number; z: number; facing: number } | null = () => null): People {
   const drawn = new Map<number, Drawn>()
   const free: number[] = []
   let pool = 0
@@ -88,7 +98,21 @@ export function createPeople(): People {
       const back = k * 1.9
       return { x: a.x + (b.x - a.x) * t - dz * side - dx * back, y: 0, z: a.z + (b.z - a.z) * t + dx * side - dz * back, facing: null }
     }
-    const s = sightsIn(run).find((x) => x.pen === p.pen)
+    if (p.doing === 'rest') {
+      // On the bench, its people side by side; more than it holds stand about it, and on a garden's edge they sit anywhere.
+      const piece = park.decor?.find((d) => d.id === p.seat)
+      const c = piece ? middleOf(piece) : cellCentre(p.at)
+      const [fx, fz] = piece ? TOWARD[piece.turn] : TOWARD.south
+      const n = (p.id % 3) - 1, across = piece?.kind === 'bench' ? (k - 0.5) * 1.3 + n * 0.5 : (k - 1) * 1.6 + n * 2.4
+      const out = piece?.kind === 'bench' ? (k < 2 ? 0.5 : 2) : 3.6 + (p.id % 2) * 1.2
+      return { x: c.x + fx * out + fz * across, y: piece?.kind === 'bench' && k < 2 ? SEAT_Y : 0, z: c.z + fz * out + fx * across, facing: Math.atan2(fx, fz) }
+    }
+    if (p.doing === 'ride' && p.ride) {
+      // Two parties to a cabin: the second behind the first.
+      const others = run.parties.filter((q) => q.doing === 'ride' && q.ride?.line === p.ride!.line && q.ride.cabin === p.ride!.cabin && q.id < p.id).length
+      return seat(p.ride.line, p.ride.cabin, others * 2 + k) ?? { ...cellCentre(p.at), y: 0, facing: null }
+    }
+    const s = p.ride ? undefined : sightsIn(run).find((x) => x.pen === p.pen)
     const front = cellCentre(s ? s.front : p.at)
     const to = s?.look ? { x: s.look[0], z: s.look[1] } : towards(park, p.pen, front)
     // Across the rail: along the fence, left and right of the middle.
@@ -111,6 +135,8 @@ export function createPeople(): People {
       const in_ = ROWS[Math.min(row, ROWS.length - 1)]! - (k === 2 ? 1.4 : 0)
       return { x: front.x + ax * across + to.x * in_, y: 0, z: front.z + az * across + to.z * in_, facing }
     }
+    const deck = p.ride && stationDeck(park, p, k)
+    if (deck) return deck
     // The line: back along the way they came, two by two.
     let cell = s ? s.front : p.at
     const home = stepsTo(park, p.home)
@@ -169,18 +195,20 @@ export function createPeople(): People {
         d.figures.forEach((f, k) => {
           if (away) return
           const to = aim(run, p, k, frac)
-          const dx = (to.x - f.x) * close, dz = (to.z - f.z) * close
+          // In a cabin they go with it; else they close on their place.
+          const near = p.doing === 'ride' && Math.hypot(to.x - f.x, to.z - f.z) < M * 0.7 ? 1 : close
+          const dx = (to.x - f.x) * near, dz = (to.z - f.z) * near
           f.x += dx
-          f.y += (to.y - f.y) * close
+          f.y += (to.y - f.y) * near
           f.z += dz
           const moving = Math.hypot(dx, dz) > seconds * 1.5
-          if (moving) f.facing = Math.atan2(dx, dz)
+          if (moving && p.doing !== 'ride') f.facing = Math.atan2(dx, dz)
           else if (to.facing !== null) f.facing = to.facing
-          const waving = p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
-          people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...(moving || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
+          const waving = (p.doing === 'ride' && (p.id + k + Math.floor(run.tick / 40)) % 3 !== 0) || p.doing === 'look' && ((cheer.has(p.pen) && (p.id + k) % 4 !== 3) || ((p.id + k) % 3 === 0 && p.until - run.tick < 30))
+          people[f.slot] = { x: f.x, y: f.y, z: f.z, facing: f.facing, variant: f.slot, ...((moving && p.doing !== 'ride') || p.doing === 'walk' ? {} : { clip: waving ? ('wave' as const) : ('idle' as const) }) }
         })
         const first = d.figures[0]
-        if (first) places.push({ party: p, x: first.x, z: first.z })
+        if (first) places.push({ party: p, x: first.x, y: first.y, z: first.z })
       }
       for (let i = 0; i < people.length; i++) if (people[i] === HIDDEN) people[i] = { ...HIDDEN, variant: i }
       const keepers = run.keepers.map((k): GuestView => {
@@ -195,6 +223,15 @@ export function createPeople(): People {
     },
     at: () => places,
   }
+}
+
+/** Where a party waits for its cabin: on the station's deck, the first of the line nearest the wheel; null once the deck is full. */
+function stationDeck(park: FbPark, p: Party, k: number): { x: number; y: number; z: number; facing: number } | null {
+  const post = lineById(park, p.ride!.line)?.posts[p.ride!.from]
+  if (post?.what !== 'station' || p.slot >= 12) return null
+  const yaw = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }[post.turn], cx = (xOf(post.corner) + 1) * M, cz = (yOf(post.corner) + 1) * M
+  const u = ((p.slot % 4) - 1.5) * 7 + (k - 0.5) * 1.6, v = 7.5 - Math.floor(p.slot / 4) * 6 + (k === 2 ? 1.5 : 0)
+  return { x: cx + Math.cos(yaw) * u + Math.sin(yaw) * v, y: GONDOLA.station.deckM, z: cz - Math.sin(yaw) * u + Math.cos(yaw) * v, facing: yaw + Math.PI }
 }
 
 /** The way from a place on the ground to the middle of a pen, a metre long. */

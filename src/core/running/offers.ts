@@ -48,7 +48,7 @@ export function offerOf(run: Run, month: number): Offer | null {
         break
       }
       case 'film': {
-        const stars = sightsOf(park).filter((s) => !asked.has(s.pen)).sort((a, b) => b.guests - a.guests)
+        const stars = sightsOf(park).filter((s) => !s.line && !asked.has(s.pen)).sort((a, b) => b.guests - a.guests)
         const star = stars[Math.min(stars.length - 1, rng.int(2))]
         if (star && stars.length > 1) return { kind, month, until, pen: star.pen, species: null, m: RUN_OFFERS.filmM }
         break

@@ -93,7 +93,7 @@ export function landIsle(seed: number, zoo: ZooLeft): Isle {
     seed, day: 0, cashM: landedM(zoo.cashM), loanM: 0, guests: 0, planes: 0, town: false,
     areas: [newArea(seed, 'landing', 0)],
     crates: zoo.crates.map((c, i) => ({ key: i + 1, species: c.species, name: c.name, zoo: true, ...(c.coat ? { coat: c.coat } : {}), ...(c.care ? { care: c.care } : {}) })),
-    nextCrate: zoo.crates.length + 1,
+    nextCrate: zoo.crates.length + 1, ...(zoo.gondola ? { gondola: zoo.gondola } : {}),
     letter: { open: 0, by: LETTERS[0]!.days, late: false, decided: [] },
     wishes: { landing: 0 }, asks: {}, nights: [], shut: [], talk: null, met: zoo.met ?? [], outs: 0, lastOut: null, lastOver: 0, big: null,
   }
@@ -149,7 +149,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
   const done = (next: Area, priceM: number, laid?: Laid): AreaOutcome => pay(withArea(isle, next), priceM, laid)
   switch (a.do) {
     case 'site': {
-      const out = onSite(area, a.action)
+      const out = onSite(area, a.action, isle.day)
       if (!out.ok) return no(out.refusal)
       // A new animal's name is one no other on the island wears.
       let next = out.area
@@ -162,7 +162,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     case 'uncrate': {
       const crate = isle.crates.find((c) => c.key === a.crate)
       if (!crate) return no({ code: 'unknown', id: a.crate })
-      const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence: 'wire' })
+      const out = onSite(area, { type: 'pen', species: crate.species, corner: a.corner, turn: a.turn, fence: 'wire' }, isle.day)
       if (!out.ok) return no(out.refusal)
       const id = area.site.nextId
       const next: Area = { ...out.area, site: { ...out.area.site, pens: out.area.site.pens.map((p) => (p.id === id ? { ...p, name: crate.name, ...(crate.coat ? { coat: crate.coat } : {}), ...(crate.zoo ? { zoo: true as const } : {}) } : p)), ...(crate.care ? { attention: { ...out.area.site.attention, [id]: crate.care } } : {}) } }
@@ -176,7 +176,7 @@ export function areaAct(isle: Isle, a: AreaAct): AreaOutcome {
     case 'crate': {
       const pen = area.site.pens.find((p) => p.id === a.pen)
       if (!pen) return no({ code: 'unknown', id: a.pen })
-      const out = onSite(area, { type: 'sell', id: pen.id })
+      const out = onSite(area, { type: 'sell', id: pen.id }, isle.day)
       if (!out.ok) return no(out.refusal)
       const crate = { key: isle.nextCrate, species: pen.species, name: pen.name, ...(pen.coat ? { coat: pen.coat } : {}), ...(pen.zoo ? { zoo: true as const } : {}), ...(area.site.attention[pen.id] ? { care: area.site.attention[pen.id]! } : {}), ...(area.id === 'landing' ? {} : { at: area.id }) }
       return pay({ ...withArea(isle, out.area), crates: [...isle.crates, crate], nextCrate: isle.nextCrate + 1 }, MOVE_IN.crateM)

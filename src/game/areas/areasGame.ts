@@ -36,6 +36,8 @@ import { H, N, TURNS, W, buildingsOf, cellOf, isPath, penById, penEnds, sideOf, 
 import { DAY_TICKS, GATE_FROM, OPEN_TICKS, hourAt, ofDay, tickAt } from '../../core/running/clock.ts'
 import { byNow, gateSays, guestSays, pathSays, type Says } from '../../core/view/runView.ts'
 import { BACK_HOME, IS_OUT } from '../../core/view/runWords.ts'
+import { HEDGE_FIRST } from '../../core/view/gardenWords.ts'
+import { middleOf as middleOfPiece } from '../../core/frontback/pieces.ts'
 import type { Stage } from '../../gfx/stage.ts'
 import { builtEntities, penEntities } from '../builder/fbScene.ts'
 import { LETTER_CSS } from '../builder/letterCss.ts'
@@ -53,6 +55,7 @@ import type { SoundScene } from '../sound/scene.ts'
 import { createSoundPlayer } from '../sound/sound.ts'
 import { repainted } from '../../core/data/coatMix.ts'
 import { mid, rangeFence, resortPiece } from './areaEntities.ts'
+import { createAreaGarden, type AreaGarden } from './areaGarden.ts'
 import type { Held } from './areaStage.ts'
 import { PLANE, createAreasScene, type IslandView } from './areasScene.ts'
 import { footOf, mountAreasUi, type Inspect, type Tab, type Tool, type UiModel } from './areasUi.ts'
@@ -368,7 +371,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     for (const h of fresh) tell(h)
   }
   /** A loop half drawn waits for the player to come back to it. */
-  const putDown = (): void => { turned = false; tool = null; from = null; for (const told of [SAY.loop, SAY.range, SAY.give]) hush(told) }
+  const putDown = (): void => { garden.hand.putDown(); turned = false; tool = null; from = null; for (const told of [SAY.loop, SAY.range, SAY.give]) hush(told) }
 
   const enter = (id: AreaId): void => {
     const owned = areaOf(r.isle, id)
@@ -383,6 +386,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (id === active) return
     active = id
     inspect = asked = null
+    garden.hand.putDown()
     if (tool && ['move', 'range', 'loop', 'mast', 'lookout'].includes(tool.kind)) putDown()
     if ((tab === 'loop' && id !== 'stables') || (tab === 'young' && id !== 'hatchery')) tab = 'animals'
     watch = null
@@ -463,6 +467,11 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     close() { inspect = null },
     wheel(e) { onWheel(e) },
     line() { if (line$) line$ = { ...line$, until: clock } },
+    garden(action, data) {
+      inspect = asked = null
+      tool = null
+      garden.hand.pressed(action, data)
+    },
     act(name, d) {
       const id = Number(d.id ?? d.pen ?? d.range), area = active
       switch (name) {
@@ -523,6 +532,18 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   // ---------------------------------------------------------------- the zoo's panels, its people and its animals (R272, R258)
   const site$ = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => doAct({ do: 'site', area: active, action })
+  /** Refused, a piece says why beside the pointer already: nothing more is said of it. */
+  const plants = (action: Extract<AreaAct, { do: 'site' }>['action']): boolean => {
+    if (tryAct(r.isle, { do: 'site', area: active, action }).ok) return site$(action)
+    sound('ui.refuse')
+    return false
+  }
+  /** The zoo's own garden over this area (areaGarden.ts): what it holds stands apart from `tool`. */
+  const garden: AreaGarden = createAreaGarden(overlay, { isle: () => r.isle, active: () => active, run: () => walkOf(r, active), act: plants, play: (s, v) => sound(s, v), screenOf: (x, z, y) => toPage(x, z, y) })
+  /** The assistant asked for a hedge in this area, and its tab is shut. */
+  const hedgeAsked = (): boolean => said.has('hedge') && tab !== 'garden' && garden.wanted() !== null
+  /** Under the pointer, in the metres of the area in view. */
+  const pointOf = (p: { x: number; y: number } | null): { x: number; z: number } | null => { const g = p && scene.groundAt(p.x, p.y), s = areaSpec(active); return g && { x: g.x - s.x, z: g.z - s.z } }
   const people = new Map<HeartId, ReturnType<typeof createPeople>>()
   const lives = new Map<HeartId, ReturnType<typeof createLife>>()
   const of = <T>(all: Map<HeartId, T>, id: HeartId, make: () => T): T => { let x = all.get(id); if (!x) all.set(id, (x = make())); return x }
@@ -563,6 +584,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     mend: (id) => { if (site$({ type: 'mend', id })) sound('ui.place') },
     tower: (id) => { if (site$({ type: 'tower', id })) sound('build.tower') },
     fence: (id) => { if (site$({ type: 'fence', id, fence: 'electric' })) sound('ui.place') },
+    dress: (id, look) => { if (site$({ type: 'dress', id, look })) sound('ui.click') },
     crate(id) { if (doAct({ do: 'crate', area: active, pen: id })) { inspect = null; staying = null; tab = 'animals'; sound('island.crate') } },
     closer() {
       if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } return }
@@ -583,6 +605,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       a.site.kind.forEach((k, c) => { if (isPath(k) && (xOf(c) + yOf(c)) % 2 === 0) { const p = mid(c); put(p.x, p.z, 15) } })
       for (const b of a.site.buildings) put((xOf(b.corner) + 1) * M, (yOf(b.corner) + 1) * M, 32)
       for (const p of a.site.pens) { const f = mid(Math.max(0, penEnds(p).front)); put(f.x, f.z, 20) }
+      // The player's own lamps, twice each, as in the zoo.
+      for (const l of a.site.decor ?? []) if (l.kind === 'lamp') { const m = middleOfPiece(l); put(m.x, m.z, 19); put(m.x, m.z, 8) }
       for (const s2 of a.resorts) put((xOf(s2.corner) + s2.side / 2) * M, (yOf(s2.corner) + s2.side / 2) * M, 62)
     }
     lit = { areas, from: active, lights: out }
@@ -808,6 +832,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
 
   const click = (): void => {
     const c = cellAt(pointer)
+    if (garden.hand.holding() && view.half <= WHOLE_FROM) return void garden.hand.click(pointOf(pointer))
     if (!tool || view.half > WHOLE_FROM) {
       if (view.half > WHOLE_FROM) { const g = pointer && scene.groundAt(pointer.x, pointer.y); const h = g && hoverArea(g); if (h) enter(h); return }
       staying = null
@@ -816,6 +841,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       watch = null
       const guest = guestAt()
       if (guest !== null) { asked = { kind: 'guest', id: guest }; inspect = null; sound('ui.click', 0.6); return }
+      if (areaOf(r.isle, active) && garden.hand.click(pointOf(pointer))) { inspect = asked = null; return }
       inspect = c === null ? null : pick(c)
       asked = null
       if (inspect?.kind === 'pen') look(inspect.id)
@@ -901,7 +927,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     pointer = { x: e.clientX, y: e.clientY }
     if (!press) return
     if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press.moved = true
-    const draws = tool?.kind === 'range' && press.button === 0
+    const plants = garden.hand.holding() !== null && press.button === 0, draws = plants || (tool?.kind === 'range' && press.button === 0)
+    if (plants && press.moved) garden.hand.drawn(pointOf(pointer), false)
     if (press.moved && press.grab && !draws) {
       const g = scene.groundAt(e.clientX, e.clientY)
       if (g) { glide = null; staying = null; view = clampView({ ...view, x: view.x + press.grab.x - g.x, z: view.z + press.grab.z - g.z }); scene.look(view) }
@@ -912,6 +939,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const p = press
     press = null
     pointer = { x: e.clientX, y: e.clientY }
+    if (garden.hand.holding() !== null && p.button === 0 && p.moved) return garden.hand.drawn(pointOf(pointer), true)
     if (tool?.kind === 'range' && p.button === 0) {
       // A drag fences from where it began to where it is let go; a click sets the first corner and the next click the other.
       const c = cellAt(pointer)
@@ -940,6 +968,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (control) return
     if (tool?.kind === 'loop' && line.length > 1) { line = line.slice(0, Math.max(1, line.length - 6)); hand = null; return }
     if (from !== null) { from = null; return }
+    if (garden.hand.putDown()) return
     if (tool) putDown()
     else inspect = asked = null
   }
@@ -948,8 +977,9 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     if (e.target instanceof HTMLInputElement || control) return
     keys.add(e.code)
     if (e.repeat) return
-    if (e.code === 'KeyR') turnHand()
-    if (e.code === 'Escape') { watch = null; if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } } else if (tool || inspect || asked) { putDown(); inspect = asked = null } }
+    if (e.code === 'KeyR') garden.hand.holding() ? garden.hand.turn() : turnHand()
+    if (e.code === 'KeyZ') garden.hand.undo()
+    if (e.code === 'Escape' && !garden.hand.putDown()) { watch = null; if (staying !== null) { staying = null; if (before) { glideTo(before, 0.7); before = null } } else if (tool || inspect || asked) { putDown(); inspect = asked = null } }
     if (e.code === 'Space') { e.preventDefault(); pause() }
     if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') setSpeed(Number(e.code.at(-1)) - 1)
     if (e.code === 'Tab' || e.code === 'Home') { e.preventDefault(); staying = null; view.half > WHOLE_FROM ? enter(active) : glideTo(wholeIsle()) }
@@ -1083,9 +1113,13 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     // Over an area for sale the hand is empty: what it holds is laid in the metres of one of ours.
     if (view.half > WHOLE_FROM * 1.6 || (looking && areaOf(r.isle, looking))) looking = null
     const { isle } = r, now = looking ? NONE : hand ?? NONE, whole = view.half > WHOLE_FROM
-    const shows = now.three?.root ?? crossesOf(whole || looking ? null : inspect)
+    // What stands in the garden's hand, and the piece looked at: only down in an area of ours.
+    if (whole || looking || r.escape || control) garden.hand.putDown()
+    const planting = whole || looking ? null : garden.frame(pointOf(press?.moved && !garden.hand.holding() ? null : pointer), (2 * view.half) / Math.max(1, innerHeight))
+    if (areaOf(isle, active)) garden.hand.card()
+    const shows = planting ? planting.three : now.three?.root ?? crossesOf(whole || looking ? null : inspect)
     if (threeShown !== shows) { threeShown?.removeFromParent(); threeShown = shows; if (threeShown) three.add(threeShown) }
-    marks.show(whole ? [] : now.washes)
+    marks.show(whole ? [] : planting?.washes ?? now.washes)
     const read = readIsle(isle), run = walkOf(r, active), t = ofDay(r.tick), open = t > GATE_FROM && t < OPEN_TICKS
     // Everyone in the area in view, as the zoo's own screens have them.
     const lived = run && !looking ? of(lives, active, createLife) : null, folk = run && !looking ? of(people, active, createPeople) : null
@@ -1093,7 +1127,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const called = lived?.called() ?? []
     const seen = run && folk ? folk.frame(run, paused ? 0 : Math.min(1, owed), life, new Set(called.map((c) => c.pen))) : { guests: [], keepers: [] }
     scene.frame({
-      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' ? tool.id : -1, held: now.held, plane: flight(), open, crates: isle.crates,
+      seconds, life, areas: read.areas, forSale: forSale(), active: looking ?? active, full: isle.guests >= read.rooms - 1, skip: tool?.kind === 'move' ? tool.id : -1, held: planting?.held ?? now.held, plane: flight(), open, crates: isle.crates,
       about: run && !looking ? { ...seen, poses, out: r.escape?.area === active ? r.escape.case.pens : [] } : null,
     })
     // The clicked pen's animal: its card, and the window in it, drawn after the frame.
@@ -1124,8 +1158,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
     const g = pointer && scene.groundAt(pointer.x, pointer.y)
     const wishes: Wish[] = HEARTS.flatMap((h) => { const w = wishNow(isle, h); return w ? [w] : [] })
     const model: UiModel = {
-      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, inspect, wishes, line: line$, watching: watch, under: right,
-      tip: now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: few(now.lines), bad: now.bad } : null,
+      isle, reading: read, active, whole, looking: looking && areaOf(isle, looking) ? null : looking, tab, tool, garden: tab === 'garden' && !whole && !looking && areaOf(isle, active) ? garden.shelf() : null, gardenWanted: !whole && !looking && !!areaOf(isle, active) && hedgeAsked(), inspect, wishes, line: line$, watching: watch, under: right,
+      tip: planting ? (planting.lines.length && pointer ? { ...pointer, off: 30, lines: planting.lines, bad: planting.bad } : null) : now.lines.length && pointer && !press?.moved || (now.lines.length && tool?.kind === 'range' && pointer) ? { ...pointer!, off: 22 + (tool && partOf(tool) ? (partSide(partOf(tool)!.part) * M * 0.72 * innerHeight) / (2 * view.half) : 0), lines: few(now.lines), bad: now.bad } : null,
       hoverArea: g && whole ? hoverArea(g) : null,
       floats: floats.map((f) => { const p = scene.toScreen(f.x, f.z, 12); return { ...p, text: f.text, good: f.good, age: f.age } }),
       toScreen: scene.toScreen,
@@ -1184,6 +1218,8 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       if (isle.cashM < resortPriceM(isle) && isle.loanM < loanMostM(isle)) once(`bank:${isle.day}`, null, SAY.bank, 8)
       return
     }
+    const minds = h && !looking && areaOf(isle, h) ? garden.wanted() : null
+    if (minds) once('hedge', null, HEDGE_FIRST(minds), 9)
     const next = nextArea(isle)
     if (next && isle.cashM > next.priceM + 4 && isle.crates.length === 0) once(`buy:${next.id}`, null, SAY.buy, 8)
   }
@@ -1224,6 +1260,7 @@ export function openAreas(stage: Stage, start: AreasStart): AreasHooks {
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('keyup', onKeyUp)
       hand?.three?.dispose()
+      garden.dispose()
       crossed.made?.dispose()
       marks.dispose()
       card.dispose()

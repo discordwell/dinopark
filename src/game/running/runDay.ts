@@ -10,9 +10,11 @@
 import type { BreachAct } from '../../contract/game.ts'
 import type { Seed } from '../../contract/ids.ts'
 import { zooLeft } from '../../core/areas/zoo.ts'
+import { withoutLines } from '../../core/frontback/line.ts'
 import { nightOf, nightReportOf } from '../../core/frontback/night.ts'
 import { isReferencePark, referencePark } from '../../core/testing/referenceParks.ts'
 import type { Run } from '../../core/running/state.ts'
+import { DAY_TICKS } from '../../core/running/clock.ts'
 import { RUN_RULES_STAMP, replay, type RunLog, type RunStart } from '../../core/running/step.ts'
 import { WHERE_RUN } from '../../core/view/runWords.ts'
 import { WHERE_ISLE } from '../areas/areasWords.ts'
@@ -21,6 +23,7 @@ import { firstBuilderScreen, firstScreen } from '../app/continue.ts'
 import { cutNight, whileItIsLaid } from '../app/cutNight.ts'
 import type { CaseKind } from '../../core/control/state.ts'
 import { createApp, type App } from '../app/hooks.ts'
+import type { Builder } from '../../core/running/play.ts'
 import { ORDER } from '../../core/control/cases.ts'
 import { startRunGame, type RunGame, type RunHooks } from './runGame.ts'
 
@@ -34,10 +37,17 @@ export interface RunDayStart {
   readonly tellNoSave: () => void
   /** A test park's name (`&park=`), or null for the zoo. */
   readonly park: string | null
-  /** `&escape=<kind>`: escapes of that kind alone, one after another (the test page). */
+  /** `&escape=<kind>`: escapes of that kind alone, one after another; `none`: none at all (the test page). */
   readonly escape?: string | null
+  /** `&played=<builder>&days=<n>`: the zoo as a scripted builder has it on the morning after so many days, to go on from (the test page). */
+  readonly played?: string | null
+  readonly days?: number
+  /** `&lines=good|careless`: he lays gondolas too. */
+  readonly lines?: string | null
   /** `&at=move`: a scripted builder's zoo at the move's last card, saved nowhere (the test page). */
   readonly at?: string | null
+  /** `&gardens=none`: a scripted builder who lays no scenery, so that the player's own is all there is. */
+  readonly gardens?: string | null
 }
 
 declare global {
@@ -67,8 +77,20 @@ function savedLog(): { readonly log: RunLog; readonly savedAt: number } | 'other
   }
 }
 
+const escapeOf = (start: RunDayStart): CaseKind | 'none' | undefined => (start.escape === 'none' ? 'none' : ORDER.find((k): k is CaseKind => k === start.escape))
+
 export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void> {
   const theNight = await cutNight()
+  if (start.played) {
+    const { playRunning } = await import('../../core/running/play.ts')
+    const play = (days: number): ReturnType<typeof playRunning> => playRunning(start.seed, start.played as Builder, { days, leaves: true, ...(start.lines === 'good' || start.lines === 'careless' ? { lines: start.lines } : {}), ...(start.gardens === 'none' ? { gardens: 'none' as const } : {}) })
+    let game = play(start.days ?? 8)
+    // He has left by then: his last day but one.
+    if (game.run.stage === 'moved') game = play(Math.max(1, Math.floor(game.run.tick / DAY_TICKS) - 1))
+    const { run, entries } = game
+    window.__run = startRunGame(stage, { start: { seed: start.seed, endsAt: 3 }, log: { seed: start.seed, endsAt: 3, entries, tick: run.tick }, headless: start.headless, escape: escapeOf(start) }).hooks
+    return
+  }
   const named = start.park !== null && isReferencePark(start.park) ? referencePark(start.park) : null
   // The zoo's rounds end where the closure begins; a test park plays the six rounds on to their cut.
   const rules: RunStart = named ? { seed: named.seed, endsAt: null, park: named.park } : { seed: start.seed, endsAt: 3 }
@@ -90,7 +112,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
       start: from,
       log,
       headless: start.headless,
-      escape: ORDER.find((k): k is CaseKind => k === start.escape),
+      escape: escapeOf(start),
       onLog: (l) => { if (l.entries.length) write(KEY, JSON.stringify({ rules: RUN_RULES_STAMP, savedAt: Date.now(), log: l })) },
       onCut: (run) => toNight(from, run),
       onMoved: (run) => void toIsland(run),
@@ -111,7 +133,7 @@ export async function playRunDay(stage: Stage, start: RunDayStart): Promise<void
     const log = game!.hooks.log()
     const { park } = run
     leave()
-    const laid = theNight.lay(nightOf(park, run.seed as Seed).act, park)
+    const laid = theNight.lay(nightOf(park, run.seed as Seed).act, withoutLines(park))
     if (laid instanceof Promise) whileItIsLaid(laid, (night) => playTheNight(from, log, park, night))
     else playTheNight(from, log, park, laid)
   }

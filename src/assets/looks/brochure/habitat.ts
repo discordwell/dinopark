@@ -11,8 +11,8 @@ type Palette = {
   dust: string
   light: string
   shade: string
-  rock: string[]
-  leaves: string[]
+  rock: readonly string[]
+  leaves: readonly string[]
   flower: string
   crown: Cluster
 }

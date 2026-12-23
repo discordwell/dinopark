@@ -1,4 +1,4 @@
-// Pictures of the cliffs' pieces (look-cliffs.html), several from one build: node tools/areas/cliff-sheet.ts <outDir> 'view=heart' 'view=gorge&half=30' ...
+// Pictures of a look page (look-cliffs.html, or PAGE=look-garden.html), several from one build: node tools/areas/cliff-sheet.ts <outDir> 'view=heart' 'view=gorge&half=30' ...
 import { keepPointerInPage } from '../proof/pagePointer.ts'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -17,7 +17,7 @@ try {
   page.on('pageerror', (e) => console.log(`PAGE ERROR ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error') console.log(`console ${m.text()}`) })
   for (const v of views) {
-    await page.goto(`http://127.0.0.1:${port}/look-cliffs.html?${v}`)
+    await page.goto(`http://127.0.0.1:${port}/${process.env.PAGE ?? 'look-cliffs.html'}?${v}`)
     await page.waitForSelector('body[data-ready]')
     const file = `${out}/${v.replace(/[^a-z0-9.-]+/gi, '-')}.jpg`
     await page.screenshot({ path: file, type: 'jpeg', quality: 90 })

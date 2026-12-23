@@ -18,13 +18,16 @@ import { CELL_WORLD_METRES } from '../../core/data/scale.ts'
 import { createIsoCamera, halfHeight, isoScreenAt, roomIso, stepFor, type IsoView } from '../../gfx/rigs/iso.ts'
 import { createEntityLayer } from '../render/entities.ts'
 import { INSTANCED } from '../render/instanced.ts'
+import { SPOT } from '../../core/data/scenery.ts'
+import { sxOf, syOf } from '../../core/frontback/pieces.ts'
 import type { ScreenHost } from '../screens.ts'
 import { createIsoPointer } from './isoPointer.ts'
 import { createCrowd, type Walker } from './crowd.ts'
 import { animalKey } from './loose.ts'
-import { drawWindow, livedAt, viewOfBody, type Body } from './lived.ts'
+import { drawWindow, livedAt, viewOfBody, type Body, type InAir } from './lived.ts'
 import { feedingPose, roam, type AnimalPose } from './roam.ts'
 import { createFlutter } from './flutter.ts'
+import { createGardenLayer, fromAfar, isGarden } from './gardenLayer.ts'
 import { glideOn, type Glide } from './glide.ts'
 import { showGround } from './viewed.ts'
 import { splitStill } from './still.ts'
@@ -36,6 +39,8 @@ import { hallOf } from './wayIn.ts'
 
 export interface CellMark {
   readonly cell: SiteCell
+  /** One of the cell's sixteen spots alone (R299): its number on the site (src/core/frontback/pieces.ts). */
+  readonly spot?: number
   readonly colour: number | string
   readonly opacity: number
 }
@@ -117,6 +122,8 @@ export interface PlanFrame {
   readonly coats?: ReadonlyMap<string, Coat>
   /** Each pen's animal where its own day has it, by entity key (the running zoo's life.ts); absent, it ambles its figure of eight. */
   readonly poses?: ReadonlyMap<string, AnimalPose>
+  /** Things another module lays and moves itself (the gondolas, gondolaScene.ts), shadowed with the rest: made again when a key changes. */
+  readonly also?: { readonly still: Object3D; readonly moving: Object3D; readonly keys: { readonly still: string; readonly moving: string } } | undefined
 }
 
 /** The park's ground with height as the day draws it (src/game/builder/dayLand.ts, loaded behind the test page's switch only). */
@@ -140,6 +147,10 @@ export interface TopDownScene {
   frame(seconds: number, frame: PlanFrame): void
   /** The site cell under the pointer, or null. */
   hover(): SiteCell | null
+  /** The point of the ground under the pointer, in metres, or null off the site. */
+  pointer(): { readonly x: number; readonly z: number } | null
+  /** Half the view's height in metres. */
+  half(): number
   /** Where a ground point is on the page in CSS pixels, or null when it is out of view. */
   toScreen(x: number, z: number, y?: number): { x: number; y: number } | null
   /** Glides the view over `seconds` to a ground point, zoomed in to `step` or closer (the beat on an arrival). */
@@ -149,7 +160,7 @@ export interface TopDownScene {
   /** Where the animal of `pen` stands now, as drawn. */
   animalAt(pen: PenPlan): { x: number; z: number }
   /** Draws the animal of a pen once more, close, in a box of the page (CSS pixels): after the frame, on the same canvas. */
-  closeUp(pen: string, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
+  closeUp(pen: string | InAir, box: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }): void
   /** The view goes in to a pen's animal and stays with it, until the player moves the view or this is given null. */
   stayWith(pen: string | null): void
   /** The pen whose animal the view stays with. */
@@ -198,7 +209,6 @@ const SEATED: ReadonlySet<string> = new Set(['prop.sign.gate', 'prop.sign.scene'
 /** The island's meadow flowers, instanced by asset and variant; the coast is one mesh. */
 const ISLAND_INSTANCED: ReadonlySet<string> = new Set(['plant.meadow'])
 const MAX_GUESTS = PLAN_LOOK.maxGuests
-
 /** A press that draws (R85: the walk tool in hand) instead of panning: whether one does now, and the cells it crosses. */
 export interface Drawing {
   readonly draws: () => boolean
@@ -229,6 +239,10 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   const ghostRoot = new Group()
   root.add(ghostRoot)
   const ghostLayer = createEntityLayer(ghostRoot, { shareStill: true, instanced: new Set() })
+  // The player's own scenery (R299), with a shadow pass of its own.
+  const gardenRoot = new Group()
+  root.add(gardenRoot)
+  const garden = createGardenLayer(gardenRoot)
   // The look's own ink shades every kit asset: tops at full colour, sides in two values (brochure.md).
   const shop = lookStock('builder')
   shop.setLights({ sun: [...PLAN_LOOK.kitSun] })
@@ -284,7 +298,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
 
   const markGroup = new Group()
   root.add(markGroup)
-  const plane = flat(M * 0.9, M * 0.9)
+  const plane = flat(M * 0.9, M * 0.9), small = flat(SPOT.metres * 0.86, SPOT.metres * 0.86)
   const materials = new Map<string, MeshBasicMaterial>()
   const material = (colour: number | string, opacity: number) => {
     const key = `${colour}:${opacity}`
@@ -302,8 +316,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
     drawnMarks = signature
     for (const child of [...markGroup.children]) child.removeFromParent()
     for (const mark of marks) {
-      const mesh = new Mesh(plane, material(mark.colour, mark.opacity))
-      const c = cellCentreWorld(mark.cell, M)
+      const mesh = new Mesh(mark.spot === undefined ? plane : small, material(mark.colour, mark.opacity))
+      const c = mark.spot === undefined ? cellCentreWorld(mark.cell, M) : { x: (sxOf(mark.spot) + 0.5) * SPOT.metres, z: (syOf(mark.spot) + 0.5) * SPOT.metres }
       mesh.position.set(c.x, 0.4, c.z)
       mesh.renderOrder = 2
       markGroup.add(mesh)
@@ -540,7 +554,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
   }
 
   return {
-    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, land }) {
+    frame(seconds, { entities: placedEntities, pens, marks, labels = [], guests = [], keepers = [], commandCenters = [], opening, meadow, reframe = '', paletteRight = 0, roomTop: top = 0, whole = false, pointing = false, wayIn: firstFrame = false, arriving = false, arrivingEvery = 1, reach = null, coverage = null, pennants = true, dressed = false, extra = null, ghost = [], coats: painted, life = seconds, poses: lived, also, land }) {
       poses = lived
       const entities = litSeat(dressed ? placedEntities : dressPens(placedEntities, pens, pennants), commandCenters)
       if (extra !== extraShown) {
@@ -582,7 +596,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       // art/morning2's wide plan: standing wire as its far variant (a key of its own, so the instances are made again).
       const half = halfHeight(pointer.view().step)
       const far = half >= PLAN_LOOK.farPlan.fromHalfHeight
-      const { still, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
+      const { still: all, moving } = splitStill(far ? amble(entities, pens).map(farWire) : amble(entities, pens))
+      const still = all.filter((e) => !isGarden(e))
       const day = planOf(still, pens, meadow, entities)
       // The ground's colour field is the stock's: bound again before each draw, as the paper map binds its own (art/ground).
       shop.setGround(day.field)
@@ -599,16 +614,19 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       island.sync(lies === null ? day.island : lies.on(day.island))
       coats = painted ?? new Map()
       movers.sync(lies === null ? moving : lies.on(moving))
-      ghostLayer.sync(ghost)
+      ghostLayer.sync(ghost.map((e) => (isGarden(e) ? fromAfar(e, half) : e)))
+      if (also && also.still.parent !== stillRoot) { stillRoot.add(also.still); movingRoot.add(also.moving) }
+      garden.draw(all.filter(isGarden), seconds, half)
       const flagsChanged = flutter.draw(lies === null ? day.flags : [], time)
       const crowdChanged = flagsChanged || drawPeople(guests, keepers, arriving && hall ? arrivals(hall.at.x, D, time).filter((_, i) => i % arrivingEvery === 0) : [], entities)
-      if (stillKey !== passes.stillKey) {
-        passes.stillKey = stillKey
+      const allStill = also ? `${stillKey}#${also.keys.still}` : stillKey
+      if (allStill !== passes.stillKey) {
+        passes.stillKey = allStill
         passes.still = swap(passes.still, [stillRoot])
       }
       if (far && !ways) ways = { key: waysKey, batch: batchWays(stillRoot) }
       // An animal's far variant and a gate's plaque are new instances of the same key: the pass follows them.
-      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|')
+      const movingKey = moving.map((e) => `${e.key}@${e.variant ?? 0}`).join('|') + (also?.keys.moving ?? '')
       if (movingKey !== passes.movingKey || crowdChanged) {
         passes.movingKey = movingKey
         passes.moving = swap(passes.moving, [movingRoot])
@@ -630,6 +648,8 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       const h = pointer.hover()
       return h ? cellAt(h.cell.i, h.cell.j) : null
     },
+    pointer: () => pointer.hover()?.point ?? null,
+    half: () => halfHeight(pointer.view().step),
     toScreen,
     animalAt(pen) {
       return fedAt.get(pen.animal) ?? roam(pen, time)
@@ -662,7 +682,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       return out
     },
     closeUp(pen, box) {
-      const a = animals.get(pen)
+      const a = typeof pen === 'string' ? animals.get(pen) : pen
       if (!a || box.width < 8 || box.height < 8) return
       const hidden = [...[...stillRoot.children, ...movingRoot.children].filter((o) => SEATED.has(o.name)), markGroup, ...(extraShown ? [extraShown] : [])].filter((o) => o.visible)
       for (const o of hidden) o.visible = false
@@ -710,6 +730,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
       island.dispose()
       movers.dispose()
       ghostLayer.dispose()
+      garden.dispose()
       guestCrowd.dispose()
       keeperCrowd.dispose()
       arrivalCrowd.dispose()
@@ -737,7 +758,7 @@ export function createTopDownScene(host: Pick<ScreenHost, 'stage' | 'overlay'> &
  */
 /** art/morning2: standing wire at the wide plan's distance is the far variant, under a key of its own. */
 function farWire(e: EntityView): EntityView {
-  return e.asset === 'fence.wire' ? { ...e, variant: PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
+  return e.asset === 'fence.wire' ? { ...e, variant: (e.variant ?? 0) >= 200 ? e.variant! + 100 : PLAN_LOOK.farPlan.wireVariant, key: `${e.key}:far` } : e
 }
 
 function openGround(meadow: MeadowView | undefined): (x: number, z: number, radius: number) => boolean {
