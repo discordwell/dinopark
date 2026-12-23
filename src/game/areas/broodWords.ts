@@ -78,10 +78,10 @@ export const screenedSays = (a: Area, s: ReturnType<typeof screened>): Line[] =>
   return [...s.hid.map((h) => good(`Hides ${name(h.pen)} from ${name(h.hunter)}`)), ...s.parted.map(([p, q]) => bad(`${name(p)} and ${name(q)} could not see each other`))]
 }
 
-/** Whether a hunter would still see them through what is laid and what is in hand; `of`: a pen, or null for the yard. */
-export const gapSays = (a: Area, hunter: number, of: number | null, open: boolean): Line => {
+/** Whether a hunter would still see them through what is laid and what is in hand; `of`: a pen, or null for the yard; `noRow`: nothing one could lay there would shut it out and leave every two of a kind in sight of each other. */
+export const gapSays = (a: Area, hunter: number, of: number | null, open: boolean, noRow: boolean): Line => {
   const name = (id: number): string => a.site.pens.find((p) => p.id === id)?.name ?? 'the pack on the range', whom = of === null ? 'the yard' : name(of)
-  return open ? bad(`${cap(name(hunter))} still sees ${whom}, along the red`) : good(`${cap(name(hunter))} would not see ${whom}`)
+  return !open ? good(`${name(hunter)} would not see ${whom}`) : noRow ? bad(`No row keeps ${name(hunter)} from ${whom}: move one of them`) : bad(`${name(hunter)} still sees ${whom}, along the red`)
 }
 
 export const ON_THE_VIOLET: Line = { good: null, text: 'On the violet spots it stops that' }

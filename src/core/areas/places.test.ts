@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { SpeciesId } from '../../contract/park.ts'
 import { cellOf, type Turn } from '../frontback/park.ts'
 import { areaAct, landIsle, type AreaAct } from './acts.ts'
+import { screened } from './hatchery.ts'
 import { openLooks, rowAgainst, rowLaid, watchedNow } from './hideFrom.ts'
 import { placeFor, type Found, type InHand } from './places.ts'
 import { playIsle } from './play.ts'
@@ -46,6 +47,8 @@ describe('a hunter that looks on', () => {
     expect(row.length).toBeGreaterThan(1)
     const laid = (spots: readonly number[]): Isle => does(isle, { do: 'site', area: 'landing', action: rowLaid(spots, 'hedge') })
     expect(watchedNow(read(laid(row)))).toEqual([])
+    // Played on 2026-12-23: the row hid Hazel, and parted Rook from Wren and Sorrel from Pippin.
+    expect(screened(landing, areaOf(laid(row), 'landing')!).parted).toEqual([])
     // With one spot of it left out she still looks through, and the look that is open can be drawn.
     const gap = laid(row.slice(0, -1))
     expect(who.flatMap((w) => openLooks(areaOf(gap, 'landing')!, w)).length).toBeGreaterThan(0)

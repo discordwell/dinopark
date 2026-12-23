@@ -32,7 +32,7 @@ export function watchedNow(a: AreaReading): Watched[] {
 
 /** One look nothing stops: from a square of the hunter's ground to one of theirs. */
 export interface Look { readonly from: number; readonly to: number }
-export function openLooks(area: Area, w: Watched): Look[] {
+export function openLooks(area: Area, w: Pick<Watched, 'from' | 'to'>): Look[] {
   const by = screens(area)
   return w.from.flatMap((from) => w.to.flatMap((to) => (cheb(from, to) <= HATCHERY.sight && clearLine(by, from, to) ? [{ from, to }] : [])))
 }
@@ -50,19 +50,34 @@ function laid(area: Area, spots: readonly number[], kind: SceneryKind): Area | n
   return out.ok ? { ...area, site: { ...area.site, decor: out.park.decor! } } : null
 }
 
-/** The spots where a piece of this kind would shut a hunter out, tried as the row would stand: at its ends and corners a hedge is narrower than its spot. Empty where no row does. */
+/** The looks every two of a kind here have at each other, the shortest first: a row that hides them from a hunter must not part them. */
+const twosOf = (area: Area): Look[][] => area.site.pens.flatMap((p) => area.site.pens.filter((q) => q.id > p.id && q.species === p.species).flatMap((q) => {
+  const looks = openLooks(area, { from: squareCells(p.corner, sideOf(p)) ?? [], to: squareCells(q.corner, sideOf(q)) ?? [] })
+  return looks.length ? [looks.sort((a, b) => cheb(a.from, a.to) - cheb(b.from, b.to) || a.from - b.from || a.to - b.to)] : []
+}))
+/** The spots where a piece of this kind would shut a hunter out, tried as the row would stand: at its ends and corners a hedge is narrower than its spot. Every two of a kind that see each other keep a look. Empty where no row does. */
 export function rowAgainst(area: Area, w: Watched, kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>): readonly number[] {
+  const twos = twosOf(area)
+  // Which look each two keep: the shortest, and where no row leaves that, others of theirs.
+  for (const share of [0, 1 / 3, 2 / 3, 1]) {
+    const row = rowKeeping(area, w, kind, twos.map((looks) => looks[Math.floor(share * (looks.length - 1))]!))
+    if (row.length) return row
+  }
+  return []
+}
+function rowKeeping(area: Area, w: Watched, kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>, keep: readonly Look[]): readonly number[] {
   let row: readonly number[] = [], looks = openLooks(area, w)
   for (let i = 0; i < 6; i++) {
     if (!looks.length) return row
-    const more = rowFor(area, looks, kind, row), next = more.length ? laid(area, [...row, ...more], kind) : null
+    const more = rowFor(area, looks, kind, row, keep), next = more.length ? laid(area, [...row, ...more], kind) : null
     if (!next) return []
     row = [...row, ...more]
     looks = openLooks(next, w)
   }
   return []
 }
-function rowFor(area: Area, looks: readonly Look[], kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>, stands: readonly number[]): readonly number[] {
+function rowFor(area: Area, looks: readonly Look[], kind: Extract<SceneryKind, 'hedge' | 'wall' | 'trees'>, stands: readonly number[], keep: readonly Look[]): readonly number[] {
+  const kept = keep.map((l) => [middle(l.from), middle(l.to)] as const)
   const park: FbPark = lent(area), body = SCENERY[kind].body!, half = SPOT.metres / 2, lines = looks.map((l) => [middle(l.from), middle(l.to)] as const)
   const at = looks.flatMap((l) => [l.from, l.to]), x0 = Math.max(0, Math.min(...at.map(xOf))), x1 = Math.min(W - 1, Math.max(...at.map(xOf))), y0 = Math.max(0, Math.min(...at.map(yOf))), y1 = Math.min(H - 1, Math.max(...at.map(yOf)))
   const spots: { readonly spot: number; readonly stops: readonly number[] }[] = []
@@ -71,6 +86,7 @@ function rowFor(area: Area, looks: readonly Look[], kind: Extract<SceneryKind, '
     if (stands.includes(spot) || refusedAt(park, { kind, spot, turn: 'south' })) continue
     const mx = x * SPOT.metres + half, mz = y * SPOT.metres + half, d = body.d / 2
     const boxes: Omit<Body, 'is'>[] = [{ x0: mx - half, x1: mx + half, z0: mz - d, z1: mz + d, from: 0, to: body.to }, { x0: mx - d, x1: mx + d, z0: mz - half, z1: mz + half, from: 0, to: body.to }]
+    if (kept.some(([p, q]) => boxes.some((b) => meets(b, p, q) >= 0))) continue
     const stops = boxes.map((b) => lines.flatMap(([p, q], i) => (meets(b, p, q) >= 0 ? [i] : []))).reduce((a, b) => (b.length > a.length ? b : a))
     if (stops.length) spots.push({ spot, stops })
   }

@@ -144,7 +144,7 @@ export function createAreaGarden(overlay: HTMLElement, host: AreaGardenHost): Ar
     })
     return (gaps = {
       area, decor: after.decor, root: made.length ? new Group().add(...made.map((x) => x.root)) : null, dispose: () => { for (const x of made) x.dispose() },
-      lines: [...seen.map(({ w, looks }) => tipHtml(gapSays(area, w.hunter, w.of, looks.length > 0))), ...(seen.some(({ looks }) => looks.length) && row?.rows.some((r) => r.length) ? [tipHtml(ON_THE_VIOLET)] : [])],
+      lines: [...seen.map(({ w, looks }) => tipHtml(gapSays(area, w.hunter, w.of, looks.length > 0, row !== null && !row.rows[who.indexOf(w)]?.length))), ...(seen.some(({ looks }) => looks.length) && row?.rows.some((r) => r.length) ? [tipHtml(ON_THE_VIOLET)] : [])],
     })
   }
 
