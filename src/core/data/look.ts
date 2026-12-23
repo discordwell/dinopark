@@ -49,7 +49,7 @@ export const NIGHT_PRINT = {
   /** Where a park lamp's light sits above its base, metres: the walk lantern's diffuser. */
   lampHeight: 6.07,
   /** Lamp powers by what lights. */
-  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power, bedLamp: 7 },
+  power: { walkLamp: 11, stationLamp: 6, wayLamp: WAY_LAMPS.power },
   /** Grime: a surface's grey value is scaled by base + dirt times the look's wall wear, laid every `every` metres. */
   wear: { base: 0.18, dirt: 1.05, every: 4 },
   /** Vertices farther than this many metres snap to 1 / perPixel of a frame pixel. */

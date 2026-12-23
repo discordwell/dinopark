@@ -9,7 +9,7 @@
  * - The plant-eaters and the small ones (beast.ts, beasts.ts, species.ts): bodies of their own over the same rigs, and the
  *   coat the player painted where a light or a few metres show it (R257, hide.ts).
  * - The large one (bull.ts) on its day's legs, in the same wet hide (wetSkin.ts).
- * - Its name on its pen (namePlates.ts).
+ * - Its name on its pen (namePlates.ts), and the way to it on the park's signposts (signposts.ts).
  * - What a round does (pose.ts, hide.ts, blood.ts); what eyes give back of your light (eyes.ts).
  */
 import * as T from 'three'
@@ -35,6 +35,7 @@ import { namePlates } from './namePlates.ts'
 import { layBy } from './lies.ts'
 import { heldFor, pose, seedOf, type Held, type Puppet } from './pose.ts'
 import { jaws } from './skull.ts'
+import { signposts } from './signposts.ts'
 import { FRILL, PICKER, RAPTOR, RUNNER } from './species.ts'
 import { storm } from './storm.ts'
 import { wetSkin } from './wetSkin.ts'
@@ -90,7 +91,8 @@ export const makeHorror: MakeHorror = (stage) => {
   const stainHide = hide(0x000000)
   const blood = createBlood(stainHide.material)
   const plates = stage.pens ? namePlates(still, stage.pens) : null
-  world.add(eyes.object, blood.object, ...(plates ? [plates.object] : []))
+  const signs = stage.scenery.signposts ? signposts(stage.scenery.signposts) : null
+  world.add(eyes.object, blood.object, ...(plates ? [plates.object] : []), ...(signs ? [signs.object] : []))
 
   const cut = new Map<string, Body>()
   const cutBeasts = new Map<string, Body<Beast>>()
@@ -302,6 +304,7 @@ export const makeHorror: MakeHorror = (stage) => {
       world.removeFromParent()
       weather.dispose()
       plates?.dispose()
+      signs?.dispose()
       eyes.dispose()
       blood.dispose()
       stainHide.material.dispose()

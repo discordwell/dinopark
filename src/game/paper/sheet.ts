@@ -53,7 +53,7 @@ export interface PrintedWord {
 /** A thing drawn on the map's field that no word may lie over. */
 export interface PrintedThing {
   readonly key: string
-  readonly what: 'animal' | 'building' | 'gate' | 'front' | 'hatch' | 'place' | 'line'
+  readonly what: 'animal' | 'building' | 'gate' | 'front' | 'hatch' | 'stairs' | 'place' | 'line'
   readonly box: Box
 }
 
@@ -86,16 +86,18 @@ export interface SheetDrawing {
 /** Where a point of the park, world metres, lies on a sheet of `shape`, in its units. */
 export const onSheet = (shape: SheetShape, site: ParkPaper['site']) => (p: Vec2): readonly [number, number] => [shape.map.x + (p.x / site.width) * shape.map.w, shape.map.y + (p.z / site.height) * shape.map.h]
 
-/** Loads a sheet's faces; a face that will not load leaves the browser's own in its place, never no map. */
+const faced = new Map<string, Promise<void>>()
+
+/** Loads a sheet's faces, each once a page; a face that will not load leaves the browser's own in its place, never no map. */
 export async function loadFaces(faces: readonly Face[]): Promise<void> {
   await Promise.all(
-    faces.map(async (f) => {
-      try {
-        const face = new FontFace(f.family, `url(${f.url})`, { weight: f.weight ?? '400', style: f.style ?? 'normal' })
-        document.fonts.add(await face.load())
-      } catch (error) {
-        console.warn(`the map's type ${f.family} did not load`, error)
-      }
+    faces.map((f) => {
+      let loaded = faced.get(f.family)
+      if (loaded === undefined) faced.set(f.family, (loaded = new FontFace(f.family, `url(${f.url})`, { weight: f.weight ?? '400', style: f.style ?? 'normal' }).load().then(
+        (face) => void document.fonts.add(face),
+        (error: unknown) => console.warn(`the map's type ${f.family} did not load`, error),
+      )))
+      return loaded
     }),
   )
 }

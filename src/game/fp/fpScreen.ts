@@ -18,7 +18,7 @@ import { createEntityLayer } from '../render/entities.ts'
 import type { MountFirstPerson } from '../screens.ts'
 import { createBriefLights, createMuzzleFlash } from '../scene/brief.ts'
 import { createMovingLights, createNightAir, createNightLight, entityLights, handLamps, type NightAir } from '../scene/night.ts'
-import { createMarks, tagged } from '../scene/marks.ts'
+import { createMarks, lampMarks, tagged } from '../scene/marks.ts'
 import { createKerb, reflectorPoints } from '../scene/kerb.ts'
 import { collarPoints, createCables } from '../scene/cable.ts'
 import { createLand, penFloors } from '../scene/land.ts'
@@ -446,7 +446,7 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
         }
         const pairs = buried ? [] : actors.pairs().filter(seen)
         const nothing = unmarked || buried
-        marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities, ...(covered === undefined ? {} : { covered }) })
+        marks?.set(nothing ? [] : [...stillMarks, ...movingMarks(entities).filter(tagged), ...lampMarks(view.lamps)], camera, time, nothing ? {} : { handLamps: handLamps(view.entities), reflectors, doorLamps: doorLamps(view.entities), lead: mapUp ? null : led, jobLights: noJobLights ? [] : (view.jobLights ?? []), mends: view.mends ?? [], animals: view.entities, ...(covered === undefined ? {} : { covered }) })
         points?.set(buried ? [] : heliPoints(entities, camera.position), time)
         eyes?.set(horror ? horror.gazes(pairs) : pairs)
       }

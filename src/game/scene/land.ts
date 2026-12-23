@@ -13,7 +13,7 @@ import type { LandCrossing, LandLevel, LandRun, LandStand, LandWay } from '../..
 import type { SceneryView } from '../../contract/view.ts'
 import { LAND } from '../../core/data/land.ts'
 import { NIGHT_PRINT } from '../../core/data/look.ts'
-import { alongWay, groundOf, noise, pavedAt, sampleAt, sidesOf, surfaceAt, type Ground } from '../../core/land/ground.ts'
+import { alongWay, goesUp, groundOf, noise, openBrink, pavedAt, sampleAt, sidesOf, surfaceAt, upLampOf, type Ground } from '../../core/land/ground.ts'
 import { chute, crates, feed, hedge, mark, rubble, slabs, slip } from './landPieces.ts'
 
 /** The side of one patch, metres: the view takes in or leaves out whole patches. */
@@ -33,6 +33,10 @@ const INK = {
   moss: '#5f7a45',
   wall: ['#9c8f7a', '#8a7e6b', '#a89a83', '#94876f'],
   coping: '#d8cbb0',
+  painted: '#f6f1dd',
+  tarred: '#4a473f',
+  stone: '#9a937d',
+  rail: '#ffe58a',
   timber: ['#8a6440', '#76532f', '#9a7450'],
   bale: ['#d3ae5c', '#c39d4c', '#dfbd70'],
   tin: '#7f9a94',
@@ -130,6 +134,7 @@ export function createLand(land: Ground['land'], look: Look = 'breach', wells: S
     // Water and steps by the length, so a river's patches are drawn as they come into view.
     if (w.kind === 'stream') for (let k = 0; k + 1 < w.at.length; k++) put(w.at[k]![0], w.at[k]![1], (m) => water(m, w, k))
     if (w.kind === 'steps') put(w.at[0]![0], w.at[0]![1], (m) => steps(m, w))
+    if (goesUp(w)) put(w.at[1]![0], w.at[1]![1], (m) => railed(m, g, w))
   }
   /**
    * Whether two metres square of ground is as good drawn whole: one kind of ground, and so near a plane that its neighbours' edges
@@ -335,10 +340,24 @@ function wall(m: Cut, g: Ground, e: Ground['edges'][number]): void {
   m.quad('#4a4234', at(0, from, 0), at(1, from, 0), at(1, e.high, 0), at(0, e.high, 0))
   m.surface = tile.outcrop
   const c = 0.17
-  const [i, o] = [-0.34, 0.16]
+  const brink = e.high - e.low > LAND.brink.from && openBrink(g.land, mid, e.pen)
+  const [i, o] = [brink ? -0.5 : -0.34, 0.16]
   const top = e.high + 0.06
-  m.quad(INK.coping, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
-  m.quad(INK.coping, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
+  // Painted by turns, as a quay's edge is, where nothing else stands between a foot and the drop.
+  const ink = !brink ? INK.coping : Math.floor(mid.x + mid.z + 0.5) % 2 === 0 ? INK.painted : INK.stone
+  m.quad(ink, at(-0.02, top - c, o), at(1.02, top - c, o), at(1.02, top, o), at(-0.02, top, o))
+  m.quad(ink, at(-0.02, top, o), at(1.02, top, o), at(1.02, top, i), at(-0.02, top, i))
+  if (!brink) return
+  m.quad(ink, at(1.02, top - 0.1, i), at(-0.02, top - 0.1, i), at(-0.02, top, i), at(1.02, top, i))
+  const run = Math.abs(ux) > Math.abs(uz) ? mid.x : mid.z
+  if (Math.floor(run) % LAND.brink.every !== 0) return
+  m.surface = tile.enamel
+  const [x, , z] = at(0.5, 0, -0.27)
+  const h = LAND.brink.high
+  m.at([x, top, z], Math.atan2(ux, uz), () => {
+    m.box(INK.painted, 0, h * 0.5, 0, 0.17, h, 0.17)
+    m.box(INK.tarred, 0, h * 0.72, 0, 0.18, h * 0.16, 0.18)
+  })
 }
 
 const across = (c: LandCrossing, p: { x: number; z: number }): number => {
@@ -496,7 +515,7 @@ function skip(m: Cut, s: LandStand, y: number, r: () => number): void {
   })
 }
 
-/** The keepers' water tank: a banded iron drum on a plinth, a ladder and a tap. */
+/** The keepers' water tank: a banded iron drum on a plinth, a pipe down it to a tap. */
 function tank(m: Cut, s: LandStand, y: number): void {
   m.at([s.at.x, y, s.at.z], s.yaw, () => {
     const rad = s.radius
@@ -506,8 +525,9 @@ function tank(m: Cut, s: LandStand, y: number): void {
     m.post('#5d7f7c', 0, 0.4 + (s.top - 0.6) / 2, 0, rad * 0.92, s.top - 0.6, rad * 0.92, 10)
     for (const v of [0.7, 1.55, 2.4]) m.post('#c9b98f', 0, v, 0, rad * 0.95, 0.1, rad * 0.95, 10)
     m.post(INK.tin, 0, s.top - 0.06, 0, rad * 0.98, 0.3, 0.2, 10)
-    for (const x of [-0.24, 0.24]) m.box('#c9b98f', x, s.top / 2, rad * 0.98, 0.06, s.top, 0.06)
-    for (let v = 0.5; v < s.top; v += 0.36) m.box('#c9b98f', 0, v, rad * 0.98, 0.48, 0.05, 0.05)
+    // Its pipe down to a tap. No ladder (2026-12-23): it was the one thing in a yard that looked like a way up, and nobody could climb it.
+    m.box('#c9b98f', 0.3, s.top * 0.42, rad * 0.98, 0.09, s.top * 0.7, 0.09)
+    m.box(INK.kerb, 0.3, 0.72, rad * 1.06, 0.2, 0.06, 0.14)
   })
 }
 
@@ -713,10 +733,50 @@ function steps(m: Cut, w: LandWay): void {
       const t = (i + 0.5) / treads
       m.at([ax + (bx - ax) * t, ay + (by - ay) * ((i + 1) / treads) - 0.12, az + (bz - az) * t], yaw, () => {
         m.box(INK.wall[i % 4]!, 0, -0.12, 0, w.half * 2 - 0.1, 0.38, l / treads + 0.02)
-        m.box(INK.coping, 0, 0.09, by > ay ? -l / treads / 2 + 0.07 : l / treads / 2 - 0.07, w.half * 2 - 0.1, 0.05, 0.14)
+        m.box(INK.painted, 0, 0.09, by > ay ? -l / treads / 2 + 0.09 : l / treads / 2 - 0.09, w.half * 2 - 0.1, 0.05, 0.18)
       })
     }
   }
+}
+
+/** The rails of a way up and its lamp (LAND.up): round its cut on the guests' ground, open at its head; and down its two sides, out a step at the foot, where they are seen from along the wall. */
+function railed(m: Cut, g: Ground, w: LandWay): void {
+  const [foot, head] = [w.at[1]!, w.at[2]!]
+  const long = Math.hypot(head[0] - foot[0], head[1] - foot[1])
+  const [ux, uz] = [(head[0] - foot[0]) / long, (head[1] - foot[1]) / long]
+  const high = LAND.up.rail
+  m.surface = tile.enamel
+  /** `t` metres up it from its foot, `o` to its right. */
+  const on = (t: number, o: number, y: number): V => [foot[0] + ux * t - uz * o, y, foot[1] + uz * t + ux * o]
+  const floor = (t: number): number => foot[2] + (head[2] - foot[2]) * Math.max(0, Math.min(1, t / long))
+  for (const s of [-1, 1]) {
+    const out = s * (w.half + 0.16)
+    const ground = (t: number): number => surfaceAt(g, on(t, out + s * 0.4, 0)[0], on(t, out + s * 0.4, 0)[2])
+    const posts = Math.max(2, Math.round(long / 1.9))
+    for (let i = 0; i <= posts; i++) {
+      const t = 0.15 + (i * (long - 0.15)) / posts
+      const y = ground(t)
+      m.beam(INK.rail, on(t, out, y - 0.1), on(t, out, y + high), 0.075)
+      if (i === posts) continue
+      const [t2, y2] = [0.15 + ((i + 1) * (long - 0.15)) / posts, ground(0.15 + ((i + 1) * (long - 0.15)) / posts)]
+      for (const h of [high, high * 0.52]) m.beam(INK.rail, on(t, out, y + h), on(t2, out, y2 + h), 0.065)
+    }
+    const inner = s * (w.half - 0.1)
+    for (const t of [-0.55, long * 0.5]) m.beam(INK.rail, on(t, inner, floor(t)), on(t, inner, floor(t) + high), 0.07)
+    m.beam(INK.rail, on(-0.55, inner, floor(0) + high), on(0, inner, floor(0) + high), 0.065)
+    m.beam(INK.rail, on(0, inner, floor(0) + high), on(long, inner, head[2] + high), 0.065)
+  }
+  const at = upLampOf(w)
+  const y = surfaceAt(g, at.x, at.z)
+  const top = LAND.up.lamp.high
+  m.at([at.x, y, at.z], Math.atan2(ux, uz), () => {
+    m.box(INK.tarred, 0, top / 2 - 0.1, 0, 0.09, top + 0.1, 0.09)
+    m.box(INK.tarred, 0, top + 0.17, 0, 0.42, 0.05, 0.26)
+    m.surface = tile.interlock
+    m.box('#c9ffd8', 0, top + 0.03, 0, 0.34, 0.2, 0.15)
+    m.surface = tile.enamel
+    for (const x of [-0.18, 0.18]) m.box(INK.tarred, x, top + 0.03, 0, 0.03, 0.26, 0.2)
+  })
 }
 
 /** The pens whose floor the night draws as the day's exhibit: not a sunk one, whose ground is the land's own (the map keeps every pen's). */

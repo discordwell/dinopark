@@ -1832,6 +1832,10 @@ export const KEEPER_SOUND = {
   shut: { level: 0.8, groanHz: [58, 70], groanBandHz: 320, groanSeconds: 0.35, groan: 0.5, clangAt: 0.32, clangHz: 410, clangSeconds: 1.5, clang: 0.9, thudHz: 88, thudSeconds: 0.35, thud: 1, dogsAt: [0.62, 0.74], dogHz: 1250, dog: 0.5 },
   drip: { level: 0.32, hz: [820, 1500], seconds: 0.07, echoes: [[0.16, 0.4], [0.37, 0.18]], everySeconds: 2.3, metres: 7 },
   monitor: { level: 0.16, hz: 940, seconds: 0.1, everySeconds: 1.9, metres: 16 },
+  /** 2026-12-23. `rain`: drops on a hatch's lid, one row of them every `everySeconds`, heard to `metres`: the one hollow thing in a pen. `stones`: grit under a boot at an edge, and a few stones that go over and knock as they land. `bolt`: the all-clear's own (jobDone's ratchet and iron, small and close). */
+  rain: { level: 0.2, everySeconds: 1.3, metres: 11, drops: 6, hz: [1180, 1740, 2650], ringSeconds: 0.16, bodyHz: 210, body: 0.35 },
+  stones: { level: 0.34, gritHz: 2600, gritSeconds: 0.09, grit: 0.5, landsAt: [0.34, 0.47, 0.71], landsHz: [1250, 1700, 980], lands: 0.9 },
+  bolt: { level: 0.24 },
   grille: { level: 0.42, clickHz: 2600, click: 0.8, ringHz: [640, 1430], ringSeconds: 0.12, ring: 0.5, knockHz: 120, knock: 0.6, knockSeconds: 0.08 },
 } as const
 

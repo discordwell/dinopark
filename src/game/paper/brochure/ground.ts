@@ -148,8 +148,10 @@ export function drawGround(c: SheetContext): void {
   drawLand(c)
   for (const r of paper.rock) rock(ctx, at({ x: r.x, z: r.z }), cell, scatter(Math.round(r.x * 7 + r.z * 13)))
 
+  // The gardeners' tracks under the ways guests and keepers go by.
+  for (const line of paper.lines) if (line.kind === 'track') drawLine(c, line)
   drawWays(c)
-  for (const line of paper.lines) if (line.kind !== 'parkWall') drawLine(c, line)
+  for (const line of paper.lines) if (line.kind !== 'track') drawLine(c, line)
 }
 
 /** An outcrop filling its cell: four boulders in three tones, lit from the north-west. */
@@ -333,7 +335,9 @@ export function drawLine({ ctx, at, k }: Pick<SheetContext, 'ctx' | 'at' | 'k'>,
   ctx.save()
   ctx.lineJoin = 'round'
   switch (line.kind) {
+    // The park's wall is the sheet's border; the ways up are drawn over the pens (brochure.ts).
     case 'parkWall':
+    case 'steps':
       break
     case 'track':
       // Trodden, not laid: a broken line of bare earth.
@@ -341,7 +345,7 @@ export function drawLine({ ctx, at, k }: Pick<SheetContext, 'ctx' | 'at' | 'k'>,
       ctx.lineCap = 'round'
       ctx.setLineDash([3.4, 3])
       ctx.strokeStyle = INK.track
-      ctx.lineWidth = 1.7
+      ctx.lineWidth = 1.3
       ctx.stroke()
       ctx.setLineDash([])
       break
@@ -354,24 +358,6 @@ export function drawLine({ ctx, at, k }: Pick<SheetContext, 'ctx' | 'at' | 'k'>,
         ctx.lineWidth = 0.6
         ctx.stroke()
         ctx.fill()
-      })
-      break
-    case 'steps':
-      trace()
-      ctx.strokeStyle = INK.navy
-      ctx.lineWidth = Math.max(5, width) + 1.4
-      ctx.stroke()
-      ctx.strokeStyle = INK.path
-      ctx.lineWidth = Math.max(5, width)
-      ctx.stroke()
-      along(1.9, (p, d) => {
-        const w = Math.max(5, width) / 2
-        ctx.beginPath()
-        ctx.moveTo(p[0] - d[1] * w, p[1] + d[0] * w)
-        ctx.lineTo(p[0] + d[1] * w, p[1] - d[0] * w)
-        ctx.strokeStyle = INK.navy
-        ctx.lineWidth = 0.7
-        ctx.stroke()
       })
       break
     case 'footbridge':

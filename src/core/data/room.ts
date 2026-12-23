@@ -106,6 +106,15 @@ export const ROOM_LOOK = {
   /** home/rooms: the heat lamp over a pen's bed: its height, and its warm light. */
   bedLampMetres: 2.3,
   bedLampColour: 0xffa25a,
+  bedLampPower: 1.6,
+  /**
+   * 2026-12-23: the lamp on a hatch's block (zone.hatch), so high over the pen's ground and so far behind the lid: the brightest thing in a
+   * pen, and white where the bed's is a dull ember, for a player told "There. The hatch" went to the lit bed. No animal sees you the
+   * farther for it: a hatch is where you must stand, and what comes there comes for the noise (wayLamps.ts has it not).
+   */
+  hatchLampMetres: 2.4,
+  hatchLampBack: 1.05,
+  hatchLampPower: 4.6,
   lampColour: 0xf4f8ff,
 } as const
 
@@ -182,8 +191,8 @@ export const KEEPER_EARS = {
  * `seconds` it holds the steady note by itself for `holdsSeconds`, which is what an all-clear is; let go before that it runs
  * down `fallsShare` as fast as it climbed. It is heard over the room from `heardFromSeconds` of winding on: every
  * `callSeconds` it calls the nearest pair within `earshotMetres` of the mast to the mast (as a horn calls, RELAY_SEARCH), and
- * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. The town's gate
- * answers `answerSeconds` after the steady note begins. [mine] all.
+ * the animals of the zone's own pens go to stand over their hatches until `hatchSeconds` after it. `answerSeconds` after the steady
+ * note begins the bolt of the town's gate that this room held drops on the machine's own little gate, seen and heard there. [mine] all.
  */
 export const ALL_CLEAR = {
   seconds: 10,
@@ -193,9 +202,8 @@ export const ALL_CLEAR = {
   earshotMetres: 96,
   holdsSeconds: 6,
   hatchSeconds: 22,
-  answerSeconds: 3,
-  /** ... and is heard from its own side, as far off as this at most: its bolts are heavy, and the night is quiet for them. */
-  answerFromMetres: 34,
+  /** 2026-12-23: soon enough that you still stand before the machine whose little gate drops the bolt (it was 3, and from the town). */
+  answerSeconds: 1.5,
 } as const
 
 /** R235, 09 rule 7: an animal awake to you, or searching within `searchMetres`, as you go down waits at that hatch, `offMetres` from it, this long. [09] about 3 minutes. */
@@ -220,9 +228,10 @@ export const HATCH_PEEK = { eyeMetres: 0.5, pitchMost: 0.1 } as const
 
 /**
  * R266: when each thing is first met (src/core/breach/firstTimes.ts), within `degrees` of the middle of your look. `low`: a calm hunter
- * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight.
+ * you see `over` its feet, this far off: nearer and it is no time to talk, farther and the fog has it. `hatch`: a hatch in plain sight,
+ * within `degrees` of its own of the middle of your look and nearer to it than any lit bed.
  */
-export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1 } } as const
+export const FIRST_TIMES = { degrees: 30, low: { metres: [12, 24] as readonly [number, number], over: 1 }, hatch: { metres: 15, over: 1, degrees: 16 } } as const
 
 /** R234, R266: what is written by a zone's loop on the paper: the thing itself, as you say it at the lockdown. [mine] */
 export const ZONE_NAME = "Keepers' room"

@@ -32,15 +32,19 @@ it('keeps every piece of the keeper area within its budget, whatever it shows', 
     ['keeper.shaft', [1850], 1100, 1, 1],
     ['keeper.door', [1840], 1100, 2, 1],
     ['keeper.hall', [0], 2200, 1, 6],
-    ['keeper.wall', [0], 220, 1, 0],
+    ['keeper.wall', [0, 1, 2, 3, 4], 220, 1, 0],
     ['keeper.clear', [0, 4, 314], 1700, 9, 1],
+    // Whose room it is (src/core/view/roomDress.ts): the bay's hunter on its table is the dearest of them.
     ['keeper.bay', [0], 3300, 8, 2],
-    ['keeper.rack', [0, 1], 1700, 1, 1],
+    ['keeper.bay', [2], 3500, 9, 2],
+    ['keeper.bay', [3], 3300, 8, 2],
+    ['keeper.bay', [1, 4], 3300, 8, 1],
+    ['keeper.rack', [0, 1, 2, 3, 4], 1700, 1, 1],
     ['keeper.board', [0, 2840], 190, 2, 0],
-    ['keeper.bench', [0], 1500, 1, 1],
-    ['keeper.lockers', [0], 1200, 1, 0],
-    ['keeper.stores', [0], 900, 1, 0],
-    ['keeper.trolley', [0], 900, 1, 0],
+    ['keeper.bench', [0, 1, 2, 3, 4], 1500, 1, 1],
+    ['keeper.lockers', [0, 1, 2, 3, 4], 1200, 1, 0],
+    ['keeper.stores', [0, 1, 2, 3, 4], 900, 1, 0],
+    ['keeper.trolley', [0, 1, 2, 3, 4], 900, 1, 0],
     ['keeper.bed', [0], 400, 1, 0],
   ] as const) for (const v of variants) {
     const a = make(name, v)
@@ -122,7 +126,7 @@ it('keeps the crossing and the exterior within separate budgets', () => {
   }
   expect(totals).toEqual([
     [8730, 35, 16],
-    [2317, 6, 1],
+    [2537, 6, 1],
     [2047, 6, 0],
   ])
   const copies = ['zone.wall', 'zone.ladder'].flatMap((key, i) =>
