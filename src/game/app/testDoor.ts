@@ -137,10 +137,11 @@ export function openTestDoor(params: URLSearchParams, own: { readonly night: Sav
     // the reference parks go). Its night has no morning: the ending card's button loads the page again.
     if (!(REFERENCE_ISLAND_NAMES as readonly string[]).includes(island)) throw new Error(`Test door: no reference island named ${island}; try ${REFERENCE_ISLAND_NAMES.join(', ')}.`)
     const game = referenceIsland(island as ReferenceIslandName)
-    const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: islandNight(game.island).state, risk: newRisk(), round: 'seriesA' })
+    const block = islandNight(game.island)
+    const { act, supplied } = cutAt({ version: 1, act: 'build', seed: game.seed as Seed, park: block.state, risk: newRisk(), round: 'seriesA' })
     const line = suppliedLine(supplied)
     if (line) tell(line)
-    night = opened(form === 'door' ? atTheDoor(act) : act)
+    night = opened(form === 'door' ? atTheDoor(act) : act, block.park)
   } else if (name !== null) {
     if (!isReferencePark(name)) throw new Error(`Test door: no reference park named ${name}; try compact, sprawling or exposed.`)
     // The park as saved at its cut (src/core/data/parks, 07 step 9: tools/reference-parks-save.ts --check holds it to

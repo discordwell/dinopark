@@ -18,6 +18,7 @@ import { JOB } from '../data/breach.ts'
 import { WAY_RADIO } from '../data/look.ts'
 import { ROOM, ROOM_LOOK } from '../data/room.ts'
 import type { Vec2 } from '../geom/vec2.ts'
+import { clear, yourEye } from '../ground/sight.ts'
 import { groundAt } from '../ground/world.ts'
 import { crankAt, gateAt, hatchAt, ladderAt, machineAt, type HatchAt } from './roomPlace.ts'
 import * as exact from '../geom/exactMath.ts'
@@ -140,6 +141,8 @@ export function usableOf(level: BreachLevel, b: UsableFrom): Usable | null {
     // Its lid, from any side, at the edge nearest you; stood against it or over it (it stops nobody), the lid just before you.
     const edge = { x: Math.max(p.x - lockerWide / 2, Math.min(p.x + lockerWide / 2, at.x)), z: Math.max(p.z - lockerDeep / 2, Math.min(p.z + lockerDeep / 2, at.z)) }
     const lid = gap(at, edge) < LID_NEAR ? { x: at.x - exact.sin(yaw) * LID_NEAR, z: at.z - exact.cos(yaw) * LID_NEAR } : edge
+    // Not through the station's own wall, from the room behind it.
+    if (gap(at, lid) <= ARM.metres.rack && level.heights !== undefined && !clear(level, yourEye(level, b.player), { x: lid.x, z: lid.z, y: groundAt(level, lid) + lockerHigh })) continue
     add({ kind: 'rack', station: s.cell, at: { x: lid.x, y: lockerHigh, z: lid.z } }, ARM.metres.rack)
   }
   const radio = level.way?.airfield.radio

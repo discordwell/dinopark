@@ -18,6 +18,8 @@ import { collidersIn } from '../geom/colliders.ts'
 import { signedDistance } from '../geom/shapes.ts'
 import { leverStand } from '../scripted/ownHandsBot.ts'
 import { atTheDoor } from '../testing/cut.ts'
+import { oneNight } from '../testing/oneNight.ts'
+import { groundAt } from '../ground/world.ts'
 import { referencePark } from '../testing/referenceParks.ts'
 import { breachView } from '../view/firstPersonView.ts'
 import { withWay } from './mapNight.ts'
@@ -191,6 +193,16 @@ describe('the hand never lies: it goes to what use does, and use does nothing el
     }
   })
 
+  // Found playing it (2026-12-22): inside a station the hand went to the locker that stands outside, through the wall.
+  it('nor through a wall: from the room of a station its locker outside is not in reach', () => {
+    const act = oneNight('exposed')
+    const { level } = act
+    const cell = level.stations.find((s) => s.rounds > 0)!.cell
+    const p = rackPoint(level, cell)
+    const from = (dx: number) => usableOf(level, { ...act.breach, player: { ...act.breach.player, at: { x: p.x + dx, z: p.z }, feet: groundAt(level, p), yaw: dx > 0 ? Math.PI / 2 : -Math.PI / 2 } })
+    expect(from(2)).toBeNull()
+    expect(from(-1)?.kind).toBe('rack')
+  })
   it('rounds on the ground go in the coat with one press, once', () => {
     const lying = out.level.loose![0]!
     const near = stood(out, { x: lying.at.x + 0.8, z: lying.at.z }, lying.at)

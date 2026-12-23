@@ -391,6 +391,12 @@ export const mountFirstPerson: MountFirstPerson = (host, scenery) => {
       if (night) hideFarMoving(movingGroup, camera.position)
       for (const object of overhead) object.visible = true
       overhead.clear()
+      // A look tool may leave a part of the picture out, to find what it costs (tools/look/night-cost.ts); play never sets it.
+      const without = (window as unknown as { __fpWithout?: readonly string[] }).__fpWithout
+      if (without !== undefined) {
+        for (const [name, group] of [['scenery', sceneryGroup], ['moving', movingGroup], ['held', eyeGroup]] as const) group.visible = !without.includes(name)
+        if (land !== null && without.includes('land')) land.group.visible = false
+      }
       if (buried) for (const object of movingGroup.children) if (object.visible && object.position.y > roof && !object.name.endsWith('.hatch')) {
         object.visible = false
         overhead.add(object)

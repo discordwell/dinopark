@@ -112,7 +112,7 @@ not pass it. He was not stuck in the ground. No fresh person has played this lan
 
 ### A frame
 
-`node tools/look/land-cost.ts`: the flat night and the land open side by side and drawn in turns, 16 places on the walks of
+Measured with a tool since taken into `tools/look/night-cost.ts` ([`one-night.md`](one-night.md) has the joined night's): the flat night and the land open side by side and drawn in turns, 16 places on the walks of
 sprawling and exposed, 640 by 400, the middle time of 15, on a rented machine that draws in software.
 
 | | Flat | Land | |

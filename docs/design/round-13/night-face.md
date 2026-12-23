@@ -189,7 +189,7 @@ Counted on the same park at the same places, today's map night against this one 
 | One past you | 52 | 56 | 18,700 | 19,600 |
 | Nobody there | 71 | 82 | 19,800 | 21,100 |
 
-**No frame rate is known.** Every machine these were drawn on draws in software. There `tools/look/night-face-cost.ts` finds a step of the clock no longer with the
+**No frame rate is known.** Every machine these were drawn on draws in software. There a tool since taken into `tools/look/night-cost.ts` found a step of the clock no longer with the
 face than without (compact, standing: medians 30 and 39 ms, five of each, their ranges overlapping), which says that the scripts and what they hand over are not dearer. What it
 cannot say is what the wet light costs a graphics card in each pixel. That is to be read on a player's own machine before it becomes the night's own.
 
