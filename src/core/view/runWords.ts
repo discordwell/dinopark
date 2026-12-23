@@ -225,11 +225,12 @@ const sightOf = (platform: string | null): string => (platform === null ? 'its o
  * platform, what it sees and what is missing (R328). An empty name is what is in hand.
  */
 export const TOWER_WORDS = {
-  here: (platform: string | null, sees: readonly string[], tag: Tag): string => `${platform === null ? 'Its own' : `${platform}’s`} platform would see ${sees.map((n) => n || 'this one').join(', ').replace(/, ([^,]*)$/, ' and $1')}: three ${SCENE_NAME[tag]}. A themed tower can go there.`,
+  here: (platform: string | null, sees: readonly string[], tag: Tag, gain: number): string => `${platform === null ? 'Its own' : `${platform}’s`} platform would see ${sees.map((n) => n || 'this one').join(', ').replace(/, ([^,]*)$/, ' and $1')}: three ${SCENE_NAME[tag]}. A themed tower can go there: with it, +${gain} guests a day.`,
   there: (platform: string | null, tag: Tag): string => (platform === null ? `On the ${TOWER_GROUND[tag]} ground its own platform would see three ${SCENE_NAME[tag]}, for a themed tower.` : `On the ${TOWER_GROUND[tag]} ground it would be the third ${TOWER_KIND[tag]} in ${platform}’s sight, for a themed tower.`),
   next: (sees: readonly string[], animal: string, tag: Tag): string => `Its platform sees ${sees.join(' and ')}. Take a ${animal} in hand: on the ${TOWER_GROUND[tag]} ground it would be the third ${TOWER_KIND[tag]}, and a themed tower can go here.`,
-  note: (take: string, tag: Tag): string => `New: a platform that sees three of a kind can be a themed tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Take ${take} in hand: the ${TOWER_GROUND[tag]} ground makes one.`,
-  noteUp: (pen: string): string => `New: a platform that sees three of a kind can be a themed tower, ${Math.round(SCENE_BONUS * 100)}% more guests. ${pen}’s does. Click it.`,
+  // Three lines on the sheet (FB_VIEW.tallNoteChars): a longer one ran under its button.
+  note: (take: string, tag: Tag): string => `New: a platform that sees three of a kind can be a tower, ${Math.round(SCENE_BONUS * 100)}% more guests. Take ${take}: the ${TOWER_GROUND[tag]} ground makes one.`,
+  noteUp: (pen: string): string => `New: a platform that sees three of a kind can be a tower, ${Math.round(SCENE_BONUS * 100)}% more guests. ${pen}’s does. Click it.`,
   need: (animal: string, platform: string | null, tag: Tag): string => `A ${animal} on the ${TOWER_GROUND[tag]} ground would be the third ${TOWER_KIND[tag]} in ${sightOf(platform)} sight: a themed tower could go there.`,
   moved: (name: string, platform: string | null, tag: Tag, turned: boolean): string => `${turned ? 'Turned the way the arrow goes' : 'Moved to where the arrow points'}, ${name} would be the third ${TOWER_KIND[tag]} in ${sightOf(platform)} sight: a themed tower could go there. Click ${name} to move it.`,
 } as const
